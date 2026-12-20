@@ -150,7 +150,7 @@ def worked() -> OntLoss:
 
     >>> w = worked()
     >>> round(w.loss.total_db, 2), w.range_db, w.passes
-    (25.44, (13, 28), True)
+    (25.34, (13, 28), True)
     """
     plan = gpon(SPLITS, FEEDER_M, distribution_m=[DISTRIBUTION_M], drop_m=DROP_M)
     return ont_losses(plan, pon_class="gpon-b-plus", write=False)["ont-1"]
@@ -186,7 +186,7 @@ def worked_rows(w: OntLoss) -> list[tuple[str, ...]]:
     Examples
     --------
     >>> worked_rows(worked())[3]
-    ('Splitters 1:8 and 1:4', '', '18.1 dB')
+    ('Splitters 1:8 and 1:4', '', '18 dB')
     """
     rows: list[tuple[str, ...]] = []
     for i in w.loss.items:
@@ -288,16 +288,19 @@ def pon_at_a_glance() -> ReferenceSheet:
         body=pon_drawing(),
         alt=alt,
         notes=(
-            "Splitter, connector, splice and margin values in the worked split are planning "
-            "values from optical.budget; use the figures of your own components.",
+            "Splitter losses in the worked split are the most ITU-T G.671 clause 6.6 allows at "
+            "1490 nm; connector, splice and margin values are planning values from "
+            "optical.budget. Use the figures of your own components.",
         ),
         sources=(
             *_system_sources(systems()),
             "Recommendation ITU-T G.984.2 (08/2019), Annex A and Appendix V (classes B+ and C+)",
             "Recommendation ITU-T G.9807.1 (02/2023), Table B.6.1 (classes N1 to E2)",
+            "Recommendation ITU-T G.671 (11/2025), clause 6.6 (PON splitter insertion loss)",
         ),  # fmt: skip
         verify=("ITU-T G.984.2 and G.9807.1 class tables (#374)",),
         formats=("wide", "letter", "a4"),
+        revision=2,
         data=(class_table(),),
         category="PON and FTTx",
     )

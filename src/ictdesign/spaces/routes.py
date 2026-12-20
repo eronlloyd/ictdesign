@@ -11,7 +11,8 @@ its drop-out, and the cable rises or drops between it and the top of the rack (o
 horizontal and vertical, with ``slack_m`` added at each end for the service loop and the
 run inside the rack. ``lengths(layout, to)`` gives the route from every rack to one rack,
 such as the MDA's, for a first estimate of cable lengths. ``floor_plan(routes=...)`` draws
-the routes.
+the routes. ``pathways.routing`` routes named cables this way and works out the fill of every
+tray they pass through.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
@@ -27,15 +28,17 @@ the routes.
 
 import heapq
 import itertools
+import math
 from dataclasses import dataclass
 
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
+from ..precision import COINCIDENT_MM, snap
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
 
-_EPS = 1e-6
+_EPS = COINCIDENT_MM  # also the slack on the crossing test's parameters
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +70,9 @@ class Route:
     @property
     def length_m(self) -> float:
         return round(self.horizontal_m + self.vertical_m + self.slack_m, 3)
+
+
+END_REACH_MM = 150.0  # a pathway ending this close short of a rack drops into it at its end
 
 
 def _segments(w: Pathway) -> list[tuple[Point, Point]]:
@@ -119,14 +125,24 @@ def drops(layout: Layout) -> list[Drop]:
         for n, w in enumerate(layout.pathways):
             if w.service == "power":
                 continue
+            vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
+                        else abs(w.elevation_mm))  # fmt: skip
             for (a, b), box in zip(_segments(w), w.boxes(), strict=True):
                 if not boxes_overlap(grow_box(p.box_mm, 50), box):
                     continue
-                q = _project(c, a, b)
-                vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
-                            else abs(w.elevation_mm))  # fmt: skip
-                out.append(Drop(i, w.name, q, max(vertical, 0.0), n))
+                out.append(Drop(i, w.name, _project(c, a, b), max(vertical, 0.0), n))
                 break
+            else:  # a pathway that stops short of the rack, its end waterfall's lip at the face
+                for end, toward in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+                    d = math.dist(end, toward)
+                    if d == 0:
+                        continue
+                    ux, uy = (end[0] - toward[0]) / d, (end[1] - toward[1]) / d
+                    probe = (end[0] + ux * END_REACH_MM, end[1] + uy * END_REACH_MM)
+                    x0, y0, x1, y1 = grow_box(p.box_mm, 50)
+                    if x0 <= probe[0] <= x1 and y0 <= probe[1] <= y1:
+                        out.append(Drop(i, w.name, end, max(vertical, 0.0), n))
+                        break
     return out
 
 
@@ -158,7 +174,7 @@ def _graph(layout: Layout):
                             if abs(q[0] - e[0]) + abs(q[1] - e[1]) <= wa.width_mm / 2 + _EPS:
                                 x = q
                     if x is not None:
-                        x = (round(x[0], 3), round(x[1], 3))
+                        x = (snap(x[0]), snap(x[1]))
                         cuts[(i, ka)].add(x)
                         cuts[(j, kb)].add(x)
     for dr in found:
@@ -166,7 +182,7 @@ def _graph(layout: Layout):
         for k, (a, b) in enumerate(_segments(ways[i])):
             q = _project(dr.point, a, b)
             if abs(q[0] - dr.point[0]) + abs(q[1] - dr.point[1]) < 1:
-                cuts[(i, k)].add((round(q[0], 3), round(q[1], 3)))
+                cuts[(i, k)].add((snap(q[0]), snap(q[1])))
                 break
     adj: dict = {}
 
@@ -189,6 +205,60 @@ def _graph(layout: Layout):
                     continue
                 link((q, i), (q, j), abs(ways[i].elevation_mm - ways[j].elevation_mm) * 1.0001)
     return ways, found, adj, at
+
+
+def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
+    """The cheapest path of graph nodes from rack ``ia`` to rack ``ib``: the pathways, the
+    nodes ((point, pathway), in order), and the drop-outs at the start and the end.
+    ``cost_of(u, v, step)`` may change the cost of each step between two nodes."""
+    ways, found, adj, at = cache or _graph(layout)
+
+    def node(d: Drop):
+        return (snap(d.point[0]), snap(d.point[1])), at[d.index]
+
+    starts = [d for d in found if d.rack == ia]
+    ends = [d for d in found if d.rack == ib]
+    for r, ds in ((ia, starts), (ib, ends)):
+        if not ds:
+            label = layout.label(layout.racks[r])
+            raise ICTDesignError(f"{label} has no pathway over or under it.")
+    targets = {node(d): d for d in ends}
+    sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
+    heap: list = []  # (cost, order pushed, node): equal costs never compare their nodes
+    best: dict = {}
+    prev: dict = {}
+    for d in starts:
+        best[node(d)] = d.vertical_mm
+        heapq.heappush(heap, (d.vertical_mm, len(best), node(d)))
+    goal = None
+    pushed = len(heap)
+    while heap:
+        cost, _, here = heapq.heappop(heap)
+        if here == sink:
+            goal = prev[sink]
+            break
+        if cost > best.get(here, float("inf")):
+            continue
+        steps = list(adj.get(here, ()))
+        if here in targets:
+            steps.append((sink, targets[here].vertical_mm))
+        for nxt, step in steps:
+            if cost_of is not None and nxt != sink:
+                step = cost_of(here, nxt, step)
+            c = cost + step
+            if c < best.get(nxt, float("inf")):
+                best[nxt], prev[nxt] = c, here
+                pushed += 1
+                heapq.heappush(heap, (c, pushed, nxt))
+    if goal is None:
+        la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
+        raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
+    path = [goal]
+    while path[-1] in prev:
+        path.append(prev[path[-1]])
+    path.reverse()
+    start = next(d for d in starts if node(d) == path[0])
+    return ways, path, start, targets[goal]
 
 
 def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
@@ -221,55 +291,18 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     """
     ia = a if isinstance(a, int) else layout.racks.index(a)
     ib = b if isinstance(b, int) else layout.racks.index(b)
-    ways, found, adj, at = _cache or _graph(layout)
+    return _route(layout, ia, ib, slack_m, *_search(layout, ia, ib, _cache))
 
-    def node(d: Drop):
-        return (round(d.point[0], 3), round(d.point[1], 3)), at[d.index]
 
-    starts = [d for d in found if d.rack == ia]
-    ends = [d for d in found if d.rack == ib]
-    for r, ds in ((ia, starts), (ib, ends)):
-        if not ds:
-            label = layout.label(layout.racks[r])
-            raise ICTDesignError(f"{label} has no pathway over or under it.")
-    targets = {node(d): d for d in ends}
-    sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
-    heap: list = []
-    best: dict = {}
-    prev: dict = {}
-    for d in starts:
-        best[node(d)] = d.vertical_mm
-        heapq.heappush(heap, (d.vertical_mm, node(d)))
-    goal = None
-    while heap:
-        cost, here = heapq.heappop(heap)
-        if here == sink:
-            goal = prev[sink]
-            break
-        if cost > best.get(here, float("inf")):
-            continue
-        steps = list(adj.get(here, ()))
-        if here in targets:
-            steps.append((sink, targets[here].vertical_mm))
-        for nxt, step in steps:
-            c = cost + step
-            if c < best.get(nxt, float("inf")):
-                best[nxt], prev[nxt] = c, here
-                heapq.heappush(heap, (c, nxt))
-    if goal is None:
-        la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
-        raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
-    path = [goal]
-    while path[-1] in prev:
-        path.append(prev[path[-1]])
-    path.reverse()
+def _route(layout: Layout, ia: int, ib: int, slack_m: float, ways, path, start: Drop,
+           end: Drop) -> Route:  # fmt: skip
+    """The ``Route`` along a path from ``_search``."""
     path_v = sum(
         abs(ways[u[1]].elevation_mm - ways[v[1]].elevation_mm)
         for u, v in itertools.pairwise(path)
         if u[0] == v[0]
     )
-    start = next(d for d in starts if node(d) == path[0])
-    vertical = path_v + start.vertical_mm + targets[goal].vertical_mm
+    vertical = path_v + start.vertical_mm + end.vertical_mm
     horizontal = sum(abs(u[0][0] - v[0][0]) + abs(u[0][1] - v[0][1])
                      for u, v in itertools.pairwise(path))  # fmt: skip
 
@@ -285,6 +318,53 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     used = tuple(dict.fromkeys(ways[i].name for _, i in path))
     return Route(ia, ib, tuple(pts), used, round(horizontal / 1000, 3),
                  round(vertical / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Leg:
+    """One straight run of a route along one pathway, from ``start`` to ``end`` (plan
+    points)."""
+
+    pathway: str
+    start: Point
+    end: Point
+
+
+def network(layout: Layout):
+    """The layout's pathway network, worked out once, for ``legs`` to reuse over many routes
+    in a layout that does not change."""
+    return _graph(layout)
+
+
+@keywords("slack_m", "net")
+def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: float = 0.0,
+         net=None) -> tuple[Route, tuple[Leg, ...]]:  # fmt: skip
+    """The shortest route between racks ``a`` and ``b``, as ``route`` gives it, and its straight
+    runs along the pathways in order, one a pathway's run from turn to turn (rises and drops
+    between tiers left out). ``net`` is the
+    layout's ``network``, when one has been worked out."""
+    ia = a if isinstance(a, int) else layout.racks.index(a)
+    ib = b if isinstance(b, int) else layout.racks.index(b)
+    ways, path, start, end = _search(layout, ia, ib, net)
+    out: list[Leg] = []
+    for u, v in itertools.pairwise(path):
+        if u[1] != v[1] or u[0] == v[0]:
+            continue
+        leg = Leg(ways[u[1]].name, u[0], v[0])
+        if out and _straight_on(out[-1], leg):
+            leg = Leg(leg.pathway, out.pop().start, leg.end)
+        out.append(leg)
+    return _route(layout, ia, ib, slack_m, ways, path, start, end), tuple(out)
+
+
+def _straight_on(a: Leg, b: Leg) -> bool:
+    """Whether leg ``b`` carries straight on from leg ``a`` along the same pathway."""
+    if a.pathway != b.pathway or a.end != b.start:
+        return False
+    (x0, y0), (x1, y1), (x2, y2) = a.start, a.end, b.end
+    return abs((x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)) < _EPS and (
+        (x1 - x0) * (x2 - x1) + (y1 - y0) * (y2 - y1) > 0
+    )
 
 
 @keywords("slack_m")
@@ -319,4 +399,4 @@ def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> li
     return out
 
 
-__all__ = ["Drop", "Route", "drops", "lengths", "route"]
+__all__ = ["END_REACH_MM", "Drop", "Leg", "Route", "drops", "legs", "lengths", "network", "route"]

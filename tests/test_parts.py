@@ -155,7 +155,7 @@ def test_every_form_factor_has_its_sizes_lanes_and_a_netbox_type_where_netbox_ha
     from ictdesign.parts.formfactors import form_factors
 
     ffs = form_factors()
-    assert len(ffs) == 18
+    assert ffs and all(slug == f.slug for slug, f in ffs.items())
     for f in ffs.values():
         assert 0 < f.height_mm < f.width_mm < f.in_cage_mm < f.length_mm, f.slug
         assert f.front_w_mm >= f.width_mm

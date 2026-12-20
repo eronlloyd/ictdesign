@@ -1,0 +1,31 @@
+# Common cable tray sizes: the inside widths and loading depths trays are made in, by family,
+# as published in inches, with the metric nominal size each is sold as where trays are made to
+# metric sizes. Read by ictdesign.pathways.tray (its standard widths and depths, from the
+# "tray" family) and ictdesign.refsheets.tray_sizes. The library calculates in exact
+# conversions of the inch sizes (12 in = 304.8 mm); a metric nominal size (300 mm) is a label,
+# close to but not the same tray. Typical values that a project should confirm against the
+# product it buys (needs validation, pending).
+#
+# Fields: slug, label, carriers (pathways carriers the family covers), widths_in and depths_in
+# (inside width and loading depth), widths_mm and depths_mm (the metric nominal size of each,
+# in the same order), source.
+
+[[family]]
+slug = "tray"
+label = "Ladder, ventilated and solid-bottom tray"
+carriers = ["ladder", "ventilated", "solid"]
+widths_in = [6, 9, 12, 18, 24, 30, 36]
+widths_mm = [150, 225, 300, 450, 600, 750, 900]
+depths_in = [3, 4, 5, 6, 8]
+depths_mm = [75, 100, 125, 150, 200]
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending)"
+
+[[family]]
+slug = "basket"
+label = "Wire mesh (basket) tray"
+carriers = ["basket"]
+widths_in = [2, 4, 6, 8, 12, 16, 18, 20, 24]
+widths_mm = [50, 100, 150, 200, 300, 400, 450, 500, 600]
+depths_in = [2, 4, 6]
+depths_mm = [50, 100, 150]
+source = "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending)"

@@ -1,3 +1,8 @@
+---
+index: 220
+summary: "core, distribution and access switches or a leaf-spine fabric, with oversubscription, redundancy and VLANs checked."
+---
+
 # Draw a logical network diagram
 
 A logical network diagram shows the switches tier by tier, the links between them and the

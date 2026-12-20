@@ -36,8 +36,9 @@ COLORS = ("#7f7f7f", "#d2691e", "#257de0", "#6cbf3c", "#9b4fc4")
 EIRP = {"tx_power_dbm": 20.0, "antenna_gain_dbi": 4.0, "loss_db": 1.0}
 FSPL = {"distance_m": 10.0, "mhz": 2442.0}
 NOISE = {"bandwidth_hz": 20e6, "noise_figure_db": 7.0}
-PREFIXES = ((1e3, "kW"), (1.0, "W"), (1e-3, "mW"), (1e-6, "µW"), (1e-9, "nW"), (1e-12, "pW"),
-            (1e-15, "fW"))  # fmt: skip
+# SI prefixes as powers of ten (not tolerances, so not written as 1e-3 literals).
+PREFIXES = ((10.0**3, "kW"), (1.0, "W"), (10.0**-3, "mW"), (10.0**-6, "µW"), (10.0**-9, "nW"),
+            (10.0**-12, "pW"), (10.0**-15, "fW"))  # fmt: skip
 
 
 def _n(v: float, places: int = 2) -> str:
@@ -221,6 +222,7 @@ def rf_basics() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="rf-basics",
+        revision=2,  # labels stack over the shapes in the SVG and PDF
         title="RF basics: decibels, EIRP, path loss and the noise floor",
         lede=(
             "Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so a "

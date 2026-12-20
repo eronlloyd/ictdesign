@@ -1,0 +1,237 @@
+# Seat layouts for A/V rooms, the clear width between rows of seats, and the counts of
+# wheelchair spaces and assistive listening receivers an assembly area needs. Read by
+# ictdesign.av.seating.
+#
+# [[layout]]: a seat layout and its planning dimensions, in mm: seat_width_mm (the width each
+# person takes along a row or table), row_pitch_mm (front of one row or table to the front of
+# the next), chair_depth_mm (how far a chair projects behind its row, seat raised where it
+# folds), table_depth_mm and table_width_mm (0 for no tables; a round table's diameter is its
+# width), seats_per_table, first_row_mm (front wall to the front of the first row or table),
+# aisle_width_mm, and side_clearance_mm and back_clearance_mm (clear from the side and back
+# walls to the nearest chair back or table edge). These are
+# design-practice defaults, not code values; a plan overrides any of them.
+#
+# [[row_clearance]]: the least clear width between rows of seats in an assembly area, by
+# whether a row has an aisle or exit at both ends or at one end only: base_in for rows of up
+# to base_seats seats, plus per_seat_in for each seat over that, up to max_in. A row with an
+# aisle at both ends holds at most max_seats seats; from a row with an aisle at one end only,
+# the path to the aisle is at most max_path_ft.
+#
+# [[wheelchair_spaces]] and [[assistive_listening]]: tiers by the seating capacity of an
+# assembly area (min_seats to max_seats, the last tier open-ended): base, plus one more for
+# each per seats, or part of per, over over_seats. Wheelchair spaces apply to fixed seating;
+# assistive listening receivers apply where audio amplification is provided, with
+# hearing_aid_base, or one in every hearing_aid_per receivers, compatible with hearing aids.
+#
+# [[sightline]]: the least C-value, how far a row's sightline to the lowest visible image line
+# passes above the eyes of the row in front (min_c_mm), with seats in line or staggered so
+# each viewer looks between the heads in front. Below blocked_c_mm the head in front is in the
+# way. Design-practice values, not code values.
+#
+# The building code is IBC 2021, with ICC A117.1-2017 beside the 2010 ADA Standards. Every
+# value here is pending validation (#411).
+
+[[layout]]
+slug = "theater"
+name = "Theater (rows of chairs)"
+seat_width_mm = 560
+row_pitch_mm = 915
+chair_depth_mm = 610
+table_depth_mm = 0
+table_width_mm = 0
+seats_per_table = 0
+first_row_mm = 3000
+aisle_width_mm = 1220
+side_clearance_mm = 1220
+back_clearance_mm = 1220
+source = "ictdesign.dev planning default from design practice (22 in seats at 36 in back to back, 48 in aisles); no standard sets it; needs validation (#411)"
+
+[[layout]]
+slug = "classroom"
+name = "Classroom (rows of tables)"
+seat_width_mm = 915
+row_pitch_mm = 1525
+chair_depth_mm = 610
+table_depth_mm = 460
+table_width_mm = 1830
+seats_per_table = 2
+first_row_mm = 3000
+aisle_width_mm = 1220
+side_clearance_mm = 1220
+back_clearance_mm = 1220
+source = "ictdesign.dev planning default from design practice (6 ft by 18 in tables for two, 60 in front to front); no standard sets it; needs validation (#411)"
+
+[[layout]]
+slug = "boardroom"
+name = "Boardroom (one table)"
+seat_width_mm = 760
+row_pitch_mm = 0
+chair_depth_mm = 610
+table_depth_mm = 0
+table_width_mm = 1220
+seats_per_table = 0
+first_row_mm = 2000
+aisle_width_mm = 0
+side_clearance_mm = 610
+back_clearance_mm = 610
+source = "ictdesign.dev planning default from design practice (30 in per person, 48 in table, 48 in from table edge to wall, so 24 in behind a 24 in chair); no standard sets it; needs validation (#411)"
+
+[[layout]]
+slug = "u-shape"
+name = "U-shape (tables on three sides, open to the front)"
+seat_width_mm = 760
+row_pitch_mm = 0
+chair_depth_mm = 610
+table_depth_mm = 460
+table_width_mm = 0
+seats_per_table = 0
+first_row_mm = 2500
+aisle_width_mm = 0
+side_clearance_mm = 610
+back_clearance_mm = 610
+source = "ictdesign.dev planning default from design practice (30 in per person, 18 in tables, 48 in from table edge to wall, so 24 in behind a 24 in chair); no standard sets it; needs validation (#411)"
+
+[[layout]]
+slug = "cabaret"
+name = "Cabaret (round tables, front side open)"
+seat_width_mm = 610
+row_pitch_mm = 3050
+chair_depth_mm = 610
+table_depth_mm = 0
+table_width_mm = 1525
+seats_per_table = 6
+first_row_mm = 3000
+aisle_width_mm = 0
+side_clearance_mm = 915
+back_clearance_mm = 915
+source = "ictdesign.dev planning default from design practice (60 in rounds of six on a 10 ft grid, front quarter open); no standard sets it; needs validation (#411)"
+
+[[row_clearance]]
+slug = "both-ends"
+ends = 2
+base_seats = 14
+base_in = 12
+per_seat_in = 0.3
+max_in = 22
+max_seats = 100
+source = "International Building Code 2021, Chapter 10, assembly seating, clear width of aisle accessways between rows (rows with exits or aisles at both ends); needs validation (#411)"
+
+[[row_clearance]]
+slug = "one-end"
+ends = 1
+base_seats = 7
+base_in = 12
+per_seat_in = 0.6
+max_in = 22
+max_path_ft = 30
+source = "International Building Code 2021, Chapter 10, assembly seating, clear width of aisle accessways between rows (rows with an aisle or exit at one end only) and the length of their path of travel; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 4
+max_seats = 25
+base = 1
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 26
+max_seats = 50
+base = 2
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 51
+max_seats = 150
+base = 4
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 151
+max_seats = 300
+base = 5
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 301
+max_seats = 500
+base = 6
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 501
+max_seats = 5000
+base = 6
+per = 150
+over_seats = 500
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[wheelchair_spaces]]
+min_seats = 5001
+base = 36
+per = 200
+over_seats = 5000
+source = "2010 ADA Standards for Accessible Design, 221.2.1.1 and Table 221.2.1.1; IBC 2021 Chapter 11, wheelchair spaces in assembly seating; needs validation (#411)"
+
+[[assistive_listening]]
+min_seats = 1
+max_seats = 50
+base = 2
+hearing_aid_base = 2
+source = "2010 ADA Standards for Accessible Design, 219.3 and Table 219.3; IBC 2021 Chapter 11, assistive listening systems; needs validation (#411)"
+
+[[assistive_listening]]
+min_seats = 51
+max_seats = 500
+base = 2
+per = 25
+over_seats = 50
+hearing_aid_per = 4
+source = "2010 ADA Standards for Accessible Design, 219.3 and Table 219.3; IBC 2021 Chapter 11, assistive listening systems; needs validation (#411)"
+
+[[assistive_listening]]
+min_seats = 501
+max_seats = 1000
+base = 20
+per = 33
+over_seats = 500
+hearing_aid_per = 4
+source = "2010 ADA Standards for Accessible Design, 219.3 and Table 219.3; IBC 2021 Chapter 11, assistive listening systems; needs validation (#411)"
+
+[[assistive_listening]]
+min_seats = 1001
+max_seats = 2000
+base = 35
+per = 50
+over_seats = 1000
+hearing_aid_per = 4
+source = "2010 ADA Standards for Accessible Design, 219.3 and Table 219.3; IBC 2021 Chapter 11, assistive listening systems; needs validation (#411)"
+
+[[assistive_listening]]
+min_seats = 2001
+base = 55
+per = 100
+over_seats = 2000
+hearing_aid_per = 4
+source = "2010 ADA Standards for Accessible Design, 219.3 and Table 219.3; IBC 2021 Chapter 11, assistive listening systems; needs validation (#411)"
+
+[[sightline]]
+slug = "in-line"
+min_c_mm = 120
+blocked_c_mm = 60
+source = "ictdesign.dev design-practice default (a 120 mm C-value clears the head in front; 60 mm only between staggered heads), as theater planning guides use it; not a code value; needs validation (#411)"
+
+[[sightline]]
+slug = "staggered"
+min_c_mm = 60
+blocked_c_mm = 0
+source = "ictdesign.dev design-practice default (with staggered seats a viewer looks between the two heads in front, so 60 mm serves); not a code value; needs validation (#411)"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+[checks.zero]
+table_depth_mm = "a layout without tables"
+table_width_mm = "a layout without tables"
+seats_per_table = "a layout without tables"
+row_pitch_mm = "a layout without rows"
+aisle_width_mm = "a layout without aisles"
+blocked_c_mm = "staggered seats look between the heads in front"

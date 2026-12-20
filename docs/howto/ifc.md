@@ -1,10 +1,15 @@
+---
+index: 70
+summary: "cabinets, panels, a cable runway with its supports and cords connected port to port, written as an IFC4X3 file that validates, and read back."
+---
+
 # Model a telecom room in IFC
 
 This recipe turns a telecom room into an IFC model that BIM tools open: the cabinets with their
 patch panels, the cable runway and its supports, a power conduit, and patch cords connected
 port to port. It writes the model as an IFC4X3 file and checks it. Then it reads the file back
-into the library and reads a file from another tool. The writer and reader are in
-[`ifc`](../reference/ifc/index.md); the plan they follow is
+into the library, reads a file from another tool and plans on an architect's model. The writer
+and reader are in [`ifc`](../reference/ifc/index.md); the plan they follow is
 [issue #354](https://github.com/eronlloyd/ictdesign/issues/354).
 
 IFC needs the `ifc` extra, which installs [IfcOpenShell](https://ifcopenshell.org/):
@@ -72,15 +77,15 @@ cabinets in a row and two pathways. A pathway's `product` says what is installed
 ## What is installed
 
 A pathway on a plan is a line. [`pathways.components`](../reference/pathways/components.md)
-works out the parts that go up: straight segments cut at fittings, trapeze supports at most
-one support span apart, and a waterfall where cables drop out of the runway into each
-cabinet.
+works out the parts that go up: straight segments cut at fittings and into stock-length
+sections (10 ft for cable runway), trapeze supports at most one support span apart, and a
+waterfall where cables drop out of the runway into each cabinet.
 
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.pathways.components import components
 >>> sorted(Counter(c.kind for c in components(lay)).items())
-[('segment', 2), ('support', 5), ('waterfall', 2)]
+[('segment', 3), ('support', 6), ('waterfall', 2)]
 ```
 
 ## The IFC model
@@ -95,19 +100,34 @@ every run.
 >>> from ictdesign.ifc.model import ifc_model
 >>> m = ifc_model(lay, plant)
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
-[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 3), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 5), ('IfcFurniture', 2), ('IfcMember', 15)]
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcDiscreteAccessory', 2), ('IfcElementAssembly', 6), ('IfcFurniture', 2), ('IfcMember', 18)]
 >>> seg = m.elements[0]
 >>> seg.name, seg.predefined, seg.object_type, seg.global_id
-('Runway A, run 1', 'CABLELADDERSEGMENT', 'RUNWAY', '3SA2S1EsTKnP2qa6MBNyv0')
+('Runway A, run 1, section 1', 'CABLELADDERSEGMENT', 'RUNWAY', '0EHzRrEe5NUgWKdOkBs7oc')
 >>> [s.name for s in m.systems], len(m.connections)
-(['Telecommunications', 'Electrical'], 8)
+(['Telecommunications', 'Electrical'], 9)
 ```
 
 The cabinets are `IfcFurniture` (TECHNICALCABINET) with their panels as parts, and patch panels
 are `IfcCommunicationsAppliance`. The cable manager is a USERDEFINED `IfcCableCarrierSegment`
 and the runway an `IfcCableCarrierSegment` (CABLELADDERSEGMENT). The supports are assemblies of
-rods and a strut. Each cord is an `IfcCableSegment` swept along its route, with a port at each
-end connected to a panel's port. The 8 connections are those 8 cord ends.
+rods and a strut. Every piece also carries what it is made of
+([`pathways.assemblies`](../reference/pathways/assemblies.md)): the butt splices where the
+runway's two sections meet are `IfcDiscreteAccessory` parts aggregated under the second
+section, and each support's nuts and anchors are counted in its `ICT_Hardware` property set.
+Each cord is an `IfcCableSegment` swept along its route, with a port at each
+end connected to a panel's port. Of the 9 connections, 8 are those cord ends and one joins the
+runway's two sections.
+
+Each segment the cords run in carries `ICT_PathwayFill`: how many cables, the fill against its
+limit and the basis for it, and the cables' load per meter against the tray's working load at
+its support span (from [`pathways.components.fill`](../reference/pathways/components.md)):
+
+```pycon
+>>> fill = dict(dict(seg.psets)["ICT_PathwayFill"])
+>>> fill["CableCount"], fill["Fill"], fill["FillLimit"], fill["Basis"]
+(('IfcInteger', 4), ('IfcRatioMeasure', 0.0157), ('IfcRatioMeasure', 0.5), ('IfcLabel', 'TIA-569 / BICSI practice'))
+```
 
 [`ifc.view`](../reference/ifc/view.md) draws the model as a viewer shows it:
 
@@ -118,6 +138,33 @@ end connected to a panel's port. The 8 connections are those 8 cord ends.
 
 <!-- output: d as ifc-room.svg -->
 ![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
+
+Named pathway systems (`layout.systems`) are written as `IfcDistributionSystem`s of their
+own, beside these service systems: see [Work with a pathway system](pathway-systems.md#write-the-systems-to-ifc).
+
+## The same ids on the floor plan
+
+The [floor plan](floor-plan.md) names each rack, space, keepout and pathway run by the same key,
+and carries its GlobalId as `ifc_guid` data. In the SVG they are `data-id` and `data-ifc-guid`,
+so a click on a cabinet in the plan can select it in a BIM viewer, and
+[`draw.diff`](../reference/draw/diff.md) groups a revision's changes by them. A run lists the
+segments it is cut into, at fittings and into its sections (two here, the first one above):
+
+```pycon
+>>> from ictdesign.spaces.floor import floor_plan
+>>> by_id = {
+...     s.meta.id: dict(s.meta.data)
+...     for s in floor_plan(lay).items
+...     if getattr(s, "meta", None) and s.meta.id
+... }
+>>> by_id["rack:A01"]["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
+True
+>>> seg.global_id in by_id["pathway:Runway A:1"]["ifc_guid"].split()
+True
+```
+
+A rack with no facility ID or name is keyed by its grid location, so it gets a new GlobalId
+when it moves; give it a facility ID to keep one.
 
 ## Write the file
 
@@ -184,15 +231,108 @@ the file just written, as another tool would see it:
 ```pycon
 >>> r = from_ifc(f)
 >>> r.story, r.elevation_mm, len(r.elements)
-('TR 1.01', 0.0, 34)
->>> runway = next(e for e in r.elements if e.name == "Runway A, run 1")
+('TR 1.01', 0.0, 41)
+>>> runway = next(e for e in r.elements if e.name == "Runway A, run 1, section 1")
 >>> runway.key, runway.origin
-('ifc:3SA2S1EsTKnP2qa6MBNyv0', (800.0, -2035.0, 2450.0))
+('ifc:0EHzRrEe5NUgWKdOkBs7oc', (800.0, -2035.0, 2450.0))
 >>> dict(runway.psets)["ICT_Pathway"][0]
 ('Carrier', ('IfcLabel', 'runway'))
 ```
 
 The story's frame has y running north, so a plan point 2035 mm south of the origin is at
-y = −2035. Shapes come back as meshes and swept disks. The extrusions and boundary
-representations of architects' and MEP models are not read yet: that is a later step of the
-plan, which feeds their spaces and keepouts to [`planning.fit`](../reference/planning/fit.md).
+y = −2035. Shapes come back as meshes and swept disks, and extrusions (the spaces, walls and
+columns of architects' models, the trays and ducts of MEP ones) as meshes whose first face is
+the profile. `read_ifc(path, kernel=True)` reads every other shape too, through IfcOpenShell's
+geometry kernel.
+
+## Plan on an architect's model
+
+An architect's model has the rooms and the columns, and an MEP model the ducts and the trays
+already there, but none of the library's own property sets.
+[`ifc.site`](../reference/ifc/site.md) turns one into the site a layout is planned on. Here is a
+small one, written with plain IfcOpenShell as another tool would write it: a telecom room 6 m
+by 4 m with a column in it, in millimeters.
+
+```pycon
+>>> import ifcopenshell
+>>> import ifcopenshell.api
+>>> import numpy as np
+>>> a = ifcopenshell.file(schema="IFC4X3_ADD2")
+>>> def run(command, **kw):
+...     return ifcopenshell.api.run(command, a, **kw)
+>>> project = run("root.create_entity", ifc_class="IfcProject", name="Office")
+>>> _ = run("unit.assign_unit")
+>>> model = run("context.add_context", context_type="Model")
+>>> body = run(
+...     "context.add_context",
+...     context_type="Model",
+...     context_identifier="Body",
+...     target_view="MODEL_VIEW",
+...     parent=model,
+... )
+>>> level = run("root.create_entity", ifc_class="IfcBuildingStorey", name="Level 2")
+>>> _ = run("aggregate.assign_object", products=[level], relating_object=project)
+>>> def add(ifc_class, name, outline, height, at_m=(0.0, 0.0, 0.0)):
+...     e = run("root.create_entity", ifc_class=ifc_class, name=name)
+...     m = np.identity(4)
+...     m[:3, 3] = at_m
+...     run("geometry.edit_object_placement", product=e, matrix=m)
+...     pts = [a.create_entity("IfcCartesianPoint", p) for p in outline]
+...     profile = a.create_entity(
+...         "IfcArbitraryClosedProfileDef", "AREA", None, a.create_entity("IfcPolyline", pts + pts[:1])
+...     )
+...     rep = run(
+...         "geometry.add_profile_representation", context=body, profile=profile, depth=height / 1000
+...     )
+...     run("geometry.assign_representation", product=e, representation=rep)
+...     return e
+>>> room = add("IfcSpace", "101", [(0.0, 0.0), (6000.0, 0.0), (6000.0, 4000.0), (0.0, 4000.0)], 3000)
+>>> room.LongName = "Telecom Room"
+>>> _ = run("aggregate.assign_object", products=[room], relating_object=level)
+>>> column = add(
+...     "IfcColumn",
+...     "C2",
+...     [(-200.0, -200.0), (200.0, -200.0), (200.0, 200.0), (-200.0, 200.0)],
+...     3000,
+...     at_m=(3.0, 2.0, 0.0),
+... )
+>>> _ = run("spatial.assign_container", products=[column], relating_structure=level)
+>>> import ifcopenshell.guid
+>>> for n, e in enumerate(a.by_type("IfcRoot")):  # fixed GlobalIds, as a saved file has
+...     e.GlobalId = ifcopenshell.guid.compress(f"{n + 1:032x}")
+```
+
+`site_layout` reads it into a `Layout` with no racks. The room's kind is guessed from its
+names (pass `kinds={"Telecom Room": "mda"}` to say it), and the column is a keepout:
+
+```pycon
+>>> from ictdesign.ifc.site import site_layout
+>>> site = site_layout(from_ifc(a))
+>>> [(s.kind, s.name, s.area_m2) for s in site.spaces]
+[('telecommunications-room', '101', 24.0)]
+>>> [(k.kind, k.name, k.outline[0]) for k in site.floor.keepouts]
+[('column', 'C2', (2800.0, -1800.0))]
+```
+
+The site works with the rest of the library. [`pack`](floor-plan.md) finds the rows that fit
+in the real room, two runs of four cabinets either side of its column, and `planning.fit.drift` compares its rooms with a
+capacity plan (`drift(plan, site, rooms={"MDA-1": site.spaces[0]})`):
+
+```pycon
+>>> from ictdesign.spaces.clearances import clearance
+>>> from ictdesign.spaces.floor import pack
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> rows = pack(site, cabinet, clearance=clearance("generic-cold-aisle"), space=site.spaces[0])
+>>> [(r.facing, r.x0_mm, r.count) for r in rows]
+[('south', 0.0, 4), ('south', 3200.0, 4)]
+>>> d = floor_plan(site, candidates=rows, title="Level 2, telecom room 101")
+```
+
+<!-- output: d as ifc-site.svg -->
+![The architect's telecom room as a site: two runs of four cabinet positions either side of the column](images/ifc-site.svg)
+
+`site_from_ifc("office.ifc")` reads a file on disk with the geometry kernel on. An existing
+`IfcCableCarrierSegment` comes back as a `Pathway` along its long side, with its width, depth,
+underside elevation, carrier and service, so new routes can join it. Furniture and existing
+racks are not read: the layout plans its own.

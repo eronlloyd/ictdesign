@@ -15,6 +15,8 @@ the library works it out, checks it against the standard, and draws it.
 | Power | `power` | PoE budgets and bundle heating, conductors and ampacity, branch circuits, DC plants, UPS, fault managed power |
 | Planning | `planning` | Data halls from a compute requirement, test fits, failure graphs |
 | Networks | `network` | Subnets, PON split plans, leaf-spine and rail-optimized fabrics, ROADM networks, GPU cluster builds for NetBox, wireless |
+| Physical security | `security` | Door openings and hardware sets, egress and fire door checks, camera fields of view and DORI distances, coverage on the plan, lighting, recording storage, door and camera schedules ([topic guide](../topics/security.md)) |
+| A/V | `av` | Rooms and occupant loads, seating layouts, display sizes by DISCAS, viewing angles, sightlines, panels and floor boxes, room plans, seating charts and elevations ([topic guide](../topics/av.md)) |
 | Drawings | `draw`, `geometry`, `schematic`, `refsheets` | SVG, PDF, PNG and DXF output; network topologies; schematics; reference sheets; cable cross-sections |
 
 ## Principles

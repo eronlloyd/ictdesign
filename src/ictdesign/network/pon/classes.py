@@ -22,13 +22,16 @@ from functools import cache
 from typing import Literal
 
 from ...data import rows
-from ...errors import ICTDesignError
+from ...optical.budget import OpticalError
+from ...precision import close
 
 Direction = Literal["downstream", "upstream"]
 
 
-class PonError(ICTDesignError):
-    """A PON system, class or category that the data does not define."""
+class PonError(OpticalError):
+    """Anything ``network.pon`` refuses: a system, class or category the data does not define,
+    a split plan it cannot build, or a value out of range. It is an ``OpticalError``, so code
+    that caught that still catches it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +47,7 @@ class System:
     upstream_nm: tuple[float, float]
     recommendation: str
     source: str
+    max_logical_reach_km: float | None = None  # what the higher layers manage, if set
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +118,7 @@ class PathClass:
     def balanced(self) -> bool:
         """True when each direction's power budget closes over exactly the class's maximum
         loss, as the Recommendations set them."""
-        return all(abs(k.max_loss_db - self.max_loss_db) < 1e-9
+        return all(close(k.max_loss_db, self.max_loss_db)
                    for k in (self.downstream, self.upstream))  # fmt: skip
 
 
@@ -137,6 +141,7 @@ def _systems() -> dict[str, System]:
         out[r["slug"]] = System(
             r["slug"], r["name"], float(r["downstream_gbit_s"]), float(r["upstream_gbit_s"]),
             _band(r["downstream_nm"]), _band(r["upstream_nm"]), r["recommendation"], r["source"],
+            float(r["max_logical_reach_km"]) if "max_logical_reach_km" in r else None,
         )  # fmt: skip
     return out
 

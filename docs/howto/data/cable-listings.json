@@ -1,0 +1,276 @@
+{
+  "sheet": "cable-listings",
+  "title": "Cable listings and substitution: CMP, CMR, CM, OFNP, OFNR and the rest",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)",
+    "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)",
+    "NEC 2023 770.179(A) to (D); substitutions 770.154(e)",
+    "NEC 2023 722.179(A); substitutions 722.135(E)"
+  ],
+  "verify": [
+    "NEC 2023 800.154, 770.154 and 722.135 substitution rules, row by row",
+    "the AHJ's adopted edition"
+  ],
+  "tables": [
+    {
+      "name": "listings",
+      "title": "Cable listings",
+      "fields": [
+        {
+          "name": "code",
+          "label": "Listing",
+          "unit": ""
+        },
+        {
+          "name": "family",
+          "label": "Family",
+          "unit": ""
+        },
+        {
+          "name": "space",
+          "label": "Space",
+          "unit": ""
+        },
+        {
+          "name": "replaces",
+          "label": "May replace",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "cmp",
+          "path": "cable-listings/cmp",
+          "code": "CMP",
+          "family": "Communications",
+          "space": "plenum",
+          "replaces": "CMR, CMG, CM, CMX, CATVP, CATVR, CATV, CATVX, CL3P, CL3R, CL3, CL3X, CL2P, CL2R, CL2, CL2X",
+          "source": "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "cmr",
+          "path": "cable-listings/cmr",
+          "code": "CMR",
+          "family": "Communications",
+          "space": "riser",
+          "replaces": "CMG, CM, CMX, CATVR, CATV, CATVX, CL3R, CL3, CL3X, CL2R, CL2, CL2X",
+          "source": "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "cmg",
+          "path": "cable-listings/cmg",
+          "code": "CMG",
+          "family": "Communications",
+          "space": "general",
+          "replaces": "CM, CMX, CATV, CATVX, CL3, CL3X, CL2, CL2X",
+          "source": "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "cm",
+          "path": "cable-listings/cm",
+          "code": "CM",
+          "family": "Communications",
+          "space": "general",
+          "replaces": "CMG, CMX, CATV, CATVX, CL3, CL3X, CL2, CL2X",
+          "source": "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "cmx",
+          "path": "cable-listings/cmx",
+          "code": "CMX",
+          "family": "Communications",
+          "space": "limited",
+          "replaces": "CATVX, CL3X, CL2X",
+          "source": "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "catvp",
+          "path": "cable-listings/catvp",
+          "code": "CATVP",
+          "family": "Coaxial (CATV)",
+          "space": "plenum",
+          "replaces": "CATVR, CATV, CATVX",
+          "source": "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "catvr",
+          "path": "cable-listings/catvr",
+          "code": "CATVR",
+          "family": "Coaxial (CATV)",
+          "space": "riser",
+          "replaces": "CATV, CATVX",
+          "source": "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "catv",
+          "path": "cable-listings/catv",
+          "code": "CATV",
+          "family": "Coaxial (CATV)",
+          "space": "general",
+          "replaces": "CATVX",
+          "source": "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "catvx",
+          "path": "cable-listings/catvx",
+          "code": "CATVX",
+          "family": "Coaxial (CATV)",
+          "space": "limited",
+          "replaces": "",
+          "source": "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+        },
+        {
+          "id": "ofnp",
+          "path": "cable-listings/ofnp",
+          "code": "OFNP",
+          "family": "Optical fiber, nonconductive",
+          "space": "plenum",
+          "replaces": "OFNR, OFNG, OFN, OFCP, OFCR, OFCG, OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofnr",
+          "path": "cable-listings/ofnr",
+          "code": "OFNR",
+          "family": "Optical fiber, nonconductive",
+          "space": "riser",
+          "replaces": "OFNG, OFN, OFCR, OFCG, OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofng",
+          "path": "cable-listings/ofng",
+          "code": "OFNG",
+          "family": "Optical fiber, nonconductive",
+          "space": "general",
+          "replaces": "OFN, OFCG, OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofn",
+          "path": "cable-listings/ofn",
+          "code": "OFN",
+          "family": "Optical fiber, nonconductive",
+          "space": "general",
+          "replaces": "OFNG, OFCG, OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofcp",
+          "path": "cable-listings/ofcp",
+          "code": "OFCP",
+          "family": "Optical fiber, conductive",
+          "space": "plenum",
+          "replaces": "OFCR, OFCG, OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofcr",
+          "path": "cable-listings/ofcr",
+          "code": "OFCR",
+          "family": "Optical fiber, conductive",
+          "space": "riser",
+          "replaces": "OFCG, OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofcg",
+          "path": "cable-listings/ofcg",
+          "code": "OFCG",
+          "family": "Optical fiber, conductive",
+          "space": "general",
+          "replaces": "OFC",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "ofc",
+          "path": "cable-listings/ofc",
+          "code": "OFC",
+          "family": "Optical fiber, conductive",
+          "space": "general",
+          "replaces": "OFCG",
+          "source": "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+        },
+        {
+          "id": "cl3p",
+          "path": "cable-listings/cl3p",
+          "code": "CL3P",
+          "family": "Class 3 power-limited",
+          "space": "plenum",
+          "replaces": "CL3R, CL3, CL3X, CL2P, CL2R, CL2, CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl3r",
+          "path": "cable-listings/cl3r",
+          "code": "CL3R",
+          "family": "Class 3 power-limited",
+          "space": "riser",
+          "replaces": "CL3, CL3X, CL2R, CL2, CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl3",
+          "path": "cable-listings/cl3",
+          "code": "CL3",
+          "family": "Class 3 power-limited",
+          "space": "general",
+          "replaces": "CL3X, CL2, CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl3x",
+          "path": "cable-listings/cl3x",
+          "code": "CL3X",
+          "family": "Class 3 power-limited",
+          "space": "limited",
+          "replaces": "CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl2p",
+          "path": "cable-listings/cl2p",
+          "code": "CL2P",
+          "family": "Class 2 power-limited",
+          "space": "plenum",
+          "replaces": "CL2R, CL2, CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl2r",
+          "path": "cable-listings/cl2r",
+          "code": "CL2R",
+          "family": "Class 2 power-limited",
+          "space": "riser",
+          "replaces": "CL2, CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl2",
+          "path": "cable-listings/cl2",
+          "code": "CL2",
+          "family": "Class 2 power-limited",
+          "space": "general",
+          "replaces": "CL2X",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        },
+        {
+          "id": "cl2x",
+          "path": "cable-listings/cl2x",
+          "code": "CL2X",
+          "family": "Class 2 power-limited",
+          "space": "limited",
+          "replaces": "",
+          "source": "NEC 2023 722.179(A); substitutions 722.135(E)"
+        }
+      ]
+    }
+  ]
+}

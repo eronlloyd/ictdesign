@@ -157,6 +157,33 @@ def network() -> Drawing:
     return topology(g, node_style="role", routes=[Route(path, "East-west")])
 
 
+def security() -> Drawing:
+    """A room's walls and door swing, the door tagged, from the security package's door plan."""
+    from ictdesign.security.sheets import door_plan
+    from ictdesign.spaces.walls import WallOpening, walls
+
+    room = walls(rect(0, 0, 6000, 4500))
+    door = WallOpening(4, 915, 2134, hinge="end", swing="in", tag="101")
+    return door_plan(room, [door])
+
+
+def av() -> Drawing:
+    """A training room's display, seats and devices, from the A/V package's room plan."""
+    from ictdesign.av.devices import Device
+    from ictdesign.av.display import Display, Image
+    from ictdesign.av.drawings import plan
+    from ictdesign.av.rooms import Opening, Room
+    from ictdesign.av.seating import arrange
+
+    door = Opening(3, 915, 2135, name="Door", tag="2.110", hinge="end", swing="in")
+    room = Room("Training 2.110", rect(0, 0, 9000, 9000), type="training", seats=12,
+                openings=(door,), number="2.110")  # fmt: skip
+    screen = Display("D1", Image.from_diagonal(diagonal_in=98))
+    devices = [Device("CP-1", "control", wall=1, offset_mm=7000),
+               Device("FB-1", "floor-box", position=(4500, 4000))]  # fmt: skip
+    return plan(room, arrange(room, "classroom", seats=12), [screen], devices=devices)
+
+
 def draw() -> Drawing:
     """Two revisions of a data hall compared: a cabinet moved, clouded and numbered."""
     return _example("blog/visual_diff.py").relocation().drawing(key=False)
@@ -215,6 +242,8 @@ AREAS = {
     "planning": planning,
     "parts": parts,
     "network": network,
+    "security": security,
+    "av": av,
     "draw": draw,
     "schematic": schematic,
     "geometry": geometry,

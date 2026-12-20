@@ -1,0 +1,102 @@
+{
+  "sheet": "common-equations",
+  "title": "Common ICT equations, worked: dB, path loss, voltage drop, PoE, fill and pulls",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ITU-R P.525 (free-space attenuation)",
+    "IEEE 802.3, clauses 33 and 145 (PoE power and channel resistance)",
+    "NEC Chapter 9, Table 1 (conduit fill)",
+    "IEEE 1185 (cable pulling equations)",
+    "NBS Handbook 100, Copper Wire Tables (1966)"
+  ],
+  "verify": [
+    "NEC Chapter 9 fill limits and IEEE 1185 equations"
+  ],
+  "tables": [
+    {
+      "name": "results",
+      "title": "Worked results",
+      "fields": [
+        {
+          "name": "quantity",
+          "label": "Quantity",
+          "unit": ""
+        },
+        {
+          "name": "value",
+          "label": "Value",
+          "unit": ""
+        },
+        {
+          "name": "unit",
+          "label": "Unit",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "dbm",
+          "path": "common-equations/dbm",
+          "quantity": "Power in dBm",
+          "value": 23.01,
+          "unit": "dBm",
+          "source": "the library call named in the sheet's notes"
+        },
+        {
+          "id": "fspl-db",
+          "path": "common-equations/fspl-db",
+          "quantity": "Free-space path loss",
+          "value": 60.2,
+          "unit": "dB",
+          "source": "the library call named in the sheet's notes"
+        },
+        {
+          "id": "drop-v",
+          "path": "common-equations/drop-v",
+          "quantity": "DC voltage drop",
+          "value": 1.97,
+          "unit": "V",
+          "source": "the library call named in the sheet's notes"
+        },
+        {
+          "id": "pse-w",
+          "path": "common-equations/pse-w",
+          "quantity": "PoE power at the PSE",
+          "value": 30.0,
+          "unit": "W",
+          "source": "the library call named in the sheet's notes"
+        },
+        {
+          "id": "fill-pct",
+          "path": "common-equations/fill-pct",
+          "quantity": "Conduit fill",
+          "value": 32.72,
+          "unit": "%",
+          "source": "the library call named in the sheet's notes"
+        },
+        {
+          "id": "straight-n",
+          "path": "common-equations/straight-n",
+          "quantity": "Tension after a straight",
+          "value": 102.97,
+          "unit": "N",
+          "source": "the library call named in the sheet's notes"
+        },
+        {
+          "id": "bend-n",
+          "path": "common-equations/bend-n",
+          "quantity": "Tension after a bend",
+          "value": 178.43,
+          "unit": "N",
+          "source": "the library call named in the sheet's notes"
+        }
+      ]
+    }
+  ]
+}

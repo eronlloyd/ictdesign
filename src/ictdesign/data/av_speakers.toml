@@ -1,0 +1,105 @@
+# Loudspeakers for A/V rooms: generic ceiling loudspeaker classes, the overlap patterns a
+# ceiling layout is spaced by, and the coverage targets a layout is checked against. Read by
+# ictdesign.av.audio.
+#
+# [[speaker]]: a generic loudspeaker class: its sensitivity (sensitivity_db, SPL at 1 m on
+# axis for 1 W), its coverage angle (coverage_deg, the included angle of the cone at whose
+# edge the level is 6 dB under the axis), the most power it takes (max_power_w) and the
+# constant-voltage taps it offers (taps_w). These are planning values typical of maker data
+# sheets for each size, not a standard: a design takes the maker's figures, as data the user
+# supplies.
+#
+# [[overlap]]: how far apart ceiling loudspeakers are spaced, as a multiple of the radius of
+# each one's coverage circle at ear height, on a square grid (square_multiple) or a hexagonal
+# one (hexagonal_multiple): edge to edge (circles touching), minimum overlap (no gaps between
+# circles) and center to center (each circle reaching its neighbors' centers). Design
+# practice, not a standard.
+#
+# [[target]]: what a layout is checked against for a use: the most the level may vary over
+# the listening area (max_variation_db, highest minus lowest cell, at one frequency) and the
+# least direct level at the farthest listener (min_spl_db) for program at 1 W reference. Design
+# targets, not values from a standard; AVIXA A102.01 sets how coverage uniformity is measured
+# and classed, and is cited by reference only.
+#
+# Every value here is pending validation (#411).
+
+[[speaker]]
+slug = "ceiling-4in"
+name = "Ceiling loudspeaker, 4 in"
+sensitivity_db = 86
+coverage_deg = 130
+max_power_w = 16
+taps_w = [1, 2, 4, 8, 16]
+source = "ictdesign.dev generic planning class, typical of maker data sheets for 4 in ceiling loudspeakers; not a standard; use the maker's data; needs validation (#411)"
+
+[[speaker]]
+slug = "ceiling-6in"
+name = "Ceiling loudspeaker, 6.5 in"
+sensitivity_db = 89
+coverage_deg = 110
+max_power_w = 32
+taps_w = [2, 4, 8, 16, 32]
+source = "ictdesign.dev generic planning class, typical of maker data sheets for 6.5 in ceiling loudspeakers; not a standard; use the maker's data; needs validation (#411)"
+
+[[speaker]]
+slug = "ceiling-8in"
+name = "Ceiling loudspeaker, 8 in"
+sensitivity_db = 91
+coverage_deg = 90
+max_power_w = 60
+taps_w = [3.75, 7.5, 15, 30, 60]
+source = "ictdesign.dev generic planning class, typical of maker data sheets for 8 in ceiling loudspeakers; not a standard; use the maker's data; needs validation (#411)"
+
+[[speaker]]
+slug = "pendant"
+name = "Pendant loudspeaker"
+sensitivity_db = 88
+coverage_deg = 120
+max_power_w = 32
+taps_w = [2, 4, 8, 16, 32]
+source = "ictdesign.dev generic planning class, typical of maker data sheets for pendant loudspeakers in high ceilings; not a standard; use the maker's data; needs validation (#411)"
+
+[[overlap]]
+slug = "edge"
+name = "Edge to edge"
+square_multiple = 2.0
+hexagonal_multiple = 2.0
+source = "ictdesign.dev design practice: coverage circles touching, spacing twice the radius on either grid; not a standard; needs validation (#411)"
+
+[[overlap]]
+slug = "minimum"
+name = "Minimum overlap"
+square_multiple = 1.4142
+hexagonal_multiple = 1.7321
+source = "ictdesign.dev design practice: no gaps between circles, spacing the radius times the square root of 2 on a square grid and of 3 on a hexagonal one (geometry of the grid); not a standard; needs validation (#411)"
+
+[[overlap]]
+slug = "center"
+name = "Center to center"
+square_multiple = 1.0
+hexagonal_multiple = 1.0
+source = "ictdesign.dev design practice: each circle reaching its neighbors' centers, spacing one radius; not a standard; needs validation (#411)"
+
+[[target]]
+slug = "speech"
+name = "Speech reinforcement and program"
+overlap = "minimum"
+max_variation_db = 6
+min_spl_db = 70
+source = "ictdesign.dev design target (within 3 dB either side of the mean over the seats; 70 dB direct level at 1 W); AVIXA A102.01 audio coverage uniformity cited by reference, its classes not reproduced; needs validation (#411)"
+
+[[target]]
+slug = "paging"
+name = "Background music and paging"
+overlap = "edge"
+max_variation_db = 10
+min_spl_db = 65
+source = "ictdesign.dev design target for background music and paging; not a standard; needs validation (#411)"
+
+[[target]]
+slug = "critical"
+name = "Critical listening and conferencing"
+overlap = "center"
+max_variation_db = 4
+min_spl_db = 70
+source = "ictdesign.dev design target for conferencing and critical listening; AVIXA A102.01 cited by reference; needs validation (#411)"

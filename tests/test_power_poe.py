@@ -88,7 +88,7 @@ def test_port_failures():
                   temperature_c=60), "Type 4")  # fmt: skip
     assert not r.passes
     assert any("designed for 12.5 ohm" in f for f in r.failures)
-    assert any("Class 8 reserves 90.00 W" in f for f in r.failures)
+    assert any("Class 8 reserves 90 W" in f for f in r.failures)
     # a draw no current can deliver
     r = port(Port("Heater", draw_w=70, length_m=90, awg=28, cord_m=10, cord_awg=28,
                   four_pair=False), "Type 4")  # fmt: skip
@@ -290,3 +290,48 @@ def test_allocated_w_holds_type_1_to_type_1_power():
     assert allocated_w(3, "Type 1") == pytest.approx(15.4, abs=0.01)
     assert allocated_w(3, "Type 3") == 14.0 and allocated_w(8) == 90.0
     assert allocated_w(1, "Type 1") == pytest.approx(4.0, abs=0.01)  # as Class 1 allocates
+
+
+# --- limit cases (docs/contributing.md#testing): under, at and over each limit -------------------
+
+from ictdesign.power.poe import TEMPERATURE_RISE_LIMIT_C, BundleResult  # noqa: E402 (limit cases)
+
+
+@pytest.mark.parametrize(("over_ohm", "fails"), [(-0.01, False), (0.0, False), (0.01, True)])
+def test_a_channel_at_the_pse_design_resistance_passes(monkeypatch, over_ohm, fails):
+    t = pse_type(2)  # a Type 2 PSE is designed for a 12.5 ohm pair set loop
+    monkeypatch.setattr(Port, "conductor_ohm", lambda self: t.channel_ohm + over_ohm)
+    r = port(Port("ap", pd_class=1), 2)
+    assert any("designed for" in f for f in r.failures) is fails
+
+
+@pytest.mark.parametrize(("budget_w", "denied"), [(60.01, ()), (60.0, ()), (59.99, ("b",))])
+def test_a_switch_loaded_exactly_to_its_budget_denies_no_one(budget_w, denied):
+    # Hand calculation: two Class 4 ports on a Type 4 PSE reserve 2 x 30 W = 60 W.
+    ports = [Port("a", pd_class=4, priority=1), Port("b", pd_class=4)]
+    r = budget(Switch("sw", budget_w), ports)
+    assert r.demand_w == 60.0 and r.denied == denied
+    assert r.passes is (not denied)
+
+
+@pytest.mark.parametrize(
+    ("rise_c", "fails"),
+    [(TEMPERATURE_RISE_LIMIT_C - 0.1, False), (TEMPERATURE_RISE_LIMIT_C, False),
+     (TEMPERATURE_RISE_LIMIT_C + 0.1, True)],
+)  # fmt: skip
+def test_a_bundle_rising_exactly_the_recommended_limit_passes(rise_c, fails):
+    b = BundleResult(cables=24, current_per_pair_a=0.3, powered_pairs=4, awg=24,
+                     installation=installation("air"), ambient_c=20.0, rating_c=60,
+                     rise_c=rise_c, watts_per_m=0.1, nec_limit_a=None,
+                     nec_allowed=True)  # fmt: skip
+    assert any("TSB-184-A recommends" in f for f in b.failures) is fails
+
+
+@pytest.mark.parametrize(("ambient_c", "fails"), [(44.9, False), (45.0, False), (45.1, True)])
+def test_a_bundle_reaching_exactly_its_cable_rating_passes(ambient_c, fails):
+    # A 10 °C rise over the ambient against a 55 °C rating: 45 °C ambient puts it at 55 °C.
+    b = BundleResult(cables=24, current_per_pair_a=0.3, powered_pairs=4, awg=24,
+                     installation=installation("air"), ambient_c=ambient_c, rating_c=55,
+                     rise_c=10.0, watts_per_m=0.1, nec_limit_a=None,
+                     nec_allowed=True)  # fmt: skip
+    assert any("over its 55 °C rating" in f for f in b.failures) is fails

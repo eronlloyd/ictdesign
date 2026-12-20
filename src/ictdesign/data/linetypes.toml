@@ -85,3 +85,39 @@ iso = "12"
 description = "Dashed double-dotted line"
 pattern = [12, -3, 0.5, -3, 0.5, -3]
 source = "ISO 128-2:2020, Table 1 and Table 4 (No. 12: dash 12 d, gap 3 d, dot at most d); name as in AutoCAD acad.lin"
+
+# Line types with text in their gaps, for site and security plans. text is drawn centered in
+# the gap after each dash, upright and turned to the line, text_size high in multiples of the
+# line's width; DXF writes them as complex line types, SVG and PDF as text along the path.
+# These are the library's own conventions, drawn as AutoCAD's text line types are (GAS_LINE in
+# acad.lin: a dash, then text in the gap); no ISO 128-2 number.
+
+[[linetype]]
+slug = "fence"
+name = "FENCE"
+iso = ""
+description = "Fence line, an X in each gap"
+pattern = [24, -8]
+text = "X"
+text_size = 4
+source = "ictdesign.dev convention for fences on site and security plans; text in the gap as AutoCAD acad.lin GAS_LINE"
+
+[[linetype]]
+slug = "detection-zone"
+name = "DETECTION_ZONE"
+iso = ""
+description = "Intrusion detection zone boundary, DZ in each gap"
+pattern = [24, -10]
+text = "DZ"
+text_size = 4
+source = "ictdesign.dev convention for detection zone boundaries on security plans; text in the gap as AutoCAD acad.lin GAS_LINE"
+
+[[linetype]]
+slug = "clear-zone"
+name = "CLEAR_ZONE"
+iso = ""
+description = "Clear zone limit, CZ in each gap"
+pattern = [24, -10]
+text = "CZ"
+text_size = 4
+source = "ictdesign.dev convention for perimeter clear zone limits on security plans; text in the gap as AutoCAD acad.lin GAS_LINE"

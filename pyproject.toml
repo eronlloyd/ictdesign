@@ -1,6 +1,6 @@
 [project]
 name = "ictdesign"
-version = "0.5.3"
+version = "0.6.0"
 description = "Calculations and reference data for ICT design: pathways, cabling, optical links and networks."
 readme = "README.md"
 license = "Apache-2.0"
@@ -70,6 +70,8 @@ dev = [
     "pypdf>=6",
     "pypdfium2>=4",
     "mcp>=2.3,<3",
+    "pytest-xdist>=3.8",
+    "hypothesis>=6.140",
 ]
 docs = [
     "mkdocstrings-python>=2.0.11",

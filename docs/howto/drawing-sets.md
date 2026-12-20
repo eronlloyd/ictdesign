@@ -1,3 +1,8 @@
+---
+index: 350
+summary: "paper sizes, standard scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for what would print wrong."
+---
+
 # Put drawings on sheets as a construction set
 
 A plan, an elevation and a single line drawn by the library are drawings at full size. A
@@ -124,6 +129,657 @@ or the first (`baseline`):
 True
 ```
 
+## Pens and line weights
+
+A set prints its lines in the widths of a pen table when given one. A
+[`draw.pens.PenTable`](../reference/draw/pens.md) names pens by their widths on paper and the
+pen each layer takes; `PenTable.standard()` is [`pens.toml`](../reference/data/pens.md): the
+ISO 128-2 series from 0.13 to 2 mm, with walls and rooms wide, equipment and pathways medium,
+cabling thin and every label, dimension and note fine. With `pens` set, each view's lines print
+in their layer's pen, a sublayer taking its parent's (`cabling/fiber`) or its annotation's
+(`cabling/labels`); lines on no layer of the table, and the frame, title block and notes, move
+to the nearest pen at or above their width. `pen_table` prints the table on a sheet:
+
+```python
+from ictdesign.draw import Drawing, Line, Rect, Text, standard_layers
+from ictdesign.draw.pens import PenTable
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View, pen_table
+
+plan = Drawing(layers=standard_layers()).add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0, layer="spaces"),
+    Rect(2000, 2000, 600, 1200, stroke="#000", width=10.0, layer="equipment"),
+    Line(2300, 3200, 9000, 3200, stroke="#000", width=5.0, layer="cabling"),
+    Text(9600, 6600, "Data hall 1", 400, layer="labels"),
+)
+pens = PenTable.standard()
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", pens=pens)
+plan_box, notes_box = ss.split(notes=True)[0], ss.notes_box()
+ss.sheets.append(
+    Sheet(
+        "T-101",
+        "Floor plan",
+        [View(plan, plan_box, "1:50", "Floor plan", "1")],
+        tables=[(pen_table(pens), notes_box[0], notes_box[1])],
+    )
+)
+pens_page = ss.pages()[0]
+print(pens.for_layer("cabling/labels"), pens.snap(0.3))
+print(ss.check())
+```
+
+<!-- output: pens_page as sheet-pens.svg -->
+![Sheet T-101 with the data hall's walls printed wide, the rack medium and the cable thin, and the pen table in the notes column listing each pen, its width and its layers](images/sheet-pens.svg)
+
+`check` reports lines that print at a width on no pen of the table, as a set's own extra shapes
+can. The layer pens are this library's convention for now, to be checked against the US
+National CAD Standard's plotting guidelines; make your own table with `PenTable` for an office
+standard.
+
+## Discipline layers
+
+A plan that carries the A/V and security overlays puts each on a layer of its own, so a reader
+switches the displays or the cameras off in the PDF viewer, Inkscape or CAD.
+`standard_layers` takes a discipline's name (`av`, `security`) for its parent layer and
+sublayers, stacked above cabling and under the labels; `discipline_layers` gives them alone.
+They print with the equipment's pen:
+
+```pycon
+>>> from ictdesign.draw import discipline_layers, standard_layers
+>>> from ictdesign.draw.pens import PenTable
+>>> list(standard_layers("spaces", "cabling", "security", "labels"))
+['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'security/perimeter', 'labels']
+>>> list(discipline_layers("av"))
+['av', 'av/displays', 'av/audio', 'av/video', 'av/control', 'av/infrastructure']
+>>> PenTable.standard().for_layer("av/displays")
+0.35
+
+```
+
+The A/V room plans draw displays and their viewing areas on `av/displays`, control panels and
+schedulers on `av/control` and backboxes and floor boxes on `av/infrastructure`; camera
+coverage plans draw their fields of view on `security/video`.
+
+## Schedules as tables
+
+Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment
+or room schedule, a door schedule, a hardware set, a cable schedule. Its columns carry a unit,
+printed in the heading and kept out of the cells, and `from_records` fills it from records by
+each column's `key` and number `format`. A `Heading` row groups the rows under it; when a long
+table is split to fit a sheet, the group's heading is repeated, continued, and no heading is
+left alone at the foot of a table. `csv` writes the same table as CSV:
+
+```pycon
+>>> from ictdesign.draw import Drawing
+>>> from ictdesign.draw.sheets import Column, Heading, Table
+>>> cols = [
+...     Column("Room", 18, key="room"),
+...     Column("Type", 26, key="type"),
+...     Column("Seats", 14, "end", key="seats"),
+...     Column("Occupant load", 26, "end", unit="people", key="load"),
+...     Column("Displays", 16, "end", key="displays"),
+... ]
+>>> rooms = Table.from_records(
+...     "Room schedule",
+...     cols,
+...     [
+...         Heading("Level 2"),
+...         {"room": "2.101", "type": "Huddle", "seats": 4, "load": 6, "displays": 1},
+...         {"room": "2.102", "type": "Boardroom", "seats": 16, "load": 22, "displays": 2},
+...         Heading("Level 3"),
+...         {"room": "3.110", "type": "Training", "seats": 30, "load": 45, "displays": 3},
+...     ],
+... )
+>>> print(rooms.csv())
+Group,Room,Type,Seats,Occupant load (people),Displays
+Level 2,2.101,Huddle,4,6,1
+Level 2,2.102,Boardroom,16,22,2
+Level 3,3.110,Training,30,45,3
+<BLANKLINE>
+>>> table = Drawing(title="Room schedule").add(*rooms.draw(0, 0)).fit(4)
+```
+
+<!-- output: table as room-schedule-table.svg -->
+![A room schedule grouped by level, with units in its headings](images/room-schedule-table.svg)
+
+When a schedule is issued again, `compare_tables` marks what changed since the last issue: rows
+are matched by their key columns, so a row that only moved is left alone, and every added or
+changed row of the new issue is drawn in a revision cloud with a delta holding the revision.
+Rows that are gone are named in a note under the table, and `changes` lists every change, for a
+revision narrative or a transmittal:
+
+```pycon
+>>> from ictdesign.draw.sheets import compare_tables
+>>> revised = Table.from_records(
+...     "Room schedule",
+...     cols,
+...     [
+...         Heading("Level 2"),
+...         {"room": "2.101", "type": "Huddle", "seats": 6, "load": 6, "displays": 1},
+...         {"room": "2.102", "type": "Boardroom", "seats": 16, "load": 22, "displays": 2},
+...         Heading("Level 3"),
+...         {"room": "3.112", "type": "Training", "seats": 24, "load": 36, "displays": 2},
+...     ],
+... )
+>>> diff = compare_tables(rooms, revised, "B", keys=("Room",))
+>>> for c in diff.changes:
+...     print(c.kind, c.key[0], *c.columns)
+changed 2.101 Seats
+added 3.112
+removed 3.110
+>>> clouded = Drawing(title="Room schedule, revision B").add(*diff.table.draw(8, 0)).fit(4)
+```
+
+<!-- output: clouded as room-schedule-revision.svg -->
+![The room schedule's revision B: the changed and added rows clouded with a B delta, and the removed room named under the table](images/room-schedule-revision.svg)
+
+## Sections, details and the north arrow
+
+A section cut, a detail callout or an elevation marker on a plan points to the view it refers
+to, and its bubble reads that view's number over the number of its sheet. Give the target view a
+`ref` and put a [`draw.marks.Reference`](../reference/draw/marks.md) to it in the plan view's
+`marks`, placed in the plan's own units: the set fills in the bubble when it draws the page, and
+links it to that sheet in the PDF and SVG, so moving a view to another sheet moves every bubble
+that points to it. `north_deg` puts a north arrow in the view's top right corner, turned from
+straight up the page:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import Reference
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+    Text(9600, 9000, "Data hall 1", 400),
+)
+section = Drawing().add(Rect(0, 0, 19200, 4200, stroke="#000", width=50.0))
+detail = Drawing().add(Rect(0, 0, 2400, 2400, stroke="#000", width=20.0))
+marks = (
+    Reference("section", "A", at=(2000, 6000), to=(17000, 6000), side="left"),
+    Reference("detail", "rack-row", at=(15000, 2500), radius=1500),
+    Reference("elevation", "east-wall", at=(17500, 11000), look_deg=0),
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [
+        Sheet(
+            "T-101",
+            "Floor plan",
+            [View(plan, (40, 40, 560, 420), "1:50", "Floor plan", "1", marks=marks, north_deg=0)],
+        ),
+        Sheet(
+            "T-201",
+            "Elevations",
+            [View(plan, (40, 40, 300, 200), "1:100", "East wall", "2", ref="east-wall")],
+        ),
+        Sheet(
+            "T-301",
+            "Sections",
+            [View(section, (40, 40, 560, 200), "1:50", "Section A", "1", ref="A")],
+        ),
+        Sheet(
+            "T-501",
+            "Details",
+            [View(detail, (40, 40, 300, 300), "1:10", "Rack row", "4", ref="rack-row")],
+        ),
+    ],
+    cover=False,
+    index_number="",
+)
+plan_page = ss.pages()[0]
+print(ss.targets())
+```
+
+<!-- output: plan_page as sheet-references.svg -->
+![Sheet T-101 with a section cut whose bubbles read 1 over T-301, a detail callout reading 4 over T-501, an elevation marker reading 2 over T-201 and a north arrow](images/sheet-references.svg)
+
+`check` reports a mark whose target view isn't in the set, two views with the same `ref`, and a
+target with no view number for the bubble to read; the bubble of a mark that points nowhere
+draws question marks, so the page shows it too.
+
+## Match lines
+
+A plan too big for one sheet is cut into views, each showing part of it with `crop`, and a match
+line on each marks where it continues. Put a [`draw.marks.MatchLine`](../reference/draw/marks.md)
+in the view's `match_lines`, along the cut in the plan's own units, naming the `ref` of the view
+that carries on and the `side` it lies on (to the right or left of the line from `at` to `to`, as
+on the page). The set draws a heavy phantom line with what it reads, `MATCH LINE · SEE 2/T-102`,
+filled in and linked as a reference mark's bubble is:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import MatchLine
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(9600, 6600, "Data hall 1, west", 400),
+    Text(28800, 6600, "Data hall 1, east", 400),
+)
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="")
+box = ss.split(notes=True)[0]
+cut = ((19200, 0), (19200, 13200))
+west = View(
+    plan,
+    box,
+    "1:50",
+    "Floor plan, west",
+    "1",
+    crop=(0, 0, 19200, 13200),
+    ref="west",
+    match_lines=(MatchLine("east", *cut, side="left"),),
+)
+east = View(
+    plan,
+    box,
+    "1:50",
+    "Floor plan, east",
+    "1",
+    crop=(19200, 0, 19200, 13200),
+    ref="east",
+    match_lines=(MatchLine("west", *cut, side="right"),),
+)
+ss.sheets += [
+    Sheet("T-101", "Floor plan, west", [west]),
+    Sheet("T-102", "Floor plan, east", [east]),
+]
+west_page = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: west_page as sheet-match-line.svg -->
+![Sheet T-101 with the west half of data hall 1 and a match line along its east edge reading MATCH LINE · SEE 1/T-102](images/sheet-match-line.svg)
+
+`check` reports a match line whose view isn't in the set, as it does a reference mark's.
+
+## Tags on plans
+
+A door number, a hardware set or a device tag is a [`draw.tags.Tag`](../reference/draw/tags.md):
+the point it names, its text and a frame (`circle`, `hexagon`, `box`, `diamond` or `none`).
+`place` sets each tag on its point when there is room, otherwise steps around it until it
+clears the tags before it and any obstacle boxes you pass, and draws a leader back to the point
+when it had to move. Each tag goes on the `labels` sublayer of the layer it annotates:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Line
+>>> from ictdesign.draw.tags import Tag, place
+>>> wall = Line(0, 20, 60, 20, stroke="#000", width=1.0)
+>>> placed = place(
+...     [
+...         Tag((15, 20), "101"),
+...         Tag((15, 20), "S1", shape="hexagon"),
+...         Tag((45, 20), "102"),
+...         Tag((45, 20), "S2", shape="hexagon"),
+...     ],
+...     size=3,
+...     obstacles=((0, 19.5, 60, 20.5),),
+... )
+>>> [(p.tag.text, p.leader) for p in placed]
+[('101', True), ('S1', True), ('102', True), ('S2', True)]
+>>> doors = Drawing(title="Door tags").add(wall, *(s for p in placed for s in p.shapes())).fit(4)
+```
+
+<!-- output: doors as door-tags.svg -->
+![Door and hardware set tags placed clear of a wall, with leaders](images/door-tags.svg)
+
+## Plan symbols and their legend
+
+A discipline draws its devices with a family of plan symbols from
+[`draw.families`](../reference/draw/families.md): `family("av")` for displays, projectors,
+screens, speakers, microphones, cameras, touch panels, schedulers, floor boxes, wall plates and
+backboxes, and `family("security")` for cameras, readers, keypads, locks, door position
+switches, request-to-exit devices, panels, power supplies and intrusion sensors. Each symbol
+is a component, written once and inserted for each device (an SVG `<use>`, a DXF block insert),
+on its discipline's layer, with a `Meta` that says what it is. `legend_entries` builds a legend
+of only the symbols the plan places, and a set's general sheet lists them too:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Rect
+>>> from ictdesign.draw.families import family, legend_entries
+>>> from ictdesign.draw.sheets import Legend
+>>> sec = family("security")
+>>> lobby = Drawing(title="Lobby security devices").add(
+...     Rect(0, 0, 9000, 6000, stroke="#000", width=40),
+...     sec.place("camera-fixed", (400, 400), facing_deg=-35, tag="C1"),
+...     sec.place("camera-ptz", (4500, 3000), tag="C2"),
+...     sec.place("reader", (8600, 2200), tag="R1"),
+...     sec.place("rex", (8300, 3800), tag="RX1"),
+...     sec.place("door-position", (8800, 3000), tag="DC1"),
+...     sec.place("panel", (1000, 5500), tag="ACP-1"),
+...     sec.place("motion", (8500, 5600), facing_deg=135, tag="M1"),
+... )
+>>> sorted({u.layer for u in lobby.items[1:]})
+['security/access', 'security/doors', 'security/intrusion', 'security/video']
+>>> [text for _, text in legend_entries(lobby)]
+['Camera, fixed', 'Camera, pan-tilt-zoom', 'Card reader', 'Door position switch', 'Request-to-exit device', 'Access control panel', 'Motion sensor']
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> ss = SheetSet(Project("Example office"), [], paper="ARCH B", cover=False, index_number="")
+>>> view = View(lobby, ss.split(notes=True)[0], "1:50", "Lobby security plan", "1")
+>>> ss.sheets.append(
+...     Sheet("Y-101", "Security plan", [view], legend=Legend("Symbols", legend_entries(lobby)))
+... )
+>>> symbols_page = ss.pages()[0]
+
+```
+
+<!-- output: symbols_page as plan-symbols.svg -->
+![Sheet Y-101 with a lobby plan at 1:50: a fixed camera in a corner, a PTZ dome in the middle, a card reader, request-to-exit and door position switch at the door, an access control panel and a motion sensor, and a symbols legend in the notes column listing exactly those seven](images/plan-symbols.svg)
+
+The symbols are the library's own letter codes in outlines, not a standard's figures. An
+office with its own standard makes a `Family` of `FamilySymbol`s and passes it to
+`legend_entries(extra=...)`.
+
+## Walls and door swings
+
+A room's walls come from its outline with [`spaces.walls`](../reference/spaces/walls.md), and a
+door is a `WallOpening` in one of them, with the end its hinges are at and whether it swings
+into the room. `swings` gives each leaf standing open, `tag_point` is where its tag goes
+(`place` keeps it off the floor each leaf sweeps, its `box`), and `plan_shapes` draws the walls
+with their openings cut out and each door's leaf and arc. The same hinge and swing give the
+door's hand for the door schedule (`security.fit.plan_handing`), so plan and schedule can't
+disagree:
+
+```pycon
+>>> from ictdesign.draw import Drawing
+>>> from ictdesign.draw.tags import Tag, place
+>>> from ictdesign.security.fit import plan_handing
+>>> from ictdesign.spaces.floor import rect
+>>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> room = walls(rect(0, 0, 6000, 4500))
+>>> doors = [
+...     WallOpening(4, 900, 2100, offset_mm=600, hinge="end", swing="in", tag="104A"),
+...     WallOpening(1, 1800, 2100, leaves=2, hinge="end", swing="out", tag="104B"),
+... ]
+>>> [plan_handing(d, room[d.wall - 1]) for d in doors]
+['RHR', 'RH']
+>>> swept = tuple(sw.box for d in doors for sw in d.swings(room[d.wall - 1]))
+>>> tags = place(
+...     [Tag(d.tag_point(room[d.wall - 1], inset_mm=-500), d.tag) for d in doors],
+...     size=250,
+...     obstacles=swept,
+... )
+>>> plan = (
+...     Drawing(title="Room 104")
+...     .add(*plan_shapes(room, doors), *(s for t in tags for s in t.shapes()))
+...     .fit(200)
+... )
+```
+
+<!-- output: plan as door-swings.svg -->
+![A room with a single door swinging in and a pair swinging out, tagged](images/door-swings.svg)
+
+## Fields of view behind walls
+
+A camera's field of view, or a display's viewing area, is a fan of rays from one point that
+stops at every wall. [`geometry.plan.visibility`](../reference/geometry/plan.md) casts the
+fan, with a ray just either side of each wall's end so the shadows' edges are exact, and
+[`draw.fans.fan_bands`](../reference/draw/fans.md) draws it in bands of distance, each with
+its own translucent style, cut short behind the walls:
+
+```pycon
+>>> from ictdesign.draw import Circle, Drawing, Polygon
+>>> from ictdesign.draw.fans import fan_bands
+>>> from ictdesign.geometry.plan import visibility
+>>> from ictdesign.spaces.floor import rect
+>>> from ictdesign.spaces.walls import plan_shapes, walls
+>>> room = walls(rect(0, 0, 12000, 8000))
+>>> column = rect(6000, 3000, 600, 600)
+>>> sides = list(zip(column, column[1:] + column[:1], strict=True))
+>>> camera = (300, 300)
+>>> rays = visibility(
+...     camera, [(w.start, w.end) for w in room] + sides, radius_mm=15000, start_deg=-80, end_deg=-10
+... )
+>>> bands, styles = fan_bands(
+...     camera,
+...     rays,
+...     [(3800, "Identify", "#b2182b"), (7700, "Recognize", "#ef8a62"), (15000, "Observe", "#fddbc7")],
+... )
+>>> view = (
+...     Drawing(title="Camera C1", styles=styles)
+...     .add(
+...         *bands,
+...         *plan_shapes(room),
+...         Polygon(column, fill="#000000"),
+...         Circle(*camera, 150, fill="#000000"),
+...     )
+...     .fit(300)
+... )
+```
+
+<!-- output: view as camera-fan.svg -->
+![A camera in a room's corner, its field of view in three bands of distance, with the shadow of a column cut out of them](images/camera-fan.svg)
+
+## Key plans
+
+A key plan in the title block shows where on the whole floor each sheet sits. Give the set a
+`keyplan`, a small drawing of the floor in any units, and each sheet the `key_areas` it shows:
+the `Meta` ids of the key plan's areas, or boxes in its units, as a view's `crop`. Every title
+block draws the key plan with that sheet's areas shaded
+([`key_outlines`](../reference/draw/sheets.md) finds them):
+
+```python
+from ictdesign.draw import Drawing, Meta, Rect, Text
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(9600, 6600, "Data hall 1, west", 400),
+    Text(28800, 6600, "Data hall 1, east", 400),
+)
+key = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="west")),
+    Rect(19200, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="east")),
+    Rect(38400, 3000, 6000, 7000, stroke="#000", width=200.0, meta=Meta(id="tr")),
+)
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", keyplan=key)
+box = ss.split(notes=True)[0]
+ss.sheets += [
+    Sheet(
+        "T-101",
+        "Floor plan, west",
+        [View(plan, box, "1:50", "Floor plan, west", "1", crop=(0, 0, 19200, 13200))],
+        key_areas=("west",),
+    ),
+    Sheet(
+        "T-102",
+        "Floor plan, east",
+        [View(plan, box, "1:50", "Floor plan, east", "1", crop=(19200, 0, 19200, 13200))],
+        key_areas=((19200, 0, 19200, 13200),),
+    ),
+]
+keyed = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: keyed as sheet-key-plan.svg -->
+![Sheet T-101 with the west half of data hall 1, and in the title block a key plan of the hall and its telecom room with the west half shaded](images/sheet-key-plan.svg)
+
+`check` reports a key area that isn't a rectangle or polygon of the key plan, and key areas on a
+set with no key plan.
+
+## Keynotes
+
+A keynote is a note kept once for the whole set and tagged, with its key in a hexagon, wherever
+it applies. The notes live in one [`draw.keynotes.KeynoteRegister`](../reference/draw/keynotes.md),
+kept with the design: `add` refuses a key already used and a note the register already says
+under another key, and `dumps` and `loads` keep it as TOML beside the design in version control.
+A view tags keynotes with `KeynoteRef`s, and every part of its drawing whose `Meta` data names a
+keynote is tagged too, so a tray that carries a keynote in the design is tagged on every plan of
+it. Each sheet lists only the keynotes tagged on it:
+
+```python
+from ictdesign.draw import Circle, Drawing, Meta, Rect, Text
+from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+notes = (
+    KeynoteRegister()
+    .add("T1", "Bond the cable tray to the TGB.", "27 05 26")
+    .add("T2", "Fire-stop the sleeve after the cables are pulled.", "27 05 28")
+    .add("T3", "Label both ends of every cable.")
+)
+tray = Rect(
+    1000,
+    2000,
+    16000,
+    600,
+    stroke="#000",
+    width=30.0,
+    meta=Meta(id="tray-1", data=(("keynote", "T1"),)),
+)
+sleeve = Circle(16400, 2300, 250, stroke="#000", width=30.0)  # where the tray leaves the hall
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+    tray,
+    sleeve,
+    Text(9600, 9000, "Data hall 1", 400),
+)
+view = View(
+    plan,
+    (40, 40, 560, 420),
+    "1:50",
+    "Floor plan",
+    "1",
+    keynotes=(KeynoteRef("T2", (16400, 2300), tag_at=(13600, 4600), text=True),),
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [Sheet("T-101", "Floor plan", [view])],
+    cover=False,
+    index_number="",
+    keynotes=notes,
+)
+keynoted = ss.pages()[0]
+print(ss.keynote_usage())
+print([(p.kind, p.message) for p in ss.check()])
+```
+
+<!-- output: keynoted as sheet-keynotes.svg -->
+![Sheet T-101 with keynote T1 tagged on the tray, T2 tagged with a leader to the sleeve and its text written beside the tag, and a keynote list of T1 and T2 in the notes column](images/sheet-keynotes.svg)
+
+A `KeynoteRef` with `text=True` writes the note's text beside its tag as well, as Revit's
+keynote tags can show the number and the text: use it for a note a reader shouldn't have to look
+up in the list, such as the fire-stop at the sleeve. The note stays in the list either way.
+Keynote tags are hexagons unless the set's `keynote_shape` names another frame from
+`draw.tags.SHAPES` (`"circle"`, `"box"`, `"diamond"` or `"none"`), and the list and the general
+sheet's symbol draw the same one.
+
+`keynote_usage` says which sheets tag each keynote, and `check` reports a tag whose key isn't in
+the register as an error and a keynote no sheet tags as a warning: T3 above can be tagged where
+it applies or removed. `rename_keynote` changes a key in the register and in every view's tags;
+`merge` brings in another set's register, keeping this one's key for a note it already has.
+
+## General notes, symbols and abbreviations
+
+A set opens with a sheet of what holds on every sheet: the general notes, the symbols, and the
+abbreviations. Give the set a `general_number` and it draws that sheet after the sheet index,
+from the set itself: the `general_notes` numbered, every symbol the views draw (reference marks,
+the north arrow, keynote tags) with each sheet's legend entries once each, and only those of the
+project's `abbreviations` that some page or general note uses as a whole word:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import Reference
+from ictdesign.draw.sheets import Legend, Project, Sheet, SheetSet, View, swatch
+
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), Text(9600, 6600, "TR-1", 400)
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [],
+    cover=False,
+    general_number="T-002",
+    general_notes=[
+        "Bond every rack to the TGB.",
+        "Field verify dimensions before fabrication.",
+    ],
+    abbreviations={
+        "TGB": "Telecommunications grounding busbar",
+        "TR": "Telecommunications room",
+        "UPS": "Uninterruptible power supply",
+    },
+)
+box = ss.split(notes=True)[0]
+cut = Reference("section", "S1", (2000, 3000), (2000, 9000))
+ss.sheets += [
+    Sheet(
+        "T-101",
+        "Floor plan",
+        [View(plan, box, "1:50", "Floor plan", "1", marks=(cut,), north_deg=0.0)],
+        legend=Legend("Legend", [(swatch("#dddddd"), "Cable tray")]),
+    ),
+    Sheet("T-301", "Sections", [View(plan, box, "1:100", "Section", "1", ref="S1")]),
+]
+general = ss.pages()[1]
+print(general.title)
+print(ss.abbreviations_used())
+```
+
+<!-- output: general as sheet-general.svg -->
+![Sheet T-002 with the general notes in the first column, the symbols (section mark, north arrow and cable tray) in the second and the abbreviations TGB and TR in a table in the third](images/sheet-general.svg)
+
+UPS isn't on any sheet, so it stays off the list. Keep the project's whole list in
+`abbreviations` and each set prints the part it needs. Give the set a `Sheet` with the general
+sheet's number to title it yourself or to add views to it.
+
+## Specification sections
+
+Notes, keynotes and schedules point to the project manual by section number, cited and never
+quoted: "label to Section 27 05 53". [`draw.specs`](../reference/draw/specs.md) reads a number
+however it was typed and writes it the CSI MasterFormat way, and finds the numbers a text cites.
+Give the set the project's `specs` (number and title, from its own specification; the library
+holds no titles) and the general sheet lists every section the set cites: in a general note, in
+any text on a page, or as a keynote's `spec`. `check` reports a keynote whose section is no
+MasterFormat number, and a section cited that the project's list doesn't hold.
+`spec_column` is the schedule column that cites each row's section:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Rect, Text
+>>> from ictdesign.draw.keynotes import KeynoteRegister
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, Table, View
+>>> from ictdesign.draw.specs import find_specs, spec_column, spec_number
+>>> spec_number("271300"), find_specs("Fire stop every sleeve (07 84 00).")
+('27 13 00', ['07 84 00'])
+>>> plan = Drawing().add(
+...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+...     Text(9600, 6600, "Label each cable to 27 05 53", 400),
+... )
+>>> notes = KeynoteRegister().add("T1", "Ladder rack, 300 mm wide", "27 05 28")
+>>> ss = SheetSet(
+...     Project("Example data center"),
+...     [],
+...     cover=False,
+...     index_number="",
+...     general_number="T-002",
+...     general_notes=["Fire stop every penetration (07 84 00)."],
+...     keynotes=notes,
+...     specs={
+...         "27 05 28": "Pathways for communications systems",
+...         "27 05 53": "Identification for communications systems",
+...         "27 13 00": "Communications backbone cabling",
+...     },
+... )
+>>> ss.sheets.append(
+...     Sheet("T-101", "Floor plan", [View(plan, ss.split(notes=True)[0], "1:100", "Floor plan", "1")])
+... )
+>>> ss.specs_used()
+{'07 84 00': '', '27 05 28': 'Pathways for communications systems', '27 05 53': 'Identification for communications systems'}
+>>> [p.message for p in ss.check() if p.kind == "specs"]
+["Section 07 84 00 is cited but is not in the project's specification sections."]
+>>> cables = Table.from_records("Cable schedule", [spec_column()], [{"spec": "27 13 00"}])
+>>> cables.rows
+[('27 13 00',)]
+>>> specs_page = ss.pages()[0]
+
+```
+
+<!-- output: specs_page as sheet-specs.svg -->
+![Sheet T-002 with the general note on fire stopping and, under it, the specification sections it and the plan cite: 07 84 00 with no title, 27 05 28 Pathways and 27 05 53 Identification](images/sheet-specs.svg)
+
+Section 07 84 00 is in Division 07, which isn't the project's telecommunications manual here,
+so the table leaves its title blank and `check` warns: add it to `specs` or cite it in words.
+The titles in this example are the user's to give; check them against the project manual.
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
@@ -147,9 +803,53 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 
 <!-- output: none (the same placeholder plan, drawn on sheet T-101 above) -->
 
+## Transmittals
+
+An issue of the set goes out with a transmittal: who it goes to and why, the sheets sent, and
+lines for the sender and the receiver to sign.
+[`draw.transmittal`](../reference/draw/transmittal.md) draws it from the set, so it lists every
+sheet issued at the revision it sends (a sheet whose `revisions` names it, or that names none),
+on letter paper for a set in US units and A4 for a metric one:
+
+```python
+from ictdesign.draw.sheets import Project, Sheet, SheetSet
+from ictdesign.draw.store import Revision
+from ictdesign.draw.transmittal import Transmittal, transmittal
+
+ss = SheetSet(
+    Project("Example data center", "P-001", firm="Example Design Group"),
+    [
+        Sheet("T-101", "Floor plan"),
+        Sheet("T-301", "Sections", revisions=("A",)),
+        Sheet("T-501", "Details"),
+    ],
+    revisions=[
+        Revision("A", "2026-12-01", note="Issued for review"),
+        Revision("B", "2026-12-15", note="Issued for permit"),
+    ],
+)
+sent = transmittal(
+    ss,
+    Transmittal(
+        "TR-002",
+        "Owner's representative\nExample Owner LLC",
+        "For approval",
+        remarks=["Revision B clouds the changes since revision A."],
+    ),
+)
+print([p.title for p in sent])
+```
+
+<!-- output: sent[0] as transmittal.svg -->
+![Transmittal TR-002 to the owner's representative, issued for approval at revision B, listing sheets T-000, T-001, T-101 and T-501 with lines to sign at the foot](images/transmittal.svg)
+
+T-301 was issued at revision A only, so it isn't on the list. `ss.pdf(sent + ss.pages())` puts
+the transmittal in front of the set in one PDF.
+
 ## Learn more
 
-- [`draw.sheets`](../reference/draw/sheets.md): every class and function.
+- [`draw.sheets`](../reference/draw/sheets.md), [`draw.marks`](../reference/draw/marks.md) and
+  [`draw.keynotes`](../reference/draw/keynotes.md): every class and function.
 - [Put links in drawings and drawing sets](links.md): the set's PDF jumps from its index and
   its bubbles to each sheet, and opens with an outline of them.
 - [Lay out a data hall](floor-plan.md) and [coordinate it in height](hall-views.md): the

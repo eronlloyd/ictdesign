@@ -2,7 +2,8 @@
 
 **Design ICT infrastructure as code.** `ictdesign` is a Python library of calculations,
 reference data and drawings for the physical layer: pathways, cabling, optical links, racks,
-data halls, power and networks. Describe the design once, as a model, and get the loss
+data halls, power and networks, and the physical security and A/V systems that share the
+building with them. Describe the design once, as a model, and get the loss
 budget, the checks, the drawings, the cable schedule and the NetBox objects from it, so they
 can never disagree.
 
@@ -36,7 +37,7 @@ Python 3.14 or later. Drawings are written as SVG with the standard library alon
 `pdf`, `dxf` and `png` extras add PDF, DXF and PNG (`pip install "ictdesign[pdf,dxf,png]"`),
 and `plot` plots OTDR traces in a notebook. Until 0.5 the library was called `ictdesigntools`;
 see [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
-The `ifc` extra, being built for 0.6 (#354), adds IfcOpenShell, which is LGPL-3.0-or-later:
+The `ifc` extra (`pip install "ictdesign[ifc]"`) adds IfcOpenShell, which is LGPL-3.0-or-later:
 the library imports it only when you call for IFC, and does not include or ship it.
 
 ## A tour in eight examples
@@ -205,7 +206,7 @@ Power feeds are shaped as NetBox keeps them, and checked against the NEC (2020, 
 >>> feed = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
 >>> big = Circuit(feed, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
 >>> print(big.failures[1])
-PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+PP-1A-12 drops 5.6 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
 ```
 
 ### Export to NetBox, at scale
@@ -251,6 +252,8 @@ Each of these was drawn by `ictdesign` from a model, by code on the page it link
 | **Cassette detail sheets** | **Drawing sets** | **Splice diagrams** |
 | [![A power single line from the utility to the rack PDUs](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/power-single-line.svg)](https://www.ictdesign.dev/blog/2026/12/08/schematics/) | [![ROADM passbands narrowing through six WSS passes](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/roadm-passband-75.svg)](https://www.ictdesign.dev/howto/roadm-path/) | [![A leaf and spine fabric with one route highlighted](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/topology-route.svg)](https://www.ictdesign.dev/reference/draw/graph/) |
 | **Single line diagrams** | **ROADM channel charts** | **Network topologies** |
+| [![A lobby with three cameras, their fields of view banded by DORI task and cut short behind a screen, and the gaps in recognition marked](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/camera-coverage.svg)](https://www.ictdesign.dev/howto/camera-coverage/) | [![An office with its doors open on their swings, tagged with their numbers and hardware sets](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/door-plan.svg)](https://www.ictdesign.dev/howto/door-hardware/) | [![A training room with its display, viewing area, seats, tables and devices](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/av-room-plan.svg)](https://www.ictdesign.dev/howto/av-room-drawings/) |
+| **Camera coverage** | **Door hardware** | **A/V rooms** |
 
 ## Drawings, in any format
 
@@ -322,6 +325,21 @@ svg = to_svg(panel)  # <use href="#c-jack" … data-id="P1" data-kind="port"/>, 
 | `network.clos` | Leaf-spine fabrics: oversubscription and ECMP paths | |
 | `network.roadm` | ROADM networks: routes, filter chains, OSNR, latency, span diagrams | ITU-T G.672 |
 | `network.netbox` | AI clusters and fabrics as NetBox devices, interfaces and cables | |
+| `security.doors` | Door openings, hardware items by BHMA category and grade, lock functions, finishes and hardware sets | ANSI/BHMA A156 series |
+| `security.schedule` | A project's door schedule, with checks that openings and sets agree and each set is complete | DHI practice, by reference |
+| `security.egress` | Egress and fire door rules for locked openings: panic hardware, sensor release, delayed egress, magnetic locks, stair re-entry, latching | IBC 2021, NFPA 80 2022 (needs validation) |
+| `security.fit` | Hardware that fits its door, accessible heights, and each door checked against the plan's swing and hand | 2010 ADA Standards 404 (needs validation) |
+| `security.video` | Camera field of view, pixel density and the farthest distance for each DORI task, and what a mounted camera sees | IEC 62676-4, by reference (needs validation) |
+| `security.coverage` | Each camera's DORI bands on the plan, cut at the walls, the share of a room served at a task, its gaps and a coverage plan | |
+| `security.lighting` | Whether the light lets a camera serve its task, in color, monochrome or by its own infrared | Camera data sheets |
+| `security.recording` | Recording storage over the retention, a recorder's capacity after RAID, and the streams' uplink load | |
+| `security.sheets` | Door plans, door schedules, hardware sets and camera schedules as SVG, PDF and CSV | |
+| `av.rooms` | A/V rooms with their walls, openings, finishes, occupant load and partition states | IBC 2021 Table 1004.5 (needs validation) |
+| `av.seating` | Theater, classroom, boardroom, U-shape and cabaret layouts, clear widths, wheelchair spaces and assistive listening | IBC 2021, 2010 ADA Standards 221 and 219 (needs validation) |
+| `av.display` | Image size for the farthest viewer, viewing angles, mounting height, projector throw and contrast | ANSI/AVIXA V202.01 (DISCAS), V201.01 (needs validation) |
+| `av.sightlines` | Eye heights row by row, C-values, the risers a rake needs, blocked rows, and rows in section | Design practice |
+| `av.devices` | Scheduling and control panels, backboxes and floor boxes, and their reach heights | 2010 ADA Standards 308 (needs validation) |
+| `av.drawings` | Room plans with viewing areas, seating charts, display wall elevations and room schedules | |
 | `parts.plugs` | Detailed connector plugs with fiber positions, pins and colors | IEC 61754, FCC 68.500, SCTE 02 |
 | `schematic` | Power and telecom single line diagrams, element by element | |
 | `draw` | Drawings described once and written as SVG, PDF or DXF, with layers, links and diffs | EIA/ECA-310 rack units |

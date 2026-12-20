@@ -85,7 +85,8 @@ def _address_type(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
     return "Special-purpose"
 
 
-def _binary(addr: ipaddress.IPv4Address) -> str:
+def _binary(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
+    # only IPv4 addresses are written in binary; the callers check
     bits = f"{int(addr):032b}"
     return ".".join(bits[i : i + 8] for i in range(0, 32, 8))
 
@@ -163,8 +164,8 @@ class SpecialRange:
     source: str
 
     @property
-    def network(self) -> ipaddress.IPv4Network:
-        return ipaddress.IPv4Network(self.prefix)
+    def network(self) -> ipaddress.IPv4Network | ipaddress.IPv6Network:
+        return ipaddress.ip_network(self.prefix)
 
 
 @cache
@@ -179,9 +180,22 @@ def special_ranges() -> tuple[SpecialRange, ...]:
                  for r in rows("ipv4_special", "block"))  # fmt: skip
 
 
+@cache
+def ipv6_ranges() -> tuple[SpecialRange, ...]:
+    """The IPv6 blocks a building or campus network meets, special-purpose and scoped, in
+    address order, from ``data/ipv6_special.toml``.
+
+    >>> [r.prefix for r in ipv6_ranges() if r.use.startswith("Link-local")]
+    ['fe80::/10']
+    """
+    return tuple(SpecialRange(r["prefix"], r["use"], r["source"])
+                 for r in rows("ipv6_special", "block"))  # fmt: skip
+
+
 def special_range(address: str) -> SpecialRange | None:
     """The special-purpose block ``address`` (or a network) falls in, the narrowest where
     blocks nest (255.255.255.255 inside 240.0.0.0/4), or None for an ordinary public address.
+    IPv6 addresses are looked up in ``ipv6_ranges``, global unicast counting as ordinary.
 
     Parameters
     ----------
@@ -199,9 +213,14 @@ def special_range(address: str) -> SpecialRange | None:
     'Shared address space (carrier-grade NAT)'
     >>> special_range("8.8.8.8") is None
     True
+    >>> special_range("fd12:3456:789a::1").use
+    'Unique local addresses (ULA; fd00::/8 in use)'
+    >>> special_range("2600::1") is None
+    True
     """
     net = parse(address).network
-    if net.version != 4:
-        raise SubnetError(f"{address!r} is not an IPv4 address; special ranges are IPv4 only.")
+    if net.version == 6:
+        found = [r for r in ipv6_ranges() if r.prefix != "2000::/3" and net.subnet_of(r.network)]  # type: ignore[arg-type]
+        return max(found, key=lambda r: r.network.prefixlen, default=None)
     found = [r for r in special_ranges() if net.subnet_of(r.network)]  # type: ignore[arg-type]
     return max(found, key=lambda r: r.network.prefixlen, default=None)

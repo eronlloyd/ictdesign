@@ -104,3 +104,25 @@ class TestSubducts:
     def test_unknown_preset(self):
         with pytest.raises(FillError):
             SubductSpec.preset("hdpe-9")
+
+
+# Limit cases (docs/contributing.md#testing): a subduct's fill limit runs from 1 to 100 percent.
+@pytest.mark.parametrize(
+    ("limit_pct", "ok"), [(0.99, False), (1, True), (100, True), (100.01, False)]
+)
+def test_subduct_fill_limit_bounds_are_inclusive(limit_pct, ok):
+    if ok:
+        assert SubductSpec.preset("hdpe-1", limit_pct=limit_pct).limit_pct == limit_pct
+    else:
+        with pytest.raises(FillError, match="between 1 and 100"):
+            SubductSpec.preset("hdpe-1", limit_pct=limit_pct)
+
+
+@pytest.mark.parametrize(("count", "ok"), [(11, True), (12, True), (13, False)])
+def test_a_conduit_takes_at_most_twelve_subducts(count, ok):
+    sub = Subduct(SubductSpec.custom("mesh", 25), [CableLine.of("cat6", 1)])
+    if ok:
+        assert len(calculate("pvc40", 103, [], subducts=[sub] * count).subducts) == count
+    else:
+        with pytest.raises(FillError, match="at most 12 subducts"):
+            calculate("pvc40", 103, [], subducts=[sub] * count)

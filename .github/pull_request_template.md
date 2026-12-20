@@ -17,8 +17,12 @@ is a step. "Depends on #N" first if it builds on another pull request. Never a c
 
 ## Tests
 
-<!-- What would fail without this change. For a bug fix or a limit, paste the failing and the
-passing test lines. -->
+<!-- See "Testing" in docs/contributing.md. Bug fix or rule: paste the failing line from the
+run before the fix and the passing line after it. Catalog rows: name the ids this adds or
+approves. Drawing: show the image. Refactor: "no test edits". -->
+
+- Red (before):
+- Green (after):
 
 ## AI tools used
 

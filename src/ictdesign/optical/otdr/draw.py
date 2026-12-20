@@ -28,7 +28,7 @@ True
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from statistics import median
 
@@ -48,10 +48,12 @@ from ...draw import (
     translate,
 )  # fmt: skip
 from ...errors import ICTDesignError
+from ...precision import at_least, within
 from .. import testing
 from ._analyze import noise_start_m
 from ._bidirectional import Bidirectional, Pair
 from ._model import Event, Trace
+from ._span import Span
 
 __all__ = [
     "trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError",
@@ -459,7 +461,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
                   window_m: tuple[float, float] | None = None, descending: bool | None = None,
                   width_mm: float = 240.0, table: bool = True, end_event: bool = True,
                   title: str = "", summary: bool = True,
-                  height_mm: float = _CHART_H) -> Drawing:  # fmt: skip
+                  height_mm: float = _CHART_H, span: Span | None = None,
+                  callouts: Mapping[int, str] | None = None) -> Drawing:  # fmt: skip
     """The trace as a chart of dB against distance, with its events marked and listed.
 
     Parameters
@@ -500,6 +503,14 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         loss, ORL, index and instrument), for a small view such as a zoomed-in panel.
     height_mm
         The chart's height, 90 mm by default.
+    span
+        A span between two points (``otdr.span()``, or ``Comparison.span``), drawn as a
+        bracket along the foot of the chart and stated under it with its loss and attenuation.
+    callouts
+        Text to name events by, keyed by event index (``{2: "Splice"}``): each is written in
+        the open part of the chart beside the event, on the side of the curve with more room,
+        and joined to the curve at the event by a leader. Labels that would overlap are set
+        in lanes one under another.
 
     Returns
     -------
@@ -510,9 +521,15 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     Raises
     ------
     OtdrDrawError
-        ``width_mm`` is not positive, ``window_m`` is empty, or neither trace has samples or
-        events to place.
+        ``width_mm`` is not positive, ``window_m`` is empty, neither trace has samples or
+        events to place, or a callout names an event the trace does not have.
     """
+    if callouts:
+        known = {e.index for e in trace.events}
+        missing = sorted(set(callouts) - known)
+        if missing:
+            raise OtdrDrawError(f"No event {', '.join(map(str, missing))} to call out; the "
+                                f"trace's events are {sorted(known)}.")  # fmt: skip
     if not width_mm > 0:
         raise OtdrDrawError(f"width_mm must be more than 0, not {width_mm}.")
     if not height_mm > 0:
@@ -547,6 +564,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         "overlay-marker": Style(stroke=SECONDARY, width=0.15, dash=True),
         "fail-marker": Style(stroke=FAIL, width=0.25, dash=True),
         "expected": Style(fill="#ffffff", stroke=MUTED, width=0.25),
+        "span": Style(stroke=INK, width=0.3),
     }
     head = title or _heading(trace)
     summary_items = _summary(trace)
@@ -581,7 +599,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         return _LEFT + (m / 1000.0 - x0_km) / (x1_km - x0_km) * width_mm
 
     def shown(m: float) -> bool:
-        return x0_km - 1e-9 <= m / 1000.0 <= x1_km + 1e-9
+        return at_least(m / 1000.0, x0_km) and within(m / 1000.0, x1_km)
 
     # The dB scale, from the curves in the window, short of the noise floor: the noise is
     # drawn as a pale band, cut off at the frame, so it can't squeeze the curve.
@@ -666,7 +684,29 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
             d.add(Text(x + 1.0, label_y, text, 2.0, anchor="start",
                        style="fail" if failed else "label"))  # fmt: skip
 
+    if span is not None and (shown(span.start_m) or shown(span.stop_m)):
+        lo_x = x_at(max(span.start_m, x0_km * 1000.0))
+        hi_x = x_at(min(span.stop_m, x1_km * 1000.0))
+        at_y = bottom - 6.0
+        text = f"{span.loss_db:.2f} dB · {span.db_per_km:.3f} dB/km"
+        meta = Meta.of("span", "otdr-span", start_m=span.start_m, stop_m=span.stop_m,
+                       loss_db=span.loss_db)  # fmt: skip
+        tip = f"Span {span.start_m:,.1f} m to {span.stop_m:,.1f} m: {text}"
+        d.add(Line(lo_x, at_y, hi_x, at_y, style="span", meta=meta, title=tip))
+        for x in (lo_x, hi_x):
+            d.add(Line(x, at_y - 1.5, x, at_y + 1.5, style="span"))
+        d.add(Text((lo_x + hi_x) / 2, at_y - 1.5, text, 2.0, style="label"))
+
+    if callouts:
+        _callouts(d, series[0], callouts, x_at, y_at, shown, (top, bottom, lo, hi),
+                  (_LEFT, _LEFT + width_mm))  # fmt: skip
+
     y = bottom + 10.0
+    if span is not None:
+        d.add(Text(_LEFT, y, f"Span {span.start_m / 1000:.3f} to {span.stop_m / 1000:.3f} km: "
+                   f"{span.loss_db:.2f} dB, {span.db_per_km:.3f} dB/km", 2.6, anchor="start",
+                   style="label"))  # fmt: skip
+        y += 6.0
     if limits:
         line, ok = _verdict(trace, overlay, checks, limits, labels)
         d.add(Text(_LEFT, y, line, 2.6, anchor="start", style="pass" if ok else "fail"))
@@ -821,6 +861,73 @@ def _series(t: Trace, descending: bool | None, reverse: bool, *, second: bool) -
         pts = [(end_m - m, v) for m, v in reversed(pts) if m <= end_m]
     span_m = max([length_m if not reverse else end_m, *positions], default=0.0)
     return _Series(t, pts, reverse, end_m, span_m, second, None if reverse else _lost_m(t))
+
+
+_CALLOUT_MM = 2.2  # callout text size
+_LANE_MM = 4.0  # one callout lane under another
+_MAX_LANES = 8  # past these, a callout takes the last lane
+
+
+def _level_db(points: list[tuple[float, float]], m: float) -> float | None:
+    """The curve's level just short of ``m``: the last sample before it, else the first."""
+    before = [db for x, db in points if x < m]
+    if before:
+        return before[-1]
+    return points[0][1] if points else None
+
+
+def _callouts(d: Drawing, s: _Series, callouts: Mapping[int, str], x_at, y_at, shown,
+              frame: tuple[float, float, float, float],
+              edges: tuple[float, float]) -> None:  # fmt: skip
+    """Each callout's text in lanes on the roomier side of the curve, with its leader."""
+    top, bottom, lo, hi = frame
+    left, right = edges
+    # Each placed callout by side: (lane, label's left, right, leader's x).
+    placed: dict[str, list[tuple[int, float, float, float]]] = {"below": [], "above": []}
+
+    def free(side: str, lane: int, x0: float, x1: float, x: float) -> bool:
+        for ln, a, b, lx in placed[side]:
+            if ln == lane and not (x1 + 1.0 < a or b < x0 - 1.0):
+                return False  # the labels overlap
+            if ln < lane and a - 0.5 <= x <= b + 0.5:
+                return False  # this leader would cross that label
+            if ln > lane and x0 - 0.5 <= lx <= x1 + 0.5:
+                return False  # that leader would cross this label
+        return True
+
+    events_at = [p for p in (s.position(e) for e in s.trace.events) if p is not None and shown(p)]
+    # Right to left, so a label reaching right over a later event sits beyond its leader.
+    for e in sorted(s.trace.events, key=lambda e: -(s.position(e) or 0.0)):
+        text = callouts.get(e.index)
+        pos = s.position(e)
+        if not text or pos is None or not shown(pos):
+            continue
+        level = _level_db(s.signal or s.points, pos)
+        cy = y_at(min(hi, max(lo, level))) if level is not None else (top + bottom) / 2
+        x = x_at(pos)
+        w = _text_w(text, _CALLOUT_MM)
+        side = "below" if bottom - cy >= cy - top else "above"
+        # Right of the event, else left of it, in the nearest lane free of other labels and
+        # leaders and of the other events' marker lines (where a trace drops steeply).
+        starts = [x0 for x0 in (x + 1.0, x - 1.0 - w) if left + 1.0 <= x0 and x0 + w <= right - 1.0]
+        starts = starts or [x + 1.0]
+        others = [x_at(p) for p in events_at if abs(x_at(p) - x) > 0.5]
+        lane, x0 = _MAX_LANES - 1, starts[0]
+        for ln in range(_MAX_LANES):
+            fits = [a for a in starts if free(side, ln, a, a + w, x)
+                    and not any(a - 0.5 <= ox <= a + w + 0.5 for ox in others)]  # fmt: skip
+            if fits:
+                lane, x0 = ln, fits[0]
+                break
+        placed[side].append((lane, x0, x0 + w, x))
+        step = 6.0 + lane * _LANE_MM
+        ty = min(cy + step, bottom - 1.5) if side == "below" else max(cy - step, top + 2.5)
+        end = ty - _CALLOUT_MM * 0.6 if side == "below" else ty + _CALLOUT_MM * 0.4
+        meta = Meta.of(f"callout-{e.index}", "otdr-callout", event_kind=e.kind, position_m=pos)
+        d.add(Circle(x, cy, 0.5, fill=INK, stroke=INK, width=0.1, title=text))
+        d.add(Line(x, cy, x, end, stroke=INK, width=0.15, meta=meta))
+        d.add(Text(x0, ty, text, _CALLOUT_MM, anchor="start", style="label",
+                   halo="#ffffff", title=f"Event {e.index}: {text}"))  # fmt: skip
 
 
 def _lost_m(t: Trace) -> float | None:

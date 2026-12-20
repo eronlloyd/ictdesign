@@ -26,7 +26,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
-from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB
+from ..precision import at_least, within
+from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB, pon_splitters
 from .media import FiberError, fiber
 
 
@@ -143,15 +144,11 @@ def __getattr__(name: str):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-# Typical maximum insertion loss of planar (PLC) splitters, dB.
-SPLITTERS = {
-    "none": 0.0,
-    "1x2": 4.0,
-    "1x4": 7.4,
-    "1x8": 10.7,
-    "1x16": 14.0,
-    "1x32": 17.4,
-    "1x64": 21.0,
+# The most a PON splitter may lose per path, dB: ITU-T G.671 clause 6.6, WR1 (1260 to 1625 nm),
+# normal reach, from data/components.toml. optical.components.pon_splitter() gives the minimum,
+# the extended reach and WR2 (to 1660 nm) too.
+SPLITTERS = {"none": 0.0} | {
+    s.slug: s.il_db(1490)[1] for s in sorted(pon_splitters(), key=lambda s: (s.inputs, s.outputs))
 }
 
 
@@ -249,7 +246,7 @@ class LossResult:
 
     @property
     def passes(self) -> bool:
-        return self.budget_db is None or self.total_db <= self.budget_db + 1e-9
+        return self.budget_db is None or within(self.total_db, self.budget_db)
 
     @property
     def remaining_db(self) -> float | None:
@@ -409,9 +406,9 @@ POWER_PRESETS = {
 def _pon_presets() -> dict[str, PowerPreset]:
     """A preset for each direction of every PON class in ``data/pon.toml``: ``<class>`` is the
     downstream (OLT to ONU), ``<class>-up`` the upstream (ONU to OLT)."""
-    from ..data import rows
+    from ..data import by_slug, rows
 
-    systems = {r["slug"]: r for r in rows("pon", "system")}
+    systems = by_slug("pon", "system")
     out = {}
     for r in rows("pon", "class"):
         s = systems[r["system"]]
@@ -537,7 +534,7 @@ class PowerResult:
 
     @property
     def range_valid(self) -> bool:
-        return self.max_attenuation_db >= self.min_attenuation_db - 1e-9
+        return at_least(self.max_attenuation_db, self.min_attenuation_db)
 
     @property
     def has_link(self) -> bool:
@@ -581,11 +578,11 @@ class PowerResult:
 
     @property
     def too_lossy(self) -> bool:
-        return self.has_link and self.sensitivity_margin_db < self.inp.margin_db - 1e-9
+        return self.has_link and not at_least(self.sensitivity_margin_db, self.inp.margin_db)
 
     @property
     def overloaded(self) -> bool:
-        return self.has_link and self.overload_headroom_db < -1e-9
+        return self.has_link and not at_least(self.overload_headroom_db, 0.0)
 
     @property
     def passes(self) -> bool:

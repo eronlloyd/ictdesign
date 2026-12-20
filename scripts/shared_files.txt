@@ -1,0 +1,24 @@
+# Files many pull requests edit, so parallel pull requests conflict over them
+# (docs/contributing.md, "Parallel work"). A pull request that edits one carries the
+# `shared-file` label, and one such pull request is open at a time. Glob patterns, one a line;
+# scripts/pr_rules.py warns when the label is missing. Shrink this list as files become
+# generated or split.
+
+zensical.toml
+pyproject.toml
+uv.lock
+docs/roadmap.md
+docs/contributing.md
+docs/howto/index.md
+docs/reference/index.md
+docs/resources/index.md
+docs/blog/tags.md
+docs/reference/data/index.md
+src/ictdesign/__init__.py
+src/ictdesign/data/__init__.py
+tests/test_precision.py
+tests/units_baseline.txt
+tests/contracts/*.json
+tests/visual/refsheets/digests.json
+scripts/mypy_baseline.txt
+.github/*  # every workflow, template and setting

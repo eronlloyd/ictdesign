@@ -4,7 +4,8 @@
 API. Objects refer to each other by slug or name, as a bulk import does. The lists are, in
 the order they are created:
 
-* ``locations``: the floor, and each space nested in it (or in its parent space), with its
+* ``locations``: the floor (with its ``elevation_mm`` and ``level`` in custom fields when it
+  has them), and each space nested in it (or in its parent space), with its
   outline and kind in custom fields ``outline_mm`` and ``space_kind``;
 * ``rack_roles`` and ``rack_groups``;
 * ``rack_types``: each rack type used, with its NetBox fields;
@@ -18,10 +19,13 @@ and device types by slug in the library's data (or in ``rack_types`` and ``devic
 passed in, or else building rack types from the exported ``rack_types``). A round trip keeps
 each space (kind, outline, heights, minimum area, parent and the space it is cabled from) and
 each rack (place, facing, group, role, status, tenant, tags, facility ID, its clearance when
-the library publishes it, and its devices). Rack names are made unique, as NetBox needs.
+the library publishes it, and its devices). A space's or rack's ``source_id`` goes in custom
+field ``source_id`` and comes back; an object read from a NetBox server with no such field
+keeps its NetBox id as ``netbox:<id>``. Rack names are made unique, as NetBox needs.
 
-The floor, its pathways, perforated tiles, coordination zones and containment are not NetBox
-objects and are not carried: keep them with the design, and pass the floor back in.
+The floor's outline, its pathways, perforated tiles, coordination zones and containment are
+not NetBox objects and are not carried: keep them with the design, and pass the floor back
+in. A floor passed back in with no elevation and no level takes them from its location.
 
 This module only shapes data; it does not talk to a NetBox server. Send the lists with
 pynetbox or the REST API, in order.
@@ -112,8 +116,11 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
     """
     fl = layout.floor
     floor_slug = slugify(fl.name)
+    floor_cf = {k: v for k, v in (("elevation_mm", fl.elevation_mm), ("level", fl.level))
+                if v}  # fmt: skip
     locations = [{"name": fl.name, "slug": floor_slug, "site": site,
-                  "description": f"{fl.area_m2:g} m²"}]  # fmt: skip
+                  "description": f"{fl.area_m2:g} m²",
+                  **({"custom_fields": floor_cf} if floor_cf else {})}]  # fmt: skip
 
     def location_of(sp: Space) -> str:
         return slugify(f"{fl.name} {sp.name}")
@@ -125,6 +132,8 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
                               "min_area_m2": sp.min_area_m2}  # fmt: skip
         if sp.served_by is not None:
             cf["served_by"] = location_of(sp.served_by)
+        if sp.source_id:
+            cf["source_id"] = sp.source_id
         locations.append({"name": sp.name, "slug": location_of(sp), "site": site,
                           "parent": parent,
                           "description": f"{sp.abbreviation}, {sp.area_m2:g} m²",
@@ -160,7 +169,8 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
             "form_factor": rt.form_factor,
             "custom_fields": {"plan_x_mm": p.x_mm, "plan_y_mm": p.y_mm, "facing": p.facing,
                               "grid_location": layout.location(p),
-                              "clearance": (p.clearance.slug or None) if p.clearance else None},
+                              "clearance": (p.clearance.slug or None) if p.clearance else None,
+                              **({"source_id": p.source_id} if p.source_id else {})},
         })  # fmt: skip
         for dev in p.rack.devices:
             dt = dev.device_type
@@ -174,6 +184,13 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
     return {"locations": locations, "rack_roles": list(roles.values()),
             "rack_groups": list(groups.values()), "rack_types": list(types.values()),
             "racks": racks, "devices": devices}  # fmt: skip
+
+
+def _source_id(obj: dict[str, Any], cf: dict[str, Any]) -> str:
+    """The id an object keeps: the one it was exported with, else its NetBox id."""
+    if cf.get("source_id"):
+        return str(cf["source_id"])
+    return f"netbox:{obj['id']}" if obj.get("id") is not None else ""
 
 
 @keywords("rack_types_", "device_types_")
@@ -227,7 +244,8 @@ def from_netbox(data: dict[str, list], floor: Floor,
                                  ceiling_mm=cf.get("ceiling_mm"),
                                  parent=space(parent) if parent in by_slug else None,
                                  served_by=space(src) if src in by_slug else None,
-                                 min_area_m2=cf.get("min_area_m2"))  # fmt: skip
+                                 min_area_m2=cf.get("min_area_m2"),
+                                 source_id=_source_id(loc, cf))  # fmt: skip
         return spaces[slug]
 
     for loc in locs:
@@ -245,6 +263,14 @@ def from_netbox(data: dict[str, list], floor: Floor,
     from .clearances import clearances
 
     published = clearances()
+    here: dict = next((loc for loc in data.get("locations", []) if loc["slug"] == floor_slug), {})
+    fcf = here.get("custom_fields") or {}
+    if not floor.elevation_mm and floor.level is None and (fcf.get("elevation_mm")
+                                                           or fcf.get("level")):  # fmt: skip
+        from dataclasses import replace
+
+        floor = replace(floor, elevation_mm=float(fcf.get("elevation_mm") or 0.0),
+                        level=fcf.get("level"))  # fmt: skip
     lay = Layout(floor, list(spaces.values()))
     for r in data.get("racks", []):
         cf = r.get("custom_fields") or {}
@@ -257,7 +283,7 @@ def from_netbox(data: dict[str, list], floor: Floor,
             status=r.get("status") or "planned", tenant=r.get("tenant") or "",
             tags=tuple(r.get("tags") or ()), facility_id=r.get("facility_id") or "",
             space=spaces.get(r.get("location")),
-            clearance=published.get(cf.get("clearance") or ""),
+            clearance=published.get(cf.get("clearance") or ""), source_id=_source_id(r, cf),
         )  # fmt: skip
         # a name of its own, not the one its place gives it, stays with the rack
         if r["name"] not in (lay.identifier(placed), lay.location(placed)):

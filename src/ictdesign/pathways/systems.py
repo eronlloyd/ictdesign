@@ -1,0 +1,879 @@
+"""Pathway systems: named groups of a layout's pathways, designed, selected, styled and moved
+as one, down to any section of them.
+
+Revit groups cable tray and conduit only as *runs* found from what happens to be connected,
+with no system of their own to name, style or edit. Here a ``PathwaySystem`` is a design
+object the layout keeps (``layout.systems``): a name, its member pathways in order, the
+service it carries and a description, created, renamed, extended and deleted like any other
+part of the design.
+
+``systems(layout)`` gives the layout's systems as ``System`` handles. A handle reads its
+pathways' current geometry each time, so it never goes stale:
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> lay = Layout(Floor("TR-2", rect(0, 0, 12000, 8000), ceiling_mm=3600))
+>>> lay.pathways += [
+...     Pathway("Main", ((1000, 1000), (9000, 1000), (9000, 6000)), elevation_mm=2700),
+...     Pathway("Row A", ((4000, 1000), (4000, 5000)), elevation_mm=2700),
+...     Pathway("Power", ((1000, 7000), (11000, 7000)), elevation_mm=2700, service="power")]
+>>> t1 = create(lay, "T-1", connected_to="Main")
+>>> t1.pathway_names, len(t1), round(t1.length_mm)
+(('Main', 'Row A'), 3, 17000)
+
+A system's **sections** are its pathways' straight runs, vertex to vertex, in order: member
+by member, each from its first point. Pick them as a Python list is picked, by index, slice,
+key or condition; a pick is a ``Selection``, and selections combine as sets:
+
+>>> [s.key for s in t1.sections]
+['pathway:Main:1', 'pathway:Main:2', 'pathway:Row A:1']
+>>> t1[0].key, t1[-1].key, [s.key for s in t1[1:]]
+('pathway:Main:1', 'pathway:Row A:1', ['pathway:Main:2', 'pathway:Row A:1'])
+>>> long = t1.where("length_mm > 6000")
+>>> [s.key for s in long], [s.key for s in t1[0] | t1[2]]
+(['pathway:Main:1'], ['pathway:Main:1', 'pathway:Row A:1'])
+
+A selection, or the whole system, can be **moved**, **raised**, **rotated**, **mirrored**,
+**offset**, **resized**, **copied** or **deleted**. A section moves with its two end points,
+so its neighbors stretch to stay joined, and any pathway that met a moved point follows it,
+as connected tray follows in Revit. An edit that applies to a pathway as a whole (its height,
+size or product) first splits off the sections picked (``isolate``), so it changes only
+them: the split pieces are new pathways named ``Main~2``, ``Main~3``, members of the same
+system, and the change of level between them becomes the vertical fittings
+``pathways.components`` already places.
+
+>>> _ = t1[2].move(dx_mm=500)
+>>> lay.pathways[1].points
+((4500, 1000), (4500, 5000))
+>>> _ = t1[1].elevate(z_mm=2400)
+>>> [(w.name, w.elevation_mm) for w in lay.pathways[:3]]
+[('Main', 2700), ('Main~2', 2400), ('Row A', 2700)]
+>>> t1.pathway_names
+('Main', 'Main~2', 'Row A')
+
+**Styling**: ``style_sheet`` gives a style file (``draw.styles``) that draws each system in
+its own style and any selections highlighted, for ``draw.styles.apply_style`` over a floor
+plan; drawn pathways carry ``system`` and ``service`` in their data, so any style file can
+pick a system by name (``system = 'T-1'``). ``check`` finds members that are missing, shared
+by two systems, of another service, or not connected to the rest.
+
+**IFC and routing**: ``ifc.to_ifc`` writes each system as an ``IfcDistributionSystem`` that
+groups its segments and fittings (``PredefinedType`` from its service), and
+``routing.build(layout, system=...)`` keeps every route inside one system. The how-to *Work
+with a pathway system* walks through all of it.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
+
+from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
+
+if TYPE_CHECKING:
+    from ..draw import Style
+    from ..draw.styles import StyleSheet
+    from ..spaces.floor import Layout, Pathway
+
+__all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "SystemError",
+           "check", "connected", "create", "delete", "discover", "get", "rename",
+           "style_sheet", "systems"]  # fmt: skip
+
+SPLIT = "~"  # between a pathway's name and the number of a piece split off it
+PLAN_LAYER = (
+    "pathways"  # the floor plan's layer for pathways; a system style without one goes on it
+)
+
+
+class SystemError(ICTDesignError):
+    """A pathway system, or a selection of one, the library can't use."""
+
+
+@dataclass
+class PathwaySystem:
+    """A named group of a layout's pathways: its ``name``, its member ``pathways`` (names, in
+    order), the ``service`` it carries (``telecom``, ``power``...; empty takes its members'),
+    a ``description``, and the ``style`` it is drawn in (a ``draw.Style``, or None for the
+    drawing's own). Kept in ``layout.systems``; ``systems`` and ``get`` give handles to work
+    with it."""
+
+    name: str
+    pathways: list[str] = field(default_factory=list)
+    service: str = ""
+    description: str = ""
+    style: Style | None = None
+
+    def to_dict(self) -> dict:
+        """The system as plain data (its style as the ``Style`` fields that are set)."""
+        out: dict = {"name": self.name, "pathways": list(self.pathways)}
+        if self.service:
+            out["service"] = self.service
+        if self.description:
+            out["description"] = self.description
+        if self.style is not None:
+            from dataclasses import fields
+
+            out["style"] = {f.name: getattr(self.style, f.name) for f in fields(self.style)
+                            if getattr(self.style, f.name) != f.default}  # fmt: skip
+        return out
+
+    @classmethod
+    def from_dict(cls, d: dict) -> PathwaySystem:
+        """A system from ``to_dict``'s data."""
+        from ..draw import Style
+
+        style = d.get("style")
+        return cls(d["name"], list(d.get("pathways", ())), d.get("service", ""),
+                   d.get("description", ""), Style(**style) if style else None)  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Section:
+    """One straight run of a member pathway, vertex to vertex: its ``key`` (``spaces.keys``
+    run key, as drawings and IFC name it), its ``pathway`` and ``run`` (counted from 1), its
+    ``index`` in the system, its ends in plan (``start``, ``end``) at ``elevation_mm``, and
+    the pathway's size, carrier, product and service."""
+
+    key: str
+    system: str
+    pathway: str
+    run: int
+    index: int
+    start: tuple[float, float]
+    end: tuple[float, float]
+    elevation_mm: float
+    width_mm: float
+    depth_mm: float
+    carrier: str
+    product: str
+    service: str
+
+    @property
+    def length_mm(self) -> float:
+        return math.dist(self.start, self.end)
+
+    def record(self) -> dict:
+        """The section's fields as an expression reads them (``where``)."""
+        return {"key": self.key, "id": self.key, "system": self.system,
+                "pathway": self.pathway, "run": self.run, "index": self.index,
+                "length_mm": round(self.length_mm, 3), "elevation_mm": self.elevation_mm,
+                "width_mm": self.width_mm, "depth_mm": self.depth_mm,
+                "carrier": self.carrier, "product": self.product,
+                "service": self.service}  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """Something wrong with a layout's systems: its ``kind`` (``member``, ``shared``,
+    ``service``, ``connected``, ``duplicate``), a ``message`` and what it concerns."""
+
+
+# --- reading the layout ------------------------------------------------------------------------
+
+
+def _by_name(layout: Layout) -> dict[str, Pathway]:
+    return {w.name: w for w in layout.pathways}
+
+
+def _record(layout: Layout, name: str) -> PathwaySystem:
+    for s in layout.systems:
+        if s.name == name:
+            return s
+    known = ", ".join(s.name for s in layout.systems) or "none"
+    raise SystemError(f"No pathway system named “{name}” (known: {known}).")
+
+
+def _sections(layout: Layout, rec: PathwaySystem) -> list[Section]:
+    from ..spaces.keys import run_key
+    from .components import carrier_of
+
+    ways = _by_name(layout)
+    out: list[Section] = []
+    for name in rec.pathways:
+        w = ways.get(name)
+        if w is None:
+            continue
+        carrier = carrier_of(w)[0]
+        for n, (a, b) in enumerate(zip(w.points, w.points[1:], strict=False), 1):
+            out.append(Section(run_key(w, n), rec.name, w.name, n, len(out), (a[0], a[1]),
+                               (b[0], b[1]), w.elevation_mm, w.width_mm, w.depth_mm, carrier,
+                               w.product, w.service))  # fmt: skip
+    return out
+
+
+def connected(layout: Layout, pathway: str) -> tuple[str, ...]:
+    """The pathways joined to ``pathway`` through the fittings ``pathways.components`` places
+    (bends, tees, crosses, connectors, changes of level), ``pathway`` first, then the rest in
+    the order they are reached, nearest first; each pathway's neighbors are taken in layout
+    order.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 9000, 6000)))
+    >>> lay.pathways += [Pathway("A", ((0, 1000), (8000, 1000)), elevation_mm=2700),
+    ...                  Pathway("B", ((4000, 1000), (4000, 5000)), elevation_mm=2700),
+    ...                  Pathway("C", ((0, 5500), (8000, 5500)), elevation_mm=2700)]
+    >>> connected(lay, "B")
+    ('B', 'A')
+    """
+    if pathway not in _by_name(layout):
+        raise SystemError(f"No pathway named “{pathway}”.")
+    links = _links(layout)
+    seen = [pathway]
+    for name in seen:
+        for other in links.get(name, ()):
+            if other not in seen:
+                seen.append(other)
+    return tuple(seen)
+
+
+def _links(layout: Layout) -> dict[str, list[str]]:
+    from .components import components
+
+    order = {w.name: k for k, w in enumerate(layout.pathways)}
+    links: dict[str, set[str]] = {}
+    for c in components(layout):
+        if len(c.pathways) > 1:
+            for a in c.pathways:
+                links.setdefault(a, set()).update(p for p in c.pathways if p != a)
+    return {k: sorted(v, key=lambda n: order.get(n, len(order))) for k, v in links.items()}
+
+
+# --- selections --------------------------------------------------------------------------------
+
+
+class Selection(Sequence[Section]):
+    """Some sections of one system, in system order: what an index, slice, key or condition
+    picks. Selections combine as sets (``|``, ``&``, ``-``), a selection of one section
+    reads as that section (``sel.key``, ``sel.length_mm``), and every edit returns the
+    selection as it stands after it (keys change where a pathway was split)."""
+
+    __slots__ = ("_items", "_system")
+
+    def __init__(self, system: System, sections: Iterable[Section]):
+        self._system = system
+        uniq = {s.key: s for s in sections}
+        self._items = tuple(sorted(uniq.values(), key=lambda s: s.index))
+
+    # -- picking --
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    def __iter__(self) -> Iterator[Section]:
+        return iter(self._items)
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return Selection(self._system, self._items[i])
+        if isinstance(i, str):
+            for s in self._items:
+                if s.key == i:
+                    return Selection(self._system, (s,))
+            raise SystemError(f"No section “{i}” in this selection.")
+        return Selection(self._system, (self._items[i],))
+
+    def __getattr__(self, name: str):
+        """A one-section selection reads as its section (``sel.length_mm``, ``sel.key``)."""
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if len(self._items) == 1 and hasattr(self._items[0], name):
+            return getattr(self._items[0], name)
+        raise AttributeError(f"A selection of {len(self._items)} sections has no {name!r}; "
+                             "pick one section to read its fields.")  # fmt: skip
+
+    def __repr__(self) -> str:
+        return f"Selection({self._system.name!r}, {[s.key for s in self._items]!r})"
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, Selection) and self.keys == other.keys
+
+    def __hash__(self) -> int:
+        return hash(self.keys)
+
+    def _check(self, other: Selection) -> None:
+        if other._system.name != self._system.name:
+            raise SystemError("Selections of two systems can't be combined.")
+
+    def __or__(self, other: Selection) -> Selection:
+        self._check(other)
+        return Selection(self._system, (*self._items, *other._items))
+
+    def __and__(self, other: Selection) -> Selection:
+        self._check(other)
+        return Selection(self._system, (s for s in self._items if s.key in other.keys))
+
+    def __sub__(self, other: Selection) -> Selection:
+        self._check(other)
+        return Selection(self._system, (s for s in self._items if s.key not in other.keys))
+
+    @property
+    def system(self) -> System:
+        return self._system
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        return tuple(s.key for s in self._items)
+
+    @property
+    def length_mm(self) -> float:
+        return sum(s.length_mm for s in self._items)
+
+    def where(self, condition: str) -> Selection:
+        """The sections for which ``condition`` (a ``draw.expressions`` expression over
+        ``Section.record``: ``"length_mm > 3000 and pathway = 'Main'"``) holds."""
+        from ..draw.expressions import parse
+
+        test = parse(condition)
+        return Selection(self._system, (s for s in self._items if test.test(s.record())))
+
+    def on(self, *pathways: str) -> Selection:
+        """The sections of the pathways named."""
+        return Selection(self._system, (s for s in self._items if s.pathway in pathways))
+
+    def pathways(self) -> tuple[str, ...]:
+        """The pathways the sections are on, in order."""
+        return tuple(dict.fromkeys(s.pathway for s in self._items))
+
+    def bounds(self) -> tuple[float, float, float, float]:
+        """(x0, y0, x1, y1) of the sections' centerlines."""
+        if not self._items:
+            raise SystemError("An empty selection has no bounds.")
+        xs = [p[0] for s in self._items for p in (s.start, s.end)]
+        ys = [p[1] for s in self._items for p in (s.start, s.end)]
+        return min(xs), min(ys), max(xs), max(ys)
+
+    # -- editing --
+
+    def _layout(self) -> Layout:
+        return self._system.layout
+
+    def _vertex_edit(self, f) -> Selection:
+        """Move every end point of the picked sections by ``f(x, y) -> (x, y)``; points of
+        any pathway that met a moved point follow it."""
+        lay = self._layout()
+        picked: dict[str, set[int]] = {}
+        for s in self._items:
+            picked.setdefault(s.pathway, set()).update((s.run - 1, s.run))
+        moved: dict[tuple[float, float, float], tuple[float, float]] = {}
+        spans: list[tuple] = []  # picked sections before and after: a tee on one follows it
+        runs = {(s.pathway, s.run) for s in self._items}
+        out = []
+        for w in lay.pathways:
+            idx = picked.get(w.name)
+            if not idx:
+                out.append(w)
+                continue
+            pts = list(w.points)
+            for i in sorted(idx):
+                new = f(*pts[i])
+                moved[(*_pt(pts[i]), w.elevation_mm)] = new
+                pts[i] = new
+            for n in range(1, len(pts)):
+                if (w.name, n) in runs:
+                    spans.append((_pt(w.points[n - 1]), _pt(w.points[n]), pts[n - 1], pts[n],
+                                  w.elevation_mm))  # fmt: skip
+            out.append(replace(w, points=tuple(pts)))
+        lay.pathways[:] = [_follow(w, moved, spans) if w.name not in picked else w
+                           for w in out]  # fmt: skip
+        return self._system._reselect(self.keys)
+
+    def move(self, dx_mm: float = 0.0, dy_mm: float = 0.0, dz_mm: float = 0.0) -> Selection:
+        """Move the sections by (``dx_mm``, ``dy_mm``) in plan and ``dz_mm`` up; their
+        neighbors stretch to stay joined. A move up or down splits the sections off first
+        (``isolate``), since a pathway has one height."""
+        sel = self
+        if dz_mm:
+            sel = self.isolate()
+            sel = sel._whole(lambda w: replace(w, elevation_mm=w.elevation_mm + dz_mm))
+        if dx_mm or dy_mm:
+            sel = sel._vertex_edit(lambda x, y: (_r(x + dx_mm), _r(y + dy_mm)))
+        return sel
+
+    def rotate(self, angle_deg: float, about: tuple[float, float] | None = None) -> Selection:
+        """Turn the sections ``angle_deg`` about a plan point (their bounds' center when
+        None), clockwise on the page (y points south)."""
+        cx, cy = about if about is not None else _center(self.bounds())
+        c, s = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+        return self._vertex_edit(lambda x, y: (_r(cx + (x - cx) * c - (y - cy) * s),
+                                               _r(cy + (x - cx) * s + (y - cy) * c)))  # fmt: skip
+
+    def mirror(self, axis: str = "x", at_mm: float | None = None) -> Selection:
+        """Mirror the sections across a line: ``axis`` ``x`` flips east-west about the vertical
+        line x = ``at_mm``, ``y`` flips north-south about y = ``at_mm`` (their bounds' center
+        when None)."""
+        x0, y0, x1, y1 = self.bounds()
+        if axis == "x":
+            m = (x0 + x1) / 2 if at_mm is None else at_mm
+            return self._vertex_edit(lambda x, y: (_r(2 * m - x), y))
+        if axis == "y":
+            m = (y0 + y1) / 2 if at_mm is None else at_mm
+            return self._vertex_edit(lambda x, y: (x, _r(2 * m - y)))
+        raise SystemError(f"Mirror axis must be x or y, not “{axis}”.")
+
+    def offset(self, distance_mm: float) -> Selection:
+        """Move the sections sideways by ``distance_mm``, to the left of each pathway's
+        direction as drawn (``geometry.plan.offset_curve``), corners mitered; the pathways'
+        other sections stretch to meet them."""
+        from ..geometry.plan import offset_curve
+
+        lay = self._layout()
+        sel = self.isolate()
+        names = set(sel.pathways())
+        moved: dict[tuple[float, float, float], tuple[float, float]] = {}
+        out = []
+        for w in lay.pathways:
+            if w.name not in names:
+                out.append(w)
+                continue
+            new = [(_r(x), _r(y)) for x, y in offset_curve(w.points, distance_mm)]
+            for p, q in zip(w.points, new, strict=True):
+                moved[(*_pt(p), w.elevation_mm)] = q
+            out.append(replace(w, points=tuple(new)))
+        lay.pathways[:] = [_follow(w, moved) if w.name not in names else w for w in out]
+        return self._system._reselect(sel.keys)
+
+    def elevate(self, z_mm: float) -> Selection:
+        """Set the sections' height (underside above the finished floor) to ``z_mm``."""
+        return self.isolate()._whole(lambda w: replace(w, elevation_mm=z_mm))
+
+    def resize(self, *, width_mm: float | None = None, depth_mm: float | None = None,
+               product: str | None = None, carrier: str | None = None) -> Selection:  # fmt: skip
+        """Give the sections another size, product or carrier."""
+        kw: dict = {k: v for k, v in (("width_mm", width_mm), ("depth_mm", depth_mm),
+                                      ("product", product), ("carrier", carrier))
+                    if v is not None}  # fmt: skip
+        return self.isolate()._whole(lambda w: replace(w, **kw))
+
+    def set(self, **fields) -> Selection:
+        """Set any of the pathways' own fields on the sections (``service``, ``divider``,
+        ``bend_radius_mm``, ``section_mm``...)."""
+        return self.isolate()._whole(lambda w: replace(w, **fields))
+
+    def _whole(self, f) -> Selection:
+        """Apply ``f`` to each pathway the (isolated) sections are on."""
+        lay = self._layout()
+        names = set(self.pathways())
+        lay.pathways[:] = [f(w) if w.name in names else w for w in lay.pathways]
+        return self._system._reselect(self.keys)
+
+    def isolate(self) -> Selection:
+        """Split every pathway the sections are partly on, so the sections picked are whole
+        pathways of their own; the pieces join the system in place of the pathway. Returns
+        the same sections under their new keys."""
+        lay = self._layout()
+        rec = self._system.record
+        runs: dict[str, set[int]] = {}
+        for s in self._items:
+            runs.setdefault(s.pathway, set()).add(s.run)
+        renamed: dict[str, list[str]] = {}
+        picked: list[tuple[str, int]] = []
+        out = []
+        taken = {w.name for w in lay.pathways}
+        for w in lay.pathways:
+            mine = runs.get(w.name)
+            n_runs = len(w.points) - 1
+            if not mine:
+                out.append(w)
+                continue
+            if len(mine) == n_runs:
+                out.append(w)
+                picked += [(w.name, n) for n in sorted(mine)]
+                continue
+            pieces = _chunks(n_runs, mine)
+            names = []
+            for k, (first, last, chosen) in enumerate(pieces):
+                name = w.name if k == 0 else _fresh(w.name, taken)
+                taken.add(name)
+                names.append(name)
+                piece = replace(w, name=name, points=w.points[first - 1:last + 1],
+                                source_id="" if k else w.source_id)  # fmt: skip
+                out.append(piece)
+                if chosen:
+                    picked += [(name, n) for n in range(1, last - first + 2)]
+            renamed[w.name] = names
+        lay.pathways[:] = out
+        for system in lay.systems:
+            system.pathways[:] = [n for m in system.pathways for n in renamed.get(m, [m])]
+        del rec
+        return self._system._pick(picked)
+
+    def copy(self, dx_mm: float = 0.0, dy_mm: float = 0.0, dz_mm: float = 0.0, *,
+             name: str | None = None) -> System:  # fmt: skip
+        """A copy of the sections, moved by (``dx_mm``, ``dy_mm``, ``dz_mm``), as a new system
+        (``name``, else the system's name with `` copy``) of new pathways."""
+        lay = self._layout()
+        sel = self.isolate()
+        taken = {w.name for w in lay.pathways}
+        new_names = []
+        ways = _by_name(lay)
+        for p in sel.pathways():
+            w = ways[p]
+            n = _fresh(f"{w.name} copy", taken, first=True)
+            taken.add(n)
+            new_names.append(n)
+            lay.pathways.append(
+                replace(
+                    w,
+                    name=n,
+                    source_id="",
+                    elevation_mm=w.elevation_mm + dz_mm,
+                    points=tuple((_r(x + dx_mm), _r(y + dy_mm)) for x, y in w.points),
+                )
+            )
+        rec = self._system.record
+        sys_name = name or _fresh(f"{rec.name} copy", {s.name for s in lay.systems}, first=True)
+        return create(lay, sys_name, new_names, service=rec.service,
+                      description=rec.description, style=rec.style)  # fmt: skip
+
+    def delete(self) -> None:
+        """Take the sections out of the layout (and their system); what is left of a pathway
+        stays as pieces."""
+        lay = self._layout()
+        sel = self.isolate()
+        gone = set(sel.pathways())
+        lay.pathways[:] = [w for w in lay.pathways if w.name not in gone]
+        for s in lay.systems:
+            s.pathways[:] = [m for m in s.pathways if m not in gone]
+
+    def style(self, style: Style | str) -> StyleSheet:
+        """A style file that draws these sections in ``style`` (a ``draw.Style`` or a style
+        name), over any drawing whose pathway runs carry their keys (``floor_plan`` does)."""
+        return style_sheet(self._layout(), highlight={"selection": (self, style)})
+
+
+def _chunks(n_runs: int, mine: set[int]) -> list[tuple[int, int, bool]]:
+    """Runs 1..n_runs cut where being picked changes: (first run, last run, picked)."""
+    out: list[tuple[int, int, bool]] = []
+    for n in range(1, n_runs + 1):
+        chosen = n in mine
+        if out and out[-1][2] == chosen:
+            out[-1] = (out[-1][0], n, chosen)
+        else:
+            out.append((n, n, chosen))
+    return out
+
+
+def _fresh(base: str, taken: set[str], first: bool = False) -> str:
+    if first and base not in taken:
+        return base
+    root = base.split(SPLIT)[0] if not first else base
+    k = 2
+    while f"{root}{SPLIT}{k}" in taken:
+        k += 1
+    return f"{root}{SPLIT}{k}"
+
+
+def _r(v: float) -> float:
+    """Coordinates kept to a micrometer, so repeated edits don't gather float noise, and
+    whole numbers stay whole."""
+    v = round(v, 3)
+    return int(v) if v == int(v) else v
+
+
+def _pt(p) -> tuple[float, float]:
+    return float(p[0]), float(p[1])
+
+
+def _center(b) -> tuple[float, float]:
+    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+
+
+def _follow(w: Pathway, moved: dict, spans: Sequence[tuple] = ()) -> Pathway:
+    """``w`` with each end point that met a moved point (same plan point and height) moved
+    with it, and each that met a moved section part way along (a tee) kept at the same place
+    along it."""
+    from .components import SNAP_MM, along
+
+    pts = list(w.points)
+    changed = False
+    for i in (0, len(pts) - 1):
+        p = _pt(pts[i])
+        new = next((q for (x, y, z), q in moved.items()
+                    if abs(z - w.elevation_mm) <= SNAP_MM
+                    and math.dist((x, y), p) <= SNAP_MM), None)  # fmt: skip
+        if new is None:
+            for a, b, a2, b2, z in spans:
+                t = along(a, b, p)
+                if abs(z - w.elevation_mm) > SNAP_MM or t is None:
+                    continue
+                length = math.dist(a, b)
+                foot = (a[0] + (b[0] - a[0]) * t / length, a[1] + (b[1] - a[1]) * t / length)
+                if math.dist(foot, p) <= SNAP_MM:
+                    k = t / length
+                    new = (_r(a2[0] + (b2[0] - a2[0]) * k), _r(a2[1] + (b2[1] - a2[1]) * k))
+                    break
+        if new is not None and new != pts[i]:
+            pts[i] = new
+            changed = True
+    return replace(w, points=tuple(pts)) if changed else w
+
+
+# --- the handle --------------------------------------------------------------------------------
+
+
+class System(Sequence[Section]):
+    """A handle on one of a layout's systems: index, slice or key it for sections (each pick a
+    ``Selection``), edit it as a whole through ``all()``, add and remove members, and read
+    its length, bounds and components."""
+
+    __slots__ = ("_name", "layout")
+
+    def __init__(self, layout: Layout, name: str):
+        self.layout = layout
+        self._name = name
+        _record(layout, name)
+
+    def __repr__(self) -> str:
+        return f"System({self._name!r}, {list(self.pathway_names)!r})"
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def record(self) -> PathwaySystem:
+        """The ``PathwaySystem`` the layout keeps."""
+        return _record(self.layout, self._name)
+
+    @property
+    def pathway_names(self) -> tuple[str, ...]:
+        return tuple(self.record.pathways)
+
+    @property
+    def pathways(self) -> tuple[Pathway, ...]:
+        ways = _by_name(self.layout)
+        return tuple(ways[n] for n in self.record.pathways if n in ways)
+
+    @property
+    def service(self) -> str:
+        rec = self.record
+        if rec.service:
+            return rec.service
+        found = sorted({w.service for w in self.pathways})
+        return found[0] if len(found) == 1 else ""
+
+    @property
+    def sections(self) -> Selection:
+        """Every section, in order."""
+        return Selection(self, _sections(self.layout, self.record))
+
+    def all(self) -> Selection:
+        """Every section, to edit the system as a whole."""
+        return self.sections
+
+    def __len__(self) -> int:
+        return len(self.sections)
+
+    def __iter__(self) -> Iterator[Section]:
+        return iter(self.sections)
+
+    def __getitem__(self, i):
+        return self.sections[i]
+
+    def where(self, condition: str) -> Selection:
+        """The sections for which ``condition`` holds (``Selection.where``)."""
+        return self.sections.where(condition)
+
+    def on(self, *pathways: str) -> Selection:
+        """The sections of the pathways named."""
+        return self.sections.on(*pathways)
+
+    @property
+    def length_mm(self) -> float:
+        return self.sections.length_mm
+
+    def bounds(self) -> tuple[float, float, float, float]:
+        return self.sections.bounds()
+
+    def components(self) -> list:
+        """The installed pieces (``pathways.components``) of the system's pathways, a fitting
+        counted when it joins one of them."""
+        from .components import components
+
+        names = set(self.record.pathways)
+        return [c for c in components(self.layout)
+                if c.pathway in names or names & set(c.pathways)]  # fmt: skip
+
+    def add(self, *pathways: str) -> System:
+        """Add pathways to the system, at its end."""
+        ways = _by_name(self.layout)
+        rec = self.record
+        for p in pathways:
+            if p not in ways:
+                raise SystemError(f"No pathway named “{p}”.")
+            if p not in rec.pathways:
+                rec.pathways.append(p)
+        return self
+
+    def remove(self, *pathways: str) -> System:
+        """Take pathways out of the system (they stay in the layout)."""
+        rec = self.record
+        rec.pathways[:] = [p for p in rec.pathways if p not in pathways]
+        return self
+
+    def update(self, **fields) -> System:
+        """Set the system's ``service``, ``description`` or ``style``."""
+        rec = self.record
+        for k, v in fields.items():
+            if k not in ("service", "description", "style"):
+                raise SystemError(f"A system has no field “{k}” to set here.")
+            setattr(rec, k, v)
+        return self
+
+    def _reselect(self, keys: Sequence[str]) -> Selection:
+        now = {s.key: s for s in _sections(self.layout, self.record)}
+        return Selection(self, (now[k] for k in keys if k in now))
+
+    def _pick(self, picked: Sequence[tuple[str, int]]) -> Selection:
+        want = set(picked)
+        return Selection(self, (s for s in _sections(self.layout, self.record)
+                                if (s.pathway, s.run) in want))  # fmt: skip
+
+
+# --- module functions --------------------------------------------------------------------------
+
+
+def systems(layout: Layout) -> tuple[System, ...]:
+    """Handles on every system of the layout, in its order."""
+    return tuple(System(layout, s.name) for s in layout.systems)
+
+
+def get(layout: Layout, name: str) -> System:
+    """The system named ``name``."""
+    return System(layout, name)
+
+
+def create(layout: Layout, name: str, pathways: Sequence[str] = (), *,
+           connected_to: str | None = None, service: str = "", description: str = "",
+           style: Style | None = None) -> System:  # fmt: skip
+    """Add a system to the layout: of the ``pathways`` named, or of every pathway joined to
+    ``connected_to`` (``connected``), or both.
+
+    Raises
+    ------
+    SystemError
+        If the name is taken or a pathway doesn't exist.
+    """
+    if not name:
+        raise SystemError("A system needs a name.")
+    if any(s.name == name for s in layout.systems):
+        raise SystemError(f"There is already a system named “{name}”.")
+    names = list(dict.fromkeys(pathways))
+    if connected_to is not None:
+        names += [p for p in connected(layout, connected_to) if p not in names]
+    ways = _by_name(layout)
+    for p in names:
+        if p not in ways:
+            raise SystemError(f"No pathway named “{p}”.")
+    layout.systems.append(PathwaySystem(name, names, service, description, style))
+    return System(layout, name)
+
+
+def rename(layout: Layout, name: str, new: str) -> System:
+    """Rename a system."""
+    if any(s.name == new for s in layout.systems):
+        raise SystemError(f"There is already a system named “{new}”.")
+    _record(layout, name).name = new
+    return System(layout, new)
+
+
+def delete(layout: Layout, name: str, *, pathways: bool = False) -> None:
+    """Take a system out of the layout; with ``pathways``, its pathways too."""
+    rec = _record(layout, name)
+    layout.systems.remove(rec)
+    if pathways:
+        gone = set(rec.pathways)
+        layout.pathways[:] = [w for w in layout.pathways if w.name not in gone]
+        for s in layout.systems:
+            s.pathways[:] = [m for m in s.pathways if m not in gone]
+
+
+def discover(layout: Layout, *, prefix: str = "S", service: str | None = None) -> list[System]:
+    """A system for each connected group of pathways not yet in any system (of ``service``
+    only, when given), named ``prefix`` and a number (``S1``, ``S2``...) in layout order, and
+    added to the layout."""
+    held = {p for s in layout.systems for p in s.pathways}
+    out = []
+    k = 1
+    for w in layout.pathways:
+        if w.name in held or (service is not None and w.service != service):
+            continue
+        group = [p for p in connected(layout, w.name) if p not in held]
+        held.update(group)
+        while any(s.name == f"{prefix}{k}" for s in layout.systems):
+            k += 1
+        out.append(create(layout, f"{prefix}{k}", group))
+    return out
+
+
+def check(layout: Layout) -> list[Problem]:
+    """The layout's systems' problems: a member that is no pathway, a pathway in two systems,
+    members of another service than the system's, members not joined to the rest, and two
+    systems of one name."""
+    out: list[Problem] = []
+    ways = _by_name(layout)
+    owner: dict[str, str] = {}
+    names = [s.name for s in layout.systems]
+    for n in sorted({n for n in names if names.count(n) > 1}):
+        out.append(Problem("duplicate", f"Two systems are named {n}.", (n,)))
+    for s in layout.systems:
+        for m in s.pathways:
+            if m not in ways:
+                out.append(Problem("member", f"System {s.name} lists {m}, which is no pathway.",
+                                   (s.name, m)))  # fmt: skip
+            elif m in owner and owner[m] != s.name:
+                out.append(Problem("shared", f"Pathway {m} is in systems {owner[m]} and "
+                                   f"{s.name}.", (m, owner[m], s.name)))  # fmt: skip
+            else:
+                owner[m] = s.name
+        live = [m for m in s.pathways if m in ways]
+        if s.service:
+            for m in live:
+                if ways[m].service != s.service:
+                    out.append(Problem("service", f"Pathway {m} carries {ways[m].service}, "
+                                       f"not system {s.name}'s {s.service}.",
+                                       (s.name, m), severity="warning"))  # fmt: skip
+        if len(live) > 1:
+            reach = set(connected(layout, live[0]))
+            for m in live[1:]:
+                if m not in reach:
+                    out.append(Problem("connected", f"Pathway {m} of system {s.name} is not "
+                                       f"joined to {live[0]}.", (s.name, m),
+                                       severity="warning"))  # fmt: skip
+    return out
+
+
+def style_sheet(layout: Layout, *, highlight: dict | None = None) -> StyleSheet:
+    """A style file (``draw.styles``) for a floor plan of the layout: each system that has a
+    ``style`` drawn in it (a rule on its pathways' run keys), then each highlighted
+    selection over it (``highlight``: name -> (selection, style)), for
+    ``draw.styles.apply_style``.
+
+    >>> from ictdesign.draw import Style
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 9000, 6000)))
+    >>> lay.pathways.append(Pathway("A", ((0, 1000), (8000, 1000), (8000, 5000))))
+    >>> t = create(lay, "T-1", ["A"], style=Style(stroke="#1971c2"))
+    >>> sheet = style_sheet(lay, highlight={"check": (t[1:], Style(stroke="#e03131"))})
+    >>> [r.name for r in sheet.renderers]
+    ['systems']
+    >>> [(x.name, x.when) for x in sheet.renderers[0].rules]
+    [('T-1', "id in ('pathway:A:1', 'pathway:A:2')"), ('check', "id in ('pathway:A:2')")]
+    """
+    from ..draw.styles import Rule, RuleBased, StyleSheet
+
+    def ids(keys) -> str:
+        return "id in (" + ", ".join("'" + k.replace("'", "''") + "'" for k in keys) + ")"
+
+    def on_layer(style: Style) -> Style:  # a style with no layer stays on the pathways' own
+        return style if style.layer else replace(style, layer=PLAN_LAYER)
+
+    # One renderer, so every rule that holds is drawn: a highlight is laid over its system.
+    rules = [Rule(s.name, on_layer(s.style), ids(x.key for x in _sections(layout, s)))
+             for s in layout.systems if s.style is not None and s.pathways]  # fmt: skip
+    rules += [Rule(name, on_layer(style), ids(sel.keys))
+              for name, (sel, style) in (highlight or {}).items() if len(sel)]  # fmt: skip
+    renderers = (RuleBased("systems", tuple(rules), applies="kind = 'pathway'"),) if rules else ()
+    return StyleSheet(name="Pathway systems", renderers=tuple(renderers))

@@ -18,7 +18,7 @@ class TestLossBudget:
                 splice_loss_db=0.1, splitter="1x32", other_loss_db=1, margin_db=3,
             )
         )  # fmt: skip
-        assert r.nominal_db == pytest.approx(0.28 * 10 + 4 * 0.5 + 6 * 0.1 + 17.4 + 1)
+        assert r.nominal_db == pytest.approx(0.28 * 10 + 4 * 0.5 + 6 * 0.1 + 17.5 + 1)
         assert r.total_db == pytest.approx(r.nominal_db + 3)
         assert [i.key for i in r.items] == ["fiber", "connectors", "splices", "splitter", "other"]
 
@@ -123,3 +123,31 @@ class TestPowerBudget:
             assert inp.launch_power_min_dbm <= inp.launch_power_max_dbm
             assert inp.rx_sensitivity_dbm < inp.rx_overload_dbm
         assert len({p.family for p in budget.POWER_PRESETS.values()}) == 4
+
+
+# Limit cases (docs/contributing.md#testing): just under, exactly at and just over the budget.
+@pytest.mark.parametrize(("budget_db", "passes"), [(3.51, True), (3.5, True), (3.49, False)])
+def test_a_link_at_its_budget_passes(budget_db, passes):
+    # Hand calculation: 10 km x 0.25 dB/km + 2 mated pairs x 0.5 dB, no margin = 3.5 dB.
+    link = LossInput(1310, length_km=10, attenuation_db_per_km=0.25, connector_count=2,
+                     connector_loss_db=0.5, margin_db=0, budget_db=budget_db)  # fmt: skip
+    r = calculate_loss(link)
+    assert r.total_db == pytest.approx(3.5)
+    assert r.passes is passes
+
+
+def test_float_noise_at_the_budget_still_passes():
+    # 0.1 + 0.2 dB of other loss sums to 0.30000000000000004 dB: at a 0.3 dB budget, not over.
+    r = calculate_loss(LossInput(1310, other_loss_db=0.1 + 0.2, margin_db=0, budget_db=0.3))
+    assert r.total_db > 0.3 and r.passes
+
+
+def test_equal_launch_powers_are_allowed_but_equal_receiver_limits_are_not():
+    base = {"preset": "custom", "launch_power_min_dbm": -3, "launch_power_max_dbm": 2,
+            "rx_sensitivity_dbm": -14, "rx_overload_dbm": 0}  # fmt: skip
+    PowerInput(**{**base, "launch_power_min_dbm": 2})  # min = max: a fixed launch power
+    with pytest.raises(OpticalError, match="cannot exceed"):
+        PowerInput(**{**base, "launch_power_min_dbm": 2.1})
+    PowerInput(**{**base, "rx_overload_dbm": -13.9})
+    with pytest.raises(OpticalError, match="higher than receiver sensitivity"):
+        PowerInput(**{**base, "rx_overload_dbm": -14})

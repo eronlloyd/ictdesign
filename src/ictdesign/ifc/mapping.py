@@ -18,12 +18,42 @@ writes (checked against IfcOpenShell's copies of the schemas in the tests).
 from .._compat import keywords
 from ..errors import ICTDesignError
 
-__all__ = ["SCHEMAS", "ENUMERATIONS", "resolve", "MappingError"]
+__all__ = [
+    "SCHEMAS",
+    "ENUMERATIONS",
+    "DEPRECATED",
+    "PROPERTY_ENUMERATIONS",
+    "resolve",
+    "MappingError",
+]
 
 SCHEMAS = ("IFC4X3_ADD2", "IFC4")
 
 ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
     "IFC4X3_ADD2": {
+        "IfcActuator": ("ELECTRICACTUATOR", "HANDOPERATEDACTUATOR", "HYDRAULICACTUATOR",
+                        "PNEUMATICACTUATOR", "THERMOSTATICACTUATOR"),
+        "IfcAlarm": ("BELL", "BREAKGLASSBUTTON", "LIGHT", "MANUALPULLBOX", "RAILWAYCROCODILE",
+                     "RAILWAYDETONATOR", "SIREN", "WHISTLE"),
+        "IfcAudioVisualAppliance": ("AMPLIFIER", "CAMERA", "COMMUNICATIONTERMINAL", "DISPLAY",
+                                    "MICROPHONE", "PLAYER", "PROJECTOR", "RECEIVER",
+                                    "RECORDINGEQUIPMENT", "SPEAKER", "SWITCHER", "TELEPHONE",
+                                    "TUNER"),
+        "IfcController": ("FLOATING", "MULTIPOSITION", "PROGRAMMABLE", "PROPORTIONAL",
+                          "TWOPOSITION"),
+        "IfcDoor": ("BOOM_BARRIER", "DOOR", "GATE", "TRAPDOOR", "TURNSTILE"),
+        "IfcRailing": ("BALUSTRADE", "FENCE", "GUARDRAIL", "HANDRAIL"),
+        "IfcSensor": ("CO2SENSOR", "CONDUCTANCESENSOR", "CONTACTSENSOR", "COSENSOR",
+                      "EARTHQUAKESENSOR", "FIRESENSOR", "FLOWSENSOR",
+                      "FOREIGNOBJECTDETECTIONSENSOR", "FROSTSENSOR", "GASSENSOR", "HEATSENSOR",
+                      "HUMIDITYSENSOR", "IDENTIFIERSENSOR", "IONCONCENTRATIONSENSOR",
+                      "LEVELSENSOR", "LIGHTSENSOR", "MOISTURESENSOR", "MOVEMENTSENSOR",
+                      "OBSTACLESENSOR", "PHSENSOR", "PRESSURESENSOR", "RADIATIONSENSOR",
+                      "RADIOACTIVITYSENSOR", "RAINSENSOR", "SMOKESENSOR", "SNOWDEPTHSENSOR",
+                      "SOUNDSENSOR", "TEMPERATURESENSOR", "TRAINSENSOR",
+                      "TURNOUTCLOSURESENSOR", "WHEELSENSOR", "WINDSENSOR"),
+        "IfcTransformer": ("CHOPPER", "COMBINED", "CURRENT", "FREQUENCY", "INVERTER",
+                           "RECTIFIER", "VOLTAGE"),
         "IfcFurniture": ("BED", "CHAIR", "DESK", "FILECABINET", "SHELF", "SOFA", "TABLE",
                          "TECHNICALCABINET"),
         "IfcCableCarrierSegment": ("CABLEBRACKET", "CABLELADDERSEGMENT", "CABLETRAYSEGMENT",
@@ -42,6 +72,13 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
                                        "REPEATER", "ROUTER", "SCANNER", "TELECOMMAND",
                                        "TELEPHONYEXCHANGE", "TRANSITIONCOMPONENT",
                                        "TRANSPONDER", "TRANSPORTEQUIPMENT"),
+        "IfcDiscreteAccessory": ("ANCHORPLATE", "BIRDPROTECTION", "BRACKET", "CABLEARRANGER",
+                                 "ELASTIC_CUSHION", "EXPANSION_JOINT_DEVICE", "FILLER",
+                                 "FLASHING", "INSULATOR", "LOCK", "PANEL_STRENGTHENING",
+                                 "POINTMACHINEMOUNTINGDEVICE", "POINT_MACHINE_LOCKING_DEVICE",
+                                 "RAILBRACE", "RAILPAD", "RAIL_LUBRICATION",
+                                 "RAIL_MECHANICAL_EQUIPMENT", "SHOE", "SLIDINGCHAIR",
+                                 "SOUNDABSORPTION", "TENSIONINGEQUIPMENT"),
         "IfcElectricDistributionBoard": ("CONSUMERUNIT", "DISTRIBUTIONBOARD",
                                          "MOTORCONTROLCENTRE", "SWITCHBOARD"),
         "IfcElectricFlowStorageDevice": ("BATTERY", "CAPACITOR", "CAPACITORBANK", "COMPENSATOR",
@@ -62,8 +99,28 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
         "IfcBuildingElementProxy": ("COMPLEX", "ELEMENT", "PARTIAL", "PROVISIONFORSPACE",
                                     "PROVISIONFORVOID"),
         "IfcSpace": ("BERTH", "EXTERNAL", "GFA", "INTERNAL", "PARKING", "SPACE"),
+        "IfcSpatialZone": ("CONSTRUCTION", "FIRESAFETY", "INTERFERENCE", "LIGHTING",
+                           "OCCUPANCY", "RESERVATION", "SECURITY", "THERMAL", "TRANSPORT",
+                           "VENTILATION"),
     },
     "IFC4": {
+        "IfcActuator": ("ELECTRICACTUATOR", "HANDOPERATEDACTUATOR", "HYDRAULICACTUATOR",
+                        "PNEUMATICACTUATOR", "THERMOSTATICACTUATOR"),
+        "IfcAlarm": ("BELL", "BREAKGLASSBUTTON", "LIGHT", "MANUALPULLBOX", "SIREN", "WHISTLE"),
+        "IfcAudioVisualAppliance": ("AMPLIFIER", "CAMERA", "DISPLAY", "MICROPHONE", "PLAYER",
+                                    "PROJECTOR", "RECEIVER", "SPEAKER", "SWITCHER",
+                                    "TELEPHONE", "TUNER"),
+        "IfcController": ("FLOATING", "MULTIPOSITION", "PROGRAMMABLE", "PROPORTIONAL",
+                          "TWOPOSITION"),
+        "IfcDoor": ("DOOR", "GATE", "TRAPDOOR"),
+        "IfcRailing": ("BALUSTRADE", "GUARDRAIL", "HANDRAIL"),
+        "IfcSensor": ("CO2SENSOR", "CONDUCTANCESENSOR", "CONTACTSENSOR", "COSENSOR",
+                      "FIRESENSOR", "FLOWSENSOR", "FROSTSENSOR", "GASSENSOR", "HEATSENSOR",
+                      "HUMIDITYSENSOR", "IDENTIFIERSENSOR", "IONCONCENTRATIONSENSOR",
+                      "LEVELSENSOR", "LIGHTSENSOR", "MOISTURESENSOR", "MOVEMENTSENSOR",
+                      "PHSENSOR", "PRESSURESENSOR", "RADIATIONSENSOR", "RADIOACTIVITYSENSOR",
+                      "SMOKESENSOR", "SOUNDSENSOR", "TEMPERATURESENSOR", "WINDSENSOR"),
+        "IfcTransformer": ("CURRENT", "FREQUENCY", "INVERTER", "RECTIFIER", "VOLTAGE"),
         "IfcFurniture": ("CHAIR", "TABLE", "DESK", "BED", "FILECABINET", "SHELF", "SOFA"),
         "IfcCableCarrierSegment": ("CABLELADDERSEGMENT", "CABLETRAYSEGMENT",
                                    "CABLETRUNKINGSEGMENT", "CONDUITSEGMENT"),
@@ -72,6 +129,7 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
         "IfcCommunicationsAppliance": ("ANTENNA", "COMPUTER", "FAX", "GATEWAY", "MODEM",
                                        "NETWORKAPPLIANCE", "NETWORKBRIDGE", "NETWORKHUB",
                                        "PRINTER", "REPEATER", "ROUTER", "SCANNER"),
+        "IfcDiscreteAccessory": ("ANCHORPLATE", "BRACKET", "SHOE"),
         "IfcElectricDistributionBoard": ("CONSUMERUNIT", "DISTRIBUTIONBOARD",
                                          "MOTORCONTROLCENTRE", "SWITCHBOARD"),
         "IfcElectricFlowStorageDevice": ("BATTERY", "CAPACITORBANK", "HARMONICFILTER",
@@ -84,8 +142,41 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
         "IfcBuildingElementProxy": ("COMPLEX", "ELEMENT", "PARTIAL", "PROVISIONFORVOID",
                                     "PROVISIONFORSPACE"),
         "IfcSpace": ("SPACE", "PARKING", "GFA", "INTERNAL", "EXTERNAL"),
+        "IfcSpatialZone": ("CONSTRUCTION", "FIRESAFETY", "LIGHTING", "OCCUPANCY", "SECURITY",
+                           "THERMAL", "TRANSPORT", "VENTILATION"),
     },
 }  # fmt: skip
+
+
+DEPRECATED: dict[str, dict[str, dict[str, str]]] = {
+    "IFC4X3_ADD2": {
+        "IfcCableCarrierFitting": {"TEE": "JUNCTION", "CROSS": "JUNCTION", "REDUCER": "TRANSITION"},
+        "IfcSpace": {"INTERNAL": "SPACE", "EXTERNAL": "SPACE"},
+        "IfcBuildingElementProxy": {
+            "PROVISIONFORSPACE": "USERDEFINED",
+            "PROVISIONFORVOID": "USERDEFINED",
+        },
+    },
+}
+"""Values a schema still lists but deprecates, and what to write instead (buildingSMART rule
+IFC102): IFC 4.3 folds tees and crosses into ``JUNCTION`` and reducers into ``TRANSITION``;
+a proxy's provisions have no replacement, so they become ``USERDEFINED``."""
+
+PROPERTY_ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "IFC4X3_ADD2": {
+        "PEnum_ConduitShapeType": ("CIRCULAR", "OVAL", "OTHER", "NOTKNOWN", "UNSET"),
+        "PEnum_ElementStatus": ("DEMOLISH", "EXISTING", "NEW", "TEMPORARY", "OTHER", "NOTKNOWN",
+                                "UNSET"),
+    },
+    "IFC4": {
+        "PEnum_ConduitShapeType": ("CIRCULAR", "OVAL", "OTHER", "NOTKNOWN", "UNSET"),
+        "PEnum_ElementStatus": ("NEW", "EXISTING", "DEMOLISH", "TEMPORARY", "OTHER", "NOTKNOWN",
+                                "UNSET"),
+    },
+}  # fmt: skip
+"""The standard property enumerations the library writes, as each schema defines them: a
+property whose value kind is one of these is written as an ``IfcPropertyEnumeratedValue``
+(buildingSMART rule PSE001)."""
 
 
 class MappingError(ICTDesignError):
@@ -98,7 +189,7 @@ def resolve(
 ) -> tuple[str, str]:
     """The predefined type and object type to write for ``schema``: the IFC4X3 value where the
     schema has it, else ``USERDEFINED`` with the object type (or the IFC4X3 name) in
-    ``ObjectType``.
+    ``ObjectType``. A value the schema deprecates becomes its replacement (``DEPRECATED``).
 
     Parameters
     ----------
@@ -129,6 +220,12 @@ def resolve(
         if not object_type:
             raise MappingError(f"{ifc_class}: USERDEFINED needs an object type.")
         return predefined, object_type
+    old, predefined = (
+        predefined,
+        DEPRECATED.get(schema, {}).get(ifc_class, {}).get(predefined, predefined),
+    )
+    if predefined == "USERDEFINED":
+        return predefined, object_type or old
     if predefined in values:
         return predefined, object_type
     return "USERDEFINED", object_type or predefined

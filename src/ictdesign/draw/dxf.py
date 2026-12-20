@@ -4,7 +4,8 @@ The drawing is written at full size in its units (AutoCAD 2018 format). Layers c
 with their settings (see ``Layer``): a sublayer ``"cabling/fiber"`` becomes ``"cabling-fiber"``,
 as CAD names have no slash and no nesting; its label is the layer's description; hidden layers
 are off, unprintable ones don't plot and locked ones are locked. Components become blocks
-placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, dimensions are native
+placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, translucent fills (a
+``Style.opacity`` under 1) are solid hatches with that transparency, dimensions are native
 DIMENSIONs and soil is a native EARTH hatch, so it stays editable in CAD.
 DXF has y up, so the drawing is flipped on the way out. Circles must not be scaled unevenly.
 """
@@ -41,14 +42,34 @@ from .shapes import (
     Ring,
     Style,
     Text,
+    TextBackground,
     Use,
 )
-from .text import CAP_HEIGHT, FONT_FILE, baselines
+from .symbols import Pieces, layer_style, shape_points, symbol_parts
+from .text import CAP_HEIGHT, FONT_FILE, baselines, text_width
 from .transform import Transform
+
+SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
 
 FLIP = Transform.scale(1, -1)
 _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baseline
 _ATTACH = {"start": 1, "middle": 2, "end": 3}  # MTEXT top left, center and right
+
+
+def complex_pattern(pattern, text: str, size: float) -> str:
+    """A complex line type's pattern, in AutoCAD's form: ``text`` ``size`` high centered in
+    the first gap of ``pattern`` (lengths in the line's widths), kept upright (``U=0``).
+
+    >>> complex_pattern((24, -8), "X", 4)
+    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.37,Y=-1.458],-4'
+    """
+    first = next(i for i, v in enumerate(pattern) if v < 0)
+    half = abs(pattern[first]) / 2
+    x, y = -text_width(text, size) / 2, -CAP_HEIGHT * size / 2
+    shape = f'["{text}",STANDARD,S={size:g},U=0,X={x:.4g},Y={y:.4g}]'
+    parts = [f"{v:g}" for v in pattern[:first]]
+    parts += [f"{-half:g}", shape, f"{-half:g}", *(f"{v:g}" for v in pattern[first + 1 :])]
+    return "A," + ",".join(parts)
 
 
 def _ezdxf():
@@ -152,12 +173,28 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             continue
         if name in doc.linetypes:
             doc.linetypes.remove(name)
-        description = next(r["description"] for r in rows("linetypes", "linetype")
-                           if r["name"] == name)  # fmt: skip
-        doc.linetypes.add(name, [sum(abs(v) for v in pattern), *pattern],
-                          description=f"{description} (ISO 128-2)")  # fmt: skip
+        row = next(r for r in rows("linetypes", "linetype") if r["name"] == name)
+        length = sum(abs(v) for v in pattern)
+        if row.get("text"):  # a complex line type: the text in the middle of the first gap
+            doc.linetypes.add(name, complex_pattern(pattern, row["text"], row["text_size"]),
+                              description=row["description"], length=length)  # fmt: skip
+            continue
+        doc.linetypes.add(name, [length, *pattern],
+                          description=f"{row['description']} (ISO 128-2)")  # fmt: skip
     for name in drawing.layers:
         layer(name)
+
+    patterns: dict[tuple[float, ...], str] = {}
+
+    def pattern_linetype(pattern: tuple[float, ...]) -> str:
+        """A line type for a ``Style.pattern`` or a symbol layer's, in drawing units."""
+        if pattern not in patterns:
+            name = f"ICTD-{len(patterns) + 1}"
+            dashes = [v if i % 2 == 0 else -v for i, v in enumerate(pattern)]
+            doc.linetypes.add(name, [sum(pattern), *dashes],
+                              description="Dash pattern from a drawing's style")  # fmt: skip
+            patterns[pattern] = name
+        return patterns[pattern]
 
     font = drawing.font
 
@@ -185,8 +222,11 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             return r * k
 
         def attrs(it, s: Style | None = None, color: str | None = None):
-            a = {"layer": layer(drawing.layer_of(it, inherited or "0"))}
-            if s is not None and s.linetype:  # the pattern is in widths: scale it by this one's
+            a: dict[str, object] = {"layer": layer(drawing.layer_of(it, inherited or "0"))}
+            if s is not None and s.pattern:  # lengths in drawing units: scale them by k
+                a["linetype"] = pattern_linetype(tuple(s.pattern))
+                a["ltscale"] = k
+            elif s is not None and s.linetype:  # the pattern is in widths: scale it by this one's
                 a["linetype"] = s.linetype.upper()
                 a["ltscale"] = (s.width if s.width is not None else drawing.stroke) * k
             elif s is not None and s.dash:  # the library's dash: 6 of the drawing's widths
@@ -209,9 +249,79 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                                         color=h.color if h.color is not None else 256)  # fmt: skip
             add_path(entity)
 
+        def translucent(it, s: Style, add_path):
+            """A fill drawn see-through (``Style.opacity`` under 1) as a solid hatch in its
+            color with the matching DXF transparency, so overlapping fans read in CAD too."""
+            if s.hatch is not None or not s.fill or s.opacity is None or s.opacity >= 1:
+                return
+            e = space.add_hatch(dxfattribs=attrs(it, None, s.fill))
+            e.set_solid_fill(color=256, rgb=tuple(int(hex6(s.fill)[i:i + 2], 16)
+                                                  for i in (1, 3, 5)))  # fmt: skip
+            e.transparency = 1.0 - max(0.0, s.opacity)
+            add_path(e)
+
+        def draw_part(it, look: Style, pts, closed: bool):
+            """One part of a symbol: a solid hatch for its fill, a polyline of its width and
+            color for its stroke."""
+            if look.fill and closed and len(pts) > 2:
+                e = space.add_hatch(dxfattribs=attrs(it, None, look.fill))
+                e.set_solid_fill(color=256, rgb=tuple(int(hex6(look.fill)[i:i + 2], 16)
+                                                      for i in (1, 3, 5)))  # fmt: skip
+                e.paths.add_polyline_path(pts, is_closed=True)
+            if look.stroke:
+                width = look.width if look.width is not None else drawing.stroke
+                a = attrs(it, look, look.stroke) | {"const_width": width * k}
+                space.add_lwpolyline(pts, close=closed, dxfattribs=a)
+
+        def label_backing(it: Text, s: Style, bg: TextBackground):
+            """A label's background, and its shadow, as a symbol part each (CAD text has no
+            shadow of its own; a shadow under letters alone is left out)."""
+            from .lower import SHADOW_FRACTION, TextOp, label_box
+
+            rows = tuple(baselines(it.text, it.size, valign=it.valign,
+                                   line_spacing=it.line_spacing))  # fmt: skip
+            op = TextOp(it.x, it.y, it.text, rows, it.size, "", it.anchor, it.rotate)
+            box = label_box(op, bg)
+            if s.shadow is not None:
+                sh = s.shadow
+                dx = it.size * SHADOW_FRACTION if sh.dx is None else sh.dx
+                dy = it.size * SHADOW_FRACTION if sh.dy is None else sh.dy
+                draw_part(it, Style(fill=sh.color), [P(x + dx, y + dy) for x, y in box], True)
+            draw_part(it, Style(fill=bg.fill, stroke=bg.stroke, width=bg.width),
+                      [P(x, y) for x, y in box], True)  # fmt: skip
+
+        def symbolized(it, s: Style):
+            """Each layer of the shape's symbol as entities: a polyline of the layer's width
+            and color, a solid hatch for a fill, one for each marker or hash; then the shape's
+            own hatch."""
+            closed = isinstance(it, (Rect, Circle, Polygon))
+            points = shape_points(it)
+            for sym, moved in symbol_parts(s.symbol, points, closed, type(it).__name__):
+                look = layer_style(sym)
+                if isinstance(moved, Pieces):
+                    for run, shut in moved.runs:
+                        draw_part(it, look, [P(x, y) for x, y in run], shut)
+                    continue
+                draw_part(it, look, [P(x, y) for x, y in (points if moved is None else moved)],
+                          closed)  # fmt: skip
+            if isinstance(it, Line) and it.arrow:
+                width = s.width if s.width is not None else drawing.stroke
+                tip = next((lay.stroke for lay in reversed(s.symbol) if lay.stroke), s.stroke)
+                for head in arrowheads(it, max(width * 6, font * 0.6)):
+                    e = space.add_hatch(dxfattribs=attrs(it, None, tip))
+                    e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)
+            if closed:
+                hatch(it, s, lambda e: e.paths.add_polyline_path(
+                    [P(x, y) for x, y in points], is_closed=True))  # fmt: skip
+
         for it in items:
-            if isinstance(it, STYLED) and drawing.style(it, theme, state=state).visible is False:
-                continue
+            if isinstance(it, STYLED):
+                s = drawing.style(it, theme, state=state)
+                if s.visible is False:
+                    continue
+                if s.symbol and isinstance(it, SYMBOLIZED):
+                    symbolized(it, s)
+                    continue
             if isinstance(it, MARKS):  # data for a page: nothing to draw
                 continue
             if isinstance(it, Group):
@@ -244,6 +354,9 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 s = drawing.style(it, theme, state=state)
                 local = _rect_xyb(it) if isinstance(it, Rect) else [(x, y, 0) for x, y in it.points]
                 pts = xyb(local)
+                translucent(
+                    it, s, lambda e, pts=pts: e.paths.add_polyline_path(pts, is_closed=True)
+                )
                 if s.stroke or s.hatch is None or s.hatch.outline:
                     color = (s.stroke or s.fill) if s.cad_color else None
                     space.add_lwpolyline(pts, format="xyb", close=True,
@@ -259,6 +372,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 def arc_path(e, it=it):
                     e.paths.add_edge_path().add_arc(P(it.cx, it.cy), radius(it.r, it), 0, 360)
 
+                translucent(it, s, arc_path)
                 hatch(it, s, arc_path)
             elif isinstance(it, Ring):
                 color = it.stroke if it.cad_color else None
@@ -286,6 +400,9 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                     e = space.add_hatch(dxfattribs=attrs(it))
                     e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)
             elif isinstance(it, Text):
+                look = drawing.style(it, theme, state=state)
+                if look.background is not None:  # a solid hatch and outline under the text
+                    label_backing(it, look, look.background)
                 spin = Transform.rotate(it.rotate)
                 rotation = (t @ spin).rotation
                 rows = baselines(it.text, it.size, valign=it.valign, line_spacing=it.line_spacing)

@@ -1,0 +1,145 @@
+{
+  "sheet": "door-hardware-at-a-glance",
+  "title": "Door hardware at a glance: hands and lock functions",
+  "revision": 2,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference",
+    "ANSI/BHMA A156.3 function descriptions, by reference",
+    "ANSI/BHMA A156.25 function descriptions, by reference",
+    "ANSI/BHMA A156.5 and A156.13 function descriptions, by reference"
+  ],
+  "verify": [
+    "ANSI/BHMA A156 series function descriptions and IBC 2021 1010.2 (#412)"
+  ],
+  "tables": [
+    {
+      "name": "functions",
+      "title": "Lock functions",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Function",
+          "unit": ""
+        },
+        {
+          "name": "outside",
+          "label": "Outside",
+          "unit": ""
+        },
+        {
+          "name": "inside",
+          "label": "Inside",
+          "unit": ""
+        },
+        {
+          "name": "free_egress",
+          "label": "Free egress",
+          "unit": ""
+        },
+        {
+          "name": "standard",
+          "label": "Standard",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "passage",
+          "path": "door-hardware-at-a-glance/passage",
+          "name": "Passage",
+          "outside": "Always free",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.2 and A156.13",
+          "source": "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference"
+        },
+        {
+          "id": "privacy",
+          "path": "door-hardware-at-a-glance/privacy",
+          "name": "Privacy",
+          "outside": "Locked by key, button or turn",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.2 and A156.13",
+          "source": "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: locked by an inside button or turn, emergency release outside"
+        },
+        {
+          "id": "office",
+          "path": "door-hardware-at-a-glance/office",
+          "name": "Office or entry",
+          "outside": "Locked by key, button or turn",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.2 and A156.13",
+          "source": "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: locked by an inside button or turn, or by key outside"
+        },
+        {
+          "id": "classroom",
+          "path": "door-hardware-at-a-glance/classroom",
+          "name": "Classroom",
+          "outside": "Locked by key, button or turn",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.2 and A156.13",
+          "source": "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside locked or unlocked by key from the outside"
+        },
+        {
+          "id": "classroom-security",
+          "path": "door-hardware-at-a-glance/classroom-security",
+          "name": "Classroom security",
+          "outside": "Locked by key, button or turn",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.2 and A156.13",
+          "source": "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside locked by key from either side"
+        },
+        {
+          "id": "storeroom",
+          "path": "door-hardware-at-a-glance/storeroom",
+          "name": "Storeroom",
+          "outside": "Always locked",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.2 and A156.13",
+          "source": "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside always locked, opened by key"
+        },
+        {
+          "id": "exit-only",
+          "path": "door-hardware-at-a-glance/exit-only",
+          "name": "Exit only (no outside trim)",
+          "outside": "Always locked",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.3",
+          "source": "ANSI/BHMA A156.3 exit device functions, by reference: no outside trim"
+        },
+        {
+          "id": "electrified",
+          "path": "door-hardware-at-a-glance/electrified",
+          "name": "Electrified (controller locks and unlocks the outside)",
+          "outside": "Locked and unlocked by the controller",
+          "inside": "Always free",
+          "free_egress": true,
+          "standard": "ANSI/BHMA A156.25",
+          "source": "ANSI/BHMA A156.25 electrified locking devices, by reference"
+        },
+        {
+          "id": "dead-lock",
+          "path": "door-hardware-at-a-glance/dead-lock",
+          "name": "Deadbolt, key both sides",
+          "outside": "Always locked",
+          "inside": "Key",
+          "free_egress": false,
+          "standard": "ANSI/BHMA A156.5 and A156.13",
+          "source": "ANSI/BHMA A156.5 and A156.13 deadlock functions, by reference: a key both sides gives no free egress"
+        }
+      ]
+    }
+  ]
+}

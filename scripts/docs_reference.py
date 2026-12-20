@@ -4,13 +4,15 @@ One page per public module, under ``docs/reference/``, each rendering the module
 mkdocstrings; and the Reference section of the navigation in ``zensical.toml``, between the
 ``# reference: start`` and ``# reference: end`` markers. Run it after adding or removing a
 module; ``--check`` fails (exit 1) when the pages or the navigation are out of date, as CI runs
-it, so a module cannot be left out of the docs.
+it, so a module cannot be left out of the docs. After a merge that conflicts in these files,
+``scripts/resolve_generated.py`` takes either side and runs this again.
 
     uv run python scripts/docs_reference.py [--check]
 """
 
 import pkgutil
 import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,13 +24,112 @@ SKIP = {"ictdesign.data"}  # data files have their own reference pages
 
 # The order the areas appear in, as the package docstring introduces them.
 AREAS = ["pathways", "cabling", "optical", "copper", "power", "spaces", "planning", "parts",
-         "network", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
+         "network", "security", "av", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
 TITLES = {
     "pathways": "Pathways", "cabling": "Cabling", "optical": "Optical links",
     "copper": "Copper links", "power": "Power", "spaces": "Spaces", "planning": "Planning",
-    "parts": "Parts", "network": "Networks", "draw": "Drawings", "schematic": "Schematics",
-    "geometry": "Geometry", "ifc": "IFC models",
+    "parts": "Parts", "network": "Networks", "security": "Security", "av": "Audiovisual",
+    "draw": "Drawings", "schematic": "Schematics", "geometry": "Geometry", "ifc": "IFC models",
 }  # fmt: skip
+
+# Each area's card on the reference's front page: its thumbnail's alt text, and what the
+# area covers (after its title).
+CARDS = {
+    "pathways": (
+        "Twelve Category 6A cables and two outside plant fiber cables packed in a 2 in EMT,"
+        " its fill shown under it",
+        "conduit, tray and duct bank fill, trade sizes, pulling tensions and microtrenches.",
+    ),
+    "cabling": (
+        "An MPO-8 to eight LC breakout: the MPO plug, the cable, a furcation and eight LC "
+        "plugs, with both end faces and the lane map",
+        "cables, connectors, assemblies, channels, polarity, splicing and patching: what "
+        "joins one port to another.",
+    ),
+    "optical": (
+        "An OTDR trace at 1310 nm of a 1.2 km link through two panels, its events marked",
+        "loss budgets, media, interfaces, wavelength grids, dispersion, OSNR and OTDR traces.",
+    ),
+    "copper": (
+        "The RJ45 plug faces for T568A and T568B with their wires in pin order, and a table"
+        " of every pin",
+        "twisted pair and coax channels, pinouts, PoE and transmission.",
+    ),
+    "power": (
+        "A -48 V DC plant's single line: rectifiers and battery on the bus, a fuse bay and "
+        "three fused feeds to their loads, one in red",
+        "circuits, conductors, ampacity, UPS, batteries, DC plants, PoE and fault managed power.",
+    ),
+    "spaces": (
+        "A data hall floor plan: the entrance room and main distribution area, rows of "
+        "cabinets, aisles, pathways and grid lines",
+        "racks and cabinets, their views and clearances, floor plans and data halls.",
+    ),
+    "planning": (
+        "Grouped bars of each space's IT load and heat against the power and cooling provided",
+        "size a data hall from a compute requirement, and review its capacity.",
+    ),
+    "parts": (
+        "LC, SC, MDC, MPO and 8P8C plugs from the side and from the face, in their TIA-568 colors",
+        "detailed plugs and other parts for drawings where the detail is worth it.",
+    ),
+    "network": (
+        "A leaf-spine fabric of two spines and four leaves with their servers, an east-west"
+        " route highlighted",
+        "topologies, fabrics, PON, ROADM paths, IP address plans and wireless.",
+    ),
+    "security": (
+        "A room's walls and a door swing, the door tagged 101",
+        "doors and their hardware, cameras and coverage, recording, lighting, and the "
+        "schedules and plans they appear in.",
+    ),
+    "av": (
+        "A training room's plan: a display on the front wall, classroom seats and devices",
+        "rooms, displays and their viewing areas, seating, devices, and room plans and elevations.",
+    ),
+    "draw": (
+        "Two revisions of a data hall's plan compared: the unchanged in gray and a moved "
+        "cabinet clouded",
+        "the drawing engine: shapes, layers, sheets, charts, comparisons, and SVG, PDF, DXF"
+        " and PNG output.",
+    ),
+    "schematic": (
+        "A building's backbone single line: telecom rooms on each floor joined to the main "
+        "room by fiber and copper",
+        "single line diagrams, drawn element by element or from a model.",
+    ),
+    "geometry": (
+        "Cables of three sizes packed into a cable tray's cross section",
+        "circle packing for conduit and tray fill, and boxes in plan for floors and halls.",
+    ),
+    "ifc": (
+        "A telecom room as an IFC model seen at an angle: two cabinets, a cable runway and "
+        "a conduit",
+        "a layout written to IFC and read back, through IfcOpenShell.",
+    ),
+}
+INDEX = REF / "index.md"
+CARDS_START = "<!-- area cards: start (written by scripts/docs_reference.py from CARDS) -->\n"
+CARDS_END = "<!-- area cards: end -->"
+
+
+def area_cards() -> str:
+    """The front page's area cards, one per area in ``AREAS``, from ``CARDS``."""
+    out = []
+    for area in AREAS:
+        alt, summary = CARDS[area]
+        link = f"{area}/index.md"
+        text = textwrap.fill(f"**[{TITLES[area]}]({link})**: {summary}", width=100,
+                             initial_indent="    ", subsequent_indent="    ",
+                             break_on_hyphens=False)  # fmt: skip
+        out += [f"-   [![{alt}](images/{area}.svg)]({link})", "", text, ""]
+    return "\n".join(out)
+
+
+def index_page(text: str) -> str:
+    """``docs/reference/index.md`` with its area cards rewritten; the rest is by hand."""
+    start, end = text.index(CARDS_START) + len(CARDS_START), text.index(CARDS_END)
+    return text[:start] + "\n" + area_cards() + "\n" + text[end:]
 
 
 def modules() -> list[str]:
@@ -141,12 +242,16 @@ DATA = ROOT / "src" / PACKAGE / "data"
 VALIDATION = {
     "assemblies": (77, 82), "joins": (77,), "fibers": (78,), "components": (77, 79),
     "plugs": (79,), "fiber_colors": (81,), "interfaces": (82, 85), "depth": (83,),
-    "nema_ve1": (84,), "copper_cables": (136,), "conductors": (324,), "circuits": (324,),
-    "ups": (324,), "ampacity": (324,), "fmp": (324,), "podl": (324,),
+    "nema_ve1": (84,), "copper_cables": (136,), "conductors": (437,), "circuits": (434,),
+    "ups": (436,), "ampacity": (434,), "fmp": (435,), "podl": (82,),
     "pathway_components": (354,),
     "copper_links": (136,), "poe": (82,), "copper_interfaces": (82, 136),
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),
-    "rf_bands": (373,), "rf_cables": (373,), "rf_passives": (373,),
+    "rf_bands": (373,), "av_rooms": (411,), "av_seating": (411,), "rf_cables": (373,),
+    "rf_passives": (373,), "av_displays": (411,), "av_devices": (411,), "av_speakers": (411,),
+    "av_acoustics": (411,), "av_amplifiers": (411,), "av_microphones": (411,),
+    "av_cameras": (411,), "av_equipment": (411,), "av_scheduling": (411,), "av_verify": (411,),
+    "av_transport": (411,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
     "erces": (373,),
 }  # fmt: skip
@@ -270,7 +375,8 @@ def config_with_nav(text: str) -> str:
 
 def main(check: bool) -> int:
     want = expected()
-    have = {p: p.read_text() for p in REF.rglob("*.md") if p != REF / "index.md"}
+    have = {p: p.read_text() for p in REF.rglob("*.md")}
+    want[INDEX] = index_page(have[INDEX])
     config = CONFIG.read_text()
     new_config = config_with_nav(config)
     stale = sorted({p for p in want if have.get(p) != want[p]} | (have.keys() - want.keys()))
@@ -281,6 +387,7 @@ def main(check: bool) -> int:
             print("out of date: the Reference navigation in zensical.toml")
         if stale or new_config != config:
             print("Run: uv run python scripts/docs_reference.py")
+            print("(after a merge conflict: uv run python scripts/resolve_generated.py)")
             return 1
         return 0
     for p in have.keys() - want.keys():

@@ -1,6 +1,8 @@
 """Cabling: what joins one equipment port to another.
 
 * ``cables``: cable types, cable lines, weights and tension limits
+* ``bends``: least bend radius installed and while pulling, drawn to scale, and a gauge to
+  print at full size for field checks
 * ``assemblies``: patch cords, trunks, breakouts and hybrid cables with NetBox cable profiles
 * ``build``: assemblies from one line of text, or built element by element like a schematic
 * ``hybrids``: deprecated; a hybrid cable is an assembly with ``power`` now
@@ -18,6 +20,7 @@
 * ``racksheet``: TRACE rack sheets, drawn to scale from a record
 * ``details``: TRACE detail sheets, port by port where a rack sheet is too small
 * ``splices``: fiber color code, splice plans, schedules and splice diagrams
+* ``functions``: jacket colors by cable function, from OCP's cable color schema
 * ``splicing``: splice plans from lines of text, the cables then a line for each run
 * ``horizontal``: telecommunications outlets placed on a floor, their faceplates and jacks,
   and work area checks
@@ -27,4 +30,6 @@
   placed on a floor, with their capacity checked
 * ``labels``: the ANSI/TIA-606 labels of a floor's outlets, jacks, cables, pathways, firestop,
   bonding, entrance and enclosures, checked and exported for a label printer
+* ``listings``: NEC cable listings (CMP, CMR, OFNP...), the space each is listed for and the
+  listings each may replace
 """

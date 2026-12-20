@@ -1,0 +1,25 @@
+# The rules for a pull request's title, issue link and milestone, and the shared-file label
+# (scripts/pr_rules.py, docs/contributing.md "Parallel work"). Runs again when the title,
+# description, labels or milestone change.
+name: PR rules
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, milestoned, demilestoned]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+# A newer event on the pull request (a push, an edit, a label) cancels its older runs.
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pr-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/pr_rules.py --event "$GITHUB_EVENT_PATH"

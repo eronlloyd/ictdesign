@@ -12,8 +12,11 @@ These packages have no post yet. The next post proposed for each, and for packag
 one, is on the [roadmap](../roadmap.md#blog-posts) and in
 [#149](https://github.com/eronlloyd/ictdesign/issues/149).
 
+<!-- still to write: start (written by scripts/docs_indexes.py) -->
+
 | Package | Post proposed |
 | --- | --- |
 | `geometry` | Cable cross-sections with `geometry.packing` |
-| `ifc` | IFC models of a hall: export, re-export and read back (#354) |
 | `markups` | Comments that know what they point at: markups tied to sheets and parts (#445) |
+
+<!-- still to write: end -->

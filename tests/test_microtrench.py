@@ -206,3 +206,10 @@ class TestMicroCables:
         ]  # fmt: skip
         assert lines[0].weight_kg(1000) == pytest.approx(78)
         assert lines[1].weight_kg(1000) is None
+
+
+# Limit cases (docs/contributing.md#testing): a trench takes up to eight products.
+def test_a_trench_takes_at_most_eight_products():
+    assert len(TrenchInput(50, 300, (FP7,) * 8).products) == 8
+    with pytest.raises(FillError, match="at most 8 products"):
+        TrenchInput(50, 300, (FP7,) * 9)

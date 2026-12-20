@@ -1,0 +1,100 @@
+{
+  "sheet": "leaf-spine-fabrics",
+  "title": "Leaf-spine fabrics: two tiers, every leaf to every spine",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "network.clos (leaf_spine, fabric_report)"
+  ],
+  "verify": [],
+  "tables": [
+    {
+      "name": "splits",
+      "title": "Leaf port splits",
+      "fields": [
+        {
+          "name": "fabric",
+          "label": "Spines × leaves",
+          "unit": ""
+        },
+        {
+          "name": "down",
+          "label": "Down, per leaf",
+          "unit": ""
+        },
+        {
+          "name": "up",
+          "label": "Up, per leaf",
+          "unit": ""
+        },
+        {
+          "name": "oversubscription",
+          "label": "Oversubscription",
+          "unit": ""
+        },
+        {
+          "name": "paths",
+          "label": "Equal-cost paths",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "split-1",
+          "path": "leaf-spine-fabrics/split-1",
+          "fabric": "4 × 16",
+          "down": "48 × 100G",
+          "up": "4 × 400G",
+          "oversubscription": "3:1",
+          "paths": 4,
+          "source": "network.clos.fabric_report"
+        },
+        {
+          "id": "split-2",
+          "path": "leaf-spine-fabrics/split-2",
+          "fabric": "8 × 32",
+          "down": "32 × 100G",
+          "up": "8 × 400G",
+          "oversubscription": "1:1",
+          "paths": 8,
+          "source": "network.clos.fabric_report"
+        },
+        {
+          "id": "split-3",
+          "path": "leaf-spine-fabrics/split-3",
+          "fabric": "2 × 32",
+          "down": "32 × 100G",
+          "up": "4 × 400G",
+          "oversubscription": "2:1",
+          "paths": 4,
+          "source": "network.clos.fabric_report"
+        },
+        {
+          "id": "split-4",
+          "path": "leaf-spine-fabrics/split-4",
+          "fabric": "4 × 32",
+          "down": "48 × 25G",
+          "up": "16 × 100G",
+          "oversubscription": "0.75:1",
+          "paths": 16,
+          "source": "network.clos.fabric_report"
+        },
+        {
+          "id": "split-5",
+          "path": "leaf-spine-fabrics/split-5",
+          "fabric": "16 × 64",
+          "down": "32 × 800G",
+          "up": "32 × 800G",
+          "oversubscription": "1:1",
+          "paths": 32,
+          "source": "network.clos.fabric_report"
+        }
+      ]
+    }
+  ]
+}

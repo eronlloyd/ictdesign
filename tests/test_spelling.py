@@ -214,17 +214,33 @@ ALLOWED = [
     ("src/ictdesign/ifc/mapping.py", '"MOTORCONTROLCENTRE"', "an IFC enumeration value"),
     ("src/ictdesign/ifc/write.py", 'METRE")', "an IFC schema name"),
     ("src/ictdesign/ifc/write.py", '"IfcColourRgb"', "an IFC schema name"),
+    ("tests/test_ifc_materials.py", "shading.SurfaceColour", "an IFC schema attribute"),
     ("src/ictdesign/ifc/write.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("tests/test_ifc_write.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", 'METRE")', "an IFC schema name"),
+    ("tests/ifc_architect.py", 'METRE")', "an IFC schema name"),
+    ("tests/ifc_architect.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("docs/howto/ifc.md", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/markups/read.py", "Rejected, Cancelled, Completed", "a PDF review state name"),
     ("src/ictdesign/markups/read.py", '"cancelled"', "a PDF review state name, as files write it"),
     ("src/ictdesign/markups/report.py", "drawCentredString", "a reportlab method"),
     ("docs/howto/markups.md", "`Cancelled`", "a PDF review state name"),
 ]
 
-SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".dxf", ".ico", ".woff", ".woff2"}
+SKIP_SUFFIXES = {
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".pdf",
+    ".dxf",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".ifc",
+}  # IFC files spell the schema's names (METRE, IFCCOLOURRGB)
 SKIP_FILES = {"uv.lock", "tests/test_spelling.py"}
 
 WORD_RE = re.compile(r"[A-Za-z]+")

@@ -43,3 +43,13 @@ jobs:
             gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md \
               --latest="$latest"
           fi
+      # Every reference sheet's PDFs in one zip, drawn by the library at the tag.
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false  # a release job never restores a cache
+      - name: Reference sheets zip
+        run: |
+          git checkout "refs/tags/$TAG"
+          uv sync --locked
+          uv run python scripts/refsheet_data.py --zip "ictdesign-${TAG#v}-reference-sheets.zip"
+          gh release upload "$TAG" "ictdesign-${TAG#v}-reference-sheets.zip" --clobber

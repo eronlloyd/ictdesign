@@ -227,13 +227,60 @@ These are how the library is already written. Reviewers check them.
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
   Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what
   the function gives (*The fiber's loss in dB.*), not a command.
-- **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
+- **Tests and changelog.** Every change adds tests ([testing](#testing)) and a changelog
+  fragment: a file in
   [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
   never an edit to `CHANGELOG.md`, so pull requests don't conflict. The changelog covers what
   the package and its user docs change, not how the project is built or run, and never a
   non-public address ([what goes in](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md#what-goes-in-the-changelog)).
   A change with nothing for users to read (a test, CI or docs-site fix) carries the
   `no changelog` label instead.
+
+## Testing
+
+Tests come first wherever a test can say what the code must do before the code exists. Agent
+threads can't be watched as they work, so a pull request shows the proof.
+
+1. **Bug fixes: test first, always.** The first commit adds a test that fails on the bug; the
+   next commit fixes it. The pull request's *Tests* section pastes the failing line from the
+   first run and the passing line from the second.
+2. **Rules and calculations: test first.** Before writing a check or a formula, add its limit
+   cases (just under, exactly at and just over each limit, using
+   [`ictdesign.precision`](reference/precision.md)) and one hand calculation with the clause it
+   comes from. Red, then green, both shown in the pull request.
+3. **Engines and packages: an approved test catalog.** A new engine or package (routing, A/V,
+   security, style) lists numbered test rows in its plan issue. A row starts *Proposed* and
+   becomes *Approved* when Eron approves it. Each row is one test named for its id
+   (`test_g3_...`); a row still Proposed runs as `pytest.mark.xfail(strict=True)`, so it can't
+   turn green unnoticed.
+4. **Drawings and sheets: test after, and look.** Make the drawing, look at it, then commit
+   its golden; the pull request shows the image. Pair each golden with at least one rule
+   (labels don't overlap, nothing crosses the border), so the meaning is tested and not only
+   the pixels.
+5. **Refactors don't edit tests.** A refactor passes the existing tests unchanged. A pull
+   request that has to change tests is not a refactor, and says why.
+6. **Never weaken a test to get green.** Don't loosen a tolerance, delete an assertion, skip a
+   test or regenerate a golden without saying why in the pull request.
+   [`tests/test_precision.py`](https://github.com/eronlloyd/ictdesign/blob/main/tests/test_precision.py)
+   and the type-check baseline already enforce part of this.
+
+What is not required: red and green for every helper, a coverage percentage, or tests first
+for docs, posts and data rows.
+
+### Writing tests that last
+
+- **Test meaning, not counts.** Assert what a number stands for (every preset cites a source,
+  names are unique) rather than `len(PRESETS) == 41`, which breaks when a row is added.
+- **Find, don't list.** A test that covers every data file or every tool discovers them, so a
+  new one is covered without editing a shared list.
+- **Contracts change on purpose.** `tests/contracts/mcp/` holds what an MCP client sees:
+  each tool's input and output schema in `tools/<name>.json`, and the resources, prompts and
+  the table, rule and model names in `server.json`. A change fails `tests/test_contracts.py` until you rewrite it with
+  `ICTDESIGN_UPDATE_CONTRACTS=1 uv run pytest tests/test_contracts.py` and add a changelog
+  fragment that says what changed for users. The saved models' JSON schemas in
+  `src/ictdesign/schemas/` are their own snapshot, checked by `tests/test_serialize.py`.
+- **Run in parallel.** CI runs `pytest -n auto`; keep tests independent of order, and write
+  files only under `tmp_path`.
 
 ## Data
 
@@ -320,6 +367,10 @@ uv run zensical serve
 
 - After adding or removing a module, run `uv run python scripts/docs_reference.py` to update
   the API reference pages and navigation. CI checks that they're up to date.
+- A new how-to guide lists itself: give it `index` (its place on the list; leave gaps) and
+  `summary` (what it covers, after its title) in its front matter, then run
+  `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
+  CI checks that the list is up to date.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
   only from `ictdesign` and its dependencies, never from `examples/` or through
@@ -545,10 +596,12 @@ tags:
 
 Tag a package only when the post shows it in code or drawings, not when it's just mentioned.
 [Posts by package](blog/tags.md) lists the posts under each tag, and a table of the packages
-still without one: take a package off that table when its first post goes up, and update the
-proposed next post for it on the [roadmap](roadmap.md#blog-posts). `tests/test_docs.py` checks
-that every post has a tag, that each tag is a package, and that every package has a post or is
-on the table; the build rejects a tag missing from `tags_allowed` in `zensical.toml`.
+still without one. `uv run python scripts/docs_indexes.py` writes that table from the
+published posts' tags, so a package leaves it with its first post and the tags page needs no
+edit; the post proposed for a package with none is in the script's `PROPOSED`, and the next post
+for every package is on the [roadmap](roadmap.md#blog-posts). `tests/test_docs.py` checks that
+every post has a tag, that each tag is a package, and that the table is up to date; the build
+rejects a tag missing from `tags_allowed` in `zensical.toml`.
 
 ### Living posts
 
@@ -597,12 +650,13 @@ Reviewers check, beyond what CI checks:
   contributors; `claude/…` for the maintainer's agents) and reaches `main` through a pull
   request. One branch has one open pull request; after it merges, the branch starts again from
   the latest base for the next one.
-- **Integration branches.** A milestone that changes the API, or won't be ready for the next
-  patch release, gets a `release/x.y` branch cut from `main` (now `release/0.6`, for IFC, PON
-  and power). Pull requests for that milestone target it, as its umbrella issue says. Fixes go
-  to `main` first; `main` is merged into `release/x.y` after every patch release, through a
-  pull request from a feature branch. When the milestone is done, one pull request merges
-  `release/x.y` into `main`, the release follows, and the branch is deleted after the tag.
+- **Integration branches** (until 0.6.0; see "Parallel work" below). A milestone that changes
+  the API, or won't be ready for the next patch release, gets a `release/x.y` branch cut from
+  `main` (now `release/0.6`, for IFC, PON and power). Pull requests for that milestone target
+  it, as its umbrella issue says. Fixes go to `main` first; `main` is merged into `release/x.y`
+  after every patch release, through a pull request from a feature branch. When the milestone
+  is done, one pull request merges `release/x.y` into `main`, the release follows, and the
+  branch is deleted after the tag.
 - **Depending on another pull request.** Branch from its branch, open yours as a draft
   against the same base with `Depends on #N` at the top, and once #N merges, merge the base
   into yours and mark it ready. Never target another feature branch.
@@ -613,12 +667,15 @@ Reviewers check, beyond what CI checks:
   `release/x.y` and back) use a merge commit. A ruleset on `main` and `release/*` requires a
   pull request, green checks and a code owner's approval; the lead maintainer's bypass covers
   their own and their agents' pull requests, which they can't approve themselves.
-- **Checks.** *CI* (lint, types, tests on every supported Python, which run the doctests and
-  check the docs images and reference sheets, and the build), *Docs* (strict build, API
-  reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
-  the description, DCO sign-offs on commits from forks, and a security check of the
-  workflows) run on every pull request; all but Hygiene also run on pushes to `main` and
-  `release/**`.
+- **Checks.** *CI* (lint, types, tests on every supported Python in parallel, which run the
+  doctests and check the reference sheets, the docs tests in a job of their own, which run the
+  examples and check the docs images, and the build), *Docs* (strict build, API reference),
+  *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or the
+  description, DCO sign-offs on commits from forks, and a security check of the workflows) run
+  on every pull request; all but Hygiene also run on pushes to `main` and `release/**`. A new
+  push to a pull request cancels its older runs. A pull request that changes only changelog
+  fragments or GitHub settings skips the docs tests' steps (the job still reports), and one
+  that changes neither the docs nor the code doesn't build the site.
 - **No private links.** claude.ai session, project, chat and artifact links open only for
   their owner and leak IDs: never put them in files, commit messages, pull requests, issues or
   comments, and leave out session trailers. Describe a private document in words.
@@ -640,6 +697,69 @@ Issues track many small details, and they get lost unless the checklists stay cu
   short checklist, rather than leaving the reader to work it out.
 - Close an issue once every box is ticked, or move what is left to a new issue or a later
   milestone.
+
+The *PR rules* check (`scripts/pr_rules.py`) holds a pull request to the rest: no issue number
+in its title (it reads as the pull request's own number), an issue named in its description
+(`Closes #N`, `Tracks #N` or `for #N`; the `no issue` label for a branch sync or
+housekeeping), and a milestone that is the milestone of that issue.
+
+## Parallel work
+
+Many pull requests are open at once, from people and from Claude threads, so work is cut to
+stay out of each other's files.
+
+- **Claim before you start.** Assign the issue to yourself and add the `claimed` label. A
+  claimed issue is someone's, whether a person or a thread holds it; ask in the issue before
+  working on it too. Drop the label when you stop, and say in the issue what is done.
+- **One area, one pull request at a time.** The areas are the top-level packages under
+  `src/ictdesign/` (`routing`, `ifc`, `spaces`, `draw`, `network`, `cabling`, `av`, `security`
+  and so on) and the docs site. Two pull requests in the same area wait for each other, or the
+  second builds on the first ("Depending on another pull request", above).
+- **Shared files.** The files most pull requests would otherwise edit are listed in
+  `scripts/shared_files.txt`. A pull request that edits one carries the `shared-file` label,
+  and only one such pull request is open in the repository at a time; the *PR rules* check
+  warns when the label is missing. Prefer a new file to a shared one: a new module rather than
+  an edit to a package's `__init__.py`, a fragment rather than `CHANGELOG.md`, a generated
+  page rather than a hand-written list. As files stop being shared, take them off the list.
+- **Stacks.** Build at most three pull requests on each other. When the bottom one merges,
+  GitHub retargets the next to the base; its owner merges the base into it once and checks it
+  is green before asking for a merge ("Merging a wave of pull requests", below).
+- **Outside pull requests first.** When a pull request from a contributor and one from a
+  Claude thread touch the same files, the contributor's merges first and the thread's follows
+  it.
+- **After 0.6.0** all work targets `main`, with unreleased packages marked provisional and
+  their fragments in `changelog.d/x.y/`; `release/0.7` merges into `main` once, and from then
+  a `release/x.y` branch is cut only when a release's freeze starts, so branches don't drift
+  apart and need syncing.
+
+## Merging a wave of pull requests
+
+Before a release, dozens of pull requests wait at once. Every push to one of them runs about
+ten check jobs, and the runners take only so many at a time, so a push that isn't needed
+delays every other pull request's checks. Merging the base into all open pull requests after
+each merge restarts every check and can stall the queue for hours. During a wave:
+
+- **Open new pull requests as drafts.** CI and the docs site build skip a draft, so it takes
+  no runner time. Leave it a draft until whoever posts the merge order asks for it; batches of
+  about five are marked ready for review as earlier ones merge, and marking one ready runs its
+  checks. Pull requests already open stay as they are.
+- **Push only to fix something.** Push to an open pull request only for a real conflict with
+  its base or a real red check, never to bring it up to date. Checks are not strict: a pull
+  request that is green and has no conflict can merge as it is.
+- **Never merge the base just to stay current.** Merge it only when GitHub reports a conflict,
+  or when a check fails because of something that merged since.
+- **Stacks move once.** When the bottom of a stack merges, the thread or person that owns the
+  stack merges the base into the next one, once. Nobody else touches the stack.
+- **Generated files have one owner.** When docs images, visual digests, indexes or baselines
+  need regenerating after several merges, their owner regenerates them in one fix pull
+  request, says so where the merge order is posted, and nobody opens a second one.
+- **Merge in a posted order.** The merge order is posted before the wave starts; Eron merges
+  in that order, one stack at a time, and waits for the base's checks on the last merge
+  before starting the next stack. A conflict between two pull requests is fixed by one owning
+  thread, named next to the order.
+- **Leave the checks alone.** *docs-tests* is a required check like the others. Never re-run
+  a green check, and re-run a red one only when its failure is unrelated to the change (a
+  network timeout), once.
 
 ## Releases
 

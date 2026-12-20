@@ -20,21 +20,24 @@ one model that checks itself.</p>
 ![A row of eight cabinets in 3D under a ladder tray that sweeps round to a main distribution area. A fiber and a copper bundle drop from each cabinet over a waterfall and run in the tray to the MDA. Panels standing on the tray show its fill stretch by stretch, rising from 4 % to 33 %, green under the 25 % target line and orange past it, with callouts for the dense stretch, the sweep's radius against the fiber's bend radius, the hangers' spacing, a cabinet's drop and the MDA, and a legend of the run's numbers](images/hero-light.svg#only-light)
 ![The same drawing for the dark theme](images/hero-dark.svg#only-dark)
 <figcaption markdown>
-A preview of `ictdesign` 0.6: a backbone run of eight cabinets, routed by the new tray router,
-seen in 3D with [`model_view`](reference/ifc/view.md), and overlaid with what the model
-knows: tray fill stretch by stretch, bend radii, support spacing and drops, placed by the new
-label placement and colored by a style file. See the
-[script](https://github.com/eronlloyd/ictdesign/blob/release/0.6/examples/home/hero.py) and its
-[style file](https://github.com/eronlloyd/ictdesign/blob/release/0.6/examples/home/hero-light.toml)
-on the 0.6 branch.
+One model, drawn and checked: a backbone run of eight cabinets, routed by
+[`route_cables`](reference/pathways/routing.md), seen in 3D with
+[`model_view`](reference/ifc/view.md), and overlaid with what the model knows: tray fill
+stretch by stretch, bend radii, support spacing and drops, placed with
+[`place_labels`](reference/draw/labels.md) and colored by a
+[style file](reference/draw/styles.md). See the
+[script](https://github.com/eronlloyd/ictdesign/blob/main/examples/home/hero.py) and its
+[style file](https://github.com/eronlloyd/ictdesign/blob/main/examples/home/hero-light.toml).
 </figcaption>
 </figure>
 </div>
 
 Everything you need to know about `ictdesign`: a Python library of calculations,
 reference data and drawings for information and communications technology (ICT) design. It
-covers pathways, cabling, optical links, spaces and networks, works in metric units, and cites
-a public standard or data sheet for every value it uses.
+covers pathways, cabling, optical links, spaces, power and networks, and the disciplines that
+share the building with them: [physical security](topics/security.md) and
+[A/V rooms](topics/av.md). It works in metric units, and cites a public standard or data sheet
+for every value it uses.
 
 ## Infrastructure as code, for the physical layer
 
@@ -76,6 +79,21 @@ page it links to. None of them was drafted by hand.
 
     **[Drawing sets](blog/posts/2026-12-10-h100-su-drawing-set.md)**: a 23-sheet Division 27
     set for an AI cluster, from one model, in seconds.
+
+-   [![A lobby in plan with three cameras, each field of view banded from identify nearest to detect farthest and cut short behind a reception desk's screen, the points where recognition is not served marked, and a legend giving 93.5 % of the area served](howto/images/camera-coverage.svg)](howto/camera-coverage.md)
+
+    **[Camera coverage](howto/camera-coverage.md)**: each camera's DORI bands on the plan,
+    cut at the walls, with the gaps a task leaves.
+
+-   [![Office 104 in plan with a single door from the corridor and a pair to the stair, each door open on its swing and tagged with its number and hardware set](howto/images/door-plan.svg)](howto/door-hardware.md)
+
+    **[Door hardware](howto/door-hardware.md)**: openings and hardware sets checked for
+    egress and fire doors, drawn as plans and schedules.
+
+-   [![A training room in plan: a display on the front wall with its viewing area fanning out past the last row, tables with chairs, the door swinging in, and the room's panels and floor box tagged](howto/images/av-room-plan.svg)](howto/av-room-drawings.md)
+
+    **[A/V rooms](howto/av-room-drawings.md)**: seating, displays sized for the farthest
+    seat, viewing areas, devices and the room's drawings.
 
 -   [![Splice diagram of closure SC-12: cables F1 and D1 on the left, F2 and the 1×8 splitter SP1 on the right, each fiber by number and color, with 21 splices between them](blog/images/splice-sheet.svg)](blog/posts/2026-12-07-splice-diagrams.md)
 
@@ -183,6 +201,15 @@ The documentation has four kinds of page, each with its own job:
   [leaf-spine](reference/network/clos.md) · [ROADM](reference/network/roadm.md) ·
   [GPU clusters for NetBox](reference/network/netbox.md) ·
   [wireless](reference/network/wireless.md)
+- **Physical security:** [topic guide](topics/security.md) ·
+  [doors and hardware](reference/security/doors.md) ·
+  [egress checks](reference/security/egress.md) · [cameras](reference/security/video.md) ·
+  [coverage](reference/security/coverage.md) · [lighting](reference/security/lighting.md) ·
+  [recording](reference/security/recording.md) · [sheets](reference/security/sheets.md)
+- **A/V:** [topic guide](topics/av.md) · [rooms](reference/av/rooms.md) ·
+  [seating](reference/av/seating.md) · [displays](reference/av/display.md) ·
+  [sightlines](reference/av/sightlines.md) · [devices](reference/av/devices.md) ·
+  [drawings](reference/av/drawings.md)
 - **Command line:** [`ictutils`](reference/cli.md)
 - **Standards:** [TRACE 1.0](standards/trace.md), for documenting rack connections
 - **Drawings:** [the drawing engine](reference/draw/index.md) ·

@@ -113,6 +113,17 @@ def test_b300_xdr_superpod_tables(nodes, leaves, spines, node_links, spine_links
         leaves, spines, node_links, spine_links)  # fmt: skip
 
 
+def test_b300_racks_and_optic():
+    # NVIDIA's B300 XDR architecture: four DGX B300 to a rack; its data center guide: DR4
+    # single-mode transceivers on MPO-12/APC, 500 m.
+    row = superpods()["dgx-b300-xdr"]
+    assert (row["nodes_per_rack"], row["optic"]) == (4, "xdr-800g-dr4")
+    t = superpod("dgx-b300-xdr", 1)
+    racks = {d.location for d in t.devices if d.tier == "server" and d.name != "ufm"}
+    assert len(racks) == 18  # 72 nodes, four to a rack
+    assert {optic(k.optic)["fiber"] for k in t.links} == {"smf"}
+
+
 def test_b200_transceivers_and_fiber():
     c = fabric_counts(b200(127))
     assert (c.node_modules, c.modules - c.node_modules) == (508, 1536)  # NVIDIA's Table 8

@@ -1,0 +1,75 @@
+# The assumptions ictdesign.routing.horizontal makes about a ceiling where cables run on
+# J-hooks and other non-continuous supports. Each row is one assumption with its default; a
+# ceiling zone may give its own value for any of them. A route that relies on an assumption
+# says so, and is reported as an assumed pathway, never as a verified one.
+#
+# Each row has a slug, a name, exactly one value field whose name carries its unit
+# (`value_mm`, `value_pct`, `value_factor`) or `choice` for a choice, and a source. The values
+# are design defaults and typical practice, to be confirmed for each project (needs
+# validation, pending). Standards are cited by document and clause, never quoted.
+
+[[assumption]]
+slug = "ceiling-height"
+name = "Finished ceiling height"
+value_mm = 2743
+source = "Typical suspended ceiling in office space, 9 ft above the finished floor; design default, to be confirmed from the architectural reflected ceiling plan (needs validation, pending)"
+
+[[assumption]]
+slug = "structure-height"
+name = "Underside of structure"
+value_mm = 3962
+source = "Typical office floor-to-structure height, 13 ft; design default, to be confirmed from the structural drawings (needs validation, pending)"
+
+[[assumption]]
+slug = "cable-above-ceiling"
+name = "Cable clearance above the ceiling"
+value_mm = 76
+source = "ANSI/TIA-569-E and the BICSI TDMM, open cable supports: cable kept off the ceiling tiles and their supports; 3 in above the ceiling is common specification practice (needs validation, pending)"
+
+[[assumption]]
+slug = "access"
+name = "Ceiling access"
+choice = "lay-in"
+source = "Accessible lay-in ceiling assumed unless the reflected ceiling plan shows hard lid (gypsum) or an open ceiling; a hard-lid zone is not routed through without access panels (needs validation, pending)"
+
+[[assumption]]
+slug = "plenum"
+name = "Space above the ceiling is a plenum"
+choice = "yes"
+source = "NEC 300.22(C) other spaces used for environmental air: assumed a return-air plenum unless the mechanical drawings say otherwise, so cable must be plenum rated (needs validation, pending)"
+
+[[assumption]]
+slug = "grid-pitch"
+name = "Routing grid pitch"
+value_mm = 610
+source = "Design default: runs laid out on a 2 ft grid parallel to the building lines, as a lay-in ceiling grid is (needs validation, pending)"
+
+[[assumption]]
+slug = "turn-cost"
+name = "Cost of a turn"
+value_mm = 600
+source = "Design default: a turn costs about what half a J-hook span does, since each turn needs its own hook (needs validation, pending)"
+
+[[assumption]]
+slug = "open-ceiling-factor"
+name = "Cost factor for ceiling with no support yet"
+value_factor = 3.0
+source = "Design default: a stretch of ceiling with no tray or J-hook run on it costs three times its length, so cables take the supports the design has and branch off them only near the outlet (needs validation, pending)"
+
+[[assumption]]
+slug = "light-penalty"
+name = "Cost of passing too close to a light fixture"
+value_mm = 3000
+source = "Design default: each run too close to a light fixture costs as much as 3 m more run, so routes keep the lighting clearance (data/routing_rules.toml lighting-clearance) where they can (needs validation, pending)"
+
+[[assumption]]
+slug = "hook-fill"
+name = "Most fill of a J-hook"
+value_pct = 40
+source = "Design default for the cross section of a J-hook the cables may fill; J-hook makers rate each size by a cable count, which a project should use in its place (needs validation, pending)"
+
+[[assumption]]
+slug = "sag"
+name = "Sag allowance on open supports"
+value_pct = 1
+source = "Design default: cable between J-hooks sags, adding about 1 % to the length along the run (BICSI TDMM, cable support; needs validation, pending)"

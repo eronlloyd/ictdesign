@@ -1,0 +1,142 @@
+{
+  "sheet": "dori-at-a-glance",
+  "title": "Camera pixel density at a glance: DORI distances",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+  ],
+  "verify": [
+    "IEC 62676-4:2014 observation categories and pixel densities (#412)"
+  ],
+  "tables": [
+    {
+      "name": "distances",
+      "title": "Farthest distance for each task",
+      "fields": [
+        {
+          "name": "camera",
+          "label": "Camera",
+          "unit": ""
+        },
+        {
+          "name": "identify_m",
+          "label": "Identify",
+          "unit": "m"
+        },
+        {
+          "name": "recognize_m",
+          "label": "Recognize",
+          "unit": "m"
+        },
+        {
+          "name": "observe_m",
+          "label": "Observe",
+          "unit": "m"
+        },
+        {
+          "name": "detect_m",
+          "label": "Detect",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "2-mp-90-deg",
+          "path": "dori-at-a-glance/2-mp-90-deg",
+          "camera": "2 MP (1920 px), 90°",
+          "identify_m": 3.8,
+          "recognize_m": 7.7,
+          "observe_m": 15.4,
+          "detect_m": 38.4,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "2-mp-60-deg",
+          "path": "dori-at-a-glance/2-mp-60-deg",
+          "camera": "2 MP (1920 px), 60°",
+          "identify_m": 6.7,
+          "recognize_m": 13.3,
+          "observe_m": 26.6,
+          "detect_m": 66.5,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "2-mp-30-deg",
+          "path": "dori-at-a-glance/2-mp-30-deg",
+          "camera": "2 MP (1920 px), 30°",
+          "identify_m": 14.3,
+          "recognize_m": 28.7,
+          "observe_m": 57.3,
+          "detect_m": 143.3,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "4-mp-90-deg",
+          "path": "dori-at-a-glance/4-mp-90-deg",
+          "camera": "4 MP (2560 px), 90°",
+          "identify_m": 5.1,
+          "recognize_m": 10.2,
+          "observe_m": 20.5,
+          "detect_m": 51.2,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "4-mp-60-deg",
+          "path": "dori-at-a-glance/4-mp-60-deg",
+          "camera": "4 MP (2560 px), 60°",
+          "identify_m": 8.9,
+          "recognize_m": 17.7,
+          "observe_m": 35.5,
+          "detect_m": 88.7,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "4-mp-30-deg",
+          "path": "dori-at-a-glance/4-mp-30-deg",
+          "camera": "4 MP (2560 px), 30°",
+          "identify_m": 19.1,
+          "recognize_m": 38.2,
+          "observe_m": 76.4,
+          "detect_m": 191.1,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "8-mp-90-deg",
+          "path": "dori-at-a-glance/8-mp-90-deg",
+          "camera": "8 MP (3840 px), 90°",
+          "identify_m": 7.7,
+          "recognize_m": 15.4,
+          "observe_m": 30.7,
+          "detect_m": 76.8,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "8-mp-60-deg",
+          "path": "dori-at-a-glance/8-mp-60-deg",
+          "camera": "8 MP (3840 px), 60°",
+          "identify_m": 13.3,
+          "recognize_m": 26.6,
+          "observe_m": 53.2,
+          "detect_m": 133.0,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        },
+        {
+          "id": "8-mp-30-deg",
+          "path": "dori-at-a-glance/8-mp-30-deg",
+          "camera": "8 MP (3840 px), 30°",
+          "identify_m": 28.7,
+          "recognize_m": 57.3,
+          "observe_m": 114.6,
+          "detect_m": 286.6,
+          "source": "IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+        }
+      ]
+    }
+  ]
+}

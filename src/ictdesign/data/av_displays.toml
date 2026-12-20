@@ -1,0 +1,126 @@
+# Displays for A/V rooms: image aspect ratios, generic flat panel sizes, viewing categories
+# and their contrast minimums, and the viewing geometry a design checks. Read by
+# ictdesign.av.display.
+#
+# [[aspect]]: an image aspect ratio, width to height.
+#
+# [[panel]]: a generic flat panel size class by its nominal diagonal in inches and its aspect
+# ratio. Nominal sizes as the market sells them, not a standard; a maker's visible image is a
+# little smaller, so a design checks the maker's figure.
+#
+# [[category]]: a viewing category: how the image is used, how it is sized (bdm or adm by the
+# AVIXA V202.01 DISCAS methods, or none), and the least image system contrast ratio for it
+# (min_contrast, as n:1, by ANSI/AVIXA V201.01).
+#
+# [[viewing]]: the viewing geometry the checks use: the widest horizontal angle from the
+# perpendicular at each image edge (max_horizontal_deg), the steepest angle up to the top of
+# the image from a viewer's eye (max_vertical_deg), and seated and standing eye heights above
+# the floor.
+#
+# Every value here is pending validation (#411).
+
+[[aspect]]
+slug = "16:9"
+width = 16
+height = 9
+source = "ITU-R BT.709 and SMPTE ST 274 (16:9 high definition images); needs validation (#411)"
+
+[[aspect]]
+slug = "16:10"
+width = 16
+height = 10
+source = "VESA computer display formats (WUXGA, 1920 x 1200); needs validation (#411)"
+
+[[aspect]]
+slug = "4:3"
+width = 4
+height = 3
+source = "ITU-R BT.601 and VESA computer display formats (XGA, 1024 x 768); needs validation (#411)"
+
+[[aspect]]
+slug = "21:9"
+width = 64
+height = 27
+source = "Ultra-wide displays (2560 x 1080 and 3440 x 1440, marketed as 21:9); needs validation (#411)"
+
+[[aspect]]
+slug = "32:9"
+width = 32
+height = 9
+source = "Super ultra-wide displays (3840 x 1080 and 5120 x 1440); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 43
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 50
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 55
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 65
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 75
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 86
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 98
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[panel]]
+diagonal_in = 110
+aspect = "16:9"
+source = "Generic nominal flat panel size (market size class, not a standard); needs validation (#411)"
+
+[[category]]
+slug = "passive"
+name = "Passive viewing"
+sizing = "none"
+min_contrast = 7
+source = "ANSI/AVIXA V201.01:2021 Image System Contrast Ratio (supersedes ANSI/INFOCOMM 3M-2011), passive viewing; needs validation (#411)"
+
+[[category]]
+slug = "bdm"
+name = "Basic decision making"
+sizing = "bdm"
+min_contrast = 15
+source = "AVIXA V202.01:2016 DISCAS, basic decision making; ANSI/AVIXA V201.01:2021 Image System Contrast Ratio, basic decision making; needs validation (#411)"
+
+[[category]]
+slug = "adm"
+name = "Analytical decision making"
+sizing = "adm"
+min_contrast = 50
+source = "AVIXA V202.01:2016 DISCAS, analytical decision making; ANSI/AVIXA V201.01:2021 Image System Contrast Ratio, analytical decision making; needs validation (#411)"
+
+[[category]]
+slug = "video"
+name = "Full motion video"
+sizing = "none"
+min_contrast = 80
+source = "ANSI/AVIXA V201.01:2021 Image System Contrast Ratio, full motion video; needs validation (#411)"
+
+[[viewing]]
+slug = "default"
+max_horizontal_deg = 60
+max_vertical_deg = 30
+seated_eye_mm = 1200
+standing_eye_mm = 1600
+source = "Horizontal viewing area 60 degrees from the perpendicular at each image edge as AVIXA describes V202.01's closest viewer; vertical angle and eye heights are ictdesign.dev design-practice defaults, not from a standard; needs validation (#411)"

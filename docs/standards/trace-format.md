@@ -28,6 +28,7 @@ The record has five parts:
 | `device_types` | Device types the record defines itself, by slug, with NetBox's field names and port templates | R-3 |
 | `racks` | Each rack by its TIA-606 identifier and rack type, with its devices: name, device type, position and face | R-3, ID-4 |
 | `connections` | Every cord, cable and trunk: the ports on each end, and its assembly or cable type, plane, polarity method, status, length and label | R-2, R-5, R-6 |
+| `feeds` | Optional: the power feeds on the power plane, each with its panel, voltage, rating, phase, supply, maximum utilization and kind (primary or redundant) | PW-2, PW-4 |
 
 Device and rack types not defined in the record come from the library's
 [rack data](../reference/data/racks.md). A connection's `assembly` is a generic assembly's
@@ -62,6 +63,39 @@ types and positions, ports, assemblies, cable types, planes, statuses, polarity 
 lengths. A record that passes those is then checked as cabling: unknown ports, a port cabled
 twice, plugs that don't fit their ports (P-4), and duplex channels where transmit doesn't meet
 receive (P-2).
+
+## The power plane
+
+A record may hold the racks' power cables too, on a plane named `power`
+([Annex C](trace.md#annex-c-normative-optional-the-power-plane)). A power connection joins a
+feed (`feed PP-1A-12`) or a PDU's outlet (`PDU-A outlet 3`) to a device's power port
+(`SRV-1 power PSU1`), with the ports from the device types' power port and outlet templates.
+`problems` checks the ends, each feed's loading against its available power, and that a
+server's power supplies reach two feeds, and `power_plan` gives the plane as a
+[`power.netbox`](../reference/power/netbox.md) plan, ready for NetBox:
+
+```pycon
+>>> doc = trace.loads("""{
+...   "trace": "1.0", "planes": [{"name": "power"}],
+...   "feeds": [{"name": "A-1", "power_panel": "PP-A", "voltage_v": 208, "amperage_a": 20},
+...             {"name": "B-1", "power_panel": "PP-B", "voltage_v": 208, "amperage_a": 20}],
+...   "racks": [{"id": "AD02", "rack_type": "generic-cabinet-42u-600x1070", "devices": [
+...     {"name": "PDU-A", "device_type": "pdu-1u", "position": 1},
+...     {"name": "PDU-B", "device_type": "pdu-1u", "position": 2},
+...     {"name": "SRV-1", "device_type": "server-1u", "position": 10}]}],
+...   "connections": [
+...     {"a": ["feed A-1"], "b": ["PDU-A power Input"], "plane": "power"},
+...     {"a": ["feed B-1"], "b": ["PDU-B power Input"], "plane": "power"},
+...     {"a": ["PDU-A outlet 1"], "b": ["SRV-1 power PSU1"], "plane": "power"},
+...     {"a": ["PDU-A outlet 2"], "b": ["SRV-1 power PSU2"], "plane": "power"}]
+... }""")
+>>> for problem in doc.problems():
+...     print(problem)
+PW-5: SRV-1's 2 power supplies all take power from feed A-1: put them on two feeds.
+>>> doc.power_plan().utilization()["A-1"].allocated_w
+400.0
+
+```
 
 ## Identifiers
 

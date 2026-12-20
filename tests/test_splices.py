@@ -8,6 +8,7 @@ from ictdesign.cabling.splices import (
     FiberCable,
     Splice,
     SplicePlan,
+    Splitter,
     bedsheet,
     check,
     color_of,
@@ -57,6 +58,27 @@ class TestStrands:
         s = strand(cable, 30)
         assert (s.tube, s.tube_color, s.color, s.stripe) == (3, "Green", "White", "")
         assert strand(cable, 144).tube == 12 and strand(cable, 144).tube_color == "Aqua"
+
+    @pytest.mark.parametrize(("fiber", "tube", "label"), [
+        (12 * 12, 12, "Aqua"),
+        (12 * 12 + 1, 13, "Blue/Black"),
+        (12 * 19 + 1, 20, "Black/Yellow"),
+        (12 * 24 + 1, 25, "Blue/Orange"),
+    ])  # fmt: skip
+    def test_tube_tracer_stripes(self, fiber, tube, label):
+        s = strand(FiberCable("F", 432), fiber)
+        assert (s.tube, s.tube_label) == (tube, label)
+        assert s.tube_stripe == (label.split("/")[1] if "/" in label else "")
+
+    def test_splitter_has_no_tube_color(self):
+        s = strand(Splitter("S", 4), 2)
+        assert (s.tube_color, s.tube_stripe, s.tube_label) == ("", "", "")
+
+    def test_schedule_prints_the_tube_stripe(self):
+        a, b = FiberCable("A", 288), FiberCable("B", 288)
+        plan = SplicePlan([a], [b])
+        plan.join(a, 145, b, 145)
+        assert schedule(plan)[0][3] == "13 Blue/Black"
 
     def test_wide_tubes_use_stripes(self):
         cable = FiberCable("F", 48, fibers_per_tube=24)
@@ -193,7 +215,8 @@ class TestSplitters:
         assert strand(sp, 1).label == "IN Blue"
         out13 = strand(sp, sp.output(13))
         assert (out13.port, out13.color, out13.stripe, out13.tube) == ("OUT 13", "Blue", "Black", 2)
-        assert sp.loss_db == 17.4 and Splitter("S", 8, inputs=2).loss_db is None
+        assert sp.loss_db == 17.5 and Splitter("S", 8, inputs=2).loss_db == 11.2
+        assert Splitter("S", 3).loss_db is None
         with pytest.raises(ValueError):
             sp.output(33)
         with pytest.raises(ValueError):

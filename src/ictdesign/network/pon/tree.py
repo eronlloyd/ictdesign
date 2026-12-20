@@ -13,15 +13,16 @@ its loss and margin. The losses are written back on the ONT nodes (``loss_db``, 
 32
 >>> losses = ont_losses(plan)
 >>> round(losses["ont-1"].loss.total_db, 2), losses["ont-1"].passes
-(25.44, True)
+(25.34, True)
 >>> xgs = ont_losses(plan, pon_class="xgs-pon-n1-up", write=False)
 >>> round(xgs["ont-1"].loss.total_db, 2), round(xgs["ont-1"].margin_db, 2)
-(25.86, 3.14)
+(25.76, 3.24)
 """
 
 import itertools
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from ..._compat import keywords
 from ...draw.graph import Graph
@@ -34,6 +35,9 @@ from ...optical.budget import (
     OpticalError,
     calculate_loss,
 )
+from ...optical.components import ComponentError, pon_splitter
+from ...precision import at_least, within
+from .classes import PonError
 
 PON_CLASSES = {k: v for k, v in POWER_PRESETS.items() if v.attenuation_range_db}
 
@@ -69,14 +73,14 @@ def gpon(splits: Sequence[int], feeder_m: float, *, distribution_m: Sequence[flo
     """
     for ratio in splits:
         if f"1x{ratio}" not in SPLITTERS:
-            raise OpticalError(f"1:{ratio} is not a supported splitter ratio.")
+            raise PonError(f"1:{ratio} is not a supported splitter ratio.")
     total = 1
     for ratio in splits:
         total *= ratio
     if total > 128:
-        raise OpticalError(f"A 1:{total} split is more than a GPON port serves (1:128).")
+        raise PonError(f"A 1:{total} split is more than a GPON port serves (1:128).")
     if len(distribution_m) not in (0, max(len(splits) - 1, 0)):
-        raise OpticalError("Give one distribution length per gap between splitter stages.")
+        raise PonError("Give one distribution length per gap between splitter stages.")
     gaps = list(distribution_m) or [0.0] * max(len(splits) - 1, 0)
 
     g = Graph()
@@ -121,7 +125,8 @@ class OntLoss:
 
     @property
     def passes(self) -> bool:
-        return self.range_db[0] - 1e-9 <= self.loss.total_db <= self.range_db[1] + 1e-9
+        low, high = self.range_db
+        return at_least(self.loss.total_db, low) and within(self.loss.total_db, high)
 
 
 @keywords(
@@ -140,12 +145,14 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
                write: bool = True) -> dict[Hashable, OntLoss]:  # fmt: skip
     """The link attenuation from ``root`` to every ONT (``role == "ont"``): fiber over the path's
     ``length_m``, ``splices_per_run`` on each run, a connector pair at each end and
-    ``connectors_per_splitter`` at each splitter, the splitters' insertion loss (``split``
-    ``"1:n"``, or ``insertion_loss_db``), plus the cable margin; checked against the attenuation
-    range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus``, ``xgs-pon-n1`` …; ``-up`` for the
-    upstream), at ``wavelength_nm`` (the class's own by default: 1490 nm for GPON downstream,
-    1577 nm for XGS-PON, 1270 nm for its upstream). With ``write`` the results go on the ONT
-    nodes as ``loss_db``, ``margin_db`` and ``passes``.
+    ``connectors_per_splitter`` at each splitter, the splitters' insertion loss (the most
+    ITU-T G.671 clause 6.6 allows a ``split`` of ``"1:n"`` or ``"2:n"`` at the wavelength, for
+    the node's ``reach``, or its own ``insertion_loss_db``: a tap or an unbalanced splitter,
+    which G.671 sets no values for, needs one), plus the cable margin; checked against the
+    attenuation range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus``, ``xgs-pon-n1`` …;
+    ``-up`` for the upstream), at ``wavelength_nm`` (the class's own by default: 1490 nm for
+    GPON downstream, 1577 nm for XGS-PON, 1270 nm for its upstream). With ``write`` the
+    results go on the ONT nodes as ``loss_db``, ``margin_db`` and ``passes``.
 
     Parameters
     ----------
@@ -174,10 +181,26 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
         Each ONT's loss, by node.
     """
     if pon_class not in PON_CLASSES:
-        raise OpticalError(f"Unknown PON class “{pon_class}” (use {', '.join(PON_CLASSES)}).")
+        raise PonError(f"Unknown PON class “{pon_class}” (use {', '.join(PON_CLASSES)}).")
     low, high = PON_CLASSES[pon_class].attenuation_range_db
     if wavelength_nm is None:
         wavelength_nm = PON_CLASSES[pon_class].wavelength_nm or 1490
+    out = {}
+    for n, (path, meters) in _paths(g, root).items():
+        loss = _path_loss(g, path, meters, wavelength_nm,
+                          connectors_per_splitter=connectors_per_splitter,
+                          end_connectors=end_connectors, splices_per_run=splices_per_run,
+                          margin_db=margin_db, budget_db=high)  # fmt: skip
+        out[n] = OntLoss(n, path, loss, (low, high))
+        if write:
+            g.nodes[n].update(loss_db=round(loss.total_db, 2),
+                              margin_db=round(out[n].margin_db, 2),
+                              passes=out[n].passes)  # fmt: skip
+    return out
+
+
+def _paths(g: Graph, root: Hashable) -> dict[Hashable, tuple[tuple[Hashable, ...], float]]:
+    """Each ONT reachable from ``root``: its path from ``root`` and the path's ``length_m``."""
     nbrs = g.neighbors()
     length = {}
     for e in g.edges:
@@ -194,33 +217,84 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
         if attrs.get("role") != "ont" or n not in parent:
             continue
         path = [n]
-        while parent[path[-1]] is not None:
-            path.append(parent[path[-1]])
+        while (up := parent[path[-1]]) is not None:
+            path.append(up)
         path.reverse()
-        meters = sum(length[a, b] for a, b in itertools.pairwise(path))
-        splitters = [g.nodes[p] for p in path if g.nodes[p].get("role") == "splitter"]
-        split_loss = sum(_splitter_loss(s) for s in splitters)
-        loss = calculate_loss(LossInput(
-            wavelength_nm=wavelength_nm, length_km=meters / 1000,
-            connector_count=end_connectors + connectors_per_splitter * len(splitters),
-            splice_count=splices_per_run * (len(path) - 1), other_loss_db=split_loss,
-            margin_db=margin_db, budget_db=high,
-        ))  # fmt: skip
-        out[n] = OntLoss(n, tuple(path), loss, (low, high))
-        if write:
-            attrs.update(loss_db=round(loss.total_db, 2), margin_db=round(out[n].margin_db, 2),
-                         passes=out[n].passes)  # fmt: skip
+        out[n] = tuple(path), sum(length[a, b] for a, b in itertools.pairwise(path))
     return out
 
 
-def _splitter_loss(attrs) -> float:
+def _path_loss(g: Graph, path, meters: float, wavelength_nm: int, *,
+               connectors_per_splitter: int, end_connectors: int, splices_per_run: int,
+               margin_db: float, budget_db: float) -> LossResult:  # fmt: skip
+    """The most a path loses: fiber, connectors, splices, splitters and margin."""
+    losses = _splitter_losses(g, path, wavelength_nm)
+    try:
+        return calculate_loss(LossInput(
+            wavelength_nm=wavelength_nm, length_km=meters / 1000,
+            connector_count=end_connectors + connectors_per_splitter * len(losses),
+            splice_count=splices_per_run * (len(path) - 1),
+            other_loss_db=sum(losses),
+            margin_db=margin_db, budget_db=budget_db,
+        ))  # fmt: skip
+    except PonError:
+        raise
+    except OpticalError as e:
+        raise PonError(str(e)) from None
+
+
+def _edge_map(g: Graph) -> dict[tuple[Hashable, Hashable], Mapping[str, Any]]:
+    out = {}
+    for e in g.edges:
+        out[e.u, e.v] = out[e.v, e.u] = e.attrs
+    return out
+
+
+def _hop_loss(g: Graph, splitter: Hashable, child: Hashable, wavelength_nm: float, *,
+              least: bool = False, edges: dict | None = None) -> float:  # fmt: skip
+    """The loss through ``splitter`` on the way to ``child``: the loss of the output port the
+    edge to ``child`` names, for an unbalanced splitter or tap (``port_loss_db``, or
+    ``port_min_loss_db`` with ``least``), else the splitter's loss per path."""
+    attrs = g.nodes[splitter]
+    ports = attrs.get("port_loss_db")
+    if ports is None:
+        return _splitter_loss(attrs, wavelength_nm, least=least)
+    port = (edges if edges is not None else _edge_map(g))[splitter, child].get("port")
+    if port is None or not 0 <= int(port) < len(ports):
+        raise PonError(f"The edge from {splitter} to {child} names no port of its unbalanced "
+                       f"splitter (0 to {len(ports) - 1}).")  # fmt: skip
+    if least and "port_min_loss_db" in attrs:
+        ports = attrs["port_min_loss_db"]
+    return float(ports[int(port)])
+
+
+def _splitter_losses(g: Graph, path, wavelength_nm: float, *, least: bool = False) -> list[float]:
+    """The loss through each splitter on ``path``, in order from the root."""
+    edges = _edge_map(g)
+    return [_hop_loss(g, a, b, wavelength_nm, least=least, edges=edges)
+            for a, b in itertools.pairwise(path)
+            if g.nodes[a].get("role") == "splitter"]  # fmt: skip
+
+
+def _splitter_loss(attrs, wavelength_nm: float, *, least: bool = False) -> float:
+    """A splitter's loss per path: its ``insertion_loss_db``, else the most G.671 clause 6.6
+    lets a ``split`` of ``"1:n"`` or ``"2:n"`` lose at ``wavelength_nm``, for its ``reach``
+    (``normal`` unless set). With ``least``, the least it may lose: its
+    ``min_insertion_loss_db``, else its ``insertion_loss_db``, else the G.671 minimum."""
+    if least and "min_insertion_loss_db" in attrs:
+        return float(attrs["min_insertion_loss_db"])
     if "insertion_loss_db" in attrs:
         return float(attrs["insertion_loss_db"])
-    ratio = str(attrs.get("split", "")).replace(":", "x")
-    if ratio not in SPLITTERS:
-        raise OpticalError(f"Splitter {attrs.get('split')!r} has no planning loss; set "
-                           "insertion_loss_db.")  # fmt: skip
-    return SPLITTERS[ratio]
+    split = str(attrs.get("split", ""))
+    try:
+        inputs, outputs = (int(x) for x in split.split(":"))
+        limits = pon_splitter(outputs, inputs=inputs)
+        return limits.il_db(wavelength_nm, reach=attrs.get("reach", "normal"))[0 if least else 1]
+    except ComponentError as e:
+        raise PonError(f"Splitter {split!r}: {e} Set insertion_loss_db.") from None
+    except ValueError:
+        raise PonError(f"Splitter {split!r} is not a ratio such as 1:32; set "
+                           "insertion_loss_db.") from None  # fmt: skip
 
 
 __all__ = ["PON_CLASSES", "OntLoss", "gpon", "ont_losses"]

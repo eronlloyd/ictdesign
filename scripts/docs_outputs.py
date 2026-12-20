@@ -239,6 +239,9 @@ README_GALLERY = {
     "power-single-line.svg": "docs/blog/images/power-single-line.svg",
     "roadm-passband-75.svg": "docs/howto/images/roadm-passband-75.svg",
     "topology-route.svg": "docs/blog/images/topology-route.svg",
+    "camera-coverage.svg": "docs/howto/images/camera-coverage.svg",
+    "door-plan.svg": "docs/howto/images/door-plan.svg",
+    "av-room-plan.svg": "docs/howto/images/av-room-plan.svg",
 }
 SVG_OPEN = re.compile(
     rb'<svg viewBox="([-\d. ]+)"[^>]*>(?:<title>.*?</title>)?(?:<desc>.*?</desc>)?', re.S

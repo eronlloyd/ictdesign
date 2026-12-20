@@ -8,6 +8,7 @@ from operator import attrgetter
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from .shapes import (
     Arc,
     Circle,
@@ -108,6 +109,60 @@ STANDARD_LAYERS: dict[str, Layer] = {
 }
 
 
+# The layers of each discipline that draws over a plan: a parent layer and its sublayers, so a
+# plan carries every overlay and each one switches on and off in PDF, SVG and DXF. They stack
+# above the standard "cabling" layer and under "labels" (#419).
+DISCIPLINE_LAYERS: dict[str, dict[str, Layer]] = {
+    "av": {
+        "av": Layer(4, label="Audiovisual"),
+        "av/displays": Layer(4, label="Displays and screens"),
+        "av/audio": Layer(4, label="Audio"),
+        "av/video": Layer(4, label="Video"),
+        "av/control": Layer(4, label="Control"),
+        "av/infrastructure": Layer(4, label="A/V infrastructure"),
+    },
+    "security": {
+        "security": Layer(1, label="Physical security"),
+        "security/doors": Layer(1, label="Doors and hardware"),
+        "security/access": Layer(1, label="Access control"),
+        "security/video": Layer(1, label="Video surveillance"),
+        "security/intrusion": Layer(1, label="Intrusion detection"),
+        "security/perimeter": Layer(1, label="Perimeter"),
+    },
+}
+_AFTER = "cabling"  # the standard layer the discipline layers stack above
+
+
+def discipline_layers(*disciplines: str) -> dict[str, Layer]:
+    """``Drawing.layers`` for the named disciplines (``av``, ``security``; all of them when
+    none are named): each discipline's parent layer, then its sublayers.
+
+    Parameters
+    ----------
+    *disciplines
+        Disciplines to take, in any order.
+
+    Returns
+    -------
+    dict[str, Layer]
+        The layers by name, in the order of ``DISCIPLINE_LAYERS``.
+
+    Examples
+    --------
+    >>> list(discipline_layers("security"))
+    ['security', 'security/doors', 'security/access', 'security/video', 'security/intrusion']
+    """
+    unknown = [n for n in disciplines if n not in DISCIPLINE_LAYERS]
+    if unknown:
+        raise LayerError(f"No discipline {unknown[0]!r}; use one of "
+                         f"{', '.join(DISCIPLINE_LAYERS)}.")  # fmt: skip
+    out: dict[str, Layer] = {}
+    for name, layers in DISCIPLINE_LAYERS.items():
+        if not disciplines or name in disciplines:
+            out |= layers
+    return out
+
+
 # The kinds of annotation. Each goes on a sublayer of what it annotates ("cabling/labels",
 # "equipment/dimensions"), so it shows and hides with it; the top-level "labels", "dimensions"
 # and "notes" layers hold what annotates the sheet as a whole (a title, a legend, a scale).
@@ -143,10 +198,14 @@ def standard_layers(*names: str, **extra: Layer) -> dict[str, Layer]:
     """``Drawing.layers`` for the named standard layers (all of them when none are named), in
     the standard order, then the ``extra`` ones in the order given.
 
+    A discipline's name (``av``, ``security``) takes its layers from ``discipline_layers``,
+    stacked above ``cabling`` and under ``labels``; naming no layers takes none of them.
+
     Parameters
     ----------
     *names
-        Standard layers to take, in any order; all of them when none are named.
+        Standard layers and disciplines to take, in any order; all standard layers when none
+        are named.
     **extra
         More layers, by name.
 
@@ -159,12 +218,22 @@ def standard_layers(*names: str, **extra: Layer) -> dict[str, Layer]:
     --------
     >>> list(standard_layers("labels", "cabling"))
     ['cabling', 'labels']
+    >>> list(standard_layers("spaces", "av", "labels"))[:3]
+    ['spaces', 'av', 'av/displays']
     """
-    unknown = [n for n in names if n not in STANDARD_LAYERS]
+    unknown = [n for n in names if n not in STANDARD_LAYERS and n not in DISCIPLINE_LAYERS]
     if unknown:
         raise LayerError(f"No standard layer {unknown[0]!r}; use one of "
-                         f"{', '.join(STANDARD_LAYERS)} or pass it as a keyword.")  # fmt: skip
-    chosen = {n: lay for n, lay in STANDARD_LAYERS.items() if not names or n in names}
+                         f"{', '.join(STANDARD_LAYERS)}, a discipline "
+                         f"({', '.join(DISCIPLINE_LAYERS)}) or pass it as a keyword.")  # fmt: skip
+    wanted = [n for n in names if n in DISCIPLINE_LAYERS]
+    cut = list(STANDARD_LAYERS).index(_AFTER) + 1
+    chosen: dict[str, Layer] = {}
+    for i, (n, lay) in enumerate(STANDARD_LAYERS.items()):
+        if i == cut and wanted:
+            chosen |= discipline_layers(*wanted)
+        if not names or n in names:
+            chosen[n] = lay
     return chosen | extra
 
 
@@ -262,9 +331,45 @@ def linetype_pattern(name: str) -> tuple[float, ...]:
         ) from None
 
 
+@functools.cache
+def _linetype_texts() -> dict[str, tuple[str, float]]:
+    from ..data import rows
+
+    return {r["name"]: (r["text"], float(r["text_size"]))
+            for r in rows("linetypes", "linetype") if r.get("text")}  # fmt: skip
+
+
+def linetype_text(name: str) -> tuple[str, float] | None:
+    """The text a line type draws in each of its gaps, and its height in multiples of the
+    line's width; None for a line type of dashes alone. A fence is an X in each gap, a
+    detection zone's boundary DZ: DXF writes them as complex line types, SVG and PDF as text
+    along the line (``draw.lower``).
+
+    Parameters
+    ----------
+    name
+        A line type from ``linetypes()``.
+
+    Returns
+    -------
+    tuple[str, float] | None
+        The text and its height, or None.
+
+    Examples
+    --------
+    >>> linetype_text("fence")
+    ('X', 4.0)
+    >>> linetype_text("center") is None
+    True
+    """
+    linetype_pattern(name)  # an unknown name is an error, not None
+    return _linetype_texts().get(name.upper())
+
+
 def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     """The lengths, in drawing units, that a line of look ``s`` and ``width`` is drawn in:
-    a dash, a gap, a dash, … repeated; empty for a continuous line. A ``linetype`` is scaled by
+    a dash, a gap, a dash, … repeated; empty for a continuous line. A ``pattern`` is used as
+    it is. A ``linetype`` is scaled by
     the line's width; ``dash`` alone is the library's short dash, 6 and 4 times ``stroke`` (the
     drawing's line width).
 
@@ -282,6 +387,8 @@ def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     tuple[float, ...]
         Dash and gap lengths in drawing units.
     """
+    if s.pattern:
+        return tuple(s.pattern)
     if s.linetype:
         if width <= 0:
             return ()
@@ -586,7 +693,7 @@ def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
     list[tuple[tuple[float, float], ...]]
         The arrowheads as triangles, one at each end that has one.
     """
-    heads = []
+    heads: list[tuple[tuple[float, float], ...]] = []
     length = math.hypot(it.x2 - it.x1, it.y2 - it.y1)
     if not it.arrow or length == 0:
         return heads
@@ -689,7 +796,7 @@ def _clip(a: float, b: float, cuts: list[tuple[float, float]]) -> list[tuple[flo
             if hi < q:
                 nxt.append((hi, q))
         parts = nxt
-    return [(p, q) for p, q in parts if q - p > 1e-6]
+    return [(p, q) for p, q in parts if q - p > COINCIDENT_MM]
 
 
 def earth_strokes(e: Earth) -> list[tuple[float, float, float, float]]:
@@ -756,7 +863,7 @@ def earth_pieces(e: Earth) -> list[tuple[float, float, float, float]]:
             nxt += [(x, y, w, top - y), (x, bottom, w, y + h - bottom),
                     (x, top, max(hx, x) - x, bottom - top),
                     (right, top, x + w - right, bottom - top)]  # fmt: skip
-        pieces = [pc for pc in nxt if pc[2] > 1e-6 and pc[3] > 1e-6]
+        pieces = [pc for pc in nxt if pc[2] > COINCIDENT_MM and pc[3] > COINCIDENT_MM]
     return pieces
 
 

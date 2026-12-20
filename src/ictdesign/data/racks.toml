@@ -15,11 +15,21 @@
 #                number) and connector (a footprint slug, for types such as "other"). Each LC
 #                is its own port. Front ports map onto rear port positions in order, as NetBox
 #                assigns them, so 48 LC front ports fill 4 MPO-12 rear ports.
+#                power_ports and power_outlets: NetBox power port and power outlet templates:
+#                a type (a NetBox power port or outlet type slug), a count, a name pattern,
+#                and a power port's maximum_draw and allocated_draw (watts each) or an
+#                outlet's power_port (the inlet that feeds it) and feed_leg (A, B or C).
 # Lengths are in mm and weights in kg (or _in / _lb, converted when read).
 #
 # The generic entries stand for a class of product, not a model: their sizes are the common
 # ones and their weights and power typical, for planning. Replace them with the data sheet of
 # the product you will buy.
+#
+# Heights (#224): a rack type with outer_height has a published height. The generic open
+# frames leave it out on purpose: frames of the same units differ by maker in base and top
+# angle, so spaces.racks.rack_height derives theirs (units × 44.45 mm plus 100 mm) and
+# Layout.check warns that a 3D export uses a derived height. Give outer_height for the
+# product you buy.
 
 [[role]]
 slug = "patching"
@@ -272,7 +282,8 @@ airflow = "front-to-rear"
 maximum_draw = 800
 allocated_draw = 400
 role = "server"
-source = "Generic: typical 1U two-socket server"
+power_ports = [{ type = "iec-60320-c14", count = 2, maximum_draw = 800, allocated_draw = 200 }]
+source = "Generic: typical 1U two-socket server, two power supplies sharing the load"
 
 [[device_type]]
 slug = "server-2u"
@@ -309,7 +320,9 @@ is_full_depth = false
 weight_kg = 2.0
 airflow = "passive"
 role = "power"
-source = "Generic"
+power_ports = [{ type = "iec-60320-c20", name = "Input" }]
+power_outlets = [{ type = "iec-60320-c13", count = 8, power_port = "Input" }]
+source = "Generic: a 16 A basic PDU, C20 inlet and eight C13 outlets"
 
 # GPU cluster systems and switches, with the interfaces network.netbox cables: the fabric
 # ports (ib, p), the storage and in-band ports (eth), and the management ports (bmc, mgmt).

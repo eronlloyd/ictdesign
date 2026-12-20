@@ -1,0 +1,60 @@
+# Devices an A/V room plan shows: room scheduling panels, control panels, floor boxes and wall
+# backboxes. Read by ictdesign.av.devices.
+#
+# [[device]]: a kind of device, where it goes (mount: wall or floor), the size drawn in plan
+# and elevation (width_mm across, depth_mm off the wall or along the floor, height_mm up the
+# wall), and the default mounting height (top_mm: the top of the device above the floor for
+# a wall device, 0 for a floor box). Sizes are generic design-practice sizes, not a maker's;
+# a design takes the maker's figure. Heights for operable parts stay within the reach ranges
+# of the 2010 ADA Standards 308 (ICC A117.1-2017 308).
+#
+# Every value here is pending validation (#411).
+
+[[device]]
+slug = "scheduler"
+name = "Room scheduling panel"
+mount = "wall"
+width_mm = 260
+depth_mm = 40
+height_mm = 180
+top_mm = 1220
+symbol = "SP"
+source = "ictdesign.dev design-practice default (a 10 in panel beside the door, its top at 48 in, the high forward reach of 2010 ADA Standards 308.2.1); needs validation (#411)"
+
+[[device]]
+slug = "control"
+name = "Room control panel"
+mount = "wall"
+width_mm = 260
+depth_mm = 40
+height_mm = 180
+top_mm = 1220
+symbol = "CP"
+source = "ictdesign.dev design-practice default (a 10 in touch panel, its top at 48 in, the high forward reach of 2010 ADA Standards 308.2.1); needs validation (#411)"
+
+[[device]]
+slug = "backbox"
+name = "Wall backbox"
+mount = "wall"
+width_mm = 120
+depth_mm = 90
+height_mm = 120
+top_mm = 520
+symbol = "BB"
+source = "ictdesign.dev design-practice default (a 2-gang box centered at 18 in, above the low reach of 2010 ADA Standards 308.2.1); needs validation (#411)"
+
+[[device]]
+slug = "floor-box"
+name = "Floor box"
+mount = "floor"
+width_mm = 300
+depth_mm = 300
+height_mm = 0
+top_mm = 0
+symbol = "FB"
+source = "ictdesign.dev design-practice default (a multi-service floor box about 12 in square, flush with the floor); needs validation (#411)"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { height_mm = "a floor box sits in the floor", top_mm = "a floor box sits in the floor" }

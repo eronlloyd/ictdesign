@@ -1,0 +1,9 @@
+id,line,cable,load_30w_m,load_60w_m,load_120w_m,load_240w_m,source
+70v-18-awg,70.7 V line,18 AWG Cu,236.0,118.0,59.0,29.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+70v-16-awg,70.7 V line,16 AWG Cu,375.0,187.0,94.0,47.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+70v-14-awg,70.7 V line,14 AWG Cu,596.0,298.0,149.0,74.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+70v-12-awg,70.7 V line,12 AWG Cu,947.0,474.0,237.0,118.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+100v-18-awg,100 V line,18 AWG Cu,471.0,236.0,118.0,59.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+100v-16-awg,100 V line,16 AWG Cu,750.0,375.0,187.0,94.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+100v-14-awg,100 V line,14 AWG Cu,1192.0,596.0,298.0,149.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml
+100v-12-awg,100 V line,12 AWG Cu,1895.0,948.0,474.0,237.0,ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml

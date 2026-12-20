@@ -1,0 +1,105 @@
+---
+index: 110
+summary: "every straight section, fitting and support as an assembly of its parts, field-made or prefabricated turns, and one bill of materials drawn as a schedule."
+---
+
+# Count what a room's trays are made of
+
+A tray layout is more than its straight sections and fittings: every joint takes a splice kit
+and its bolts, every trapeze a strut, two hanger rods, anchors, nuts and hold-down clips. This
+recipe counts all of it for a small telecom room with
+[`pathways.assemblies`](../reference/pathways/assemblies.md), which treats each piece that
+[`pathways.components`](../reference/pathways/components.md) cuts a pathway into as an
+assembly of parts ([`parts.assembly`](../reference/parts/assembly.md)), and gives one bill of
+materials. It builds on [Lay out a data hall](floor-plan.md) for the layout.
+
+This is phase 2 of the [assembly framework plan](https://github.com/eronlloyd/ictdesign/issues/519).
+Every count comes from [`tray_assemblies.toml`](../reference/data/tray_assemblies.md) and is a
+typical value that needs validation against the product a project buys.
+
+## The room
+
+A 12 in wire basket tray along one wall turns down the next, with a branch off it, at 2.4 m
+under a 3 m ceiling:
+
+```pycon
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> lay = Layout(Floor("TR 1", rect(0, 0, 8000, 6000), ceiling_mm=3000))
+>>> lay.pathways += [
+...     Pathway(
+...         "Basket",
+...         ((500, 500), (7500, 500), (7500, 5500)),
+...         product="generic:basket-12x4",
+...         elevation_mm=2400,
+...     ),
+...     Pathway(
+...         "Branch", ((3000, 500), (3000, 4000)), product="generic:basket-12x4", elevation_mm=2400
+...     ),
+... ]
+```
+
+## One piece and its parts
+
+Each piece is an occurrence under its own key. The tee where the branch leaves the main run is
+cut from a straight section in the field, as wire basket usually is, closed with bolted
+clamps, and joined to each of its three runs with two splice kits:
+
+```pycon
+>>> from ictdesign.parts.assembly import explode
+>>> from ictdesign.pathways.assemblies import occurrences
+>>> tee = next(o for o in occurrences(lay) if o.key == "fitting:Basket:r1+Branch:v0")
+>>> tee.type.name
+'Horizontal tee, generic:basket-12x4, made in the field'
+>>> for o in explode(tee)[1:]:
+...     print(o.key, o.quantity)
+fitting:Basket:r1+Branch:v0/tee:1 1
+fitting:Basket:r1+Branch:v0/bend-kit:1 4
+fitting:Basket:r1+Branch:v0/splice-kit:1 1
+fitting:Basket:r1+Branch:v0/splice-kit:2 1
+fitting:Basket:r1+Branch:v0/splice-kit:3 1
+fitting:Basket:r1+Branch:v0/splice-kit:4 1
+fitting:Basket:r1+Branch:v0/splice-kit:5 1
+fitting:Basket:r1+Branch:v0/splice-kit:6 1
+```
+
+## The bill of materials
+
+`bom` totals every part of every piece: the pieces first, then the accessories, then the
+hardware. A trapeze's rods are counted by length, the drop from the ceiling to the tray:
+
+```pycon
+>>> from ictdesign.pathways.assemblies import bom
+>>> for q, unit, slug, name, level in bom(lay):
+...     print(f"{q:>5g} {unit:<4} {slug}")
+    9 each generic:basket-12x4-straight
+   14 each generic:strut-41
+ 16.8 m    generic:threaded-rod-m10
+   28 each generic:hold-down-clip
+   16 each generic:basket-splice-kit
+   28 each generic:beam-clamp
+   56 each generic:rod-nut-washer
+    8 each generic:basket-field-bend-kit
+```
+
+Bought as prefabricated radius kits instead, the turns no longer use up straight sections:
+
+```pycon
+>>> for q, unit, slug, name, level in bom(lay, field_turns=()):
+...     if slug.startswith(("generic:basket-12x4", "generic:basket-r")):
+...         print(f"{q:>5g} {unit:<4} {slug}")
+    7 each generic:basket-12x4-straight
+    2 each generic:basket-radius-kit
+```
+
+## The schedule
+
+`bom_drawing` draws the same list as a schedule for a sheet, and `bom_table(lay).csv()` writes
+it for a spreadsheet:
+
+```pycon
+>>> from ictdesign.pathways.assemblies import bom_drawing
+>>> d = bom_drawing(lay, title="TR 1 pathway bill of materials")
+```
+
+<!-- output: d as pathway-bom.svg -->
+![The pathway bill of materials for TR 1: pieces, accessories and hardware](images/pathway-bom.svg)

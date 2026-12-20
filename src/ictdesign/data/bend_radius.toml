@@ -1,0 +1,132 @@
+# Least bend radius of cables installed in pathways, and the inside radius of the fittings and
+# waterfalls they bend over. Read by ictdesign.pathways.routing.
+#
+# [[cable]] rules: cable_types (keys of cables.toml) that the rule covers, od_multiple (the
+# least inside bend radius as a multiple of the cable's outside diameter, installed with no
+# pulling load), and optionally min_mm (a floor, for small cables). The values are cited, not
+# quoted, and all need validation against the current editions (pending).
+#
+# [[fitting]] defaults: the inside radius (radius_in) a carrier's bends and tees are taken to
+# have when the product gives none, and of a waterfall. square = true marks a square junction
+# with no radius, as on cable runway until a bend radius kit is fitted. Typical values that a
+# project should confirm against the product it buys.
+
+[[cable]]
+slug = "balanced-twisted-pair"
+cable_types = ["cat5e", "cat6", "cat6a", "cat6a-s"]
+od_multiple = 4
+source = "ANSI/TIA-568.2-D, installation requirements for 4-pair balanced twisted-pair cable, bend radius under no load (needs validation, pending)"
+
+[[cable]]
+slug = "optical-fiber-osp"
+cable_types = ["fiber-osp"]
+od_multiple = 10
+source = "ANSI/TIA-568.3-D, outside plant optical fiber cable bend radius, not under tensile load (needs validation, pending)"
+
+[[fitting]]
+slug = "tray"
+carriers = ["ladder", "ventilated", "solid", "channel"]
+radius_in = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)"
+
+[[fitting]]
+slug = "runway"
+carriers = ["runway"]
+square = true
+source = "Cable runway (ladder rack) junctions are square unless a radius kit is fitted: typical of makers' runway systems"
+
+[[fitting]]
+slug = "waterfall"
+carriers = ["waterfall"]
+radius_in = 4
+source = "Typical inside radius of a tray or runway waterfall (radius drop-out) as makers publish it (needs validation, pending)"
+
+# [[rule]] rows: the least bend radius of a cable family in two states, for the bend radius
+# calculator and drawings (ictdesign.cabling.bends). installed_* is the cable at rest after
+# installation, with no load; pulling_* is while it is pulled, under tension. Each state gives
+# od_multiple (the radius as a multiple of the cable's outside diameter), or radius_mm (a fixed
+# radius), or bands (od_multiple by the cable's outside diameter, each band up to up_to_od_in,
+# the last band with no limit). A state left out has no published value: the maker's data
+# sheet gives it. example_od_mm is a typical cable of the family, for the examples. Cited, not
+# quoted; all need validation against the current editions (pending). A maker's data sheet
+# wins over every value here.
+
+[[rule]]
+slug = "utp-4pair"
+label = "4-pair twisted pair (Cat 5e, 6, 6A)"
+family = "copper"
+example_od_mm = 7.6
+installed_od_multiple = 4
+pulling_od_multiple = 8
+source = "ANSI/TIA-568.2-D, 4-pair balanced twisted-pair cable installed with no load (4 × OD); ISO/IEC 14763-2 installation practice while pulling (8 × OD) (needs validation, pending)"
+
+[[rule]]
+slug = "multipair"
+label = "Multipair backbone copper (25 pair and up)"
+family = "copper"
+example_od_mm = 13
+installed_od_multiple = 10
+source = "ANSI/TIA-568.2-D, multipair balanced twisted-pair backbone cable (10 × OD); no value while pulling: the maker's (needs validation, pending)"
+
+[[rule]]
+slug = "fiber-indoor-2-4"
+label = "Indoor fiber, 2 or 4 fibers"
+family = "fiber"
+example_od_mm = 4.8
+installed_radius_mm = 25
+pulling_radius_mm = 50
+source = "ANSI/TIA-568.3-D, inside plant cable of 2 or 4 fibers: 25 mm with no load, 50 mm while pulled at up to 220 N (50 lbf) (needs validation, pending)"
+
+[[rule]]
+slug = "fiber-indoor"
+label = "Indoor fiber, more than 4 fibers"
+family = "fiber"
+example_od_mm = 6.2
+installed_od_multiple = 10
+pulling_od_multiple = 20
+source = "ANSI/TIA-568.3-D, inside plant and indoor-outdoor cable: 10 × OD with no load and 20 × OD under tensile load unless the maker gives other values (needs validation, pending)"
+
+[[rule]]
+slug = "fiber-osp"
+label = "Outside plant fiber (loose tube)"
+family = "fiber"
+example_od_mm = 10.5
+installed_od_multiple = 10
+pulling_od_multiple = 20
+source = "ANSI/TIA-568.3-D, outside plant cable: 10 × OD with no load, 20 × OD under tensile load (needs validation, pending)"
+
+[[rule]]
+slug = "coax-drop"
+label = "Coax drop (RG-59, RG-6, RG-11)"
+family = "coax"
+example_od_mm = 6.9
+installed_od_multiple = 10
+source = "Typical of makers' data sheets for series 59, 6 and 11 drop cable (about 7 to 10 × OD; 10 × OD taken); no value while pulling: the maker's (needs validation, pending)"
+
+[[rule]]
+slug = "power-mc"
+label = "Power, MC cable with interlocked armor"
+family = "power"
+example_od_mm = 12.7
+installed_od_multiple = 7
+source = "NFPA 70 (NEC) 330.24(B), Type MC cable with interlocked or corrugated sheath (7 × OD); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)"
+
+[[rule]]
+slug = "power-tc"
+label = "Power, tray cable (TC) without metal shield"
+family = "power"
+example_od_mm = 20
+installed_bands = [
+    { up_to_od_in = 1.0, od_multiple = 4 },
+    { up_to_od_in = 2.0, od_multiple = 5 },
+    { od_multiple = 6 },
+]
+source = "NFPA 70 (NEC) 336.24, Type TC cable without metal shielding: 4 × OD up to 1 in, 5 × OD over 1 in up to 2 in, 6 × OD over 2 in; while pulling, the maker's (needs validation, pending)"
+
+[[rule]]
+slug = "power-mv"
+label = "Power, shielded medium voltage (over 1000 V)"
+family = "power"
+example_od_mm = 35
+installed_od_multiple = 12
+source = "NFPA 70 (NEC) 300.34, conductors over 1000 V: 12 × OD shielded or lead-covered (8 × OD nonshielded); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)"

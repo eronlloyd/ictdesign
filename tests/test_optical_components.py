@@ -59,3 +59,40 @@ def test_loss_allowances_have_distinct_names_and_one_source():
         assert budget.DEFAULT_MARGIN == budget.DEFAULT_MARGIN_DB == 3.0
     with pytest.raises(ComponentError, match="not a loss allowance"):
         components.loss_allowance("typical")
+
+
+def test_pon_splitters_from_g671_clause_6_6():
+    from ictdesign.optical.components import pon_splitter, pon_splitters
+
+    # G.671 (11/2025) clause 6.6, 1x32: WR1 normal reach 13.3 to 17.5 dB; WR2 12.8 to 18.1 dB.
+    s = pon_splitter(32)
+    assert s.il_db(1310) == s.il_db(1577) == (13.3, 17.5)
+    assert s.il_db(1650) == (12.8, 18.1)
+    assert s.il_db(1577, reach="extended") == (13.6, 17.1)
+    assert s.uniformity_db(1490) == 1.8 and s.pdl_max_db == 0.4
+    assert (s.reflectance_db, s.directivity_db) == (-55, 55)
+    assert pon_splitter(64, inputs=2).il_db(1490) == (15.2, 21.7)
+    for p in pon_splitters():
+        for reach in ("normal", "extended"):
+            for wr in ("wr1", "wr2"):
+                lo, hi = p.il[reach][wr]
+                # every limit brackets the ideal even split
+                assert lo < p.ideal_loss_db < hi, (p.slug, reach, wr)
+    slugs = [p.slug for p in pon_splitters()]
+    assert slugs and len(slugs) == len(set(slugs))  # every catalog splitter, each once
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        (lambda s: s.il_db(1400), "no PON splitter limits at 1400"),
+        (lambda s: s.il_db(1490, reach="long"), "not a reach"),
+    ],
+)
+def test_pon_splitter_errors(call, message):
+    from ictdesign.optical.components import pon_splitter
+
+    with pytest.raises(ComponentError, match=message):
+        call(pon_splitter(8))
+    with pytest.raises(ComponentError, match="no PON limits for a 1x128"):
+        pon_splitter(128)

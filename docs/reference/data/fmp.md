@@ -4,7 +4,7 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#324](https://github.com/eronlloyd/ictdesign/issues/324)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#435](https://github.com/eronlloyd/ictdesign/issues/435)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Fault managed power: NEC Class 4 (Article 726) limits, Class 4 cable types, and the makers'

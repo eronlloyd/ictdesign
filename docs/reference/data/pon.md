@@ -8,6 +8,9 @@ ictdesign.network.pon.systems, and by optical.budget for its PON power presets.
 
 [[system]]: one PON system per row: its line rates (Gbit/s) and the operating wavelength
 range of each direction (nm), with the Recommendation that defines its physical layer.
+max_logical_reach_km, where a system sets one, is the longest distance its higher layers
+(MAC, TC, ranging) manage, apart from the optical budget; XGS-PON gives none, since G.9807.1
+clause 5.6 describes reach by fiber distance alone, configured in the TC layer.
 
 [[class]]: one optical path loss class of a system. min_loss_db and max_loss_db are the
 class's attenuation range between the OLT and the ONU. Downstream, the OLT launches between
@@ -23,6 +26,11 @@ check that every row is.
 between two ONUs on one OLT port, with the maximum downstream optical path penalty each
 allows (it replaces the class's own downstream_penalty_db for the ONUs past 20 km).
 
+[[fdh]]: a fiber distribution hub (FDH) cabinet: its feeder ports, splitter module slots,
+distribution ports and parking ports (where an unused splitter output waits), and its
+outside size. No standard sets these; the rows are typical of outside plant FDH data
+sheets, planning values that need validation against the cabinet a project names.
+
 Values are paraphrased from the tables cited in each row's source. GPON classes A, B and C
 (G.984.2 Table 2) are not here yet; B+ and C+ are the GPON budgets in use.
 ```
@@ -31,14 +39,14 @@ Values are paraphrased from the tables cited in each row's source. GPON classes 
 
 2 rows.
 
-| `slug` | `name` | `downstream_gbit_s` | `upstream_gbit_s` | `downstream_nm` | `upstream_nm` | `recommendation` | Source |
-|---|---|---|---|---|---|---|---|
-| gpon | GPON | 2.48832 | 1.24416 | [1480, 1500] | [1260, 1360] | ITU-T G.984.2 | [1] |
-| xgs-pon | XGS-PON | 9.95328 | 9.95328 | [1575, 1580] | [1260, 1280] | ITU-T G.9807.1 | [2] |
+| `slug` | `name` | `downstream_gbit_s` | `upstream_gbit_s` | `downstream_nm` | `upstream_nm` | `recommendation` | `max_logical_reach_km` | Source |
+|---|---|---|---|---|---|---|---|---|
+| gpon | GPON | 2.48832 | 1.24416 | [1480, 1500] | [1260, 1360] | ITU-T G.984.2 | 60 | [1] |
+| xgs-pon | XGS-PON | 9.95328 | 9.95328 | [1575, 1580] | [1260, 1280] | ITU-T G.9807.1 |  | [2] |
 
 **Sources**
 
-1. Recommendation ITU-T G.984.2 (08/2019), Table 2c (downstream, 2 488 Mbit/s, one fiber) and Table 2f-1 (upstream, 1 244 Mbit/s)
+1. Recommendation ITU-T G.984.2 (08/2019), Table 2c (downstream, 2 488 Mbit/s, one fiber) and Table 2f-1 (upstream, 1 244 Mbit/s); logical reach from Table 2a and clause 8.2.8.4
 2. Recommendation ITU-T G.9807.1 (02/2023), Table B.9.3 and Table B.9.4 (basic wavelength set)
 
 ## `[[class]]`
@@ -75,3 +83,71 @@ Values are paraphrased from the tables cited in each row's source. GPON classes 
 1. Recommendation ITU-T G.984.2 (08/2019), Table 2a (maximum differential logical reach)
 2. Recommendation ITU-T G.9807.1 (02/2023), Table B.6.2 (categories) and Table B.9.3 (maximum optical path penalty)
 3. Recommendation ITU-T G.9807.1 (02/2023), Table B.6.2 (categories) and Table B.9.3 (maximum optical path penalty, which the lower fiber loss at 1577 nm offsets, clause B.6.2)
+
+## `[[band]]`
+
+10 rows.
+
+| `slug` | `service` | `direction` | `low_nm` | `high_nm` | `option` | Source |
+|---|---|---|---|---|---|---|
+| gpon-down | gpon | downstream | 1480 | 1500 |  | [1] |
+| gpon-up-regular | gpon | upstream | 1260 | 1360 | regular | [2] |
+| gpon-up-reduced | gpon | upstream | 1290 | 1330 | reduced | [3] |
+| gpon-up-narrow | gpon | upstream | 1300 | 1320 | narrow | [4] |
+| xgs-pon-down | xgs-pon | downstream | 1575 | 1580 |  | [5] |
+| xgs-pon-up | xgs-pon | upstream | 1260 | 1280 |  | [6] |
+| ng-pon2-down | ng-pon2 | downstream | 1596 | 1603 |  | [7] |
+| ng-pon2-up | ng-pon2 | upstream | 1524 | 1544 |  | [8] |
+| video | video | downstream | 1550 | 1560 |  | [9] |
+| otdr | otdr | both | 1625 | 1675 |  | [10] |
+
+**Sources**
+
+1. Recommendation ITU-T G.984.5 (02/2022), Table 1 (basic band)
+2. Recommendation ITU-T G.984.5 (02/2022), Table 1 (1.3 um band, regular option)
+3. Recommendation ITU-T G.984.5 (02/2022), Table 1 (1.3 um band, reduced option)
+4. Recommendation ITU-T G.984.5 (02/2022), Table 1 (1.3 um band, narrow option)
+5. Recommendation ITU-T G.9807.1 (02/2023), Table B.9.3 (basic wavelength set)
+6. Recommendation ITU-T G.9807.1 (02/2023), Table B.9.4 (basic wavelength set)
+7. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.9 (TWDM PON bands)
+8. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.9 (TWDM PON bands, wide range)
+9. Recommendation ITU-T G.984.5 (02/2022), Table 1 (enhancement band, option 3, video distribution)
+10. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.3 (OTDR band, after ITU-T L.313)
+
+## `[[coexistence_element]]`
+
+7 rows.
+
+| `slug` | `name` | `ports` | Source |
+|---|---|---|---|
+| wdm1r | WDM1r, G-PON and NGA | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [1] |
+| wdm1r-otdr | WDM1r, G-PON, NGA and OTDR | [{name = gpon, loss_db = 1, bands = [[1290, 1330], [1480, 1500]]}, {name = ng… | [2] |
+| wdm1r-video-otdr | WDM1r, G-PON, RF video, NGA and OTDR | [{name = gpon, loss_db = 1, bands = [[1290, 1330], [1480, 1500]]}, {name = ng… | [3] |
+| cex-gpon-xgpon-ngpon2 | CEx, G-PON, XG-PON and NG-PON2 | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [4] |
+| cex-gpon-xgpon-ngpon2-otdr | CEx, G-PON, XG-PON, NG-PON2 and OTDR | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [5] |
+| cex-gpon-video-ngpon2 | CEx, G-PON, RF video and NG-PON2 | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [6] |
+| cex-gpon-video-ngpon2-otdr | CEx, G-PON, RF video, NG-PON2 and OTDR | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [7] |
+
+**Sources**
+
+1. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.1
+2. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.3
+3. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.4
+4. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.5
+5. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.6
+6. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.7
+7. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.8
+
+## `[[fdh]]`
+
+3 rows.
+
+| `slug` | `name` | `feeder_ports` | `splitter_slots` | `distribution_ports` | `parking_ports` | `width_mm` | `height_mm` | Source |
+|---|---|---|---|---|---|---|---|---|
+| fdh-144 | FDH cabinet, 144 distribution ports | 12 | 5 | 144 | 32 | 610 | 915 | [1] |
+| fdh-288 | FDH cabinet, 288 distribution ports | 24 | 9 | 288 | 64 | 760 | 1220 | [1] |
+| fdh-432 | FDH cabinet, 432 distribution ports | 36 | 14 | 432 | 96 | 915 | 1525 | [1] |
+
+**Sources**
+
+1. typical pad-mounted FDH cabinet data sheet; a planning value, needs validation

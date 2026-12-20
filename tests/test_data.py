@@ -1,3 +1,4 @@
+import json
 import tomllib
 from importlib import resources
 
@@ -6,64 +7,35 @@ import pytest
 from ictdesign import data
 from ictdesign.data import DataError, required, rows, value
 
-FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_cables",
-         "fiber_colors", "connectors", "assemblies", "plugs", "joins", "fibers",
-         "components", "interfaces", "inspection", "clearances", "racks",
-         "copper_cables", "copper_links", "poe", "conductors", "circuits", "ups", "ampacity", "fmp",
-         "podl", "ocp",
-         "copper_interfaces", "copper_components", "copper_testing",
-         "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
-         "optics", "form_factors", "specifications", "superpods", "capacity", "planning", "hatches",
-         "linetypes", "pathway_components",
-         "rf_bands", "rf_cables", "rf_passives",
-         "antennas", "rf_materials", "rf_propagation", "erces", "outlets", "devices",
-         "access_points", "drops", "firestop", "entrance", "enclosures", "room_sizing"]  # fmt: skip
-TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
-          ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
-          ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
-          ("connectors", "connector"), ("assemblies", "assembly"), ("plugs", "plug"),
-          ("joins", "join"), ("fibers", "fiber"), ("fibers", "cabling"),
-          ("components", "attenuation_grade"), ("components", "return_loss_grade"),
-          ("components", "splitter"), ("interfaces", "interface"),
-          ("inspection", "criteria"), ("fiber_colors", "jacket"),
-          ("clearances", "clearance"), ("clearances", "working_space"),
-          ("copper_cables", "twisted_pair"), ("copper_cables", "temperature"),
-          ("copper_cables", "cord"), ("copper_cables", "coax"),
-          ("copper_links", "link"), ("copper_components", "connector"),
-          ("copper_components", "splitter"), ("copper_interfaces", "interface"),
-          ("copper_testing", "accuracy_level"),
-          ("copper_pinouts", "pair"), ("copper_pinouts", "scheme"),
-          ("copper_pinouts", "signal"), ("copper_pinouts", "poe"),
-          ("poe", "pse_type"), ("poe", "power_class"), ("conductors", "material"),
-          ("conductors", "size"), ("circuits", "rating_set"),
-          ("circuits", "rule"), ("circuits", "dc_window"), ("ups", "mode"),
-          ("ups", "factor"), ("ampacity", "ampacity"), ("ampacity", "adjustment"),
-          ("ampacity", "small_conductor"), ("ampacity", "rule"), ("fmp", "rule"),
-          ("fmp", "edition"), ("fmp", "cable_type"), ("fmp", "transmitter"), ("fmp", "receiver"),
-          ("podl", "class"), ("ocp", "bus_window"), ("ocp", "shelf"), ("ocp", "rule"),
-          ("poe", "nec_ampacity"), ("poe", "bundle_capacity"), ("poe", "installation"),
-          ("device_numbers", "device"), ("bonding", "tbb_size"),
-          ("bonding", "minimum"), ("bonding", "rule"), ("backbone", "limit"),
-          ("network", "tier"), ("optics", "optic"), ("form_factors", "form_factor"),
-          ("specifications", "specification"),
-          ("superpods", "superpod"),
-          ("capacity", "fluid"), ("capacity", "rule"),
-          ("planning", "availability_class"), ("planning", "system"),
-          ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype"),
-          ("rf_bands", "band"), ("rf_cables", "cable"),
-          ("rf_passives", "splitter"), ("rf_passives", "coupler"),
-          ("rf_passives", "hybrid"), ("antennas", "antenna"),
-          ("rf_materials", "material"), ("rf_materials", "element"),
-          ("rf_propagation", "site_general"),
-          ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
-          ("erces", "profile"), ("outlets", "faceplate"), ("outlets", "mounting"),
-          ("outlets", "work_area"), ("outlets", "link_rule"), ("devices", "device_type"),
-          ("access_points", "access_point"), ("access_points", "radio"),
-          ("drops", "rule"), ("drops", "media_cable"),
-          ("firestop", "construction"), ("firestop", "penetrant"),
-          ("entrance", "rule"), ("entrance", "media"),
-          ("enclosures", "enclosure"), ("enclosures", "rule"),
-          ("room_sizing", "tr_size"), ("room_sizing", "rule")]  # fmt: skip
+DATA = resources.files(data)
+# Every data file and every table of rows in it, found rather than listed, so a new file or
+# table is checked without editing this test (docs/contributing.md#testing).
+FILES = sorted(p.name.removesuffix(".toml") for p in DATA.iterdir() if p.name.endswith(".toml"))
+
+
+def _tables(name):
+    doc = tomllib.loads(DATA.joinpath(f"{name}.toml").read_text(encoding="utf-8"))
+    return [
+        k
+        for k, v in doc.items()
+        if isinstance(v, list) and v and all(isinstance(r, dict) for r in v)
+    ]
+
+
+TABLES = [(name, table) for name in FILES for table in _tables(name)]
+
+
+def test_checks_name_keys_the_file_has():
+    for name in FILES:
+        keys = {k for _, table in TABLES if _ == name for row in rows(name, table) for k in row}
+        for kind in ("zero", "signed"):
+            for key, why in _checks(name, kind).items():
+                assert key in keys and why.strip(), (name, kind, key)
+
+
+def test_discovery_finds_the_data():
+    assert {"cables", "fibers", "pens"} <= set(FILES)
+    assert ("cables", "cable") in TABLES and ("pens", "layer") in TABLES
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -77,8 +49,15 @@ def test_every_file_parses_and_says_what_it_is(name):
 def test_every_row_cites_a_source_and_slugs_are_unique(name, table):
     found = rows(name, table)
     assert all(row["source"].strip() for row in found)
-    keys = [row.get("slug") or (row["ways"], row["microduct"]) for row in found]
+    # A row is known by its slug; a table without slugs (sizes, ranges) has no repeated row.
+    keys = [row.get("slug") or json.dumps(row, sort_keys=True) for row in found]
     assert len(keys) == len(set(keys))
+
+
+def _checks(name: str, kind: str) -> dict[str, str]:
+    """The numbers a data file lets be zero or negative (its ``[checks]`` table), and why."""
+    doc = tomllib.loads(DATA.joinpath(f"{name}.toml").read_text(encoding="utf-8"))
+    return doc.get("checks", {}).get(kind, {})
 
 
 def test_numbers_are_positive():
@@ -87,11 +66,13 @@ def test_numbers_are_positive():
             for key, v in row.items():
                 if key.endswith(("_dbm", "_dbc", "_dbi")) or key.startswith("cd_min"):
                     continue  # powers, PIM, gains and dispersion limits may be negative
-                if name == "rf_materials" and key in ("b", "d"):
-                    continue  # ITU-R P.2040 frequency exponents, zero where constant
-                if name == "outlets" and key == "height_mm":
-                    continue  # a floor box sits at the finished floor
-                if isinstance(v, int | float) and not isinstance(v, bool):
+                if not isinstance(v, int | float) or isinstance(v, bool):
+                    continue
+                if key in _checks(name, "signed"):
+                    continue
+                if key in _checks(name, "zero"):
+                    assert v >= 0, (name, table, key)
+                else:
                     assert v > 0, (name, table, key)
 
 

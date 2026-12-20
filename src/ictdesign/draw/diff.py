@@ -50,6 +50,7 @@ from pathlib import PurePath
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import DIFF_TOLERANCE
 from .drawing import (
     SEP,
     Drawing,
@@ -323,7 +324,7 @@ class DrawingDiff:
                        moves=bool(show_moves), title=title)  # fmt: skip
 
 
-def compare(old, new, *, tolerance: float = 0.01, gap: float | None = None,
+def compare(old, new, *, tolerance: float = DIFF_TOLERANCE, gap: float | None = None,
             ignore_layers: Iterable[str] = (), moves: bool = False) -> DrawingDiff:  # fmt: skip
     """The differences between two versions of a drawing, shape by shape.
 
@@ -573,7 +574,8 @@ def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
         s = drawing.style(shape)
         width = s.width if s.width is not None else drawing.stroke
         look = (s.fill, s.stroke, _round(width, tolerance), bool(s.dash), s.color, s.opacity,
-                (s.linetype or "").upper())  # fmt: skip
+                (s.linetype or "").upper(), s.pattern, s.symbol, s.halo, s.halo_width,
+                s.background, s.shadow, s.scales, s.material)  # fmt: skip
     elif isinstance(shape, Dim):
         look = (_round(drawing.font, tolerance),)
     return (type(shape).__name__, geometry, matrix, look)

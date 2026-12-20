@@ -122,7 +122,7 @@ Invalid values fail when they're created, with a message that says what to fix:
 >>> CableLine.of("cat6a", 0)
 Traceback (most recent call last):
     ...
-ictdesign.cabling.cables.FillError: Cable count must be between 1 and 1000.
+ictdesign.cabling.cables.FillError: Cable count must be between 1 and 100,000.
 >>> conduit.calculate("emt", 30, cables)
 Traceback (most recent call last):
     ...

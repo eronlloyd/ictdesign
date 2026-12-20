@@ -5,56 +5,10 @@ written as published, with the unit in the key (``od_in``, ``weight_lb_per_ft``,
 the modules that use a file convert them to metric when they load. Edit a file like code: the
 change is reviewed in a pull request and the tests check every row.
 
-Files: ``cables.toml`` (typical cable types), ``nema_ve1.toml`` (cable tray load/span classes),
-``depth.toml`` (burial depth requirements), ``duraline.toml`` (MicroDucts, FuturePath and the
-jetting fill ratio) and ``microtrench_cover.toml`` (cover examples from published standards) and
-``micro_cables.toml`` (typical micro cables for jetting into MicroDucts) and ``racks.toml``
-(generic racks, cabinets and rack-mounted equipment, with NetBox DCIM field names),
-``fiber_colors.toml`` (the TIA-598 fiber and tube color code), ``fiber_constructions.toml``
-(optical cables by fiber count: loose tube, flat ribbon and rollable ribbon), ``connectors.toml``
-(connector footprints for drawing ports, with NetBox port types) and ``assemblies.toml``
-(generic patch cords, trunks and breakouts, with NetBox cable profiles), ``plugs.toml``
-(plug geometry for detailed connector drawings) and ``joins.toml`` (adapters, cassettes,
-splitters and splices that join assemblies in a channel), ``fibers.toml`` (optical fiber
-categories and their ITU-T, ISO/IEC and TIA limits), ``components.toml`` (connector grades
-and splitter limits), ``interfaces.toml`` (optical transceiver interfaces) and
-``inspection.toml`` (connector end-face inspection criteria) and ``pon.toml`` (PON systems
-and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearances.toml``
-(clearances around racks and NEC 110.26 working space) and ``copper_cables.toml``
-(twisted-pair categories with their limits across frequency, and coaxial cables) and
-``copper_links.toml`` (twisted-pair channel and permanent link limits),
-``copper_components.toml`` (connecting hardware by category and coaxial splitters),
-``copper_interfaces.toml`` (BASE-T, DOCSIS and SDI) and ``poe.toml``
-(Power over Ethernet types, classes and conductor resistance) and ``device_numbers.toml``
-(IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
-(TIA-607 bonding conductor sizes and minimums) and ``outlets.toml`` (telecommunications
-outlet faceplates, mountings and work area minimums) and ``devices.toml`` (devices served by
-outlets, with ports and PoE class) and ``access_points.toml`` (Wi-Fi access points and their
-radios) and ``drops.toml`` (horizontal pathway fill, support and pull point limits) and
-``firestop.toml`` (barrier constructions and penetrants by UL firestop system category) and
-``entrance.toml`` (entrance conduit, protector and unlisted cable rules) and
-``enclosures.toml`` (splice closures, TE cabinets and ZDA enclosures) and
-``room_sizing.toml`` (telecommunications room, equipment room and TE sizes) and
-``backbone.toml`` (TIA-568 backbone distances by media), ``network.toml`` (network tiers and
-their oversubscription limits),
-``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``
-(Ethernet optical PMDs and their reach on each fiber category), ``ipv4_special.toml`` (IPv4
-special-purpose blocks and the RFCs that set them aside), ``form_factors.toml``
-(pluggable transceiver form factors: module sizes, lanes, management and power),
-``specifications.toml`` (the MSA and SFF documents behind them, with revision and status),
-``superpods.toml`` (the compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios)
-and ``capacity.toml`` (cooling fluids and planning rules for a building's capacity plan)
-and ``planning.toml`` (BICSI 002 availability classes, compute rack data and planning defaults) and
-``hatches.toml`` (hatch patterns by their AutoCAD names, as line families) and
-``linetypes.toml`` (line types by their AutoCAD names, to ISO 128-2 proportions) and
-``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands), ``rf_cables.toml``
-(generic 50 Ω coax by nominal size) and ``rf_passives.toml`` (generic splitters, couplers and
-hybrid combiners), ``antennas.toml`` (generic indoor and donor antenna types),
-``rf_materials.toml`` (ITU-R P.2040 building materials), ``rf_propagation.toml`` (ITU-R P.1238
-indoor path loss coefficients), ``erces.toml`` (IFC and NFPA emergency responder communication
-enhancement system profiles, ERCES, formerly ERRCS) and
-``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
-catalog, starting with generic standard sizes).
+Every file, with its tables and row counts, is listed on the
+[Data files](https://www.ictdesign.dev/reference/data/) reference page, which
+`scripts/docs_reference.py` writes from the files themselves, so adding a file needs no edit
+here.
 """
 
 import tomllib
@@ -109,6 +63,42 @@ def rows(name: str, table: str) -> list[dict[str, Any]]:
     for i, row in enumerate(found, 1):
         if not str(row.get("source", "")).strip():
             raise DataError(f"{name}.toml: [[{table}]] row {i} has no source.")
+    return found
+
+
+def by_slug(name: str, table: str) -> dict[str, dict[str, Any]]:
+    """The rows of ``[[table]]`` in ``<name>.toml``, keyed by their ``slug``.
+
+    Parameters
+    ----------
+    name
+        The data file's name, without ``.toml``.
+    table
+        The array of tables.
+
+    Returns
+    -------
+    dict[str, dict[str, Any]]
+        Each row under its slug, in file order.
+
+    Raises
+    ------
+    DataError
+        The file has no such rows, a row has no source or no slug, or two rows share a slug.
+
+    Examples
+    --------
+    >>> by_slug("ups", "factor")["aging"]["source"] != ""
+    True
+    """
+    found: dict[str, dict[str, Any]] = {}
+    for i, row in enumerate(rows(name, table), 1):
+        slug = row.get("slug")
+        if not isinstance(slug, str) or not slug:
+            raise DataError(f"{name}.toml: [[{table}]] row {i} has no slug.")
+        if slug in found:
+            raise DataError(f"{name}.toml: [[{table}]] has two rows with slug {slug!r}.")
+        found[slug] = row
     return found
 
 
