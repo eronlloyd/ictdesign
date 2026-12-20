@@ -8,6 +8,9 @@
 * ``draw``: the split plan with the loss at every stage and the worst ONT marked
   (``split_plan``), and charts of every ONT's loss and receive power against the class
   (``budget_charts``, ``budget_drawing``)
+* ``cabinets``: what an FDH or splitter cabinet holds (splitter modules, feeder,
+  distribution and parking ports) and its front elevation (``cabinets.fdh``,
+  ``cabinets.elevation``)
 * ``budget``: the power budget of every ONT in both directions, the lowest and highest power
   each receiver sees against its sensitivity and overload (``ont_budgets``)
 * ``odn``: an ODN as built, with sites, balanced and unbalanced splitters, taps and spare legs
@@ -34,9 +37,10 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of the modules above but ``pol``, ``schedules`` and ``testing`` are importable from
-here, as ``network.pon.gpon`` always was; theirs are used from ``network.pon.pol``,
-``network.pon.schedules`` and ``network.pon.testing``.
+The names of the modules above but ``cabinets``, ``pol``, ``schedules`` and ``testing`` are
+importable from here, as ``network.pon.gpon`` always was; theirs are used from
+``network.pon.cabinets``, ``network.pon.pol``, ``network.pon.schedules`` and
+``network.pon.testing``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
