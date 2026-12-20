@@ -1682,8 +1682,9 @@ class SheetSet:
     # the general sheet
     def symbols(self) -> list[tuple[list, str]]:
         """The symbols the set uses, as legend entries (sample shapes, description): the
-        reference marks, north arrow and keynote tag its views draw, then every sheet's legend
-        entries, once for each description."""
+        reference marks, north arrow and keynote tag its views draw, the plan symbols of
+        ``draw.families`` they place, then every sheet's legend entries, once for each
+        description."""
         views = [v for s in self.ordered() for v in s.views]
         kinds = {m.kind for v in views for m in v.marks}
         found: dict[str, list] = {}
@@ -1709,6 +1710,11 @@ class SheetSet:
             hw, hh = _half(tag, 2.0)
             found["Keynote: see the keynotes on the sheet"] = printable(
                 Placed(tag, (hw, 0.0), hw, hh, 2.0, False).shapes())  # fmt: skip
+        from .families import legend_entries
+
+        for v in views:  # the plan symbols of the draw.families the views place
+            for sample, text in legend_entries(v.drawing):
+                found.setdefault(text, sample)
         for s in self.ordered():
             for sample, text in s.legend.entries if s.legend else []:
                 found.setdefault(text, sample)

@@ -14,9 +14,11 @@ then a line for each run of splices from A-side fibers to B-side fibers::
 
 A cable line is its side, ``a`` or ``b``, its name and its fiber count, with ``N per tube``
 when its tubes do not hold 12; a splitter's is its side, its name and ``splitter 1×8`` (or
-``2×32``). A splice line is the A side's cable and fibers, ``to``, and the B side's: a fiber
-(``13``) or a run of them (``1-12``), and for a splitter ``in`` (``in 2`` when it has two)
-or ``out`` with its outputs (``out 1-8``). ``mechanical`` marks mechanical splices, and
+``2×32``), and an unbalanced splitter's or a tap's gives each output's share in percent:
+``tap 10/90``, ``splitter 5/15/80``. A splice line is the A side's cable and fibers, ``to``,
+and the B side's: a fiber (``13``) or a run of them (``1-12``), and for a splitter ``in``
+(``in 2`` when it has two) or ``out`` with its outputs (``out 1-8``). ``mechanical`` marks
+mechanical splices, and
 ``tray 3`` puts them in a tray; otherwise each run fills the trays in order, as
 ``SplicePlan.join`` does. The header line, ``splice plan [NAME][, trays of N]``, is optional;
 blank lines, lines starting with ``#`` and ``|`` between lines work as in the other text
@@ -65,6 +67,8 @@ from .splices import (
 _FIBERS = re.compile(r"^(\d+)\s*fibers?$", re.IGNORECASE)
 _PER_TUBE = re.compile(r"^(\d+)\s*per\s+tube$", re.IGNORECASE)
 _SPLITTER = re.compile(r"^splitter\s+(\d+)\s*[×xX*]\s*(\d+)$", re.IGNORECASE)
+_UNBALANCED = re.compile(r"^(?:splitter|tap)\s+(\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)+)$",
+                         re.IGNORECASE)  # fmt: skip
 _TRAYS = re.compile(r"^trays\s+of\s+(\d+)$", re.IGNORECASE)
 _TRAY = re.compile(r"^tray\s+(\d+)$", re.IGNORECASE)
 _RUN = re.compile(r"^(\d+)(?:\s*-\s*(\d+))?$")
@@ -141,16 +145,19 @@ def _item(text: str) -> tuple[str, Item]:
                         (parts[0].start, parts[0].end),
                         f"Write it as: {side} {_quoted(name)}, 24 fibers")  # fmt: skip
     what = parts[1]
-    m = _SPLITTER.match(what.text)
+    m = _SPLITTER.match(what.text) or _UNBALANCED.match(what.text)
     if m:
         if len(parts) > 2:
             raise LineError("A splitter takes no other options.", text,
                             (parts[2].start, parts[-1].end))  # fmt: skip
         try:
+            if m.re is _UNBALANCED:
+                ratios = tuple(float(r) for r in m.group(1).split("/"))
+                return side, Splitter(name, len(ratios), ratios=ratios)
             return side, Splitter(name, int(m.group(2)), int(m.group(1)))
         except ValueError as e:
             raise LineError(str(e), text, (what.start, what.end),
-                            "Write it as splitter 1×8, or 2×32.") from None  # fmt: skip
+                            "Write it as splitter 1×8, 2×32, or tap 10/90.") from None  # fmt: skip
     m = _FIBERS.match(what.text)
     if not m:
         raise LineError(f"“{what.text}” is not a fiber count.", text, (what.start, what.end),
@@ -410,6 +417,9 @@ def describe_item(item: Item, side: str) -> str:
     'b SP1, splitter 1×8'
     """
     if isinstance(item, Splitter):
+        if item.ratios:
+            word = "tap" if item.outputs == 2 else "splitter"
+            return f"{side} {_quoted(item.name)}, {word} {item.ratio}"
         return f"{side} {_quoted(item.name)}, splitter {item.inputs}×{item.outputs}"
     tube = f", {item.fibers_per_tube} per tube" if item.fibers_per_tube != 12 else ""
     return f"{side} {_quoted(item.name)}, {item.fibers} fibers{tube}"
