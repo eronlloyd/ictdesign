@@ -279,6 +279,7 @@ nav = [
       { "network.pon.budget" = "reference/network/pon/budget.md" },
       { "network.pon.classes" = "reference/network/pon/classes.md" },
       { "network.pon.ftth" = "reference/network/pon/ftth.md" },
+      { "network.pon.ftth_osp" = "reference/network/pon/ftth_osp.md" },
       { "network.pon.ftth_views" = "reference/network/pon/ftth_views.md" },
       { "network.pon.odn" = "reference/network/pon/odn.md" },
       { "network.pon.orl" = "reference/network/pon/orl.md" },

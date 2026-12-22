@@ -603,3 +603,41 @@ in it, four to a sheet. The fiber assignments join the schedules:
 >>> [(s.number, s.title) for s in ss.sheets if s.number.startswith("T-7")]
 [('T-701', 'PON tree'), ('T-702', 'PON fiber cables and assignments'), ('T-703', 'PON loss ladders'), ('T-704', 'PON splice diagrams')]
 ```
+
+## Carry a generated FTTH design over
+
+A neighborhood designed by [`network.pon.ftth`](../reference/network/pon/ftth.md) is routed on
+its street centerlines, before any plant is drawn.
+[`to_site_pon`](../reference/network/pon/ftth_osp.md) builds that plant on a copy of its
+site. The central office becomes a building, each hub an outdoor cabinet and each FAT a
+pedestal. A hand hole goes wherever the cables meet or part, and a duct route along each run
+of street between them. Each F1, F2 and distribution cable is placed in those ducts, with
+closures at the splice cases and branch splices. The PON comes over with it, so every diagram
+above draws the design:
+
+```pycon
+>>> from ictdesign.network.pon.ftth import design
+>>> from ictdesign.network.pon.ftth_osp import to_site_pon
+>>> from ictdesign.spaces.streets import neighborhood
+>>> d = design(neighborhood(parcels=40, seed=3))
+>>> town, town_pon = to_site_pon(d)
+>>> check(town, town_pon), len(town.structures), len(town.pathways), len(town.cables)
+([], 11, 12, 6)
+>>> [(s.name, s.at, s.feed) for s in town_pon.splitters]
+[('FDH-1-S1', 'FDH-1', 'OLT-1/1'), ('FDH-1-S2', 'FDH-1', 'OLT-1/2')]
+```
+
+The site model counts its own splices and lengths, so each ONT's budget comes within a few
+hundredths of a decibel of the design's:
+
+```pycon
+>>> mine, theirs = budgets(town, town_pon), d.budgets()
+>>> round(max(abs(mine[n].max_loss_db - theirs[n].max_loss_db) for n in mine), 2)
+0.01
+>>> d = pathway_schematic(town, pon=town_pon, layers=("pon",), root="CO")
+```
+
+<!-- output: d as osp-ftth-schematic.svg -->
+![The neighborhood's pathway schematic with its PON layer: the central office, hand holes, the hub FDH-1 with its two splitters, and pedestals at each FAT listing the ONTs it serves, with the two OLT ports' fibers traced along the duct routes](images/osp-ftth-schematic.svg)
+
+A design on pole lines (`guide="aerial"`) doesn't carry over yet.
