@@ -20,6 +20,8 @@ The last value says whether what is left is within what a contained aisle cools 
 isn't here: 18 kW of air heat is itself more than most rooms are built for.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from functools import cache
 

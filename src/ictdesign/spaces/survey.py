@@ -23,6 +23,8 @@ The rack's figures are its maker's. This is a survey aid: the structural, electr
 mechanical engineers of record decide what the hall can take.
 """
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 from dataclasses import dataclass
 

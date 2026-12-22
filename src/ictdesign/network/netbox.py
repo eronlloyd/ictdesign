@@ -37,6 +37,8 @@ pathways. Device types go to NetBox without the maker repeated in the model:
 'DGX B200'
 """
 
+from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace

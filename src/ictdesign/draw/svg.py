@@ -15,6 +15,8 @@ name as ``data-layer`` (for a page's script or stylesheet) and an id from its na
 nested inside their parent. Other SVG viewers draw the groups as usual.
 """
 
+from __future__ import annotations
+
 import math
 import re
 from xml.sax.saxutils import escape, quoteattr

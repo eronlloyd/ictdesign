@@ -34,6 +34,8 @@ Every supply is taken to have the feed's power factor and to draw evenly from it
 supply with harmonic currents loads the neutral more than this says.
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass

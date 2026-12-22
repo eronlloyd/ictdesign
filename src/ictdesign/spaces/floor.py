@@ -28,6 +28,8 @@ north up. Racks face north, south, east or west.
 'AB03'
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from math import floor as _floor
 from typing import TYPE_CHECKING

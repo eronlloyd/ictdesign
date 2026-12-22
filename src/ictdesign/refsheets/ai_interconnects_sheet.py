@@ -2,6 +2,8 @@
 kind reaches at 400G and 800G a port, what its modules draw, how tightly it bends, and which
 kinds are left at a given distance."""
 
+from __future__ import annotations
+
 from ..cabling.interconnects import Interconnect, interconnects, options
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table

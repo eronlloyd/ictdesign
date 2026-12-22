@@ -16,6 +16,8 @@ checked against the US National CAD Standard's plotting guidelines.
 (0.35, 0.35, 0.18)
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 from ..errors import ICTDesignError

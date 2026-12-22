@@ -25,6 +25,8 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 ['ACC-1-DIST-1 does not allow VLAN 20, which ACC-1 carries.']
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from functools import cache
 

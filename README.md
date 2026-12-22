@@ -33,7 +33,7 @@ Documentation, with a tutorial, how-to guides and the full API reference, is at
 pip install ictdesign
 ```
 
-Python 3.14 or later. Drawings are written as SVG with the standard library alone; the
+Python 3.12 or later. Drawings are written as SVG with the standard library alone; the
 `pdf`, `dxf` and `png` extras add PDF, DXF and PNG (`pip install "ictdesign[pdf,dxf,png]"`),
 and `plot` plots OTDR traces in a notebook. Until 0.5 the library was called `ictdesigntools`;
 see [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).

@@ -28,6 +28,8 @@ server of the kind:
 cables inside a GB200 or GB300 rack are left out: the tool works them out from the rack's type.
 """
 
+from __future__ import annotations
+
 import csv as _csv
 import io
 import re

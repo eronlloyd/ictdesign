@@ -47,6 +47,8 @@ sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compar
 ('T-101', 'Schedules and diagrams')
 """
 
+from __future__ import annotations
+
 import contextlib
 import itertools
 import math

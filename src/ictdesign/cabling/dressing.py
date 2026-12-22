@@ -26,6 +26,8 @@ and ``dressing_drawing`` draws the rack's front with every bundle on its side. A
 half of cages is taken to be its left half: check that against the front of your switch.
 """
 
+from __future__ import annotations
+
 import csv
 import io
 import math

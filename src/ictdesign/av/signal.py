@@ -41,6 +41,8 @@ C-002 | C-002 TX-1 HDBT OUT > SW-1 HDBT IN 1 | C-002 SW-1 HDBT IN 1 < TX-1 HDBT 
 Every value is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, replace

@@ -11,6 +11,8 @@ Hybrid 10-way data sheets; the bundle figures are published in inches, lb/ft and
 converted when this module loads.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, field
 

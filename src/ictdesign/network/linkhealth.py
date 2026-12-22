@@ -29,6 +29,8 @@ No light arrives. Check the far end sends, then the polarity, then the fiber.
 The readings point to a cause; they don't prove it. Change one thing at a time.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from functools import cache

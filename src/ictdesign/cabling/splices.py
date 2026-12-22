@@ -20,6 +20,8 @@ hovering one lights up the whole path from fiber to fiber.
 Strand(fiber=14, tube=2, tube_color='Orange', color='Orange', stripe='', port='', tube_stripe='')
 """
 
+from __future__ import annotations
+
 import csv
 import io
 import math

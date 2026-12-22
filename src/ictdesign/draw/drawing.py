@@ -1,5 +1,7 @@
 """A drawing: its frame, shapes, layers and named styles, and the walk every output shares."""
 
+from __future__ import annotations
+
 import functools
 import math
 from collections.abc import Iterator

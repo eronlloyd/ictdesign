@@ -24,6 +24,8 @@ and each link has an end in one at both sides:
 9.216
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from functools import cache
 

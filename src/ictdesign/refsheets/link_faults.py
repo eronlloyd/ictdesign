@@ -2,6 +2,8 @@
 what to check first, what each reading points to, the error correction codes and how long a
 clean test must run."""
 
+from __future__ import annotations
+
 from ..draw.sheets import Column, Table
 from ..network import linkhealth as lh
 from .blocks import GAP_MM, column, compose, paragraph, table

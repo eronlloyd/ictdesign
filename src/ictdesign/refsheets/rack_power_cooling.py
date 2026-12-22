@@ -2,6 +2,8 @@
 ``power.ocp`` and ``spaces.cooling``: the current each supply voltage takes, the water that
 carries the heat, and the heat left to the room's air."""
 
+from __future__ import annotations
+
 import itertools
 
 from ..draw import INK, MUTED, Drawing, Line, Polygon, Rect, Text
