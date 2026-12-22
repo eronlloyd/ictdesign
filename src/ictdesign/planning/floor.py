@@ -1,13 +1,14 @@
 """Hall templates: a data hall described once, as fields, and filled with any AI fabric.
 
-A ``HallTemplate`` is a hall of rows split by a center cross aisle, with ``positions`` rack
-positions each side of the aisle, one ``network_row`` for the spines, a wire basket tray over
-every row and a backbone tray down the aisle. Every dimension is a field, so changing the hall
-is changing a field (or a line of its TOML file, ``HallTemplate.from_toml``), never editing a
-script. ``deal(template, ra, sus)`` fills it with an NVIDIA reference architecture's SUs:
-each SU takes a run of positions in one half-row, nearest the network row first, and its
-network racks stand at the aisle; the spines go in the network row, aisle outward,
-alternating sides. Unused positions are left empty.
+A ``HallTemplate`` is a hall of rows split by a center avenue (a cross aisle, 6 ft by default),
+with ``positions`` rack positions each side of it, one ``network_row`` for the spines, a wire
+basket tray over every row and a backbone tray along each edge of the avenue: each row tray
+tees into its own side's backbone, and a tie joins the two near the spine row. Every dimension
+is a field, so changing the hall is changing a field (or a line of its TOML file,
+``HallTemplate.from_toml``), never editing a script. ``deal(template, ra, sus)`` fills it with
+an NVIDIA reference architecture's SUs: each SU takes a run of positions in one half-row,
+nearest the network row first, and its network racks stand at the aisle; the spines go in the
+network row, aisle outward, alternating sides. Unused positions are left empty.
 
 ``annotate(drawing, hall)`` draws what a designer needs to scale a study to another
 footprint: each SU outlined, numbered and dimensioned, the pod's (the SUs and the spine zone
@@ -18,7 +19,7 @@ they share) overall width and depth, the spine zone, the row pitch and the aisle
 >>> from ictdesign.planning.floor import HallTemplate, check, deal
 >>> t = HallTemplate()
 >>> round(t.width_mm), round(t.depth_mm), t.compute_positions
-(28200, 22000, 160)
+(28229, 22000, 160)
 >>> h = deal(t, "dgx-gb300", 16)
 >>> [(b.su, b.row, b.side, b.first, b.last) for b in h.blocks[:3]]
 [(1, 1, 0, 0, 8), (2, 1, 0, 9, 17), (3, 1, 1, 0, 8)]
@@ -27,7 +28,7 @@ they share) overall width and depth, the spine zone, the row pitch and the aisle
 >>> check(t)
 []
 >>> [p.kind for p in check(HallTemplate(aisle_mm=1200, backbone_levels=3))]
-['fitting-clearance', 'tray-levels']
+['fitting-clearance', 'avenue', 'tray-levels']
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.
@@ -50,8 +51,9 @@ if TYPE_CHECKING:
     from ..network.rail import Topology
     from ..spaces.floor import Layout
 
-__all__ = ["CONVENTION", "FITTING_CLEARANCE_MM", "Block", "DealtHall", "HallError", "HallTemplate",
-           "annotate", "check", "deal", "lane_share", "pod_box"]  # fmt: skip
+__all__ = ["AVENUE_EDGE_MM", "AVENUE_MM", "CONVENTION", "FITTING_CLEARANCE_MM", "Block",
+           "DealtHall", "HallError", "HallTemplate", "annotate", "check", "deal", "lane_share",
+           "pod_box"]  # fmt: skip
 
 
 class HallError(PlanningError, ValueError):
@@ -60,23 +62,28 @@ class HallError(PlanningError, ValueError):
 
 
 CONVENTION = "ictdesign design convention (designer review, 2026-12-18)"
-FITTING_CLEARANCE_MM = 900.0  # a 24 in basket's swept cross needs about this past the racks
+AVENUE_MM = 1828.8  # 6 ft, a common main aisle
+FITTING_CLEARANCE_MM = 900.0
+# a 24 in basket's swept cross needs about this past the racks
+AVENUE_EDGE_MM = 100.0  # an avenue tray's edge off the rack line (default, pending review)
 
 
 @dataclasses.dataclass(frozen=True)
 class HallTemplate:
-    """A hall of ``rows`` rows (0 is the north row), split by a center cross aisle
-    ``aisle_mm`` wide, each half of ``positions`` rack positions of ``rack_width_mm`` by
+    """A hall of ``rows`` rows (0 is the north row), split by a center avenue ``aisle_mm``
+    wide (6 ft by default), each half of ``positions`` rack positions of ``rack_width_mm`` by
     ``rack_depth_mm``. ``network_row`` holds the spines; the others take the SUs, nearest it
     first. Rows are ``row_pitch_mm`` apart, front to front; the first is ``first_row_y_mm``
-    from the north wall, the last ``south_margin_mm`` from the south wall, and each row's
-    ends ``wall_margin_mm`` from the east and west walls.
+    from the north wall, the last ``south_margin_mm`` from the south wall, and each row's ends
+    ``wall_margin_mm`` from the east and west walls.
 
-    Trays are wire basket (``carrier``) of ``row_tray_in`` over every row and
-    ``backbone_tray_in`` down the aisle (width, depth in inches), on ``row_levels`` and
-    ``backbone_levels`` levels, filled to ``initial_fill_pct`` at first and never past
-    ``fill_limit_pct``. Lane 1 carries the cluster (compute fabric) cords and lane 2 every
-    other cable; by default each lane's width is its cables' share of the cord area
+    Trays are wire basket (``carrier``) of ``row_tray_in`` over every row and ``backbone_tray_in``
+    along the avenue (width, depth in inches): ``avenue_trays`` 2 puts one along each edge,
+    each row tray teeing into its side, with a tie between them half a row pitch north of the
+    network row; 1 puts one down the middle, where the rows cross it. Trays stack on
+    ``row_levels`` and ``backbone_levels`` levels, filled to ``initial_fill_pct`` at first and
+    never past ``fill_limit_pct``. Lane 1 carries the cluster (compute fabric) cords and lane 2
+    every other cable; by default each lane's width is its cables' share of the cord area
     (``lane_share``), so neither fills first. ``lane1_fraction`` fixes lane 1's share of the
     width instead (0.8 for an 80/20 split). Cords leave ``slack_mm`` at each end."""
 
@@ -89,7 +96,9 @@ class HallTemplate:
     rack_depth_mm: float = 1070.0
     row_pitch_mm: float = 3600.0
     first_row_y_mm: float = 5000.0
-    aisle_mm: float = 1800.0
+    aisle_mm: float = 1828.8  # 6 ft
+    avenue_trays: int = 2
+    avenue_bend_radius_mm: float = 152.4  # 6 in, so two trays and a tie fit 6 ft
     wall_margin_mm: float = 1200.0
     south_margin_mm: float = 1530.0
     ceiling_mm: float = 4200.0
@@ -319,17 +328,35 @@ def deal(template: HallTemplate, ra: str, sus: int) -> DealtHall:
     topo = dataclasses.replace(topo, devices=devices)
     rw, rd = (v * 25.4 for v in t.row_tray_in)
     bw, bd = (v * 25.4 for v in t.backbone_tray_in)
-    ends = (t.wall_margin_mm, t.aisle_x_mm, t.width_mm - t.wall_margin_mm)
+    if t.avenue_trays == 2:  # a tray along each edge of the avenue; rows tee into their side
+        off = t.aisle_mm / 2 - bw / 2 - AVENUE_EDGE_MM  # off the rack line, so the end
+        # rack's drop clears the row tee
+        xs = (t.aisle_x_mm - off, t.aisle_x_mm + off)
+    elif t.avenue_trays == 1:
+        xs = (t.aisle_x_mm, t.aisle_x_mm)
+    else:
+        raise HallError(f"avenue_trays is 1 or 2, not {t.avenue_trays}")
+    ends = ((t.wall_margin_mm, xs[0]), (xs[1], t.width_mm - t.wall_margin_mm))
     for r in range(t.rows):
         y = t.tray_y(r)
-        for side, (x0, x1) in enumerate(itertools.pairwise(ends)):
+        for side, (x0, x1) in enumerate(ends):
             lay.pathways.append(Pathway(f"Row {r + 1}{'WE'[side]}", ((x0, y), (x1, y)), rw,
                                         depth_mm=rd, carrier=t.carrier))  # fmt: skip
-    stops = ([t.row_y(0) - 1500] + [t.tray_y(r) for r in range(t.rows)]
-             + [t.row_y(t.rows - 1) + t.rack_depth_mm + 1000])  # fmt: skip
-    for n, (y0, y1) in enumerate(itertools.pairwise(stops), 1):
-        lay.pathways.append(Pathway(f"Backbone {n}", ((t.aisle_x_mm, y0), (t.aisle_x_mm, y1)),
-                                    bw, depth_mm=bd, carrier=t.carrier))  # fmt: skip
+    tie = t.tray_y(t.network_row) - t.row_pitch_mm / 2  # between the two, off the rows' tees
+    stops = sorted([t.row_y(0) - 1500, *(t.tray_y(r) for r in range(t.rows)),
+                    t.row_y(t.rows - 1) + t.rack_depth_mm + 1000]
+                   + ([tie] if t.avenue_trays == 2 else []))  # fmt: skip
+    sides = ("W", "E") if t.avenue_trays == 2 else ("",)
+    radius = t.avenue_bend_radius_mm if t.avenue_trays == 2 else None
+    for edge, x in zip(sides, xs, strict=False):
+        for n, (y0, y1) in enumerate(itertools.pairwise(stops), 1):
+            name = f"Backbone {edge} {n}" if edge else f"Backbone {n}"
+            lay.pathways.append(Pathway(name, ((x, y0), (x, y1)), bw, depth_mm=bd,
+                                        carrier=t.carrier, bend_radius_mm=radius))  # fmt: skip
+    if t.avenue_trays == 2:
+        lay.pathways.append(Pathway("Avenue tie", ((xs[0], tie), (xs[1], tie)), bw,
+                                    depth_mm=bd, carrier=t.carrier,
+                                    bend_radius_mm=radius))  # fmt: skip
     empty = [t.position(r, s, i) for r, s in halves for i in range(used[r, s], t.positions)]
     return DealtHall(ra, sus, t, lay, racks, topo, k, blocks, empty)
 
@@ -405,7 +432,7 @@ def annotate(d, hall: DealtHall, *, mw: float | None = None):
                   layer="dimensions/hall", size=150))  # fmt: skip
     ya = t.row_y(t.rows - 1) + t.rack_depth_mm
     d.add(Dim(t.aisle_x_mm - t.aisle_mm / 2, ya, t.aisle_x_mm + t.aisle_mm / 2, ya,
-              f"Aisle {t.aisle_mm:,.0f}", -900, layer="dimensions/hall", size=150))  # fmt: skip
+              f"Avenue {t.aisle_mm:,.0f}", -900, layer="dimensions/hall", size=150))  # fmt: skip
     net = [p.box_mm for p in hall.layout.racks if not p.rack.name.startswith("SU")]
     if net:
         nx0, ny0, nx1 = min(b[0] for b in net), min(b[1] for b in net), max(b[2] for b in net)
@@ -418,7 +445,8 @@ def annotate(d, hall: DealtHall, *, mw: float | None = None):
 
 def check(template: HallTemplate) -> list[Problem]:
     """The design conventions a hall study follows, as warnings: fill past the limit, an
-    aisle too narrow for the backbone's swept crosses, more tray levels than a row or
+    aisle too narrow for the backbone's swept fittings, an avenue under 6 ft or without a
+    tray along each edge, more tray levels than a row or
     backbone should need, and a tray that isn't wire basket.
 
     Parameters
@@ -444,14 +472,29 @@ def check(template: HallTemplate) -> list[Problem]:
                 CONVENTION,
             )
         )
-    if t.aisle_mm / 2 < FITTING_CLEARANCE_MM:
+    bw = t.backbone_tray_in[0] * 25.4
+    need = (2 * (bw + t.avenue_bend_radius_mm + AVENUE_EDGE_MM) if t.avenue_trays == 2
+            else 2 * FITTING_CLEARANCE_MM)  # fmt: skip
+    if t.aisle_mm < need:
+        what = ("two trays, their tees and the tie between them" if t.avenue_trays == 2
+                else "the backbone's swept crosses")  # fmt: skip
         out.append(
             Problem(
                 "fitting-clearance",
-                f"The backbone's swept crosses need about "
-                f"{FITTING_CLEARANCE_MM:,.0f} mm past the racks each side; a "
-                f"{t.aisle_mm:,.0f} mm aisle leaves {t.aisle_mm / 2:,.0f}.",
-                ("aisle_mm",),
+                f"{what.capitalize()} need a {need:,.0f} mm avenue; this one is {t.aisle_mm:,.0f}.",
+                ("aisle_mm", "avenue_bend_radius_mm"),
+                "warning",
+                CONVENTION,
+            )
+        )
+    if t.aisle_mm < AVENUE_MM - 1 or t.avenue_trays != 2:
+        out.append(
+            Problem(
+                "avenue",
+                f"A {t.aisle_mm:,.0f} mm avenue with {t.avenue_trays} backbone tray(s): the "
+                f"convention is at least {AVENUE_MM:,.0f} mm (6 ft) with a tray along each "
+                "edge, so every row tray tees into its own side and none crosses the avenue.",
+                ("aisle_mm", "avenue_trays"),
                 "warning",
                 CONVENTION,
             )

@@ -142,9 +142,20 @@ Tray in a hall study is filled to 25 % at first and never past 50 %; cords past 
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_fill_past_the_limit_warns`
 - **Source:** ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients
 
+### avenue-tees
+
+A hall's avenue (main cross aisle) is at least 6 ft wide, with a backbone tray along each edge: each half-row's tray tees into its own side, and a tie joins the two near the spine row, so no row tray crosses the avenue.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A hall with no avenue, or one designed as a single backbone, says so in its template (avenue_trays = 1).
+- **Problem kinds:** `avenue`
+- **Enforced by:** `ictdesign.planning.floor.check`, `ictdesign.planning.floor.deal`, `tests/test_planning_floor.py::test_row_trays_tee_into_their_side_of_the_avenue`, `tests/test_planning_floor.py::test_one_tray_down_the_middle_makes_crosses_and_warns`, `tests/test_planning_floor.py::test_a_narrower_avenue_than_six_feet_warns`
+- **Source:** ictdesign design convention (designer review, 2026-12-22): 6 ft avenue, row trays tee off two avenue trays
+
 ### fitting-clearance
 
-A cross aisle leaves about 900 mm past the racks on each side for the backbone's swept crosses.
+The avenue is wide enough for its fittings: two trays, their row tees and the tie between them (2 x (tray width + sweep radius + edge clearance)), or about 900 mm each side of a single tray's swept crosses.
 
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
