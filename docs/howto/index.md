@@ -55,6 +55,9 @@ package covers.
 - [Size a −48 V feed and its battery](dc-power.md): rectifiers, a conductor and fuse for each feed
   checked against the voltage window, battery strings for a runtime, the plant's single line, and
   what a failure leaves.
+- [Balance a rack PDU and check its failover](pdu-phases.md): the servers of a rack spread over a
+  three-phase PDU's legs, each line's current against the breaker, and what each PDU carries when
+  the other fails.
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and drawn as
   a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's
   ERCES profile, and a coverage heat map.
@@ -102,9 +105,17 @@ package covers.
   racks.
 - [Check an installed fabric against its design](cable-validation.md): a GPU cluster's named cables
   written as the workbook NVIDIA's Cable Validation Tool checks the installed fabric against.
+- [Follow a fabric's cable weight to the hanger](cable-weight.md): a GPU cluster fabric's cables as
+  weight: counted from the design, laid in a tray, and followed to the load on each hanger, in fiber
+  and in copper.
+- [Dress the cables of an AI switch rack](rack-dressing.md): a GPU cluster's switch rack split left
+  and right into numbered bundles, with their ties, labels, install order and a drawing of the
+  rack's front.
 - [Keep a building's capacity plan in one file](capacity-plan.md): IT load, power, cooling, floor
   loading and telecom rooms from one set of parameters, each with its owner and source, checked,
   viewed per discipline and compared between revisions.
+- [Survey a hall for 120 kW racks](hall-survey.md): a site survey for a 120 kW liquid cooled rack:
+  what to measure, the limit for each answer worked out from the rack, and what stands in the way.
 - [Size a data hall from a compute requirement](planning.md): a GPU count, an availability class and
   the site's limits composed by ICT, electrical, mechanical and architectural modules into a
   capacity plan, with every number traced to its source.
