@@ -68,3 +68,31 @@ the equipment's installation manual govern.
 1. 12 in. of vertical clearance above all cable tray for cable installation, as owner standards specify, for example City of Houston 27 05 28 Interior Pathways for Communications Systems 1.3.C.5 and 3.2.AA, https://houstontx.gov/sites/default/files/migrated/hits/dc-standards/270528-INTERIOR-PATHWAYS-FOR-COMMUNICATIONS-SYSTEMS.pdf
 2. NFPA 13: an 18 in. clear plane below sprinkler heads so the spray is not obstructed, as summarized by The Joint Commission, https://jointcommission.org/standards/standard-faqs/home-care/life-safety-ls/000001345; obstructions such as trays under sprinklers follow NFPA 13's obstruction rules: check with the fire protection engineer
 3. 5 in. from fluorescent light fixtures, City of Houston 27 05 28 Interior Pathways for Communications Systems 1.3.C.3, https://houstontx.gov/sites/default/files/migrated/hits/dc-standards/270528-INTERIOR-PATHWAYS-FOR-COMMUNICATIONS-SYSTEMS.pdf
+
+## `[[aisle_profile]]`
+
+2 rows.
+
+| `slug` | `name` | `cold_aisle_mm` | `hot_aisle_mm` | `cold_aisle_in` | `hot_aisle_in` | `transit_aisle_in` | `aisle_pitch_in` | `ceiling_in` | `ceiling_busways` | `blended_kw_per_ft` | `peak_kw_per_ft` | `rack` | `also` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| generic | Generic data center rows | 1200 | 900 |  |  |  |  |  |  |  |  |  |  | [1] |
+| ocp-ml | OCP Open Data Center ML hall |  |  | 82 | 54 | 144 | 288 | 216 | 2 | 25 | 350 | ocp-ml-rack | [generic] | [2] |
+
+**Sources**
+
+1. Generic: a cold aisle two 600 mm floor tiles wide and 0.9 m behind the racks, as the generic-cold-aisle clearance above; check TIA-942 and the equipment's service clearances
+2. OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.2 and Table 1 (hot aisle 54 in, cold aisle 82 in face to face, 12 ft transit aisle, 24 ft aisle pitch, 18 ft ceiling for two busways) and section 5 (25 kW/ft blended, 350 kW/ft peak)
+
+## `[[rack_envelope]]`
+
+2 rows.
+
+| `slug` | `name` | `width_in` | `depth_in` | `height_in` | `row_depth_in` | `load_lb` | Source |
+|---|---|---|---|---|---|---|---|
+| ocp-ml-rack | OCP ML rack | 28 | 48 | 100 | 71 | 8000 | [1] |
+| ocp-ml-sidecar | OCP ML rack with a power sidecar | 56 | 48 | 100 | 71 | 15000 | [2] |
+
+**Sources**
+
+1. OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0, 4.1 (an 8,000 lb rack on a 28 x 48 in footprint) and 4.2 Table 1 (racks 100 in high and 71 in deep)
+2. OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0, 4.1 (15,000 lb for a sidecar and a rack on 56 x 48 in) and 4.2 Table 1

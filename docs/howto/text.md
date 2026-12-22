@@ -1,3 +1,8 @@
+---
+index: 40
+summary: "assemblies, channels and racks as lines of text that read back into models, with errors that say how to fix them."
+---
+
 # Write cabling and racks as text
 
 Cable assemblies, hybrid cables, channels, racks, cross-connects and splice plans can each be written as plain text, a line for each thing

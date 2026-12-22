@@ -376,7 +376,9 @@ def png_files(drawings: list[Drawing], workers: int | None = None, **options) ->
     import os
 
     drawings = list(drawings)
-    count = min(len(drawings), workers or os.process_cpu_count() or 1)
+    # process_cpu_count (Python 3.13) counts only the CPUs this process may use.
+    cpu_count = getattr(os, "process_cpu_count", os.cpu_count)
+    count = min(len(drawings), workers or cpu_count() or 1)
     if count <= 1:
         return [png_file(d, **options) for d in drawings]
     from concurrent.futures import ProcessPoolExecutor

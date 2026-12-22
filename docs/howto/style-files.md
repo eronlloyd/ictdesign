@@ -1,3 +1,8 @@
+---
+index: 90
+summary: "symbols of lines, fills, markers, generated geometry and effects, labels placed clear of each other, and style files that restyle any drawing by its data and color 3D model views and IFC files."
+---
+
 # Style drawings and models with style files
 
 A drawing says *what* each part is, and a style says *how* it looks. This guide covers both halves of the style engine. A `Style` can carry a symbol, a stack of layers drawn from the shape: lines, fills, markers, generated geometry and effects, much as a QGIS symbol draws a feature. A style file holds styles and renderers that pick each part's look from its data. You can save it, share it and apply it to any drawing, as a QGIS `.qml` file is applied to any layer. The same file also colors 3D model views and IFC files.
@@ -96,6 +101,40 @@ Closed shapes take fill layers:
 ![A route with chevrons, a ladder with rungs, an arrow, and rooms with hatched, gradient and shapeburst fills](images/style-layers.svg)
 
 Fill layers draw nothing on an open line, so one symbol can serve lines and areas alike.
+
+## Fences and zone boundaries
+
+Some lines carry letters in their gaps: a fence is an X in each one, an intrusion detection
+zone's boundary DZ, a perimeter clear zone's limit CZ. They are line types, like `DASHED`, so
+a `Style` names them with `linetype` and their dashes and letters scale with the line's width.
+SVG and PDF set the letters along the line, turned to it and kept upright, in the line's color;
+DXF writes `FENCE`, `DETECTION_ZONE` and `CLEAR_ZONE` as complex line types, so a CAD program
+draws the letters itself. `linetype_text` gives a line type's letters and their height, in
+widths ([`linetypes.toml`](../reference/data/linetypes.md) lists them all).
+
+```pycon
+>>> from ictdesign.draw import Drawing, Line, Polygon, Polyline, Style, Text, linetype_text
+>>> linetype_text("FENCE")
+('X', 4.0)
+>>> styles = {
+...     "fence": Style(stroke="#0b0b0b", width=0.5, linetype="FENCE"),
+...     "zone": Style(stroke="#c53030", width=0.35, linetype="DETECTION_ZONE"),
+...     "clear": Style(stroke="#2b6cb0", width=0.35, linetype="CLEAR_ZONE"),
+... }
+>>> d = Drawing(view=(-14, -14, 148, 108), styles=styles)
+>>> d = d.add(
+...     Polygon(((0, 0), (120, 0), (120, 80), (0, 80)), style="fence"),
+...     Polyline(((10, 10), (110, 10), (110, 70), (10, 70), (10, 10)), style="zone"),
+...     Polyline(((-10, 90), (-10, -10), (130, -10)), style="clear"),
+...     Text(60, 40, "Yard", 4),
+...     Text(60, -5, "Clear zone limit: CLEAR_ZONE", 2.5, color="#2b6cb0"),
+...     Text(60, 5, "Fence: FENCE", 2.5),
+...     Text(60, 15, "Detection zone boundary: DETECTION_ZONE", 2.5, color="#c53030"),
+... )
+```
+
+<!-- output: d as style-fence.svg -->
+![A fence drawn with an X in each gap, a detection zone boundary inside it with DZ in each gap, and a clear zone limit outside it with CZ in each gap](images/style-fence.svg)
 
 ## Generated geometry and effects
 

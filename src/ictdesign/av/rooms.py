@@ -58,6 +58,8 @@ stand on a wall the two rooms share, and every way of opening the partitions giv
 Every value from the building code is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from functools import cache
 from itertools import combinations

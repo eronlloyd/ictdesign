@@ -243,6 +243,7 @@ def copper_channel() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="copper-channel",
+        revision=2,  # labels stack over the shapes in the SVG and PDF
         title="Anatomy of a copper channel: from the switch to the device",
         lede=(
             "The permanent link is the cabling built into the building, tested once it is "

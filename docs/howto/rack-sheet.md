@@ -1,3 +1,8 @@
+---
+index: 270
+summary: "racks front and rear from a TRACE record, every connection routed through gutters and a bus on tracks of its own, net flags, the patching schedule, and the rules it checks."
+---
+
 # Draw a TRACE rack sheet
 
 A rack sheet answers one question about a set of racks: what is cabled in them, and where does

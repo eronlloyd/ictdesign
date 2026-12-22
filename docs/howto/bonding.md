@@ -1,3 +1,8 @@
+---
+index: 200
+summary: "TIA-607 busbars, backbones and bonds floor by floor, sized and checked, and drawn as a riser."
+---
+
 # Design a building's telecom bonding
 
 Bonding gets less attention than cabling, but it is what keeps a fault or a surge from

@@ -73,6 +73,8 @@ U20 Web-1, web-2u
 True
 """
 
+from __future__ import annotations
+
 import re
 
 from ..lines import LineError as BuildError

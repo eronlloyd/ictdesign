@@ -85,7 +85,7 @@ def read_part_map(source: bytes | str | Path) -> PartMap | None:
     if files.get(FILE_NAME):
         try:
             return PartMap.from_json(files[FILE_NAME][-1])
-        except PartMapError, ValueError, KeyError:
+        except (PartMapError, ValueError, KeyError):
             pass
     pages: list[Page] = []
     producer = ""
@@ -102,7 +102,7 @@ def read_part_map(source: bytes | str | Path) -> PartMap | None:
         text = data.get_data() if hasattr(data, "get_data") else str(data).encode("utf-8")
         try:
             one = PartMap.from_json(text)
-        except PartMapError, ValueError, KeyError:
+        except (PartMapError, ValueError, KeyError):
             continue
         producer = producer or one.producer
         pages += [Page(i, p.sheet, p.size_mm, p.views, p.parts) for p in one.pages]
