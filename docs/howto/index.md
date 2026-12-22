@@ -52,6 +52,9 @@ package covers.
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
   the design, event by event, with bends told from splices and both directions averaged, in Python
   or with `ictutils otdr`.
+- [Size an IDF UPS from the closet's PoE budget](idf-ups.md): each switch's PoE budget by class,
+  what it draws from the wall, a rack UPS sized from the budgets with its runtime and heat, and its
+  one-line.
 - [Size a −48 V feed and its battery](dc-power.md): rectifiers, a conductor and fuse for each feed
   checked against the voltage window, battery strings for a runtime, the plant's single line, and
   what a failure leaves.
