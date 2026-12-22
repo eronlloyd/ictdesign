@@ -173,35 +173,85 @@ class FiberCable:
 class Splitter:
     """A passive optical splitter as equipment on a splice sheet: ``inputs`` and ``outputs``
     pigtails, numbered as ports with the inputs first (``input(k)`` and ``output(k)`` give a
-    port's number for ``SplicePlan.join``). Pigtails take the color code in each group."""
+    port's number for ``SplicePlan.join``). Pigtails take the color code in each group.
+
+    An unbalanced splitter or a tap gives each output a share of the power: its ``ratios``,
+    in percent, one per output (``(10, 90)`` for a 10/90 tap), which label its outputs. A 2:N
+    splitter has two inputs, for a second OLT port or a protected feeder.
+
+    >>> tap = Splitter("TAP-1", 2, ratios=(10, 90))
+    >>> tap.heading, strand(tap, 2).port, round(tap.port_loss_db(1, excess_loss_db=0.5), 2)
+    ('TAP-1 · 10/90 tap', 'OUT 1 · 10 %', 10.5)
+    >>> Splitter("SP-2", 32, 2).heading
+    'SP-2 · 2×32 splitter'
+    """
 
     name: str
     outputs: int
     inputs: int = 1
+    ratios: tuple[float, ...] = ()
 
     def __post_init__(self):
-        if not 1 <= self.inputs <= 2 or not 2 <= self.outputs <= 48:
-            raise SpliceError(f"{self.name}: a splitter has 1 or 2 inputs and 2–48 outputs.")
+        if not 1 <= self.inputs <= 2 or not 2 <= self.outputs <= 64:
+            raise SpliceError(f"{self.name}: a splitter has 1 or 2 inputs and 2–64 outputs.")
+        if self.ratios:
+            if len(self.ratios) != self.outputs:
+                raise SpliceError(f"{self.name}: give one ratio per output ({self.outputs}).")
+            if any(r <= 0 for r in self.ratios) or abs(sum(self.ratios) - 100) > 0.5:
+                raise SpliceError(f"{self.name}: the ratios are positive and add up to 100 %.")
 
     @property
     def fibers(self) -> int:
         return self.inputs + self.outputs
 
     @property
+    def unbalanced(self) -> bool:
+        """It gives its outputs unequal shares (it has ``ratios``)."""
+        return bool(self.ratios)
+
+    @property
     def ratio(self) -> str:
+        """``1×8`` or ``2×32``; ``10/90`` for an unbalanced splitter."""
+        if self.ratios:
+            return "/".join(f"{r:g}" for r in self.ratios)
         return f"{self.inputs}×{self.outputs}"
 
     @property
     def heading(self) -> str:
-        return f"{self.name} · {self.ratio} splitter"
+        kind = "tap" if self.ratios and self.outputs == 2 else "splitter"
+        return f"{self.name} · {self.ratio} {kind}"
 
     @property
     def loss_db(self) -> float | None:
         """The most a PON splitter may lose per path (ITU-T G.671 clause 6.6, ``optical.budget``);
-        None for a split G.671 sets no PON limits for."""
+        None for a split G.671 sets no PON limits for, and for an unbalanced splitter, whose
+        outputs lose what ``port_loss_db`` gives."""
         from ..optical.budget import SPLITTERS
 
+        if self.ratios:
+            return None
         return SPLITTERS.get(f"{self.inputs}x{self.outputs}")
+
+    def port_loss_db(self, k: int, *, excess_loss_db: float = 0.0) -> float:
+        """What output ``k`` loses: its ideal share, ``-10·log10(ratio)``, plus the data
+        sheet's ``excess_loss_db`` (G.671 clause 6.3 leaves unbalanced losses for further
+        study). A balanced splitter's outputs share equally.
+
+        Parameters
+        ----------
+        k
+            The output, from 1.
+        excess_loss_db
+            The excess loss from the data sheet.
+
+        Returns
+        -------
+        float
+            The output's loss, dB.
+        """
+        self.output(k)
+        share = self.ratios[k - 1] / 100 if self.ratios else 1 / self.outputs
+        return -10 * math.log10(share) + excess_loss_db
 
     def input(self, k: int = 1) -> int:
         if not 1 <= k <= self.inputs:
@@ -270,7 +320,8 @@ def strand(cable: Item, fiber: int) -> Strand:
             return Strand(fiber, 1, "", color, stripe, port)
         k = fiber - cable.inputs
         color, stripe = color_of(k)
-        return Strand(fiber, 2, "", color, stripe, f"OUT {k}")
+        port = f"OUT {k} · {cable.ratios[k - 1]:g} %" if cable.ratios else f"OUT {k}"
+        return Strand(fiber, 2, "", color, stripe, port)
     tube = (fiber - 1) // cable.fibers_per_tube + 1
     color, stripe = color_of((fiber - 1) % cable.fibers_per_tube + 1)
     tube_color, tube_stripe = color_of(tube)

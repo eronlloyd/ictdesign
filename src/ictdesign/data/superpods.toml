@@ -7,7 +7,7 @@
 # rails each node has, the leaves per rail in an SU and the planes (each GPU's ports split
 # over independent fabrics), the port speed (gbps) and switch radix (switch_ports), the
 # tiers (2: leaf and spine; 3: spine-leaf groups under core groups), the ports the UFM takes
-# (management_links, when it has one), each link's optic, a row of optics.toml, and the
+# (management_links, when it has one), each link's optic, a port (optic) of transceivers.toml, and the
 # device types (rows of racks.toml) of its nodes and switches, for network.netbox.
 #
 # Where NVIDIA tabulates them, a row also gives the converged Ethernet (storage and in-band)

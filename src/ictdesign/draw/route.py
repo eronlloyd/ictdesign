@@ -18,10 +18,12 @@ from bisect import bisect_left, bisect_right
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]  # x, y, width, height
-_EPS = 1e-6
+_State = tuple[Point, tuple[int, int] | None]  # a point and the direction that reached it
+_EPS = COINCIDENT_MM
 
 
 def _inside(x: float, y: float, b: Box) -> bool:
@@ -148,10 +150,12 @@ def orthogonal(start: Point, end: Point, boxes: list[Box], *, margin: float = 4.
         return abs(p[0] - end[0]) + abs(p[1] - end[1])
 
     # A* over (point, direction); direction is (axis, sign) or None at the start.
-    start_state = (start, None)
-    best = {start_state: 0.0}
+    start_state: _State = (start, None)
+    best: dict[_State, float] = {start_state: 0.0}
     came: dict = {}
-    heap = [(h(start), 0.0, 0, start, None)]
+    heap: list[tuple[float, float, int, Point, tuple[int, int] | None]] = [
+        (h(start), 0.0, 0, start, None)
+    ]
     tie = 1
     while heap:
         _, cost, _, p, d = heapq.heappop(heap)

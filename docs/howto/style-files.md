@@ -102,6 +102,40 @@ Closed shapes take fill layers:
 
 Fill layers draw nothing on an open line, so one symbol can serve lines and areas alike.
 
+## Fences and zone boundaries
+
+Some lines carry letters in their gaps: a fence is an X in each one, an intrusion detection
+zone's boundary DZ, a perimeter clear zone's limit CZ. They are line types, like `DASHED`, so
+a `Style` names them with `linetype` and their dashes and letters scale with the line's width.
+SVG and PDF set the letters along the line, turned to it and kept upright, in the line's color;
+DXF writes `FENCE`, `DETECTION_ZONE` and `CLEAR_ZONE` as complex line types, so a CAD program
+draws the letters itself. `linetype_text` gives a line type's letters and their height, in
+widths ([`linetypes.toml`](../reference/data/linetypes.md) lists them all).
+
+```pycon
+>>> from ictdesign.draw import Drawing, Line, Polygon, Polyline, Style, Text, linetype_text
+>>> linetype_text("FENCE")
+('X', 4.0)
+>>> styles = {
+...     "fence": Style(stroke="#0b0b0b", width=0.5, linetype="FENCE"),
+...     "zone": Style(stroke="#c53030", width=0.35, linetype="DETECTION_ZONE"),
+...     "clear": Style(stroke="#2b6cb0", width=0.35, linetype="CLEAR_ZONE"),
+... }
+>>> d = Drawing(view=(-14, -14, 148, 108), styles=styles)
+>>> d = d.add(
+...     Polygon(((0, 0), (120, 0), (120, 80), (0, 80)), style="fence"),
+...     Polyline(((10, 10), (110, 10), (110, 70), (10, 70), (10, 10)), style="zone"),
+...     Polyline(((-10, 90), (-10, -10), (130, -10)), style="clear"),
+...     Text(60, 40, "Yard", 4),
+...     Text(60, -5, "Clear zone limit: CLEAR_ZONE", 2.5, color="#2b6cb0"),
+...     Text(60, 5, "Fence: FENCE", 2.5),
+...     Text(60, 15, "Detection zone boundary: DETECTION_ZONE", 2.5, color="#c53030"),
+... )
+```
+
+<!-- output: d as style-fence.svg -->
+![A fence drawn with an X in each gap, a detection zone boundary inside it with DZ in each gap, and a clear zone limit outside it with CZ in each gap](images/style-fence.svg)
+
 ## Generated geometry and effects
 
 A `Generator` layer makes new geometry from the shape and draws it with a symbol of its own, as a QGIS geometry generator does. It can make an offset clearance zone, the centroid, the vertices, points along the shape, its hull or envelope, or a stretch of it. `DropShadow` and `OuterGlow` draw a symbol's shadow or a glow round it.

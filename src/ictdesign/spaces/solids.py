@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
+from ..precision import snap
 from .frame import world
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -73,7 +74,7 @@ class Solid:
 
 
 def _r(v: float) -> float:
-    return round(v, 3) + 0.0
+    return snap(v) + 0.0
 
 
 def corners(s: Solid) -> list[Point3]:

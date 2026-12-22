@@ -103,6 +103,7 @@ title = "Cables routed through trays"
 text = "Each cable takes the shortest route, and each tray reports the fill of its fullest stretch."
 page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
 image = "0-6-tray-fill.svg"
+crop = "0.3 0.17 0.36 0.38"
 
 [[feature]]
 area = "Pathways and routing"

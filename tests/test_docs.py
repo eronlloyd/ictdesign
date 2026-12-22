@@ -453,6 +453,19 @@ def test_posts_have_a_description_and_a_link_card(post):
         assert img.text["Title"] in post.read_text().replace("`", "")
 
 
+def test_blog_lists_show_release_cards():
+    """The theme's post excerpt is overridden so a release post (one with highlights) shows
+    its release card in the blog's index, category and archive pages, linked to the post, and
+    the page content is overridden so the post itself shows it under its title."""
+    partial = (ROOT / "overrides/partials/post.html").read_text()
+    assert "post.meta.highlights" in partial
+    assert "'blog/images/cards/' ~ post.meta.slug ~ '.png'" in partial
+    assert 'href="{{ post.url | url }}"' in partial and "alt=" in partial
+    # and each release post shows it under its title
+    content = (ROOT / "overrides/partials/content.html").read_text()
+    assert "meta.highlights" in content and '"</h1>" ~ card' in content
+
+
 def test_pages_have_open_graph_tags():
     """The theme override gives every page Open Graph and Twitter tags, with an absolute image
     URL: a post's own card, else the site's."""

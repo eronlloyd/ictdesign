@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, "release/**"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   # Nightly on main, so the newest Python is tested at least daily (pull requests test 3.14).
   schedule:
     - cron: "41 5 * * *"
@@ -16,23 +17,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   lint:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       # The ruff version is the one pinned in uv.lock, so CI and `uv run ruff` agree.
       - run: uv sync --locked --only-group dev
       - run: uv run --no-sync ruff check --output-format=github .
       - run: uv run --no-sync ruff format --check .
   types:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       # mypy against scripts/mypy_baseline.txt, which may only shrink (scripts/typecheck.py).
       - run: uv sync --locked
       - run: uv run --no-sync python scripts/typecheck.py
   test:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -44,9 +55,11 @@ jobs:
       - if: github.event_name == 'pull_request' && matrix.python != '3.14'
         run: echo "::notice::Python ${{ matrix.python }} is tested after merge, not on pull requests."
       - if: github.event_name != 'pull_request' || matrix.python == '3.14'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - if: github.event_name != 'pull_request' || matrix.python == '3.14'
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           python-version: ${{ matrix.python }}
       - if: github.event_name != 'pull_request' || matrix.python == '3.14'
@@ -55,10 +68,13 @@ jobs:
       - if: github.event_name != 'pull_request' || matrix.python == '3.14'
         run: uv run pytest -q -n auto --ignore-glob="tests/test_docs*.py" --ignore=tests/test_blog_titles.py --ignore=tests/test_markdown_lines.py
   docs-tests:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 2  # on a pull request HEAD is the merge commit, HEAD^1 the base's tip
       # A required check, so the job always runs and reports. A pull request that changes only
       # changelog fragments or GitHub settings (other than this workflow) can't change what the
@@ -76,7 +92,7 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.scope.outputs.run != 'false'
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           python-version: "3.14"
       # Every example in the docs runs, images are up to date, posts and links check out.
@@ -85,9 +101,13 @@ jobs:
       - if: steps.scope.outputs.run != 'false'
         run: uv run pytest -q -n auto tests/test_docs.py tests/test_docs_preview.py tests/test_blog_titles.py tests/test_markdown_lines.py
   build:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       - run: uv build
       - run: uvx twine check dist/*

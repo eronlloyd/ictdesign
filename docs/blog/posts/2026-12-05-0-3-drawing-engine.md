@@ -5,6 +5,11 @@ authors:
 categories:
   - Milestones
 slug: 0-3-drawing-engine
+card_layout: grid
+highlights:
+  - Patch panels to scale: ../images/patch-panel.svg
+  - Cable assemblies: ../images/breakout.svg
+  - Dimensions, as in CAD: ../../howto/images/dimensions.svg
 description: "Version 0.3 gave the library one drawing engine: describe a drawing once in real units and write it as SVG, PDF or DXF, themeable and interactive."
 card: ../images/patch-panel.svg
 tags:

@@ -56,6 +56,7 @@ from .components import (
     fitting_outline,
     material_of,
     rods,
+    runs,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -615,6 +616,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
                 d.add(*_waterfall(c, key_of[material_of(c.product)]))
     flagged = check_supports(layout, parts) if problems and supports else []
     by_key = {c.key: c for c in parts}
+    by_key |= {c.key: c for c in runs(parts) if c.key not in by_key}  # run-level problems
     for prob in flagged:
         c = by_key[str(prob.refs[0])]
         marks: list[tuple[float, float]] = (

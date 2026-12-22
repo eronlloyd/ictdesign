@@ -66,7 +66,7 @@ MEDIA = {"mmf-om4": "mmf-om4", "mmf-om3": "mmf-om3", "smf": "smf", "cat6a": "cat
 class Cable:
     """One cable between two interfaces, ``(device, interface)`` at each end, with its NetBox
     cable type, the fabric it belongs to and, for fiber, its optic (a row of
-    ``data/optics.toml``)."""
+    ``data/transceivers.toml``)."""
 
     a: tuple[str, str]
     b: tuple[str, str]
@@ -372,7 +372,7 @@ def to_netbox(b: Build, site: str = "AI factory") -> dict[str, list[dict[str, An
     out["modules"] = [{"device": d, "module_bay": bay, "module_type": optic}
                       for (d, bay), optic in sorted(b.modules.items())]  # fmt: skip
     for i, c in enumerate(b.cables, 1):
-        row: dict[str, Any] = {
+        row = {
             "a_terminations": [{"object_type": "dcim.interface", "device": c.a[0], "name": c.a[1]}],
             "b_terminations": [{"object_type": "dcim.interface", "device": c.b[0], "name": c.b[1]}],
             "label": f"{c.fabric}-{i}",

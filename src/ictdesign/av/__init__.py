@@ -22,9 +22,27 @@ of parts with positions and ratings, checked against cited limits.
   (Sabine and Eyring), reverberation and background noise against the room type's targets, an
   estimate of the speech transmission index, and an acoustic summary table, from
   ``data/av_acoustics.toml``
+* ``loads``: constant-voltage (25, 70.7, 100 V) and low-impedance loudspeaker zones, the load
+  and impedance each puts on its amplifier channel, the power its cable loses, the checks
+  that catch an overloaded amplifier, and the zone schedule, from ``data/av_amplifiers.toml``
+* ``microphones``: microphone pickup zones over the seats, the seats no microphone reaches,
+  gain before feedback (potential and needed acoustic gain), and a microphone plan, from
+  ``data/av_microphones.toml``
+* ``conferencing``: which seats each conference camera frames, windows in the picture, camera
+  tilt and zoom close-ups, and a camera plan, from ``data/av_cameras.toml``
+* ``scheduling``: bookable rooms and frozen bookings checked for overlaps, capacity and
+  hours, free time, iCalendar (RFC 5545) in and out, the scheduling panel beside the door,
+  and the day's schedule, door card and utilization report, from ``data/av_scheduling.toml``
+* ``verify``: a room's verification checklist in the phases of ANSI/AVIXA D402.02, design
+  checks decided and on-site items to record, from ``data/av_verify.toml``
 * ``signal``: devices with ports by signal type, links checked for signal, direction,
   transport and length, what a source reaches, and cable labels for both ends, from
   ``data/av_transport.toml``
+* ``equipment``: the head-end rack built from a signal graph (drawn by
+  ``spaces.racks.elevation``) and the cable and device schedules, from
+  ``data/av_equipment.toml``
+* ``network``: the PoE an A/V system draws from each network switch (``power.poe``), its
+  IP subnets for ``network.ipam`` and the system as NetBox objects
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Conferencing, signal flow and room scheduling follow (issue #411). Every value

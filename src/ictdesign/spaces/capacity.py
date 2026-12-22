@@ -54,6 +54,7 @@ from pathlib import Path
 from .._compat import keywords
 from ..data import rows as data_rows
 from ..errors import ICTDesignError
+from ..precision import within
 from ..problems import Problem as BaseProblem
 from ..units import ft_to_m
 from .floor import SPACE_KINDS, G
@@ -586,7 +587,7 @@ def _row_load(space: Space, row: Row, prof: RackProfile) -> RowLoad:
 
 
 def _over(kind, load, cap, what, refs, unit="kW") -> list[Problem]:
-    if cap is None or load <= cap + 1e-9:
+    if cap is None or within(load, cap):
         return []
     return [Problem(kind, f"{what}: {load:,.0f} {unit} over the {cap:,.0f} {unit} provided.", refs)]
 
@@ -676,7 +677,7 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
                                         f"footprint; the floor carries {rating:g} kN/m².",
                                         (ref, where)))  # fmt: skip
             limit = _v(b.max_row_kw_per_m)
-            if limit is not None and r.kw_per_m > limit + 1e-9:
+            if limit is not None and not within(r.kw_per_m, limit):
                 problems.append(Problem("density", f"Row {r.row} of {s.name} is {r.kw_per_m:.1f} "
                                         f"kW/m ({r.kw_per_ft:.1f} kW/ft), over the "
                                         f"{limit:g} kW/m limit.",

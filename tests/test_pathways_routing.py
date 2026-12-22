@@ -50,7 +50,7 @@ def test_route_matches_spaces_routes():
     assert a1.route == r
     assert a1.length_m == r.length_m == 17.8
     assert a1.segments == ("pathway:Row A:1", "pathway:Spine:1")
-    assert a1.fittings == ("fitting:Row A:v1+Spine:v0",)
+    assert a1.fittings == ("fitting:Row A:v1+Spine:v0", "fitting:Row A:v1+Spine:v0:reducer")
     assert a1.waterfalls == ("waterfall:A1:Row A", "waterfall:MDA:Spine")
 
 

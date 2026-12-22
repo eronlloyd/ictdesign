@@ -8,7 +8,50 @@ Everyone taking part follows the
 a security problem privately, as the
 [security policy](https://github.com/eronlloyd/ictdesign/blob/main/SECURITY.md) explains, not
 in a public issue. For questions, see
-[getting help](https://github.com/eronlloyd/ictdesign/blob/main/SUPPORT.md).
+[getting help](https://github.com/eronlloyd/ictdesign/blob/main/SUPPORT.md). How the project
+is run, and who decides, is in
+[governance](https://github.com/eronlloyd/ictdesign/blob/main/GOVERNANCE.md).
+
+## Contributor terms
+
+- **Sign off every commit.** Contributions are accepted under the
+  [Developer Certificate of Origin](https://developercertificate.org/) (DCO): by adding a
+  `Signed-off-by: Your Name <you@example.com>` line to each commit, with `git commit -s`, you
+  certify that you wrote the change, or have the right to submit it, under the project's
+  licenses. The *DCO* check fails a pull request from a fork whose commits lack the line;
+  `git commit --amend -s` or `git rebase --signoff main` adds it to commits you already made.
+- **Licenses.** Code you contribute is licensed under the
+  [Apache License 2.0](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE), like the rest of
+  the library. Text, data and layout that appear in the documentation or in the reference
+  sheets the library draws are also licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so the project can publish them
+  as it publishes its own
+  ([docs](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-docs.md),
+  [sheets](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md)). You keep the
+  copyright in what you write.
+- **Credit.** The project publishes as *ictdesign.dev*: generated sheets carry
+  `© <year> ictdesign.dev · CC BY 4.0`, and `NOTICE` names the ictdesign.dev contributors.
+  The Git history records who wrote what.
+- **No copied material.** Don't submit text, tables or code you don't have the right to
+  license this way: a standard's text, a course manual, a vendor's code or a project under an
+  incompatible license (see [standards and sources](#standards-and-sources)).
+
+## AI-assisted contributions
+
+Much of the library is written with coding agents, and you're welcome to use one. The person
+who opens the pull request is its author:
+
+- Sign off the commits yourself; an agent can't certify the DCO for you.
+- Say in the description which tool helped, and with what (*Claude Code wrote the tests; I
+  wrote the data rows from the data sheet*).
+- Read every line before you ask for review, and be ready to explain it. A reviewer may ask
+  you to walk through a calculation.
+- The same rules apply as to any change: cited data, no standard text, tests that would fail
+  without the change. Agents are good at inventing plausible numbers and sources; check each
+  one against the document.
+
+Pull requests that look generated and unreviewed (wrong files, invented citations, no
+response to review) are closed with a pointer to this guide.
 
 ## Set up
 
@@ -18,6 +61,49 @@ cd ictdesign
 uv sync
 uv run pytest -q
 ```
+
+[uv](https://docs.astral.sh/uv/) installs the Python version in `.python-version` and every
+dependency from `uv.lock`. The whole suite takes a few minutes;
+`uv run pytest tests/test_<module>.py` runs one file while you work.
+
+## Your first pull request
+
+1. **Find an issue.** Issues labeled
+   [`good first issue`](https://github.com/eronlloyd/ictdesign/labels/good%20first%20issue)
+   are small and self-contained. For anything bigger, or anything without an issue, open one
+   first (or ask in [Discussions](https://github.com/eronlloyd/ictdesign/discussions)), so the design
+   is agreed before you write code.
+2. **Claim it.** Comment on the issue that you'd like to work on it. A maintainer assigns it
+   to you and adds the `claimed` label; maintainers' own agents don't start on a claimed issue.
+   If there's no news from you for 14 days, the issue may be released for someone else.
+3. **Fork and branch.** Fork the repository, clone your fork, and branch from the base the
+   issue names: `main` for fixes and anything not tied to a milestone, or the milestone's
+   `release/x.y` branch when the issue's umbrella says its work targets that branch (see
+   [branches and merging](#branches-and-merging)).
+4. **Make the change**, with tests and a changelog fragment, and run the four commands of the
+   [coding standard](#coding-standard) before you push. Sign off each commit (`git commit -s`).
+5. **Open the pull request** against the base from step 3, fill in the template, and leave
+   *Allow edits by maintainers* ticked so a reviewer can push a small fix.
+6. **Keep it current.** `release/x.y` branches move quickly. If your pull request falls
+   behind or conflicts, merge the base into your branch (don't rebase a branch that is under
+   review).
+
+CI runs on your pull request once a maintainer approves the run (GitHub holds workflows from
+outside contributors until then). When a check fails, its log names the test. The ones that
+surprise newcomers:
+
+- `tests/test_draw_visual.py` compares drawings with golden images
+  ([visual tests](#visual-tests)).
+- The reference sheet and docs image tests compare generated files: rerun
+  `scripts/refsheet_data.py`, `scripts/docs_images.py` or `scripts/docs_outputs.py` and commit
+  what they write, never an edit by hand.
+- `tests/test_spelling.py` wants American spelling, and `tests/test_units_in_names.py` wants
+  a unit in every quantity's name.
+- *Fragments* wants a file in `changelog.d/`; *Hygiene* rejects private claude.ai links.
+- Some files are edited by many pull requests at once (the `zensical.toml` navigation,
+  generated indexes, a package's `__init__.py` re-exports). A maintainer may label a pull
+  request that edits them `shared-file` and merge those one at a time, so expect a short wait
+  or a merge of the base there.
 
 ## Coding standard
 
@@ -200,6 +286,22 @@ for docs, posts and data rows.
 
 Cite every row, as described in [reference data and citations](topics/data.md).
 
+### Standards and sources
+
+Most numbers in ictdesign come from standards that their publishers sell. The library cites
+them; it never copies them:
+
+- **Cite, don't quote.** A data row or a docstring names the document, edition and clause or
+  table. Never paste a standard's text, reproduce its tables or figures, or paraphrase a clause
+  closely enough to stand in for it, in code, data, docs, issues or pull requests.
+- **Public first.** Prefer sources anyone can read (ITU-T Recommendations, data sheets, MSA
+  specifications). A value from a standard that isn't freely available is marked provisional
+  and tracked in an issue with the
+  [`needs-validation`](https://github.com/eronlloyd/ictdesign/labels/needs-validation) label until a second reader checks it.
+- **No course material.** Don't use course manuals, exam questions or training slides.
+- **No borrowed code.** Don't copy code from a project whose license isn't compatible with
+  Apache-2.0, and name any compatible source you adapt in the pull request (and in `NOTICE`).
+
 ### Clean room: OTDR files
 
 The `.sor` reader is built clean room ([#153](https://github.com/eronlloyd/ictdesign/issues/153)).
@@ -368,9 +470,11 @@ URLs from `site_url`.
     - Doors and security hardware: ../../howto/images/door-plan.svg
   ```
 
-  Pick drawings that read at a feed's size, about 500 px wide: bold shapes and color, not a
-  whole sheet of fine lines. Keep each label to two short lines, and look at the card before
-  merging.
+  The post shows the card under its title (`overrides/partials/content.html`), and the blog's
+  index, category and archive pages show it above the post's excerpt
+  (`overrides/partials/post.html`). Pick drawings that read at a feed's size, about 500 px
+  wide: bold shapes and color, not a whole sheet of fine lines. Keep each label to two short
+  lines, and look at the card before merging.
 - `tests/test_docs.py` fails while a post has no description or no card.
 - LinkedIn keeps a card for days after a page is first shared. After changing a published
   post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).
@@ -507,34 +611,68 @@ in its front matter, say near the top that it's kept up to date, and end it with
 **Updates** list, newest first, noting what was added and when. Bump `updated` with each
 change.
 
+## Reviewing
+
+Every pull request is reviewed before it merges. Today the lead maintainer reviews and merges
+everything (see [governance](https://github.com/eronlloyd/ictdesign/blob/main/GOVERNANCE.md));
+[`CODEOWNERS`](https://github.com/eronlloyd/ictdesign/blob/main/.github/CODEOWNERS) names who reviews which paths, so
+adding a maintainer for an area is one line there. A pull request needs one approving
+review from a code owner.
+
+Response times are best effort: a first response on an issue or pull request within 7 days, a
+review within 14. A pull request whose author hasn't answered review for 30 days is closed; it
+can be reopened at any time.
+
+Reviewers check, beyond what CI checks:
+
+- **Data.** Every new or changed row has a `source` naming the document, edition and clause or
+  table, or the data sheet and its revision; the value matches it; nothing is quoted from a
+  standard; values that couldn't be checked are marked provisional, with a `needs-validation`
+  issue.
+- **Numbers.** Units in every name; keyword-only quantities; a test that checks one result
+  against a hand calculation; tests at each limit, just inside and just outside; tolerances
+  from the library's shared constants, not new literal epsilons.
+- **Generated files.** Golden images, reference sheets and docs images were regenerated by
+  their scripts and look right; open the changed images.
+- **API.** Public names have type hints and a docstring with a doctest; renames keep a
+  deprecated alias; a fragment says what changed for users; no new runtime dependency in the
+  core.
+- **Workflows.** Any change under `.github/` is read line by line: no `pull_request_target`,
+  no new secrets or permissions, actions pinned by commit SHA.
+- **Authorship.** Commits are signed off, the description says which AI tools helped, and the
+  author can explain the change.
+
 ## Branches and merging
 
 `main` is the trunk: every patch release is tagged on it, and the docs site deploys from it.
 
-- **Feature branches.** Work happens on a short-lived branch (`claude/…` for Claude threads)
-  and reaches `main` through a pull request. One branch has one open pull request; after it
-  merges, the branch starts again from the latest base for the next one.
-- **Integration branches** (until 0.6.0; see "Parallel work" below). A milestone that changes the
-  API, or won't be ready for the next patch release, gets a `release/x.y` branch cut from `main`
-  (now `release/0.6`, for IFC, PON and power). Pull requests for that milestone target it, as its
-  umbrella issue says. Fixes go to `main` first; `main` is merged into `release/x.y` after every
-  patch release, through a pull request from a feature branch. When the milestone is done, one pull
-  request merges `release/x.y` into `main`, the release follows, and the branch is deleted after the
-  tag.
+- **Feature branches.** Work happens on a short-lived branch (in a fork for outside
+  contributors; `claude/…` for the maintainer's agents) and reaches `main` through a pull
+  request. One branch has one open pull request; after it merges, the branch starts again from
+  the latest base for the next one.
+- **Integration branches** (until 0.6.0; see "Parallel work" below). A milestone that changes
+  the API, or won't be ready for the next patch release, gets a `release/x.y` branch cut from
+  `main` (now `release/0.6`, for IFC, PON and power). Pull requests for that milestone target
+  it, as its umbrella issue says. Fixes go to `main` first; `main` is merged into `release/x.y`
+  after every patch release, through a pull request from a feature branch. When the milestone
+  is done, one pull request merges `release/x.y` into `main`, the release follows, and the
+  branch is deleted after the tag.
 - **Depending on another pull request.** Branch from its branch, open yours as a draft
   against the same base with `Depends on #N` at the top, and once #N merges, merge the base
   into yours and mark it ready. Never target another feature branch.
 - **Work across repositories** lands in `ictdesign` first; the app's pull request then pins
   the new version or a git revision, and says so.
-- **Merging.** Eron merges every pull request. Feature pull requests are squash merged, so
-  each is one commit on its base; the two branch-to-branch merges (`main` into `release/x.y`
-  and back) use a merge commit. A ruleset on `main` and `release/*` requires a pull request
-  and green checks.
+- **Merging.** The lead maintainer merges every pull request. Feature pull requests are squash
+  merged, so each is one commit on its base; the two branch-to-branch merges (`main` into
+  `release/x.y` and back) use a merge commit. A ruleset on `main` and `release/*` requires a
+  pull request, green checks and a code owner's approval; the lead maintainer's bypass covers
+  their own and their agents' pull requests, which they can't approve themselves.
 - **Checks.** *CI* (lint, types, tests on every supported Python in parallel, which run the
   doctests and check the reference sheets, the docs tests in a job of their own, which run the
-  examples and check the docs images, and the build), *Docs* (strict build, API
-  reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
-  the description) run on every pull request and on pushes to `main` and `release/**`. A new
+  examples and check the docs images, and the build), *Docs* (strict build, API reference),
+  *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or the
+  description, DCO sign-offs on commits from forks, and a security check of the workflows) run
+  on every pull request; all but Hygiene also run on pushes to `main` and `release/**`. A new
   push to a pull request cancels its older runs. A pull request that changes only changelog
   fragments or GitHub settings skips the docs tests' steps (the job still reports), and one
   that changes neither the docs nor the code doesn't build the site.
@@ -601,6 +739,10 @@ ten check jobs, and the runners take only so many at a time, so a push that isn'
 delays every other pull request's checks. Merging the base into all open pull requests after
 each merge restarts every check and can stall the queue for hours. During a wave:
 
+- **Open new pull requests as drafts.** CI and the docs site build skip a draft, so it takes
+  no runner time. Leave it a draft until whoever posts the merge order asks for it; batches of
+  about five are marked ready for review as earlier ones merge, and marking one ready runs its
+  checks. Pull requests already open stay as they are.
 - **Push only to fix something.** Push to an open pull request only for a real conflict with
   its base or a real red check, never to bring it up to date. Checks are not strict: a pull
   request that is green and has no conflict can merge as it is.

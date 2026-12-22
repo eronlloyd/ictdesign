@@ -1,0 +1,41 @@
+# Amplifier loads for A/V rooms: the constant-voltage line voltages a zone of loudspeakers runs
+# at, and the design rules a zone is checked against. Read by ictdesign.av.loads.
+#
+# [[line]]: a distribution line: its slug, name and voltage (voltage_v, the amplifier's rated
+# output at full power; left out for a low-impedance line driven straight into
+# loudspeakers).
+#
+# [[rule]]: the design rules: the share of a channel's rated power its taps may add up to
+# before the zone has too little headroom (max_load_fraction), and the most power a line's
+# cable may lose on the way to its loudspeakers (max_line_loss_db).
+#
+# Every value here is pending validation (#411).
+
+[[line]]
+slug = "25v"
+name = "25 V line"
+voltage_v = 25
+source = "Constant-voltage loudspeaker distribution at 25 V, as North American practice uses it where a Class 2 circuit under NFPA 70 (NEC) Article 640 and 725 is wanted; cited by reference; needs validation (#411)"
+
+[[line]]
+slug = "70v"
+name = "70.7 V line"
+voltage_v = 70.7
+source = "Constant-voltage loudspeaker distribution at 70.7 V, the North American norm; NFPA 70 (NEC) Article 640 cited by reference; needs validation (#411)"
+
+[[line]]
+slug = "100v"
+name = "100 V line"
+voltage_v = 100
+source = "Constant-voltage loudspeaker distribution at 100 V, the European and IEC norm (IEC 60268-3 rated voltages, cited by reference); needs validation (#411)"
+
+[[line]]
+slug = "low-z"
+name = "Low impedance"
+source = "Loudspeakers driven directly at their own impedance (4 or 8 ohm), as amplifier makers rate their minimum load; needs validation (#411)"
+
+[[rule]]
+slug = "default"
+max_load_fraction = 0.8
+max_line_loss_db = 0.5
+source = "ictdesign.dev design practice: taps up to 80 % of a channel's rating to leave headroom, and no more than 0.5 dB (about 11 % of power) lost in the line; not values from a standard; needs validation (#411)"

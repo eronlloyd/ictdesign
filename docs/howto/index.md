@@ -17,6 +17,10 @@ package covers.
   client, a design built and checked step by step, the evaluation set and the security notes.
 - [Generate a cable assembly catalog](catalog.md): part numbers, spec sheets, channel kits and a PDF
   catalog from a list of SKUs.
+- [Specify DAC, AOC and breakout cables](dac-aoc.md): direct-attach copper, active optical and
+  breakout cables as assemblies with module ends, part numbers and drawings.
+- [Build a parts catalog from your own vendor data](parts-catalog.md): transceivers, cables and
+  passives with your own vendor fields, drawn as spec sheets and an index.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of text that
   read back into models, with errors that say how to fix them.
 - [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed and while
@@ -54,6 +58,9 @@ package covers.
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and drawn as
   a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's
   ERCES profile, and a coverage heat map.
+- [Plan a passive optical LAN on one floor](pol-floor.md): ONTs at the work areas or in zones,
+  splitters and attenuators in the room, PoE from the ONTs, and the floor's switched LAN compared
+  with it option by option.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Place outlets and link them to the telecom room](horizontal-cabling.md): faceplates and outlets
@@ -132,11 +139,25 @@ package covers.
 - [Estimate reverberation time from finishes](av-reverberation.md): absorption by octave band,
   Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate
   and the acoustic summary table.
+- [Load a constant-voltage amplifier](av-amplifier-loads.md): taps on 25, 70.7 and 100 V lines,
+  low-impedance zones, headroom, line loss and the zone schedule.
 - [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by signal,
   links checked for direction, transport and length, and labels for both cable ends.
+- [Place microphones and check for feedback](av-microphones.md): pickup zones over the seats, the
+  seats no microphone reaches, and potential against needed acoustic gain.
+- [Frame a conference room's cameras](av-conference-cameras.md): the seats each camera frames,
+  windows in the picture, camera tilt and zoom close-ups.
+- [Draw an A/V system's riser, rack and schedules](av-racks-and-schedules.md): the rooms and the
+  cables between them, the head-end rack elevation, and the cable and device schedules.
+- [Put an A/V system on the network](av-network.md): PoE from the A/V switch, addresses for the IP
+  planner and the system as NetBox objects.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
   connection points with connections checked, cords that hang to their length, device screens, and
   one part redrawn for a page to swap.
+- [Schedule a bookable A/V room](av-room-scheduling.md): bookings checked, free time, iCalendar, the
+  scheduling panel beside the door, the door card and the utilization report.
+- [Verify an A/V room against its design](av-verification.md): the verification checklist in the
+  D402.02 phases, design checks decided first, site results recorded.
 <!-- how-to list: end -->
 
 More recipes are on the way:
