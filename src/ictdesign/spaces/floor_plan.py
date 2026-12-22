@@ -1,0 +1,1147 @@
+"""The floor plan drawing: ``floor_plan`` and its styles, labels, symbols and coordination
+marks. The names are re-exported from ``spaces.floor``.
+"""
+
+from itertools import pairwise
+from math import hypot
+
+from .._compat import keywords
+from ..draw import (
+    INK,
+    MUTED,
+    Circle,
+    Dim,
+    Drawing,
+    Group,
+    Line,
+    Meta,
+    Polygon,
+    Polyline,
+    Rect,
+    Style,
+    Text,
+    fit_size,
+    standard_layers,
+    text_width,
+)
+from ..errors import ICTDesignError
+from ..geometry.plan import Box, Point, bounding_box, line_spans
+from .floor import FACINGS, SPACE_KINDS, Layout, LayoutError, PlacedRack
+from .floor_capacity import Candidate
+
+PLAN_STYLES = {
+    "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
+    "keepout": Style(layer="spaces/keepouts", fill="#c3c2b7", stroke="#52514e", width=8.0),
+    "keepout-label": Style(layer="spaces/keepouts/labels", color="#52514e"),
+    "keepout-working-space": Style(
+        layer="spaces/keepouts",
+        fill="#f08c00",
+        opacity=0.18,
+        stroke="#d9480f",
+        width=10.0,
+        dash=True,
+    ),
+    "keepout-equipment": Style(
+        layer="spaces/keepouts", fill="#d6e4ea", stroke="#52514e", width=8.0
+    ),
+    "tile": Style(layer="grid", stroke="#e3e3df", width=4.0),
+    "tile-label": Style(layer="grid/labels", color=MUTED),
+    "column-grid": Style(layer="grid", stroke="#9b9a93", width=6.0, dash=True),
+    "column-bubble": Style(layer="grid", fill="#ffffff", stroke="#52514e", width=6.0),
+    "space-label": Style(layer="spaces/labels", color="#3d3c39"),
+    "clearance": Style(
+        layer="spaces/clearances",
+        fill="#e34948",
+        opacity=0.12,
+        stroke="#b42318",
+        width=6.0,
+        dash=True,
+    ),
+    "cold-aisle-label": Style(layer="spaces/labels", color="#1c5aa3"),
+    "hot-aisle-label": Style(layer="spaces/labels", color="#b42318"),
+    "row-label": Style(layer="equipment/labels", color=INK),
+    "rack": Style(layer="equipment", fill="#898781", stroke=INK, width=10.0),
+    "rack-front": Style(layer="equipment", stroke=INK, width=30.0),
+    "rack-label": Style(layer="equipment/labels", color="#ffffff"),
+    "problem": Style(layer="checks", stroke="#b42318", width=40.0),
+    "candidate": Style(
+        layer="spaces/candidates", fill="#eef7ee", stroke="#1baf7a", width=8.0, dash=True
+    ),
+    "candidate-label": Style(layer="spaces/candidates/labels", color="#127a55"),
+    "candidate-front": Style(layer="spaces/candidates", stroke="#127a55", width=30.0),
+    "overhead": Style(layer="pathways", stroke="#c27c00", width=14.0, dash=True),
+    "underfloor": Style(
+        layer="underfloor", fill="#f1ecfb", stroke="#6250d6", width=10.0, dash=True
+    ),
+    "pathway-label": Style(layer="pathways/labels", color="#7a4e00"),
+    "pathway-tag": Style(layer="pathways/labels", fill="#fffaf0", stroke="#c27c00", width=6.0),
+    "title": Style(layer="notes", color=INK),
+    "note": Style(layer="notes", color=MUTED),
+    "perforated": Style(layer="grid/perforated", fill="#d4e8fb", stroke="#2a78d6", width=6.0),
+    "perforation": Style(layer="grid/perforated", fill="#2a78d6"),
+    "power": Style(
+        layer="power", fill="#e34948", opacity=0.10, stroke="#a61e4d", width=14.0, dash=True
+    ),
+    "keepout-overhead": Style(
+        layer="spaces/keepouts",
+        fill="#868e96",
+        opacity=0.12,
+        stroke="#495057",
+        width=8.0,
+        dash=True,
+    ),  # fmt: skip
+    "containment": Style(
+        layer="equipment/containment", fill="#2a78d6", opacity=0.06, stroke="#1c5aa3", width=24.0
+    ),
+    "containment-hot": Style(
+        layer="equipment/containment", fill="#e34948", opacity=0.06, stroke="#b42318", width=24.0
+    ),
+    "section-line": Style(layer="notes", stroke=INK, width=24.0, dash=True),
+    "section-bubble": Style(layer="notes", fill="#ffffff", stroke=INK, width=14.0),
+    "section-arrow": Style(layer="notes", fill=INK),
+    "containment-door": Style(
+        layer="equipment/containment", fill="#ffffff", stroke="#1c5aa3", width=12.0
+    ),
+    "zone-label": Style(layer="spaces/zones/labels", color="#3d3c39"),
+    "drop": Style(layer="pathways", fill="#ffffff", stroke="#c27c00", width=12.0),
+    "outlet": Style(layer="cabling/outlets", fill="#ffffff", stroke=INK, width=14.0),
+    "outlet-box": Style(layer="cabling/outlets", stroke=INK, width=10.0),
+    "outlet-label": Style(layer="cabling/outlets/labels", color=INK),
+    "outlet-problem": Style(layer="cabling/outlets", stroke="#d03b3b", width=24.0),
+    "device": Style(layer="cabling/devices", fill="#ffffff", stroke="#5b3c88", width=14.0),
+    "device-ap": Style(layer="cabling/devices", fill="#efe7fa", stroke="#5b3c88", width=18.0),
+    "device-label": Style(layer="cabling/devices/labels", color="#5b3c88"),
+    "device-tether": Style(layer="cabling/devices", stroke="#5b3c88", width=10.0, dash=True),
+    "pathway-item": Style(
+        layer="pathways/horizontal", fill="#ffffff", stroke="#c27c00", width=14.0
+    ),
+    "pathway-item-dot": Style(layer="pathways/horizontal", fill="#c27c00"),
+    "pathway-item-label": Style(layer="pathways/horizontal/labels", color="#8a5800"),
+    "barrier": Style(
+        layer="spaces/fire-rated", stroke="#b42318", width=70.0, dash=True, opacity=0.75
+    ),
+    "barrier-floor": Style(layer="spaces/fire-rated", stroke="#b42318", width=30.0, dash=True),
+    "barrier-label": Style(layer="spaces/fire-rated/labels", color="#b42318"),
+    "firestop": Style(layer="pathways/firestop", fill="#fde3df", stroke="#b42318", width=14.0),
+    "busbar": Style(layer="power/bonding", fill="#2f9e44", stroke="#1b6e2e", width=10.0),
+    "bond": Style(layer="power/bonding", stroke="#2f9e44", width=22.0, dash=True),
+    "bond-label": Style(layer="power/bonding/labels", color="#1b6e2e"),
+    "entrance": Style(layer="pathways/entrance", stroke="#1c5aa3", width=60.0, opacity=0.8),
+    "entrance-spare": Style(
+        layer="pathways/entrance", stroke="#1c5aa3", width=60.0, dash=True, opacity=0.5
+    ),
+    "entrance-item": Style(layer="pathways/entrance", fill="#ffffff", stroke="#1c5aa3", width=16.0),
+    "entrance-label": Style(layer="pathways/entrance/labels", color="#1c5aa3"),
+    "enclosure": Style(layer="cabling/enclosures", fill="#e6f4f1", stroke="#0b7a6b", width=16.0),
+    "enclosure-label": Style(layer="cabling/enclosures/labels", color="#0b7a6b"),
+    "sizing-problem": Style(layer="checks", stroke="#d03b3b", width=50.0, dash=True),
+    "sizing-label": Style(layer="checks/labels", color="#d03b3b"),
+    "riser": Style(layer="pathways/risers", fill="#fff4e0", stroke="#8a5800", width=20.0),
+    "riser-label": Style(layer="pathways/risers/labels", color="#8a5800"),
+    "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
+    "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
+    "route-label": Style(layer="cabling/labels", color=INK),
+    "hierarchy": Style(layer="cabling/hierarchy", stroke="#3d3c39", width=30.0),
+    "hierarchy-label": Style(layer="cabling/hierarchy/labels", color="#3d3c39"),
+    "north": Style(layer="notes", fill=INK),
+    "scale-dark": Style(layer="notes", fill=INK),
+    "scale-light": Style(layer="notes", fill="#ffffff", stroke=INK, width=6.0),
+}
+
+
+ROUTE_COLORS = ("#d6338a", "#0b7285", "#e8590c", "#5f3dc4", "#2b8a3e", "#1864ab")
+
+_STATUS_COLORS = {
+    "planned": "#a5c8f0",
+    "reserved": "#eda100",
+    "available": "#c3c2b7",
+    "active": "#1baf7a",
+    "deprecated": "#e34948",
+}
+
+
+def _zone_label(kind: str) -> str:
+    from .hall import ZONE_KINDS
+
+    return ZONE_KINDS[kind].label
+
+
+def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
+    """Coordination zones tinted, aisle containment outlined and section lines marked."""
+    if layout.zones:
+        from .hall import ZONE_KINDS
+    for z in layout.zones:
+        color = ZONE_KINDS[z.kind].color
+        d.styles[f"zone-{z.kind}"] = Style(fill=color, opacity=0.14, stroke=color, width=12.0,
+                                           dash=True, layer="spaces/zones")  # fmt: skip
+        band = f"{z.z_min_mm:g}–{z.z_max_mm:g} AFF"
+        d.add(Polygon(z.shape, style=f"zone-{z.kind}", title=f"{z.name} · {band}"))
+        bx = bounding_box(z.shape)
+        d.add(Text(bx[0] + 80, bx[1] + 110, f"{z.name} · {band}", 110, anchor="start",
+                   style="zone-label"))  # fmt: skip
+    for c in layout.containment:
+        b = c.box(layout)
+        if b:
+            style = "containment-hot" if c.kind == "hot" else "containment"
+            d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=style, title=c.label))
+            if c.doors:  # sliding doors across each end of the aisle, in two leaves
+                for x in (b[0], b[2]):
+                    mid = (b[1] + b[3]) / 2
+                    for y0, y1 in ((b[1], mid - 20), (mid + 20, b[3])):
+                        d.add(Rect(x - 40, y0, 80, y1 - y0, style="containment-door",
+                                   title=f"{c.label}: door"))  # fmt: skip
+    for sl in sections:
+        (ax, ay), (bx_, by_) = sl.start, sl.end
+        ux, uy = sl.direction
+        lx, ly = sl.look
+        d.add(Line(ax, ay, bx_, by_, style="section-line"))
+        for (px, py), k in ((sl.start, -1), (sl.end, 1)):
+            _bubble(d, px + k * ux * 400, py + k * uy * 400, sl.name, sl.sheet, (lx, ly))
+    for em in elevations:
+        racks = [p for p in layout.racks if p.group and p.group.slug == em.group]
+        if not racks:
+            raise LayoutError(f"No racks in group “{em.group}”.")
+        b = (min(p.box_mm[0] for p in racks), min(p.box_mm[1] for p in racks),
+             max(p.box_mm[2] for p in racks), max(p.box_mm[3] for p in racks))  # fmt: skip
+        fx, fy = FACINGS[racks[0].facing]
+        if em.face == "rear":
+            fx, fy = -fx, -fy
+        # a quarter of the way along the row, clear of the aisle's label at its middle
+        cx = b[0] + (b[2] - b[0]) * (0.25 if fy else 0.5)
+        cy = b[1] + (b[3] - b[1]) * (0.25 if fx else 0.5)
+        half = ((b[2] - b[0]) * abs(fx) + (b[3] - b[1]) * abs(fy)) / 2
+        mx, my = cx + fx * (half + 900), cy + fy * (half + 900)
+        _bubble(d, mx, my, em.name, em.sheet, (-fx, -fy))
+
+
+def _bubble(d: Drawing, cx: float, cy: float, name: str, sheet: str, look: Point) -> None:
+    """A view marker: a bubble with the view's name (over its sheet, split by a line) and an
+    arrow the way it looks. A bubble that names its sheet links to it (``#A-301``), so it
+    jumps there in a set's PDF."""
+    lx, ly = look
+    parts: list = [Circle(cx, cy, 260, style="section-bubble")]
+    if sheet:
+        parts += [Line(cx - 260, cy, cx + 260, cy, style="section-bubble"),
+                  Text(cx, cy - 115, name, 170, style="title"),
+                  Text(cx, cy + 120, sheet, 110, style="title")]  # fmt: skip
+    else:
+        parts.append(Text(cx, cy, name, 220, style="title"))
+    tx, ty = cx + lx * 430, cy + ly * 430
+    parts.append(Polygon(((tx + lx * 200, ty + ly * 200), (tx - ly * 170, ty + lx * 170),
+                          (tx + ly * 170, ty - lx * 170)), style="section-arrow"))  # fmt: skip
+    href = _sheet_href(sheet)
+    if href:
+        d.add(Group(tuple(parts), title=f"View {name} on sheet {sheet}", meta=Meta(href=href)))
+    else:
+        d.add(*parts)
+
+
+def _sheet_href(sheet: str) -> str:
+    """The link to sheet ``sheet`` of a set, or ``""`` when it can't name a page."""
+    from ..draw.links import LinkError, sheet_link
+
+    try:
+        return sheet_link(sheet) if sheet else ""
+    except LinkError:
+        return ""
+
+
+class _IfcIds:
+    """The IFC GlobalIds a floor plan's parts carry as ``Meta`` data (``ifc_guid``), the ones
+    ``ifc.ifc_model`` gives the same parts: a rack, space or keepout has one; a pathway run
+    lists its segments (or J-hooks), as a run splits where it meets a fitting."""
+
+    def __init__(self, layout: Layout) -> None:
+        self.layout = layout
+        self._runs: dict[str, list[str]] | None = None
+        self._systems: dict[str, dict[str, str]] | None = None
+
+    def runs(self) -> dict[str, list[str]]:
+        if self._runs is None:
+            from ..ifc.guid import global_id
+            from ..pathways.components import ComponentError, components
+            from .keys import run_key
+
+            self._runs = {}
+            try:
+                parts = components(self.layout) if self.layout.pathways else []
+            except ComponentError:  # the plan still draws; ifc_model reports the problem
+                parts = []
+            for w in self.layout.pathways:
+                for n, b in enumerate(w.boxes(), 1):
+                    k = run_key(w, n)
+                    self._runs[k] = [
+                        global_id(c.key) for c in parts if c.pathway == w.name and (
+                            c.key == k or c.key.startswith(f"{k}:") if c.kind == "segment"
+                            else c.kind == "jhook" and b[0] <= c.points[0][0] <= b[2]
+                            and b[1] <= c.points[0][1] <= b[3])]  # fmt: skip
+        return self._runs
+
+    def meta(self, key: str, kind: str, named: bool = True) -> Meta:
+        """The part's ``Meta``: its key as the id, unless the key is only where the part is (a
+        rack with no facility ID or name, keyed by its grid location), which ``draw.diff``
+        must not take for who it is, so that a move is still found as one."""
+        from ..ifc.guid import global_id
+
+        runs = self.runs() if kind == "pathway" else {}
+        guids = " ".join(runs.get(key, [])) if kind == "pathway" else global_id(key)
+        data = {"ifc_guid": guids} if guids else {}
+        if kind == "pathway" and key in self.systems():
+            data.update(self.systems()[key])
+        return Meta.of(key if named else "", kind, **data)
+
+    def systems(self) -> dict[str, dict[str, str]]:
+        """Each run key of a pathway in a system (``pathways.systems``): the system's name and
+        service, for styles to pick by; empty when the layout has no systems."""
+        if self._systems is None:
+            from .keys import run_key
+
+            self._systems = {}
+            ways = {w.name: w for w in self.layout.pathways}
+            for s in getattr(self.layout, "systems", ()):
+                for m in s.pathways:
+                    w = ways.get(m)
+                    if w is None:
+                        continue
+                    for n in range(1, len(w.points)):
+                        self._systems[run_key(w, n)] = {
+                            "system": s.name,
+                            "service": s.service or w.service,
+                        }
+        return self._systems
+
+
+OUTLET_MM = 360.0  # an outlet symbol's width on the plan
+
+
+def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.outlets``: the TIA triangle, point down, at each outlet's point, boxed for
+    a floor box and ringed at a ceiling, with its tag beside it."""
+    from ..cabling.horizontal import check, jack_summary
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    w = OUTLET_MM
+    h = w * 0.866
+    for o in layout.outlets:
+        x, y = o.x_mm, o.y_mm
+        tri = ((x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x, y + h / 2))
+        if o.mounting == "floor":
+            d.add(Rect(x - w * 0.7, y - w * 0.7, w * 1.4, w * 1.4, style="outlet-box"))
+        elif o.mounting == "ceiling":
+            d.add(Circle(x, y, w * 0.75, style="outlet-box"))
+        d.add(Polygon(tri, style="outlet", title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"))
+        if o.tag in flagged:
+            d.add(Circle(x, y, w, style="outlet-problem"))
+        d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style="outlet-label"))
+    for c in layout.consolidation_points:
+        x, y = c.x_mm, c.y_mm
+        diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
+        d.add(
+            Polygon(
+                diamond, style="outlet", title=f"{c.tag} · consolidation point · {c.ports} ports"
+            )
+        )
+        d.add(Text(x, y, "CP", 110, style="outlet-label"))
+        if c.tag in flagged:
+            d.add(Circle(x, y, w, style="outlet-problem"))
+        d.add(Text(x + w * 0.85, y, c.tag, 140, anchor="start", style="outlet-label"))
+
+
+DEVICE_MM = 420.0  # a served device's symbol width on the plan
+DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display": "D",
+                  "computer": "W", "printer": "P", "building": "B", "other": "X"}  # fmt: skip
+
+
+def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.devices``: an access point as a ring marked AP, any other device as a
+    square marked with its kind's letter, each tethered to its outlet when apart from it and
+    ringed in red when ``cabling.devices.check`` flags it."""
+    from ..cabling.devices import check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    outlets = {o.tag: o for o in layout.outlets}
+    w = DEVICE_MM
+    for dv in layout.devices:
+        x, y = dv.x_mm, dv.y_mm
+        o = outlets.get(dv.outlet)
+        if o is not None and hypot(o.x_mm - x, o.y_mm - y) > w:
+            d.add(Line(x, y, o.x_mm, o.y_mm, style="device-tether"))
+        t = dv.device_type
+        title = f"{dv.tag} · {t.name}" + (
+            f" · class {t.pd_class}" if t.pd_class is not None else ""
+        )
+        if dv.kind == "ap":
+            d.add(Circle(x, y, w * 0.6, style="device-ap", title=title))
+            d.add(Text(x, y, "AP", 150, style="device-label"))
+        else:
+            d.add(Rect(x - w / 2, y - w / 2, w, w, style="device", title=title))
+            d.add(Text(x, y, DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
+        if dv.tag in flagged:
+            d.add(Circle(x, y, w * 0.95, style="outlet-problem"))
+        d.add(Text(x, y + w * 0.95, dv.tag, 140, style="device-label"))
+
+
+ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
+
+
+def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.pathway_items``: a drop as a dot in a ring, a sleeve or core as a ring with
+    a cross (in a square through the floor), a slot as a crossed box, a poke-through as a ring
+    in a square, surface raceway as a band and a pull box as a square marked PB, each ringed in
+    red when ``pathways.drops.check`` flags it."""
+    from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway, check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    w = ITEM_MM
+    for it in layout.pathway_items:
+        if isinstance(it, SurfaceRaceway):
+            d.add(Polyline(tuple(it.points), style="raceway", title=f"{it.tag} · surface raceway"))
+            x, y = it.points[0]
+        else:
+            x, y = it.x_mm, it.y_mm
+        if isinstance(it, Drop):
+            d.add(Circle(x, y, w / 2, style="pathway-item", title=f"{it.tag} · {it.kind} drop"))
+            d.add(Circle(x, y, w / 5, style="pathway-item-dot"))
+        elif isinstance(it, Sleeve):
+            title = f"{it.tag} · {it.kind} through the {it.barrier}"
+            if it.kind == "slot" or it.barrier == "floor":
+                d.add(Rect(x - w / 2, y - w / 2, w, w, style="pathway-item", title=title))
+            if it.kind != "slot":
+                d.add(Circle(x, y, w * 0.4, style="pathway-item", title=title))
+            if it.kind != "poke-through":
+                r = w * 0.28
+                d.add(Line(x - r, y - r, x + r, y + r, style="pathway-item"))
+                d.add(Line(x - r, y + r, x + r, y - r, style="pathway-item"))
+        elif isinstance(it, PullBox):
+            d.add(Rect(x - w * 0.6, y - w * 0.6, w * 1.2, w * 1.2, style="pathway-item",
+                       title=f"{it.tag} · pull box on {it.pathway}"))  # fmt: skip
+            d.add(Text(x, y, "PB", 110, style="pathway-item-label"))
+        if it.tag in flagged:
+            d.add(Circle(x, y, w * 0.85, style="outlet-problem"))
+        d.add(Text(x - w * 0.75, y - w * 0.6, it.tag, 120, anchor="end",
+                   style="pathway-item-label"))  # fmt: skip
+
+
+def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.barriers``, rated walls as a dashed red band and rated floors outlined, each
+    with its rating, and every penetration (``pathways.firestop.penetrations``) as a diamond
+    marked FS with its tag, ringed in red when ``pathways.firestop.check`` flags it."""
+    from ..pathways.firestop import check, penetrations
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    for b in layout.barriers:
+        if b.kind == "wall":
+            d.add(Polyline(tuple(b.points), style="barrier",
+                           title=f"{b.name} · {b.rating_h:g} h"))  # fmt: skip
+            (ax, ay), (bx, by) = b.points[0], b.points[1]
+            mx, my = ax + (bx - ax) * 0.75, ay + (by - ay) * 0.75
+            rot = 90.0 if abs(bx - ax) < abs(by - ay) else 0.0
+            d.add(Text(mx + 160, my - 160, f"{b.rating_h:g} HR", 130, anchor="start",
+                       rotate=rot, style="barrier-label"))  # fmt: skip
+        else:
+            d.add(Polygon(tuple(b.points), style="barrier-floor",
+                          title=f"{b.name} · {b.rating_h:g} h floor"))  # fmt: skip
+    w = ITEM_MM
+    for p in penetrations(layout):
+        x, y = p.x_mm, p.y_mm
+        diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
+        d.add(Polygon(diamond, style="firestop",
+                      title=f"{p.tag} · {p.category} · F {p.f_rating_h:g} h"))  # fmt: skip
+        d.add(Text(x, y, "FS", 90, style="barrier-label"))
+        if p.tag in flagged:
+            d.add(Circle(x, y, w * 1.0, style="outlet-problem"))
+        d.add(Text(x + w * 0.85, y + w * 0.6, p.tag, 120, anchor="start", style="barrier-label"))
+
+
+def _bonding(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.bonding``: each busbar as a green bar marked with its role and tag, each
+    bond as a dashed green line from its busbar to what it bonds, marked with its size, and
+    what ``spaces.bonding.plan_check`` flags (busbars, bonds, racks and pathways) ringed in
+    red."""
+    from .bonding import BUSBAR_MM, bond_path, bonds, busbars, minimum_size, plan_check
+
+    flagged = {r for p in plan_check(layout) for r in p.refs} if problems else set()
+    for b in bonds(layout):
+        pts = bond_path(layout, b)
+        if len(pts) > 1:
+            d.add(Polyline(pts, style="bond", title=f"{b.tag} · {b.kind} to {b.to}"))
+            (ax, ay), (bx, by) = max(
+                pairwise(pts), key=lambda s: hypot(s[1][0] - s[0][0], s[1][1] - s[0][1])
+            )
+            size = b.size or (minimum_size(b.kind) if b.kind in ("tbb", "panel", "steel", "rbc",
+                                                                   "pathway") else "")  # fmt: skip
+            text = f"{b.tag} {size}".strip()
+            if b.tag in flagged:
+                d.add(Circle((ax + bx) / 2, (ay + by) / 2, 220, style="outlet-problem"))
+            if b.kind in ("tbb", "tbc", "bbc") and b.to not in {x.tag for x in busbars(layout)}:
+                ex, ey = pts[-1]  # it leaves the plan here: up the riser or to the service
+                d.add(Circle(ex, ey, 90, style="busbar", title=f"{b.tag} · {b.kind} to {b.to}"))
+                d.add(Text(ex - 60, ey - 300, f"{text} to {b.to}", 100, anchor="start",
+                           style="bond-label"))  # fmt: skip
+                continue
+            rot = 90.0 if abs(bx - ax) < abs(by - ay) else 0.0
+            d.add(Text((ax + bx) / 2 + (110 if rot else 0), (ay + by) / 2 - (0 if rot else 110),
+                       text, 100, rotate=rot, style="bond-label"))  # fmt: skip
+    for bar in busbars(layout):
+        n = bar.length_mm or BUSBAR_MM
+        d.add(Rect(bar.x_mm - n / 2, bar.y_mm - 60, n, 120, style="busbar",
+                   title=f"{bar.tag} · {bar.role} busbar"))  # fmt: skip
+        name = bar.tag if bar.role in bar.tag else f"{bar.role} {bar.tag}"
+        d.add(Text(bar.x_mm, bar.y_mm + 220, name, 120, style="bond-label"))
+        if bar.tag in flagged:
+            d.add(Circle(bar.x_mm, bar.y_mm, n * 0.6, style="outlet-problem"))
+    for r in layout.racks:
+        if layout.label(r) in flagged or (r.rack.name and r.rack.name in flagged):
+            x0, y0, x1, y1 = r.box_mm
+            d.add(Circle((x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) * 0.75,
+                         style="outlet-problem"))  # fmt: skip
+    for w in layout.pathways:
+        if w.name in flagged:
+            x, y = w.points[0]
+            d.add(Circle(x, y, 260, style="outlet-problem"))
+
+
+def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.entrance``: each entrance conduit as a heavy blue line (dashed when spare)
+    with an arrowhead at the point of entrance and its tag, a primary protector as a box marked
+    P, a demarcation point as a double box marked DMARC, and what ``spaces.entrance.check``
+    flags ringed in red."""
+    from .entrance import Demarc, EntranceCable, EntranceConduit, Protector, check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    flagged |= {
+        k.conduit for k in layout.entrance if isinstance(k, EntranceCable) and k.tag in flagged
+    }  # a cable's, at its conduit
+    for it in layout.entrance:
+        if isinstance(it, EntranceConduit):
+            d.add(
+                Polyline(
+                    tuple(it.points),
+                    style="entrance-spare" if it.spare else "entrance",
+                    title=f"{it.tag} · {it.size} {it.conduit} entrance conduit",
+                )
+            )
+            (ax, ay), (bx, by) = it.points[0], it.points[1]
+            n = hypot(bx - ax, by - ay) or 1.0
+            ux, uy = (bx - ax) / n, (by - ay) / n
+            tip = (ax + ux * 350, ay + uy * 350)
+            d.add(Polygon((tip, (ax - uy * 160, ay + ux * 160), (ax + uy * 160, ay - ux * 160)),
+                          style="entrance-item"))  # fmt: skip
+            d.add(Text(ax + ux * 500 - uy * 220, ay + uy * 500 + ux * 220, it.tag, 120,
+                       style="entrance-label"))  # fmt: skip
+            if it.tag in flagged:
+                d.add(Circle(ax, ay, 400, style="outlet-problem"))
+        elif isinstance(it, (Protector, Demarc)):
+            x, y = it.x_mm, it.y_mm
+            w = 700.0 if isinstance(it, Demarc) else 420.0
+            d.add(Rect(x - w / 2, y - 210, w, 420, style="entrance-item",
+                       title=f"{it.tag} · {it.provider}"))  # fmt: skip
+            if isinstance(it, Demarc):
+                d.add(Rect(x - w / 2 + 50, y - 160, w - 100, 320, style="entrance-item"))
+            d.add(Text(x, y, "DMARC" if isinstance(it, Demarc) else "P", 110,
+                       style="entrance-label"))  # fmt: skip
+            d.add(Text(x, y + 340, it.tag, 110, style="entrance-label"))
+            if it.tag in flagged:
+                d.add(Circle(x, y, w * 0.8, style="outlet-problem"))
+
+
+def _enclosures(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.enclosures``: a splice closure as a rounded box marked SC, a TE as a box
+    marked TE and a ZDA as a box marked ZDA, each tagged with its use against its capacity and
+    ringed in red when ``cabling.enclosures.check`` flags it."""
+    from ..cabling.enclosures import LETTERS, capacity, check, used
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    for e in layout.enclosures:
+        x, y = e.x_mm, e.y_mm
+        w, h = (560.0, 360.0) if e.kind != "zda" else (620.0, 620.0)
+        d.add(Rect(x - w / 2, y - h / 2, w, h, rx=120 if e.kind == "splice-closure" else 0,
+                   style="enclosure", title=f"{e.tag} · {e.enclosure_type.name}"))  # fmt: skip
+        d.add(Text(x, y, LETTERS[e.kind], 130, style="enclosure-label"))
+        d.add(Text(x, y + h / 2 + 150, f"{e.tag} {used(layout, e)}/{capacity(e)}", 110,
+                   style="enclosure-label"))  # fmt: skip
+        if e.tag in flagged:
+            d.add(Circle(x, y, max(w, h) * 0.8, style="outlet-problem"))
+
+
+def _sizing(d: Drawing, layout: Layout) -> None:
+    """Outline in red each telecommunications space ``spaces.sizing.check`` finds too small or
+    serving too much, with what it needs."""
+    from .sizing import check, rules, tr_size, tr_sizes
+
+    by_name = {s.name: s for s in layout.spaces}
+    seen = set()
+    for p in check(layout):
+        name = str(p.refs[0])
+        if p.warning or name in seen:
+            continue
+        seen.add(name)
+        s = by_name[name]
+        d.add(Polygon(s.outline, style="sizing-problem", title=p.message))
+        x0, _, x1, y1 = bounding_box(s.outline)
+        text = {"served": "serves too much", "size": "too small"}[p.kind]
+        if s.kind == "telecommunications-room":
+            from .sizing import served_m2
+
+            t = tr_size(served_m2(layout, s)) or tr_sizes()[-1]
+            text += (
+                f": needs {max(t.width_mm, t.depth_mm) / 1000:g} x "
+                f"{min(t.width_mm, t.depth_mm) / 1000:g} m"
+            )
+        elif s.kind != "telecommunications-enclosure":
+            text += f": needs {rules().er_min_m2:g} m² or more"
+        d.add(Text((x0 + x1) / 2, y1 - 250, text, 130, style="sizing-label"))
+
+
+def _risers(d: Drawing, layout: Layout) -> None:
+    """Draw ``layout.risers``: each riser as a ring with a cross through it, tagged with its
+    tag, pathway and size."""
+    for r in layout.risers:
+        x, y, w = r.x_mm, r.y_mm, 300.0
+        d.add(Circle(x, y, w, style="riser", title=f"{r.tag} · riser {r.pathway}"))
+        d.add(Line(x - w * 0.7, y, x + w * 0.7, y, style="riser"))
+        d.add(Line(x, y - w * 0.7, x, y + w * 0.7, style="riser"))
+        d.add(Text(x + w * 1.2, y - 90, f"{r.tag} · {r.pathway}", 120, anchor="start",
+                   style="riser-label"))  # fmt: skip
+        d.add(Text(x + w * 1.2, y + 90, f"{r.size} {r.conduit}", 100, anchor="start",
+                   style="riser-label"))  # fmt: skip
+
+
+def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
+                                            list[tuple[str, str, tuple[Point, ...]]]]:  # fmt: skip
+    """The plan outlines of the layout's overhead trays as installed: each straight run's box
+    trimmed to the fittings at its ends, by pathway name and run (counted from 1), and each
+    bend, tee and cross as its outline swept round its inside radius
+    (``pathways.components.fitting_outline``), with its key and its pathway's name. A run
+    with no straight segment (conduit, J-hooks) keeps its plain box."""
+    from ..pathways.components import components, fitting_outline
+
+    try:
+        parts = components(layout)
+    except ICTDesignError:  # a layout the pieces can't be worked out for: plain boxes
+        return {}, []
+    runs: dict[tuple[str, int], Box] = {}
+    fittings = []
+    for c in parts:
+        plan = [(x, y) for x, y, *_ in c.points]
+        bits = c.key.split(":")
+        if c.kind == "segment" and len(plan) >= 2 and len(bits) >= 3 and bits[2].isdigit():
+            name, n = c.pathway, int(bits[2])
+            (x0, y0), (x1, y1) = plan[0], plan[-1]
+            h = c.width_mm / 2
+            if abs(y1 - y0) <= abs(x1 - x0):
+                box = (min(x0, x1), min(y0, y1) - h, max(x0, x1), max(y0, y1) + h)
+            else:
+                box = (min(x0, x1) - h, min(y0, y1), max(x0, x1) + h, max(y0, y1))
+            old = runs.get((name, n))
+            runs[(name, n)] = (
+                box
+                if old is None
+                else (
+                    min(old[0], box[0]),
+                    min(old[1], box[1]),
+                    max(old[2], box[2]),
+                    max(old[3], box[3]),
+                )
+            )
+        elif c.kind in ("bend", "tee", "cross", "reducer") and len(c.arms) >= 2:
+            outline, _edges = fitting_outline(c)
+            if len(outline) >= 3:
+                fittings.append((c.key, c.pathway, tuple(outline)))
+    return runs, fittings
+
+
+@keywords(
+    "clearances",
+    "candidates",
+    "show",
+    "problems",
+    "routes",
+    "drops",
+    "dimensions",
+    "hierarchy",
+    "labels",
+    "title",
+    "sections",
+    "elevations",
+    "outlets",
+    "links",
+    "devices",
+    "pathway_items",
+    "barriers",
+    "bonding",
+    "entrance",
+    "enclosures",
+    "sizing",
+    "risers",
+)
+def floor_plan(
+    layout: Layout,
+    color_by: str = "role",
+    *,
+    clearances: bool = True,
+    candidates: list[Candidate] | None = None,
+    show: list[PlacedRack] | None = None,
+    problems: bool = True,
+    routes: list | None = None,
+    drops: bool = False,
+    dimensions: bool = False,
+    hierarchy: bool = False,
+    labels: str = "location",
+    title: str | None = None,
+    sections: list | None = None,
+    elevations: list | None = None,
+    coverage=None,
+    outlets: bool = True,
+    links: bool = False,
+    devices: bool = True,
+    pathway_items: bool = True,
+    barriers: bool = True,
+    bonding: bool = True,
+    entrance: bool = True,
+    enclosures: bool = True,
+    sizing: bool = False,
+    risers: bool = True,
+) -> Drawing:
+    """The floor plan at full size: the floor and keepouts, the tile and column grids with
+    their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
+    racks colored by ``role``, ``group`` or ``status`` with their front marked and their grid
+    location, aisle widths, ``candidates`` from ``capacity``, problems outlined, a north arrow
+    and a scale bar. ``show`` limits the racks drawn (``layout.select(...)``).
+
+    Perforated tiles and power pathways are drawn when the layout has them. ``routes`` (from
+    ``spaces.routes``) are drawn with their lengths, ``drops`` marks where racks meet their
+    pathways, ``dimensions`` places each row from the walls, ``hierarchy`` draws an arrow from
+    each space to the space it is cabled from, and ``labels`` ``"identifier"`` names racks by
+    their TIA-606 identifier (``1DC.AJ06``) instead of the grid location. ``title`` replaces
+    the layout's name as the drawing's title. ``sections`` marks section lines, each a
+    ``spaces.hall.SectionLine``, with bubbles and arrows the way it looks, and ``elevations``
+    marks row elevations (``spaces.hall.ElevationMark``) in front of (or behind) their rows.
+    Coordination zones and aisle containment (with its doors) are drawn when the layout has
+    them. ``coverage`` is a radio coverage heat map to lay over the spaces, from
+    ``network.wireless.heatmap.heat_layer`` worked out on the same floor.
+    With ``outlets``, the layout's telecommunications outlets (``cabling.horizontal``) are
+    drawn as the TIA triangle, point down, with their tags: in a square for a floor box and
+    in a circle at a ceiling, and consolidation points as a diamond marked CP, each ringed in
+    red when ``cabling.horizontal.check`` flags it. ``links`` draws each horizontal link's
+    estimated path in plan (``cabling.horizontal.links``), from its outlet to its room.
+    With ``devices``, the devices at outlets (``cabling.devices``) are drawn: an access point
+    (``network.wireless.wifi``) as a ring marked AP, any other device as a square marked
+    with its kind's letter, each tethered to its outlet by a dashed line and ringed in red
+    when ``cabling.devices.check`` flags it. With ``pathway_items``, the horizontal pathway's
+    drops, sleeves, slots, cores, poke-throughs, surface raceway and pull boxes
+    (``pathways.drops``) are drawn, ringed in red when ``pathways.drops.check`` flags them.
+    With ``barriers``, fire-rated walls and floors (``pathways.firestop``) are drawn with their
+    ratings, and each penetration as a diamond marked FS, ringed when it has no opening.
+    With ``bonding``, the busbars and bonding conductors (``spaces.bonding``) are drawn, with
+    each conductor's size, and what ``spaces.bonding.plan_check`` flags is ringed in red.
+    With ``entrance``, the entrance conduits, primary protectors and demarcation points
+    (``spaces.entrance``) are drawn, ringed in red when ``spaces.entrance.check`` flags them.
+    With ``enclosures``, splice closures, TEs and ZDAs (``cabling.enclosures``) are drawn with
+    their use against their capacity, ringed in red when ``cabling.enclosures.check`` flags them.
+    With ``sizing``, each telecommunications room, TE, equipment or entrance room that
+    ``spaces.sizing.check`` finds too small, or serving too much, is outlined in red with what
+    it needs. With ``risers``, the backbone risers (``spaces.backbone.Riser``) are drawn with
+    their pathways.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    color_by
+        ``role``, ``group`` or ``status``.
+    clearances
+        Whether to draw the clearance zones.
+    candidates
+        Rows from ``capacity`` to draw.
+    show
+        The racks to draw; all by default.
+    problems
+        Whether to outline problems.
+    routes
+        Routes from ``spaces.routes`` to draw.
+    drops
+        Whether to mark where racks meet their pathways.
+    dimensions
+        Whether to place each row from the walls.
+    hierarchy
+        Whether to draw an arrow from each space to the space it is cabled from.
+    labels
+        ``location`` or ``identifier``.
+    title
+        The title; the layout's name by default.
+    sections
+        Section lines to mark.
+    elevations
+        Row elevations to mark.
+    coverage
+        A coverage heat map to lay over the spaces.
+    outlets
+        Whether to draw the outlets.
+    links
+        Whether to draw the horizontal links' estimated paths.
+    devices
+        Whether to draw the devices at outlets.
+    pathway_items
+        Whether to draw the horizontal pathway's drops, sleeves, raceway and pull boxes.
+    barriers
+        Whether to draw fire-rated barriers and their penetrations.
+    bonding
+        Whether to draw the busbars and bonding conductors.
+    entrance
+        Whether to draw the entrance conduits, protectors and demarcation points.
+    enclosures
+        Whether to draw the splice closures, TEs and ZDAs.
+    sizing
+        Whether to outline the telecommunications spaces too small for what they serve.
+    risers
+        Whether to draw the backbone risers.
+
+    Returns
+    -------
+    Drawing
+        The floor plan, in mm.
+    """
+    fl = layout.floor
+    x0, y0, x1, y1 = fl.bounds
+    font = 180.0
+    d = Drawing(units="mm", font=font, stroke=6.0, styles=dict(PLAN_STYLES),
+                layers=standard_layers(), title=title or layout.name or fl.name,
+                desc=f"Floor plan of {fl.name}: {len(layout.racks)} racks.")  # fmt: skip
+    d.add(Polygon(fl.outline, style="floor"))
+    from .keys import keepout_key, rack_key, run_key, space_key
+
+    ids = _IfcIds(layout)
+    for s in layout.spaces:
+        key = f"space-{s.kind}"
+        d.styles[key] = Style(fill=SPACE_KINDS[s.kind][2], stroke="#9b9a93", width=10.0,
+                              dash=True, layer="spaces")  # fmt: skip
+        d.add(Polygon(s.outline, style=key, title=f"{s.abbreviation} {s.name}",
+                      meta=ids.meta(space_key(s), "space")))  # fmt: skip
+    if coverage is not None:
+        d.add(coverage)
+    for g in fl.grids:
+        xs, ys = g.lines(fl.bounds)
+        if g.kind == "tiles":
+            for _, x in xs:
+                for lo, hi in line_spans(fl.outline, x, True):
+                    d.add(Line(x, lo, x, hi, style="tile"))
+            for _, y in ys:
+                for lo, hi in line_spans(fl.outline, y, False):
+                    d.add(Line(lo, y, hi, y, style="tile"))
+            for i, x in xs[:-1]:
+                d.add(Text(x + g.pitch_mm / 2, y0 - 250, g.x_label(i), 140, style="tile-label"))
+            for j, y in ys[:-1]:
+                d.add(Text(x0 - 250, y + g.py / 2, g.y_label(j), 140, style="tile-label"))
+    for s in layout.spaces:
+        bx = bounding_box(s.outline)
+        d.add(Text(bx[0] + 150, bx[1] + 220, f"{s.abbreviation} · {s.name}", 200, anchor="start",
+                   style="space-label"))  # fmt: skip
+        d.add(Text(bx[0] + 150, bx[1] + 470, f"{s.area_m2:g} m²", 160, anchor="start",
+                   style="note"))  # fmt: skip
+    racks = layout.racks if show is None else show
+    if clearances:
+        for p in racks:
+            for _, z in p.zones():
+                d.add(Rect(z[0], z[1], z[2] - z[0], z[3] - z[1], style="clearance"))
+    g0 = fl.tiles
+    if g0:
+        for px, py in layout.perforated:
+            tx, ty = g0.snap(px - g0.pitch_mm / 2, 0), g0.snap(py - g0.py / 2, 1)
+            d.add(Rect(tx + 15, ty + 15, g0.pitch_mm - 30, g0.py - 30, style="perforated",
+                       title=f"Perforated tile {g0.location(px, py)}"))  # fmt: skip
+            for u in (0.25, 0.5, 0.75):
+                for v in (0.25, 0.5, 0.75):
+                    d.add(Circle(tx + u * g0.pitch_mm, ty + v * g0.py, 28, style="perforation"))
+    for w in layout.pathways:
+        if w.kind == "underfloor":
+            style = "power" if w.service == "power" else w.kind
+            for n, pb in enumerate(w.boxes(), 1):
+                d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
+                           meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
+    for k in fl.keepouts:
+        style = f"keepout-{k.kind}" if f"keepout-{k.kind}" in d.styles else "keepout"
+        if not k.on_floor:
+            style = "keepout-overhead"
+        d.add(Polygon(k.outline, style=style, title=k.name,
+                      meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
+        if not k.on_floor:
+            continue
+        bx = bounding_box(k.outline)
+        kw, kh = bx[2] - bx[0], bx[3] - bx[1]
+        size = fit_size(k.name, 150, max(kw, kh) * 0.9, smallest=70)
+        if size and min(kw, kh) > size * 1.4:
+            d.add(Text((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, k.name, size,
+                       rotate=90.0 if kh > kw else 0.0, style="keepout-label"))  # fmt: skip
+    for g in fl.grids:
+        if g.kind != "columns":
+            continue
+        xs, ys = g.lines(fl.bounds)
+        for i, x in xs:
+            d.add(Line(x, y0 - 900, x, y1, style="column-grid"))
+            d.add(Circle(x, y0 - 1150, 250, style="column-bubble"))
+            d.add(Text(x, y0 - 1150, g.x_label(i), 220, style="title", layer="grid/labels"))
+        for j, y in ys:
+            d.add(Line(x0 - 900, y, x1, y, style="column-grid"))
+            d.add(Circle(x0 - 1150, y, 250, style="column-bubble"))
+            d.add(Text(x0 - 1150, y, g.y_label(j), 220, style="title", layer="grid/labels"))
+    for c in candidates or ():
+        for b in c.boxes():
+            d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style="candidate"))
+        (ax, ay), (bx_, by_) = c.front
+        d.add(Line(ax, ay, bx_, by_, style="candidate-front"))
+        mid = c.y_mm - c.depth_mm / 2 if c.facing in ("south", "east") else c.y_mm + c.depth_mm / 2
+        if c.axis == "x":
+            d.add(Text(c.x1_mm + 150, mid, f"{c.count} × {c.facing}", 150, anchor="start",
+                       style="candidate-label"))  # fmt: skip
+        else:
+            d.add(Text(mid, c.x1_mm + 220, f"{c.count} × {c.facing}", 150,
+                       style="candidate-label"))  # fmt: skip
+    flagged = {i for pr in layout.check() if not pr.warning for i in pr.refs} if problems else set()
+    for i, p in enumerate(layout.racks):
+        if show is not None and p not in show:
+            continue
+        b = p.box_mm
+        color = None
+        tag = {"role": p.role, "group": p.group}.get(color_by)
+        if tag:
+            color = tag.color
+        elif color_by == "status":
+            color = _STATUS_COLORS[p.status]
+        key = f"rack-{color.lstrip('#')}" if color else "rack"
+        if color:
+            d.styles[key] = Style(fill=color, stroke=INK, width=10.0, layer="equipment")
+        label = (p.rack.name or layout.identifier(p)) if labels == "identifier" else layout.label(p)
+        d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=key,
+                   title=f"{label} · {p.rack.rack_type.model} · {p.status}",
+                   meta=ids.meta(rack_key(layout, p), "rack",
+                                 named=bool(p.facility_id or p.rack.name
+                                            or p.source_id.startswith("ifc:")))))  # fmt: skip
+        (ax, ay), (bx_, by_) = p.front_edge
+        d.add(Line(ax, ay, bx_, by_, style="rack-front"))
+        if i in flagged:
+            d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style="problem"))
+        rw, rh = b[2] - b[0], b[3] - b[1]
+        size = fit_size(label, 150, min(rw, rh) * 0.9 if rw < rh else rw * 0.9, smallest=60)
+        rot = 90.0 if rh > rw else 0.0
+        if size:
+            d.add(Text((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, label, size, rotate=rot,
+                       style="rack-label"))  # fmt: skip
+    runs, fittings = _swept_outlines(layout)
+    drawn: set[str] = set()
+    for w in layout.pathways:  # overhead ones over the racks, outlined; every one labeled
+        if w.kind == "overhead":
+            style = "power" if w.service == "power" else "overhead"
+            for n, plain in enumerate(w.boxes(), 1):
+                pb = runs.get((w.name, n), plain)  # trimmed to the fittings at its ends
+                d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
+                           meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
+            for key, name, outline in fittings:  # swept round their inside radius
+                if name == w.name and key not in drawn:
+                    drawn.add(key)
+                    d.add(Polygon(outline, style=style, title=f"{w.name}: {key}"))
+        (ax, ay), (bx_, by_) = w.points[-2], w.points[-1]
+        text = f"{w.name} · {w.width_mm:g} wide · {w.elevation_mm:g} AFF"
+        tw, th = text_width(text, 120) + 120, 220
+        if ay == by_:  # along x: a tag over the band, at its end
+            tx = bx_ - tw if bx_ >= ax else bx_
+            d.add(Rect(tx, by_ - th / 2, tw, th, rx=40, style="pathway-tag"))
+            d.add(Text(tx + 60, by_, text, 120, anchor="start", style="pathway-label"))
+        else:  # along y: a tag over the band, at its end, read upward
+            ty = by_ if by_ >= ay else by_ + tw
+            d.add(Rect(bx_ - th / 2, ty - tw, th, tw, rx=40, style="pathway-tag"))
+            d.add(Text(bx_, ty - 60, text, 120, anchor="start", rotate=90.0,
+                       style="pathway-label"))  # fmt: skip
+    if links and layout.outlets:
+        from ..cabling.horizontal import links as find_links
+
+        for lk in find_links(layout):
+            pts = [(x, y) for x, y, _ in lk.points_mm]
+            plan = [p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1]]
+            if len(plan) > 1:
+                d.add(Polyline(tuple(plan), style="link",
+                               title=f"{lk.panel_port} to {lk.outlet} jack {lk.jack}: "
+                                     f"about {lk.length_m:g} m"))  # fmt: skip
+    if pathway_items and layout.pathway_items:
+        _pathway_items(d, layout, problems)
+    if barriers and layout.barriers:
+        _barriers(d, layout, problems)
+    if sizing:
+        _sizing(d, layout)
+    if risers and layout.risers:
+        _risers(d, layout)
+    if enclosures and layout.enclosures:
+        _enclosures(d, layout, problems)
+    if entrance and layout.entrance:
+        _entrance(d, layout, problems)
+    if bonding and layout.bonding:
+        _bonding(d, layout, problems)
+    if outlets and (layout.outlets or layout.consolidation_points):
+        _outlets(d, layout, problems)
+    if devices and layout.devices:
+        _devices(d, layout, problems)
+    if drops:
+        from .routes import drops as find_drops
+
+        for dr in find_drops(layout):
+            if show is None or layout.racks[dr.rack] in show:
+                d.add(Circle(*dr.point, 60, style="drop",
+                             title=f"{layout.label(layout.racks[dr.rack])} drops from "
+                                   f"{dr.pathway}, {dr.vertical_mm:g} mm"))  # fmt: skip
+    for n, r in enumerate(routes or ()):
+        key = f"route-{n % len(ROUTE_COLORS)}"
+        d.styles[key] = Style(stroke=ROUTE_COLORS[n % len(ROUTE_COLORS)], width=45.0,
+                              layer="cabling")  # fmt: skip
+        d.add(Polyline(r.points, style=key,
+                       title=f"{layout.label(layout.racks[r.a])} to "
+                             f"{layout.label(layout.racks[r.b])}: {r.length_m:g} m"))  # fmt: skip
+        b = layout.racks[r.a].box_mm
+        text = f"{r.length_m:.1f} m"
+        tw = text_width(text, 130) + 80
+        cx, ty = (b[0] + b[2]) / 2, b[1] - 170  # a tag just north of the rack
+        d.add(Rect(cx - tw / 2, ty - 110, tw, 220, rx=40, style=f"{key}-tag"))
+        d.styles[f"{key}-tag"] = Style(fill="#ffffff", stroke=ROUTE_COLORS[n % len(ROUTE_COLORS)],
+                                       width=14.0, layer="cabling/labels")  # fmt: skip
+        d.add(Text(cx, ty, text, 130, style="route-label"))
+    _coordination(d, layout, sections or (), elevations or ())
+    if hierarchy:
+        for sp in layout.spaces:
+            if sp.served_by is None:
+                continue
+            a, b = bounding_box(sp.outline), bounding_box(sp.served_by.outline)
+            text = f"{sp.served_by.abbreviation} → {sp.abbreviation}"
+            ox = min(a[2], b[2]) - max(a[0], b[0])  # overlap along x and along y
+            oy = min(a[3], b[3]) - max(a[1], b[1])
+            if abs(oy) < 1 and ox > 0:  # one above the other: an arrow across their edge
+                mx, ey = (max(a[0], b[0]) + min(a[2], b[2])) / 2, max(a[1], b[1])
+                sgn = 1 if a[1] >= b[3] - 1 else -1
+                d.add(Line(mx, ey - sgn * 600, mx, ey + sgn * 600, arrow="end", style="hierarchy"))
+                d.add(Text(mx + 150, ey, text, 160, anchor="start", style="hierarchy-label"))
+            elif abs(ox) < 1 and oy > 0:  # side by side
+                my, ex = (max(a[1], b[1]) + min(a[3], b[3])) / 2, max(a[0], b[0])
+                sgn = 1 if a[0] >= b[2] - 1 else -1
+                d.add(Line(ex - sgn * 600, my, ex + sgn * 600, my, arrow="end", style="hierarchy"))
+                d.add(Text(ex, my - 200, text, 160, style="hierarchy-label"))
+            else:  # apart, or one inside the other: center to center
+                ca = ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)
+                cb = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+                d.add(Line(*cb, *ca, arrow="end", style="hierarchy"))
+                d.add(Text((ca[0] + cb[0]) / 2, (ca[1] + cb[1]) / 2 - 160, text, 160,
+                           style="hierarchy-label"))  # fmt: skip
+    if dimensions:
+        rows_: dict[str, list[PlacedRack]] = {}
+        for p in racks:
+            if p.group and p.facing in ("north", "south"):
+                rows_.setdefault(p.group.name, []).append(p)
+        for ps in rows_.values():
+            bx = (min(p.box_mm[0] for p in ps), min(p.box_mm[1] for p in ps),
+                  max(p.box_mm[2] for p in ps), max(p.box_mm[3] for p in ps))  # fmt: skip
+            front = bx[3] if ps[0].facing == "south" else bx[1]
+            yy = bx[1] + 250
+            if bx[0] > x0:
+                d.add(Dim(x0, yy, bx[0], yy, f"{bx[0] - x0:g}", 0, layer="equipment/dimensions"))
+            if bx[2] < x1:
+                d.add(Dim(bx[2], yy, x1, yy, f"{x1 - bx[2]:g}", 0, layer="equipment/dimensions"))
+            d.add(
+                Dim(
+                    bx[2] + 150,
+                    y0,
+                    bx[2] + 150,
+                    front,
+                    f"{front - y0:g}",
+                    0,
+                    vertical=True,
+                    layer="equipment/dimensions",
+                )
+            )
+    for _, _, kind, width, box in layout.aisles():
+        d.add(
+            Dim(
+                box[2] + 400,
+                box[1],
+                box[2] + 400,
+                box[3],
+                f"{width:g}",
+                0,
+                vertical=True,
+                layer="spaces/dimensions",
+            )
+        )
+        d.add(Text((box[0] + box[2]) / 2, (box[1] + box[3]) / 2,
+                   f"{kind.upper()} AISLE · {width / 1000:g} m", 170,
+                   style=f"{kind}-aisle-label"))  # fmt: skip
+    groups: dict[str, list[PlacedRack]] = {}
+    for p in racks:
+        if p.group:
+            groups.setdefault(p.group.name, []).append(p)
+    for name, ps in groups.items():
+        bx = (min(p.box_mm[0] for p in ps), min(p.box_mm[1] for p in ps),
+              max(p.box_mm[2] for p in ps), max(p.box_mm[3] for p in ps))  # fmt: skip
+        if bx[2] - bx[0] >= bx[3] - bx[1]:
+            d.add(Text(bx[0] - 120, (bx[1] + bx[3]) / 2, name, 170, anchor="end",
+                       style="row-label"))  # fmt: skip
+        else:
+            d.add(Text((bx[0] + bx[2]) / 2, bx[1] - 160, name, 170, style="row-label"))
+    # dimensions, north arrow, scale bar and title
+    d.add(Dim(x0, y1, x1, y1, f"{x1 - x0:g}", -900, layer="spaces/dimensions"))
+    d.add(Dim(x1, y0, x1, y1, f"{y1 - y0:g}", 900, vertical=True, layer="spaces/dimensions"))
+    nx, ny = x1 + 1600, y0 + 300
+    d.add(Polygon(((nx, ny - 450), (nx + 220, ny + 250), (nx, ny + 120), (nx - 220, ny + 250)),
+                  style="north"))  # fmt: skip
+    d.add(Text(nx, ny + 500, "N", 260, style="title"))
+    # legend, under the north arrow
+    keys: list[tuple[str, str]] = []
+    seen = set()
+    for p in racks:
+        tag = {"role": p.role, "group": p.group}.get(color_by)
+        if tag and tag.name not in seen:
+            seen.add(tag.name)
+            keys.append((f"rack-{tag.color.lstrip('#')}", tag.name))
+        elif color_by == "status" and p.status not in seen:
+            seen.add(p.status)
+            keys.append((f"rack-{_STATUS_COLORS[p.status].lstrip('#')}", p.status.capitalize()))
+    if clearances and any(p.clearance for p in racks):
+        keys.append(("clearance", "Clearance"))
+    kinds = {w.kind for w in layout.pathways}
+    keys += [(k, f"{k.capitalize()} pathway") for k in ("overhead", "underfloor") if k in kinds]
+    if any(k.kind == "working-space" for k in fl.keepouts):
+        keys.append(("keepout-working-space", "Electrical working space"))
+    if any(k.on_floor for k in fl.keepouts):
+        keys.append(("keepout", "Keepout"))
+    if any(not k.on_floor for k in fl.keepouts):
+        keys.append(("keepout-overhead", "Overhead keepout"))
+    for kind in dict.fromkeys(z.kind for z in layout.zones):
+        keys.append((f"zone-{kind}", f"{_zone_label(kind)} zone"))
+    if layout.containment:
+        keys.append(("containment", "Aisle containment"))
+    if candidates:
+        keys.append(("candidate", "Possible rack position"))
+    if layout.perforated:
+        keys.append(("perforated", "Perforated tile"))
+    if any(w.service == "power" for w in layout.pathways):
+        keys.append(("power", "Power pathway"))
+    if drops:
+        keys.append(("drop", "Drop-out"))
+    if flagged:
+        keys.append(("problem", "Problem (see check)"))
+    ly = y0 + 1400
+    for style, name in keys:
+        d.add(Rect(nx - 220, ly, 440, 260, style=style, layer="notes"))
+        d.add(Text(nx + 380, ly + 130, name, 150, anchor="start", style="note"))
+        ly += 420
+    sx, sy = x0, y1 + 1700
+    for i in range(5):
+        d.add(Rect(sx + i * 1000, sy, 1000, 120, style="scale-dark" if i % 2 == 0 else
+                   "scale-light"))  # fmt: skip
+        d.add(Text(sx + i * 1000, sy + 300, f"{i}", 140, style="note"))
+    d.add(Text(sx + 5000, sy + 300, "5 m", 140, style="note"))
+    heading = title or layout.name or fl.name
+    d.add(Text(x0, y0 - 1900 if any(g.kind == "columns" for g in fl.grids) else y0 - 700,
+               heading, 320, anchor="start", style="title"))  # fmt: skip
+    st = fl.structure
+    info = (f"Floor {fl.area_m2:g} m² gross, {fl.net_area_m2:g} m² net · rated "
+            f"{st.distributed_kn_m2:g} kN/m²"
+            + (f" · raised floor {st.raised_floor_mm:g} mm" if st.raised_floor_mm else "")
+            + f" · ceiling {fl.ceiling_mm:g} mm")  # fmt: skip
+    d.add(Text(x0 + 6000, y1 + 1760, info, 150, anchor="start", style="note"))
+    return d.fit(300)

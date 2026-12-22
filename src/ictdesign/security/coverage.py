@@ -27,6 +27,16 @@ not:
 (68.2, True)
 
 ``coverage_plan`` draws it: the walls, each camera's bands, and the gaps for a task marked.
+
+``pixel_density`` is the most any camera gives a standing person's face at a point, in px/m,
+seen past the occluders, and ``dori_scale`` steps it by the DORI tasks, so
+``draw.heat.heat_grid`` draws it over a floor:
+
+>>> round(pixel_density([c1], (4000, 4000)))
+236
+>>> dori_scale().names()
+['Under detect', 'Detect', 'Observe', 'Recognize', 'Identify']
+
 Every task value is a planning value marked ``needs_validation`` in its source.
 """
 
@@ -39,7 +49,7 @@ from ..draw.fans import fan_bands
 from ..draw.tags import Tag, place
 from ..geometry.plan import Point, inside, visibility
 from ..problems import Problem as BaseProblem
-from .video import DORI, Camera, Mount, VideoError, task, task_range
+from .video import DORI, Camera, Mount, VideoError, slant_m, target, task, task_range, view
 
 __all__ = [
     "COLORS",
@@ -49,7 +59,9 @@ __all__ = [
     "bands",
     "check",
     "coverage_plan",
+    "dori_scale",
     "gaps",
+    "pixel_density",
     "tasks_at_least",
 ]
 
@@ -128,6 +140,35 @@ def _sees(p: Placement, q: Point, occluders, near_mm: float, far_mm: float) -> b
     (_, reach), *_ = visibility(p.at, occluders, radius_mm=d + 1, start_deg=angle,
                                 end_deg=angle, step_deg=1)  # fmt: skip
     return reach >= d - 1
+
+
+def pixel_density(placements, at: Point, *, occluders=(), person: str = "person") -> float | None:
+    """The most pixel density (px/m) any of ``placements`` gives the face of a standing
+    ``person`` (a ``video.target``) at the plan point ``at``, seen past ``occluders``; None
+    where no camera sees a face there (outside every view, behind a wall or in the blind
+    zone under a camera)."""
+    t = target(person)
+    best: float | None = None
+    for p in placements:
+        v = view(p.camera, p.mount, target=t)
+        if not _sees(p, at, occluders, v.near_m * 1000, v.far_m * 1000):
+            continue
+        ground_m = hypot(at[0] - p.at[0], at[1] - p.at[1]) / 1000
+        ppm = p.camera.px_per_m(slant_m(p.mount, ground_m, t.face_m))
+        best = ppm if best is None else max(best, ppm)
+    return best
+
+
+def dori_scale(tasks=DORI):
+    """A ``draw.heat.StepScale`` of pixel density with an edge at each of ``tasks``' px/m,
+    colored as the coverage bands, each step named by the task it serves."""
+    from ..draw.heat import StepScale
+
+    ordered = sorted(tasks, key=lambda t: task(t).px_per_m)
+    edges = tuple(task(t).px_per_m for t in ordered)
+    colors = ("#f0f0f0", *(COLORS.get(t, "#cccccc") for t in ordered))
+    labels = (f"Under {ordered[0]}", *(t.capitalize() for t in ordered))
+    return StepScale(edges, colors, "px/m", labels)
 
 
 @dataclass(frozen=True, slots=True)

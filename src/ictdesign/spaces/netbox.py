@@ -263,7 +263,7 @@ def from_netbox(data: dict[str, list], floor: Floor,
     from .clearances import clearances
 
     published = clearances()
-    here = next((loc for loc in data.get("locations", []) if loc["slug"] == floor_slug), {})
+    here: dict = next((loc for loc in data.get("locations", []) if loc["slug"] == floor_slug), {})
     fcf = here.get("custom_fields") or {}
     if not floor.elevation_mm and floor.level is None and (fcf.get("elevation_mm")
                                                            or fcf.get("level")):  # fmt: skip

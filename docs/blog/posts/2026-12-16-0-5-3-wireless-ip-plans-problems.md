@@ -177,19 +177,47 @@ error (work-area): Work area Office 301 has 1 outlet ports; it needs at least 2.
 <!-- output: plan as 0-5-3-physical-channel.svg -->
 ![The Level 3 plan: three outlets in the open office, a ceiling outlet for an access point and a one-port outlet in Office 301, each link drawn across the ceiling to cabinet A01 in TR-3](../images/0-5-3-physical-channel.svg)
 
-A splice between two fibers that backscatter differently reads as a 0.6 dB loss from one end
-and a 0.2 dB gain from the other. Paired, the mean is the splice's real loss:
+A 20 km fiber traced from both ends. The splice 8 km from A joins two fibers that backscatter
+differently, so it reads as a 0.6 dB loss from A and a 0.2 dB gain from B. Paired, the mean is
+the splice's real loss:
 
 ```pycon
 >>> from ictdesign.optical import otdr
->>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
->>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+>>> a = otdr.synthesize([otdr.SyntheticEvent(8000.0, 0.6)], 20000.0, seed=1)
+>>> b = otdr.synthesize([otdr.SyntheticEvent(12000.0, -0.2)], 20000.0, seed=2)
 >>> for line in otdr.bidirectional(a, b).lines():
 ...     print(line)
-Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
-  700.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
+Bidirectional at 1310 nm: fiber 20,000.0 m from A, 20,000.0 m from B
+  8,000.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
+>>> from ictdesign.optical.otdr.draw import bidirectional_sheet
+>>> d = bidirectional_sheet(a, b)
 
 ```
+
+<!-- output: d as 0-5-3-otdr-both-ends.svg -->
+![A bidirectional OTDR sheet at 1310 nm over a 20 km fiber: the blue A to B trace falls from left to right and the orange B to A trace, mirrored to the A end, rises, the two crossing near the splice at 8 km, which reads 0.60 dB from A and -0.20 dB from B; below the chart, the table of the event from both ends with its 0.20 dB mean](../images/0-5-3-otdr-both-ends.svg)
+
+A campus /20 split between two sites, each site's subnets carved from a block of its own so
+its routes summarize to one prefix, and the plan drawn as a bar over its address table:
+
+```pycon
+>>> from ictdesign.network.ipam import Need, allocate_sites
+>>> from ictdesign.network.ipam.drawing import address_plan
+>>> campus = allocate_sites(
+...     "10.30.0.0/20",
+...     {
+...         "HQ": [Need("Staff", hosts=400, vlan=10), Need("Voice", hosts=200, vlan=20)],
+...         "Annex": [Need("Staff", hosts=60, vlan=10), Need("Voice", hosts=20, vlan=20)],
+...     },
+... )
+>>> [(b.name, b.network) for b in campus.blocks.subnets]
+[('HQ', '10.30.0.0/22'), ('Annex', '10.30.4.0/24')]
+>>> d = address_plan(campus)
+
+```
+
+<!-- output: d as 0-5-3-ipam-sites.svg -->
+![The address plan of 10.30.0.0/20 for two sites: HQ's Staff and Voice subnets in blue in its /22, the Annex's in orange in its /24, the rest of the block free, and a table of the four subnets with their sites](../images/0-5-3-ipam-sites.svg)
 
 Every check returns the same `Problem`, so one filter serves a rack and an address plan
 alike:
@@ -227,6 +255,7 @@ A hybrid feed to a radio, with a short fiber leg and a longer power leg at each 
 >>> feed.part_number, feed.voltage_drop_v(10)
 ('2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B-F1P3F0.5P2', 6.38)
 >>> d = assemblies.assembly_drawing(feed)
+
 ```
 
 <!-- output: d as 0-5-3-hybrid-breakout.svg -->
@@ -255,6 +284,23 @@ floor:
 An address plan for a building's /22:
 
 ![A horizontal stacked bar chart of the six subnets of 10.20.0.0/22, each bar its usable addresses split into hosts, routers and free](../images/ipam-plan.svg)
+
+Predicted Wi-Fi coverage from one access point beside a concrete core, at 2442 MHz, from
+[*Work an indoor RF link budget*](../../howto/rf-link-budget.md):
+
+![The floor's predicted level at 2442 MHz from one access point west of a concrete core: the west of the floor is above −47 dBm, inside the core it falls to −57 to −67 dBm, and the east third of the floor, behind the core, is under −67 dBm](../../howto/images/rf-link-budget-floor.svg)
+
+The same outlets that feed the access points, at 6 GHz on a floor plan, from
+[*Place outlets and link them to the telecom room*](../../howto/horizontal-cabling.md):
+
+![The Level 2 plan at 6 GHz: strong coverage around AP-1 and AP-2 in the open office, weaker past the plasterboard into Office 201, and under -67 dBm in Office 202 and the telecom room behind the walls](../../howto/images/horizontal-wifi-6ghz.svg)
+
+A public safety DAS on one floor, before and after an antenna goes in the stairwell, from
+[*Design a public safety DAS on one floor*](../../howto/public-safety-das.md):
+
+![The floor's predicted downlink in bands: most of the floor is −65 dBm or more, and the stairwell in the southeast corner is mostly under −95 dBm, drawn in orange](../../howto/images/public-safety-das-before.svg)
+
+![The same floor with antenna S1 in the stairwell: every cell, the stairwell included, is at −85 dBm or more, and the space between the core and stair walls is weakest](../../howto/images/public-safety-das-after.svg)
 
 ## What's next
 

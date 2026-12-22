@@ -8,6 +8,9 @@
 * ``draw``: the split plan with the loss at every stage and the worst ONT marked
   (``split_plan``), and charts of every ONT's loss and receive power against the class
   (``budget_charts``, ``budget_drawing``)
+* ``cabinets``: what an FDH or splitter cabinet holds (splitter modules, feeder,
+  distribution and parking ports) and its front elevation (``cabinets.fdh``,
+  ``cabinets.elevation``)
 * ``budget``: the power budget of every ONT in both directions, the lowest and highest power
   each receiver sees against its sensitivity and overload (``ont_budgets``)
 * ``odn``: an ODN as built, with sites, balanced and unbalanced splitters, taps and spare legs
@@ -16,8 +19,17 @@
   floor (``odn_return_loss``)
 * ``planner``: the split ratio, splitters, OLT ports and fill of each serving area, from its
   units, take rate, growth, spares and distance (``plan_area``, ``plan_areas``)
+* ``pol``: a passive optical LAN on a floor plan, its ONTs at the work areas or in zones, its
+  splitters and attenuators in the room and PoE from the ONTs, and the switched LAN it
+  replaces, compared as a sweep (``pol.plan``, ``pol.switched``, ``pol.compare``)
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
+* ``schedules``: splitter, ONT and OLT port schedules, a bill of materials and a NetBox export
+  of the OLT, splitters and ONTs (``splitter_table``, ``ont_table``, ``port_table``, ``bom``,
+  ``to_netbox``); import it as ``network.pon.schedules``
+* ``testing``: the OTDR events to expect through the splitters from either end
+  (``otdr_events``), each ONT's power meter limits (``power_meter_limits``) and the
+  acceptance of the readings (``acceptance``); import it as ``network.pon.testing``
 * ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
   ``describe_odn``)
 * ``wavelengths``: wavelength plans for a shared fiber: each service's bands, clashes, the
@@ -25,7 +37,10 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all eleven are importable from here, as ``network.pon.gpon`` always was.
+The names of the modules above but ``cabinets``, ``pol``, ``schedules`` and ``testing`` are
+importable from here, as ``network.pon.gpon`` always was; theirs are used from
+``network.pon.cabinets``, ``network.pon.pol``, ``network.pon.schedules`` and
+``network.pon.testing``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets

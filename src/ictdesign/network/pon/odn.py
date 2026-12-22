@@ -52,10 +52,14 @@ far terminals see so little loss that they fall under the XGS-PON N1 floor of 14
 import json
 import math
 from collections.abc import Hashable, Sequence
+from typing import TYPE_CHECKING
 
 from ...draw.graph import Graph
 from ...optical.components import ComponentError, pon_splitter
 from .classes import PonError
+
+if TYPE_CHECKING:
+    from ...cabling.splices import Splitter
 
 SITE_KINDS = ("co", "fdh", "cabinet", "closure", "terminal", "telecom-room", "premises")
 
@@ -139,6 +143,31 @@ class Odn:
         """The outputs with nothing on them, by splitter."""
         return {n: self._outputs[n] - len(self._used[n]) for n in self._outputs
                 if n != self.olt and self._outputs[n] > len(self._used[n])}  # fmt: skip
+
+    def splice_splitter(self, name: Hashable) -> Splitter:
+        """Splitter ``name`` as equipment for a splice plan (``cabling.splices``): its inputs
+        and outputs, and its ratios when it is unbalanced or a tap, so the splice diagram of
+        its closure shows its pigtails.
+
+        >>> odn = Odn()
+        >>> odn.splitter("sp-1", "olt", split="2:32", length_m=2000, kind="cabinet")
+        'sp-1'
+        >>> odn.splitter("tap-1", "sp-1", ratios=(20, 80), excess_loss_db=0.4, length_m=300,
+        ...              kind="closure")
+        'tap-1'
+        >>> odn.splice_splitter("sp-1").heading, odn.splice_splitter("tap-1").heading
+        ('sp-1 · 2×32 splitter', 'tap-1 · 20/80 tap')
+        """
+        from ...cabling.splices import Splitter
+
+        attrs = self.graph.nodes.get(name) if name in self.graph.nodes else None
+        if attrs is None or attrs.get("role") != "splitter":
+            raise PonError(f"{name!r} is not a splitter of this ODN.")
+        if "ratios" in attrs:
+            ratios = tuple(attrs["ratios"])
+            return Splitter(str(name), len(ratios), ratios=ratios)
+        inputs, outputs = (int(x) for x in str(attrs["split"]).split(":"))
+        return Splitter(str(name), outputs, inputs)
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, Odn) and self._to_data() == other._to_data()

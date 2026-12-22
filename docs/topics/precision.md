@@ -34,6 +34,17 @@ Each kind of comparison has one tolerance:
 (True, False, True)
 ```
 
+`COINCIDENT_MM` is the one tolerance for geometry in plans, routes, sections and drawings, and
+the one clash detection will use: two parts clash when they overlap by more than it, so parts
+that only touch do not. Where geometry is snapped (wall openings, door swings, route crossings,
+section hits), `snap` rounds it to `GEOMETRY_DIGITS` decimals of a millimeter, a micron:
+
+```pycon
+>>> from ictdesign.precision import GEOMETRY_DIGITS, snap
+>>> GEOMETRY_DIGITS, snap(1234.56789)
+(3, 1234.568)
+```
+
 A test keeps new literal tolerances (`1e-9` written in a module) from being added outside
 `precision`; the older ones move onto these helpers module by module.
 
@@ -70,7 +81,7 @@ to the decimals its unit calls for, read from the unit at the end of its name:
 ```pycon
 >>> from ictdesign.precision import fmt
 >>> fmt(3.14159, "loss_db"), fmt(-7.04, "rx_min_dbm"), fmt(1234.567, "length_m")
-('3.14 dB', '-7.0 dBm', '1234.57 m')
+('3.14 dB', '-7 dBm', '1234.57 m')
 ```
 
 These follow what the library's reports already show most often. They are provisional until

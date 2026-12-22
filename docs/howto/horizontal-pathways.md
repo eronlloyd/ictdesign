@@ -1,3 +1,8 @@
+---
+index: 160
+summary: "conduit drops checked for fill, the smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes."
+---
+
 # Size pathways for horizontal cables
 
 This recipe sizes the conduit drops and the J-hook runs that carry horizontal cables from the
