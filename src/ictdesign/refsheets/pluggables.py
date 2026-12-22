@@ -91,17 +91,19 @@ def anatomy() -> Drawing:
     size = 12.0
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="Anatomy of a name")
     x = 0.0
+    right = 120.0
     from ..draw import text_width
 
     for k, (text, key, label) in enumerate(parts):
         w = text_width(text, size)
         d.add(Text(x, size, text, size, color=PART_COLORS[key], anchor="start", layer="labels"))
         cx = x + w / 2
-        y1 = size * 1.6 + k * 7
+        y1 = size * 1.9 + k * 7
         d.add(Line(cx, size * 1.35, cx, y1, stroke=PART_COLORS[key], width=0.3, layer="notes"))
         d.add(Text(cx + 1.5, y1, label, FONT_MM, color=INK, anchor="start", layer="notes"))
         x += w
-    d.view = (0, 0, max(x, 120.0), size * 1.6 + len(parts) * 7 + 2)
+        right = max(right, x, cx + 1.5 + text_width(label, FONT_MM))
+    d.view = (0, 0, right, size * 1.9 + len(parts) * 7 + 2)
     return d
 
 
@@ -140,7 +142,8 @@ def transceiver_names() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="transceiver-names",
-        revision=2,  # r2: the PMDs added for transceivers; MSA names left out of the table
+        # r2: the PMDs added for transceivers; MSA names left out of the table
+        revision=3,  # r3: the callouts clear of the name
         title="Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T",
         lede=(
             "An Ethernet module's name says what it does: the rate, then BASE-, then a code "

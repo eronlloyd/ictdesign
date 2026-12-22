@@ -336,7 +336,7 @@ Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 an
 
 #### Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T
 
-r2 · 1 page
+r3 · 1 page
 
 [![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every IEEE 802.3 PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 10GBASE-ER: 10G, ER, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 40GBASE-LR4: 40G, LR, lanes 4 × 10G, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 100GBASE-ER4: 100G, ER, lanes 4 × 25G, fibers 2, LC duplex; 200GBASE-DR4: 200G, DR, lanes 4 × 50G, fibers 8, MPO-12; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
 
@@ -762,7 +762,7 @@ A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit in
 
 #### Leaf-spine fabrics: two tiers, every leaf to every spine
 
-r1 · 1 page
+r2 · 1 page
 
 [![Drawing of a leaf-spine fabric, 4 spines and 6 leaves, every leaf linked to every spine at 400G. Leaf port splits: 4 × 16, 48 × 100G down and 4 × 400G up, 3:1, 4 paths; 8 × 32, 32 × 100G down and 8 × 400G up, 1:1, 8 paths; 2 × 32, 32 × 100G down and 4 × 400G up, 2:1, 4 paths; 4 × 32, 48 × 25G down and 16 × 100G up, 0.75:1, 16 paths; 16 × 64, 32 × 800G down and 32 × 800G up, 1:1, 32 paths.](sheets/leaf-spine-fabrics.png){ loading=lazy }](sheets/leaf-spine-fabrics-letter.pdf)
 
@@ -895,7 +895,7 @@ A task needs a pixel density at the target; a camera spreads its horizontal pixe
 
 #### Display size from viewing distance: DISCAS at a glance
 
-r1 · 1 page
+r2 · 1 page
 
 [![Table of the farthest viewer in meters for each 16:9 flat panel, with its image height and width in mm, for BDM 3 %, BDM 4 %, ADM 1080, ADM 2160: 43 in (536 x 952 mm): 3.2, 4.3, 1.7, 0.9; 50 in (623 x 1107 mm): 3.7, 5.0, 2.0, 1.0; 55 in (685 x 1218 mm): 4.1, 5.5, 2.2, 1.1; 65 in (809 x 1439 mm): 4.9, 6.5, 2.6, 1.3; 75 in (934 x 1660 mm): 5.6, 7.5, 3.0, 1.5; 86 in (1071 x 1904 mm): 6.4, 8.6, 3.4, 1.7; 98 in (1220 x 2170 mm): 7.3, 9.8, 3.9, 1.9; 110 in (1370 x 2435 mm): 8.2, 11.0, 4.4, 2.2. Table of viewing categories, how each is sized and its least contrast: Passive viewing, not sized, 7:1; Basic decision making, 200 element heights, 15:1; Analytical decision making, 1 arcminute a pixel row, 50:1; Full motion video, not sized, 80:1. A ruler along the floor marks the farthest viewer of an 86 in panel by each method.](sheets/display-size.png){ loading=lazy }](sheets/display-size-letter.pdf)
 

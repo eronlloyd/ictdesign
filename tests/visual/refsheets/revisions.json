@@ -80,8 +80,8 @@
     "digest": "24605183c85c5c5e86aedf7e6eccac204d10c141b439178e9b4798fb1ca693cc"
   },
   "display-size": {
-    "revision": 1,
-    "digest": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4"
+    "revision": 2,
+    "digest": "7a62f74426eebce89528599f188b4246732acaaf031affdf0ce5d1205aaf41c6"
   },
   "door-hardware-at-a-glance": {
     "revision": 2,
@@ -144,8 +144,8 @@
     "digest": "425076c59c5f9e02ae99fcfc6b60027701b1b7c7c52249119239b49bb30702cc"
   },
   "leaf-spine-fabrics": {
-    "revision": 1,
-    "digest": "f2f068cc0e13aea27667306dde0ccdb5a5a69735dffcd0ee42bcb210acc390d8"
+    "revision": 2,
+    "digest": "a89f2da6ca92296153261bcf87bc6f7a4a80943e2ce833185ba45e7514985f13"
   },
   "mpo-polarity": {
     "revision": 1,
@@ -248,8 +248,8 @@
     "digest": "b0bb84b1d527038b45fbf8c03d743d44d02a983606047b690aa374dd2b4c0700"
   },
   "transceiver-names": {
-    "revision": 2,
-    "digest": "558d45004b38ca47990db8219cf89574dd327e37f2a4bcc5c7374232dc64b3cc"
+    "revision": 3,
+    "digest": "2deaf2cfeb4fd4ce1d4a9e04487e9cbd10c2a4d0e4b5537cace173e2f7a472ee"
   },
   "tray-fill-and-spans": {
     "revision": 1,
