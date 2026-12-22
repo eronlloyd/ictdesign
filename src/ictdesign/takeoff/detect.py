@@ -55,8 +55,9 @@ class TakeoffError(ICTDesignError):
 @dataclass(frozen=True, slots=True)
 class Example:
     """One copy of a symbol to look for: its ``kind`` (``"rack"``, or any other word for an
-    object that stands on the floor), its box on the upright sheet (x, y, width, height in mm
-    from the top left) and the side its front is on in that box."""
+    object that stands on the floor), a box round it on the upright sheet (x, y, width, height in
+    mm from the top left; a little too big does no harm, too small cuts lines off) and the side
+    its front is on in that box."""
 
     kind: str
     box_mm: Box
@@ -268,7 +269,7 @@ class SignatureDetector:
         found.sort(key=lambda d: (-d.confidence, d.mirrored))
         kept: list[Detection] = []
         for d in found:
-            rival = next((k for k in kept if _overlap(k.box_mm, d.box_mm) > 0.3), None)
+            rival = next((k for k in kept if overlap(k.box_mm, d.box_mm) > 0.3), None)
             if rival is None:
                 kept.append(d)
             elif (rival.kind == d.kind and rival.facing != d.facing
@@ -279,14 +280,18 @@ class SignatureDetector:
 
     def _copies(self, work: Linework, e: Example) -> list[Detection]:
         x, y, w, h = e.box_mm
-        cx, cy = x + w / 2, y + h / 2
-        signature = [Segment((s.a[0] - cx, s.a[1] - cy), (s.b[0] - cx, s.b[1] - cy),
-                             s.width_mm, s.color)
-                     for s in join(work.inside(e.box_mm))]  # fmt: skip
-        if len(signature) < 3:
+        lines = join(work.inside(e.box_mm))
+        if len(lines) < 3:
             raise TakeoffError(f"The example of a {e.kind} at ({x:.0f}, {y:.0f}) mm has "
-                               f"{len(signature)} lines in it; draw its box round a whole "
+                               f"{len(lines)} lines in it; draw its box round a whole "
                                "symbol.")  # fmt: skip
+        # A box drawn by hand is a little too big: the symbol's size is its lines', not the box's.
+        xs = [p[0] for s in lines for p in (s.a, s.b)]
+        ys = [p[1] for s in lines for p in (s.a, s.b)]
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        cx, cy = min(xs) + w / 2, min(ys) + h / 2
+        signature = [Segment((s.a[0] - cx, s.a[1] - cy), (s.b[0] - cx, s.b[1] - cy),
+                             s.width_mm, s.color) for s in lines]  # fmt: skip
         out = []
         by_look: dict[tuple, list[tuple[float, Point, Point]]] = defaultdict(list)
         for s in work.segments:
@@ -356,7 +361,7 @@ class SignatureDetector:
                          round(coverage, 3), round(extra, 3), mirror)  # fmt: skip
 
 
-def _overlap(a: Box, b: Box) -> float:
+def overlap(a: Box, b: Box) -> float:
     """The area two boxes share as a share of the smaller."""
     w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
     h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])

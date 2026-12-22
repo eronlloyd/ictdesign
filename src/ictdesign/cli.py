@@ -6,7 +6,8 @@ job can stop on a failed check:
 
 * 0: everything passed;
 * 1: a check failed: a SKU that can't be built, a channel over its budget, a channel that
-  doesn't mate, a trace that fails acceptance, a markup still open (``--fail-on-open``);
+  doesn't mate, a trace that fails acceptance, a markup still open (``--fail-on-open``), a rack
+  short of clearance on a sheet (``--fail-on-clearance``);
 * 2: the command or its input was wrong: an unknown option, a file that can't be read or
   parsed.
 
@@ -20,6 +21,8 @@ package is installed, or as ``python -m ictdesign``.
 """
 
 import argparse
+import csv
+import io
 import json
 import os
 import sys
@@ -44,6 +47,22 @@ def _read(path: str, stdin) -> str:
         return Path(path).read_text(encoding="utf-8")
     except OSError as e:
         raise InputError(f"cannot read {path}: {e.strerror}") from None
+
+
+def _read_bytes(path: str, stdin) -> bytes:
+    if path == "-":
+        return stdin.buffer.read() if hasattr(stdin, "buffer") else stdin.read().encode("latin-1")
+    try:
+        return Path(path).read_bytes()
+    except OSError as e:
+        raise InputError(f"cannot read {path}: {e.strerror}") from None
+
+
+def _write(path: str, data: bytes) -> None:
+    try:
+        Path(path).write_bytes(data)
+    except OSError as e:
+        raise InputError(f"cannot write {path}: {e.strerror}") from None
 
 
 def _toml(text: str, path: str) -> dict:
@@ -423,13 +442,7 @@ def cmd_markups(args, out, err, stdin) -> int:
         to_json,
     )
 
-    if args.file == "-":
-        data = stdin.buffer.read() if hasattr(stdin, "buffer") else stdin.read().encode("latin-1")
-    else:
-        try:
-            data = Path(args.file).read_bytes()
-        except OSError as e:
-            raise InputError(f"cannot read {args.file}: {e.strerror}") from None
+    data = _read_bytes(args.file, stdin)
     try:
         ms = read_markups(data)
         if args.flattened or args.clean:
@@ -529,6 +542,112 @@ def cmd_plan(args, out, err, stdin) -> int:
         text += f"; {len(files)} files written to {args.out}"
     _emit(out, data, args.json, text)
     return PASS if o else FAIL
+
+
+# --- takeoff -----------------------------------------------------------------------------------
+
+
+def _example(text: str, kind: str):
+    """An ``Example`` from ``X,Y,W,H`` or ``X,Y,W,H,FACING``."""
+    from .takeoff import Example
+
+    parts = [v.strip() for v in text.split(",")]
+    try:
+        x, y, w, h = (float(v) for v in parts[:4])
+    except ValueError:
+        parts = []
+    if len(parts) not in (4, 5):
+        raise InputError(f"“{text}” is not a box: give X,Y,W,H or X,Y,W,H,FACING, in mm from the "
+                         "sheet's top left corner, such as 565,360,25,45,south")  # fmt: skip
+    return Example(kind, (x, y, w, h), *parts[4:])
+
+
+def _examples(args) -> list:
+    out = [_example(text, "rack") for text in args.rack]
+    for text in args.symbol or ():
+        kind, eq, box = text.partition("=")
+        if not eq or not kind.strip():
+            raise InputError(f"“{text}” is not a symbol: give KIND=X,Y,W,H, such as "
+                             "ups=300,120,25,45")  # fmt: skip
+        out.append(_example(box, kind.strip()))
+    return out
+
+
+def _quantities_csv(quantities) -> str:
+    text = io.StringIO()
+    rows = csv.writer(text, lineterminator="\n")
+    rows.writerow(("kind", "item", "quantity", "unit", "confidence", "names"))
+    for q in quantities:
+        rows.writerow((q.kind, q.item, q.quantity, q.unit,
+                       "" if q.confidence is None else round(q.confidence, 2),
+                       "; ".join(q.names)))  # fmt: skip
+    return text.getvalue()
+
+
+def cmd_takeoff(args, out, err, stdin) -> int:
+    from .takeoff import markup, recreate
+
+    if args.csv == "-" and args.json:
+        raise InputError("--csv - and --json both print to standard output; give --csv a path")
+    if args.page < 1:
+        raise InputError("pages count from 1")
+    if args.scale is not None and not 0 < args.scale < float("inf"):
+        raise InputError("--scale is the 48 of 1:48, more than 0")
+    examples = _examples(args)
+    data = _read_bytes(args.file, stdin)
+    t = recreate(data, examples, page=args.page - 1, ratio=args.scale)
+    quantities, clears = t.quantities(), t.clearances(args.clearance)
+    problems = t.problems(args.clearance)
+    for p in problems:
+        err.write(f"{args.file}: {p.message}\n")
+    files = []
+    if args.csv and args.csv != "-":
+        _write(args.csv, _quantities_csv(quantities).encode())
+        files.append(args.csv)
+    if args.markup:
+        _write(args.markup, markup(data, t, required=args.clearance))
+        files.append(args.markup)
+    count = {k: sum(c.outcome == k for c in clears) for k in ("met", "missed", "unknown")}
+    cal = t.calibration
+    objects = []
+    for name, d in t.names.items():
+        x, y, w, h = d.box_mm
+        objects.append({"name": name, "kind": d.kind, "facing": d.facing or None,
+                        "confidence": round(d.confidence, 3), "method": d.method,
+                        "sheet_box_mm": [round(v, 2) for v in (x, y, w, h)]})  # fmt: skip
+    result = {
+        "file": args.file, "page": args.page,
+        "scale": {"ratio": round(cal.ratio, 3), "basis": cal.basis},
+        "quantities": [{"kind": q.kind, "item": q.item, "quantity": q.quantity, "unit": q.unit,
+                        "confidence": _r(q.confidence), "names": list(q.names)}
+                       for q in quantities],
+        "objects": objects,
+        "outside_room": len(t.elsewhere),
+        "clearances": [{"rack": c.rack, "side": c.side, "clear_mm": c.clear_mm,
+                        "against": c.against, "required_mm": c.required_mm, "outcome": c.outcome}
+                       for c in clears],
+        "problems": [p.message for p in problems],
+        "notes": list(t.notes),
+        "files": files,
+    }  # fmt: skip
+    if args.csv == "-":
+        out.write(_quantities_csv(quantities))
+    else:
+        rows = [(q.quantity, q.unit, q.kind, q.item,
+                 "-" if q.confidence is None else f"{q.confidence:.2f}", ", ".join(q.names))
+                for q in quantities]  # fmt: skip
+        text = f"{args.file}, page {args.page}: 1:{cal.ratio:.4g}, from {cal.basis}\n\n"
+        text += _table(rows, ("Qty", "Unit", "Kind", "Item", "Confidence", "Names"))
+        text += (f"\n\nClearances: {count['met']} met, {count['missed']} missed, "
+                 f"{count['unknown']} unknown")  # fmt: skip
+        if t.elsewhere:
+            text += (f"\nNot counted: {_count(len(t.elsewhere), 'copy', 'copies')} outside the "
+                     "room, such as a legend's or another room's")  # fmt: skip
+        text += "\n\nAssumed or left out:\n" + "\n".join(f"  {n}" for n in t.notes)
+        if files:
+            text += f"\n\nWrote {', '.join(files)}"
+        _emit(out, result, args.json, text)
+    return FAIL if args.fail_on_clearance and count["met"] < len(clears) else PASS
 
 
 def _budget_options(p: argparse.ArgumentParser) -> None:
@@ -680,6 +799,40 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--pdf", action="store_true", help="also write the review set as one PDF")
     p.add_argument("--no-fit", action="store_true", help="skip the test fit of each option")
     p.set_defaults(run=cmd_plan)
+
+    p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
+    p.add_argument("file", help="the vector PDF (- for standard input)")
+    p.add_argument("--rack", action="append", required=True, metavar="X,Y,W,H[,FACING]",
+                   help="a box round one rack, mm from the sheet's top left, and the side its "
+                   "front is on (south if left out); repeatable, one for each size")  # fmt: skip
+    p.add_argument("--symbol", action="append", metavar="KIND=X,Y,W,H",
+                   help="a box round one copy of another symbol to find, such as "
+                   "ups=300,120,25,45; repeatable")  # fmt: skip
+    p.add_argument("--page", type=int, default=1, help="the page, from 1")
+    p.add_argument(
+        "--scale",
+        type=float,
+        metavar="RATIO",
+        help="the scale when you know it, 48 for 1:48 (default: read from the sheet)",
+    )
+    p.add_argument(
+        "--clearance",
+        default="tia-569-equipment-room",
+        metavar="SLUG",
+        help="the clearance to hold the racks against, from data/clearances.toml",
+    )
+    p.add_argument(
+        "--csv",
+        metavar="PATH",
+        help="write the quantities as CSV (- to print them instead of the table)",
+    )
+    p.add_argument("--markup", metavar="PATH", help="write the sheet with the takeoff marked up")
+    p.add_argument(
+        "--fail-on-clearance",
+        action="store_true",
+        help="exit 1 if a rack is short of clearance, or it can't be told",
+    )
+    p.set_defaults(run=cmd_takeoff)
     return top
 
 

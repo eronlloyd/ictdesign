@@ -182,6 +182,100 @@ reject in Bluebeam Revu or any other PDF editor:
 <!-- output: marked as takeoff-marked.png -->
 ![The sheet with a blue box round each rack found, green boxes round the other objects, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
 
+## From the command line
+
+[`ictutils takeoff`](../reference/commands.md#ictutils-takeoff) does the same without any Python.
+Save the sheet to try it:
+
+```pycon
+>>> from pathlib import Path
+>>> saved = Path("T-401.pdf").write_bytes(s.pdf)
+```
+
+Give `--rack` the box round one rack, from the sheet's top left corner in millimeters. Whole
+millimeters will do: the rack's size is taken from the lines in the box. Add the side its front
+is on when that isn't the south, as in `565,360,25,45,east`. The quantities are a table, and
+each problem goes to standard error, shown last here:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45
+T-401.pdf, page 1: 1:24, from text and dimension
+
+Qty    Unit  Kind          Item                         Confidence  Names
+-----  ----  ------------  ---------------------------  ----------  ----------------------------
+6      ea    rack          Cabinet, 42U, 600 × 1070 mm  1.00        A01, A02, A03, A04, A05, A06
+1      ea    column        300 × 300 mm                 1.00        column 1
+1      ea    unidentified  1070 × 600 mm                1.00        UPS-1
+1      ea    unidentified  1200 × 750 mm                1.00        BENCH-1
+1      ea    unidentified  900 × 800 mm                 1.00        CRAC-1
+1      ea    door          900 mm wide                  -           Door 1
+25.04  m2    room          floor area                   -
+22.14  m     room          wall length, inside face     -
+
+Clearances: 10 met, 2 missed, 0 unknown
+Not counted: 1 copy outside the room, such as a legend's or another room's
+
+Assumed or left out:
+  North taken as up the page; facings are on the page.
+  Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint: a plan gives no height.
+  Kept clear of but not identified: BENCH-1, CRAC-1, UPS-1.
+  2 lines in the room are not explained; a clearance they cross is unknown.
+  Door heights taken as 2100 mm: a plan gives none.
+  Floor load rating and ceiling height are the library's defaults: a plan gives neither.
+T-401.pdf: A01 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
+T-401.pdf: A02 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
+```
+
+Only the room with the most racks is counted. A copy of the symbol anywhere else, in the legend or
+in another room, is reported as not counted, so check that line on a sheet with several rooms.
+Name other symbols to count them by kind, `--symbol ups=295,101,25,45`, and give one `--rack` for
+each size of rack.
+
+`--csv` writes the quantities for a spreadsheet, or prints them with `-` for a path. `--json` has
+them with each object's place on the sheet, the clearances and the notes:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --csv -
+kind,item,quantity,unit,confidence,names
+rack,"Cabinet, 42U, 600 × 1070 mm",6,ea,1.0,A01; A02; A03; A04; A05; A06
+column,300 × 300 mm,1,ea,1.0,column 1
+unidentified,1070 × 600 mm,1,ea,1.0,UPS-1
+unidentified,1200 × 750 mm,1,ea,1.0,BENCH-1
+unidentified,900 × 800 mm,1,ea,1.0,CRAC-1
+door,900 mm wide,1,ea,,Door 1
+room,floor area,25.04,m2,,
+room,"wall length, inside face",22.14,m,,
+...
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --json > takeoff.json
+```
+
+`--markup` writes the marked sheet [shown above](#check-the-clearance), and
+`--fail-on-clearance` makes the exit code 1 when a rack is short of clearance or it can't be told,
+for a job that should stop:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --markup marked.pdf --fail-on-clearance
+...
+Wrote marked.pdf
+...
+$ echo $?
+1
+```
+
+![The sheet with a blue box round each rack found, green boxes round the other objects, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
+
+Without that option a finished takeoff exits 0, whatever it found, since its findings rest on
+detections a person hasn't confirmed. A sheet it can't work from, such as a scan, exits 2.
+
+In Python, `t.quantities()` gives the same lines:
+
+```pycon
+>>> for q in t.quantities()[:2]:
+...     print(q.quantity, q.unit, q.kind, q.item)
+6 ea rack Cabinet, 42U, 600 × 1070 mm
+1 ea column 300 × 300 mm
+```
+
 ## Score it
 
 The generator knows the answer, so the takeoff can be scored. `false_met` counts the worst

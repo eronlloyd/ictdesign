@@ -304,22 +304,40 @@ CONSOLE = re.compile(r"```console\n(.*?)```", re.S)
 def test_commands_in_the_posts_print_what_they_show(post, monkeypatch):
     """Each `$ ictutils ...` in a post's console blocks prints what the post shows (``...``
     stands for lines left out), and `$ echo $?` gives its exit code."""
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("COLUMNS", "100")
+    run_commands(CONSOLE.findall(post.read_text()))
+
+
+def test_commands_in_the_takeoff_guide_print_what_they_show(tmp_path, monkeypatch):
+    """The guide's commands read the sheet its own Python writes, so that runs first."""
+    page = ROOT / "docs" / "howto" / "recreate-drawing.md"
+    monkeypatch.chdir(tmp_path)
+    text = "\n".join(PYCON.findall(page.read_text()))
+    test = doctest.DocTestParser().get_doctest(text, {}, page.name, str(page), 0)
+    assert doctest.DocTestRunner(optionflags=doctest.ELLIPSIS).run(test).failed == 0
+    run_commands(b for b in CONSOLE.findall(page.read_text()) if "$ ictutils" in b)
+
+
+def run_commands(blocks) -> None:
+    """Run the console blocks' commands in the current folder and check what they print."""
     import contextlib
     import io
     import shlex
 
     from ictdesign.cli import main
 
-    monkeypatch.chdir(ROOT)
-    monkeypatch.setenv("COLUMNS", "100")
     checker = doctest.OutputChecker()
     code = None
-    for block in CONSOLE.findall(post.read_text()):
+    for block in blocks:
         for command in re.split(r"^(?=\$ )", block, flags=re.M):
             if not command.strip():
                 continue
             line, _, expected = command.partition("\n")
             argv = shlex.split(line.removeprefix("$ "))
+            to = None
+            if ">" in argv:  # ictutils ... --json > file
+                argv, to = argv[: argv.index(">")], argv[-1]
             if argv == ["echo", "$?"]:
                 got = f"{code}\n"
             else:
@@ -327,6 +345,9 @@ def test_commands_in_the_posts_print_what_they_show(post, monkeypatch):
                 out, err = io.StringIO(), io.StringIO()
                 with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                     code = main(argv[1:], out=out, err=err)
+                if to:
+                    Path(to).write_text(out.getvalue(), encoding="utf-8")
+                    continue
                 got = out.getvalue() + err.getvalue()
             assert checker.check_output(expected, got, doctest.ELLIPSIS), (
                 f"{line}\n--- expected ---\n{expected}--- got ---\n{got}"

@@ -20,10 +20,10 @@ until a person confirms the objects. Needs ``ictdesign[pdf,markups]``.
 from . import clearance, detect, page, scale
 from .detect import Detection, Detector, Example, SignatureDetector, TakeoffError
 from .page import read_sheet, strip
-from .recreate import Takeoff, markup, recreate
+from .recreate import Quantity, Takeoff, markup, recreate
 from .revit import revit_sheet
 from .score import score
 
-__all__ = ["Detection", "Detector", "Example", "SignatureDetector", "Takeoff", "TakeoffError",
-           "clearance", "detect", "markup", "page", "read_sheet", "recreate", "revit_sheet",
-           "scale", "score", "strip"]  # fmt: skip
+__all__ = ["Detection", "Detector", "Example", "Quantity", "SignatureDetector", "Takeoff",
+           "TakeoffError", "clearance", "detect", "markup", "page", "read_sheet", "recreate",
+           "revit_sheet", "scale", "score", "strip"]  # fmt: skip
