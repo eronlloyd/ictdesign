@@ -100,6 +100,8 @@ package covers.
 - [Plan the fiber for a GPU cluster fabric](ai-fabric.md): a rail-optimized fabric after NVIDIA's
   DGX SuperPOD, checked against its published counts, with the fiber it lights between tiers and
   racks.
+- [Check an installed fabric against its design](cable-validation.md): a GPU cluster's named cables
+  written as the workbook NVIDIA's Cable Validation Tool checks the installed fabric against.
 - [Keep a building's capacity plan in one file](capacity-plan.md): IT load, power, cooling, floor
   loading and telecom rooms from one set of parameters, each with its owner and source, checked,
   viewed per discipline and compared between revisions.

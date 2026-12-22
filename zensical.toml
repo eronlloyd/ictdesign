@@ -241,6 +241,7 @@ nav = [
     { "Networks" = [
       "reference/network/index.md",
       { "network.clos" = "reference/network/clos.md" },
+      { "network.cvt" = "reference/network/cvt.md" },
       { "network.frontend" = "reference/network/frontend.md" },
       { "network.ipam" = "reference/network/ipam.md" },
       { "network.ipam.checks" = "reference/network/ipam/checks.md" },
@@ -443,6 +444,7 @@ nav = [
       { "copper_links.toml" = "reference/data/copper_links.md" },
       { "copper_pinouts.toml" = "reference/data/copper_pinouts.md" },
       { "copper_testing.toml" = "reference/data/copper_testing.md" },
+      { "cvt.toml" = "reference/data/cvt.md" },
       { "depth.toml" = "reference/data/depth.md" },
       { "device_numbers.toml" = "reference/data/device_numbers.md" },
       { "devices.toml" = "reference/data/devices.md" },

@@ -42,6 +42,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`copper_links.toml`](copper_links.md) | link | 6 | provisional |
 | [`copper_pinouts.toml`](copper_pinouts.md) | pair, scheme, signal, poe | 11 | provisional |
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
+| [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 |  |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
