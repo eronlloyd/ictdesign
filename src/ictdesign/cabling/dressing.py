@@ -361,15 +361,15 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
         items.append(Line(0, y(u), RACK_WIDTH_MM, y(u), stroke="#e3e3df", width=0.4,
                           layer="equipment"))  # fmt: skip
     dressed = {b.switch for b in r.bundles}
-    for d, (u, h) in r.devices.items():
+    for name, (u, h) in r.devices.items():
         if u + h <= lo or u >= hi:
             continue
-        mine = d in dressed
+        mine = name in dressed
         items.append(Rect(1, y(u + h) + 1, RACK_WIDTH_MM - 2, h * RACK_UNIT_MM - 2, rx=2,
                           fill="#e4e7ec" if mine else "#efeeea", stroke="#52514e", width=0.7,
-                          layer="equipment", title=d))  # fmt: skip
-        items.append(Text(RACK_WIDTH_MM / 2, y(u + h) + RACK_UNIT_MM / 2, f"{d} · U{u:g}", TEXT_MM,
-                          color=INK, layer="equipment/labels"))  # fmt: skip
+                          layer="equipment", title=name))  # fmt: skip
+        items.append(Text(RACK_WIDTH_MM / 2, y(u + h) + RACK_UNIT_MM / 2, f"{name} · U{u:g}",
+                          TEXT_MM, color=INK, layer="equipment/labels"))  # fmt: skip
 
     half = RACK_WIDTH_MM / 2 - 95  # clear of the name
     for side in SIDES:
@@ -401,9 +401,9 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
                                width=max(min(pitch * 0.7, b.diameter_mm), 0.6),
                                layer="cabling", title=f"Bundle {b.number}: {b.switch} to {b.far}, "
                                f"{b.count} cables"))  # fmt: skip
-        for d in dict.fromkeys(b.switch for b in mine_):
-            u, h = r.devices[d]
-            local = [x for x in mine_ if x.switch == d]
+        for name in dict.fromkeys(b.switch for b in mine_):
+            u, h = r.devices[name]
+            local = [x for x in mine_ if x.switch == name]
             mid = y(u + h / 2)
             edge_x = -SPACE_MM - 12 if side == "left" else RACK_WIDTH_MM + SPACE_MM + 12
             for j, line in enumerate(_runs(local)):
@@ -427,7 +427,8 @@ def dressing_drawing(r: RackDressing, *, feed: str = "top") -> Drawing:
     base += 46
     sizes = sorted({(b.count, b.diameter_mm, b.strap_mm) for b in r.bundles})
     size_text = "; ".join(
-        f"{n} cable{'s' * (n > 1)}, {d:g} mm across, {s} mm strap" for n, d, s in sizes[:4]
+        f"{n} cable{'s' * (n > 1)}, {across:g} mm across, {s} mm strap"
+        for n, across, s in sizes[:4]
     )
     note = (f"Install in number order: the lowest switch first. {size_text}. Tie each bundle "
             f"{_rules()['first-tie-mm']:g} mm from its end, then every "

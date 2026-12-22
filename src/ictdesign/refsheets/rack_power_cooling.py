@@ -58,7 +58,7 @@ def air_rows() -> list[tuple[str, ...]]:
     >>> air_rows()[1]
     ('85 %', '18 kW', '4,473 m³/h', 'no')
     """
-    out = []
+    out: list[tuple[str, ...]] = []
     for share in SHARES:
         s = split(SHARE_KW, share)
         out.append((f"{share * 100:.0f} %", f"{s.air_kw:g} kW", f"{s.airflow_m3_per_h:,} m³/h",

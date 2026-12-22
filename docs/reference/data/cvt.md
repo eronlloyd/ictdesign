@@ -2,6 +2,10 @@
 
 # `cvt.toml`
 
+!!! warning "Provisional"
+
+    Some values in this file are still being checked against the published standard ([#925](https://github.com/eronlloyd/ictdesign/issues/925)). Use them for planning and check them against the standard before relying on them.
+
 ```text
 The unified topology workbook of NVIDIA's Cable Validation Tool (CVT), which checks an
 installed InfiniBand or Ethernet fabric against its design. Read by ictdesign.network.cvt.

@@ -2,6 +2,10 @@
 
 # `linkhealth.toml`
 
+!!! warning "Provisional"
+
+    Some values in this file are still being checked against the published standard ([#925](https://github.com/eronlloyd/ictdesign/issues/925)). Use them for planning and check them against the standard before relying on them.
+
 ```text
 What a healthy high-speed link looks like, and what a sick one points to. Read by
 ictdesign.network.linkhealth.

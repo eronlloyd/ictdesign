@@ -43,7 +43,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`copper_links.toml`](copper_links.md) | link | 6 | provisional |
 | [`copper_pinouts.toml`](copper_pinouts.md) | pair, scheme, signal, poe | 11 | provisional |
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
-| [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 |  |
+| [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 | provisional |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
@@ -61,7 +61,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
-| [`hall_survey.toml`](hall_survey.md) | item | 15 |  |
+| [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interconnects.toml`](interconnects.md) | interconnect, rule | 9 |  |
@@ -70,7 +70,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
-| [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 |  |
+| [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 | provisional |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |

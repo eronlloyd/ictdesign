@@ -2,6 +2,10 @@
 
 # `hall_survey.toml`
 
+!!! warning "Provisional"
+
+    Some values in this file are still being checked against the published standard ([#925](https://github.com/eronlloyd/ictdesign/issues/925)). Use them for planning and check them against the standard before relying on them.
+
 ```text
 What to measure and ask in a hall before high-power racks go in. Read by
 ictdesign.spaces.survey, which works out each limit from the rack.

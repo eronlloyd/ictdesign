@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import at_least, within
-from ..problems import Problem
+from ..problems import Problem, Severity
 from ..units import in_to_mm
 from .clearances import clearance
 from .cooling import limit, split
@@ -71,7 +71,7 @@ class Question:
     question: str
     kind: str
     unit: str
-    severity: str
+    severity: Severity
     source: str
     low: float | None = None
     high: float | None = None
@@ -151,20 +151,19 @@ def check(rack: SurveyRack, answers: Mapping[str, Answer]) -> list[Problem]:
         raise SurveyError(f"No question {', '.join(unknown)} for this rack.")
     out: list[Problem] = []
     for q in todo:
-        severity = "warning" if q.severity == "warning" else "error"
         if q.slug not in answers:
             out.append(Problem("unanswered", f"{q.question}: not answered. It must be "
-                               f"{q.limit_text}.", (q.slug,), severity, q.source))  # fmt: skip
+                               f"{q.limit_text}.", (q.slug,), q.severity, q.source))  # fmt: skip
             continue
         got = answers[q.slug]
         if isinstance(got, bool) != (q.kind == "yes"):
             raise SurveyError(f"{q.slug} takes {'yes or no' if q.kind == 'yes' else 'a number'}.")
         if q.kind == "yes":
             if not got:
-                out.append(Problem("short", f"{q.question} No.", (q.slug,), severity, q.source))
+                out.append(Problem("short", f"{q.question} No.", (q.slug,), q.severity, q.source))
             continue
         ok = (q.low is None or at_least(got, q.low)) and (q.high is None or within(got, q.high))
         if not ok:
             out.append(Problem("short", f"{q.question}: {got:g} {q.unit}, and it needs "
-                               f"{q.limit_text}.", (q.slug,), severity, q.source))  # fmt: skip
+                               f"{q.limit_text}.", (q.slug,), q.severity, q.source))  # fmt: skip
     return out
