@@ -49,6 +49,8 @@ far terminals see so little loss that they fall under the XGS-PON N1 floor of 14
 [('ont-1', 15.9, True), ('ont-9', 14.1, True), ('ont-17', 12.8, False)]
 """
 
+from __future__ import annotations
+
 import json
 import math
 from collections.abc import Hashable, Sequence

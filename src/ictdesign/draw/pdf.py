@@ -21,6 +21,8 @@ plan drawn on its own, with bubbles that name sheets of a set, still writes. Dra
 no links give the same bytes as before.
 """
 
+from __future__ import annotations
+
 import functools
 import math
 

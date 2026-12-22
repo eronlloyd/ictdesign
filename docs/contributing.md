@@ -128,7 +128,7 @@ uv run pytest -q
 | `E`, `W`, `F` | Style errors and real mistakes: unused names, undefined names, shadowing |
 | `I` | Import order: standard library, third party, then this package |
 | `B`, `PIE`, `SIM`, `C4` | Likely bugs and needless code: mutable defaults, needless `else`, comprehensions |
-| `UP` | Syntax older than Python 3.14 |
+| `UP` | Syntax older than Python 3.12, the oldest supported |
 | `N` | PEP 8 names. Single capitals for notation (`G` for a graph, `L` for a length) are allowed |
 | `PT` | pytest style: tuple `parametrize` names, no asserts in `except` |
 | `T20` | `print()` in the library. Scripts, examples and tests may print |

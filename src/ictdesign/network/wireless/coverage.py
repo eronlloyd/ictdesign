@@ -38,6 +38,8 @@ Two points move the prediction but are too few to set its spread; from ten on, t
 (never under 3 dB) replaces the model's σ.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, replace
 from statistics import NormalDist, fmean

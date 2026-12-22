@@ -53,6 +53,8 @@ Line 3: Web-1 overlaps Server, 2U on the front. Move it to a free unit.
 True
 """
 
+from __future__ import annotations
+
 import re
 
 from ..lines import LineError as BuildError

@@ -56,6 +56,8 @@ the room's ambient light for its category's contrast:
 Every value from a standard is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, fields
 from functools import cache
 from math import atan, degrees, hypot, pi, sqrt

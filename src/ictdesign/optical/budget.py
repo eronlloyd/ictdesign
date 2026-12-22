@@ -21,6 +21,8 @@ read from ``data/pon.toml``, as the Recommendations tabulate them; the Ethernet 
 typical figures for common optics (vendor datasheets): check each against the module used.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Literal

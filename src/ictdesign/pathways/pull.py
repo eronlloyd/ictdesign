@@ -38,6 +38,8 @@ Cable tray pulls (Polywater Pull-Planner guidance) use the same engine:
 * cables lie side by side in a tray, so the weight correction factor is 1 (``inner_mm`` None).
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass

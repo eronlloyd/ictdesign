@@ -29,6 +29,8 @@ availability=F4, Hall.racks_per_row=8 True 1204 4.0
 {'utility_kw': 2600}
 """
 
+from __future__ import annotations
+
 import csv as _csv
 import io
 import itertools

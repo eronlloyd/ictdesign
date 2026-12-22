@@ -24,6 +24,8 @@ where the trace was lost. An event whose loss the noise around it could make is 
 can't measure it.
 """
 
+from __future__ import annotations
+
 import math
 from array import array
 from collections.abc import Sequence
