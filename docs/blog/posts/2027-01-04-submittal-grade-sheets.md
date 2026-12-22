@@ -148,4 +148,4 @@ the transmittal in front of the set in one PDF.
   the set, step by step.
 - [`draw.sheets`](../../reference/draw/sheets.md), [`draw.keynotes`](../../reference/draw/keynotes.md)
   and [`draw.transmittal`](../../reference/draw/transmittal.md).
-- The release this came in: [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-19-0-6-ifc-pathways-security-av.md).
+- The release this came in: [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-20-0-6-ifc-pathways-security-av.md).
