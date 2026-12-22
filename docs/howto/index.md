@@ -73,6 +73,9 @@ package covers.
   rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the
   attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with
   G-PON and video.
+- [Plan an RF over fiber link](rf-over-fiber.md): an active DAS remote on campus fiber, the link's
+  gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the
+  link in the DAS tree and block diagram, and a level diagram.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included.
