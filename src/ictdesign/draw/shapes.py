@@ -5,6 +5,8 @@ and y down from the top-left, as in SVG. Each shape's look comes from its named 
 drawing, overridden by any of ``fill``, ``stroke``, ``width`` and ``dash`` set on the shape.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Literal

@@ -44,6 +44,8 @@ ISO/IEC 30134-2 defines it for energy, used here as a design figure for sizing.
 []
 """
 
+from __future__ import annotations
+
 import itertools
 import json
 import math

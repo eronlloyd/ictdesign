@@ -79,6 +79,8 @@ LengthLimit(length_km=18.28, reason='dispersion')
 ['dispersion']
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass

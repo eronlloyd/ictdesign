@@ -38,6 +38,8 @@ in mm, with levels above the finished floor; ``floor_plan(sections=...)`` marks 
 (2100, 900)
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 from dataclasses import dataclass, field

@@ -6,6 +6,8 @@ limits in newtons. The typical cable types are published in inches, lb/ft and lb
 converted exactly when this module loads.
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace

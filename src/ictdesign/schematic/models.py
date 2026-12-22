@@ -737,7 +737,7 @@ def from_channel(ch: Channel, *, wavelength_nm: int = 1310, link_mm: float = 34.
         rows = ch.loss(wavelength_nm)
         if rows:
             notes.append(f"Loss at {wavelength_nm} nm: {sum(r.db for r in rows):.2f} dB")
-    except ValueError, KeyError:
+    except (ValueError, KeyError):
         pass
     x = d.elements[0].anchors["west"][0] if d.elements else 0.0
     y = max(e.placed.group.transform.f for e in d.elements) + 14 if d.elements else 0.0

@@ -445,7 +445,7 @@ def label(template: str | Callable | None, n_or_e, attrs: Mapping[str, Any]) -> 
     values = _Blank({"id": n_or_e, **attrs})
     try:
         text = Formatter().vformat(template, (), values)
-    except ValueError, TypeError:  # a format spec that doesn't suit a missing value
+    except (ValueError, TypeError):  # a format spec that doesn't suit a missing value
         text = Formatter().vformat(re.sub(r"\{(\w+)[^}]*\}", r"{\1}", template), (), values)
     return text.strip(" ·-")
 

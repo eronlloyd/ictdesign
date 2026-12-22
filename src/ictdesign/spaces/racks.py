@@ -22,6 +22,8 @@ Generic racks and equipment come from ``data/racks.toml`` (``rack_types()``, ``d
 (True, 3.0)
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args

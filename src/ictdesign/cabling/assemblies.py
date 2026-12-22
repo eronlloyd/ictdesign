@@ -26,6 +26,8 @@ from ``data/assemblies.toml`` (``assemblies()``).
 ('trunk-2c1p', 'B', [((1, 1), (2, 1)), ((2, 1), (1, 1))])
 """
 
+from __future__ import annotations
+
 import re
 from collections import Counter
 from dataclasses import dataclass, field, replace

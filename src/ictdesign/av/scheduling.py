@@ -56,6 +56,8 @@ True
 Every value is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -140,7 +142,7 @@ class BookableRoom:
 
         try:
             return ZoneInfo(self.timezone)
-        except ZoneInfoNotFoundError, ValueError:
+        except (ZoneInfoNotFoundError, ValueError):
             raise SchedulingError(f"{self.name}: unknown time zone “{self.timezone}”.") from None
 
     @property

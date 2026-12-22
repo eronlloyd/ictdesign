@@ -5,6 +5,8 @@ published NEC Table 4 values (in²), converted to mm² when this module loads. S
 by metric designator (see ``sizes``).
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass

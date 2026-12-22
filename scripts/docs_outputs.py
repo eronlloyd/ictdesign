@@ -210,7 +210,7 @@ def run(page: Path, drawings: dict[Path, Drawing] | None = None
                         continue
                     try:
                         value = eval(name, space)
-                    except NameError, LookupError:
+                    except (NameError, LookupError):
                         unshown.append(f"{where}: no “{name}” to show")
                         continue
                     data = graphic(value, white=page == README)

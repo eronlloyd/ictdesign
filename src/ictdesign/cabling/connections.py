@@ -30,6 +30,8 @@ says whether they cross, as a TIA-568 duplex channel must (transmit meets receiv
 []
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
