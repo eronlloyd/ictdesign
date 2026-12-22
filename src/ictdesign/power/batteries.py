@@ -48,8 +48,9 @@ from functools import cache
 from itertools import pairwise
 
 from .._compat import keywords
-from ..data import rows
+from ..data import by_slug
 from ..errors import ICTDesignError
+from ..precision import fmt
 
 __all__ = ["BatteryError", "DischargeTable", "Battery", "temperature_factor", "aging_factor",
            "design_margin", "runtime_min", "strings_for", "energy_runtime_min"]  # fmt: skip
@@ -61,7 +62,7 @@ class BatteryError(ICTDesignError):
 
 @cache
 def _factors() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("ups", "factor")}
+    return by_slug("ups", "factor")
 
 
 def aging_factor() -> float:
@@ -148,7 +149,7 @@ class DischargeTable:
         found = self._between(self.watts_per_cell, self.minutes, watts_per_cell)
         if found is None:
             raise BatteryError(
-                f"{watts_per_cell:.1f} W per cell is outside the table "
+                f"{fmt(watts_per_cell, 'per_cell_w')} per cell is outside the table "
                 f"({self.watts_per_cell[-1]:g} to {self.watts_per_cell[0]:g} W)."
             )
         return found

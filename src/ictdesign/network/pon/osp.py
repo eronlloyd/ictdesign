@@ -95,8 +95,9 @@ class Splitter:
     """A splitter at a place of the site (``at``: a structure or pole with a closure, a site
     space or a building), fed from ``feed`` (``"OLT-1/3"``: port 3 of OLT-1, or ``"SP-1/5"``:
     output 5 of splitter SP-1) over the site ``cables`` from the feed's place to here, in order;
-    its balanced ``split`` (``"1:32"``) and the mated ``connectors`` on its leg besides the
-    splitters' own."""
+    its balanced ``split`` (``"1:32"``), the mated ``connectors`` on its leg besides the
+    splitters' own, and a fixed attenuator on its feed leg (``attenuator_db``, as at an OLT
+    port whose shortest path would lose less than its class's floor)."""
 
     name: str
     at: str
@@ -104,6 +105,7 @@ class Splitter:
     cables: tuple[str, ...]
     split: str = "1:32"
     connectors: int = 0
+    attenuator_db: float = 0.0
 
     @property
     def outputs(self) -> int:
@@ -471,7 +473,8 @@ def odns(site: Site, pon: SitePon) -> dict[str, Odn]:
             if isinstance(p, Splitter):
                 odn.splitter(p.name, node, length_m=r.length_m, split=p.split, port=port,
                              kind=_kind(where, site, p.at), site=p.at, splices=r.splices,
-                             connectors=p.connectors)  # fmt: skip
+                             connectors=p.connectors,
+                             attenuation_db=p.attenuator_db)  # fmt: skip
                 add(odn, p.name, p.name)
             else:
                 odn.ont(p.name, node, length_m=r.length_m, port=port,
@@ -489,7 +492,8 @@ def odns(site: Site, pon: SitePon) -> dict[str, Odn]:
                 r = feeds[p.name]
                 odn.splitter(p.name, root, length_m=r.length_m, split=p.split,
                              kind=_kind(where, site, p.at), site=p.at, splices=r.splices,
-                             connectors=p.connectors + olts[olt.name].connectors)  # fmt: skip
+                             connectors=p.connectors + olts[olt.name].connectors,
+                             attenuation_db=p.attenuator_db)  # fmt: skip
                 add(odn, p.name, p.name)
             out[root] = odn
     return out
@@ -557,9 +561,10 @@ def _port_key(port: str) -> tuple[str, int]:
 @dataclass(frozen=True, slots=True)
 class Event:
     """One step of an ONT's loss ladder: what it is (``kind``: ``connector``, ``splice``,
-    ``fiber``, ``splitter`` or ``margin``), the ``place`` it is at (where a fiber span starts),
-    its distance from the OLT (``at_m``), a span's ``length_m``, what it loses (``loss_db``),
-    the running loss once it is passed (``total_db``) and a ``label`` saying why it is there."""
+    ``fiber``, ``splitter``, ``attenuator`` or ``margin``), the ``place`` it is at (where a
+    fiber span starts), its distance from the OLT (``at_m``), a span's ``length_m``, what it
+    loses (``loss_db``), the running loss once it is passed (``total_db``) and a ``label``
+    saying why it is there."""
 
     kind: str
     place: str
@@ -648,6 +653,8 @@ def ladder(site: Site, pon: SitePon, ont: str, *, direction: str = "downstream",
         r = _run(site, part, where)
         drop = part.drop_m if isinstance(part, Ont) else 0.0
         cable_m = r.length_m - drop
+        if isinstance(part, Splitter) and part.attenuator_db:
+            add("attenuator", where, part.attenuator_db, f"{part.attenuator_db:g} dB attenuator")
         add("splice", where, each["splices"], "splice at the start of the run")
         start, here = at, where
         for m, place, why in _stops(site, part, where):

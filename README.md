@@ -33,7 +33,7 @@ Documentation, with a tutorial, how-to guides and the full API reference, is at
 pip install ictdesign
 ```
 
-Python 3.14 or later. Drawings are written as SVG with the standard library alone; the
+Python 3.12 or later. Drawings are written as SVG with the standard library alone; the
 `pdf`, `dxf` and `png` extras add PDF, DXF and PNG (`pip install "ictdesign[pdf,dxf,png]"`),
 and `plot` plots OTDR traces in a notebook. Until 0.5 the library was called `ictdesigntools`;
 see [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
@@ -206,7 +206,7 @@ Power feeds are shaped as NetBox keeps them, and checked against the NEC (2020, 
 >>> feed = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
 >>> big = Circuit(feed, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
 >>> print(big.failures[1])
-PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+PP-1A-12 drops 5.6 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
 ```
 
 ### Export to NetBox, at scale

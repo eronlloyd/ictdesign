@@ -373,3 +373,41 @@ def test_racks_and_cables_carry_their_phase():
         phases.setdefault(e.is_a(), set()).add(phase)
     assert phases == {"IfcFurniture": {"DEMOLISH", "NEW"},
                       "IfcCableSegment": {"NEW", "EXISTING"}}  # fmt: skip
+
+
+def test_a_concave_face_faces_the_way_its_winding_says():
+    """A vertical bend's side wall is a concave ring whose first three corners turn against
+    the ring as a whole; the 3D view still finds which way it faces, so the wall is drawn."""
+    import math
+
+    from ictdesign.ifc.view import _normal
+
+    # a band round a quarter arc in the x-z plane, starting along its inside (concave) arc
+    inner = [(math.cos(a) * 300, 0.0, math.sin(a) * 300) for a in (0.0, 0.4, 0.8, 1.2, 1.5708)]
+    outer = [(math.cos(a) * 400, 0.0, math.sin(a) * 400) for a in (1.5708, 1.2, 0.8, 0.4, 0.0)]
+    ring = inner + outer
+    (x0, _, z0), (x1, _, z1), (x2, _, z2) = ring[:3]
+    first_three = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0)
+    nx, ny, nz = _normal(ring)
+    assert first_three < 0 < ny, "the first corners turn against the ring; Newell's does not"
+    assert nx == nz == 0
+
+
+def test_vertical_bends_are_drawn_solid_in_the_3d_view():
+    from dataclasses import replace
+
+    from ictdesign.draw import Polygon
+    from ictdesign.ifc.model import ifc_model
+    from ictdesign.ifc.view import model_view
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    lay = Layout(Floor("TR", rect(0, 0, 8000, 5000), ceiling_mm=3600))
+    lay.pathways += [
+        Pathway("Upper", ((500, 1000), (5000, 1000)), 304.8, 3400, product="generic:ladder-12x4"),
+        Pathway("Lower", ((5000, 1000), (7500, 1000)), 304.8, 2400, product="generic:ladder-12x4"),
+    ]
+    m = ifc_model(lay)
+    bend = next(e for e in m.elements if e.key.endswith(":top"))
+    d = model_view(replace(m, elements=[bend]), azimuth_deg=10, elevation_deg=15, labels=False)
+    walls = [s for s in d.items if isinstance(s, Polygon) and len(s.points) > 8]
+    assert walls, "the bend's side walls (rings of many points) are drawn"

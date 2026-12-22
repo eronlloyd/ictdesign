@@ -27,8 +27,10 @@ Shapes go on layers, by their own ``layer``, their style's or their group's, and
 model serves every output: optional content groups a PDF viewer can switch, Inkscape layers in
 SVG and layers in DXF. ``standard_layers()`` gives the names and order, bottom to top, that the
 generated drawings share: frame, spaces, grid, underfloor, equipment, pathways, power, cabling,
-labels, dimensions, checks and notes. Annotations go on a sublayer of what they annotate
-(``annotation("cabling")`` is ``"cabling/labels"``), so they show and hide with it.
+labels, dimensions, checks and notes; ``discipline_layers()`` adds the A/V and security
+overlays (``av/displays``, ``security/video``) above cabling. Annotations go on a sublayer of
+what they annotate (``annotation("cabling")`` is ``"cabling/labels"``), so they show and hide
+with it.
 
 ``draw.equations`` sets equations from the drawing's own text and lines: fractions,
 subscripts, powers, roots and units, worked calculations lined up on their equals signs, and
@@ -87,6 +89,7 @@ True
 from .assets import interactive_css, interactive_script
 from .drawing import (
     ANNOTATIONS,
+    DISCIPLINE_LAYERS,
     INK,
     MUTED,
     PAPER,
@@ -97,8 +100,10 @@ from .drawing import (
     LayerError,
     LayerNode,
     annotation,
+    discipline_layers,
     hatches,
     linetype_pattern,
+    linetype_text,
     linetypes,
     standard_layers,
 )
@@ -143,7 +148,8 @@ from .transform import IDENTITY, Transform, rotate, scale, translate
 __all__ = [
     "INK", "MUTED", "PAPER", "SOIL", "Drawing",
     "ANNOTATIONS", "STANDARD_LAYERS", "Layer", "LayerError", "LayerNode", "annotation",
-    "standard_layers", "hatches", "linetypes", "linetype_pattern",
+    "standard_layers", "DISCIPLINE_LAYERS", "discipline_layers", "hatches", "linetypes",
+    "linetype_pattern", "linetype_text",
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "open_corner",
     "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Material", "Meta",

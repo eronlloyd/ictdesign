@@ -159,3 +159,8 @@ mutoa_max_work_areas = 12
 slack_room_m = 3.0
 slack_outlet_m = 0.3
 source = "ANSI/TIA-568.1 horizontal cabling clauses (90 m permanent link; a CP at least 15 m from the telecommunications room; a CP or MUTOA serving at most 12 work areas), as specifications reproduce them; slack is typical specification practice (3 m service loop in the room, 0.3 m at the outlet); needs validation"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { height_mm = "a floor box sits at the finished floor" }

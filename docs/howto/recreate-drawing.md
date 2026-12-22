@@ -1,3 +1,8 @@
+---
+index: 322
+summary: "read a telecom room off a bare vector sheet, find its racks from one example, settle the scale, rebuild the room as a native layout, check the clearance in front of each rack and mark up the sheet."
+---
+
 # Recreate a drawing from a PDF
 
 Another firm sends its telecom room as a PDF, and the model stays with them. What arrives is

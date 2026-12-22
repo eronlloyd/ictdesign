@@ -23,6 +23,12 @@ public-domain USDA RUS bulletins restate them; check them against the edition a 
 and against decision 9 of #670 (licensing check) before relying on them (needs validation).
 ```
 
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {ice_in = the light loading district has no ice, temperature_f = the heavy lo… |
+
 ## `[[loading]]`
 
 3 rows.

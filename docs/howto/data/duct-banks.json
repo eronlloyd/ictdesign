@@ -1,0 +1,109 @@
+{
+  "sheet": "duct-banks",
+  "title": "Duct banks and conduit colors: a section and the color code",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NEC Table 300.5, every column, under streets, highways, roads, alleys, driveways and parking lots",
+    "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)",
+    "ASTM F512 and NEMA TC 2 conduit sizes; ASTM A615 bars"
+  ],
+  "verify": [
+    "APWA colors in data/utility_colors.toml",
+    "NEC Table 300.5 depths in data/depth.toml for the edition adopted locally"
+  ],
+  "tables": [
+    {
+      "name": "colors",
+      "title": "APWA uniform color code",
+      "fields": [
+        {
+          "name": "color",
+          "label": "Color",
+          "unit": ""
+        },
+        {
+          "name": "facility",
+          "label": "Marks",
+          "unit": ""
+        },
+        {
+          "name": "hex",
+          "label": "Screen color",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "red",
+          "path": "duct-banks/red",
+          "color": "Red",
+          "facility": "Electric power lines, cables, conduit and lighting cables",
+          "hex": "#c8102e",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "orange",
+          "path": "duct-banks/orange",
+          "color": "Orange",
+          "facility": "Communication, alarm or signal lines, cables or conduit, and CATV",
+          "hex": "#ff8200",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "yellow",
+          "path": "duct-banks/yellow",
+          "color": "Yellow",
+          "facility": "Gas, oil, steam, petroleum or gaseous materials",
+          "hex": "#ffd100",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "blue",
+          "path": "duct-banks/blue",
+          "color": "Blue",
+          "facility": "Potable water",
+          "hex": "#0072ce",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "purple",
+          "path": "duct-banks/purple",
+          "color": "Purple",
+          "facility": "Reclaimed water, irrigation and slurry lines",
+          "hex": "#7d55c7",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "green",
+          "path": "duct-banks/green",
+          "color": "Green",
+          "facility": "Sewers and drain lines",
+          "hex": "#00843d",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "pink",
+          "path": "duct-banks/pink",
+          "color": "Pink",
+          "facility": "Temporary survey markings",
+          "hex": "#f4a6c6",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        },
+        {
+          "id": "white",
+          "path": "duct-banks/white",
+          "color": "White",
+          "facility": "Proposed excavation",
+          "hex": "#ffffff",
+          "source": "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+        }
+      ]
+    }
+  ]
+}

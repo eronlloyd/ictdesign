@@ -42,6 +42,8 @@ points and the angle each is crossed at:
 12.0
 """
 
+from __future__ import annotations
+
 import cmath
 import math
 from dataclasses import dataclass

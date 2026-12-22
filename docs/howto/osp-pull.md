@@ -1,3 +1,8 @@
+---
+index: 314
+summary: "a long duct route as a pull section, pulled both ways, where its tension builds and its sidewall pressure, and the hand hole that splits it into two pulls the cable takes."
+---
+
 # Plan a pull between maintenance holes
 
 Fiber is pulled into duct one section at a time, from one structure to the next, and how far a

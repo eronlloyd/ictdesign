@@ -1,3 +1,8 @@
+---
+index: 10
+summary: "channel budgets, SKU checks and catalog builds from the command line, and in CI."
+---
+
 # Check designs in a pipeline with `ictutils`
 
 `ictutils` puts the library on the command line, so a build, a scheduled job or a CI check can

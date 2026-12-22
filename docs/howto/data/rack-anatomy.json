@@ -1,0 +1,121 @@
+{
+  "sheet": "rack-anatomy",
+  "title": "Rack anatomy: rack units, EIA-310 holes and depth zones",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "EIA/ECA-310-E, rack unit height",
+    "EIA/ECA-310-E, universal hole spacing",
+    "EIA/ECA-310-E, panel width",
+    "EIA/ECA-310-E, horizontal hole spacing",
+    "EIA/ECA-310-E, minimum opening between rails",
+    "EIA/ECA-310-E, square mounting hole",
+    "EIA/ECA-310-E, panel height, a unit less 1/32 in clearance",
+    "Generic: EIA/ECA-310 19 in rails; common server cabinet size and static load rating"
+  ],
+  "verify": [
+    "EIA/ECA-310-E dimensions in data/rack_rails.toml"
+  ],
+  "tables": [
+    {
+      "name": "rails",
+      "title": "EIA/ECA-310 rail dimensions",
+      "fields": [
+        {
+          "name": "dimension",
+          "label": "Dimension",
+          "unit": ""
+        },
+        {
+          "name": "length_mm",
+          "label": "Metric",
+          "unit": "mm"
+        },
+        {
+          "name": "length_in",
+          "label": "Inches",
+          "unit": "in"
+        }
+      ],
+      "items": [
+        {
+          "id": "unit",
+          "path": "rack-anatomy/unit",
+          "dimension": "Rack unit (1U)",
+          "length_mm": 44.45,
+          "length_in": 1.75,
+          "source": "EIA/ECA-310-E, rack unit height"
+        },
+        {
+          "id": "first-hole",
+          "path": "rack-anatomy/first-hole",
+          "dimension": "Unit edge to its first hole",
+          "length_mm": 6.35,
+          "length_in": 0.25,
+          "source": "EIA/ECA-310-E, universal hole spacing"
+        },
+        {
+          "id": "long-pitch",
+          "path": "rack-anatomy/long-pitch",
+          "dimension": "Hole to hole, within a unit",
+          "length_mm": 15.875,
+          "length_in": 0.625,
+          "source": "EIA/ECA-310-E, universal hole spacing"
+        },
+        {
+          "id": "short-pitch",
+          "path": "rack-anatomy/short-pitch",
+          "dimension": "Hole to hole, across a unit edge",
+          "length_mm": 12.7,
+          "length_in": 0.5,
+          "source": "EIA/ECA-310-E, universal hole spacing"
+        },
+        {
+          "id": "panel-width",
+          "path": "rack-anatomy/panel-width",
+          "dimension": "Panel width (19 in)",
+          "length_mm": 482.6,
+          "length_in": 19.0,
+          "source": "EIA/ECA-310-E, panel width"
+        },
+        {
+          "id": "hole-spacing",
+          "path": "rack-anatomy/hole-spacing",
+          "dimension": "Mounting hole centers, across the rails",
+          "length_mm": 465.1,
+          "length_in": 18.312,
+          "source": "EIA/ECA-310-E, horizontal hole spacing"
+        },
+        {
+          "id": "opening",
+          "path": "rack-anatomy/opening",
+          "dimension": "Opening between the rails",
+          "length_mm": 450.0,
+          "length_in": 17.717,
+          "source": "EIA/ECA-310-E, minimum opening between rails"
+        },
+        {
+          "id": "square-hole",
+          "path": "rack-anatomy/square-hole",
+          "dimension": "Square hole (cage nut)",
+          "length_mm": 9.5,
+          "length_in": 0.375,
+          "source": "EIA/ECA-310-E, square mounting hole"
+        },
+        {
+          "id": "panel-height",
+          "path": "rack-anatomy/panel-height",
+          "dimension": "1U panel height (1/32 in under the unit)",
+          "length_mm": 43.66,
+          "length_in": 1.719,
+          "source": "EIA/ECA-310-E, panel height, a unit less 1/32 in clearance"
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,8 @@
+---
+index: 130
+summary: "installed traces checked against the design, event by event, with bends told from splices and both directions averaged, in Python or with `ictutils otdr`."
+---
+
 # Accept a fiber link from its OTDR traces
 
 An OTDR trace shows every connection, splice and bend along a fiber, where it is and what it
@@ -97,6 +102,38 @@ OTDR acceptance at 1310 nm: PASS (fiber 4,080.0 m, design 4,080.0 m)
 ```
 
 Leave it at 1 for patch cords and tight-buffered cable, where the two lengths are the same.
+
+## Measure a span
+
+An instrument's two markers give the loss between any two points of the fiber.
+[`otdr.span()`](../reference/optical/otdr.md) does the same: it fits a line to the backscatter
+just inside each end, clear of the events there, and takes the difference. Between two events
+it leaves their own losses out, and takes in every event between them. Pass two designed
+events, or two positions in the design's meters, to `compare()` as `span`, and it checks the
+span against what the design lets it lose: its fiber at the cabling maximum, and the limits of
+the designed events between. Here is the 1.2 km of cable between the two panels, which as
+inside plant OS2 may lose 1.0 dB/km at 1310 nm:
+
+```pycon
+>>> near, far = (m.expected for m in otdr.compare(shot, link).matches)
+>>> spanned = otdr.compare(shot, link, span=(near, far))
+>>> print(spanned.lines()[-1])
+  span 3.0 m to 1,203.0 m: 0.48 dB (0.403 dB/km), limit 1.20 dB
+```
+
+The trace drawing brackets the span and states it:
+
+```pycon
+>>> from ictdesign.optical.otdr.draw import trace_drawing
+>>> d = trace_drawing(shot, span=spanned.span, table=False)
+```
+
+<!-- output: d as otdr-span.svg -->
+![The clean shot with the span between the two panels bracketed along the foot of the chart, its loss and attenuation stated](images/otdr-span.svg)
+
+A span must be long enough for a line at each end, some six pulse lengths: a shorter one
+raises `OtdrError`. `otdr.span(trace, start, stop)` measures one on its own, from positions
+in meters or the trace's events.
 
 ## Tell a bend from a splice
 
@@ -234,6 +271,22 @@ than three pulses can't be found at all, which is what a launch cord is for: thi
 ```pycon
 >>> [(p.kind, round(p.position_m)) for p in otdr.compare(found.apply(bent), link).problems]
 [('missing', 3), ('extra-event', 600)]
+```
+
+A fall of the end-of-fiber threshold (3 dB by default) ends the fiber, as an instrument's
+threshold says, so a trace through a passive optical network stops at its first splitter.
+Pass `splitters=True`, as an instrument's PON mode does, and such a fall ends the fiber only
+when the curve past it no longer falls as fiber does: a 1:8 splitter 2 km out, and the drop
+fiber on to 3.5 km.
+
+```pycon
+>>> pon = otdr.synthesize(
+...     [otdr.SyntheticEvent(2000.0, 10.5, name="1:8 splitter")], 3500.0, pulse_width_ns=100, seed=2
+... )
+>>> [round(e.position_m) for e in otdr.analyze(pon).events]
+[2000]
+>>> [(round(e.position_m), round(e.loss_db, 1)) for e in otdr.analyze(pon, splitters=True).events]
+[(2000, 10.5), (3500, 25.0)]
 ```
 
 A trace can also run out before the fiber does: far enough along, the backscatter sinks into

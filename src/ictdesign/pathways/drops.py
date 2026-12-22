@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..cabling.cables import CableLine
-from ..data import rows
+from ..data import by_slug, rows
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -118,7 +118,7 @@ def rules(slug: str = "tia-569") -> PathwayRules:
 
 @cache
 def _media_cables() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("drops", "media_cable")}
+    return by_slug("drops", "media_cable")
 
 
 def _cable_key(media: str) -> str:
@@ -514,15 +514,15 @@ def check(layout: Layout, *, rules_slug: str = "tia-569") -> list[Problem]:
                         f"{r.max_pull_m:g} m and {r.max_bends_deg:g}°.", (w.name,),
                         source=r.source))  # fmt: skip
     names = {w.name: w for w in layout.pathways}
-    for b in items:
-        if not isinstance(b, PullBox):
+    for box in items:
+        if not isinstance(box, PullBox):
             continue
-        found = names.get(b.pathway)
-        on = found is not None and any(_on(p, q, (b.x_mm, b.y_mm)) is not None
+        found = names.get(box.pathway)
+        on = found is not None and any(_on(p, q, (box.x_mm, box.y_mm)) is not None
                                    for p, q in itertools.pairwise(found.points))  # fmt: skip
         if not on:
-            out.append(Problem("pull-box", f"Pull box {b.tag} isn't on pathway {b.pathway}.",
-                               (b.tag,)))  # fmt: skip
+            out.append(Problem("pull-box", f"Pull box {box.tag} isn't on pathway {box.pathway}.",
+                               (box.tag,)))  # fmt: skip
     return out
 
 

@@ -17,6 +17,8 @@ engine's standard layers.
 'Feed'
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 from typing import TypeVar
 

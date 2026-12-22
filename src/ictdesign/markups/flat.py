@@ -196,7 +196,7 @@ def _texts(page, frame: _Frame) -> list[tuple[str, float, float, bool]]:
     def before(op, args, cm, tm):
         try:
             vals = [float(a) for a in args]
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return
         if op == b"q":
             color.append(color[-1])

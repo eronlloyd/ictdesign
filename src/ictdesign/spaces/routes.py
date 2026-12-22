@@ -32,10 +32,11 @@ from dataclasses import dataclass
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
+from ..precision import COINCIDENT_MM
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
 
-_EPS = 1e-6
+_EPS = COINCIDENT_MM  # also the slack on the crossing test's parameters
 
 
 @dataclass(frozen=True, slots=True)

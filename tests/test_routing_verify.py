@@ -128,7 +128,9 @@ def _two_ways(north_width_mm: float):
     lay = _room()
     _cab(lay, "A01", 1000, 1000)
     _cab(lay, "A02", 8000, 1000)
-    _cab(lay, "C01", 4500, 100)
+    # C01's drop is just past the joint of two tray sections, so a cable from either way fills
+    # only its own section; the joint moves with the bend, and so with the basket's width
+    _cab(lay, "C01", 4395 if north_width_mm < 150 else 4430, 100)
     n, s = 735, 3135
     lay.pathways += [_tray("West", ((1300, n), (1300, s)), 2400),
                      _tray("East", ((8300, n), (8300, s)), 2400),

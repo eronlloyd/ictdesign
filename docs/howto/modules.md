@@ -1,3 +1,8 @@
+---
+index: 311
+summary: "a module of racks with its power, cooling and fiber taken from the catalog, stamped across a floor, rolled up against the utility, fitted until something breaks, shipped by road, written to IFC and sized into halls by the planner."
+---
+
 # Stamp a pod across a data hall
 
 A modular data center is designed once and built many times: a pod of racks with its power,

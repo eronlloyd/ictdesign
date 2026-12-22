@@ -67,6 +67,7 @@ Accept a link from its OTDR traces: events against the design.
 | `--rl-grade` *RL_GRADE* | return loss grade, for reflectance limits (default ``) |
 | `--fiber-length-factor` *FIBER_LENGTH_FACTOR* | meters of fiber per meter of cable, for stranded cable (such as 1.02) (default `1`) |
 | `--analyze` | find the events in the samples instead of using the instrument's |
+| `--splitters` | with --analyze (implied): a big loss the fiber goes on past is a splitter, not the end |
 
 ## `ictutils grid`
 

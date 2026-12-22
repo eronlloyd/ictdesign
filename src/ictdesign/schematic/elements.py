@@ -22,6 +22,8 @@ Elements carry data (``id``, ``data``) for labels and for ``Meta`` on interactiv
 check nothing: checks stay with the models a schematic is drawn from.
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
