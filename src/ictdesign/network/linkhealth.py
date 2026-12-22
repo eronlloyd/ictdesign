@@ -14,8 +14,8 @@ Reed-Solomon code fixes a codeword with up to ``corrects`` bad symbols and loses
 more, so the rate before correction decides whether any get through:
 
 >>> rs = fec("rs-544")
->>> rs.corrects, rs.codeword_loss(1e-5) < 1e-30, rs.codeword_loss(1e-3) > 1e-5
-(15, True, True)
+>>> rs.corrects, [round(rs.codeword_loss(ber), 4) for ber in (0.01, 0.003, 0.001)]
+(15, [1.0, 0.5449, 0.0002])
 
 **Diagnosis.** ``diagnose`` takes what a switch reports and lists what it points to, the
 cheapest check first:
@@ -157,8 +157,8 @@ def max_ber(slug: str = "infiniband") -> float:
 
     Examples
     --------
-    >>> max_ber()
-    1e-12
+    >>> f"one error in {1 / max_ber():,.0f} bits"
+    'one error in 1,000,000,000,000 bits'
     """
     found = by_slug("linkhealth", "ber").get(slug)
     if found is None:

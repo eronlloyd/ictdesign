@@ -12,7 +12,7 @@ others: a project's specification wins.
 
 ## `[[rule]]`
 
-6 rows.
+7 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -22,6 +22,7 @@ others: a project's specification wins.
 | tie-spacing-mm | 762 | [4] |
 | strap-extra-mm | 20 | [5] |
 | strain-relief-mm | 600 | [6] |
+| ends-per-spare | 200 | [7] |
 
 **Sources**
 
@@ -31,3 +32,4 @@ others: a project's specification wins.
 4. NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bundling: a wrap every 2.5 ft or so
 5. NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bundling: a wrap 2 cm longer than it needs; taken here as the bundle's circumference plus 20 mm, where the guide says its diameter
 6. NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), strain relief: support the cables every 60 cm at the rack
+7. NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), planning: one spare cable for every 200 ends

@@ -43,7 +43,7 @@ from ..problems import Problem
 from .circuits import CircuitError, Feed
 
 __all__ = ["WYE", "DELTA", "PhaseError", "Outlet", "Supply", "PhaseResult", "Failover",
-           "balance", "assign", "failover"]  # fmt: skip
+           "balance", "check_banks", "assign", "failover"]  # fmt: skip
 
 LINES = ("A", "B", "C")
 WYE = ("A", "B", "C")
@@ -58,11 +58,13 @@ class PhaseError(CircuitError):
 @dataclass(frozen=True, slots=True)
 class Outlet:
     """What one device draws from one PDU, and the ``legs`` it draws it from, evenly: one leg
-    for one cord, three for a shelf or a device with a supply on each."""
+    for one cord, three for a shelf or a device with a supply on each. ``bank`` names the
+    PDU's outlet group it is in, for ``check_banks``."""
 
     name: str
     draw_w: float
     legs: tuple[str, ...]
+    bank: str = ""
 
     def __post_init__(self):
         if self.draw_w < 0:
@@ -198,6 +200,55 @@ def balance(feed: Feed, outlets: Sequence[Outlet], *,
     return PhaseResult(feed, {k: round(w, 1) for k, w in leg_w.items()},
                        {k: round(a, 2) for k, a in line.items()}, round(neutral, 2), limit,
                        round(imbalance, 1), tuple(problems))  # fmt: skip
+
+
+def check_banks(feed: Feed, outlets: Sequence[Outlet], bank_a: float) -> list[Problem]:
+    """Each bank of outlets against its own breaker, which is often smaller than the feed's.
+
+    Parameters
+    ----------
+    feed
+        The feed: a bank may carry the same share of its breaker as the feed does.
+    outlets
+        What each device draws, with its ``bank``. A bank is on one leg.
+    bank_a
+        The rating of each bank's breaker.
+
+    Returns
+    -------
+    list[Problem]
+        An error of kind ``"bank over"`` for each bank over its share, by name.
+
+    Raises
+    ------
+    PhaseError
+        An outlet names no bank, or a bank is on more than one leg.
+
+    Examples
+    --------
+    >>> a = Feed("PDU-A", voltage_v=415, amperage_a=60, phase="three-phase")
+    >>> two = [Outlet("GPU-1", 3000, ("A",), "A1"), Outlet("GPU-2", 3000, ("A",), "A1")]
+    >>> print(check_banks(a, two, 20)[0].message)
+    PDU-A bank A1 carries 25.0 A, over the 16 A it may (80 % of 20 A).
+    """
+    banks: dict[str, list[Outlet]] = {}
+    for o in outlets:
+        if not o.bank:
+            raise PhaseError(f"{o.name} names no bank.")
+        banks.setdefault(o.bank, []).append(o)
+    limit = bank_a * feed.max_utilization_pct / 100
+    out: list[Problem] = []
+    for name, here in sorted(banks.items()):
+        legs = {leg for o in here for leg in o.legs}
+        if len(legs) > 1:
+            raise PhaseError(f"Bank {name} is on one leg, not {', '.join(sorted(legs))}.")
+        leg_v = feed.voltage_v if legs <= set(DELTA) else feed.voltage_v / math.sqrt(3)
+        amps = sum(o.draw_w for o in here) / (leg_v * feed.power_factor)
+        if not within(amps, limit):
+            out.append(Problem("bank over", f"{feed.name} bank {name} carries {amps:.1f} A, over "
+                               f"the {limit:g} A it may ({feed.max_utilization_pct:g} % of "
+                               f"{bank_a:g} A).", (feed.name, name)))  # fmt: skip
+    return out
 
 
 def assign(supplies: Sequence[Supply], legs: tuple[str, ...] = WYE, *,

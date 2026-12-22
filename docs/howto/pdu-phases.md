@@ -106,8 +106,21 @@ Here GPU-3's B cord is on phase A:
 PDU-B phase A carries 88.9 A, over the 48 A it may (80 % of 60 A).
 ```
 
+## Check the outlet banks
+
+A PDU's outlets are in banks, each with its own breaker, often 20 A. Two loads can suit the phase
+and still trip the bank:
+
+```pycon
+>>> from ictdesign.power.phases import check_banks
+>>> two = [Outlet("Switch-1", 2500, ("A",), "A1"), Outlet("Switch-2", 2500, ("A",), "A1")]
+>>> balance(a, two).passes
+True
+>>> print(check_banks(a, two, 20)[0].message)
+PDU-A bank A1 carries 20.9 A, over the 16 A it may (80 % of 20 A).
+```
+
 ## What this leaves out
 
-Every load is taken to have the feed's power factor. Use measured draws once the rack runs, and
-the PDU's own bank ratings: an outlet group often has a smaller breaker than the feed. For the
+Every load is taken to have the feed's power factor. Use measured draws once the rack runs. For the
 feed's conductor and voltage drop, see [`power.circuits`](../reference/power/circuits.md).

@@ -132,6 +132,12 @@ class RackDressing:
     u_height: int
     devices: dict[str, tuple[float, float]]
 
+    @property
+    def spares(self) -> int:
+        """The spare cables to stock for this rack: one for every 200 cable ends in it."""
+        ends = sum(b.count * (2 if b.inside else 1) for b in self.bundles)
+        return math.ceil(ends / _rules()["ends-per-spare"])
+
     def side(self, name: str) -> tuple[Bundle, ...]:
         """The bundles on the ``"left"`` or the ``"right"``."""
         return tuple(b for b in self.bundles if b.side == name)

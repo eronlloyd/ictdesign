@@ -25,12 +25,12 @@ def _reach(i: Interconnect) -> str:
 
 
 def kind_rows() -> list[tuple[str, ...]]:
-    """Each kind: its speed, reach, power at each end, bends and use.
+    """Each kind: its speed, reach, power at each end, diameter, bends and use.
 
-    >>> kind_rows()[0][:6]
-    ('Passive copper (DAC)', '400G', '2 m', '0.1 W', '89 mm', '44.5 mm')
+    >>> kind_rows()[0][:7]
+    ('Passive copper (DAC)', '400G', '2 m', '0.1 W', '8.9 mm', '89 mm', '44.5 mm')
     """
-    return [(i.name, f"{i.gbps}G", _reach(i), f"{i.end_w:g} W", _mm(i.bend_mm),
+    return [(i.name, f"{i.gbps}G", _reach(i), f"{i.end_w:g} W", _mm(i.od_mm), _mm(i.bend_mm),
              _mm(i.far_bend_mm), i.use) for i in interconnects().values()]  # fmt: skip
 
 
@@ -63,14 +63,15 @@ def kinds_table() -> DataTable:
     """
     rows: tuple[Row, ...] = tuple(
         {"id": i.slug, "name": f"{i.name}, {i.gbps}G", "media": i.media, "gbps": i.gbps,
-         "reach_m": i.reach_m, "planned_m": i.planned_m, "end_w": i.end_w, "bend_mm": i.bend_mm,
+         "reach_m": i.reach_m, "planned_m": i.planned_m, "end_w": i.end_w,
+         "od_mm": i.od_mm, "bend_mm": i.bend_mm,
          "far_bend_mm": i.far_bend_mm, "use": i.use, "source": i.source}
         for i in interconnects().values())  # fmt: skip
     return DataTable("kinds", "AI interconnects by kind", "name",
                      (Field("name", "Kind"), Field("media", "Media"),
                       Field("gbps", "Port speed", "Gb/s"), Field("reach_m", "Reach", "m"),
                       Field("planned_m", "Plan to", "m"), Field("end_w", "Power, each end", "W"),
-                      Field("bend_mm", "Bend at the plug", "mm"),
+                      Field("od_mm", "Diameter", "mm"), Field("bend_mm", "Bend at the plug", "mm"),
                       Field("far_bend_mm", "Bend elsewhere", "mm"), Field("use", "Use")),
                      rows)  # fmt: skip
 
@@ -79,7 +80,8 @@ def interconnects_drawing():
     """The table of kinds over the distance table and the power chart."""
     kinds = Table("Twin-port OSFP cables and modules, two ports to a module",
                   [Column("Kind", 56), Column("Port", 18), Column("Reach", 20, "end"),
-                   Column("Each end", 24, "end"), Column("Bend at plug", 30, "end"),
+                   Column("Each end", 24, "end"), Column("Diameter", 26, "end"),
+                   Column("Bend at plug", 30, "end"),
                    Column("Bend elsewhere", 34, "end"), Column("Use", 84)],
                   kind_rows(), size=FONT_MM)  # fmt: skip
     reach = Table("What reaches, the least power first",
@@ -87,7 +89,8 @@ def interconnects_drawing():
                    Column("800G port", 50)], distance_rows(), size=FONT_MM)  # fmt: skip
     how = paragraph(
         "Plan each link to 90 % of the reach: 2 m copper to 1.8 m, with its slack. A bend is "
-        "measured to its inside. Copper takes a wider bend beside the plug than along the run.",
+        "measured to its inside. Copper takes a wider bend beside the plug than along the run. "
+        "For tray weight, take about 9 g a meter for a fiber cord and 45 g for copper.",
         reach.width, FONT_MM, heading="How to read it")  # fmt: skip
     return compose([[table(kinds)],
                     [column([table(reach), how], GAP_MM), chart(power_chart())]],
@@ -102,8 +105,8 @@ def ai_interconnects() -> ReferenceSheet:
     ('ai-interconnects', 'Connectors and pluggables')
     """
     alt = ("Table of 400G and 800G twin-port OSFP cables and modules: "
-           + "; ".join(f"{r[0]} {r[1]}, {r[2]}, {r[3]} at each end, bend {r[4]} at the plug and "
-                       f"{r[5]} elsewhere" for r in kind_rows())
+           + "; ".join(f"{r[0]} {r[1]}, {r[2]}, {r[3]} at each end, {r[4]} across, bend "
+                       f"{r[5]} at the plug and {r[6]} elsewhere" for r in kind_rows())
            + ". Table of what reaches: "
            + "; ".join(f"{r[0]}: {r[1]} at 400G, {r[2]} at 800G" for r in distance_rows())
            + ". Bar chart of the most power at each end.")  # fmt: skip
@@ -123,6 +126,7 @@ def ai_interconnects() -> ReferenceSheet:
         ),
         sources=(
             "NVIDIA product specifications MCP4Y10, MMA4Z00-NS and MMS4X00-NM-T",
+            "NVIDIA DGX SuperPOD Data Center Design (DGX H100), Networking: cord weights",
             "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List",
             "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438)",
         ),  # fmt: skip

@@ -33,3 +33,8 @@ source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bund
 slug = "strain-relief-mm"
 value = 600
 source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), strain relief: support the cables every 60 cm at the rack"
+
+[[rule]]
+slug = "ends-per-spare"
+value = 200
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), planning: one spare cable for every 200 ends"

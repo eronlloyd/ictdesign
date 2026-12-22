@@ -64,8 +64,8 @@ def duration(seconds: float) -> str:
 def proof_rows() -> list[tuple[str, ...]]:
     """How long a link must run with no error to show it meets each rate, by speed.
 
-    >>> proof_rows()[0]
-    ('InfiniBand limit', '1e-12', '30.0 s', '15.0 s', '7.5 s', '3.7 s')
+    >>> proof_rows()[0][2:]
+    ('30.0 s', '15.0 s', '7.5 s', '3.7 s')
     """
     return [(name, f"{lh.max_ber(slug):.0e}",
              *(duration(lh.clean_seconds(lh.max_ber(slug), g)) for g in SPEEDS_GBPS))

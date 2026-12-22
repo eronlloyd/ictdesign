@@ -69,6 +69,12 @@ def test_check_free_units_and_side_space(build, leaves):
     assert check(moved) == []
 
 
+def test_spares(build, leaves):
+    # 508 cables, four of them with both ends in the rack: 512 ends, so three spares.
+    assert leaves.spares == 3
+    assert dress(build, "SPINE").spares == 2
+
+
 def test_labels(leaves):
     rows = list(csv.DictReader(io.StringIO(dressing.label_csv(leaves))))
     assert len(rows) == sum(b.count for b in leaves.bundles)

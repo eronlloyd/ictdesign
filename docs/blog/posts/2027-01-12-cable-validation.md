@@ -70,4 +70,4 @@ the port names on Quantum-2 switches. ictdesign is independent of NVIDIA.
 - [Check an installed fabric against its design](../../howto/cable-validation.md): the whole recipe
 - [`network.cvt`](../../reference/network/cvt.md) and
   [`network.netbox`](../../reference/network/netbox.md): the reference
-- [Dress an AI switch rack](2027-01-13-dress-an-ai-switch-rack.md): getting those cables in
+- [Dress the cables of an AI switch rack](../../howto/rack-dressing.md): getting those cables in

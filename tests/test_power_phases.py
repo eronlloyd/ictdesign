@@ -13,6 +13,7 @@ from ictdesign.power.phases import (
     Supply,
     assign,
     balance,
+    check_banks,
     failover,
 )
 
@@ -110,3 +111,22 @@ def test_errors():
     with pytest.raises(PhaseError, match="1 to 3"):
         assign([], cords=4)
     assert balance(W415, []).line_a == {"A": 0.0, "B": 0.0, "C": 0.0}
+
+
+def test_a_bank_trips_before_its_phase():
+    # 16 A at 239.6 V (415 / √3) is a 20 A bank's share.
+    volts = 415 / math.sqrt(3)
+    at = [Outlet("x", 16 * volts, ("A",), "A1")]
+    over = [*at, Outlet("y", 20, ("A",), "A1"), Outlet("z", 100, ("B",), "B1")]
+    assert check_banks(W415, at, 20) == []
+    assert balance(W415, over).passes
+    assert [(p.kind, p.refs) for p in check_banks(W415, over, 20)] == [("bank over", ("A", "A1"))]
+    # On a delta PDU the bank has the whole line to line voltage.
+    assert check_banks(D208, [Outlet("x", 16 * 208, ("AB",), "1")], 20) == []
+
+
+def test_bank_errors():
+    with pytest.raises(PhaseError, match="no bank"):
+        check_banks(W415, [Outlet("x", 1, ("A",))], 20)
+    with pytest.raises(PhaseError, match="on one leg"):
+        check_banks(W415, [Outlet("x", 1, ("A", "B"), "1")], 20)

@@ -86,6 +86,13 @@ bundle,near_end,far_end,side
 1,su1-r8-leaf1:p3,node3:ib8,left
 ```
 
+Stock a few spares of the longest cable too, so a bad one can be replaced at once:
+
+```pycon
+>>> rack.spares
+3
+```
+
 ## Check the room
 
 ```pycon
