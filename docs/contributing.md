@@ -371,6 +371,10 @@ uv run zensical serve
   `summary` (what it covers, after its title) in its front matter, then run
   `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
   CI checks that the list is up to date.
+- The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
+  copy of each page outside the blog (`index.md` at the page's address). After a build,
+  `uv run python scripts/check_docs_weight.py` checks that they cover every page and that no page
+  or menu is too heavy. If a page reaches the limit, split it.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
   only from `ictdesign` and its dependencies, never from `examples/` or through
