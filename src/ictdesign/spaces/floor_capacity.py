@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 
 from .._compat import keywords, renamed, renamed_args
 from ..geometry.plan import Box, Point, boxes_overlap
+from ..precision import COINCIDENT_MM
 from .clearances import Clearance
 from .floor import FACINGS, Layout, LayoutError, PlacedRack, Space
 from .rack_views import frame
@@ -121,13 +122,13 @@ def _runs(
         band, foot = (y - f.depth_mm - c.rear_mm, y + c.front_mm), (y - f.depth_mm, y)
     else:
         band, foot = (y - c.front_mm, y + f.depth_mm + c.rear_mm), (y, y + f.depth_mm)
-    if band[0] < y0b - 1e-6 or band[1] > y1b + 1e-6:
+    if band[0] < y0b - COINCIDENT_MM or band[1] > y1b + COINCIDENT_MM:
         return []
     g = fl.tiles
     taken = [p.box_mm for p in layout.racks]
     cells = []
     x = x0b
-    while x + step <= x1b + 1e-6:
+    while x + step <= x1b + COINCIDENT_MM:
         cell = (x, band[0], x + step, band[1])
         rack_cell = (x, foot[0], x + step, foot[1])
         # the footprint and its clearances clear of the floor's edge, keepouts and racks
@@ -144,8 +145,8 @@ def _runs(
             start = run
             if g:  # the first rack on a tile edge
                 start = g.snap(run, 0)
-                start = start if start >= run - 1e-6 else start + g.pitch_mm
-            n = int((x - start + 1e-6) // f.width_mm)
+                start = start if start >= run - COINCIDENT_MM else start + g.pitch_mm
+            n = int((x - start + COINCIDENT_MM) // f.width_mm)
             if n:
                 out.append(
                     Candidate(facing, y, start, start + n * f.width_mm, n, f.width_mm, f.depth_mm)
@@ -249,7 +250,7 @@ def capacity(
     y0b, y1b = fl.bounds[1], fl.bounds[3]
     y = g.snap(y0b, 1) if g else y0b
     out = []
-    while y <= y1b + 1e-6:
+    while y <= y1b + COINCIDENT_MM:
         out += _runs(layout, rack, clearance or Clearance(), facing, y, step_mm, space)
         y += pitch
     return out
@@ -310,13 +311,13 @@ def pack(
         if not g:
             return v
         s = g.snap(v, 1)
-        return s if s >= v - 1e-6 else s + g.py
+        return s if s >= v - COINCIDENT_MM else s + g.py
 
     y0b, y1b = fl.bounds[1], fl.bounds[3]
     y = up(y0b + c.rear_mm + f.depth_mm)  # first row's front, facing south
     facing = "south"
     out: list[Candidate] = []
-    while y <= y1b + 1e-6:
+    while y <= y1b + COINCIDENT_MM:
         runs = _runs(layout, rack, c, facing, y, step_mm, space)
         if not runs:
             y += pitch

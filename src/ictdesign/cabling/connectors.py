@@ -165,6 +165,7 @@ def connector_component(slug: str) -> Component:
     body once per adapter)."""
     c = connector(slug)
     w, h = c.width_mm, c.height_mm
+    items: tuple[Rect | Circle, ...]
     if c.per_adapter > 1:
         oh, ow = h / c.per_adapter * 0.72, w * (0.62 if c.positions > 2 else 0.5)
         items = (Rect(-ow / 2, -oh / 2, ow, oh, rx=0.3, style="port-core"),)

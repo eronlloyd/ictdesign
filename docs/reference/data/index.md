@@ -34,6 +34,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 9 | provisional |
 | [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 13 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
+| [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 10 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
@@ -63,7 +64,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
-| [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
+| [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |
@@ -76,7 +77,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
-| [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element | 28 |  |
+| [`pol.toml`](pol.md) | ont, olt, switch, draw | 11 |  |
+| [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
@@ -91,6 +93,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |
 | [`security_intrusion.toml`](security_intrusion.md) | sensor, delay | 7 |  |
+| [`security_mounting.toml`](security_mounting.md) | band, mounting | 18 |  |
 | [`security_perimeter.toml`](security_perimeter.md) | vehicle, penetration, legacy, detection, clear_zone | 17 |  |
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |

@@ -34,10 +34,11 @@ from dataclasses import dataclass
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
+from ..precision import COINCIDENT_MM, snap
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
 
-_EPS = 1e-6
+_EPS = COINCIDENT_MM  # also the slack on the crossing test's parameters
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,7 +174,7 @@ def _graph(layout: Layout):
                             if abs(q[0] - e[0]) + abs(q[1] - e[1]) <= wa.width_mm / 2 + _EPS:
                                 x = q
                     if x is not None:
-                        x = (round(x[0], 3), round(x[1], 3))
+                        x = (snap(x[0]), snap(x[1]))
                         cuts[(i, ka)].add(x)
                         cuts[(j, kb)].add(x)
     for dr in found:
@@ -181,7 +182,7 @@ def _graph(layout: Layout):
         for k, (a, b) in enumerate(_segments(ways[i])):
             q = _project(dr.point, a, b)
             if abs(q[0] - dr.point[0]) + abs(q[1] - dr.point[1]) < 1:
-                cuts[(i, k)].add((round(q[0], 3), round(q[1], 3)))
+                cuts[(i, k)].add((snap(q[0]), snap(q[1])))
                 break
     adj: dict = {}
 
@@ -213,7 +214,7 @@ def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
     ways, found, adj, at = cache or _graph(layout)
 
     def node(d: Drop):
-        return (round(d.point[0], 3), round(d.point[1], 3)), at[d.index]
+        return (snap(d.point[0]), snap(d.point[1])), at[d.index]
 
     starts = [d for d in found if d.rack == ia]
     ends = [d for d in found if d.rack == ib]

@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any
 from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM, snap, within
 from ..problems import Problem as BaseProblem
 from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
 from .components import fill as component_fill
@@ -665,7 +666,11 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
         if radius is None:
             continue
         need = [(rc, *bend_radius(rc.cable.line)) for rc in rcs]
-        tight = [(rc, r, src) for rc, r, src in need if r is not None and r > radius + 1e-6]
+        tight = [
+            (rc, r, src)
+            for rc, r, src in need
+            if r is not None and not within(r, radius, COINCIDENT_MM)
+        ]
         if not tight:
             continue
         worst = max(tight, key=lambda t: t[1])
@@ -777,7 +782,7 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
         rk = rack_key(layout, layout.racks[rack]).removeprefix("rack:")
         for leaving, crossing, width in groups:
             depth = sum(rc.cable.line.area_total_mm2 for rc in crossing) / width
-            if depth <= c.depth_mm * dam_pct / 100 + 1e-9:
+            if within(depth, c.depth_mm * dam_pct / 100):
                 continue
             n_on = sum(rc.cable.line.count for rc in crossing)
             n_off = sum(rc.cable.line.count for rc in leaving)
@@ -816,25 +821,25 @@ def _stretches(
         here = [t for t in through if _covers(spans[(t.name, c.key)], mid)]
         names = tuple(t.name for t in here)
         if out and out[-1].cables == names:  # the same cables: one stretch
-            out[-1] = replace(out[-1], end_mm=round(t1, 3))
+            out[-1] = replace(out[-1], end_mm=snap(t1))
             continue
         if not here:
-            out.append(Stretch(round(t0, 3), round(t1, 3), (), 0, None, None, None, None, "ok"))
+            out.append(Stretch(snap(t0), snap(t1), (), 0, None, None, None, None, "ok"))
             continue
         count = sum(t.line.count for t in here)
         if lanes and c.carrier in _TRAY_FILL:
-            out.append(_laned(c, here, lanes, standard, dense_pct, round(t0, 3), round(t1, 3)))
+            out.append(_laned(c, here, lanes, standard, dense_pct, snap(t0), snap(t1)))
             continue
         result = component_fill(c, [t.line for t in here], standard=standard)
         if result is None:
-            out.append(Stretch(round(t0, 3), round(t1, 3), names, count, None, None, None,
+            out.append(Stretch(snap(t0), snap(t1), names, count, None, None, None,
                                None, "unsized"))  # fmt: skip
             continue
         dense = dense_pct if dense_pct is not None else getattr(result, "target_pct", None)
         pct = result.fill_pct
         status = ("over" if not result.passes else
-                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
-        out.append(Stretch(round(t0, 3), round(t1, 3), names, count, result, pct,
+                  "dense" if dense is not None and not within(pct, dense) else "ok")  # fmt: skip
+        out.append(Stretch(snap(t0), snap(t1), names, count, result, pct,
                            result.limit_pct, dense, status))  # fmt: skip
     return tuple(out)
 
@@ -861,7 +866,7 @@ def _laned(c: Component, here: list[Cable], lanes: Sequence[Lane], standard: str
         dense = dense_pct if dense_pct is not None else comp.target_pct
         pct = comp.fill_pct
         status = ("over" if not comp.passes else
-                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
+                  "dense" if dense is not None and not within(pct, dense) else "ok")  # fmt: skip
         fills.append(LaneFill(ln.name, w, tuple(t.name for t in ts),
                               sum(t.line.count for t in ts), pct, comp.limit_pct, dense,
                               status))  # fmt: skip

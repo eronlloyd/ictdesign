@@ -1,0 +1,80 @@
+{#-
+  The theme's post excerpt (zensical_ui partials/post.html), with one addition: a release
+  post (one with highlights in its front matter) shows its release card, the picture it
+  shares as, between its header and its excerpt, linked to the post. The card is drawn by
+  scripts/docs_cards.py into blog/images/cards/<slug>.png.
+-#}
+<article class="md-post md-post--excerpt">
+  <header class="md-post__header">
+    {% if post.authors %}
+      <nav class="md-post__authors md-typeset">
+        {% for author in post.authors %}
+          <span class="md-author">
+            <img src="{{ author.avatar | url }}" alt="{{ author.name }}">
+          </span>
+        {% endfor %}
+      </nav>
+    {% endif %}
+    <div class="md-post__meta md-meta">
+      <ul class="md-meta__list">
+        <li class="md-meta__item">
+          <time datetime="{{ post.config.date.created }}">
+            {{- post.config.date.created | date -}}
+          </time>
+          {#- Collapse whitespace -#}
+        </li>
+        {% if post.categories %}
+          <li class="md-meta__item">
+            {{ lang.t("blog.categories.in") }}
+            {% for category in post.categories %}
+              <a href="{{ category.url | url }}" class="md-meta__link">
+                {{- category.title -}}
+              </a>
+              {%- if loop.revindex > 1 %}, {% endif -%}
+            {% endfor -%}
+          </li>
+        {% endif %}
+        {% if post.config.readtime %}
+          {% set time = post.config.readtime %}
+          <li class="md-meta__item">
+            {% if time == 1 %}
+              {{ lang.t("readtime.one") }}
+            {% else %}
+              {{ lang.t("readtime.other") | replace("#", time) }}
+            {% endif %}
+          </li>
+        {% endif %}
+        {% if post.config.pin %}
+          <span class="md-pin"></span>
+        {% endif %}
+      </ul>
+      {% if post.config.draft %}
+        <span class="md-draft">
+          {{ lang.t("blog.draft") }}
+        </span>
+      {% endif %}
+    </div>
+  </header>
+  {% if post.meta and post.meta.highlights and post.meta.slug %}
+    <a class="md-post__card" href="{{ post.url | url }}"
+       style="display: block; margin: 0.8rem 0 0.4rem">
+      <img src="{{ ('blog/images/cards/' ~ post.meta.slug ~ '.png') | url }}" width="1200"
+           height="630" loading="lazy"
+           style="display: block; width: 100%; height: auto; border-radius: 0.3rem"
+           alt="Release card: {{ post.title | striptags | e }}. {{ post.meta.description | e }}">
+    </a>
+  {% endif %}
+  <div class="md-post__content md-typeset">
+    {{ post.content }}
+    {% if post.more %}
+      <nav class="md-post__action">
+        <a href="{{ post.url | url }}">
+          {{ lang.t("blog.continue") }}
+        </a>
+      </nav>
+    {% endif %}
+    {% if post.config.pin %}
+      <hr>
+    {% endif %}
+  </div>
+</article>

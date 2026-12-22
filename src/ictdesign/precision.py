@@ -16,7 +16,11 @@ route (#534).
   within it of a limit is at the limit, so a fill that comes out at 40.000000000001 % of a
   40 % limit passes. Use ``within``, ``at_least`` and ``close``.
 * ``COINCIDENT_MM`` (1e-6 mm, a nanometer): two points this close are one point, in plans,
-  routes and solids.
+  routes, solids and drawings (``spaces``, ``pathways.routing``, ``draw``). Where geometry is
+  snapped, as wall openings, door swings, route crossings and section hits are, it is rounded to
+  ``GEOMETRY_DIGITS`` decimals of a millimeter (a micron), so that the same points compare equal.
+  Clash detection (#492) uses the same tolerance: two solids clash when they overlap by more than
+  ``COINCIDENT_MM``, so parts that only touch do not.
 * ``DIFF_TOLERANCE`` (0.01 drawing units, 10 µm in a drawing in mm): two drawn shapes this close
   are the same shape to ``draw.diff``.
 
@@ -38,7 +42,8 @@ DXF (ezdxf)               the full float             (none)
 **Reported.** A quantity shown to a person, in a problem message, a schedule or a reference
 sheet, is rounded to the decimals its unit calls for (``REPORT_DECIMALS``, read from the unit at
 the end of its name by ``decimals``): loss in dB to 0.01, power in dBm to 0.1, fill in percent to
-0.1, length in mm to 0.1, in m to 0.01, in km to 0.001. ``fmt`` writes it with its unit.
+0.1, length in mm to 0.1, in m to 0.01, in km to 0.001. ``fmt`` writes it with its unit,
+without trailing zeros.
 These follow what the library's reports already show most often; they are provisional until
 checked against what the cited standards report (#497).
 
@@ -58,6 +63,7 @@ PARALLEL = 1e-12  # a cross product this small means two directions are parallel
 SVG_DIGITS = 4  # decimals of a drawing unit in SVG coordinates
 STORE_DIGITS = 6  # decimals of a drawing unit in stored drawings (draw.store)
 IFC_DIGITS = 3  # decimals of a millimeter in IFC coordinates
+GEOMETRY_DIGITS = 3  # decimals of a millimeter plan and section geometry snaps to (a micron)
 IFC_CONTEXT_PRECISION = 1.0e-5  # IfcGeometricRepresentationContext.Precision
 
 # Decimals a quantity is reported to, by the unit suffix of its name (units in names).
@@ -113,6 +119,16 @@ def coincident(p: tuple[float, ...], q: tuple[float, ...], tol_mm: float = COINC
     return math.dist(p, q) <= tol_mm
 
 
+def snap(value_mm: float) -> float:
+    """``value_mm`` rounded to ``GEOMETRY_DIGITS`` decimals of a millimeter, as snapped geometry
+    is held.
+
+    >>> snap(1234.56789)
+    1234.568
+    """
+    return round(value_mm, GEOMETRY_DIGITS)
+
+
 def unit_of(name: str) -> str:
     """The unit suffix of a quantity's name (``"loss_db"`` is ``"db"``), or ``""`` when the
     name ends in no unit the policy knows."""
@@ -132,8 +148,17 @@ def reported(value: float, name: str) -> float:
 
 def fmt(value: float, name: str, unit: bool = True) -> str:
     """``value`` written as a quantity named ``name`` is reported, with its unit after it
-    (``"3.14 dB"``) unless ``unit`` is false."""
+    (``"3.14 dB"``) unless ``unit`` is false. It is rounded to the decimals its unit calls for
+    and written without trailing zeros, so a computed value reads like the limit beside it.
+
+    >>> fmt(5200.0, "load_w"), fmt(160, "load_kw"), fmt(5.6364, "drop_pct"), fmt(0.4, "loss_db")
+    ('5200 W', '160 kW', '5.6 %', '0.4 dB')
+    """
     text = f"{reported(value, name):.{decimals(name)}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    if text == "-0":
+        text = "0"
     u = UNIT_TEXT.get(unit_of(name), "")
     if not unit or not u:
         return text
