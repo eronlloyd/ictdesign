@@ -15,4 +15,6 @@ specifications, lanes, management and power, drawn from the top, the side and th
 ``specifications``: the MSA and SFF documents behind them (form factor, management and
 optical PMD), with each one's latest revision, link and status (active, maintenance, dormant
 or superseded).
+
+``prices``: a bill of materials priced from a price list of your own.
 """

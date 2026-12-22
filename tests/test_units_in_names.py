@@ -5,7 +5,8 @@ function parameters annotated ``float``. A name passes when it ends in a unit (`
 ``loss_db``, ``wavelength_nm``), is a unit itself (``mhz``), or is unitless by nature
 (``ratio``, ``efficiency``). Drawing coordinates (``draw``, ``schematic``, ``geometry``,
 ``refsheets``, ``markups``) are in the drawing's own units and are left out, as are names that
-take whatever unit the thing checked has (``value``, ``limit``). tests/units_baseline.txt lists
+take whatever unit the thing checked has (``value``, ``limit``) or have it in a field beside them
+(``quantity``, on a bill of materials). tests/units_baseline.txt lists
 the names written before this check: rename them (keeping the old name, deprecated) and take
 them off the list, never add to it.
 """
@@ -20,7 +21,7 @@ SRC = ROOT / "src"
 _UNITS = (
     "mm|cm|m|km|ft|in|mi|kft|u|nm|um|mm2|m2|m3|in2|yd3|db|dbm|dbi|dbd|dbc|dbw|dbmv|dbuv|hz|khz|"
     "mhz|ghz|thz|w|mw|kw|wh|kwh|va|kva|v|kv|a|ma|ohm|kg|g|lb|lbf|n|kn|c|k|s|ms|us|ns|ps|seconds|"
-    "minutes|min|hours|days|years|deg|degrees|rad|pct|percent|ppm|bps|kbps|mbps|gbps|gbd|lux|"
+    "minutes|min|hours|days|years|deg|degrees|rad|pct|percent|ppm|bps|kbps|mbps|gbps|gbd|lux|lm|"
     "l|gal|cfm|btu|awg|kcmil|cell|h|cm3|100m|100ft|pa|kpa|pt|dpi"
 )
 UNIT = re.compile(rf"(^|_)({_UNITS})(_per_({_UNITS})(_({_UNITS}))?)?_?$", re.I)
@@ -29,7 +30,7 @@ NETBOX = {"u_height", "u_used", "position", "maximum_draw", "allocated_draw"}
 UNITLESS = re.compile(
     r"(^|_)(ratio|fraction|efficiency|reliability|factor|multiple|scale|opacity|count|order|"
     r"share|probability|exponent|alpha|gamma|weight|index|ber|sdr|friction|derating|correction|"
-    r"uniformity|tan_delta|value|values|limit|low|high|lo|hi|tolerance|tol)$",
+    r"uniformity|tan_delta|quantity|value|values|limit|low|high|lo|hi|tolerance|tol)$",
     re.I,
 )
 DRAWING = ("ictdesign/draw/", "ictdesign/schematic/", "ictdesign/geometry/",

@@ -69,8 +69,6 @@ ictdesign.optical.components.SPLITTER_UNIFORMITY_DB_PER_LOG2
 ictdesign.optical.grid.LIGHT
 ictdesign.optical.osnr.LIGHT
 ictdesign.optical.osnr.PLANCK
-ictdesign.parts.assembly.Line.quantity
-ictdesign.parts.assembly.Occurrence.quantity
 ictdesign.pathways.assemblies.bom_table(size)
 ictdesign.pathways.components.BEND_MULTIPLIER
 ictdesign.pathways.detail.REVIT_WIDTH

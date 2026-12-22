@@ -192,11 +192,14 @@ The documentation has four kinds of page, each with its own job:
   [floor layouts](reference/spaces/floor.md) · [data halls](reference/spaces/hall.md) ·
   [cable routes](reference/spaces/routes.md) · [bonding](reference/spaces/bonding.md) ·
   [backbones](reference/spaces/backbone.md) · [capacity plans](reference/spaces/capacity.md) ·
+  [heat gain](reference/spaces/heatgain.md) · [light levels](reference/spaces/lightlevel.md) ·
   [identifiers](reference/identifiers.md)
 - **Power:** [PoE](reference/power/poe.md) · [conductors](reference/power/conductors.md) ·
   [branch circuits](reference/power/circuits.md) · [DC plants](reference/power/dc.md) ·
-  [UPS](reference/power/ups.md) · [fault managed power](reference/power/fmp.md)
-- **Planning:** [data hall plans](reference/planning/index.md)
+  [UPS](reference/power/ups.md) · [fault managed power](reference/power/fmp.md) ·
+  [generators](reference/power/generator.md)
+- **Planning:** [data hall plans](reference/planning/index.md) ·
+  [deployment schedules](reference/planning/deployment.md) · [prices](reference/parts/prices.md)
 - **Networks:** [subnets](reference/network/subnet.md) · [PON](reference/network/pon.md) ·
   [leaf-spine](reference/network/clos.md) · [ROADM](reference/network/roadm.md) ·
   [GPU clusters for NetBox](reference/network/netbox.md) ·
