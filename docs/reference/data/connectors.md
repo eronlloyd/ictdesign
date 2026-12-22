@@ -17,7 +17,7 @@ Sizes are panel cutouts, for drawing, not for machining.
 
 ## `[[connector]]`
 
-10 rows.
+12 rows.
 
 | `slug` | `name` | `netbox_type` | `shape` | `width_mm` | `height_mm` | `positions` | `per_adapter` | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -31,6 +31,8 @@ Sizes are panel cutouts, for drawing, not for machining.
 | mdc | MDC (three to an LC duplex footprint) | mdc | rect | 9.5 | 13 | 2 | 3 | [7] |
 | e2000 | E2000 simplex adapter, SC footprint | lsh | rect | 9.5 | 13 | 1 |  | [8] |
 | f | F bulkhead | f | round | 9.53 | 9.53 | 1 |  | [9] |
+| st | ST bulkhead adapter, D-hole | st | round | 9.9 | 9.9 | 1 |  | [10] |
+| fc | FC bulkhead adapter, D-hole | fc | round | 8 | 8 | 1 |  | [11] |
 
 **Sources**
 
@@ -43,3 +45,5 @@ Sizes are panel cutouts, for drawing, not for machining.
 7. 3-port MDC adapter in the duplex LC panel cutout (US Conec MDC brochure; Fujikura MDC adapters); LC duplex cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
 8. E2000 (LSH) simplex adapters share the SC simplex cutout (Telegärtner, cover for SC or E2000 adaptor cutout); SC simplex cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
 9. F connector 3/8-32 UNEF bulkhead thread, 3/8 in (9.53 mm) hole (ANSI/SCTE 02)
+10. ST bulkhead adapter, double-D panel cutout 9.9 mm across, 8 mm between the flats, drawn round at 9.9 mm (Amphenol Fiber Optic Products 953-120-5000 data sheet, physical characteristics)
+11. FC D-hole adapter, M8 × 0.75 thread through the panel, 13 mm flange, so an 8 mm hole drawn round (Amphenol Fiber Optic Products 944-125-6003 data sheet, FC D-hole adapter drawing)
