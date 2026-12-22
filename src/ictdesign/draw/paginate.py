@@ -4,7 +4,7 @@ A cable channel, a trunk or a row of racks drawn to scale is often far wider tha
 ``paginate`` keeps the scale and cuts the drawing across its length into strips that fit the
 page, as many strips to a page as fit one under another, so a landscape page carries the run
 in one strip and a portrait page wraps it into rows. Every strip ends at a cut on a matching
-continuation mark: a phantom line with a lettered bubble (A, B, ...), the page the drawing
+continuation mark: a thin gray phantom line with a lettered bubble (A, B, ...), the page the drawing
 goes on to (or comes from), and, when ``at`` is given, how far along the run the cut is. On
 SVG and PDF the mark links to its partner's page. The next strip starts a little before the
 cut (``overlap_mm``) so the reader sees where they came from.
@@ -33,7 +33,6 @@ from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from .drawing import INK, MUTED, PAPER, Drawing, shape_bounds, walk
-from .marks import MATCH_STYLE, match_style
 from .shapes import Circle, Dim, Group, Line, Meta, Polyline, Rect, Style, Text, Use
 from .sheets import Paper, paper
 from .text import text_width, truncate
@@ -50,7 +49,7 @@ KEY_MM = 12.0  # the key of the whole drawing, under the title
 FOOTER_MM = 5.0  # the credit line at the foot of a page
 BODY_TOP_MM = 9.0  # under the key, room for the first strip's bubbles
 GAP_MM = 14.0  # between strips on a page: a mark's words under one, the bubble over the next
-BUBBLE_MM = 3.2  # a continuation mark's bubble radius
+BUBBLE_MM = 2.4  # a continuation mark's bubble radius
 CLEAR_MM = 3.0  # a cut stays this far from what it must not cut
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # I and O left out, as grid lines leave them out
 
@@ -395,14 +394,14 @@ def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str
     title = title or d.title or "Drawing"
     styles = {
         **d.styles,
-        MATCH_STYLE: match_style(),
+        "page-match": Style(stroke=MUTED, width=0.25, linetype="PHANTOM"),
         "page-frame": Style(stroke=INK, width=0.35, fill=None),
         "page-rule": Style(stroke=MUTED, width=0.2),
         "page-title": Style(color=INK),
         "page-quiet": Style(color=MUTED),
         "page-key": Style(stroke=INK, width=0.5, fill=None),
         "page-key-other": Style(stroke=MUTED, width=0.15, fill=None),
-        "page-bubble": Style(fill=PAPER, stroke=INK, width=0.35),
+        "page-bubble": Style(fill=PAPER, stroke=MUTED, width=0.25),
     }
     out = []
     for n in range(1, pages + 1):
@@ -479,9 +478,9 @@ def _mark(page: Drawing, x: float, y: float, h: float, letter: str, way: str, ot
     r = BUBBLE_MM
     cy = y - r - 0.6
     shapes = (
-        Line(x, y - 0.6, x, y + h, style=MATCH_STYLE),
+        Line(x, y - 0.6, x, y + h, style="page-match"),
         Circle(x, cy, r, style="page-bubble"),
-        Text(x, cy, letter, 3.0, style="page-title"),
+        Text(x, cy, letter, 2.4, style="page-quiet"),
         Text(x + (-1.5 if way == "on" else 1.5), y + h + 3.2, words, 2.4,
              anchor="end" if way == "on" else "start", style="page-quiet"),
     )  # fmt: skip

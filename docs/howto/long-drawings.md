@@ -116,6 +116,44 @@ A drawing too tall for the page, or a part with its plugs too wide for one, rais
 `PaginateError` that says what to change: a smaller scale, larger paper or the other
 orientation.
 
+## A busy channel: splices in trays, pigtails and a splitter
+
+A passive optical network channel has much more in it than a link between two panels. Pigtails
+are bulk cable with a plug on one end only, fusion spliced to the next cable. `Part(...,
+tray=...)` names the splice tray a splice sits in, and the drawing outlines that tray round the
+sleeve and names it under it. The cuts still fall only on the feeder and distribution cables,
+and each match line names the cable it cuts, so a page of plain cable still says which cable
+it is:
+
+```pycon
+>>> from ictdesign.cabling.assemblies import End
+>>> from ictdesign.cabling.channels import Bulk
+>>> pon = Channel(
+...     (
+...         Equipment("OLT", "sc", polish="apc"),
+...         Bulk("Pigtail", "smf-os2", 2, a=End("sc", "apc")),
+...         Part("fusion-splice-40", tray="OLT FDP, tray 1"),
+...         Bulk("Feeder", "smf-os2", 120, outside_plant=True),
+...         Part("fusion-splice-40", tray="Hub closure HC-2, tray 3"),
+...         Bulk("Pigtail", "smf-os2", 2, b=End("sc", "apc")),
+...         Part("plc-splitter-1x8"),
+...         Bulk("Distribution", "smf-os2", 60, a=End("sc", "apc")),
+...         Part("fusion-splice-40", tray="Terminal T-14, tray 1"),
+...         Bulk("Drop pigtail", "smf-os2", 3, b=End("sc", "apc")),
+...         Equipment("ONT", "sc", polish="apc"),
+...     ),
+...     name="OLT to ONT",
+... )
+>>> pon.problems()
+[]
+>>> pages = channel_pages(pon, "tabloid", scale=5, wavelength_nm=1310)
+>>> len(pages)
+4
+```
+
+<!-- output: pages[2] as long-pon-3.svg -->
+![Page 3 of 4 of a PON channel at 1:200: the feeder's end in a fusion splice inside a dashed outline of hub closure HC-2, tray 3, a 2 m pigtail into a 1:8 PLC splitter, and the distribution cable, between match lines B and C that name the page, the distance and the cable they cut](images/long-pon-3.svg)
+
 ## Any drawing, at any scale
 
 `paginate` works on any `Drawing`, at `scale` millimeters of paper per unit of the drawing

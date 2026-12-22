@@ -117,6 +117,7 @@ CORD_AWG = 24  # a copper assembly's conductors, as TIA's channel model takes th
 EQUIPMENT_MM = 36.0  # drawn width of an equipment port block
 EQUIPMENT_DEPTH_MM = 8.0  # how far a plug's face sits inside an equipment port
 COIL_R_MM = 12.0
+TRAY_PAD_MM = 4.0  # a splice tray's outline clears its splice by this much
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,13 +151,16 @@ class Bulk:
 class Part:
     """A join from ``parts.joins`` by slug, ``count`` side by side (0: as many as the plugs
     that enter it), with a ``label`` and the ``panel`` it is mounted in. ``flip`` turns it
-    round (a cassette's LC side first); by default it is turned to suit the plugs on its left."""
+    round (a cassette's LC side first); by default it is turned to suit the plugs on its left.
+    ``tray`` names the splice tray a splice is held in (``"Closure SC-3, tray 2"``): the
+    drawing outlines the tray round the sleeve and names it under it."""
 
     slug: str
     count: int = 0
     label: str = ""
     panel: str = ""
     flip: bool | None = None  # B side first; None: turned to suit what enters it from the left
+    tray: str = ""  # the splice tray a splice sits in, drawn round it
 
     @property
     def join(self) -> Join:
@@ -301,6 +305,9 @@ class Channel:
                 out.append(Problem("connector", f"Item {i + 1}: {it.name} has different plugs "
                                    "on its legs, and a channel follows one leg: cable its legs "
                                    "in a Plant or a TRACE record instead.", (i,)))  # fmt: skip
+            if isinstance(it, Part) and it.tray and not it.join.splice:
+                why = f"Item {i + 1}: {it.join.name} is not a splice, so it can't sit in a tray."
+                out.append(Problem("splice", why, (i,)))
         for i in range(len(self.items) - 1):
             left, right = self._side(i, "b"), self._side(i + 1, "a")
             where = (i, i + 1)
@@ -667,7 +674,7 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
 def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavelength_nm,
                      title: str, mhz, runs: list | None) -> Drawing:  # fmt: skip
     """``channel_drawing``, noting in ``runs`` (when given) each cable's drawn trunk: its x
-    from and to, and how far along the channel each end is, in meters."""
+    from and to, how far along the channel each end is, in meters, and the cable's name."""
     items = ch.items
     used = {e.connector for it in items if isinstance(it, Assembly) for e in (it.a, it.b)}
     used |= {e.connector for it in items if isinstance(it, Bulk) for e in (it.a, it.b) if e}
@@ -706,6 +713,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         "port": Style(fill="#1d1c1a", stroke="#55534d", width=0.2),
         "panel": Style(fill="#8f8e84", stroke=INK, width=0.2),
         "furcation": Style(fill="#3c3b37", stroke=INK, width=0.3),
+        "splice-tray": Style(fill="#f1f0ec", stroke=MUTED, width=0.3, linetype="DASHED"),
         "label": Style(color=INK),
         "quiet": Style(color=MUTED),
     }
@@ -783,6 +791,14 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                     end = items[nb].b if nb < i else items[nb].a
                     tone = tone_for(cable_type(items[nb]), end.polish if end else "")
                     break
+            if j.splice and it.tray:  # the tray holding the splice, behind it
+                lo, hi = min(a_ys + b_ys), max(a_ys + b_ys)
+                half = j.height_mm / 2 + TRAY_PAD_MM
+                back.append(Rect(x - TRAY_PAD_MM, lo - half, j.length_mm + 2 * TRAY_PAD_MM,
+                                 hi - lo + 2 * half, rx=2, style="splice-tray",
+                                 title=f"Splice tray: {it.tray}"))  # fmt: skip
+                notes.append(Text(x + j.length_mm / 2, hi + half + 3.5, it.tray, 2.4,
+                                  style="quiet", layer=PART_LABELS))  # fmt: skip
             if j.splice:  # the fiber runs through the sleeve
                 for y in a_ys:
                     back.append(Line(x, y, x + j.length_mm, y, style="leg"))
@@ -790,6 +806,8 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
                  else translate(x, 0))  # fmt: skip
             front.append(Use(join_side(it.slug, comp_a, comp_b, tone=tone), t))
             top = min(a_ys + b_ys) - j.height_mm / 2
+            if j.splice and it.tray:  # the splice's name over its tray
+                top -= TRAY_PAD_MM
             if it.panel:
                 # An adapter mounts at its flange; a cassette or splitter at its front (B) face.
                 if j.kind == "adapter":
@@ -828,7 +846,7 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         drawn = min(trunk_m, coil_over_m) * scale
         if runs is not None:  # where along the channel the drawn trunk is, for page cuts
             m0 = run_m + (ea - fa) / 1000  # past the plug, drawn 1:1
-            runs.append((ea, ea + drawn, m0, m0 + drawn / scale))
+            runs.append((ea, ea + drawn, m0, m0 + drawn / scale, it.name))
         run_m += length
         coil_w = 2.6 * COIL_R_MM if trunk_m > coil_over_m else 0.0
         leg_w = max(leg_m * scale, 30.0) if legs else 0.0
@@ -950,8 +968,9 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
     paper per meter (10: 1:100), and spread over pages of ``paper`` (``draw.paginate``): no
     coils, so a long run reads at its length and is cut only along plain cable, never
     through a plug, a part, a label or a bend. Each cut is a lettered continuation mark on
-    both pages, naming the other page and how far along the channel it is, from the first
-    plug. Plugs and parts stay 1:1, as ``channel_drawing`` draws them.
+    both pages, naming the other page, how far along the channel it is from the first plug,
+    and the cable it cuts, so a page of plain cable still says which cable it is. Plugs and
+    parts stay 1:1, as ``channel_drawing`` draws them.
 
     Parameters
     ----------
@@ -990,9 +1009,9 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
     d = _channel_drawing(ch, scale, math.inf, dims, wavelength_nm, title, mhz, runs)
 
     def at(x: float) -> str:
-        for x0, x1, m0, m1 in runs:
+        for x0, x1, m0, m1, name in runs:
             if x0 <= x <= x1:
-                return _fmt_m(round(m0 + (x - x0) / (x1 - x0) * (m1 - m0), 1))
+                return f"{_fmt_m(round(m0 + (x - x0) / (x1 - x0) * (m1 - m0), 1))} on {name}"
         return ""
 
     return paginate(d, paper, orientation=orientation, at=at,
