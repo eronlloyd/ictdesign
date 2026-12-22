@@ -296,3 +296,23 @@ def test_the_cable_schematic_counts_working_and_spare_fibers_per_stretch():
     assert "ictdesign.dev" in d.desc
     bare = cable_schematic(site)
     assert not any("working" in getattr(t, "text", "") for t in bare.items)
+
+
+def test_the_sheet_set_gains_the_pon_sheets_and_its_fiber_schedule():
+    from ictdesign.spaces.site_schematic import sheet_set
+
+    site, pon = _site(), _pon()
+    plain = [s.number for s in sheet_set(site, details=False).sheets]
+    ss = sheet_set(site, details=False, pon=pon)
+    numbers = [s.number for s in ss.sheets]
+    assert numbers[: len(plain)] == plain
+    added = ss.sheets[len(plain) :]
+    assert [(s.number, s.title) for s in added] == [
+        ("T-701", "PON tree"),
+        ("T-702", "PON fiber cables and assignments"),
+        ("T-703", "PON loss ladders"),
+        ("T-704", "PON splice diagrams"),
+    ]
+    tables = [t[0].title for s in ss.sheets for t in s.tables]
+    assert "PON fiber assignments" in tables
+    assert ss.check() == []

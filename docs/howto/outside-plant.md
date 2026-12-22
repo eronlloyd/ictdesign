@@ -590,3 +590,16 @@ the PON, the fibers working on it and the fibers spare:
 
 <!-- output: d as osp-cable-schematic.svg -->
 ![The fiber cable schematic: F-1, 144 fibers, from HQ through SC-1 at HH-1 (15 m of slack) and P-2 to the Shop, with 1, 2 and 1 fibers working on its three stretches; F-2, 96 fibers, from HQ to FDH-1 with 1 working](images/osp-cable-schematic.svg)
+
+## Put the PON on the sheets
+
+With `pon`, `sheet_set` draws all of this on sheets of its own after the schedules. T-701 is
+the PON tree, T-702 the fiber cable schematic beside the fiber assignments, T-703 on the
+loss ladders three to a sheet, and then the splice diagram of every closure with a splice
+in it, four to a sheet. The fiber assignments join the schedules:
+
+```pycon
+>>> ss = sheet_set(site, pon=pon)
+>>> [(s.number, s.title) for s in ss.sheets if s.number.startswith("T-7")]
+[('T-701', 'PON tree'), ('T-702', 'PON fiber cables and assignments'), ('T-703', 'PON loss ladders'), ('T-704', 'PON splice diagrams')]
+```
