@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-28 rows.
+29 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -56,14 +56,15 @@ design it checks, matched against applies_to.
 | hall-template | drawings | A hall study's room, rows, aisle, network row, rack size and trays are fields… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.HallTemplate, tests/test_planning_floor.py::test_a_… | [] | 2026-12-18 | [16] |
 | su-annotation | drawings | A hall plan leaves unused rack positions blank and outlines, numbers and dime… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.annotate, tests/test_planning_floor.py::test_unused… | [] | 2026-12-18 | [17] |
 | hall-fill | pathways | Tray in a hall study is filled to 25 % at first and never past 50 %; cords pa… | convention | warning | [hall-fill] | [data-hall] | A code or owner rule may set a lower limit. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_fill_past… | [] | 2026-12-16 | [18] |
-| avenue-tees | pathways | A hall's avenue (main cross aisle) is at least 6 ft wide, with a backbone tra… | convention | warning | [avenue] | [data-hall] | A hall with no avenue, or one designed as a single backbone, says so in its t… | [ictdesign.planning.floor.check, ictdesign.planning.floor.deal, tests/test_pl… | [] | 2026-12-22 | [19] |
-| fitting-clearance | pathways | The avenue is wide enough for its fittings: two trays, their row tees and the… | convention | warning | [fitting-clearance] | [data-hall] | A smaller tray with a tighter sweep needs less. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_narrow_… | [] | 2026-12-18 | [20] |
-| tray-levels | pathways | A row tray needs one level and a backbone one or two; past that add a path or… | convention | warning | [tray-levels] | [data-hall] | The last meters at a converged spine zone may take a third level for trunks. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_too_many_… | [] | 2026-12-18 | [21] |
-| basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [22] |
-| cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [23] |
-| one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: a s… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [24] |
-| butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [25] |
-| vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [26] |
+| avenue-tray | pathways | A hall's avenue (main cross aisle) is at least 6 ft wide with one 30 in backb… | convention | warning | [avenue] | [data-hall] | A hall can put a backbone along each edge instead (avenue_trays = 2), each ha… | [ictdesign.planning.floor.check, ictdesign.planning.floor.deal, tests/test_pl… | [] | 2026-12-22 | [19] |
+| row-aisle | drawings | The aisles between a hall's rows are at least 6 ft wide (row pitch = rack dep… | convention | warning | [row-aisle] | [data-hall] | A hall with containment or deeper racks sets its own row pitch and says why. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_narrower_… | [] | 2026-12-22 | [20] |
+| fitting-clearance | pathways | The avenue is wide enough for its fittings: two trays, their row tees and the… | convention | warning | [fitting-clearance] | [data-hall] | A smaller tray with a tighter sweep needs less. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_narrow_… | [] | 2026-12-18 | [21] |
+| tray-levels | pathways | A row tray needs one level and a backbone one or two; past that add a path or… | convention | warning | [tray-levels] | [data-hall] | The last meters at a converged spine zone may take a third level for trunks. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_too_many_… | [] | 2026-12-18 | [22] |
+| basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [23] |
+| cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [24] |
+| one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: a s… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [25] |
+| butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [26] |
+| vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [27] |
 
 **Sources**
 
@@ -85,14 +86,15 @@ design it checks, matched against applies_to.
 16. ictdesign design convention (designer review, 2026-12-18): reconfigure hall layouts easily
 17. ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study
 18. ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients
-19. ictdesign design convention (designer review, 2026-12-22): 6 ft avenue, row trays tee off two avenue trays
-20. ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study
-21. ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels
-22. ictdesign design convention (designer review, 2026-12-18): basket, not ladder
-23. ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
-24. ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
-25. ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls
-26. ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks
+19. ictdesign design convention (designer review, 2026-12-22): 6 ft avenue, one 30 in tray, separate 24 in half-row trays
+20. ictdesign design convention (designer review, 2026-12-22): aisles 6 ft wide
+21. ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study
+22. ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels
+23. ictdesign design convention (designer review, 2026-12-18): basket, not ladder
+24. ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
+25. ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
+26. ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls
+27. ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks
 
 ## `[[profile]]`
 

@@ -1,5 +1,7 @@
-Hall templates now default to a 6 ft avenue with a backbone tray along each edge: each
-half-row's tray tees into its own side and a tie joins the two near the spine row, so no row
-tray crosses the avenue (`HallTemplate.avenue_trays`, `avenue_bend_radius_mm`). `check` warns
-on an avenue under 6 ft or a single backbone (`avenue-tees` convention), and its
-fitting-clearance warning now sizes the avenue for two trays, their tees and the tie.
+Hall templates now default to a 6 ft avenue with one 30 in backbone tray down its middle, a
+separate 24 in tray over each half-row meeting it, and 6 ft aisles between the rows (row pitch
+2,899 mm). `HallTemplate.avenue_trays = 2` puts a backbone along each edge of the avenue
+instead, each half-row teeing into its side, with a tie near the spine row
+(`avenue_bend_radius_mm` sets their sweep). `check` warns on an avenue or row aisle under
+6 ft (`avenue-tray` and `row-aisle` conventions), and its fitting-clearance warning sizes the
+avenue for whichever layout the template uses.

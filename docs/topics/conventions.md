@@ -78,6 +78,17 @@ A hall plan leaves unused rack positions blank and outlines, numbers and dimensi
 - **Enforced by:** `ictdesign.planning.floor.annotate`, `tests/test_planning_floor.py::test_unused_positions_stay_blank`, `tests/test_planning_floor.py::test_every_su_is_numbered_and_dimensioned`
 - **Source:** ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study
 
+### row-aisle
+
+The aisles between a hall's rows are at least 6 ft wide (row pitch = rack depth + 6 ft).
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A hall with containment or deeper racks sets its own row pitch and says why.
+- **Problem kinds:** `row-aisle`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_narrower_aisles_between_rows_than_six_feet_warn`
+- **Source:** ictdesign design convention (designer review, 2026-12-22): aisles 6 ft wide
+
 ## Trays and pathways
 
 ### swept-fittings
@@ -142,16 +153,16 @@ Tray in a hall study is filled to 25 % at first and never past 50 %; cords past 
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_fill_past_the_limit_warns`
 - **Source:** ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients
 
-### avenue-tees
+### avenue-tray
 
-A hall's avenue (main cross aisle) is at least 6 ft wide, with a backbone tray along each edge: each half-row's tray tees into its own side, and a tie joins the two near the spine row, so no row tray crosses the avenue.
+A hall's avenue (main cross aisle) is at least 6 ft wide with one 30 in backbone tray down its middle; each half-row has its own 24 in tray, and both halves meet the backbone.
 
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
-- **Exceptions:** A hall with no avenue, or one designed as a single backbone, says so in its template (avenue_trays = 1).
+- **Exceptions:** A hall can put a backbone along each edge instead (avenue_trays = 2), each half-row teeing into its side, if the avenue is wide enough for both trays' fittings.
 - **Problem kinds:** `avenue`
-- **Enforced by:** `ictdesign.planning.floor.check`, `ictdesign.planning.floor.deal`, `tests/test_planning_floor.py::test_row_trays_tee_into_their_side_of_the_avenue`, `tests/test_planning_floor.py::test_one_tray_down_the_middle_makes_crosses_and_warns`, `tests/test_planning_floor.py::test_a_narrower_avenue_than_six_feet_warns`
-- **Source:** ictdesign design convention (designer review, 2026-12-22): 6 ft avenue, row trays tee off two avenue trays
+- **Enforced by:** `ictdesign.planning.floor.check`, `ictdesign.planning.floor.deal`, `tests/test_planning_floor.py::test_one_30_in_tray_down_the_avenue_meets_both_half_rows`, `tests/test_planning_floor.py::test_a_narrower_avenue_than_six_feet_warns`
+- **Source:** ictdesign design convention (designer review, 2026-12-22): 6 ft avenue, one 30 in tray, separate 24 in half-row trays
 
 ### fitting-clearance
 

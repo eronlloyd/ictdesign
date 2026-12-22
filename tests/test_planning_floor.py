@@ -58,10 +58,10 @@ def test_every_su_is_numbered_and_dimensioned(gb300):
     assert [f"SU {n}" for n in range(1, 17)] == [x for x in labels if x.startswith("SU ")]
     dims = [i.text for i in d.items if isinstance(i, Dim)]
     assert dims.count("9 × 600 = 5,400") == 16
-    assert any(x.startswith("Pod: 23,429") and "53 kW/m²" in x for x in dims)
+    assert any(x.startswith("Pod: 23,429") and "65 kW/m²" in x for x in dims)
     assert sum(isinstance(i, Rect) for i in d.items) == 16
     x0, y0, x1, y1 = pod_box(gb300)
-    assert (round(x1 - x0), round(y1 - y0)) == (23429, 15470)
+    assert (round(x1 - x0), round(y1 - y0)) == (23429, 12666)
 
 
 def test_lanes_are_sized_by_cord_area():
@@ -92,10 +92,10 @@ def test_fill_past_the_limit_warns():
 
 def test_a_narrow_aisle_warns_about_fitting_clearance():
     fit, avenue = check(HallTemplate(aisle_mm=1200))
-    assert fit.kind == "fitting-clearance" and "1,724" in fit.message
+    assert fit.kind == "fitting-clearance" and "1,800" in fit.message
     assert avenue.kind == "avenue" and "1,829" in avenue.message
-    [p] = check(HallTemplate(aisle_mm=1200, avenue_trays=1, avenue_bend_radius_mm=0))[:1]
-    assert p.kind == "fitting-clearance" and "1,800" in p.message
+    [p] = check(HallTemplate(aisle_mm=1200, avenue_trays=2))[:1]
+    assert p.kind == "fitting-clearance" and "2,029" in p.message  # two 30 in trays
 
 
 def test_too_many_levels_warn():
@@ -111,25 +111,29 @@ def test_a_ladder_tray_warns():
     assert p.kind == "tray-carrier"
 
 
-def test_row_trays_tee_into_their_side_of_the_avenue(gb300):
+def test_one_30_in_tray_down_the_avenue_meets_both_half_rows(gb300):
     from collections import Counter
 
     from ictdesign.pathways.components import components
 
     kinds = Counter(c.kind for c in components(gb300.layout))
-    assert (kinds["tee"], kinds["cross"]) == (2 * 5 + 2, 0)  # each half-row, and the tie
-    names = {p.name for p in gb300.layout.pathways}
-    assert "Avenue tie" in names and "Backbone W 1" in names and "Backbone E 1" in names
+    assert (kinds["cross"], kinds["tee"]) == (5, 0)  # each row's two halves meet the backbone
+    trays = {p.name: p.width_mm for p in gb300.layout.pathways}
+    assert trays["Backbone 1"] == pytest.approx(30 * 25.4)
+    assert trays["Row 1W"] == trays["Row 1E"] == pytest.approx(24 * 25.4)
+    t = gb300.template
+    assert t.aisle_mm == pytest.approx(1828.8) and t.row_pitch_mm - t.rack_depth_mm == 1829
 
 
-def test_one_tray_down_the_middle_makes_crosses_and_warns():
+def test_two_avenue_trays_tee_each_half_row_into_its_side():
     from collections import Counter
 
     from ictdesign.pathways.components import components
 
-    hall = deal(HallTemplate(avenue_trays=1), "dgx-gb300", 16)
-    assert Counter(c.kind for c in components(hall.layout))["cross"] == 5
-    assert [p.kind for p in check(HallTemplate(avenue_trays=1))] == ["avenue"]
+    hall = deal(HallTemplate(avenue_trays=2, backbone_tray_in=(24, 6)), "dgx-gb300", 16)
+    kinds = Counter(c.kind for c in components(hall.layout))
+    assert (kinds["tee"], kinds["cross"]) == (2 * 5 + 2, 0)  # each half-row, and the tie
+    assert "Avenue tie" in {p.name for p in hall.layout.pathways}
     with pytest.raises(ValueError, match="avenue_trays is 1 or 2"):
         deal(HallTemplate(avenue_trays=3), "dgx-gb300", 16)
 
@@ -139,7 +143,12 @@ def test_a_narrower_avenue_than_six_feet_warns():
     assert p.kind == "avenue" and "6 ft" in p.message
 
 
-def test_every_cord_routes_through_the_tees_and_tie(gb300):
+def test_narrower_aisles_between_rows_than_six_feet_warn():
+    [p] = check(HallTemplate(row_pitch_mm=2600))
+    assert p.kind == "row-aisle" and "1,530 mm aisles" in p.message
+
+
+def test_every_cord_routes(gb300):
     from ictdesign import routing
     from ictdesign.routing.demand import demand, plan
 
@@ -148,5 +157,5 @@ def test_every_cord_routes_through_the_tees_and_tie(gb300):
     done = plan(graph, gb300.layout, wanted, slack_mm=2000, fill_limit_pct=50,
                 iterations=0, splits=0)  # fmt: skip
     assert [p for p in done.assignment.placed if p.route is None] == []
-    tie = next(f for f in done.assignment.fills if f.pathway == "Avenue tie")
-    assert tie.fill_pct == pytest.approx(35.1, abs=0.1)  # the fullest piece: one way across
+    backbone = max(f.fill_pct for f in done.assignment.fills if f.pathway.startswith("Backbone"))
+    assert backbone == pytest.approx(28.1, abs=0.1)  # 30 in carries it
