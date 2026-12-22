@@ -1,0 +1,146 @@
+---
+index: 55
+summary: "a long cable channel or assembly drawn at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with matching continuation marks."
+---
+
+# Spread a long cable drawing over pages
+
+A channel drawing coils any run over 5 m so it fits on one page, which keeps it short but
+hides how long the run is. When the run itself has to be read, at its true length, the drawing
+is far wider than a page. [`draw.paginate`](../reference/draw/paginate.md) keeps the scale and
+spreads the drawing over as many pages as it needs. It cuts the drawing only along plain cable,
+never through a plug, a part, a label or a bend. Each cut gets a lettered match line on both
+pages, which says where the drawing goes on.
+
+Each code block is run as a test, so the output shown here is what you'll see.
+
+## A channel at its true length
+
+Take a 60 m backbone between two patch panels, with a 3 m cord at each end. This is the
+[first tutorial](../intro/tutorial01.md)'s channel with a shorter link:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.cabling.assemblies import assembly
+>>> from ictdesign.cabling.channels import Channel, Equipment, Part
+>>> cord = assembly("lc-lc-duplex-os2-3m")
+>>> backbone = replace(cord, name="Backbone, OS2, 60 m", length=60)
+>>> channel = Channel(
+...     (
+...         Equipment("Switch A", "lc", ports=2),
+...         cord,
+...         Part("lc-adapter", panel="1MC.AA01-40"),
+...         backbone,
+...         Part("lc-adapter", panel="2TR.AB01-40"),
+...         cord,
+...         Equipment("Switch B", "lc", ports=2),
+...     ),
+...     name="MDF to TR 2",
+... )
+>>> channel.length_m
+66.044
+```
+
+`channel_pages` draws every cable at its length, here 10 mm of paper per meter (1:100), with
+the plugs and parts at 1:1 as `channel_drawing` draws them. It then spreads the drawing over
+letter pages in landscape:
+
+```pycon
+>>> from ictdesign.cabling.channels import channel_pages
+>>> pages = channel_pages(channel, "letter", scale=10, wavelength_nm=1310)
+>>> len(pages), pages[0].title
+(4, 'MDF to TR 2, 1 of 4')
+>>> pages[0].view
+(0.0, 0.0, 279.4, 215.9)
+```
+
+<!-- output: pages[0] as long-channel-1.svg -->
+![Page 1 of 4: Switch A, the 3 m cord and the first adapter at 1:100, the loss budget under them, and match line A at the right edge, which says the drawing continues on page 2 and how far along the channel the cut is](images/long-channel-1.svg)
+
+The first page has the switch, the cord and the first panel, and the loss budget under them.
+The drawing goes on along the backbone at match line **A**, which gives the page it continues
+on and how far along the channel the cut is, measured from the first plug. Under the title is a
+key of the whole channel, with this page's part outlined. Each page states the scale, its
+number in the set and the credit. Page 2 starts a few millimeters before the same match line,
+so the reader can see where they came from:
+
+```pycon
+>>> page = pages[1]
+```
+
+<!-- output: page as long-channel-2.svg -->
+![Page 2 of 4: the backbone at 1:100 between match line A, continued from page 1, and match line B, continuing on page 3, each with its distance along the channel](images/long-channel-2.svg)
+
+In a PDF, every match line links to its partner's page. `pdf_pages` writes the pages at 1:1,
+so they print at the scale they state (this needs `ictdesign[pdf]`):
+
+```pycon
+>>> from ictdesign.draw.pdf import pdf_pages
+>>> pdf = pdf_pages(pages, invariant=True)
+>>> pdf[:5]
+b'%PDF-'
+```
+
+## Portrait pages wrap into rows
+
+On a portrait page, the strips stack one under another, so the run reads like lines of text.
+A match line between two rows on the same page says "continues below":
+
+```pycon
+>>> pages = channel_pages(channel, "tabloid", orientation="portrait", scale=10)
+>>> len(pages)
+2
+```
+
+<!-- output: pages[0] as long-channel-portrait.svg -->
+![A tabloid page in portrait with three rows of the channel, joined by match lines A and B that continue below, and match line C at the end that continues on page 2](images/long-channel-portrait.svg)
+
+## A long assembly on its own
+
+An assembly in a channel of its own gets the same treatment. Here it is a 40 m MPO-8 to LC
+breakout, whose fanned legs and eight plugs stay together on the last page:
+
+```pycon
+>>> breakout = replace(
+...     assembly("mpo8-lc-breakout-os2-5m"), name="MPO-8 to 8 × LC, OS2, 40 m", length=40
+... )
+>>> pages = channel_pages(Channel((breakout,), name=breakout.name), "tabloid", scale=10)
+>>> len(pages)
+2
+```
+
+<!-- output: pages[1] as long-breakout-2.svg -->
+![Page 2 of 2: the end of the 40 m breakout at 1:100, its furcation and eight LC plugs fanned on legs, after match line A, which says the drawing continues from page 1](images/long-breakout-2.svg)
+
+A drawing too tall for the page, or a part with its plugs too wide for one, raises a
+`PaginateError` that says what to change: a smaller scale, larger paper or the other
+orientation.
+
+## Any drawing, at any scale
+
+`paginate` works on any `Drawing`, at `scale` millimeters of paper per unit of the drawing
+(1 for a drawing already in paper millimeters). It finds where it may cut by itself: never
+through a shape narrower than half a page, a label or a dimension's text. `keep` adds spans of
+your own, and `at` gives the words for how far along the run a cut is:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Line, Rect, Text
+>>> from ictdesign.draw.paginate import paginate, plan
+>>> run = Drawing(view=(0.0, -12.0, 900.0, 24.0), title="Tray run T-1")
+>>> _ = run.add(Line(0, 0, 900, 0, width=2.0))
+>>> for x in range(0, 900, 150):
+...     _ = run.add(Rect(x + 60, -6, 30, 12), Text(x + 75, -8, f"Support {x // 150 + 1}", 2.5))
+>>> layout = plan(run, "A4", orientation="portrait")
+>>> layout.pages, layout.rows
+(1, 6)
+>>> [round(s.x1) for s in layout.strips]
+[155, 304, 453, 602, 751, 900]
+>>> pages = paginate(run, "A4", orientation="portrait", at=lambda x: f"{x / 100:.1f} m")
+```
+
+<!-- output: pages[0] as long-tray-run.svg -->
+![An A4 portrait page with a tray run in six rows, each cut between two supports and marked with a lettered match line and its distance](images/long-tray-run.svg)
+
+`plan` gives the cuts and the pages without drawing them. Use it to try papers and scales.
+`cut_spans` and `keep_spans` are the two steps it takes: where a cut may fall, and the fewest,
+most even cuts outside those spans.

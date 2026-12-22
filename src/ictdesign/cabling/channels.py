@@ -69,6 +69,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 (True, 2)
 """
 
+import math
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -660,6 +661,13 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
     Drawing
         The channel drawing.
     """
+    return _channel_drawing(ch, scale, coil_over_m, dims, wavelength_nm, title, mhz, None)
+
+
+def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavelength_nm,
+                     title: str, mhz, runs: list | None) -> Drawing:  # fmt: skip
+    """``channel_drawing``, noting in ``runs`` (when given) each cable's drawn trunk: its x
+    from and to, and how far along the channel each end is, in meters."""
     items = ch.items
     used = {e.connector for it in items if isinstance(it, Assembly) for e in (it.a, it.b)}
     used |= {e.connector for it in items if isinstance(it, Bulk) for e in (it.a, it.b) if e}
@@ -708,6 +716,7 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
     coiled = False
     chain = ch.polarity()
     x = 0.0
+    run_m = 0.0  # how far along the channel each item starts
     ys_all = [0.0]
 
     def plugs_at(face: float, ys, end: End, ctype: str, left: bool) -> float:
@@ -799,6 +808,7 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
                               2.6, style="label", layer=PART_LABELS))  # fmt: skip
             spans.append((i, x, x + j.length_mm, _fmt_m(j.length_mm / 1000)))
             x += j.length_mm
+            run_m += j.length_mm / 1000
             continue
         # A cable: an assembly or bulk cable, plug faces inside the parts either side.
         ctype = cable_type(it)
@@ -816,6 +826,10 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
         leg_m = legs.leg_length_m if legs else 0.0
         trunk_m = max(length - leg_m, 0.0)
         drawn = min(trunk_m, coil_over_m) * scale
+        if runs is not None:  # where along the channel the drawn trunk is, for page cuts
+            m0 = run_m + (ea - fa) / 1000  # past the plug, drawn 1:1
+            runs.append((ea, ea + drawn, m0, m0 + drawn / scale))
+        run_m += length
         coil_w = 2.6 * COIL_R_MM if trunk_m > coil_over_m else 0.0
         leg_w = max(leg_m * scale, 30.0) if legs else 0.0
         split = 0.0 if legs else min(30.0, drawn * 0.3)
@@ -900,7 +914,9 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
             layer="cabling/dimensions",
         )
     )
-    d.add(Text(x_last, y + 13, "Not to scale", 2.4, anchor="end", style="quiet", layer="notes"))
+    scaled = f"Cable 1:{1000 / scale:g}, plugs and parts 1:1"  # a page drawn with no coils
+    d.add(Text(x_last, y + 13, scaled if runs is not None else "Not to scale", 2.4,
+               anchor="end", style="quiet", layer="notes"))  # fmt: skip
     y += 16
     if wavelength_nm or mhz:
         head = (f"Insertion loss at {mhz:g} MHz (TIA-568.2-D limits)" if mhz
@@ -925,6 +941,66 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
     return d.fit(8)
 
 
+@keywords("orientation", "scale", "dims", "wavelength_nm", "title", "mhz", "overlap_mm")
+def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "landscape",
+                  scale: float = 10.0, dims: str | set[int] = "cables",
+                  wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
+                  overlap_mm: float = 6.0) -> list[Drawing]:  # fmt: skip
+    """The channel drawn with every cable at its true length, ``scale`` millimeters of
+    paper per meter (10: 1:100), and spread over pages of ``paper`` (``draw.paginate``): no
+    coils, so a long run reads at its length and is cut only along plain cable, never
+    through a plug, a part, a label or a bend. Each cut is a lettered continuation mark on
+    both pages, naming the other page and how far along the channel it is, from the first
+    plug. Plugs and parts stay 1:1, as ``channel_drawing`` draws them.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    paper
+        The paper: a ``draw.sheets`` paper's name, ``letter`` or ``tabloid``.
+    orientation
+        ``landscape`` or ``portrait``.
+    scale
+        Millimeters of paper per meter of cable.
+    dims
+        Which items get their own dimension line, as ``channel_drawing`` takes it.
+    wavelength_nm
+        A wavelength, to add the loss budget at it on the first page.
+    title
+        The title, the channel's name when empty.
+    mhz
+        A frequency, to add a twisted pair channel's insertion loss at it.
+    overlap_mm
+        How far each page reaches back past the cut it continues from.
+
+    Returns
+    -------
+    list of Drawing
+        The pages, each the size of the paper in mm, for ``draw.pdf.pdf_pages``.
+
+    Raises
+    ------
+    PaginateError
+        When the drawing is taller than the page, or a part with its plugs is wider.
+    """
+    from ..draw.paginate import paginate
+
+    runs: list = []
+    d = _channel_drawing(ch, scale, math.inf, dims, wavelength_nm, title, mhz, runs)
+
+    def at(x: float) -> str:
+        for x0, x1, m0, m1 in runs:
+            if x0 <= x <= x1:
+                return _fmt_m(round(m0 + (x - x0) / (x1 - x0) * (m1 - m0), 1))
+        return ""
+
+    return paginate(d, paper, orientation=orientation, at=at,
+                    title=title or ch.name or "Cable channel",
+                    scale_label=f"Cable 1:{1000 / scale:g}, parts 1:1",
+                    overlap_mm=overlap_mm, anchor="channel")  # fmt: skip
+
+
 def _cos(deg: float) -> float:
     import math
 
@@ -939,5 +1015,5 @@ def _sin(deg: float) -> float:
 
 __all__ = [
     "ATTENUATION_DB_PER_KM", "CONNECTION_LOSS_DB", "SPLICE_LOSS_DB", "Bulk", "Channel",
-    "Equipment", "LossRow", "Part", "Problem", "Reflection", "channel_drawing",
+    "Equipment", "LossRow", "Part", "Problem", "Reflection", "channel_drawing", "channel_pages",
 ]  # fmt: skip
