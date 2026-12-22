@@ -1,1 +1,0 @@
-*Reference data and citations* gains a "Design resources" section: NVIDIA, AMD and OCP specifications and reference architectures are taken into the core data as design resources, cited like the standards, with OCP the primary reference for AI hall layout where it applies (#181).
