@@ -1,0 +1,280 @@
+{
+  "sheet": "wavelength-bands",
+  "title": "Wavelength bands and CWDM: O to U, 1271 to 1611 nm",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)",
+    "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+  ],
+  "verify": [
+    "ITU-T G.694.2 and G-series Supplement 39"
+  ],
+  "tables": [
+    {
+      "name": "bands",
+      "title": "Spectral bands",
+      "fields": [
+        {
+          "name": "band",
+          "label": "Band",
+          "unit": ""
+        },
+        {
+          "name": "name",
+          "label": "Name",
+          "unit": ""
+        },
+        {
+          "name": "lower_nm",
+          "label": "From",
+          "unit": "nm"
+        },
+        {
+          "name": "upper_nm",
+          "label": "To",
+          "unit": "nm"
+        },
+        {
+          "name": "cwdm_channels",
+          "label": "CWDM channels in it",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "band-o",
+          "path": "wavelength-bands/band-o",
+          "band": "O",
+          "name": "Original",
+          "lower_nm": 1260.0,
+          "upper_nm": 1360.0,
+          "cwdm_channels": 5,
+          "source": "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+        },
+        {
+          "id": "band-e",
+          "path": "wavelength-bands/band-e",
+          "band": "E",
+          "name": "Extended",
+          "lower_nm": 1360.0,
+          "upper_nm": 1460.0,
+          "cwdm_channels": 5,
+          "source": "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+        },
+        {
+          "id": "band-s",
+          "path": "wavelength-bands/band-s",
+          "band": "S",
+          "name": "Short",
+          "lower_nm": 1460.0,
+          "upper_nm": 1530.0,
+          "cwdm_channels": 3,
+          "source": "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+        },
+        {
+          "id": "band-c",
+          "path": "wavelength-bands/band-c",
+          "band": "C",
+          "name": "Conventional",
+          "lower_nm": 1530.0,
+          "upper_nm": 1565.0,
+          "cwdm_channels": 2,
+          "source": "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+        },
+        {
+          "id": "band-l",
+          "path": "wavelength-bands/band-l",
+          "band": "L",
+          "name": "Long",
+          "lower_nm": 1565.0,
+          "upper_nm": 1625.0,
+          "cwdm_channels": 3,
+          "source": "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+        },
+        {
+          "id": "band-u",
+          "path": "wavelength-bands/band-u",
+          "band": "U",
+          "name": "Ultra-long",
+          "lower_nm": 1625.0,
+          "upper_nm": 1675.0,
+          "cwdm_channels": 0,
+          "source": "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+        }
+      ]
+    },
+    {
+      "name": "cwdm",
+      "title": "CWDM channels",
+      "fields": [
+        {
+          "name": "channel",
+          "label": "Channel",
+          "unit": ""
+        },
+        {
+          "name": "wavelength_nm",
+          "label": "Wavelength",
+          "unit": "nm"
+        },
+        {
+          "name": "band",
+          "label": "Band",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "cwdm-1271",
+          "path": "wavelength-bands/cwdm-1271",
+          "channel": 1,
+          "wavelength_nm": 1271,
+          "band": "O",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1291",
+          "path": "wavelength-bands/cwdm-1291",
+          "channel": 2,
+          "wavelength_nm": 1291,
+          "band": "O",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1311",
+          "path": "wavelength-bands/cwdm-1311",
+          "channel": 3,
+          "wavelength_nm": 1311,
+          "band": "O",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1331",
+          "path": "wavelength-bands/cwdm-1331",
+          "channel": 4,
+          "wavelength_nm": 1331,
+          "band": "O",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1351",
+          "path": "wavelength-bands/cwdm-1351",
+          "channel": 5,
+          "wavelength_nm": 1351,
+          "band": "O",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1371",
+          "path": "wavelength-bands/cwdm-1371",
+          "channel": 6,
+          "wavelength_nm": 1371,
+          "band": "E",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1391",
+          "path": "wavelength-bands/cwdm-1391",
+          "channel": 7,
+          "wavelength_nm": 1391,
+          "band": "E",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1411",
+          "path": "wavelength-bands/cwdm-1411",
+          "channel": 8,
+          "wavelength_nm": 1411,
+          "band": "E",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1431",
+          "path": "wavelength-bands/cwdm-1431",
+          "channel": 9,
+          "wavelength_nm": 1431,
+          "band": "E",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1451",
+          "path": "wavelength-bands/cwdm-1451",
+          "channel": 10,
+          "wavelength_nm": 1451,
+          "band": "E",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1471",
+          "path": "wavelength-bands/cwdm-1471",
+          "channel": 11,
+          "wavelength_nm": 1471,
+          "band": "S",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1491",
+          "path": "wavelength-bands/cwdm-1491",
+          "channel": 12,
+          "wavelength_nm": 1491,
+          "band": "S",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1511",
+          "path": "wavelength-bands/cwdm-1511",
+          "channel": 13,
+          "wavelength_nm": 1511,
+          "band": "S",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1531",
+          "path": "wavelength-bands/cwdm-1531",
+          "channel": 14,
+          "wavelength_nm": 1531,
+          "band": "C",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1551",
+          "path": "wavelength-bands/cwdm-1551",
+          "channel": 15,
+          "wavelength_nm": 1551,
+          "band": "C",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1571",
+          "path": "wavelength-bands/cwdm-1571",
+          "channel": 16,
+          "wavelength_nm": 1571,
+          "band": "L",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1591",
+          "path": "wavelength-bands/cwdm-1591",
+          "channel": 17,
+          "wavelength_nm": 1591,
+          "band": "L",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        },
+        {
+          "id": "cwdm-1611",
+          "path": "wavelength-bands/cwdm-1611",
+          "channel": 18,
+          "wavelength_nm": 1611,
+          "band": "L",
+          "source": "ITU-T G.694.2 (12/2003) CWDM grid, by reference (optical.grid)"
+        }
+      ]
+    }
+  ]
+}

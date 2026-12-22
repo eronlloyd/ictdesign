@@ -1,3 +1,8 @@
+---
+index: 250
+summary: "cameras chosen by their DORI distances, mounted and placed on the plan, coverage checked past a screen and drawn in bands, the light and the recorder's storage checked, and the camera schedule."
+---
+
 # Cover a lobby with cameras
 
 [`security`](../reference/security/index.md) works out video surveillance the way the rest of
@@ -53,6 +58,23 @@ their face gets a task's pixel density, taken at the slant distance from the len
 
 The top of the view is above level, so a person is seen however far away they stand; the first
 1.05 m under the camera is blind to their face.
+
+A section through a camera shows the same numbers on the drawing:
+[`security.elevations.camera_section`](../reference/security/elevations.md) draws the lens at
+its mount height, the top and bottom of its view at its tilt, a standing person's head and face,
+the blind zone under the camera and the stretch of floor where the face gets a task's pixel
+density, on the same section view as the A/V sightlines:
+
+```pycon
+>>> from ictdesign.security.elevations import camera_section
+>>> c1_section = camera_section(wide, high, "identify")
+>>> [it.text for it in c1_section.items if type(it).__name__ == "Dim"]
+['3000 mm lens height', 'blind 1.05 m', 'identify 1.05 to 4.06 m']
+
+```
+
+<!-- output: c1_section as camera-section.svg -->
+![Camera C1 in section, 3 m up and tilted 15 degrees down: the bottom ray of its view meets a standing person's head 1.05 m out, the floor under it shaded gray as the zone where the head is not seen, then a red band from 1.05 to 4.06 m where the face gets identify, with the head and face heights dashed across and both stretches dimensioned below the floor](images/camera-section.svg)
 
 ## Place them on the plan
 
@@ -134,6 +156,84 @@ share of the room covered:
 
 <!-- output: d as camera-coverage.svg -->
 ![The lobby in plan: cameras C1 and C3 in opposite corners and C2 in the north-east corner, each with its field of view banded from identify nearest through recognize and observe to detect, cut short behind the reception desk's screen in the middle of the room, purple squares where no camera serves recognition, mostly along the walls, and a legend giving recognition over 93.5 % of the area](images/camera-coverage.svg)
+
+## Map the pixel density
+
+The bands say which task each camera serves along its own view; a heat grid of pixel density
+says what the face of a person standing anywhere in the lobby gets from the best camera that
+sees it. `pixel_density` gives the px/m at a point, seen past the desk's screen, and
+[`draw.heat.heat_grid`](../reference/draw/heat.md) samples it in 250 mm cells, steps it by the
+DORI tasks (`dori_scale`) and clips it to the lobby's outline. A cell no camera sees a face in
+is left out. The same grid draws sound levels
+over an A/V room or signal over a floor, clipped to any polygon:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Layer, Line, Polygon, Text, standard_layers
+>>> from ictdesign.draw.heat import heat_grid, legend
+>>> from ictdesign.security.coverage import dori_scale, pixel_density
+>>> scale = dori_scale()
+>>> cells, looks = heat_grid(
+...     lobby,
+...     250,
+...     lambda x, y: pixel_density(cams, (x, y), occluders=desk),
+...     scale,
+...     layer="security/video",
+... )
+>>> layers = {"security/video": Layer(1, label="Pixel density"), **standard_layers("spaces", "labels")}
+>>> density = Drawing(title="Lobby: pixel density", styles=looks, layers=layers).add(*cells)
+>>> density = density.add(
+...     Polygon(tuple(lobby), stroke="#000000", width=40, layer="spaces"),
+...     Line(5000, 4000, 9000, 4000, stroke="#000000", width=80, layer="spaces"),
+...     Text(7000, 3750, "Reception screen", 220, halo="#ffffff", layer="labels"),
+... )
+>>> for p in cams:
+...     density = density.add(Text(p.at[0], p.at[1], p.name, 260, halo="#ffffff", layer="labels"))
+>>> density = density.add(*legend(scale, 14600, 0, 450, title="Face px/m, best camera")).fit(400)
+>>> sorted({c.title for c in cells})
+['Identify', 'Observe', 'Recognize']
+
+```
+
+<!-- output: density as camera-density.svg -->
+![The lobby in plan as a grid of 250 mm cells colored by the pixel density the best camera gives a face there: identify in dark red near each camera, recognize and observe farther out, white where no camera sees a face (each camera's blind zone and the shadow behind the reception screen), with a legend of the five steps to the east](images/camera-density.svg)
+
+## Cover a corridor round a corner
+
+Most corridors turn. The usual layout puts two cameras on the outside corner, one looking down
+each leg, and one at each far end looking back, so each camera covers the stretch under the
+camera that faces it, where that one can't see. With a 45° lens on 2.7 m mounts, four cameras
+recognize a face anywhere along an L of 20 m and 14 m legs (C21 and C22 on the corner, C23
+and C24 at the ends):
+
+```pycon
+>>> from ictdesign.security.coverage import Placement, coverage_plan, gaps
+>>> from ictdesign.security.video import Camera, Mount
+>>> from ictdesign.spaces.walls import walls
+>>> hall = ((0, 0), (20000, 0), (20000, 14000), (17600, 14000), (17600, 2400), (0, 2400))
+>>> mount = Mount(height_m=2.7, tilt_deg=10)
+>>> def camera(name):
+...     return Camera(name, h_px=2560, v_px=1440, hfov_deg=45)
+>>> cameras = [
+...     Placement(camera("C21"), mount, (19700, 1200), facing_deg=180),
+...     Placement(camera("C22"), mount, (18800, 300), facing_deg=270),
+...     Placement(camera("C23"), mount, (300, 1200), facing_deg=0),
+...     Placement(camera("C24"), mount, (18800, 13700), facing_deg=90),
+... ]
+>>> for t in ("observe", "recognize", "identify"):
+...     print(t, gaps(cameras, hall, t).covered_pct)
+observe 100.0
+recognize 100.0
+identify 82.2
+>>> d = coverage_plan(
+...     walls(hall), cameras, task="recognize", outline=hall, title="Corridor 2: four cameras"
+... )
+```
+
+<!-- output: d as camera-corridor.svg -->
+![An L-shaped corridor in plan, 20 m and 14 m legs: cameras C21 and C22 on the outside corner looking down each leg, C23 and C24 at the far ends looking back toward the corner, their recognize bands meeting along both legs, and a legend giving recognition over 100 % of the area](images/camera-corridor.svg)
+
+Identification still misses the middle of each leg, farthest from both of its cameras, so a
+door there that needs faces identified gets a camera of its own.
 
 ## Check the light
 

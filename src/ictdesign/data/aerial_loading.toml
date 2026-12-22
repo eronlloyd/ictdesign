@@ -13,6 +13,11 @@
 # public-domain USDA RUS bulletins restate them; check them against the edition a project names
 # and against decision 9 of #670 (licensing check) before relying on them (needs validation).
 
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { ice_in = "the light loading district has no ice", temperature_f = "the heavy loading district is at 0 °F" }
+
 [[loading]]
 slug = "heavy"
 label = "NESC heavy loading district"

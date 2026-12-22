@@ -14,20 +14,23 @@ here as 0.5 d. iso is the ISO 128-2 line type number. An empty pattern is a cont
 
 ## `[[linetype]]`
 
-10 rows.
+13 rows.
 
-| `slug` | `name` | `iso` | `description` | `pattern` | Source |
-|---|---|---|---|---|---|
-| continuous | CONTINUOUS | 01 | Continuous line | [] | [1] |
-| dashed | DASHED | 02 | Dashed line | [12, -3] | [2] |
-| hidden | HIDDEN | 02 | Hidden outline: the dashed line | [12, -3] | [3] |
-| dashed-spaced | DASHEDSPACED | 03 | Dashed spaced line | [12, -18] | [4] |
-| center | CENTER | 04 | Long-dashed dotted line: center lines | [24, -3, 0.5, -3] | [5] |
-| phantom | PHANTOM | 05 | Long-dashed double-dotted line | [24, -3, 0.5, -3, 0.5, -3] | [6] |
-| dot | DOT | 07 | Dotted line | [0.5, -3] | [7] |
-| dashdot | DASHDOT | 10 | Dashed dotted line | [12, -3, 0.5, -3] | [8] |
-| border | BORDER | 11 | Double-dashed dotted line | [12, -3, 12, -3, 0.5, -3] | [9] |
-| divide | DIVIDE | 12 | Dashed double-dotted line | [12, -3, 0.5, -3, 0.5, -3] | [10] |
+| `slug` | `name` | `iso` | `description` | `pattern` | `text` | `text_size` | Source |
+|---|---|---|---|---|---|---|---|
+| continuous | CONTINUOUS | 01 | Continuous line | [] |  |  | [1] |
+| dashed | DASHED | 02 | Dashed line | [12, -3] |  |  | [2] |
+| hidden | HIDDEN | 02 | Hidden outline: the dashed line | [12, -3] |  |  | [3] |
+| dashed-spaced | DASHEDSPACED | 03 | Dashed spaced line | [12, -18] |  |  | [4] |
+| center | CENTER | 04 | Long-dashed dotted line: center lines | [24, -3, 0.5, -3] |  |  | [5] |
+| phantom | PHANTOM | 05 | Long-dashed double-dotted line | [24, -3, 0.5, -3, 0.5, -3] |  |  | [6] |
+| dot | DOT | 07 | Dotted line | [0.5, -3] |  |  | [7] |
+| dashdot | DASHDOT | 10 | Dashed dotted line | [12, -3, 0.5, -3] |  |  | [8] |
+| border | BORDER | 11 | Double-dashed dotted line | [12, -3, 12, -3, 0.5, -3] |  |  | [9] |
+| divide | DIVIDE | 12 | Dashed double-dotted line | [12, -3, 0.5, -3, 0.5, -3] |  |  | [10] |
+| fence | FENCE |  | Fence line, an X in each gap | [24, -8] | X | 4 | [11] |
+| detection-zone | DETECTION_ZONE |  | Intrusion detection zone boundary, DZ in each gap | [24, -10] | DZ | 4 | [12] |
+| clear-zone | CLEAR_ZONE |  | Clear zone limit, CZ in each gap | [24, -10] | CZ | 4 | [13] |
 
 **Sources**
 
@@ -41,3 +44,6 @@ here as 0.5 d. iso is the ISO 128-2 line type number. An empty pattern is a cont
 8. ISO 128-2:2020, Table 1 and Table 4 (No. 10: dash 12 d, gap 3 d, dot at most d); name as in AutoCAD acad.lin
 9. ISO 128-2:2020, Table 1 and Table 4 (No. 11: dash 12 d, gap 3 d, dot at most d); name and shape (dash, dash, dot) as AutoCAD acad.lin BORDER
 10. ISO 128-2:2020, Table 1 and Table 4 (No. 12: dash 12 d, gap 3 d, dot at most d); name as in AutoCAD acad.lin
+11. ictdesign.dev convention for fences on site and security plans; text in the gap as AutoCAD acad.lin GAS_LINE
+12. ictdesign.dev convention for detection zone boundaries on security plans; text in the gap as AutoCAD acad.lin GAS_LINE
+13. ictdesign.dev convention for perimeter clear zone limits on security plans; text in the gap as AutoCAD acad.lin GAS_LINE

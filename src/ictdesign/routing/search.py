@@ -20,6 +20,8 @@ through a square junction such as cable runway's without a radius kit. Where no 
 the radius, the error names the turns that are too tight.
 """
 
+from __future__ import annotations
+
 import dataclasses
 import math
 from dataclasses import dataclass

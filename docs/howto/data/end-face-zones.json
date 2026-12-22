@@ -1,0 +1,125 @@
+{
+  "sheet": "end-face-zones",
+  "title": "End-face inspection zones: what may be on a connector",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEC 61300-3-35:2022, Table A.1 (published sample pages)",
+    "IEC 61300-3-35:2022, Table A.2 (published sample pages)",
+    "IEC 61300-3-35:2022, Table A.3 (published sample pages)"
+  ],
+  "verify": [
+    "IEC 61300-3-35 inspection criteria"
+  ],
+  "tables": [
+    {
+      "name": "zones",
+      "title": "End-face inspection zones",
+      "fields": [
+        {
+          "name": "criteria",
+          "label": "Criteria",
+          "unit": ""
+        },
+        {
+          "name": "zone",
+          "label": "Zone",
+          "unit": ""
+        },
+        {
+          "name": "inner_um",
+          "label": "From",
+          "unit": "µm"
+        },
+        {
+          "name": "outer_um",
+          "label": "To",
+          "unit": "µm"
+        },
+        {
+          "name": "defects",
+          "label": "Defects allowed",
+          "unit": ""
+        },
+        {
+          "name": "scratches",
+          "label": "Scratches allowed",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "mm-pc-apc-a",
+          "path": "end-face-zones/mm-pc-apc-a",
+          "criteria": "Multimode, PC and APC",
+          "zone": "A core",
+          "inner_um": 0,
+          "outer_um": 65,
+          "defects": "< 2 µm: any; 2 to 5 µm: 4; > 5 µm: 0",
+          "scratches": "< 3 µm: any; 3 to 4 µm: 4; > 4 µm: 0",
+          "source": "IEC 61300-3-35:2022, Table A.1 (published sample pages)"
+        },
+        {
+          "id": "mm-pc-apc-b",
+          "path": "end-face-zones/mm-pc-apc-b",
+          "criteria": "Multimode, PC and APC",
+          "zone": "B cladding",
+          "inner_um": 65,
+          "outer_um": 110,
+          "defects": "< 25 µm: any; > 25 µm: 0",
+          "scratches": "any size: any",
+          "source": "IEC 61300-3-35:2022, Table A.1 (published sample pages)"
+        },
+        {
+          "id": "sm-pc-26-a",
+          "path": "end-face-zones/sm-pc-26-a",
+          "criteria": "Single-mode PC, return loss 26 dB or more (and fiber-stub transceivers)",
+          "zone": "A core",
+          "inner_um": 0,
+          "outer_um": 25,
+          "defects": "< 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0",
+          "scratches": "< 3 µm: any; 3 to 4 µm: 2; > 4 µm: 0",
+          "source": "IEC 61300-3-35:2022, Table A.2 (published sample pages)"
+        },
+        {
+          "id": "sm-pc-26-b",
+          "path": "end-face-zones/sm-pc-26-b",
+          "criteria": "Single-mode PC, return loss 26 dB or more (and fiber-stub transceivers)",
+          "zone": "B cladding",
+          "inner_um": 25,
+          "outer_um": 110,
+          "defects": "< 25 µm: any; > 25 µm: 0",
+          "scratches": "any size: any",
+          "source": "IEC 61300-3-35:2022, Table A.2 (published sample pages)"
+        },
+        {
+          "id": "sm-pc-35-a",
+          "path": "end-face-zones/sm-pc-35-a",
+          "criteria": "Single-mode PC, return loss 35 dB or more",
+          "zone": "A core",
+          "inner_um": 0,
+          "outer_um": 25,
+          "defects": "< 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0",
+          "scratches": "< 3 µm: any; 3 to 4 µm: 1; > 4 µm: 0",
+          "source": "IEC 61300-3-35:2022, Table A.3 (published sample pages)"
+        },
+        {
+          "id": "sm-pc-35-b",
+          "path": "end-face-zones/sm-pc-35-b",
+          "criteria": "Single-mode PC, return loss 35 dB or more",
+          "zone": "B cladding",
+          "inner_um": 25,
+          "outer_um": 110,
+          "defects": "< 25 µm: any; > 25 µm: 0",
+          "scratches": "any size: any",
+          "source": "IEC 61300-3-35:2022, Table A.3 (published sample pages)"
+        }
+      ]
+    }
+  ]
+}

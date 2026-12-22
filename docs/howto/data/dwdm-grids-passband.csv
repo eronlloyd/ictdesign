@@ -1,0 +1,8 @@
+id,passes,passband_ghz,fits,source
+passes-1,1,75.0,true,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+passes-2,2,66.8,true,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+passes-4,4,59.5,false,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+passes-6,6,55.6,false,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+passes-8,8,53.0,false,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+passes-12,12,49.6,false,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+passes-16,16,47.2,false,"optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"

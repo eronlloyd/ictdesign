@@ -21,11 +21,14 @@ read from ``data/pon.toml``, as the Recommendations tabulate them; the Ethernet 
 typical figures for common optics (vendor datasheets): check each against the module used.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
+from ..precision import at_least, within
 from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB, pon_splitters
 from .media import FiberError, fiber
 
@@ -245,7 +248,7 @@ class LossResult:
 
     @property
     def passes(self) -> bool:
-        return self.budget_db is None or self.total_db <= self.budget_db + 1e-9
+        return self.budget_db is None or within(self.total_db, self.budget_db)
 
     @property
     def remaining_db(self) -> float | None:
@@ -405,9 +408,9 @@ POWER_PRESETS = {
 def _pon_presets() -> dict[str, PowerPreset]:
     """A preset for each direction of every PON class in ``data/pon.toml``: ``<class>`` is the
     downstream (OLT to ONU), ``<class>-up`` the upstream (ONU to OLT)."""
-    from ..data import rows
+    from ..data import by_slug, rows
 
-    systems = {r["slug"]: r for r in rows("pon", "system")}
+    systems = by_slug("pon", "system")
     out = {}
     for r in rows("pon", "class"):
         s = systems[r["system"]]
@@ -533,7 +536,7 @@ class PowerResult:
 
     @property
     def range_valid(self) -> bool:
-        return self.max_attenuation_db >= self.min_attenuation_db - 1e-9
+        return at_least(self.max_attenuation_db, self.min_attenuation_db)
 
     @property
     def has_link(self) -> bool:
@@ -577,11 +580,11 @@ class PowerResult:
 
     @property
     def too_lossy(self) -> bool:
-        return self.has_link and self.sensitivity_margin_db < self.inp.margin_db - 1e-9
+        return self.has_link and not at_least(self.sensitivity_margin_db, self.inp.margin_db)
 
     @property
     def overloaded(self) -> bool:
-        return self.has_link and self.overload_headroom_db < -1e-9
+        return self.has_link and not at_least(self.overload_headroom_db, 0.0)
 
     @property
     def passes(self) -> bool:

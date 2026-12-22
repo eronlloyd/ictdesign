@@ -31,6 +31,7 @@ from functools import cache
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import at_least, within
 from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB
 from .dispersion import DispersionError, Span, chromatic_dispersion, pmd_ps
 from .media import FiberError
@@ -276,11 +277,11 @@ def assess(iface: str | Interface, spans, *, connections: int = 0, splices: int 
         )
     else:
         results.append(Result("attenuation", loss, f"≤ {i.max_attenuation_db:g} dB",
-                              loss <= i.max_attenuation_db + 1e-9))  # fmt: skip
+                              within(loss, i.max_attenuation_db)))  # fmt: skip
     if i.min_attenuation_db and not i.amplified:
         results.append(Result(
             "minimum attenuation", loss, f"≥ {i.min_attenuation_db:g} dB",
-            loss >= i.min_attenuation_db - 1e-9,
+            at_least(loss, i.min_attenuation_db),
             "add an attenuator so the receiver does not overload",
         ))  # fmt: skip
     if i.cd_max_ps_per_nm:

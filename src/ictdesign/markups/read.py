@@ -398,7 +398,7 @@ def _sheet_names(reader) -> list[str]:
         try:
             i = reader.get_destination_page_number(dest)
             name = check_anchor(str(name).lstrip("/"))
-        except LinkError, Exception:
+        except (LinkError, Exception):
             continue
         if 0 <= i < n and not names[i]:
             names[i] = name

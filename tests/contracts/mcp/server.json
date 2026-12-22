@@ -1,0 +1,69 @@
+{
+  "models": [
+    "assembly",
+    "assembly-type",
+    "cable",
+    "design",
+    "device-type",
+    "graph",
+    "hybrid",
+    "module-type",
+    "odn",
+    "osp-records",
+    "port-template",
+    "rack",
+    "rack-type",
+    "splice-plan",
+    "topology"
+  ],
+  "prompts": {
+    "plan_channel": [
+      {
+        "name": "a",
+        "required": true
+      },
+      {
+        "name": "b",
+        "required": true
+      },
+      {
+        "name": "reach_m",
+        "required": false
+      },
+      {
+        "name": "preset",
+        "required": false
+      }
+    ],
+    "review_rack": [
+      {
+        "name": "text",
+        "required": true
+      }
+    ]
+  },
+  "resource_templates": [
+    "ictdesign://rules/{topic}",
+    "ictdesign://schemas/{model}",
+    "ictdesign://tables/{table}"
+  ],
+  "resources": [
+    "ictdesign://guide"
+  ],
+  "rules": [
+    "conventions",
+    "identifiers",
+    "polarity"
+  ],
+  "tables": [
+    "assemblies",
+    "cable-types",
+    "conductor-materials",
+    "conductor-sizes",
+    "connectors",
+    "device-types",
+    "joins",
+    "power-presets",
+    "rack-types"
+  ]
+}

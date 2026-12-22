@@ -298,7 +298,7 @@
     "End": {
       "type": "object",
       "title": "End",
-      "description": "One end of an assembly: its connector (a slug of ``data/connectors.toml``), the ferrule polish (``pc``, ``upc``, ``apc``; empty for copper and coax) and, for MPO and MMC, whether it is ``pinned`` (male) or ``unpinned`` (female).",
+      "description": "One end of an assembly: its connector (a slug of ``data/connectors.toml``), the ferrule polish (``pc``, ``upc``, ``apc``; empty for copper and coax) and, for MPO and MMC, whether it is ``pinned`` (male) or ``unpinned`` (female). A direct-attach or active optical cable ends in a pluggable ``module`` instead (a form factor of ``parts.formfactors``, such as ``qsfp28``), with no connector, polish or pins: ``End.of_module(\"qsfp28\")``.",
       "properties": {
         "connector": {
           "type": "string"
@@ -319,6 +319,9 @@
             "pinned",
             "unpinned"
           ]
+        },
+        "module": {
+          "type": "string"
         }
       },
       "required": [

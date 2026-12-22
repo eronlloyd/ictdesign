@@ -166,3 +166,51 @@ def test_long_trace_events_line_up():
     found = otdr.analyze(t)
     for position_m in (10192.0, 11426.0, 12532.0, 19679.0):
         assert len(_near(found.events, position_m, 5.0)) == 1, position_m
+
+
+def test_splitters_lets_the_search_go_on_past_a_splitter():
+    # #510: a 1:8 splitter (10.5 dB) is over the 3 dB end threshold
+    plan = [otdr.SyntheticEvent(1000.0, 0.3), otdr.SyntheticEvent(2000.0, 10.5),
+            otdr.SyntheticEvent(3000.0, 0.3)]  # fmt: skip
+    for seed in range(1, 6):
+        t = otdr.synthesize(plan, 4000.0, pulse_width_ns=100, seed=seed)
+        assert otdr.analyze(t).end_m == pytest.approx(2000, abs=1)  # the threshold, as before
+        found = otdr.analyze(t, splitters=True)
+        assert [round(e.position_m, -1) for e in found.events] == [1000, 2000, 3000, 4000]
+        assert found.events[1].loss_db == pytest.approx(10.5, abs=0.1)
+        assert found.end_m == pytest.approx(4000, abs=1)
+
+
+def test_splitters_never_moves_the_end_of_a_plain_fiber():
+    shots = [({"noise_db": 0.08, "pulse_width_ns": 100}, 8000.0), ({}, 3000.0),
+             ({"noise_floor_db": 30}, 8000.0), ({"pulse_width_ns": 10}, 1200.0)]  # fmt: skip
+    for seed in range(1, 11):
+        for kw, length_m in shots:
+            t = otdr.synthesize([otdr.SyntheticEvent(800.0, 0.4)], length_m, seed=seed, **kw)
+            assert otdr.analyze(t, splitters=True) == otdr.analyze(t)
+
+
+def test_splitters_past_a_big_one_into_the_noise():
+    t = otdr.synthesize([otdr.SyntheticEvent(2000.0, 17.5)], 3000.0, pulse_width_ns=100,
+                        noise_floor_db=40, seed=3)  # fmt: skip
+    found = otdr.analyze(t, splitters=True)
+    assert [round(e.position_m, -1) for e in found.events] == [2000, 3000]
+
+
+def test_a_small_step_on_a_noisy_multimode_trace_is_found():
+    # #510: at 0.1 dB of noise a sample, a 0.3 dB splice between two connections hides from
+    # the search's sliding windows; lines over the whole sections either side find it.
+    plan = [otdr.SyntheticEvent(60.0, 0.5, -40.0), otdr.SyntheticEvent(150.0, 0.3),
+            otdr.SyntheticEvent(220.0, 0.5, -40.0)]  # fmt: skip
+    found = 0
+    for seed in range(1, 11):
+        t = otdr.synthesize(plan, 300.0, wavelength_nm=850, pulse_width_ns=5,
+                            attenuation_db_per_km=3.0, group_index=1.482, noise_db=0.1,
+                            seed=seed)  # fmt: skip
+        events = otdr.analyze(t).events
+        splice = [e for e in events if abs(e.position_m - 150.0) < 5.0]
+        if splice:
+            found += 1
+            assert splice[0].loss_db == pytest.approx(0.3, abs=0.1)
+        assert len(events) <= 5
+    assert found >= 9

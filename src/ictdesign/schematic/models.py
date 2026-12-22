@@ -64,6 +64,7 @@ from ..power.poe import BudgetResult
 from ..power.ups import Ups, UpsResult, load_w
 from ..power.ups import check as check_ups
 from ..power.ups import mode as ups_mode
+from ..precision import fmt
 from ..spaces.backbone import BackboneReport, BuildingBackbone
 from ..spaces.backbone import check as check_backbone
 from ..spaces.bonding import BondingReport, Building
@@ -91,7 +92,7 @@ from .telecom import Link, PatchPanel, Room, Route, SpliceClosure, Switch, media
 
 __all__ = ["from_rack_power", "from_dc_plant", "from_fmp", "from_ups", "from_circuits",
            "from_poe", "from_channel", "from_bonding", "from_backbone", "from_topology",
-           "from_fiber_runs", "from_plant"]  # fmt: skip
+           "from_fiber_runs", "from_plant", "from_av_signal"]  # fmt: skip
 
 CHECKS = "checks"
 
@@ -503,12 +504,13 @@ def from_ups(ups: Ups, loads, *, result: UpsResult | None = None, names: tuple[s
         box = d.add(Box(f"{name}\n{load_w(item):g} W", w_mm=pitch_mm - 6, id=name).down())
         bottom = max(bottom, box.south[1])
     eff = f", {result.efficiency:.1%} efficient" if result.efficiency is not None else ""
-    heat = f", {result.heat_w:g} W heat" if result.heat_w is not None else ""
+    heat = f", {fmt(result.heat_w, 'heat_w')} heat" if result.heat_w is not None else ""
     run = (f", {result.runtime_min:.1f} min battery ({result.runtime_aged_min:.1f} min at end "
            "of life)" if result.runtime_min is not None and result.runtime_aged_min is not None
            else "")  # fmt: skip
-    d += Label(f"{ups.name}: {result.load_w / 1000:g} kW of {ups.capacity_kw:g} kW "
-               f"({result.utilization_pct:g} %), {m.name} ({m.iec_class}){eff}{heat}{run}"
+    d += Label(f"{ups.name}: {fmt(result.load_w / 1000, 'load_kw')} of {ups.capacity_kw:g} kW "
+               f"({fmt(result.utilization_pct, 'utilization_pct')}), {m.name} "
+               f"({m.iec_class}){eff}{heat}{run}"
                ).at((0, bottom + 6))  # fmt: skip
     _problems_below(d, result.problems, (0, bottom + 11))
     return d
@@ -735,7 +737,7 @@ def from_channel(ch: Channel, *, wavelength_nm: int = 1310, link_mm: float = 34.
         rows = ch.loss(wavelength_nm)
         if rows:
             notes.append(f"Loss at {wavelength_nm} nm: {sum(r.db for r in rows):.2f} dB")
-    except ValueError, KeyError:
+    except (ValueError, KeyError):
         pass
     x = d.elements[0].anchors["west"][0] if d.elements else 0.0
     y = max(e.placed.group.transform.f for e in d.elements) + 14 if d.elements else 0.0
@@ -1555,3 +1557,6 @@ class _Note:
 
     def __init__(self, message: str):
         self.message = message
+
+
+from .av import from_av_signal  # noqa: E402 (schematic.av imports this module's _Marks lazily)

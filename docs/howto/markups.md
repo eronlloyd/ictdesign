@@ -1,3 +1,8 @@
+---
+index: 180
+summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included."
+---
+
 # Turn a marked-up PDF into a punch list
 
 A reviewer marks up a drawing set in Bluebeam Revu, Acrobat or a browser: clouds, callouts,

@@ -5,6 +5,8 @@ and y down from the top-left, as in SVG. Each shape's look comes from its named 
 drawing, overridden by any of ``fill``, ``stroke``, ``width`` and ``dash`` set on the shape.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Literal
@@ -208,7 +210,7 @@ class Style:
     color: str | None = None  # text color
     hatch: Hatch | None = None  # CAD fill for closed shapes
     cad_color: bool | None = None  # carry the stroke color into CAD as a true color
-    opacity: float | None = None  # of the fill, 0 to 1; SVG and PDF (CAD fills stay opaque)
+    opacity: float | None = None  # of the fill, 0 to 1; a transparent solid hatch in DXF
     layer: str | None = None  # the layer of shapes in this style that name none of their own
     linetype: str | None = None  # a named line type ("CENTER"); see ``draw.linetypes()``
     visible: bool | None = None  # False: not drawn (SVG: written hidden, for a state to show)

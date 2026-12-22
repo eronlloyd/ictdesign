@@ -1,0 +1,234 @@
+{
+  "sheet": "which-standard",
+  "title": "Which standard covers what: cabling, pathways, testing, wireless and codes",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+  ],
+  "verify": [
+    "the publishers' current catalogs, citation by citation"
+  ],
+  "tables": [
+    {
+      "name": "topics",
+      "title": "Standards by topic",
+      "fields": [
+        {
+          "name": "topic",
+          "label": "Topic",
+          "unit": ""
+        },
+        {
+          "name": "us",
+          "label": "United States",
+          "unit": ""
+        },
+        {
+          "name": "international",
+          "label": "International",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "generic-cabling",
+          "path": "which-standard/generic-cabling",
+          "topic": "Generic cabling",
+          "us": "ANSI/TIA-568.0; ANSI/TIA-568.1 (commercial buildings)",
+          "international": "ISO/IEC 11801-1; ISO/IEC 11801-2 (offices)",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "twisted-pair",
+          "path": "which-standard/twisted-pair",
+          "topic": "Balanced twisted-pair cabling and components",
+          "us": "ANSI/TIA-568.2",
+          "international": "ISO/IEC 11801-1; IEC 60603-7 (modular connectors)",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "optical-cabling",
+          "path": "which-standard/optical-cabling",
+          "topic": "Optical fiber cabling and components",
+          "us": "ANSI/TIA-568.3",
+          "international": "ISO/IEC 11801-1",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "coaxial",
+          "path": "which-standard/coaxial",
+          "topic": "Coaxial cabling (broadband, CATV)",
+          "us": "ANSI/TIA-568.4",
+          "international": "IEC 61196 series",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "pathways",
+          "path": "which-standard/pathways",
+          "topic": "Pathways and spaces",
+          "us": "ANSI/TIA-569",
+          "international": "ISO/IEC 14763-2",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "administration",
+          "path": "which-standard/administration",
+          "topic": "Administration and labeling",
+          "us": "ANSI/TIA-606",
+          "international": "ISO/IEC 14763-2",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "bonding",
+          "path": "which-standard/bonding",
+          "topic": "Bonding and grounding",
+          "us": "ANSI/TIA-607; NEC Article 250, 770.100, 800.100",
+          "international": "ISO/IEC 30129",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "outside-plant",
+          "path": "which-standard/outside-plant",
+          "topic": "Outside plant",
+          "us": "ANSI/TIA-758",
+          "international": "ITU-T L series",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "data-centers",
+          "path": "which-standard/data-centers",
+          "topic": "Data centers",
+          "us": "ANSI/TIA-942; ANSI/BICSI 002",
+          "international": "ISO/IEC 11801-5; ISO/IEC 22237 series",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "building-services",
+          "path": "which-standard/building-services",
+          "topic": "Distributed building services (Wi-Fi, cameras, controls)",
+          "us": "ANSI/TIA-862 (intelligent building systems)",
+          "international": "ISO/IEC 11801-6",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "healthcare",
+          "path": "which-standard/healthcare",
+          "topic": "Healthcare facilities",
+          "us": "ANSI/TIA-1179",
+          "international": "—",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "copper-testing",
+          "path": "which-standard/copper-testing",
+          "topic": "Field testing twisted pair",
+          "us": "ANSI/TIA-1152",
+          "international": "IEC 61935-1",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "fiber-testing",
+          "path": "which-standard/fiber-testing",
+          "topic": "Field testing optical fiber",
+          "us": "ANSI/TIA-526-14 (multimode); ANSI/TIA-526-7 (single-mode)",
+          "international": "IEC 61280-4-1; IEC 61280-4-2; ISO/IEC 14763-3",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "end-faces",
+          "path": "which-standard/end-faces",
+          "topic": "Connector end-face inspection",
+          "us": "—",
+          "international": "IEC 61300-3-35",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "connectors",
+          "path": "which-standard/connectors",
+          "topic": "Optical connector interfaces",
+          "us": "TIA-604 series (FOCIS)",
+          "international": "IEC 61754 series",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "fiber-types",
+          "path": "which-standard/fiber-types",
+          "topic": "Optical fiber types",
+          "us": "TIA-492 series",
+          "international": "ITU-T G.652; ITU-T G.657; IEC 60793-2-10 and -2-50",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "ethernet",
+          "path": "which-standard/ethernet",
+          "topic": "Ethernet and PoE",
+          "us": "IEEE 802.3 (PoE: clauses 33 and 145)",
+          "international": "ISO/IEC/IEEE 8802-3",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "wifi",
+          "path": "which-standard/wifi",
+          "topic": "Wireless LAN",
+          "us": "IEEE 802.11",
+          "international": "ISO/IEC/IEEE 8802-11",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "pon",
+          "path": "which-standard/pon",
+          "topic": "Passive optical networks",
+          "us": "—",
+          "international": "ITU-T G.984 (GPON); ITU-T G.9807.1 (XGS-PON); ITU-T G.9804 (50G-PON)",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "listings",
+          "path": "which-standard/listings",
+          "topic": "Cable listings and fire behavior",
+          "us": "NEC Articles 722, 770, 800",
+          "international": "IEC 60332 series; EN 50575 (EU CPR)",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "erces",
+          "path": "which-standard/erces",
+          "topic": "In-building public safety radio (ERCES)",
+          "us": "IFC section 510; NFPA 1225",
+          "international": "—",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "fire-alarm",
+          "path": "which-standard/fire-alarm",
+          "topic": "Fire alarm and signaling",
+          "us": "NFPA 72",
+          "international": "—",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "security",
+          "path": "which-standard/security",
+          "topic": "Physical security systems",
+          "us": "ANSI/TIA-5017",
+          "international": "IEC 62676 (video); IEC 60839 (alarm and access)",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        },
+        {
+          "id": "av",
+          "path": "which-standard/av",
+          "topic": "Audiovisual systems",
+          "us": "ANSI/AVIXA V202.01 (display image size)",
+          "international": "—",
+          "source": "Publishers' catalogs (TIA, ISO/IEC JTC 1/SC 25, IEC, ITU-T, IEEE, NFPA, ICC, BICSI, AVIXA)"
+        }
+      ]
+    }
+  ]
+}

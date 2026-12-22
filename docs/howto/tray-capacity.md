@@ -1,3 +1,8 @@
+---
+index: 291
+summary: "the tray each route class of a fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up with a module's power and cooling."
+---
+
 # Plan cable tray per MW for a GPU cluster
 
 Power is planned in MW and cooling in kW of heat; cable tray can be planned the same way. A

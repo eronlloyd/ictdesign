@@ -18,6 +18,11 @@ sprinkler, tiers stacked too close, and anything in a coordination zone that doe
 there. The distances come from ``Heights``, whose defaults are in ``data/clearances.toml``
 with their sources; the gaps no public source gives are the design's to set.
 
+A hall profile (``aisle_profile("ocp-ml")``, from ``data/clearances.toml``) sets the aisles,
+row pitch, ceiling, row density and rack envelope a hall is laid out to; set
+``Layout.profile`` and ``check_profile`` (part of ``Layout.check``) tests the hall against it.
+``row_density`` gives each row's load in kW/m and kW/ft.
+
 ``row_elevation(layout, group)`` draws a row of racks front or rear, with what stands over
 and under it; ``section(layout, SectionLine(...))`` cuts across the hall. Both are full size,
 in mm, with levels above the finished floor; ``floor_plan(sections=...)`` marks the cuts.
@@ -32,6 +37,8 @@ in mm, with levels above the finished floor; ``floor_plan(sections=...)`` marks 
 >>> zone.shape[0]
 (2100, 900)
 """
+
+from __future__ import annotations
 
 import itertools
 import math
@@ -56,6 +63,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, boxes_overlap
+from ..precision import COINCIDENT_MM, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
@@ -272,7 +280,7 @@ def _warn_top(name: str) -> None:
 
 
 def _z_overlap(a0: float, a1: float, b0: float, b1: float) -> bool:
-    return min(a1, b1) - max(a0, b0) > 1e-6
+    return min(a1, b1) - max(a0, b0) > COINCIDENT_MM
 
 
 def _covered(b: Box, boxes: list[Box]) -> bool:
@@ -372,7 +380,8 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) closes a {kind} aisle."))
         roof = c.top_mm(layout)
         tall = [i for i, p in enumerate(layout.racks)
-                if p.group and p.group.slug in (c.a, c.b) and top_mm(p) > roof + 1e-6]  # fmt: skip
+                if p.group and p.group.slug in (c.a, c.b)
+                and not within(top_mm(p), roof, COINCIDENT_MM)]  # fmt: skip
         if tall:
             which = names[tall[0]] if len(tall) == 1 else f"{len(tall)} racks"
             rows_ = " and ".join(dict.fromkeys(layout.racks[i].group.name for i in tall))
@@ -897,8 +906,327 @@ def section(layout: Layout, line: SectionLine, *, problems: bool = True,
     return _sheet(d, lo, hi, layout, d.title)
 
 
+# --- hall profiles: OCP ML aisles, pitch, ceiling, row density and floor load (#184) -------
+
+
+@dataclass(frozen=True, slots=True)
+class RackEnvelope:
+    """The largest rack a hall profile is laid out for: its footprint (``width_mm`` by
+    ``depth_mm``), ``height_mm``, the depth of row it takes (``row_depth_mm``) and the load it
+    brings onto the floor (``load_kg``), from ``data/clearances.toml``."""
+
+    slug: str
+    name: str
+    width_mm: float
+    depth_mm: float
+    height_mm: float
+    row_depth_mm: float
+    load_kg: float
+    source: str = ""
+
+    @property
+    def load_kn_m2(self) -> float:
+        """The load spread over the footprint, in kN/m²."""
+        from .floor import G
+
+        return self.load_kg * G / 1000 / (self.width_mm * self.depth_mm / 1e6)
+
+
+@dataclass(frozen=True, slots=True)
+class AisleProfile:
+    """What a data hall is laid out to: the least ``cold_aisle_mm`` (face to face) and
+    ``hot_aisle_mm`` (rear to rear), the ``transit_aisle_mm`` across the rows' ends, the
+    ``aisle_pitch_mm`` from one row's front to the next row facing the same way, the least
+    ``ceiling_mm`` for ``ceiling_busways`` busways over a row, the ``blended_kw_per_ft`` and
+    ``peak_kw_per_ft`` row densities the hall is built for, the ``rack`` envelope and the
+    profiles whose stricter values ``also`` govern. From ``data/clearances.toml``; None where
+    the profile sets no value."""
+
+    slug: str
+    name: str
+    cold_aisle_mm: float
+    hot_aisle_mm: float
+    transit_aisle_mm: float | None = None
+    aisle_pitch_mm: float | None = None
+    ceiling_mm: float | None = None
+    ceiling_busways: int | None = None
+    blended_kw_per_ft: float | None = None
+    peak_kw_per_ft: float | None = None
+    rack: RackEnvelope | None = None
+    also: tuple[str, ...] = ()
+    source: str = ""
+
+    def least(self, kind: str) -> float:
+        """The least ``cold`` or ``hot`` aisle width, the stricter of this profile's and those
+        it names in ``also``."""
+        key = f"{kind}_aisle_mm"
+        return max([getattr(self, key)] + [getattr(aisle_profile(s), key) for s in self.also])
+
+
+@cache
+def rack_envelopes() -> dict[str, RackEnvelope]:
+    """The rack envelopes in ``data/clearances.toml``, by slug."""
+    from ..data import required
+    from ..units import lb_to_kg
+
+    out = {}
+    for r in rows("clearances", "rack_envelope"):
+        load = r["load_kg"] if "load_kg" in r else lb_to_kg(r["load_lb"])
+        out[r["slug"]] = RackEnvelope(
+            r["slug"], r["name"], required(r, "width", LENGTH_MM),
+            required(r, "depth", LENGTH_MM), required(r, "height", LENGTH_MM),
+            required(r, "row_depth", LENGTH_MM), load, r["source"])  # fmt: skip
+    return out
+
+
+@cache
+def aisle_profiles() -> dict[str, AisleProfile]:
+    """The hall profiles in ``data/clearances.toml``, by slug.
+
+    >>> p = aisle_profiles()["ocp-ml"]
+    >>> round(p.cold_aisle_mm), round(p.hot_aisle_mm), round(p.aisle_pitch_mm), p.rack.slug
+    (2083, 1372, 7315, 'ocp-ml-rack')
+    """
+    from ..data import required
+
+    out = {}
+    for r in rows("clearances", "aisle_profile"):
+        out[r["slug"]] = AisleProfile(
+            r["slug"], r["name"], required(r, "cold_aisle", LENGTH_MM),
+            required(r, "hot_aisle", LENGTH_MM), value(r, "transit_aisle", LENGTH_MM),
+            value(r, "aisle_pitch", LENGTH_MM), value(r, "ceiling", LENGTH_MM),
+            r.get("ceiling_busways"), r.get("blended_kw_per_ft"), r.get("peak_kw_per_ft"),
+            rack_envelopes()[r["rack"]] if r.get("rack") else None, tuple(r.get("also", ())),
+            r["source"])  # fmt: skip
+    return out
+
+
+def aisle_profile(slug: str) -> AisleProfile:
+    """A hall profile by slug, such as ``ocp-ml``.
+
+    Parameters
+    ----------
+    slug
+        The profile's slug in ``data/clearances.toml``.
+
+    Returns
+    -------
+    AisleProfile
+        The profile.
+
+    Raises
+    ------
+    HallError
+        No profile has that slug.
+    """
+    found = aisle_profiles()
+    if slug not in found:
+        raise HallError(f"No hall profile “{slug}”; there are {', '.join(found)}.")
+    return found[slug]
+
+
+@dataclass(frozen=True, slots=True)
+class RowDensity:
+    """A row's IT load over its length: the rack group, its racks, ``it_kw`` (each rack's
+    power budget, else its devices' planned draw), ``length_mm`` and the density per meter
+    and per foot."""
+
+    group: str
+    racks: int
+    it_kw: float
+    length_mm: float
+
+    @property
+    def kw_per_m(self) -> float:
+        return self.it_kw / (self.length_mm / 1000) if self.length_mm else 0.0
+
+    @property
+    def kw_per_ft(self) -> float:
+        from ..units import ft_to_m
+
+        return self.kw_per_m * ft_to_m(1.0)
+
+
+def rack_kw(p: PlacedRack) -> float:
+    """A placed rack's IT load in kW: its power budget, else its devices' planned draw.
+
+    Parameters
+    ----------
+    p
+        The placed rack.
+
+    Returns
+    -------
+    float
+        The load, in kW.
+    """
+    r = p.rack
+    if r.power_budget_w is not None:
+        return r.power_budget_w / 1000
+    return sum(d.device_type.draw_w for d in r.devices) / 1000
+
+
+def _rows(layout: Layout) -> dict[str, list[int]]:
+    out: dict[str, list[int]] = {}
+    for i, p in enumerate(layout.racks):
+        if p.group:
+            out.setdefault(p.group.slug, []).append(i)
+    return out
+
+
+def _along(p: PlacedRack) -> int:
+    """The plan axis a rack's row runs along: 0 (x) for racks facing north or south."""
+    return 0 if p.facing in ("north", "south") else 1
+
+
+def row_density(layout: Layout) -> list[RowDensity]:
+    """Each row's IT load, length and density in kW/m and kW/ft, by rack group.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[RowDensity]
+        One per rack group, in the order the groups first appear.
+    """
+    out = []
+    for slug, idx in _rows(layout).items():
+        racks = [layout.racks[i] for i in idx]
+        k = _along(racks[0])
+        length = max(p.box_mm[k + 2] for p in racks) - min(p.box_mm[k] for p in racks)
+        out.append(RowDensity(slug, len(racks), sum(rack_kw(p) for p in racks), length))
+    return out
+
+
+def _pitches(layout: Layout) -> list[tuple[str, str, float]]:
+    """Successive rows facing the same way whose spans overlap: the two groups and the
+    distance between their fronts."""
+    fronts = []
+    for slug, idx in _rows(layout).items():
+        racks = [layout.racks[i] for i in idx]
+        p = racks[0]
+        k = _along(p)
+        front = p.front_edge[0][1 - k]
+        span = (min(q.box_mm[k] for q in racks), max(q.box_mm[k + 2] for q in racks))
+        fronts.append((p.facing, front, span, slug))
+    out = []
+    for facing in sorted({f[0] for f in fronts}):
+        same = sorted((f for f in fronts if f[0] == facing), key=lambda f: f[1])
+        for a, b in itertools.pairwise(same):
+            if min(a[2][1], b[2][1]) > max(a[2][0], b[2][0]):
+                out.append((a[3], b[3], b[1] - a[1]))
+    return out
+
+
+def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
+                  names: list[str] | None = None) -> list:  # fmt: skip
+    """A layout against a hall profile (``layout.profile`` by default), such as ``ocp-ml``:
+    aisles narrower than the profile's (or a stricter profile it names in ``also``), rows off
+    its aisle pitch, rows denser than its peak and a hall over its blended density, a
+    ceiling too low for the busways over a row, racks outside its rack envelope and a floor
+    rated below the envelope's load. Each a ``Problem``: kind ``aisle``, ``pitch``,
+    ``density``, ``ceiling``, ``envelope`` or ``load``; pitch, blended density and envelope
+    problems are warnings.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    profile
+        The profile or its slug; None for the layout's.
+    names
+        The racks' labels; the layout's by default.
+
+    Returns
+    -------
+    list
+        The problems found.
+    """
+    from .floor import Problem
+
+    prof = profile or layout.profile
+    if not prof:
+        return []
+    prof = aisle_profile(prof) if isinstance(prof, str) else prof
+    names = names or [layout.label(p) for p in layout.racks]
+    src = prof.source
+    out: list[Problem] = []
+    for a, b, kind, width, _ in layout.aisles():
+        least = prof.least(kind)
+        if width < least - 1:
+            out.append(Problem("aisle", f"The {kind} aisle between {a} and {b} is {width:,.0f} mm "
+                               f"wide; the {prof.name} profile keeps at least {least:,.0f} mm.",
+                               source=src))  # fmt: skip
+    if prof.aisle_pitch_mm:
+        for a, b, pitch in _pitches(layout):
+            if abs(pitch - prof.aisle_pitch_mm) > 25:
+                out.append(Problem("pitch", f"Rows {a} and {b} repeat at {pitch:,.0f} mm, not the "
+                                   f"{prof.name} aisle pitch of {prof.aisle_pitch_mm:,.0f} mm.",
+                                   severity="warning", source=src))  # fmt: skip
+    rows_ = row_density(layout)
+    if prof.peak_kw_per_ft:
+        for r in rows_:
+            if not within(r.kw_per_ft, prof.peak_kw_per_ft):
+                out.append(Problem("density", f"Row {r.group} is {r.kw_per_ft:,.1f} kW/ft "
+                                   f"({r.kw_per_m:,.1f} kW/m), over the {prof.name} peak of "
+                                   f"{prof.peak_kw_per_ft:g} kW/ft.", source=src))  # fmt: skip
+    length = sum(r.length_mm for r in rows_)
+    if prof.blended_kw_per_ft and length:
+        blended = RowDensity("hall", sum(r.racks for r in rows_), sum(r.it_kw for r in rows_),
+                             length)  # fmt: skip
+        if not within(blended.kw_per_ft, prof.blended_kw_per_ft):
+            out.append(Problem("density", f"The hall's rows average {blended.kw_per_ft:,.1f} "
+                               f"kW/ft, over the {prof.blended_kw_per_ft:g} kW/ft blended "
+                               f"density the {prof.name} profile is built for.",
+                               severity="warning", source=src))  # fmt: skip
+    if prof.ceiling_mm and prof.ceiling_busways:
+        busways = [w for w in layout.pathways if w.service == "power" and w.kind == "overhead"]
+        for slug, idx in _rows(layout).items():
+            box = bounding_box([c for i in idx for c in _corners(layout.racks[i].box_mm)])
+            over = [w for w in busways if any(boxes_overlap(box, pb) for pb in w.boxes())]
+            ceiling = layout.ceiling(layout.racks[idx[0]].space)
+            if len(over) >= prof.ceiling_busways and ceiling < prof.ceiling_mm - 1:
+                out.append(Problem("ceiling", f"Row {slug} has {len(over)} busways over it under "
+                                   f"a {ceiling:,.0f} mm ceiling; the {prof.name} profile needs "
+                                   f"{prof.ceiling_mm:,.0f} mm for {prof.ceiling_busways}.",
+                                   tuple(idx), source=src))  # fmt: skip
+    env = prof.rack
+    if env:
+        for i, p in enumerate(layout.racks):
+            f = frame(p.rack.rack_type)
+            if f.height_mm > env.height_mm + 1 or f.depth_mm > env.row_depth_mm + 1:
+                out.append(Problem("envelope", f"{names[i]} is {f.height_mm:,.0f} mm high and "
+                                   f"{f.depth_mm:,.0f} mm deep, outside the {env.name} envelope "
+                                   f"({env.height_mm:,.0f} mm high, {env.row_depth_mm:,.0f} mm "
+                                   "deep).", (i,), severity="warning",
+                                   source=env.source))  # fmt: skip
+        rating = layout.floor.structure.distributed_kn_m2
+        if rating < env.load_kn_m2:
+            out.append(Problem("load", f"The floor's {rating:g} kN/m² rating is less than the "
+                               f"{env.load_kn_m2:.1f} kN/m² an {env.name} ({env.load_kg:,.0f} kg "
+                               f"on {env.width_mm:,.0f} × {env.depth_mm:,.0f} mm) puts on its "
+                               "footprint.", source=env.source))  # fmt: skip
+    return out
+
+
+def _corners(b: Box) -> list[Point]:
+    return [(b[0], b[1]), (b[2], b[3])]
+
+
 __all__ = [
     "HallError",
+    "AisleProfile",
+    "RackEnvelope",
+    "RowDensity",
+    "aisle_profile",
+    "aisle_profiles",
+    "check_profile",
+    "rack_envelopes",
+    "rack_kw",
+    "row_density",
     "ZONE_KINDS",
     "Containment",
     "CoordinationZone",

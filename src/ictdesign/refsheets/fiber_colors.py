@@ -41,6 +41,12 @@ def stripe_heading(group: int) -> str:
     return f"{lo}–{lo + 11}: {stripe.lower()} stripe"
 
 
+def _tube_words(s) -> str:
+    """A strand's tube color in words: ``blue`` or ``blue with a black stripe``."""
+    stripe = f" with a {s.tube_stripe.lower()} stripe" if s.tube_stripe else ""
+    return f"{s.tube_color.lower()}{stripe}"
+
+
 def _fiber(x: float, y: float, w: float, h: float, color: str, stripe: str) -> list:
     """A fiber seen from the side: its color, and its tracer stripe along it, if any."""
     out: list = [Rect(x, y, w, h, rx=h / 2, fill=hex_of(color), stroke=OUTLINE, width=0.25)]
@@ -113,7 +119,7 @@ def example_drawing(fibers: int = EXAMPLE[0], fiber: int = EXAMPLE[1]) -> Drawin
     d.add(Circle(cx, cy, 8, fill="#c9c8c2", stroke=OUTLINE, width=0.3))
     # The tube opened up: its fibers side by side, the one found marked.
     x0, y0 = 70.0, 24.0
-    d.add(Text(x0, y0 - 6, f"Tube {s.tube} ({s.tube_color.lower()}) opened", FONT_MM,
+    d.add(Text(x0, y0 - 6, f"Tube {s.tube} ({s.tube_label.lower()}) opened", FONT_MM,
                color=MUTED, anchor="start", valign="top"))  # fmt: skip
     per = cable.fibers_per_tube
     for k in range(1, per + 1):
@@ -127,7 +133,7 @@ def example_drawing(fibers: int = EXAMPLE[0], fiber: int = EXAMPLE[1]) -> Drawin
             d.add(Rect(x0 - 1.5, y - 1.0, 44, 5.4, rx=1.2, fill="none", stroke=INK, width=0.6))
     lines = (
         f"Tube: fiber {fiber} lies in tube {s.tube} of {cable.tubes}, as each tube holds "
-        f"{per}: {s.tube_color.lower()}, the color of position {s.tube}.",
+        f"{per}: {_tube_words(s)}, the color of position {s.tube}.",
         f"Fiber: it is fiber {fiber - (s.tube - 1) * per} in that tube: "
         f"{s.color.lower()}{' with a ' + s.stripe.lower() + ' stripe' if s.stripe else ''}.",
     )
@@ -247,7 +253,7 @@ def fiber_color_code() -> ReferenceSheet:
         + "; ".join(stripe_heading(g) for g in GROUPS)
         + f" (black fibers take a {color_of(20)[1].lower()} stripe instead). "
         + f"Worked example: fiber {fiber} of a {fibers}-fiber cable with 12 fibers a tube is "
-        f"in tube {s.tube}, {s.tube_color.lower()}, and is the {s.color.lower()} fiber in it. "
+        f"in tube {s.tube}, {_tube_words(s)}, and is the {s.color.lower()} fiber in it. "
         + "Premises jacket colors: "
         + "; ".join(f"{n.lower()} for {', '.join(k)}" for n, _, k in _jacket_groups())
         + "."

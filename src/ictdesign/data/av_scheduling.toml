@@ -1,0 +1,20 @@
+# Room scheduling defaults for bookable A/V rooms. Read by ictdesign.av.scheduling.
+#
+# [[rule]]: the hours a room is open for booking when it gives none (open_from, open_until,
+# local time), the shortest and longest booking (min_minutes, max_minutes), the turnover
+# buffer kept between bookings (buffer_minutes), the step bookings start on (step_minutes),
+# and how far a scheduling panel sits from the door's latch-side jamb (panel_gap_mm). These are
+# ictdesign.dev design-practice defaults for meeting rooms, not from a standard; each room can
+# give its own.
+#
+# Every value here is pending validation (#411).
+
+[[rule]]
+open_from = "07:00"
+open_until = "19:00"
+min_minutes = 15
+max_minutes = 480
+buffer_minutes = 5
+step_minutes = 15
+panel_gap_mm = 150
+source = "ictdesign.dev design-practice defaults for bookable meeting rooms; the panel beside the latch-side jamb, 150 mm clear of the trim; needs validation (#411)"

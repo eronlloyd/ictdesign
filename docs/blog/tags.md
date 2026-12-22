@@ -12,9 +12,13 @@ These packages have no post yet. The next post proposed for each, and for packag
 one, is on the [roadmap](../roadmap.md#blog-posts) and in
 [#149](https://github.com/eronlloyd/ictdesign/issues/149).
 
+<!-- still to write: start (written by scripts/docs_indexes.py) -->
+
 | Package | Post proposed |
 | --- | --- |
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `markups` | Comments that know what they point at: markups tied to sheets and parts (#445) |
-| `underlay` | Reading a civil sheet: from Civil 3D linework to a site model (#743, content plan #745) |
 | `modules` | Stamp a pod: modules of repeatable infrastructure (#548, content plan #549) |
+| `underlay` | Reading a civil sheet: from Civil 3D linework to a site model (#743, content plan #745) |
+
+<!-- still to write: end -->

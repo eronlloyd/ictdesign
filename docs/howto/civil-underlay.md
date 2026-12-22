@@ -1,3 +1,8 @@
+---
+index: 321
+summary: "read a Civil 3D vector PDF onto the site grid, check its duct bank against an owner's requirements, mark up the issues and changes, route the cables and write the plan back as a layer."
+---
+
 # Review a civil sheet's duct bank and overlay the fiber routing
 
 A civil engineer issues a site utility plan from Civil 3D as a vector PDF: curbs, right-of-way,

@@ -1,3 +1,8 @@
+---
+index: 380
+summary: "a conference room's flat panel by the DISCAS methods, a lecture hall's projected image lowered for the front row, and the projector's throw and contrast against the room's light."
+---
+
 # Size a room's display from its farthest seat
 
 [`av.display`](../reference/av/display.md) sizes an image the way AVIXA's DISCAS methods
@@ -152,3 +157,6 @@ To check that every row sees over the heads in front of it, draw the hall in sec
 [Draw a section with lines of sight](section-views.md#sightlines-from-a-seating-plan). For the
 room's whole set of drawings, the seating chart and the room schedule, see
 [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md).
+The farthest viewer of every generic flat panel, by each method, is on the
+[*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance)
+reference sheet, ready to print.

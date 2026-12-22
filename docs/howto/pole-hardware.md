@@ -1,3 +1,8 @@
+---
+index: 317
+summary: "pole line hardware drawn part by part, the usual attachments sized to the pole, written as text, checked and counted for a site."
+---
+
 # Build pole attachments
 
 Every strand, guy and drop on a pole hangs on hardware: a bolt through the pole, a washer

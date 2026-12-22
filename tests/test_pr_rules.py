@@ -56,9 +56,9 @@ def test_the_milestone_must_be_set_and_match_the_issue():
 def test_shared_files_without_the_label_warn():
     patterns = pr_rules.shared_patterns("# comment\nzensical.toml\ntests/contracts/*.json  # x\n")
     assert patterns == ["zensical.toml", "tests/contracts/*.json"]
-    files = ["zensical.toml", "src/ictdesign/pon/plan.py", "tests/contracts/mcp.json"]
+    files = ["zensical.toml", "src/ictdesign/pon/plan.py", "tests/contracts/routing.json"]
     errors, warnings = pr_rules.check(pr(), REPO, {}, files, patterns)
-    assert errors == [] and "zensical.toml, tests/contracts/mcp.json" in warnings[0]
+    assert errors == [] and "zensical.toml, tests/contracts/routing.json" in warnings[0]
     assert pr_rules.check(pr(labels=["shared-file"]), REPO, {}, files, patterns) == ([], [])
 
 

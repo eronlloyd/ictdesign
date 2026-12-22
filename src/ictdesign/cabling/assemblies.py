@@ -26,6 +26,8 @@ from ``data/assemblies.toml`` (``assemblies()``).
 ('trunk-2c1p', 'B', [((1, 1), (2, 1)), ((2, 1), (1, 1))])
 """
 
+from __future__ import annotations
+
 import re
 from collections import Counter
 from dataclasses import dataclass, field, replace
@@ -87,6 +89,9 @@ Polish = Literal["", "pc", "upc", "apc"]  # "" for copper and coax
 Pins = Literal["", "pinned", "unpinned"]  # MPO and MMC: pinned (male) or unpinned (female)
 POLARITIES: tuple[Polarity, ...] = get_args(Polarity)
 POLISHES: tuple[Polish, ...] = get_args(Polish)
+# NetBox cable types of a cable that ends in pluggable modules: a direct-attach copper cable
+# (passive or active) or an active optical cable.
+MODULE_TYPES = ("dac-passive", "dac-active", "aoc")
 PINS: tuple[Pins, ...] = get_args(Pins)
 
 _PROFILE = re.compile(r"^(single|trunk|breakout)-(\d+)c(\d+)p(?:-(\d+)c(\d+)p)?(-shuffle)?$")
@@ -167,13 +172,29 @@ class Lane:
 class End:
     """One end of an assembly: its connector (a slug of ``data/connectors.toml``), the
     ferrule polish (``pc``, ``upc``, ``apc``; empty for copper and coax) and, for MPO and
-    MMC, whether it is ``pinned`` (male) or ``unpinned`` (female)."""
+    MMC, whether it is ``pinned`` (male) or ``unpinned`` (female). A direct-attach or active
+    optical cable ends in a pluggable ``module`` instead (a form factor of
+    ``parts.formfactors``, such as ``qsfp28``), with no connector, polish or pins:
+    ``End.of_module("qsfp28")``."""
 
-    connector: str  # a slug of data/connectors.toml
+    connector: str  # a slug of data/connectors.toml; "" for a module end
     polish: Polish = ""  # pc, upc, apc ("" for copper and coax)
     pins: Pins = ""  # MPO and MMC: pinned (male) or unpinned (female)
+    module: str = ""  # a form factor: the end is a pluggable module (DAC, AOC)
+
+    @classmethod
+    def of_module(cls, form_factor: str) -> End:
+        """A module end: ``End.of_module("sfp28")``."""
+        return cls("", module=form_factor)
 
     def __post_init__(self):
+        if self.module:
+            from ..parts.formfactors import form_factor
+
+            form_factor(self.module)  # known
+            if self.connector or self.polish or self.pins:
+                raise AssemblyError("A module end has no connector, polish or pins.")
+            return
         connector(self.connector)  # known
         if self.polish not in POLISHES:
             raise AssemblyError(f"Polish must be one of {', '.join(p for p in POLISHES if p)}.")
@@ -183,6 +204,10 @@ class End:
     def label(self, positions: int = 0) -> str:
         """The plug, its polish and pins: ``LC/UPC``, ``MPO-8/APC/pinned`` (a multi-fiber
         connector given its positions)."""
+        if self.module:
+            from ..parts.formfactors import form_factor
+
+            return form_factor(self.module).name
         c = connector(self.connector)
         name = re.split(r"[ -]", c.name)[0]
         if positions and c.positions > 2:
@@ -398,15 +423,40 @@ class Assembly:
             if sum(max(b.fiber_m, b.power_m) for b in self.breakouts) >= self.length_m:
                 raise AssemblyError(f"{who}: the breakouts' legs leave no shared jacket; the "
                                     "length is end to end, legs included.")  # fmt: skip
-        for side, end, positions in (("A", self.a, self.profile.a_positions),
-                                     *(("B", e, self.profile.b_positions)
-                                       for e in dict.fromkeys(self.ends("B")))):  # fmt: skip
+        ends = (
+            ("A", self.a, self.profile.a_positions),
+            *(("B", e, self.profile.b_positions) for e in dict.fromkeys(self.ends("B"))),
+        )
+        modules = [bool(e.module) for _, e, _ in ends]
+        if any(modules):
+            from ..parts.formfactors import form_factor
+
+            if not all(modules):
+                raise AssemblyError(f"{who}: a cable with a module at one end has modules at "
+                                    "both: a DAC, an active copper cable or an AOC.")  # fmt: skip
+            if self.type not in MODULE_TYPES:
+                raise AssemblyError(f"{who}: a cable between modules is "
+                                    f"{', '.join(MODULE_TYPES)}, not {self.type}.")  # fmt: skip
+            if self.power or self.b_mixed:
+                raise AssemblyError(f"{who}: a module cable has no power pairs or mixed ends.")
+            for side, end, positions in ends:
+                ff = form_factor(end.module)
+                if positions > ff.lanes:
+                    raise AssemblyError(f"{who}: a {ff.name} on end {side} has {ff.lanes} "
+                                        f"lane(s), not the profile's {positions}.")  # fmt: skip
+            return
+        for side, end, positions in ends:
             c = connector(end.connector)
             # Fixed connectors carry their own positions (an LC is one fiber, an SN two);
             # multi-fiber ones (MPO, MMC) come in several counts.
             if c.positions <= 2 and c.positions != positions:
                 raise AssemblyError(f"{who}: an {c.name} on end {side} has {c.positions} "
                                  f"position(s), not the profile's {positions}.")  # fmt: skip
+
+    @property
+    def modules(self) -> bool:
+        """Whether the cable ends in pluggable modules (a DAC, active copper cable or AOC)."""
+        return bool(self.a.module)
 
     def ends(self, side: str) -> tuple[End, ...]:
         """``A`` or ``B``: the plug on each connector of that end, in order."""
@@ -638,6 +688,8 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
         ("Length", f"{asm.length:g} {asm.length_unit}"),
         ("Polarity", f"Type {asm.polarity} (TIA-568)"),
     ]
+    if asm.modules:  # lanes run module to module: no TIA-568 fiber polarity
+        out[-1] = ("Lanes", f"{p.lanes}, end A lane n to its end B lane in order")
     if asm.legs:
         stagger = f", staggered {asm.legs.stagger_m:g} m" if asm.legs.stagger_m else ""
         out.append(("Legs", f"{asm.legs.leg_length_m:g} m{stagger}"))
@@ -857,6 +909,13 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         len_b = max(o.body_mm + o.boot_mm for o in others)
         pitch = max(pa.housing_h_mm, *(o.housing_h_mm for o in others)) + 6.0
         cord_a, cord_b = pa.cable_mm, pb.cable_mm  # the cable meets each boot at its size
+    elif asm.modules:  # a DAC, active copper cable or AOC: a module at each end, 1:1
+        from ..parts.formfactors import form_factor
+
+        fa, fbs = form_factor(asm.a.module), [form_factor(e.module) for e in ends_b]
+        len_a, len_b = fa.length_mm, max(f.length_mm for f in fbs)
+        pitch = max(fa.height_mm, *(f.height_mm for f in fbs)) + 8.0
+        cord_a = cord_b = 2.0 if asm.type == "aoc" else 4.0  # twinax is thicker than fiber
     else:
         len_a = len_b = BODY_MM + BOOT_MM
         pitch = 16.0
@@ -882,6 +941,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         "port": Style(fill="#1d1c1a", stroke="#8f8e84", width=0.3),
         "port-core": Style(fill="#5f5e58"),
         **(PART_STYLES if detailed else {}),
+        **(_module_styles() if asm.modules else {}),
     }
     lanes = asm.lanes()
     lane_rows = (len(lanes) + 3) // 4
@@ -904,7 +964,20 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     mid = height / 2
 
     def simple(x: float, y: float, end: End, k: int, left: bool) -> None:
-        """A connector: face, body and boot, pointing outwards."""
+        """A connector: face, body and boot, pointing outwards; a module, its front (where
+        the cable leaves it) towards the cable and its card edge outwards."""
+        if end.module:
+            from ..parts.formfactors import form_factor, module_side
+
+            f = form_factor(end.module)
+            nose = f.front_mm * (0.45 if f.family.startswith("sfp") else 0.4)  # as drawn
+            t = (translate(ea - nose, y) @ Transform.mirror_x() if left
+                 else translate(xb + nose, y))  # fmt: skip
+            d.add(Use(module_side(end.module), t, title=f"{end.label()} {k}"))
+            lx = x - 4 if left else x + 4
+            d.add(Text(lx, y + 1, str(k), 2.4, anchor="end" if left else "start",
+                       style="quiet"))  # fmt: skip
+            return
         face = connector_component(end.connector)
         c = connector(end.connector)
         scale_h = min(c.height_mm, pitch - 4)
@@ -986,6 +1059,12 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
     draw_lane_map(d, asm, 0, y, width)
     return d
+
+
+def _module_styles() -> dict:
+    from ..parts.formfactors import MODULE_STYLES
+
+    return dict(MODULE_STYLES)
 
 
 def zoom_label(name: str, mag: float) -> str:
@@ -1090,7 +1169,8 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
 
 
 __all__ = ["AssemblyError",
-    "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
+    "BOM_HEADER", "LENGTH_UNITS", "MODULE_TYPES", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES",
+    "POLISHES",
     "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
     "Polish", "Profile", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
     "assembly_drawing", "bom", "breakout_rows", "draw_faces", "draw_lane_map", "power_row",

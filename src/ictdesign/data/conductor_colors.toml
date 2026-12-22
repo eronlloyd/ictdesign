@@ -1,0 +1,75 @@
+# Conductor insulation colors for wiring diagrams, by their IEC 60757 letter codes. Read by
+# ictdesign.schematic.wiring, which labels each landing with the code and draws the conductor
+# in the display color. The display colors are the library's own screen and print colors.
+
+[[color]]
+code = "BK"
+name = "black"
+display = "#1a1a1a"
+source = "IEC 60757:1983, letter code BK; display color ictdesign.dev"
+
+[[color]]
+code = "BN"
+name = "brown"
+display = "#7b4a24"
+source = "IEC 60757:1983, letter code BN; display color ictdesign.dev"
+
+[[color]]
+code = "RD"
+name = "red"
+display = "#d62828"
+source = "IEC 60757:1983, letter code RD; display color ictdesign.dev"
+
+[[color]]
+code = "OG"
+name = "orange"
+display = "#f77f00"
+source = "IEC 60757:1983, letter code OG; display color ictdesign.dev"
+
+[[color]]
+code = "YE"
+name = "yellow"
+display = "#e9c400"
+source = "IEC 60757:1983, letter code YE; display color ictdesign.dev"
+
+[[color]]
+code = "GN"
+name = "green"
+display = "#2b8a3e"
+source = "IEC 60757:1983, letter code GN; display color ictdesign.dev"
+
+[[color]]
+code = "BU"
+name = "blue"
+display = "#1c64d1"
+source = "IEC 60757:1983, letter code BU; display color ictdesign.dev"
+
+[[color]]
+code = "VT"
+name = "violet"
+display = "#7b2cbf"
+source = "IEC 60757:1983, letter code VT; display color ictdesign.dev"
+
+[[color]]
+code = "GY"
+name = "gray"
+display = "#8a8a8a"
+source = "IEC 60757:1983, letter code GY; display color ictdesign.dev"
+
+[[color]]
+code = "WH"
+name = "white"
+display = "#ffffff"
+source = "IEC 60757:1983, letter code WH; display color ictdesign.dev"
+
+[[color]]
+code = "PK"
+name = "pink"
+display = "#f28cb1"
+source = "IEC 60757:1983, letter code PK; display color ictdesign.dev"
+
+[[color]]
+code = "TQ"
+name = "turquoise"
+display = "#1aa7a1"
+source = "IEC 60757:1983, letter code TQ; display color ictdesign.dev"
