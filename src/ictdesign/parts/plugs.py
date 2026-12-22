@@ -125,6 +125,7 @@ class Plug:
     standard: str = ""  # the interface standard, or the maker that defines the connector
     variants: tuple[tuple[str, str], ...] = ()  # compatible connectors drawn the same: (name, how)
     schematic: tuple[str, ...] = ()
+    center: str = "pin"  # a coax plug's center contact: pin, or socket (reverse polarity)
 
     def ferrule_offsets(self) -> list[tuple[float, float]]:
         """Where each round ferrule's center sits on the mating face, x across and y down."""
@@ -135,16 +136,34 @@ class Plug:
         return [(0.0, s) for s in steps]
 
 
-@cache
-def plugs() -> dict[str, Plug]:
-    """The plugs in ``data/plugs.toml``, by slug."""
+def _read(table: str) -> dict[str, Plug]:
     out = {}
-    for r in rows("plugs", "plug"):
+    for r in rows("plugs", table):
         r = dict(r)
         r["schematic"] = tuple(r.get("schematic", ()))
         r["variants"] = tuple(r.get("variants", {}).items())
         out[r["slug"]] = Plug(**r)
     return out
+
+
+@cache
+def plugs() -> dict[str, Plug]:
+    """The plugs in ``data/plugs.toml``, by slug."""
+    return _read("plug")
+
+
+@cache
+def rf_plugs() -> dict[str, Plug]:
+    """The RF coaxial plugs in ``data/plugs.toml`` (N, SMA, RP-SMA, TNC, BNC, QMA, 4.3-10), by
+    slug: drawn like F with ``plug_face`` and ``plug_side``, but not yet used by panels or
+    assemblies, so kept out of ``plugs()``.
+
+    >>> sorted(rf_plugs())[:3]
+    ['4-3-10', 'bnc', 'n']
+    >>> rf_plugs()["rp-sma"].center
+    'socket'
+    """
+    return _read("rf_plug")
 
 
 def plug(slug: str) -> Plug:
@@ -165,7 +184,7 @@ def plug(slug: str) -> Plug:
         For a connector with no detailed plug.
     """
     try:
-        return plugs()[slug]
+        return plugs().get(slug) or rf_plugs()[slug]
     except KeyError:
         raise ICTDesignError(f"No detailed plug for “{slug}”.") from None
 
@@ -220,22 +239,40 @@ def _row_layout(positions: int) -> tuple[int, int]:
     return positions, 1
 
 
+def _angled(x: float, y: float, length: float, d: float, tilt: float) -> Polygon:
+    """A ferrule from the side, from ``x`` back ``length``, ``d`` across on ``y``, its end
+    face cut at ``tilt`` (the tangent of the polish angle): the top stands furthest out."""
+    run = d * tilt
+    return Polygon(((x, y - d / 2), (x + length, y - d / 2), (x + length, y + d / 2),
+                    (x + run, y + d / 2)), style="ferrule")  # fmt: skip
+
+
 @cache
 def plug_side(slug: str, tone: str = "") -> Component:
     """A plug from the side, mating face at x = 0 pointing left (-x), the boot to the right,
     ending at x = body_mm + boot_mm where the drawing's cable joins it; its center line on
-    y = 0. The cable is not part of the plug, so it can be drawn to any length or curve."""
+    y = 0. The cable is not part of the plug, so it can be drawn to any length or curve. With
+    the ``smf-apc`` tone the ferrule's end face is cut at the APC angle, to scale."""
     p = plug(slug)
     h, body, boot = p.housing_h_mm, p.body_mm, p.boot_mm
     items: list = []
-    # What stands out of the mating face.
+    # What stands out of the mating face. An APC end face is cut at its polish angle, to
+    # scale, falling away toward the bottom of the drawing.
+    tilt = math.tan(math.radians(polishes()["apc"].angle_deg)) if tone == "smf-apc" else 0.0
     if p.ferrule == "round":
         d = p.ferrule_mm
         # Seen from the side, ferrules side by side hide one another.
         for y in sorted({y for _, y in p.ferrule_offsets()}):
-            items.append(Rect(-2.2, y - d / 2, 3.2, d, rx=d * 0.2, style="ferrule"))
+            if tilt:
+                items.append(_angled(-2.2, y, 3.2, d, tilt))
+            else:
+                items.append(Rect(-2.2, y - d / 2, 3.2, d, rx=d * 0.2, style="ferrule"))
     elif p.ferrule == "mt":
-        items.append(Rect(-1.0, -p.ferrule_h_mm / 2, 2.0, p.ferrule_h_mm, style="ferrule"))
+        fh = p.ferrule_h_mm
+        if tilt:
+            items.append(_angled(-1.0, 0.0, 2.0, fh, tilt))
+        else:
+            items.append(Rect(-1.0, -fh / 2, 2.0, fh, style="ferrule"))
     elif p.ferrule == "pin":
         items.append(Rect(-3.0, -p.ferrule_mm / 2, 3.2, p.ferrule_mm, style="pin"))
     housing = f"housing-{tone or 'plain'}"
@@ -327,6 +364,12 @@ def plug_side(slug: str, tone: str = "") -> Component:
         else:  # the bayonet's slot, turning back from the front of the nut
             items.append(Polyline(((0.4, -h * 0.12), (nut * 0.45, -h * 0.12),
                                    (nut * 0.62, h * 0.12)), style="latch"))  # fmt: skip
+    elif p.latch in ("bayonet", "snap"):  # BNC, QMA: the coupling sleeve, ribbed to grip
+        sleeve = body * 0.5
+        items.append(Rect(0, -h / 2, sleeve, h, rx=0.4, style="nut"))
+        for k in range(1, 6):
+            x = sleeve * k / 6
+            items.append(Polyline(((x, -h / 2), (x, h / 2)), style="thread"))
     elif p.latch == "thread":  # F: the hex nut and its thread
         t = p.thread_mm
         for k in range(6):
@@ -455,10 +498,18 @@ def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
                 (0.5, -0.866),
             )
         )
-        items.append(Polygon(hexagon, style="nut"))
+        if p.latch == "thread":
+            items.append(Polygon(hexagon, style="nut"))
+        else:  # BNC, QMA: a round coupling sleeve, a bayonet's two lugs either side
+            items.append(Circle(0, 0, w / 2, style="nut"))
+            if p.latch == "bayonet":
+                for sx in (-1, 1):
+                    items.append(Rect(sx * w / 2 - 0.9, -0.9, 1.8, 1.8, rx=0.3, style="nut"))
         items.append(Circle(0, 0, p.thread_mm / 2, style="thread-ring"))
         items.append(Circle(0, 0, p.thread_mm / 2 * 0.72, style="dielectric"))
         items.append(Circle(0, 0, p.ferrule_mm / 2, style="conductor"))
+        if p.center == "socket":  # reverse polarity: a hollow contact
+            items.append(Circle(0, 0, p.ferrule_mm / 4, style="dielectric"))
     name = f"plug-face-{slug}-{positions}-{pins or 'none'}-{tone or 'plain'}-{int(numbers)}"
     return Component(name, tuple(items), title=f"{p.name} plug face")
 

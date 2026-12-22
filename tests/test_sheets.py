@@ -462,3 +462,55 @@ def test_flow_cuts_a_tall_table_and_refuses_a_wide_one():
     assert sum(len(t.rows) for t, _, _ in sheet) == 40
     with pytest.raises(SheetError, match="wide"):
         flow([Table("W", [Column("X", 300)], [])], (0, 0, 100, 100))
+
+
+class TestSpecSections:
+    def test_numbers_are_read_and_written_the_masterformat_way(self):
+        from ictdesign.draw.specs import SpecError, find_specs, spec_number
+
+        assert spec_number(" 27-13-00 ") == "27 13 00"
+        assert spec_number("2713 00.13") == "27 13 00.13"
+        for bad in ("2713", "27 13 0", "99 00 00", "ab cd ef"):
+            with pytest.raises(SpecError):
+                spec_number(bad)
+        # a run of digits is no citation; a number cited twice is listed once
+        assert find_specs("Part 271300, then 27 13 00 and 27 13 00 again, 28 31 00.") == [
+            "27 13 00",
+            "28 31 00",
+        ]
+        assert find_specs("1.27 13 00 5") == []  # inside a longer number
+
+    def _set(self, **kw):
+        from ictdesign.draw import Drawing, Rect, Text
+        from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+        plan = Drawing().add(Rect(0, 0, 19200, 13200, stroke="#000"),
+                             Text(9600, 6600, "Label to 27 05 53", 400))  # fmt: skip
+        ss = SheetSet(Project("P"), [], cover=False, index_number="", general_number="T-002",
+                      **kw)  # fmt: skip
+        ss.sheets.append(Sheet("T-101", "Plan", [View(plan, ss.split(notes=True)[0], "1:100",
+                                                      "Plan", "1")]))  # fmt: skip
+        return ss
+
+    def test_specs_used_come_from_pages_notes_and_keynotes(self):
+        from ictdesign.draw import Text
+        from ictdesign.draw.keynotes import KeynoteRegister
+
+        notes = KeynoteRegister().add("T1", "Rack", "270528").add("T2", "Bad", "2705")
+        ss = self._set(general_notes=["See 07 84 00."], keynotes=notes,
+                       specs={"27-05-53": "Identification"})  # fmt: skip
+        assert ss.specs == {"27 05 53": "Identification"}  # normalized
+        assert ss.specs_used() == {"07 84 00": "", "27 05 28": "", "27 05 53": "Identification"}
+        problems = [(p.severity, p.refs[0]) for p in ss.check() if p.kind == "specs"]
+        assert problems == [("error", "T2"), ("warning", "07 84 00"), ("warning", "27 05 28")]
+        general = ss.pages()[0]
+        texts = [it.text for it, _, _ in general.walk() if isinstance(it, Text)]
+        assert (
+            "Specification sections" in " ".join(texts).title() or "SPECIFICATION SECTIONS" in texts
+        )
+        assert "Identification" in texts and "07 84 00" in texts
+
+    def test_no_specs_listed_means_no_warnings(self):
+        ss = self._set()
+        assert ss.specs_used() == {"27 05 53": ""}
+        assert [p for p in ss.check() if p.kind == "specs"] == []

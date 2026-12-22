@@ -1,3 +1,8 @@
+---
+index: 319
+summary: "duct banks on a vault's walls at their true size and depth, a knockout proposed for each, checked against the ducts, racks and cables turning in, drawn on the butterfly and on a wall for the precaster, and listed."
+---
+
 # Place knockouts in a vault wall
 
 Duct banks come into a maintenance hole or hand hole through its walls. A precast vault has

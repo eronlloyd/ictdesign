@@ -27,6 +27,7 @@ import tempfile
 import time
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from . import __version__
 
@@ -223,8 +224,8 @@ def cmd_channel(args, out, err, stdin) -> int:
     problems = [p.message for p in ch.problems()]
     for p in problems:
         err.write(f"{args.file}: {p}\n")
-    data = {"name": ch.name, "length_m": round(ch.length_m, 3), "problems": problems,
-            "loss": []}  # fmt: skip
+    data: dict[str, Any] = {"name": ch.name, "length_m": round(ch.length_m, 3),
+                            "problems": problems, "loss": []}  # fmt: skip
     lines = [f"{ch.name or 'Channel'}: {ch.length_m:g} m"]
     for nm in waves:
         rows = ch.loss(int(nm))
@@ -257,7 +258,7 @@ def cmd_channel(args, out, err, stdin) -> int:
 # --- otdr --------------------------------------------------------------------------------------
 
 
-def _traces(paths, what: str, analyze: bool = False) -> dict:
+def _traces(paths, what: str, analyze: bool = False, splitters: bool = False) -> dict:
     from .optical import otdr
 
     out = {}
@@ -273,7 +274,7 @@ def _traces(paths, what: str, analyze: bool = False) -> dict:
         if t.wavelength_nm in out:
             raise InputError(f"two {what} traces at {t.wavelength_nm:g} nm")
         if analyze:
-            t = otdr.analyze(t).apply(t)
+            t = otdr.analyze(t, splitters=splitters).apply(t)
         out[t.wavelength_nm] = (path, t)
     return out
 
@@ -286,8 +287,9 @@ def cmd_otdr(args, out, err, stdin) -> int:
     if "items" not in spec:
         raise InputError(f"{args.channel} needs items = [...] (part numbers or join slugs).")
     ch = channel(spec["items"], spec.get("name", ""))
-    a_to_b = _traces(args.traces, "A-to-B", args.analyze)
-    b_to_a = _traces(args.b_to_a, "B-to-A", args.analyze)
+    analyze = args.analyze or args.splitters
+    a_to_b = _traces(args.traces, "A-to-B", analyze, args.splitters)
+    b_to_a = _traces(args.b_to_a, "B-to-A", analyze, args.splitters)
     unpaired = sorted(b_to_a.keys() - a_to_b.keys())
     if unpaired:
         raise InputError(f"the B-to-A trace at {unpaired[0]:g} nm has no A-to-B trace to pair with")
@@ -323,7 +325,9 @@ def cmd_grid(args, out, err, stdin) -> int:
     from .optical import grid
 
     if args.kind == "cwdm":
-        chans = [{"n": i, "nm": nm} for i, nm in enumerate(grid.cwdm_channels(), 1)]
+        chans: list[dict[str, float]] = [
+            {"n": i, "nm": nm} for i, nm in enumerate(grid.cwdm_channels(), 1)
+        ]
         text = _table([(c["n"], c["nm"]) for c in chans], ("Channel", "nm"))
         _emit(out, {"grid": "cwdm", "channels": chans}, args.json, text)
         return PASS
@@ -614,6 +618,12 @@ def parser() -> argparse.ArgumentParser:
         "--analyze",
         action="store_true",
         help="find the events in the samples instead of using the instrument's",
+    )
+    p.add_argument(
+        "--splitters",
+        action="store_true",
+        help="with --analyze (implied): a big loss the fiber goes on past is a splitter, not "
+        "the end",
     )
     p.set_defaults(run=cmd_otdr)
 

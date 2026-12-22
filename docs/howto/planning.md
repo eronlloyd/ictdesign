@@ -1,3 +1,8 @@
+---
+index: 310
+summary: "a GPU count, an availability class and the site's limits composed by ICT, electrical, mechanical and architectural modules into a capacity plan, with every number traced to its source."
+---
+
 # Size a data hall from a compute requirement
 
 Sizing a data hall usually starts in a spreadsheet: so many GPUs make so many racks, so many

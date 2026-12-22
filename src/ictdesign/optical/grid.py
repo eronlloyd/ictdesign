@@ -27,6 +27,8 @@ Slot(n=6, m=6)
 42
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass

@@ -1,0 +1,82 @@
+{
+  "sheet": "tier1-testing",
+  "title": "Tier 1 loss testing: one-, two- and three-cord references",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "optical.testing.loss_limit: channel loss from cabling.channels, ANSI/TIA-568.3-D maxima per mated pair and splice"
+  ],
+  "verify": [
+    "ANSI/TIA-568.3-E Annex E and ANSI/TIA-526-7-A / -14-C reference methods (#77)"
+  ],
+  "tables": [
+    {
+      "name": "limits",
+      "title": "Tier 1 limits by reference method",
+      "fields": [
+        {
+          "name": "method",
+          "label": "Reference",
+          "unit": ""
+        },
+        {
+          "name": "end_connections",
+          "label": "End connections in",
+          "unit": ""
+        },
+        {
+          "name": "limit_1310_db",
+          "label": "Limit at 1310 nm",
+          "unit": "dB"
+        },
+        {
+          "name": "limit_1550_db",
+          "label": "Limit at 1550 nm",
+          "unit": "dB"
+        },
+        {
+          "name": "what",
+          "label": "What the reading holds",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "one-cord",
+          "path": "tier1-testing/one-cord",
+          "method": "1 cord",
+          "end_connections": 2,
+          "limit_1310_db": 2.604,
+          "limit_1550_db": 2.604,
+          "what": "Zero the meter through the launch cord alone. The reading holds the link and both end connections: the method ANSI/TIA-568.3 prefers.",
+          "source": "optical.testing.loss_limit, ANSI/TIA-568.3-D maxima"
+        },
+        {
+          "id": "two-cord",
+          "path": "tier1-testing/two-cord",
+          "method": "2 cords",
+          "end_connections": 1,
+          "limit_1310_db": 1.854,
+          "limit_1550_db": 1.854,
+          "what": "Zero through the launch and receive cords mated. One end connection is left out of the reading.",
+          "source": "optical.testing.loss_limit, ANSI/TIA-568.3-D maxima"
+        },
+        {
+          "id": "three-cord",
+          "path": "tier1-testing/three-cord",
+          "method": "3 cords",
+          "end_connections": 0,
+          "limit_1310_db": 1.104,
+          "limit_1550_db": 1.104,
+          "what": "Zero through launch, a reference cord and receive cord. The reading holds neither end connection; use it when the ports don't match the cords.",
+          "source": "optical.testing.loss_limit, ANSI/TIA-568.3-D maxima"
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,7 @@
 * ``racksheet``: TRACE rack sheets, drawn to scale from a record
 * ``details``: TRACE detail sheets, port by port where a rack sheet is too small
 * ``splices``: fiber color code, splice plans, schedules and splice diagrams
+* ``functions``: jacket colors by cable function, from OCP's cable color schema
 * ``splicing``: splice plans from lines of text, the cables then a line for each run
 * ``horizontal``: telecommunications outlets placed on a floor, their faceplates and jacks,
   and work area checks
@@ -31,4 +32,6 @@
   placed on a floor, with their capacity checked
 * ``labels``: the ANSI/TIA-606 labels of a floor's outlets, jacks, cables, pathways, firestop,
   bonding, entrance and enclosures, checked and exported for a label printer
+* ``listings``: NEC cable listings (CMP, CMR, OFNP...), the space each is listed for and the
+  listings each may replace
 """

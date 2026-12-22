@@ -1,3 +1,8 @@
+---
+index: 177
+summary: "a thousand parcels served over XGS-PON: feeders, hubs, splitters, terminals and drops routed along the streets, checked and drawn."
+---
+
 # Design an FTTH network for a neighborhood
 
 This recipe takes a neighborhood of a thousand parcels and serves every one from a central office

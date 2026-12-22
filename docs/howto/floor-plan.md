@@ -1,3 +1,8 @@
+---
+index: 60
+summary: "the floor and its grids, spaces, a capacity study, rows of cabinets with their clearances checked, and a cabinet's plan, side and front views."
+---
+
 # Lay out a data hall
 
 This recipe lays out a computer room with [`spaces.floor`](../reference/spaces/floor.md). It

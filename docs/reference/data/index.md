@@ -12,21 +12,33 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
+| [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
+| [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
+| [`av_cameras.toml`](av_cameras.md) | camera, rule | 5 | provisional |
 | [`av_devices.toml`](av_devices.md) | device | 4 | provisional |
 | [`av_displays.toml`](av_displays.md) | aspect, panel, category, viewing | 18 | provisional |
+| [`av_equipment.toml`](av_equipment.md) | equipment, poe | 17 | provisional |
+| [`av_microphones.toml`](av_microphones.md) | microphone, rule | 7 | provisional |
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
+| [`av_scheduling.toml`](av_scheduling.md) | rule | 1 | provisional |
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
+| [`av_speakers.toml`](av_speakers.md) | speaker, overlap, target | 10 | provisional |
+| [`av_transport.toml`](av_transport.md) | transport, label | 13 | provisional |
+| [`av_verify.toml`](av_verify.md) | phase, item | 11 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
+| [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
+| [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
 | [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 9 | provisional |
-| [`clearances.toml`](clearances.md) | clearance, working_space, overhead | 9 |  |
+| [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 13 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
+| [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
-| [`connectors.toml`](connectors.md) | connector | 8 |  |
+| [`connectors.toml`](connectors.md) | connector | 11 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 24 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -42,7 +54,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`enclosures.toml`](enclosures.md) | enclosure, rule | 8 |  |
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
-| [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd | 16 |  |
+| [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd, code | 31 |  |
 | [`fabric_cords.toml`](fabric_cords.md) | cord | 3 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
@@ -55,9 +67,10 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
+| [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`legibility.toml`](legibility.md) | clearance | 2 |  |
-| [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
+| [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
@@ -65,37 +78,47 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |
 | [`network.toml`](network.md) | tier | 7 |  |
 | [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
-| [`optics.toml`](optics.md) | optic | 6 |  |
 | [`osp_bonding.toml`](osp_bonding.md) | bond | 3 | provisional |
 | [`osp_cables.toml`](osp_cables.md) | cable | 12 | provisional |
 | [`osp_structures.toml`](osp_structures.md) | structure, rating, setting, pole_material, setting_depth | 26 | provisional |
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
-| [`pens.toml`](pens.md) | pen, layer | 20 |  |
+| [`pens.toml`](pens.md) | pen, layer | 22 |  |
 | [`planning.toml`](planning.md) | availability_class, system, default | 32 |  |
-| [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
+| [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
+| [`pol.toml`](pol.md) | ont, olt, switch, draw | 11 |  |
 | [`pole_hardware.toml`](pole_hardware.md) | bolt, part | 27 |  |
 | [`pole_loading.toml`](pole_loading.md) | class_load, grade | 15 | provisional |
-| [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element | 28 |  |
+| [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
+| [`power_limited.toml`](power_limited.md) | class | 2 |  |
+| [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 45 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
+| [`rfof.toml`](rfof.md) | transmitter, receiver | 6 |  |
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |
+| [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |
+| [`security_intrusion.toml`](security_intrusion.md) | sensor, delay | 7 |  |
+| [`security_mounting.toml`](security_mounting.md) | band, mounting | 18 |  |
+| [`security_perimeter.toml`](security_perimeter.md) | vehicle, penetration, legacy, detection, clear_zone | 17 |  |
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
+| [`standards.toml`](standards.md) | topic | 24 |  |
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
+| [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
@@ -104,4 +127,5 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
+| [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
 | [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |

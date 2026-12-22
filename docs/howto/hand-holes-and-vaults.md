@@ -1,3 +1,8 @@
+---
+index: 313
+summary: "the typical hand holes, pull boxes and maintenance holes (precast vaults), their covers and ratings, each drawn to scale in plan and section, dimensioned in inches and millimeters, and set side by side as a gallery."
+---
+
 # Pick a hand hole or vault size
 
 A duct route stops at a hand hole or a maintenance hole wherever a cable is pulled, spliced or

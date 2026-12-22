@@ -64,9 +64,9 @@ under the rules in `data/routing_rules.toml` and tells the story of the choice:
 >>> for line in story.text().splitlines()[3:5]:
 ...     print(line)
 Ruled out: pathway:Row A:1:s2 runs through the duct Duct D1.
-Without its rules: 11.91 m, ruled out at pathway:Row A:1:s2.
+Without its rules: 11.94 m, ruled out at pathway:Row A:1:s2.
 >>> print(story.text().splitlines()[0])
-Route from rack:A1 to rack:MDA: 17.31 m, 31 hops, 0 violations.
+Route from rack:A1 to rack:MDA: 17.35 m, 32 hops, 0 violations.
 >>> r = story.route
 >>> sorted({e.pathway for e in r.edges})
 ['Row A', 'Row B', 'Spine', 'West']
@@ -75,10 +75,10 @@ Route from rack:A1 to rack:MDA: 17.31 m, 31 hops, 0 violations.
 ```
 
 <!-- output: d as routing-engine-detour.svg -->
-![The hall in plan: the route from A1 leaves Row A westward, runs down the West tray, along Row B and up the spine to the MDA, 17.31 m, avoiding the duct over Row A, with its bends marked green and tagged with radius and margin](../images/routing-engine-detour.svg)
+![The hall in plan: the route from A1 leaves Row A westward, runs down the West tray, along Row B and up the spine to the MDA, 17.35 m, avoiding the duct over Row A, with its bends marked green and tagged with radius and margin](../images/routing-engine-detour.svg)
 
-The straight way along Row A is 11.91 m, but it runs through the duct, so the cable goes west
-and round the loop: 17.31 m. That's 5.4 m more, and the narrative says exactly why. Each bend
+The straight way along Row A is 11.94 m, but it runs through the duct, so the cable goes west
+and round the loop: 17.35 m. That's 5.4 m more, and the narrative says exactly why. Each bend
 on the plan is named, `B1`, `B2` and so on, and tagged with its inside radius and the margin
 it leaves the cable. No route ever takes a square corner or a turn tighter than the cable's
 bend radius.
@@ -158,6 +158,18 @@ pathway:West:1 21.6% 6
 
 <!-- output: d as routing-engine-fixed.svg -->
 ![The hall after the resize: all twelve bundles routed, Row A, Row B and the spine at 43 percent, the West tray at 22 percent](../images/routing-engine-fixed.svg)
+
+In 3D, each bundle in its own color, from its cabinet's top up into the tray, along the rows,
+round the corners and down into the MDA:
+
+```pycon
+>>> routes = [p.route for p in plan.placed]
+>>> d = routing.iso(g, routes, layout=lay, marks=False, title="Hall 1: twelve bundles, routed")
+
+```
+
+<!-- output: d as routing-engine-iso.svg -->
+![An isometric view of the hall: twelve bundles in twelve colors rise from the tops of the A and B cabinets into the trays, run along Row A, Row B and the West tray, sweep round the corners onto the spine and drop into the MDA](../images/routing-engine-iso.svg)
 
 All twelve bundles now have a route, and every run is under its 50% limit, the fullest at 43.1%. The plan still draws those runs red, because they are close to the limit.
 `verify_assignment` checks each route and each run's fill again, with code that shares nothing

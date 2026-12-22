@@ -1,0 +1,158 @@
+{
+  "sheet": "plug-id-card",
+  "title": "Plug ID card: what plug is that?",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "1.25 mm ferrule, push-pull latch: IEC 61754-6 (MU family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule, M8 × 0.75 coupling thread: IEC 61754-13 (FC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule, bayonet coupling: IEC 61754-2 (BFOC/2.5, ST), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule, push-pull latch with an integral shutter: IEC 61754-15 (LSH, E-2000), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com",
+    "Two 1.25 mm ferrules 3.8 mm apart, 7.85 × 5.3 mm, push-pull tab: Fluke Networks, What you should know about VSFF connectors; Senko, CS connector product page, senko.com",
+    "Two 1.25 mm ferrules, one over the other, push-pull boot: US Conec, MDC connectors product page, usconec.com; Fluke Networks, What you should know about VSFF connectors",
+    "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com",
+    "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com",
+    "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)",
+    "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+  ],
+  "verify": [
+    "Each plug's interface standard (#340)"
+  ],
+  "tables": [
+    {
+      "name": "plugs",
+      "title": "Plugs",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Plug",
+          "unit": ""
+        },
+        {
+          "name": "latch",
+          "label": "Latch",
+          "unit": ""
+        },
+        {
+          "name": "carries",
+          "label": "Carries",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "lc",
+          "path": "plug-id-card/lc",
+          "name": "LC",
+          "latch": "Push-down latch",
+          "carries": "1 fiber, 1.25 mm ferrule",
+          "source": "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "sc",
+          "path": "plug-id-card/sc",
+          "name": "SC",
+          "latch": "Push-pull grip",
+          "carries": "1 fiber, 2.5 mm ferrule",
+          "source": "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "mu",
+          "path": "plug-id-card/mu",
+          "name": "MU",
+          "latch": "Push-pull grip",
+          "carries": "1 fiber, 1.25 mm ferrule",
+          "source": "1.25 mm ferrule, push-pull latch: IEC 61754-6 (MU family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "fc",
+          "path": "plug-id-card/fc",
+          "name": "FC",
+          "latch": "Threaded nut",
+          "carries": "1 fiber, 2.5 mm ferrule",
+          "source": "2.5 mm ferrule, M8 × 0.75 coupling thread: IEC 61754-13 (FC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "st",
+          "path": "plug-id-card/st",
+          "name": "ST",
+          "latch": "Bayonet coupling",
+          "carries": "1 fiber, 2.5 mm ferrule",
+          "source": "2.5 mm ferrule, bayonet coupling: IEC 61754-2 (BFOC/2.5, ST), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "e2000",
+          "path": "plug-id-card/e2000",
+          "name": "E2000",
+          "latch": "Push-pull, shutter over the ferrule",
+          "carries": "1 fiber, 2.5 mm ferrule",
+          "source": "2.5 mm ferrule, push-pull latch with an integral shutter: IEC 61754-15 (LSH, E-2000), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "sn",
+          "path": "plug-id-card/sn",
+          "name": "SN",
+          "latch": "Push-down latch",
+          "carries": "2 fibers, 1.25 mm ferrule",
+          "source": "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com"
+        },
+        {
+          "id": "cs",
+          "path": "plug-id-card/cs",
+          "name": "CS",
+          "latch": "Push-pull tab",
+          "carries": "2 fibers, 1.25 mm ferrule",
+          "source": "Two 1.25 mm ferrules 3.8 mm apart, 7.85 × 5.3 mm, push-pull tab: Fluke Networks, What you should know about VSFF connectors; Senko, CS connector product page, senko.com"
+        },
+        {
+          "id": "mdc",
+          "path": "plug-id-card/mdc",
+          "name": "MDC",
+          "latch": "Push-pull tab",
+          "carries": "2 fibers, 1.25 mm ferrule",
+          "source": "Two 1.25 mm ferrules, one over the other, push-pull boot: US Conec, MDC connectors product page, usconec.com; Fluke Networks, What you should know about VSFF connectors"
+        },
+        {
+          "id": "mpo",
+          "path": "plug-id-card/mpo",
+          "name": "MPO",
+          "latch": "Key up, push-pull",
+          "carries": "12 to 24 fibers in rows (MT ferrule)",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com"
+        },
+        {
+          "id": "mmc",
+          "path": "plug-id-card/mmc",
+          "name": "MMC",
+          "latch": "Key up, push-pull",
+          "carries": "12 to 24 fibers in rows (MT ferrule)",
+          "source": "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+        },
+        {
+          "id": "8p8c",
+          "path": "plug-id-card/8p8c",
+          "name": "RJ45",
+          "latch": "Latch tab underneath",
+          "carries": "8 contacts",
+          "source": "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)"
+        },
+        {
+          "id": "f",
+          "path": "plug-id-card/f",
+          "name": "F",
+          "latch": "Threaded nut",
+          "carries": "coax, center pin",
+          "source": "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+        }
+      ]
+    }
+  ]
+}

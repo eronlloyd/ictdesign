@@ -16,6 +16,8 @@ checked against the US National CAD Standard's plotting guidelines.
 (0.35, 0.35, 0.18)
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 from ..errors import ICTDesignError
@@ -49,11 +51,11 @@ class PenTable:
     @classmethod
     def standard(cls) -> PenTable:
         """The pens and layer pens of ``data/pens.toml``."""
-        from ..data import rows
+        from ..data import by_slug, rows
 
-        by_slug = {r["slug"]: r for r in rows("pens", "pen")}
-        names = {slug: r["name"] for slug, r in by_slug.items()}
-        return cls({r["name"]: float(r["width_mm"]) for r in by_slug.values()},
+        pens = by_slug("pens", "pen")
+        names = {slug: r["name"] for slug, r in pens.items()}
+        return cls({r["name"]: float(r["width_mm"]) for r in pens.values()},
                    {r["layer"]: names[r["pen"]] for r in rows("pens", "layer")},
                    "ISO 128-2 widths")  # fmt: skip
 

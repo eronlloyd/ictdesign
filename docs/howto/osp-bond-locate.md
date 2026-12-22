@@ -1,3 +1,8 @@
+---
+index: 316
+summary: "how far duct routes keep from gas and power, a dip under a crossing and an encased duct bank, tracer wire, test stations and warning tape, and the strand, closure and entrance bonds."
+---
+
 # Bond and locate outside plant
 
 Buried plant shares the ground with gas, power and water, and it has to be found again once the

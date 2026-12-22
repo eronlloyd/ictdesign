@@ -9,6 +9,7 @@ credit, notice and license in the file's metadata.
 """
 
 import importlib.util
+import inspect
 import sys
 from pathlib import Path
 
@@ -275,7 +276,7 @@ AREAS = {
 
 def drawings() -> dict[str, Drawing]:
     """Every area's thumbnail, by file name."""
-    return {f"{area}.svg": thumbnail(make(), make.__doc__.split(".")[0]) for area, make in
+    return {f"{area}.svg": thumbnail(make(), inspect.getdoc(make).split(".")[0]) for area, make in
             AREAS.items()}  # fmt: skip
 
 

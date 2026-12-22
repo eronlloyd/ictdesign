@@ -29,20 +29,45 @@ availability=F4, Hall.racks_per_row=8 True 1204 4.0
 {'utility_kw': 2600}
 """
 
+from __future__ import annotations
+
 import csv as _csv
 import io
 import itertools
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, fields, replace
+from typing import Protocol
 
 from .._compat import keywords
+from ..problems import Problem as BaseProblem
 from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
 from .fit import Fit, fit_layout
 from .modules import DEFAULT_MODULES, Requirement, Step, compose
 from .reference import PlanningError
 
-__all__ = ["OBJECTIVES", "Option", "sweep", "evaluate", "pareto", "rank", "table", "csv",
+__all__ = ["OBJECTIVES", "Option", "Scored", "sweep", "evaluate", "pareto", "rank", "table", "csv",
            "search"]  # fmt: skip
+
+
+class Scored(Protocol):
+    """What ``pareto``, ``rank``, ``table`` and ``csv`` read of an option: its ``settings``,
+    ``scores``, ``problems`` and ``error``, and whether it is ``feasible``. ``Option`` is one;
+    other sweeps, such as ``network.pon.pol.compare``, give their own."""
+
+    @property
+    def settings(self) -> dict: ...
+
+    @property
+    def scores(self) -> dict[str, float]: ...
+
+    @property
+    def problems(self) -> Sequence[BaseProblem]: ...
+
+    @property
+    def error(self) -> str: ...
+
+    @property
+    def feasible(self) -> bool: ...
 
 
 def _floor_m2(o: Option) -> float:
@@ -227,7 +252,7 @@ def sweep(requirement: Requirement, ranges: dict[str, Iterable],
     ]
 
 
-def pareto(options: Iterable[Option], objectives: Sequence[str]) -> list[Option]:
+def pareto[S: Scored](options: Iterable[S], objectives: Sequence[str]) -> list[S]:
     """The feasible options that no other feasible option matches or beats on every one of
     ``objectives`` while beating on at least one, in their order.
 
@@ -245,14 +270,14 @@ def pareto(options: Iterable[Option], objectives: Sequence[str]) -> list[Option]
     """
     feasible = [o for o in options if o.feasible]
 
-    def beats(a: Option, b: Option) -> bool:
+    def beats(a: S, b: S) -> bool:
         pairs = [(a.scores[k], b.scores[k]) for k in objectives]
         return all(x <= y for x, y in pairs) and any(x < y for x, y in pairs)
 
     return [o for o in feasible if not any(beats(p, o) for p in feasible if p is not o)]
 
 
-def rank(options: Iterable[Option], weights: dict[str, float]) -> list[Option]:
+def rank[S: Scored](options: Iterable[S], weights: dict[str, float]) -> list[S]:
     """The feasible options, best first, by the weighted sum of their scores, each score
     scaled to 0 (the best option's) to 1 (the worst's) so that units do not matter.
 
@@ -274,7 +299,7 @@ def rank(options: Iterable[Option], weights: dict[str, float]) -> list[Option]:
         values = [o.scores[k] for o in feasible]
         span[k] = (min(values, default=0.0), max(values, default=0.0))
 
-    def cost(o: Option) -> float:
+    def cost(o: S) -> float:
         total = 0.0
         for k, w in weights.items():
             lo, hi = span[k]
@@ -284,7 +309,7 @@ def rank(options: Iterable[Option], weights: dict[str, float]) -> list[Option]:
     return sorted(feasible, key=cost)
 
 
-def table(options: Iterable[Option], objectives: Sequence[str] | None = None) -> list[dict]:
+def table(options: Iterable[Scored], objectives: Sequence[str] | None = None) -> list[dict]:
     """One row per option: its settings, whether it is feasible, its scores and its error
     problems, ready for ``csv`` or a pandas DataFrame.
 
@@ -312,7 +337,7 @@ def table(options: Iterable[Option], objectives: Sequence[str] | None = None) ->
     return rows
 
 
-def csv(options: Iterable[Option], objectives: Sequence[str] | None = None) -> str:
+def csv(options: Iterable[Scored], objectives: Sequence[str] | None = None) -> str:
     """The ``table`` as CSV text.
 
     Parameters

@@ -1,0 +1,111 @@
+# Analog RF over fiber (RFoF) transmitters and receivers: generic classes for planning an
+# active DAS, a remoted donor or GNSS antenna. Read by ictdesign.network.wireless.rfof.
+#
+# A transmitter is an electrical to optical converter. A directly modulated one (kind
+# "direct": a Fabry-Perot or DFB laser) is described by its slope efficiency, the optical
+# power out per ampere of RF drive current (W/A); an externally modulated one (kind "external":
+# a CW DFB laser into a Mach-Zehnder modulator biased at quadrature) by the modulator's
+# half-wave voltage v_pi_v. power_dbm is the mean optical power launched into the fiber.
+# rin_db_per_hz is the laser's relative intensity noise. iip3_dbm is the RF input third-order
+# intercept of a directly modulated laser; a Mach-Zehnder modulator's follows from v_pi_v
+# (4·Vπ²/(π²·R)). max_dispersion_ps_per_nm is the most accumulated chromatic dispersion a
+# chirped, directly modulated laser tolerates before its distortion degrades the link (no
+# value: no chirp limit). wide_spectrum marks a Fabry-Perot laser, whose many longitudinal
+# modes keep it to 1310 nm. min_orl_db is the least optical return loss the laser wants to see.
+# mhz is the RF range the class is specified over. wavelength_nm is fixed for a 1310 or 1550 nm
+# part; a CWDM part takes the channel of the link (0 here).
+#
+# A receiver is an optical to electrical converter: a PIN photodiode, described by its quantum
+# efficiency (its responsivity follows, η·λ/1239.84 A/W with λ in nm), the most mean optical
+# power it takes (overload_dbm) and its RF range.
+#
+# Every value here is a typical planning value for the class, not a maker's figure, so every
+# row is marked needs_validation. For a design, use the transmitter's and receiver's data sheet
+# values as rows of your own.
+
+[[transmitter]]
+slug = "fp-1310"
+name = "Fabry-Perot laser, 1310 nm, directly modulated"
+kind = "direct"
+wavelength_nm = 1310
+power_dbm = 0.0
+slope_w_per_a = 0.05
+rin_db_per_hz = -130.0
+iip3_dbm = 20.0
+min_orl_db = 25.0
+wide_spectrum = true
+mhz = [50, 3000]
+source = "Typical planning values for multimode-spectrum Fabry-Perot lasers in short analog links (slope, RIN, intercept); needs the transmitter's data sheet"
+needs_validation = true
+
+[[transmitter]]
+slug = "dfb-1310"
+name = "DFB laser, 1310 nm, directly modulated"
+kind = "direct"
+wavelength_nm = 1310
+power_dbm = 3.0
+slope_w_per_a = 0.15
+rin_db_per_hz = -150.0
+iip3_dbm = 25.0
+min_orl_db = 30.0
+mhz = [50, 6000]
+source = "Typical planning values for DFB lasers in analog RF over fiber links (slope, RIN, intercept); needs the transmitter's data sheet"
+needs_validation = true
+
+[[transmitter]]
+slug = "dfb-1550"
+name = "DFB laser, 1550 nm, directly modulated"
+kind = "direct"
+wavelength_nm = 1550
+power_dbm = 8.0
+slope_w_per_a = 0.15
+rin_db_per_hz = -150.0
+iip3_dbm = 25.0
+max_dispersion_ps_per_nm = 340.0
+min_orl_db = 30.0
+mhz = [50, 6000]
+source = "Launch power typical of directly modulated lasers in ITU-T G Suppl. 55 (10/2025) clause 9 (about 8 dBm); slope, RIN, intercept and chirp tolerance (about 20 km of G.652 fiber) are typical planning values; needs the transmitter's data sheet"
+needs_validation = true
+
+[[transmitter]]
+slug = "dfb-cwdm"
+name = "CWDM DFB laser, directly modulated (any G.694.2 channel)"
+kind = "direct"
+wavelength_nm = 0
+power_dbm = 5.0
+slope_w_per_a = 0.12
+rin_db_per_hz = -150.0
+iip3_dbm = 25.0
+max_dispersion_ps_per_nm = 340.0
+min_orl_db = 30.0
+mhz = [50, 6000]
+source = "Typical planning values for CWDM DFB lasers in analog links (power, slope, RIN, intercept, chirp tolerance); channels from ITU-T G.694.2; needs the transmitter's data sheet"
+needs_validation = true
+
+[[transmitter]]
+slug = "mzm-1550"
+name = "DFB laser and Mach-Zehnder modulator, 1550 nm, externally modulated"
+kind = "external"
+wavelength_nm = 1550
+power_dbm = 10.0
+v_pi_v = 4.0
+rin_db_per_hz = -160.0
+min_orl_db = 30.0
+mhz = [50, 18000]
+source = "Typical planning values for a CW DFB laser into a lithium niobate Mach-Zehnder modulator at quadrature (mean power, half-wave voltage, RIN); needs the transmitter's data sheet"
+needs_validation = true
+
+[[receiver]]
+slug = "pin-ingaas"
+name = "InGaAs PIN photodiode receiver"
+quantum_efficiency = 0.8
+overload_dbm = 3.0
+mhz = [50, 18000]
+source = "Responsivity from the quantum efficiency, η·q·λ/(h·c); efficiency and overload are typical planning values for InGaAs PIN receivers; needs the receiver's data sheet"
+needs_validation = true
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { wavelength_nm = "a CWDM class takes the link's channel" }
+signed = { rin_db_per_hz = "relative intensity noise is a level below the carrier" }
