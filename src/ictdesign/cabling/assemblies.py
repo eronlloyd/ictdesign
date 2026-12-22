@@ -52,8 +52,10 @@ from ..draw import (
     scale,
     translate,
     truncate,
+    wrap,
 )  # fmt: skip
-from ..draw.route import s_curve
+from ..draw import Line as DrawLine
+from ..draw.route import least_radius_mm, s_bend, s_bend_run_mm
 from ..errors import ICTDesignError
 from ..parts.assembly import Line, PartType
 from ..serialize import from_dict as _from_dict
@@ -799,20 +801,58 @@ def slack_loops(length_m: float, over_m: float | None = SLACK_OVER_M) -> int:
     return min(SLACK_MAX_LOOPS, ceil(round((length_m - over_m) / over_m, 6)))
 
 
-def slack_radius_mm(cord_mm: float) -> float:
-    """The radius of a slack coil's loops for a cord ``cord_mm`` wide: the coil rises twice
-    this above the cable."""
-    return max(6.0, 1.6 * cord_mm)
+def slack_radius_mm(cord_mm: float, bend_mm: float = 0.0) -> float:
+    """The radius of a slack coil's loops, to the center line of a cord ``cord_mm`` wide that
+    may bend no tighter than ``bend_mm`` (its least inside radius, ``assembly_bend``): the coil
+    rises twice this above the cable.
+
+    Parameters
+    ----------
+    cord_mm
+        The drawn width of the cord.
+    bend_mm
+        The cord's least bend radius, to the inside of the bend; 0 for none.
+
+    Returns
+    -------
+    float
+        The radius.
+
+    Examples
+    --------
+    >>> slack_radius_mm(2.0), slack_radius_mm(3.0, 30.0)
+    (6.0, 31.5)
+    """
+    return max(6.0, 1.6 * cord_mm, bend_mm + cord_mm / 2)
 
 
-def slack_coil(x0_mm: float, x1_mm: float, y_mm: float, loops: int,
-               cord_mm: float) -> tuple[tuple[float, float], ...]:  # fmt: skip
+def _coil(x0_mm: float, x1_mm: float, loops: int, cord_mm: float,
+          r: float) -> tuple[int, float, float]:  # fmt: skip
+    """How a coil of ``loops`` loops of radius ``r`` fits between x0 and x1: the loops drawn,
+    the step between them and the first loop's foot; (0, 0, 0) when none fits."""
+    room = x1_mm - x0_mm - 8.0 - 2 * r  # what the loops can advance over, 4 mm clear each side
+    least = 1.5 * cord_mm + 0.8  # loops this far apart stay apart
+    if loops <= 0 or room < 0:
+        return 0, 0.0, 0.0
+    loops = min(loops, 1 + int(room // least))
+    # Loops a little under a radius apart read as one coil; more loops draw closer, down to
+    # 0.4 of a radius at SLACK_MAX_LOOPS, so a longer cable's coil is denser.
+    most = r * (0.9 - 0.5 * (loops - 1) / (SLACK_MAX_LOOPS - 1))
+    step = max(least, min(most, room / max(1, loops - 1)))
+    start = (x0_mm + x1_mm) / 2 - step * (loops - 1) / 2  # the coil centered
+    return loops, step, start
+
+
+def slack_coil(x0_mm: float, x1_mm: float, y_mm: float, loops: int, cord_mm: float,
+               radius_mm: float | None = None) -> tuple[tuple[float, float], ...]:  # fmt: skip
     """The points of a level cable from ``(x0_mm, y_mm)`` to ``(x1_mm, y_mm)`` with a coil of
     ``loops`` loops in its middle, as slack lies coiled on a bench, the loops above the cable
-    and the cable running level into and out of them. The loops tighten as they grow in
-    number, but never closer than the cord's width allows, so a long cable's coil stays
-    legible: where the room runs out it is drawn with fewer loops. A cable too short to coil
-    is drawn straight.
+    and the cable running level into and out of them. Each loop is a circle of ``radius_mm``
+    (to the cord's center line), so the coil bends the cable no tighter than that anywhere;
+    give the cable's least bend radius (``slack_radius_mm`` with ``assembly_bend``). The loops
+    draw closer as they grow in number, but never closer than the cord's width allows, so a
+    long cable's coil stays legible: where the room runs out it is drawn with fewer loops. A
+    cable too short to coil is drawn straight.
 
     Parameters
     ----------
@@ -824,6 +864,8 @@ def slack_coil(x0_mm: float, x1_mm: float, y_mm: float, loops: int,
         The loops to draw (``slack_loops``).
     cord_mm
         The drawn width of the cord.
+    radius_mm
+        Each loop's radius to the cord's center line; ``slack_radius_mm(cord_mm)`` if not given.
 
     Returns
     -------
@@ -835,27 +877,255 @@ def slack_coil(x0_mm: float, x1_mm: float, y_mm: float, loops: int,
     >>> pts = slack_coil(0, 100, 0, 3, 2.0)
     >>> pts[0], pts[-1], round(min(y for _, y in pts), 3), max(y for _, y in pts)
     ((0, 0), (100, 0), -12.0, 0)
+    >>> pts = slack_coil(0, 160, 0, 2, 3.0, 31.5)
+    >>> round(least_radius_mm(pts), 1), round(min(y for _, y in pts), 3)
+    (31.5, -63.0)
     """
-    r = slack_radius_mm(cord_mm)
-    room = x1_mm - x0_mm - 8.0 - 2 * r  # what the turns can advance over, 4 mm clear each side
-    least = 1.5 * cord_mm + 0.8  # turns this far apart stay apart
-    if loops <= 0 or room < least:
+    r = slack_radius_mm(cord_mm) if radius_mm is None else float(radius_mm)
+    loops, step, start = _coil(x0_mm, x1_mm, loops, cord_mm, r)
+    if not loops:
         return ((x0_mm, y_mm), (x1_mm, y_mm))
-    loops = min(loops, int(room // least))
-    # Turns 0.4 of a loop's round apart read as one coil; more loops draw closer, down to 0.25
-    # of it at SLACK_MAX_LOOPS, so a longer cable's coil is denser.
-    most = 2 * pi * r * (0.4 - 0.15 * (loops - 1) / (SLACK_MAX_LOOPS - 1))
-    step = max(least, min(most, room / loops))
-    start = (x0_mm + x1_mm) / 2 - (step * loops) / 2  # the coil centered
-    turn = 2 * pi * loops
-    n = 36 * loops
     pts = [(x0_mm, y_mm)]
-    for k in range(n + 1):  # a trochoid: each loop rises from the cable, level, and back
-        v = turn * k / n
-        pts.append((round(start + step * v / (2 * pi) + r * sin(v), 4),
-                    round(y_mm - r * (1 - cos(v)), 4)))  # fmt: skip
+    n = 72
+    for k in range(loops):  # each loop a circle rising from the cable and back to it
+        foot = start + k * step
+        for i in range(n + 1):
+            v = 2 * pi * i / n
+            pts.append((round(foot + r * sin(v), 4), round(y_mm - r * (1 - cos(v)), 4)))
     pts.append((x1_mm, y_mm))
     return tuple(pts)
+
+
+def coil_radius(d: Drawing, x0_mm: float, x1_mm: float, y_mm: float, loops: int,
+                cord_mm: float, radius_mm: float, inside_mm: float) -> None:  # fmt: skip
+    """Dimension the least bend radius on a slack coil's last loop (as ``slack_coil`` draws
+    it with the same values): an arrow from the loop's center to the inside of the cord,
+    ``inside_mm`` long, and a leader out past the loop to ``R <inside_mm> min``. ``d`` needs
+    ``radius``, ``radius-leader`` and ``quiet`` styles. Nothing is drawn for no coil.
+
+    Parameters
+    ----------
+    d
+        The drawing to draw on.
+    x0_mm, x1_mm, y_mm, loops, cord_mm, radius_mm
+        The coil, as given to ``slack_coil``.
+    inside_mm
+        The least bend radius, to the inside of the bend.
+    """
+    from .bends import length_text
+
+    drawn, step, start = _coil(x0_mm, x1_mm, loops, cord_mm, radius_mm)
+    if not drawn:
+        return
+    cx, cy = start + (drawn - 1) * step, y_mm - radius_mm
+    c = 0.7071  # up and right, at 45 degrees
+    tip = (cx + (radius_mm + 6) * c, cy - (radius_mm + 6) * c)
+    d.add(DrawLine(cx, cy, cx + inside_mm * c, cy - inside_mm * c, style="radius", arrow="end"))
+    d.add(DrawLine(cx + radius_mm * c, cy - radius_mm * c, *tip, style="radius-leader"))
+    d.add(Text(tip[0] + 1, tip[1], f"R {length_text(inside_mm)} min", 2.4, anchor="start",
+               style="quiet"))  # fmt: skip
+
+
+RADIUS_STYLES = {
+    "radius": Style(stroke=INK, width=0.25),
+    "radius-leader": Style(stroke=INK, width=0.25),
+}
+
+
+def bend_meta(meta: Meta, radius_mm: float, od_mm: float) -> Meta:
+    """``meta`` with the least bend radius of the run it marks and the run's drawn outside
+    diameter added to its data (``min-bend-radius-mm``, ``od-mm``), for ``bend_problems``.
+
+    Parameters
+    ----------
+    meta
+        The run's meta.
+    radius_mm
+        Its least bend radius, to the inside of a bend.
+    od_mm
+        Its outside diameter as drawn.
+
+    Returns
+    -------
+    Meta
+        The meta, with the two values.
+    """
+    return replace(meta, data=(*meta.data, ("min-bend-radius-mm", f"{radius_mm:g}"),
+                               ("od-mm", f"{od_mm:g}")))  # fmt: skip
+
+
+def bend_problems(d: Drawing, *, tolerance: float = 0.01) -> list[str]:
+    """Each cable run in an assembly drawing (``assembly_drawing``, a hybrid's too) drawn
+    with a bend tighter than its least bend radius: a run marked with ``bend_meta`` whose
+    tightest bend, measured on the drawing to the inside of the cord, is under that radius by
+    more than ``tolerance`` of it (the steps a curve is drawn in). An empty list: every bend
+    on the drawing is at least as wide as the cable allows.
+
+    Parameters
+    ----------
+    d
+        The drawing.
+    tolerance
+        The share of the radius a drawn bend may fall short by, for drawing in steps.
+
+    Returns
+    -------
+    list[str]
+        One line for each run bent too tight.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.build import parse
+    >>> fan = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 9 m, legs 0.5 m")
+    >>> bend_problems(assembly_drawing(fan))
+    []
+    >>> tight = Drawing()
+    >>> _ = tight.add(Polyline(slack_coil(0, 100, 0, 1, 3.0, 8.0),
+    ...                        meta=bend_meta(Meta(kind="cord"), 30.0, 3.0)))
+    >>> bend_problems(tight)
+    ['A cord bends to R 6.5 mm, under its least bend radius of R 30 mm.']
+    """
+    out = []
+    for item in d.items:
+        if not isinstance(item, Polyline):
+            continue
+        data = dict(item.meta.data)
+        if "min-bend-radius-mm" not in data:
+            continue
+        need = float(data["min-bend-radius-mm"])
+        drawn = least_radius_mm(item.points) - float(data["od-mm"]) / 2
+        if drawn < need * (1 - tolerance):
+            what = item.title or f"A {item.meta.kind or 'run'}"
+            out.append(f"{what} bends to R {drawn:.1f} mm, under its least bend radius of "
+                       f"R {need:g} mm.")  # fmt: skip
+    return out
+
+
+def bend_rule_for(asm: Assembly, *, cord: bool = False) -> str:
+    """The bend radius rule (``bends.bend_rules``) an assembly's cable follows, or with
+    ``cord=True`` the rule for one of its legs or cords: fiber of up to 4 fibers bends to a
+    fixed radius, more fibers to a multiple of the cable's diameter (TIA-568.3); twisted pair
+    to TIA-568.2's; twinax, coax and power to their families'.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    cord
+        The rule for one leg or cord of the assembly rather than for its whole cable.
+
+    Returns
+    -------
+    str
+        The rule's slug.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.build import parse
+    >>> fan = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, legs 0.5 m")
+    >>> bend_rule_for(fan), bend_rule_for(fan, cord=True)
+    ('fiber-indoor', 'fiber-indoor-2-4')
+    """
+    t = asm.type
+    if t.startswith(("smf", "mmf")) or t == "aoc":
+        fibers = asm.profile.b_positions if cord else asm.profile.lanes
+        return "fiber-indoor-2-4" if fibers <= 4 else "fiber-indoor"
+    if t.startswith("dac"):
+        return "twinax-dac"
+    if t == "mrj21-trunk" and not cord:
+        return "multipair"
+    if t.startswith(("rg-", "lmr-")) or t == "coaxial":
+        return "coax-drop"
+    if t == "power":
+        return "power-tc"
+    return "utp-4pair"  # twisted pair, and USB, which bends as a patch cord does
+
+
+def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = False):
+    """An assembly's least bend radius at rest and while pulled (``bends.BendRadii``), by its
+    cable's rule (``bend_rule_for``) and outside diameter: the diameter of its ``cable`` type
+    where it names one, else ``od_mm`` (as a drawing draws the cord), else the rule's typical
+    cable. ``cord=True`` gives a leg's or cord's bend, at ``od_mm``.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    od_mm
+        The cable's (or cord's) outside diameter, where the assembly names no cable type.
+    cord
+        One leg or cord rather than the whole cable.
+
+    Returns
+    -------
+    BendRadii
+        The bends.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.build import parse
+    >>> fan = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, legs 0.5 m")
+    >>> b = assembly_bend(fan, 3.0)
+    >>> b.installed.radius_mm, b.installed.basis, b.pulling.radius_mm
+    (30.0, '10 × OD', 60.0)
+    >>> assembly_bend(fan, 2.0, cord=True).installed.basis
+    '25 mm'
+    """
+    from .bends import bend_radii
+    from .cables import CABLE_TYPES
+
+    od = od_mm
+    if not cord and asm.cable in CABLE_TYPES:
+        od = CABLE_TYPES[asm.cable].od_mm
+    return bend_radii(bend_rule_for(asm, cord=cord), od)
+
+
+def bend_note(asm: Assembly, cable, cords=None) -> str:
+    """The note an assembly drawing carries of its least bend radii: the cable's at rest and
+    while pulled, and its legs' or cords' where they differ.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    cable
+        The cable's bends (``assembly_bend``).
+    cords
+        Its legs' or cords' bends, or None.
+
+    Returns
+    -------
+    str
+        The note.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.build import parse
+    >>> fan = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, legs 0.5 m")
+    >>> note = bend_note(fan, assembly_bend(fan, 3.0), assembly_bend(fan, 2.0, cord=True))
+    >>> for part in note.split("; "):
+    ...     print(part)
+    Least bend radius: cable R 30 mm (1.18 in) at rest (10 × OD), R 60 mm (2.36 in) pulled (20 × OD)
+    legs R 25 mm (0.98 in) at rest. Bends drawn 1:1, none tighter.
+    """
+    from .bends import length_text
+
+    def one(b, name: str) -> str:
+        i = b.installed
+        text = f"{name} R {length_text(i.radius_mm)} at rest"
+        if not i.basis.endswith(" mm"):
+            text += f" ({i.basis})"
+        if b.pulling is not None:
+            text += f", R {length_text(b.pulling.radius_mm)} pulled"
+            if not b.pulling.basis.endswith(" mm"):
+                text += f" ({b.pulling.basis})"
+        return text
+
+    parts = [one(cable, "cable")]
+    if cords is not None and cords.installed.radius_mm != cable.installed.radius_mm:
+        i = cords.installed
+        parts.append(f"{'legs' if asm.legs else 'cords'} R {length_text(i.radius_mm)} at rest")
+    return f"Least bend radius: {'; '.join(parts)}. Bends drawn 1:1, none tighter."
 
 
 def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
@@ -938,6 +1208,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         "furcation": Style(fill="#3c3b37", stroke=INK, width=0.35),
         "label": Style(color=INK),
         "quiet": Style(color=MUTED),
+        **RADIUS_STYLES,
         "port": Style(fill="#1d1c1a", stroke="#8f8e84", width=0.3),
         "port-core": Style(fill="#5f5e58"),
         **(PART_STYLES if detailed else {}),
@@ -946,14 +1217,33 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     lanes = asm.lanes()
     lane_rows = (len(lanes) + 3) // 4
     face_h = 46.0 if detailed else 0.0
-    total_h = height + 34 + face_h + lane_rows * 5 + 10
-    width = 2 * 22 + len_a + len_b + CABLE_MM + (LEG_MM if asm.legs else 0)
+    # Every bend at no less than the cable's least bend radius at rest, to scale with the
+    # plugs: the slack coil's loops, a trunk's cords where they split, a breakout's legs.
+    bend = assembly_bend(asm, cord_a)
+    split_cords = asm.legs is not None or p.a_connectors > 1 or p.b_connectors > 1
+    cords = assembly_bend(asm, leg_w if asm.legs else cord_a, cord=True) if split_cords else None
+    rc = slack_radius_mm(cord_a, bend.installed.radius_mm)  # to the cable's center line
+    rc_cord = cords.installed.radius_mm + cord_a / 2 if cords else 0.0
+    rc_leg = cords.installed.radius_mm + leg_w / 2 if cords else 0.0
+    rise_a = (p.a_connectors - 1) / 2 * pitch
+    rise_b = (p.b_connectors - 1) / 2 * pitch
+    bend_a = max(BEND_MM, s_bend_run_mm(rise_a, rc_cord)) if p.a_connectors > 1 else 0.0
+    bend_b = (max(BEND_MM, s_bend_run_mm(rise_b, rc_cord))
+              if p.b_connectors > 1 and not asm.legs else 0.0)  # fmt: skip
+    split_a = max(CABLE_MM * 0.3, bend_a + 4) if bend_a else 0.0
+    split_b = max(CABLE_MM * 0.3, bend_b + 4) if bend_b else 0.0
+    leg_mm = max(LEG_MM, s_bend_run_mm(rise_b, rc_leg) + 2) if asm.legs else 0.0
+    coil_mm = 2 * rc + 8 + (loops - 1) * max(1.5 * cord_a + 0.8, 0.3 * rc) if loops else 0.0
+    cable_mm = max(CABLE_MM, split_a + split_b + coil_mm)
+    note = wrap(bend_note(asm, bend, cords), 2.6, 2 * 22 + len_a + len_b + cable_mm + leg_mm)
+    total_h = height + 34 + face_h + lane_rows * 5 + 10 + 4.5 * len(note)
+    width = 2 * 22 + len_a + len_b + cable_mm + leg_mm
     from .build import describe  # build reads assemblies from here
     from .catalog import part_number
 
     line = describe(asm)
     # The title over the plugs, and over the slack coil where it rises higher.
-    title_y = min(-8.0, height / 2 - 2 * slack_radius_mm(cord_a) - 4) if loops else -8.0
+    title_y = min(-8.0, height / 2 - 2 * rc - 4) if loops else -8.0
     d = Drawing(view=(-4, title_y - 6, width + 8, total_h - title_y + 6), units="mm",
                 stroke=0.35, font=3.0,
                 title=asm.name, desc=f"{line} ({p.slug}). Cable length not to scale"
@@ -1002,7 +1292,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     xa = 22.0
     ea = xa + len_a  # where the cable leaves end A
     ys_a = [mid + (i - (p.a_connectors - 1) / 2) * pitch for i in range(p.a_connectors)]
-    xb = ea + CABLE_MM + (LEG_MM if asm.legs else 0)  # where end B's boots start
+    xb = ea + cable_mm + leg_mm  # where end B's boots start
     ys_b = [mid + (i - (p.b_connectors - 1) / 2) * pitch for i in range(p.b_connectors)]
     for i, y in enumerate(ys_a, 1):
         if detailed:
@@ -1017,35 +1307,40 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
             simple(xb + len_b, y, ends_b[i - 1], i, False)
     # The cable, joining the boots: a trunk bundles at each end, a breakout at its furcation.
     # A multi-cord trunk (a duplex zipcord) runs its cords apart for a third of the way, then
-    # joins: split = 0.3 of the cable from each end, each cord curving in over BEND_MM.
-    split = CABLE_MM * 0.3
-    join_a, join_b = ea + split, (ea + CABLE_MM if asm.legs else xb - split)
+    # joins: at least 0.3 of the cable from each end, each cord curving in at its least bend
+    # radius, over BEND_MM or more.
+    join_a, join_b = ea + split_a, (ea + cable_mm if asm.legs else xb - split_b)
     if p.a_connectors == 1:  # one plug: the cable runs straight out of its boot
         join_a = ea
     if p.b_connectors == 1:
         join_b = xb
     # Legs and bundled cords leave and arrive level, curving between, as they lie on a bench.
     leg = "leg" if asm.legs else "cable"
-    runs: list[tuple[tuple, str]] = []  # (points, style): outlines first, then the color
+    # (points, style, least bend radius, drawn OD): outlines first, then the color
+    runs: list[tuple[tuple, str, float, float]] = []
+    r_cord = cords.installed.radius_mm if cords else 0.0
     for y in ys_a if join_a > ea else ():
-        bend = join_a - BEND_MM
-        runs.append((((ea, y),) + tuple(s_curve((bend, y), (join_a, mid))), "cable"))
+        runs.append((((ea, y),) + tuple(s_bend((join_a - bend_a, y), (join_a, mid), rc_cord)),
+                     "cable", r_cord, cord_a))  # fmt: skip
     trunk = len(runs)  # the cable itself, which carries the assembly's line and part number
-    runs.append((slack_coil(join_a, join_b, mid, loops, cord_a), "cable"))
+    runs.append((slack_coil(join_a, join_b, mid, loops, cord_a, rc), "cable",
+                 bend.installed.radius_mm, cord_a))  # fmt: skip
     for y in ys_b if join_b < xb else ():
         if asm.legs:  # legs fan out from the furcation all the way to their plugs
-            runs.append((tuple(s_curve((join_b, mid), (xb, y))), leg))
+            runs.append((tuple(s_bend((join_b, mid), (xb, y), rc_leg)), leg, r_cord, leg_w))
         else:
-            bend = join_b + BEND_MM
-            runs.append((tuple(s_curve((join_b, mid), (bend, y))) + ((xb, y),), leg))
+            runs.append((tuple(s_bend((join_b, mid), (join_b + bend_b, y), rc_cord))
+                         + ((xb, y),), leg, r_cord, cord_a))  # fmt: skip
     meta = Meta(id=asm.slug or "assembly", kind="assembly",
                 data=(("line", line), ("part-number", part_number(asm))))  # fmt: skip
     for suffix in ("-edge", ""):
-        for k, (pts, style) in enumerate(runs):
-            if suffix == "" and k == trunk:
-                d.add(Polyline(pts, style=style, title=line, meta=meta))
-            else:
+        for k, (pts, style, r_in, od) in enumerate(runs):
+            if suffix:
                 d.add(Polyline(pts, style=style + suffix))
+            elif k == trunk:
+                d.add(Polyline(pts, style=style, title=line, meta=bend_meta(meta, r_in, od)))
+            else:
+                d.add(Polyline(pts, style=style, meta=bend_meta(Meta(kind="cord"), r_in, od)))
     if asm.legs:
         d.add(Rect(join_b - 7, mid - 2.6, 14, 5.2, rx=2.6, style="furcation", title="Furcation"))
         legs = f"Legs {asm.legs.leg_length_m:g} m"
@@ -1054,10 +1349,13 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         d.add(Text((join_b + xb) / 2, mid - height / 2 - 3, legs, 2.6, style="quiet"))
     d.add(Dim(xa, height + 6, xb + len_b, height + 6,
               f"{asm.length:g} {asm.length_unit}", -4))  # fmt: skip
+    coil_radius(d, join_a, join_b, mid, loops, cord_a, rc, bend.installed.radius_mm)
     y = height + 18
     if detailed:
         y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
-    draw_lane_map(d, asm, 0, y, width)
+    for k, text in enumerate(note):
+        d.add(Text(0, y + k * 4.5, text, 2.6, anchor="start", style="quiet"))
+    draw_lane_map(d, asm, 0, y + 4.5 * len(note) + 2, width)
     return d
 
 
@@ -1174,5 +1472,7 @@ __all__ = ["AssemblyError",
     "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
     "Polish", "Profile", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
     "assembly_drawing", "bom", "breakout_rows", "draw_faces", "draw_lane_map", "power_row",
-    "slack_coil", "slack_loops", "slack_radius_mm", "spec", "zoom_label",
+    "slack_coil", "slack_loops", "slack_radius_mm", "RADIUS_STYLES", "assembly_bend",
+    "bend_meta", "bend_note", "bend_problems", "bend_rule_for", "coil_radius", "spec",
+    "zoom_label",
 ]  # fmt: skip
