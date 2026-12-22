@@ -170,3 +170,19 @@ class TestElevationPorts:
 
         doc = ezdxf.read(io.StringIO(to_dxf(d).decode()))
         assert len(doc.modelspace().query("INSERT")) == 24 + 48 + 24 + 3  # ports, adapters, jacks
+
+
+def test_very_small_form_factor_and_e2000_panel_footprints():
+    """#364 step 5: CS three to a quad LC cutout, MDC three to a duplex LC cutout, E2000 in
+    the SC cutout, each with NetBox's port type."""
+    from ictdesign.cabling.connectors import connector, connector_for
+
+    cs, mdc, e2000 = connector("cs"), connector("mdc"), connector("e2000")
+    assert (cs.per_adapter, cs.positions, cs.height_mm) == (3, 2, 26.0)
+    assert (mdc.per_adapter, mdc.positions) == (3, 2)
+    assert (mdc.width_mm, mdc.height_mm) == (connector("lc").width_mm, connector("lc").height_mm)
+    assert (e2000.width_mm, e2000.height_mm) == (
+        connector("sc").width_mm,
+        connector("sc").height_mm,
+    )
+    assert [connector_for(t).slug for t in ("cs", "mdc", "lsh")] == ["cs", "mdc", "e2000"]

@@ -24,10 +24,12 @@ they draw on a sheet, split across sheets and write CSV:
 ...     ),
 ... )
 >>> doors = door_schedule(s)
->>> [c.label for c in doors.columns][4:7]
-['Width (mm)', 'Height (mm)', 'Thickness (mm)']
->>> for row in doors.csv().splitlines()[1:]:
-...     print(row)
+>>> [c.label for c in doors.columns][4:8]
+['Width (mm)', 'Height (mm)', 'Thickness (mm)', 'Size (ft-in)']
+>>> print(doors.rows[1][7])
+3'-6" × 7'-0" × 1-3/4"
+>>> for r in doors.rows:
+...     print(",".join(r[:7] + r[8:]))
 101,,,1,915,2134,44.5,LH,hollow metal,hollow metal,,01
 S1,,,1,1067,2134,44.5,RHR,hollow metal,hollow metal,90,02
 >>> print(hardware_schedule(s).csv())
@@ -74,7 +76,7 @@ stretch where it serves each task (``coverage.bands``). It is drawn as far as th
 ['1.2-4.9 m', '4.9-10.1 m', '10.1-20.4 m', '20.4-51.2 m, past the edge']
 """
 
-from math import radians, tan
+from math import hypot, radians, tan
 
 from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
 from ..draw.drawing import INK, MUTED, standard_layers
@@ -95,6 +97,7 @@ DOOR_COLUMNS = (
     Column("Width", 15, "end", unit="mm", key="width", format="g"),
     Column("Height", 18, "end", unit="mm", key="height", format="g"),
     Column("Thickness", 19, "end", unit="mm", key="thickness", format="g"),
+    Column("Size", 30, unit="ft-in", key="size_in"),
     Column("Hand", 11, key="hand"),
     Column("Door type", 24, key="material"),
     Column("Frame", 24, key="frame"),
@@ -129,8 +132,31 @@ def _words(slug: str) -> str:
     return slug.replace("-", " ")
 
 
-def door_schedule(schedule: Schedule, *, title: str = "Door schedule", size: float = 2.0) -> Table:
-    """The door schedule: one row per opening, in the order the schedule lists them."""
+def _inches(mm: float) -> str:
+    """``mm`` in feet and inches to the nearest eighth, as door schedules write sizes."""
+    eighths = round(mm / 25.4 * 8)
+    whole, frac = divmod(eighths, 8)
+    if frac:
+        n, d = frac, 8
+        while n % 2 == 0:
+            n, d = n // 2, d // 2
+        part = f"{n}/{d}"
+    else:
+        part = ""
+    if whole >= 12:
+        feet, inch = divmod(whole, 12)
+        return f"{feet}'-{inch}{'-' + part if part else ''}\""
+    if not whole:
+        return f'{part or 0}"'
+    return f'{whole}{"-" + part if part else ""}"'
+
+
+def door_schedule(
+    schedule: Schedule, *, title: str = "Door schedule", size: float = 2.0, inches: bool = True
+) -> Table:
+    """The door schedule: one row per opening, in the order the schedule lists them. Sizes are
+    in mm, with their nominal equivalent in feet and inches (to the nearest eighth) beside them
+    unless ``inches`` is false."""
     records = [
         {
             "tag": o.tag,
@@ -140,6 +166,7 @@ def door_schedule(schedule: Schedule, *, title: str = "Door schedule", size: flo
             "width": o.width_mm,
             "height": o.height_mm,
             "thickness": o.thickness_mm,
+            "size_in": " × ".join(_inches(v) for v in (o.width_mm, o.height_mm, o.thickness_mm)),
             "hand": o.handing,
             "material": _words(o.material),
             "frame": _words(o.frame),
@@ -148,7 +175,8 @@ def door_schedule(schedule: Schedule, *, title: str = "Door schedule", size: flo
         }
         for o in schedule.openings
     ]
-    return Table.from_records(title, list(DOOR_COLUMNS), records, size=size)
+    columns = [c for c in DOOR_COLUMNS if inches or c.key != "size_in"]
+    return Table.from_records(title, columns, records, size=size)
 
 
 def _finish(code: str) -> str:
@@ -211,13 +239,30 @@ def door_plan(
     for o in openings:
         wall = by_number[o.wall]
         obstacles += [sw.box for sw in o.swings(wall)]
-        if not o.tag:
-            continue
-        at = o.tag_point(wall, inset_mm=-2 * tag_size)
-        tags.append(Tag(at, o.tag, layer="spaces/doors"))
-        if sets.get(o.tag):
-            tags.append(Tag(at, sets[o.tag], shape="hexagon", layer="spaces/doors"))
+        if o.tag:
+            at = o.tag_point(wall, inset_mm=-2 * tag_size)
+            tags.append(Tag(at, o.tag, layer="spaces/doors"))
     placed = place(tags, size=tag_size, obstacles=tuple(obstacles))
+    # Each set's hexagon goes beside its door's tag, on the far side from the door, so the door
+    # tag's leader never runs through it; the door tags and their leaders are obstacles.
+    taken = list(obstacles) + [p.box for p in placed]
+    for p in placed:
+        if p.leader:
+            (ax, ay), (cx, cy) = p.tag.at, p.center
+            taken.append((min(ax, cx), min(ay, cy), max(ax, cx), max(ay, cy)))
+    hexes: list[Tag] = []
+    for p in placed:
+        name = sets.get(p.tag.text)
+        if not name:
+            continue
+        (ax, ay), (cx, cy) = p.tag.at, p.center
+        dx, dy = cx - ax, cy - ay
+        n = hypot(dx, dy) or 1.0
+        ux, uy = (dx / n, dy / n) if p.leader else (0.0, 1.0)
+        step = p.half_w * 2 + tag_size * 0.4
+        hexes.append(Tag((cx + ux * step, cy + uy * step), name, shape="hexagon",
+                         layer="spaces/doors"))  # fmt: skip
+    placed += place(hexes, size=tag_size, obstacles=tuple(taken))
     d = Drawing(units="mm", title=title, layers=standard_layers("spaces", "labels"))
     d.add(*plan_shapes(room_walls, openings, wall_width=wall_width))
     d.add(*(s for p in placed for s in p.shapes()))

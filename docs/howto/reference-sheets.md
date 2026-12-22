@@ -1,3 +1,8 @@
+---
+index: 340
+summary: "one ICT topic on one page, drawn from the library's models with its sources, the same every time, sized for the docs, social posts and print."
+---
+
 # Make a reference sheet
 
 A reference sheet explains one ICT topic on one page, such as which pins of an RJ45 plug each
@@ -24,7 +29,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['aerial-clearances', 'cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'outside-plant-symbols', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'tia-606-identifiers', 'wifi-bands-and-walls']
+['25-pair-color-code', 'aerial-clearances', 'av-transports', 'bend-radius', 'bonding-riser', 'breakouts', 'cable-categories', 'cable-listings', 'cable-tray-sizes', 'common-equations', 'conduit-pulling', 'connector-field-guide', 'connector-splice-loss', 'connector-types', 'connector-variants', 'copper-certification', 'copper-channel', 'das-link-budget', 'das-passives', 'dc-plants', 'dispersion-limits', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'duct-banks', 'dwdm-grids', 'end-face-zones', 'erces-at-a-glance', 'fault-managed-power', 'fiber-cables', 'fiber-color-code', 'fiber-per-gpu', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing', 'leaf-spine-fabrics', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'otdr-event-signatures', 'outside-plant-symbols', 'plug-id-card', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'rack-anatomy', 'radio-bands', 'rail-optimized-fabrics', 'reading-a-splice-diagram', 'reading-an-otdr-trace', 'rf-basics', 'rf-connectors', 'rj45-pinouts', 'room-acoustics', 'seating-and-access', 'spe-and-podl', 'speaker-lines', 'split-plans', 'telco-console', 'tia-606-identifiers', 'tier1-testing', 'transceiver-names', 'tray-fill-and-spans', 'units-for-ict', 'ups-topologies', 'wavelength-bands', 'which-standard', 'wifi-bands-and-walls', 'working-clearances']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -366,8 +371,10 @@ has with its unit, its source and what is still to be verified, with its path in
 ![A Letter data sheet titled Type 3, with a table of its standard, IEEE 802.3bt, its voltages, pairs, highest class, the most it allocates at a port, 60 W, its current per pair set and loop resistance, over its source and the standards still to be verified](images/poe-at-a-glance-type-3-letter.svg)
 
 The data of every sheet in the library is here to download, written by
-`scripts/refsheet_data.py`, which also writes the sheets' PDF, PNG and SVG files and the
-[Resources](../resources/index.md) page that lists them:
+`scripts/refsheet_data.py`, which also writes the [Resources](../resources/index.md) page
+that lists them. The sheets' PDF, PNG and SVG files are drawn when the docs site is built
+(`scripts/refsheet_data.py --downloads`), and each GitHub release carries a zip of every
+sheet's PDFs:
 
 | Sheet | Data |
 | --- | --- |

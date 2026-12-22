@@ -1,0 +1,499 @@
+# Pluggable optical transceivers: generic modules defined by standards, a form factor
+# (data/form_factors.toml) carrying an optical interface (a PMD of data/ethernet_pmds.toml,
+# or an InfiniBand port given here). Read by ictdesign.optical.transceivers; the per-port
+# rows of network.topology.optic come from here too (the "optic" key).
+#
+# [[transceiver]]: slug; name; form_factor; pmd (its reach, wavelength and fiber count come
+# from the PMD; leave it out and give fiber, nm and reach_m for a port no PMD row covers);
+# ports (2 for a twin-port module; the rest of the row is one port); gbps per port; media,
+# mmf or smf; optical_lanes per port; connector (a slug of connectors.toml) and polish (upc or
+# apc); connectors per port (default 1); fibers_per_connector and lit_fibers (transmit and
+# receive together, per port); breakout, the ports one port splits into (such as
+# "4x100gbase-dr"); optic and port_name, the slug and name of its per-port row for
+# network.topology; source.
+#
+# No vendor data: names, part numbers and prices of real products go on a user's own
+# catalog rows (cabling.catalog), never here. The modules' polish follows common practice
+# (UPC on duplex LC and multimode MPO, APC on single-mode MPO) where the clause leaves it to
+# the connector; needs validation against each clause's MDI.
+
+[[transceiver]]
+slug = "sfp-plus-10gbase-sr"
+name = "10GBASE-SR SFP+"
+form_factor = "sfp-plus"
+pmd = "10gbase-sr"
+gbps = 10
+media = "mmf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8431 and SFF-8432 (SFP+) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "sfp-plus-10gbase-lr"
+name = "10GBASE-LR SFP+"
+form_factor = "sfp-plus"
+pmd = "10gbase-lr"
+gbps = 10
+media = "smf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8431 and SFF-8432 (SFP+) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "sfp-plus-10gbase-er"
+name = "10GBASE-ER SFP+"
+form_factor = "sfp-plus"
+pmd = "10gbase-er"
+gbps = 10
+media = "smf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8431 and SFF-8432 (SFP+) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "sfp28-25gbase-sr"
+name = "25GBASE-SR SFP28"
+form_factor = "sfp28"
+pmd = "25gbase-sr"
+gbps = 25
+media = "mmf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8402 (SFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "sfp28-25gbase-lr"
+name = "25GBASE-LR SFP28"
+form_factor = "sfp28"
+pmd = "25gbase-lr"
+gbps = 25
+media = "smf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8402 (SFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-plus-40gbase-sr4"
+name = "40GBASE-SR4 QSFP+"
+form_factor = "qsfp-plus"
+pmd = "40gbase-sr4"
+gbps = 40
+media = "mmf"
+optical_lanes = 4
+connector = "mpo"
+polish = "upc"
+fibers_per_connector = 12
+lit_fibers = 8
+breakout = "4x10gbase-sr"
+source = "SFF-8436 and SFF-8661 (QSFP+) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-plus-40gbase-lr4"
+name = "40GBASE-LR4 QSFP+"
+form_factor = "qsfp-plus"
+pmd = "40gbase-lr4"
+gbps = 40
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8436 and SFF-8661 (QSFP+) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100gbase-sr4"
+name = "100GBASE-SR4 QSFP28"
+form_factor = "qsfp28"
+pmd = "100gbase-sr4"
+gbps = 100
+media = "mmf"
+optical_lanes = 4
+connector = "mpo"
+polish = "upc"
+fibers_per_connector = 12
+lit_fibers = 8
+breakout = "4x25gbase-sr"
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100g-psm4"
+name = "100G-PSM4 QSFP28"
+form_factor = "qsfp28"
+pmd = "100g-psm4"
+gbps = 100
+media = "smf"
+optical_lanes = 4
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 12
+lit_fibers = 8
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100g-cwdm4"
+name = "100G-CWDM4 QSFP28"
+form_factor = "qsfp28"
+pmd = "100g-cwdm4"
+gbps = 100
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100gbase-lr4"
+name = "100GBASE-LR4 QSFP28"
+form_factor = "qsfp28"
+pmd = "100gbase-lr4"
+gbps = 100
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100gbase-er4"
+name = "100GBASE-ER4 QSFP28"
+form_factor = "qsfp28"
+pmd = "100gbase-er4"
+gbps = 100
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100gbase-dr"
+name = "100GBASE-DR QSFP28"
+form_factor = "qsfp28"
+pmd = "100gbase-dr"
+gbps = 100
+media = "smf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp28-100gbase-fr1"
+name = "100GBASE-FR1 QSFP28"
+form_factor = "qsfp28"
+pmd = "100gbase-fr1"
+gbps = 100
+media = "smf"
+optical_lanes = 1
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "SFF-8665 (QSFP28) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp56-200gbase-dr4"
+name = "200GBASE-DR4 QSFP56"
+form_factor = "qsfp56"
+pmd = "200gbase-dr4"
+gbps = 200
+media = "smf"
+optical_lanes = 4
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 12
+lit_fibers = 8
+source = "SFF-8636 and SFF-8661 (QSFP56) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp112-400gbase-dr4"
+name = "400GBASE-DR4 QSFP112"
+form_factor = "qsfp112"
+pmd = "400gbase-dr4"
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 12
+lit_fibers = 8
+breakout = "4x100gbase-dr"
+source = "QSFP112 MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp112-400gbase-fr4"
+name = "400GBASE-FR4 QSFP112"
+form_factor = "qsfp112"
+pmd = "400gbase-fr4"
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "QSFP112 MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp112-400gbase-sr4-2"
+name = "400GBASE-SR4.2 QSFP112"
+form_factor = "qsfp112"
+pmd = "400gbase-sr4-2"
+gbps = 400
+media = "mmf"
+optical_lanes = 8
+connector = "mpo"
+polish = "upc"
+fibers_per_connector = 12
+lit_fibers = 8
+source = "QSFP112 MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-dd-400gbase-sr8"
+name = "400GBASE-SR8 QSFP-DD"
+form_factor = "qsfp-dd"
+pmd = "400gbase-sr8"
+gbps = 400
+media = "mmf"
+optical_lanes = 8
+connector = "mpo"
+polish = "upc"
+fibers_per_connector = 16
+lit_fibers = 16
+source = "QSFP-DD MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-dd-400gbase-dr4"
+name = "400GBASE-DR4 QSFP-DD"
+form_factor = "qsfp-dd"
+pmd = "400gbase-dr4"
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 12
+lit_fibers = 8
+breakout = "4x100gbase-dr"
+source = "QSFP-DD MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-dd-400gbase-fr4"
+name = "400GBASE-FR4 QSFP-DD"
+form_factor = "qsfp-dd"
+pmd = "400gbase-fr4"
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "QSFP-DD MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-dd-400gbase-lr4-6"
+name = "400GBASE-LR4-6 QSFP-DD"
+form_factor = "qsfp-dd"
+pmd = "400gbase-lr4-6"
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "QSFP-DD MSA hardware specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "qsfp-dd800-800gbase-dr8"
+name = "800GBASE-DR8 QSFP-DD800"
+form_factor = "qsfp-dd800"
+pmd = "800gbase-dr8"
+gbps = 800
+media = "smf"
+optical_lanes = 8
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 16
+lit_fibers = 16
+breakout = "8x100gbase-dr"
+source = "QSFP-DD MSA hardware specification (QSFP-DD800) for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "osfp-800gbase-dr8"
+name = "800GBASE-DR8 OSFP"
+form_factor = "osfp"
+pmd = "800gbase-dr8"
+gbps = 800
+media = "smf"
+optical_lanes = 8
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 16
+lit_fibers = 16
+breakout = "8x100gbase-dr"
+optic = "800gbase-dr8"
+port_name = "800GBASE-DR8, singlemode, 8 lanes of 100G (MPO-16/APC)"
+fiber = "smf"
+reach_m = 500
+port_source = "IEEE Std 802.3df-2024: 800GBASE-DR8, 8 fiber pairs, 500 m; one MPO-16 assumed (some modules take two MPO-12, the same 16 fibers lit)"
+source = "OSFP MSA module specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "osfp-800gbase-sr8"
+name = "800GBASE-SR8 OSFP"
+form_factor = "osfp"
+pmd = "800gbase-sr8"
+gbps = 800
+media = "mmf"
+optical_lanes = 8
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 16
+lit_fibers = 16
+optic = "800gbase-sr8"
+port_name = "800GBASE-SR8, multimode, 8 lanes of 100G (MPO-16/APC)"
+fiber = "mmf"
+reach_m = 100
+port_source = "IEEE Std 802.3df-2024: 800GBASE-SR8, 8 fiber pairs, 100 m on OM4; one MPO-16 assumed (some modules take two MPO-12, the same 16 fibers lit)"
+source = "OSFP MSA module specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "osfp-2x400gbase-dr4"
+name = "2 × 400GBASE-DR4 twin-port OSFP"
+form_factor = "osfp"
+pmd = "400gbase-dr4"
+ports = 2
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "mpo"
+polish = "apc"
+fibers_per_connector = 12
+lit_fibers = 8
+breakout = "4x100gbase-dr"
+source = "OSFP MSA module specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "osfp-2x400gbase-fr4"
+name = "2 × 400GBASE-FR4 twin-port OSFP"
+form_factor = "osfp"
+pmd = "400gbase-fr4"
+ports = 2
+gbps = 400
+media = "smf"
+optical_lanes = 4
+connector = "lc"
+polish = "upc"
+fibers_per_connector = 2
+lit_fibers = 2
+source = "OSFP MSA module specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
+
+[[transceiver]]
+slug = "osfp-2x400g-ndr-sr4"
+name = "2 × 400G InfiniBand NDR SR4 twin-port OSFP"
+form_factor = "osfp"
+ports = 2
+gbps = 400
+media = "mmf"
+optical_lanes = 4
+nm = 850
+connector = "mpo"
+polish = "apc"
+connectors = 1
+fibers_per_connector = 12
+lit_fibers = 8
+optic = "ndr-400g-sr4"
+port_name = "400G InfiniBand NDR, SR4 multimode (one port of a twin-port OSFP 2×SR4)"
+fiber = "mmf"
+reach_m = 50
+port_source = "NVIDIA MMA4Z00-NS, 800Gb/s twin-port OSFP 2x400Gb/s multimode 2xSR4, 50 m: two 4-channel MPO-12/APC connectors"
+source = "OSFP MSA module specification for the module; the port as port_source gives it"
+
+[[transceiver]]
+slug = "osfp-2x400g-ndr-dr4"
+name = "2 × 400G InfiniBand NDR DR4 twin-port OSFP"
+form_factor = "osfp"
+ports = 2
+gbps = 400
+media = "smf"
+optical_lanes = 4
+nm = 1310
+connector = "mpo"
+polish = "apc"
+connectors = 1
+fibers_per_connector = 12
+lit_fibers = 8
+optic = "ndr-400g-dr4"
+port_name = "400G InfiniBand NDR, DR4 singlemode (one port of a twin-port OSFP 2×DR4)"
+fiber = "smf"
+reach_m = 500
+port_source = "NVIDIA MMS4X00-NM, 800Gb/s twin-port OSFP 2x400Gb/s singlemode 2xDR4, 500 m: two 4-channel MPO-12/APC connectors"
+source = "OSFP MSA module specification for the module; the port as port_source gives it"
+
+[[transceiver]]
+slug = "osfp-2x800g-xdr-sr4"
+name = "2 × 800G InfiniBand XDR twin-port OSFP, multimode"
+form_factor = "osfp"
+ports = 2
+gbps = 800
+media = "mmf"
+optical_lanes = 4
+nm = 850
+connector = "mpo"
+polish = "apc"
+connectors = 1
+fibers_per_connector = 12
+lit_fibers = 8
+optic = "xdr-800g-sr4"
+port_name = "800G InfiniBand XDR, multimode (not offered by NVIDIA; for comparison only)"
+fiber = "mmf"
+reach_m = 50
+port_source = "Assumed, for comparison: 4 lanes of 200G on MPO-12/APC multimode at 50 m. NVIDIA, 800Gb/s XDR transceivers, copper cables and fiber parts list: multimode transceivers and AOCs are listed as not used for XDR"
+source = "OSFP MSA module specification for the module; the port as port_source gives it"
+
+[[transceiver]]
+slug = "osfp-2x800g-xdr-dr4"
+name = "2 × 800G InfiniBand XDR twin-port OSFP, singlemode"
+form_factor = "osfp"
+ports = 2
+gbps = 800
+media = "smf"
+optical_lanes = 4
+nm = 1310
+connector = "mpo"
+polish = "apc"
+connectors = 1
+fibers_per_connector = 12
+lit_fibers = 8
+optic = "xdr-800g-dr4"
+port_name = "800G InfiniBand XDR, DR4 singlemode (one port of a twin-port OSFP), 200G lanes"
+fiber = "smf"
+reach_m = 500
+port_source = "NVIDIA, 800Gb/s XDR transceivers, copper cables and fiber parts list: 980-9IAH1-00XM00 and 980-9IAH0-00XM00 twin-port 2xDR4 OSFP, single-mode, 500 m, two MPO-12/APC; 980-9IAT0-00XM00 single-port DR4 OSFP for ConnectX-8, one MPO-12/APC; single-mode MPO-12/APC cords MFP7E30, 3 to 150 m"
+source = "OSFP MSA module specification for the module; the port as port_source gives it"

@@ -43,6 +43,8 @@ poor PIM where the power is high, antennas outside their band, and a spread over
 ['spread']
 """
 
+from __future__ import annotations
+
 import math
 import re
 from collections.abc import Iterator

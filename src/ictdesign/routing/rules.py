@@ -36,6 +36,8 @@ Every rule row names the ``edition`` of what it cites and who checked it (``vali
 ['East', 'South', 'West']
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 from dataclasses import dataclass, field
@@ -55,7 +57,7 @@ def rule_rows() -> dict[str, dict]:
     >>> rule_rows()["power-separation"]["kind"]
     'soft'
     """
-    return {r["slug"]: r for r in data.rows("routing_rules", "rule")}
+    return data.by_slug("routing_rules", "rule")
 
 
 def unvalidated() -> list[str]:

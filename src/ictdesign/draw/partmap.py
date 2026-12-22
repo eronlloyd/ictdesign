@@ -23,6 +23,8 @@ viewer that keeps one keeps the map; ``markups.read_part_map`` reads it back and
 True
 """
 
+from __future__ import annotations
+
 import json
 from dataclasses import dataclass, field
 

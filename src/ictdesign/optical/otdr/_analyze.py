@@ -24,6 +24,8 @@ where the trace was lost. An event whose loss the noise around it could make is 
 can't measure it.
 """
 
+from __future__ import annotations
+
 import math
 from array import array
 from collections.abc import Sequence
@@ -46,6 +48,13 @@ DOUBT_NOISE_DB = 0.1  # the noise around an event from which its loss is in doub
 LOW_CONFIDENCE, GAIN = "low confidence", "gain"
 RAMP_MIN_SAMPLES = 4.0  # the pulse length, in samples, from which a step is fitted as a ramp
 RAMP_LINE_PULSES = 6  # how many pulses of curve either side of a step its ramp is fitted between
+# A curve past a big step is still fiber when it falls within this range of attenuations (dB/km:
+# single-mode at 1625 nm to multimode at 850 nm, with room), by this many standard errors.
+BACKSCATTER_DB_PER_KM = (0.1, 5.0)
+SLOPE_SIGMAS = 6.0
+MAX_HIDDEN = 8  # the most steps looked for in the sections after the search
+HIDDEN_SIGMAS = 8.0  # how clearly the lines either side of such a step must disagree
+HIDDEN_SIDE_GAPS = 4  # the least curve, in gaps, each side of such a step must have
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +100,7 @@ def analyze(
     reflectance_threshold_db: float | None = None,
     end_threshold_db: float | None = None,
     layout: Layout | None = None,
+    splitters: bool = False,
 ) -> Analysis:
     """Find the events in ``trace``'s samples.
 
@@ -104,6 +114,12 @@ def analyze(
     layout
         The field table the trace was read with, to find its thresholds and backscatter
         coefficient; the library's by default.
+    splitters
+        True for a fiber through passive splitters, as an instrument's PON mode does: a fall
+        of the end-of-fiber threshold or more is the end only if the curve past it no longer
+        falls as fiber does (clearly, at 0.1 to 5 dB/km, for eight pulses, clear of the noise
+        floor). Otherwise it is an event with the splitter's loss and the search goes on. By
+        default any such fall ends the fiber, as the threshold says.
 
     Raises
     ------
@@ -194,6 +210,8 @@ def analyze(
         beyond = sorted(y[tail : min(stop, tail + found.width)])
         if before is not None and len(beyond) >= 3:
             drop = before.at(i)[0] - beyond[len(beyond) // 2]
+            if drop >= end_thr and splitters and _backscatter(y, tail, stop, dx, lost, p):
+                continue  # a splitter's loss: the fiber goes on beyond it
             if drop >= end_thr:
                 places, end_drop = places[: k + 1], drop
                 break
@@ -225,6 +243,15 @@ def analyze(
         if len(keep) == len(places):
             break
         places = keep
+        lines = found.lines(places)
+    # On a noisy trace a small step hides from the windows the search slides along the curve,
+    # but not from lines over the whole sections either side of it: look in each section for
+    # the one split that two such lines disagree at most clearly.
+    for _ in range(MAX_HIDDEN):
+        hidden = _hidden_step(found, places, loss_thr, lost, end_drop is not None)
+        if hidden is None:
+            break
+        places = sorted([*places, (hidden, -1)])
         lines = found.lines(places)
     if end_drop is not None and lines[-2] is not None and lines[-1] is not None:
         # A clean fit into the noise floor measures the end's fall better than a median.
@@ -556,6 +583,58 @@ def _setting(trace: Trace, table: Layout, role: str) -> float | None:
             if isinstance(v, int | float) and not isinstance(v, bool):
                 return float(v)
     return None
+
+
+def _backscatter(y: array, a: int, b: int, dx: float, lost: int | None, pulse: int) -> bool:
+    """Whether samples ``a`` to ``b - 1``, past a fall of the end-of-fiber threshold or more,
+    are still fiber: clear of the noise floor, long enough to judge (eight pulses and 32
+    samples), and falling at a fiber's attenuation, clearly more than their noise allows (an
+    unweighted least-squares slope, by its standard error). A splitter's loss (10 dB for 1:8,
+    21 dB for 1:128) leaves the curve falling as it did; the fiber's end leaves it flat, in the
+    noise."""
+    b = min(b, len(y))
+    n = b - a
+    if n < max(32, 8 * pulse) or (lost is not None and lost < b):
+        return False
+    mx = (a + b - 1) / 2
+    my = math.fsum(y[a:b]) / n
+    sxx = math.fsum((i - mx) ** 2 for i in range(a, b))
+    slope = math.fsum((i - mx) * (y[i] - my) for i in range(a, b)) / sxx
+    ss = math.fsum((y[i] - my - slope * (i - mx)) ** 2 for i in range(a, b))
+    per_km = -slope / dx * 1000
+    if not BACKSCATTER_DB_PER_KM[0] <= per_km <= BACKSCATTER_DB_PER_KM[1]:
+        return False
+    return -slope >= SLOPE_SIGMAS * math.sqrt(ss / (n - 2) / sxx)
+
+
+def _hidden_step(found: _Pass, places: list[tuple[int, int]], loss_thr: float,
+                 lost: int | None, ends: bool) -> int | None:  # fmt: skip
+    """The sample of the clearest step in any section that the search missed: where lines
+    fitted over the rest of the section either side, a gap clear of it, differ by the loss
+    threshold or more and by ``HIDDEN_SIGMAS`` times their uncertainty. None if there is
+    none. The section past the end of the fiber, and any into the noise floor, are not
+    searched."""
+    gap, fit = found.gap, found.fit
+    bounds = [found.start] + [max(i, last) + gap for i, last in places]
+    stops = [i - gap for i, _ in places] + [found.n]
+    if ends:
+        bounds, stops = bounds[:-1], stops[:-1]
+    best: tuple[float, int] | None = None
+    side = HIDDEN_SIDE_GAPS * gap
+    for a, b in zip(bounds, stops, strict=True):
+        if lost is not None:
+            b = min(b, lost)
+        step = max(1, gap // 2)
+        for j in range(a + side + gap, b - side - gap, step):
+            left, right = fit.line(a, j - gap), fit.line(j + gap, b)
+            if left is None or right is None:
+                continue
+            (lv, lvar), (rv, rvar) = left.at(j), right.at(j)
+            loss = lv - rv
+            z = abs(loss) / math.sqrt(lvar + rvar) if lvar + rvar > 0 else 0.0
+            if abs(loss) >= loss_thr and z >= HIDDEN_SIGMAS and (best is None or z > best[0]):
+                best = (z, j)
+    return None if best is None else best[1]
 
 
 def _ramp_start(y: array, before: _Line, after: _Line, lo: int, hi: int, pulse: float) -> int:

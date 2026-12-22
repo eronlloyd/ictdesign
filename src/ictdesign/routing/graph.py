@@ -65,7 +65,7 @@ from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 7  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 8  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -396,13 +396,17 @@ def _on(p, a, b) -> float | None:
     return None
 
 
-def build(layout: Layout) -> Graph:
+def build(layout: Layout, *, system: str | None = None) -> Graph:
     """The routing graph of ``layout``'s telecom pathways and the racks they drop into.
 
     Parameters
     ----------
     layout
         The floor layout.
+    system
+        The name of a pathway system (``pathways.systems``): only its member pathways, and
+        the fittings and drops on them, go into the graph, so every route stays inside it.
+        None (the default) takes every telecom pathway.
 
     Returns
     -------
@@ -410,8 +414,10 @@ def build(layout: Layout) -> Graph:
         The graph. A name two pathways share is told apart as ``name#2``, ``name#3`` and so
         on, in the layout's order; ``display_names`` maps them back.
     """
+    members = _members(layout, system)
     layout = _told_apart(layout)
-    parts = sorted((c for c in components(layout) if c.service != "power"),
+    parts = sorted((c for c in components(layout) if c.service != "power"
+                    and (members is None or members & {c.pathway, *c.pathways})),
                    key=lambda c: (c.kind in _NOT_FITTINGS, c.key))  # fmt: skip
     b = _Builder()
     vertical_ports: dict[str, str] = {}  # change of level (key without :top/:bottom) -> port
@@ -465,7 +471,7 @@ def build(layout: Layout) -> Graph:
         if za < zb:  # too little height for two bends: the cable rolls over in one offset
             lows, highs = plan_ports.get(base + ":bottom", []), plan_ports.get(base + ":top", [])
             _offset(b, base, lows, highs, parts)
-    _drops(layout, b, parts)
+    _drops(layout, b, parts, members)
     nodes = {k: b.nodes[k] for k in sorted(b.nodes)}
     tag = _risk_tagger(layout, parts)
     edges = tuple(sorted((dataclasses.replace(e, risks=tag(e)) for e in b.edges.values()),
@@ -566,7 +572,19 @@ def display_names(layout: Layout) -> dict[str, str]:
     return {a.name: w.name for a, w in zip(told.pathways, layout.pathways, strict=True)}
 
 
-def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
+def _members(layout: Layout, system: str | None) -> set[str] | None:
+    """The names ``system``'s member pathways go by in the graph, or None for no system."""
+    if system is None:
+        return None
+    from ..pathways.systems import get
+
+    given = set(get(layout, system).pathway_names)
+    return {told for told, name in display_names(layout).items() if name in given}
+
+
+def _drops(
+    layout: Layout, b: _Builder, parts: list[Component], members: set[str] | None = None
+) -> None:
     """Add each rack's node and its drop edges from the pathways over (or under) it, each over
     its waterfall where it has one, one for each way a cable can come along the pathway."""
     falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
@@ -576,6 +594,8 @@ def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
                    key=lambda kd: (kd[0], kd[1].pathway))  # fmt: skip
     for key, d in found:
         w = layout.pathways[d.index]
+        if members is not None and w.name not in members:
+            continue
         p = layout.racks[d.rack]
         x0, y0, x1, y1 = p.box_mm
         top = frame(p.rack.rack_type).height_mm

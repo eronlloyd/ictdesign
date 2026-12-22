@@ -40,6 +40,7 @@ from math import sqrt
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import within
 from .conductors import Conductor, loop_ohm
 
 __all__ = ["PodlError", "PodlClass", "podl_classes", "podl_class", "PortResult", "port",
@@ -200,7 +201,7 @@ def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
         problems.append(f"{where}: {pd_w:g} W is more than the class's {c.pd_w:g} W.")
     disc = v * v - 4 * r * pd_w
     current = (v - sqrt(disc)) / (2 * r) if disc >= 0 else v / (2 * r)
-    if disc < 0 or current > c.max_a + 1e-9:
+    if disc < 0 or not within(current, c.max_a):
         problems.append(f"{where}: {r:g} Ω of loop, over the {c.max_loop_ohm:g} Ω the class "
                         "works to.")  # fmt: skip
     return PortResult(c, conductor, length_m, pd_w, r, c.max_loop_ohm, round(current, 2),

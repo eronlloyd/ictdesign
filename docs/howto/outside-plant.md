@@ -1,3 +1,8 @@
+---
+index: 312
+summary: "structures and poles on a site, duct routes with a profile, a pull, strand sag and clearance, pole loading, a cable routed between buildings and kept in its duct, locating and bonding, the OSP prints and an IFC model."
+---
+
 # Plan a campus's outside plant
 
 Between buildings a cable leaves the trays and racks behind. It runs underground through duct
@@ -430,3 +435,214 @@ with the bill of materials. Each sheet has its title block, with the notice
 ![Sheet T-601: the pathway schematic on an ARCH D sheet with its view title, the sheet note that it is not to scale, and the title block with the notice © 2026 ictdesign.dev · CC BY 4.0](images/osp-sheet-t601.svg)
 
 `ss.pdf()` writes the set as one PDF, a page a sheet, with the notice in its metadata too.
+
+## Define a PON on the plant
+
+A [`SitePon`](../reference/network/pon/osp.md) puts a passive optical network on the same
+site: an OLT in HQ, a splitter at the hand hole HH-1 fed over F-1, a second splitter in the
+cabinet FDH-1 fed over F-2, and ONTs at the Shop and on pole P-2. Each part names the cables
+that carry its feed, so its fiber is measured along their length marks, with the slack coiled
+on the way. Each run is spliced at both ends, where it changes cables, and at every reel
+break it passes:
+
+```pycon
+>>> from ictdesign.network.pon.osp import Olt, Ont, SitePon, Splitter, budgets, check, runs
+>>> pon = SitePon(
+...     [Olt("OLT-1", "HQ", ports=16, pon_class="xgs-pon-n1")],
+...     [
+...         Splitter("SP-1", "HH-1", "OLT-1/1", ("F-1",), split="1:8"),
+...         Splitter("SP-2", "FDH-1", "OLT-1/2", ("F-2",), split="1:32"),
+...     ],
+...     [
+...         Ont("ONT-1", "Shop", "SP-1/1", ("F-1",), drop_m=20),
+...         Ont("ONT-2", "P-2", "SP-1/2", ("F-1",), drop_m=40),
+...     ],
+... )
+>>> check(site, pon)
+[]
+>>> [(r.name, r.a, r.b, r.length_m, r.splices) for r in runs(site, pon)]
+[('SP-1', 'HQ', 'HH-1', 170.0, 2), ('SP-2', 'HQ', 'FDH-1', 80.0, 2), ('ONT-1', 'HH-1', 'Shop', 210.0, 2), ('ONT-2', 'HH-1', 'P-2', 150.0, 2)]
+```
+
+`odns` turns each lit OLT port into an [ODN](../reference/network/pon/odn.md), so every
+analysis of [`network.pon`](../reference/network/pon.md) runs on it. `budgets` gives
+each ONT's power budget against its OLT's class:
+
+```pycon
+>>> {
+...     name: (b.length_m, round(b.max_loss_db, 2), round(b.min_loss_db, 2))
+...     for name, b in budgets(site, pon).items()
+... }
+{'ONT-1': (380.0, 17.18, 8.2), 'ONT-2': (320.0, 17.15, 8.2)}
+```
+
+## Draw the PON on its own layer
+
+The pathway schematic draws its content as layers: `pathways`, `cables`, `pon` and
+`checks`. Each is a layer of its own in SVG, PDF and DXF, so a viewer shows and hides them
+one by one, and `layers` picks the ones to draw. With the PON, each OLT, splitter and ONT is
+written under its place with what feeds it, and each lit OLT port's fibers are traced in a
+color of their own along the pathways they ride:
+
+```pycon
+>>> d = pathway_schematic(site, pon=pon)
+```
+
+<!-- output: d as osp-pon-schematic.svg -->
+![The pathway schematic with the PON layer on: OLT-1 under HQ, SP-1 1:8 at HH-1 fed from OLT-1/1, SP-2 1:32 at FDH-1 fed from OLT-1/2, ONT-1 at the Shop and ONT-2 at P-2, with OLT-1/1's fibers traced in blue along D-1 to D-4 and the spans, and OLT-1/2's in green along D-1 and D-5](images/osp-pon-schematic.svg)
+
+Draw only the `pon` layer (the pathways are always drawn) and the cable names, closures, slack
+and checks go, so the network reads alone:
+
+```pycon
+>>> d = pathway_schematic(site, pon=pon, layers=("pon",))
+```
+
+<!-- output: d as osp-pon-layer.svg -->
+![The same schematic with only the pathways and the PON layer: the places, the pathways with their ducts and lengths, the OLT, splitters and ONTs and the two ports' traces](images/osp-pon-layer.svg)
+
+`sheet_set(site, project, pon=pon)` draws the PON on the set's pathway schematic, where the
+PDF switches each layer on and off.
+
+## Draw the PON's tree, loss ladders and fibers
+
+[`osp_views`](../reference/network/pon/osp_views.md) draws the PON's own diagrams from the
+same model. `pon_tree` lays each lit OLT port out as a tree, from the port through its
+splitters to the ONTs. Each leg is labeled with the output it leaves, its cables, its fiber
+length and its splices. Each ONT is colored by its downstream margin, and the outputs no one
+uses are counted:
+
+```pycon
+>>> from ictdesign.network.pon.osp_views import assignment_diagram, loss_ladder, pon_tree
+>>> d = pon_tree(site, pon)
+```
+
+<!-- output: d as osp-pon-tree.svg -->
+![The PON tree: OLT-1 port 1 at HQ feeds SP-1 1:8 at HH-1 over 170 m of F-1, whose outputs 1 and 2 feed ONT-1 at the Shop (210 m) and ONT-2 at P-2 (150 m), both green at 17.2 dB with 11.9 dB of margin, with 6 outputs spare; port 2 feeds SP-2 1:32 in the cabinet FDH-1 over 80 m of F-2, all 32 outputs spare](images/osp-pon-tree.svg)
+
+`ladder` lists every loss on an ONT's path in order: the connectors at the OLT and its ODF, the
+splices and fiber of each run, the splitters, the terminal's port, the drop, the ONT's
+connector and the cable margin. Its last total is the budget's most loss at the direction's
+wavelength (downstream here; `budgets` above gives the larger of the two directions):
+
+```pycon
+>>> from ictdesign.network.pon.osp import assignments, ladder
+>>> steps = ladder(site, pon, "ONT-1")
+>>> [(e.kind, e.place, round(e.loss_db, 2)) for e in steps if e.kind in ("splitter", "margin")]
+[('splitter', 'HH-1', 10.6), ('margin', 'Shop', 3.0)]
+>>> len(steps), round(steps[-1].total_db, 2)
+(15, 17.11)
+```
+
+`loss_ladder` draws it: the path laid out straight with each step's loss, the places it
+passes, and the running loss stepping down against the class's window:
+
+```pycon
+>>> d = loss_ladder(site, pon, "ONT-1")
+```
+
+<!-- output: d as osp-pon-ladder.svg -->
+![The loss ladder of ONT-1, downstream at 1577 nm: two connectors at HQ, a splice, 170 m of fiber, the splice, connectors and 10.6 dB splitter at HH-1, 190 m to the Shop, the terminal port, a 20 m drop, the ONT's connector and the 3 dB cable margin; the running loss steps down to 17.11 dB, inside the XGS-PON N1 window of 14 to 29 dB](images/osp-pon-ladder.svg)
+
+`assignments` gives each run a fiber in every cable it rides, port by port, so a splitter's
+feed and the outputs it serves sit side by side in the same tube. `check` reports a cable that
+runs out of fibers:
+
+```pycon
+>>> [(a.cable, a.fiber, a.tube_color, a.color, a.part) for a in assignments(site, pon)]
+[('F-1', 1, 'Blue', 'Blue', 'SP-1'), ('F-1', 2, 'Blue', 'Orange', 'ONT-1'), ('F-1', 3, 'Blue', 'Green', 'ONT-2'), ('F-2', 1, 'Blue', 'Blue', 'SP-2')]
+>>> d = assignment_diagram(site, pon)
+```
+
+<!-- output: d as osp-pon-fibers.svg -->
+![The PON fiber assignments: F-1 fibers 1 to 3 in tube 1 Blue (Blue, Orange, Green) carry OLT-1/1 to SP-1, SP-1/1 to ONT-1 and SP-1/2 to ONT-2; F-2 fiber 1 Blue carries OLT-1/2 to SP-2, with each cable's used and spare count](images/osp-pon-fibers.svg)
+
+`assignment_table` gives the same as a table for a sheet's schedules.
+
+## Splice the PON in its closures
+
+`splice_plans` gives every closure's splice plan with the PON's fibers joined in it, starting
+from [`cabling.osp.splice_plan`](../reference/cabling/osp.md), which splices each reel break
+straight through. Where a splitter sits in a closure, its feed fiber goes to the splitter's
+input and each output to the fiber of the run it feeds. A cable the PON opens where it only
+passes through shows its two stretches, named for the way each one runs. In SC-1 at HH-1,
+F-1 is opened mid-span: fiber 1 from HQ feeds SP-1, and outputs 1 and 2 go out on fibers 2
+and 3 toward the Shop:
+
+```pycon
+>>> from ictdesign.cabling.splices import schedule, splice_diagram
+>>> from ictdesign.network.pon.osp import splice_plans
+>>> plan = splice_plans(site, pon)["SC-1"]
+>>> [(row[2], row[4], row[6], row[8]) for row in schedule(plan)]
+[('F-1 toward HQ', 1, 'SP-1', 'IN'), ('SP-1', 'OUT 1', 'F-1 toward Shop', 2), ('SP-1', 'OUT 2', 'F-1 toward Shop', 3)]
+>>> d = splice_diagram(plan)
+```
+
+<!-- output: d as osp-pon-splices.svg -->
+![The splice diagram of SC-1 at HH-1: F-1 toward HQ fiber 1 Blue spliced to SP-1's input, and SP-1's outputs 1 and 2 spliced to fibers 2 Orange and 3 Green of F-1 toward the Shop](images/osp-pon-splices.svg)
+
+## Count the fibers on each cable
+
+[`cable_schematic`](../reference/spaces/site_schematic.md) draws every placed fiber cable as
+a line of its own between its ends, the closures it passes, its reel breaks and the places the
+PON takes a fiber in or out. Each stretch shows its length along the cable's marks, and, with
+the PON, the fibers working on it and the fibers spare:
+
+```pycon
+>>> from ictdesign.spaces.site_schematic import cable_schematic
+>>> d = cable_schematic(site, pon=pon)
+```
+
+<!-- output: d as osp-cable-schematic.svg -->
+![The fiber cable schematic: F-1, 144 fibers, from HQ through SC-1 at HH-1 (15 m of slack) and P-2 to the Shop, with 1, 2 and 1 fibers working on its three stretches; F-2, 96 fibers, from HQ to FDH-1 with 1 working](images/osp-cable-schematic.svg)
+
+## Put the PON on the sheets
+
+With `pon`, `sheet_set` draws all of this on sheets of its own after the schedules. T-701 is
+the PON tree, T-702 the fiber cable schematic beside the fiber assignments, T-703 on the
+loss ladders three to a sheet, and then the splice diagram of every closure with a splice
+in it, four to a sheet. The fiber assignments join the schedules:
+
+```pycon
+>>> ss = sheet_set(site, pon=pon)
+>>> [(s.number, s.title) for s in ss.sheets if s.number.startswith("T-7")]
+[('T-701', 'PON tree'), ('T-702', 'PON fiber cables and assignments'), ('T-703', 'PON loss ladders'), ('T-704', 'PON splice diagrams')]
+```
+
+## Carry a generated FTTH design over
+
+A neighborhood designed by [`network.pon.ftth`](../reference/network/pon/ftth.md) is routed on
+its street centerlines, before any plant is drawn.
+[`to_site_pon`](../reference/network/pon/ftth_osp.md) builds that plant on a copy of its
+site. The central office becomes a building, each hub an outdoor cabinet and each FAT a
+pedestal. A hand hole goes wherever the cables meet or part, and a duct route along each run
+of street between them. Each F1, F2 and distribution cable is placed in those ducts, with
+closures at the splice cases and branch splices. The PON comes over with it, so every diagram
+above draws the design:
+
+```pycon
+>>> from ictdesign.network.pon.ftth import design
+>>> from ictdesign.network.pon.ftth_osp import to_site_pon
+>>> from ictdesign.spaces.streets import neighborhood
+>>> d = design(neighborhood(parcels=40, seed=3))
+>>> town, town_pon = to_site_pon(d)
+>>> check(town, town_pon), len(town.structures), len(town.pathways), len(town.cables)
+([], 11, 12, 6)
+>>> [(s.name, s.at, s.feed) for s in town_pon.splitters]
+[('FDH-1-S1', 'FDH-1', 'OLT-1/1'), ('FDH-1-S2', 'FDH-1', 'OLT-1/2')]
+```
+
+The site model counts its own splices and lengths, so each ONT's budget comes within a few
+hundredths of a decibel of the design's:
+
+```pycon
+>>> mine, theirs = budgets(town, town_pon), d.budgets()
+>>> round(max(abs(mine[n].max_loss_db - theirs[n].max_loss_db) for n in mine), 2)
+0.01
+>>> d = pathway_schematic(town, pon=town_pon, layers=("pon",), root="CO")
+```
+
+<!-- output: d as osp-ftth-schematic.svg -->
+![The neighborhood's pathway schematic with its PON layer: the central office, hand holes, the hub FDH-1 with its two splitters, and pedestals at each FAT listing the ONTs it serves, with the two OLT ports' fibers traced along the duct routes](images/osp-ftth-schematic.svg)
+
+A design on pole lines (`guide="aerial"`) doesn't carry over yet.

@@ -10,7 +10,7 @@ from ..cabling.horizontal import Jack, Outlet
 from ..draw import Drawing, Group, Line, Rect, Text, translate
 from ..draw.drawing import INK, MUTED
 from ..draw.sheets import Column, Table
-from ..draw.text import text_width
+from ..identifier_views import anatomy_items, cable_label
 from ..identifiers import ADMINISTRATION_CLASSES, Cable, Panel, Port, Rack, Space
 from .data import DataTable, Field
 from .data import Row as DataRow
@@ -19,11 +19,6 @@ from .layout import ReferenceSheet
 FONT_MM = 3.6
 GAP_MM = 12.0
 ID_MM = 11.0  # the anatomy's identifier text size
-PARTS = (("2", "floor", "#257de0"), ("TR", "space", "#6cbf3c"), (".", "", ""),
-         ("AD02", "rack: grid column, row", "#d2691e"), ("-", "", ""),
-         ("35", "panel: top unit", "#9b4fc4"), (":", "", ""),
-         ("01", "port", "#14b1b8"))  # fmt: skip
-TAG = "#fff7cc"
 
 ROOM = Space("2TR")
 PANEL = Panel(Rack("AD", "02", ROOM), "35")
@@ -65,24 +60,9 @@ def outlet() -> Outlet:
 
 
 def anatomy() -> list:
-    """A port's identifier, large, each part colored and named under it."""
-    out: list = []
-    x = 0.0
-    sz = FONT_MM * 0.9
-    for i, (text, name, color) in enumerate(PARTS):
-        w = text_width(text, ID_MM)
-        out.append(Text(x, ID_MM, text, ID_MM, color=color or MUTED, anchor="start",
-                        valign="baseline"))  # fmt: skip
-        if name:
-            y = ID_MM + 7.5 + (sz * 1.6 if i in (1, 5) else 0)
-            out.append(
-                Line(x + 0.4, ID_MM + 5.5, x + w - 0.4, ID_MM + 5.5, stroke=color, width=0.6)
-            )
-            out.append(Line(x + w / 2, ID_MM + 5.5, x + w / 2, y + sz * 0.2, stroke=color,
-                            width=0.25))  # fmt: skip
-            out.append(Text(x + w / 2, y + sz * 1.1, name, sz, color=INK, valign="baseline"))
-        x += w
-    return out
+    """A port's identifier, large, each part colored and named under it
+    (``identifier_views.anatomy_items``)."""
+    return anatomy_items(PORT, text_mm=ID_MM, note_mm=FONT_MM * 0.9)
 
 
 def ends() -> list:
@@ -101,9 +81,7 @@ def ends() -> list:
                                                              color=MUTED),
     ]  # fmt: skip
     for x in (36, 82):
-        w = text_width(label, sz) + 4
-        out.append(Rect(x, 9, w, 6, fill=TAG, stroke=INK, width=0.2))
-        out.append(Text(x + w / 2, 12, label, sz, color=INK))
+        out += cable_label(label, x, 9, text_mm=sz)
     out.append(Text(77, 21, "The same label at both ends of the horizontal cable, and on the jack",
                     sz * 0.85, color=MUTED))  # fmt: skip
     return out

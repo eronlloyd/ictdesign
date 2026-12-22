@@ -1,3 +1,8 @@
+---
+index: 318
+summary: "cable racks, arms, saddles, anchors and closure brackets on a maintenance hole's wall, racked for the cables through it, checked, drawn in elevation and section, and counted for a site."
+---
+
 # Rack a vault wall
 
 Cables in a maintenance hole or vault don't lie on the floor. They run along a wall on rack

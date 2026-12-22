@@ -25,6 +25,8 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 ['ACC-1-DIST-1 does not allow VLAN 20, which ACC-1 carries.']
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -72,7 +74,7 @@ class NetLink:
     """Links from switch ``a`` up to switch ``b`` (or between peers in one tier): ``count``
     links of ``gbps`` each, bundled when there are several (``lag``, the bundle's name), and
     the ``vlans`` they allow; ``None`` allows all. ``media`` is a NetBox cable type, for the
-    drawing, and ``optic`` a row of ``data/optics.toml``, for the fibers each link lights."""
+    drawing, and ``optic`` a port of ``data/transceivers.toml``, for the fibers each link lights."""
 
     a: str
     b: str
@@ -167,20 +169,21 @@ class Topology:
 
 
 def _tiers() -> dict[str, dict]:
-    from ..data import rows
+    from ..data import by_slug
 
-    return {row["slug"]: row for row in rows("network", "tier")}
+    return by_slug("network", "tier")
 
 
 @cache
 def _optics() -> dict[str, dict]:
-    from ..data import rows
+    from ..optical.transceivers import transceivers
 
-    return {row["slug"]: row for row in rows("optics", "optic")}
+    return {t.optic: t.as_optic() for t in transceivers().values() if t.optic}
 
 
 def optic(slug: str) -> dict:
-    """A row of ``data/optics.toml``: a port's connector, connectors, fibers lit and held.
+    """A port's optics, from ``data/transceivers.toml`` (``optical.transceivers``): its
+    connector, connectors, fibers lit and held.
 
     Parameters
     ----------

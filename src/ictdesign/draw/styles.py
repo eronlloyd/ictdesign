@@ -73,6 +73,8 @@ a ``schema`` version so a newer file is refused rather than misread::
 ('service.fiber', '#00b8c7')
 """
 
+from __future__ import annotations
+
 import fnmatch
 import itertools
 import math
@@ -428,7 +430,7 @@ def _with_data(s: Style, data, record, k: float = 1.0) -> Style:
         if name in ("width", "opacity"):
             try:
                 v = float(v)
-            except TypeError, ValueError:
+            except (TypeError, ValueError):
                 raise StyleFileError(f"{name} = {text!r} gave {v!r}, not a number.") from None
             if not math.isfinite(v):
                 continue

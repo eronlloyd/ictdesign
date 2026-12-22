@@ -1073,7 +1073,7 @@ clearance passes.
 | | Source |
 |---|---|
 | Nodes, GPUs and racks per SU; leaves, spines and cores per SU count | NVIDIA, each generation's DGX SuperPOD reference architecture (cited row by row in [`data/superpods.toml`](../../reference/data/superpods.md)) |
-| XDR optics single-mode DR4, 500 m; 8 of an MPO-12's fibers lit | NVIDIA's XDR transceiver and fiber parts list, which lists multimode as not used for XDR; NDR transceiver documents (in [`data/optics.toml`](../../reference/data/optics.md)) |
+| XDR optics single-mode DR4, 500 m; 8 of an MPO-12's fibers lit | NVIDIA's XDR transceiver and fiber parts list, which lists multimode as not used for XDR; NDR transceiver documents (in [`data/transceivers.toml`](../../reference/data/transceivers.md)) |
 | Rack IT load, H100 to GB200 | NVIDIA user guides and reference architectures, in [`data/planning.toml`](../../reference/data/planning.md) |
 | Rack IT load, GB300 and Vera Rubin | **Inferred**: NVIDIA gives the power of an SU (1.2 MW and about 2 MW); we divide it by the SU's eight racks. Network racks and fabric optics, a few percent more, are not in it |
 | Rack IT load, Rubin NVL8 and B300 on NDR | NVIDIA's Rubin NVL8 architecture: eight to a rack at about 225 kW. B300 on NDR: **inferred**, the XDR architecture's 14 kW for the same DGX B300 |

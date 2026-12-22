@@ -45,6 +45,8 @@ each is computed from those counts, so it follows the data.
 (960.0, 7680.0, 27143)
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 

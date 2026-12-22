@@ -42,7 +42,7 @@ from ..units import STANDARD_GRAVITY, ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 from . import pull as pulling
 
 # Nominal inside widths and usable depths, published in inches (data/tray_sizes.toml).
-_SIZES = {row["slug"]: row for row in data.rows("tray_sizes", "family")}
+_SIZES = data.by_slug("tray_sizes", "family")
 TRAY_WIDTHS_IN = tuple(_SIZES["tray"]["widths_in"])
 TRAY_DEPTHS_IN = tuple(_SIZES["tray"]["depths_in"])
 TRAY_WIDTHS_MM = tuple(in_to_mm(w) for w in TRAY_WIDTHS_IN)

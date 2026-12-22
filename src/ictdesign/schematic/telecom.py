@@ -432,7 +432,7 @@ class Busbar(Box):
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
         w, h = self.size(ctx)
         holes = max(2, int(w // 3))
-        shapes = [Rect(0, 0, w, h, style="busbar")]
+        shapes: list[Rect | Circle] = [Rect(0, 0, w, h, style="busbar")]
         shapes += [Circle(_r(w * (i + 0.5) / holes), h / 2, 0.5, style="port")
                    for i in range(holes)]  # fmt: skip
         anchors = _box_anchors(w, h)

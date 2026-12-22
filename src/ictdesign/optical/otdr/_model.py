@@ -6,6 +6,8 @@ dB and meters only when asked for, so a batch job that needs only the event tabl
 for them.
 """
 
+from __future__ import annotations
+
 import json
 import math
 from array import array

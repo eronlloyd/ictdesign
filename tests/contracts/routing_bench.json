@@ -1,5 +1,5 @@
 {
- "algorithm_version": 7,
+ "algorithm_version": 8,
  "halls": {
   "160": {
    "assign_settled": 28959,
@@ -12,7 +12,7 @@
    "route_length_mm": 36600,
    "route_settled": 502,
    "rows": 8,
-   "stamp": "cb786662b1e566937a7e38b88388c1f92ae03609a8c4c81f39e5b4d44b2e3f08"
+   "stamp": "68a1fcea04cb73efdbfa3b66f47e99c6227526f56795bb212a459cc2210a312a"
   },
   "40": {
    "assign_settled": 2688,
@@ -25,7 +25,7 @@
    "route_length_mm": 17600,
    "route_settled": 130,
    "rows": 4,
-   "stamp": "0478bca0ea69f34c38d1b119107e40bc73ed5b0c1565afbf0b930f4f6fb4ecc3"
+   "stamp": "a25db0fc3051a94d530a0d45b3d99ed0537bed8c7c5f66c7816a4981829c8e84"
   }
  }
 }

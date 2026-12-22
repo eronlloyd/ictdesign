@@ -33,7 +33,7 @@ edition, a load over the feed's available power, a conductor whose ampacity
 >>> for problem in big.failures:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
-PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+PP-1A-12 drops 5.6 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
 PP-1A-12: 12 AWG Cu may have at most 20 A protection (NEC 240.4(D)), not 30 A.
 PP-1A-12 needs 31.25 A (125 % of continuous); 12 AWG Cu carries 20 A (NEC 210.19(A)).
 
@@ -56,13 +56,16 @@ values are from published summaries and are to be checked against the code (need
 validation).
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
-from ..data import rows
+from ..data import by_slug, rows
 from ..errors import ICTDesignError
+from ..precision import at_least, fmt, within
 from .ampacity import Ampacity, AmpacityError, ampacity
 from .conductors import Conductor, loop_ohm
 
@@ -89,7 +92,7 @@ def _rules() -> dict[str, float]:
 
 @cache
 def _ratings() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("circuits", "rating_set")}
+    return by_slug("circuits", "rating_set")
 
 
 def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ...]:
@@ -151,7 +154,7 @@ def protection_for(load_a: float, continuous: bool = True, *, edition: str = "20
         raise CircuitError("A current cannot be negative.")
     need = load_a * (_rules()["continuous-load-factor"] if continuous else 1)
     for a in standard_ratings(edition, fuse):
-        if a >= need - 1e-9:
+        if at_least(a, need):
             return a
     raise CircuitError(f"{need:g} A is over the largest standard rating.")
 
@@ -310,13 +313,13 @@ class Circuit:
         if a.protection_max_a is not None and f.amperage_a > a.protection_max_a:
             out.append(f"{f.name}: {c.text} may have at most {a.protection_max_a} A "
                        f"protection (NEC 240.4(D)), not {f.amperage_a:g} A.")  # fmt: skip
-        elif f.amperage_a > a.allowable_a + 1e-9:
+        elif not within(f.amperage_a, a.allowable_a):
             out.append(f"{f.name}: {c.text} carries {a.allowable_a:g} A here, under its "
                        f"{f.amperage_a:g} A protection (NEC 240.4).")  # fmt: skip
         need = current * (_rules()["continuous-load-factor"] if self.continuous else 1)
-        if need > a.allowable_a + 1e-9:
+        if not within(need, a.allowable_a):
             share = " (125 % of continuous)" if self.continuous else ""
-            out.append(f"{f.name} needs {need:.2f} A{share}; {c.text} carries "
+            out.append(f"{f.name} needs {fmt(need, 'need_a')}{share}; {c.text} carries "
                        f"{a.allowable_a:g} A (NEC 210.19(A)).")  # fmt: skip
         return a, out
 
@@ -337,21 +340,23 @@ class Circuit:
         if load > f.available_w:
             phase = " three-phase" if f.three_phase else ""
             problems.append(
-                f"{f.name} carries {load:g} W, over its {f.available_w} W available "
+                f"{f.name} carries {fmt(load, 'load_w')}, over its {f.available_w} W available "
                 f"({f.max_utilization_pct:g} % of {f.amperage_a:g} A at {abs(f.voltage_v):g} V"
                 f"{phase})."
             )
         drop_pct = 100 * drop / v
-        if drop_pct > limit + 1e-9:
+        if not within(drop_pct, limit):
             advice = "NEC 210.19 advises" if self.max_drop_pct is None else "the design allows"
-            problems.append(f"{f.name} drops {drop_pct:.2f} % over {self.length_m:g} m of "
+            problems.append(f"{f.name} drops {fmt(drop_pct, 'drop_pct')} over {self.length_m:g} m "
+                            f"of "
                             f"{self.conductor.text}; {advice} at most {limit:g} %.")  # fmt: skip
         found, failing = self._ampacity(current)
         problems += failing
         end = v - drop
         for ld in self.loads:
-            if ld.min_v is not None and end < abs(ld.min_v) - 1e-9:
-                problems.append(f"{ld.name} gets {end:.2f} V at the far end; it needs at least "
+            if ld.min_v is not None and not at_least(end, abs(ld.min_v)):
+                problems.append(f"{ld.name} gets {fmt(end, 'end_v')} at the far end; it needs "
+                                f"at least "
                                 f"{abs(ld.min_v):g} V.")  # fmt: skip
         used_pct = round(100 * current / f.amperage_a, 1)
         return CircuitResult(self, load, round(current, 2), used_pct, round(drop, 2),
@@ -412,7 +417,7 @@ def rack_feeds(rack, feeds: list[Feed], *, redundant: bool | None = None) -> lis
         current = f.current_a(share)
         problems: tuple[str, ...] = ()
         if share > f.available_w:
-            problems = (f"{f.name} would carry {share:g} W of {rack.label}, over its "
+            problems = (f"{f.name} would carry {fmt(share, 'share_w')} of {rack.label}, over its "
                         f"{f.available_w} W available.",)  # fmt: skip
         out.append(FeedLoad(f, round(share, 2), round(current, 2),
                             round(100 * current / f.amperage_a, 1), problems))  # fmt: skip

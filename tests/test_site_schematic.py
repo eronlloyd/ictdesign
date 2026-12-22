@@ -91,7 +91,8 @@ def test_labels_name_each_pathway_with_its_ducts_length_and_cables():
     assert "4 × 103 mm · 50.0 m" in spec and "6M strand · 60.0 m" in spec
     assert "F-1, F-2" in _texts(d, "psch-cables")
     info = _texts(d, "psch-info")
-    assert "SC-1 splice closure" in info and "F-1: 15 m coil" in info
+    cable_info = _texts(d, "psch-cable-info")
+    assert "SC-1 splice closure" in cable_info and "F-1: 15 m coil" in cable_info
     assert "12.2 m class 4 · joint use" in info and "Outdoor cabinet" in info
 
 
@@ -119,7 +120,7 @@ def test_problems_are_written_in_red_and_a_legend_lists_what_is_used():
     checks = _texts(d, "psch-check")
     assert checks[0].startswith("Checks:") and any("HH-9 is inside building HQ" in c
                                                    for c in checks)  # fmt: skip
-    assert "Splice closure" in _texts(d, "psch-info")
+    assert "Splice closure" in _texts(d, "psch-info")  # the legend's row
     assert 'inkscape:label="Checks"' in to_svg(d) or "checks" in to_svg(d)
 
 

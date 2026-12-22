@@ -51,6 +51,8 @@ arrowhead and its meta and title stay. Text, dimensions, rings and earth don't t
 
 """
 
+from __future__ import annotations
+
 import functools
 import itertools
 import math

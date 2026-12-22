@@ -4,7 +4,8 @@ The drawing is written at full size in its units (AutoCAD 2018 format). Layers c
 with their settings (see ``Layer``): a sublayer ``"cabling/fiber"`` becomes ``"cabling-fiber"``,
 as CAD names have no slash and no nesting; its label is the layer's description; hidden layers
 are off, unprintable ones don't plot and locked ones are locked. Components become blocks
-placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, dimensions are native
+placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, translucent fills (a
+``Style.opacity`` under 1) are solid hatches with that transparency, dimensions are native
 DIMENSIONs and soil is a native EARTH hatch, so it stays editable in CAD.
 DXF has y up, so the drawing is flipped on the way out. Circles must not be scaled unevenly.
 """
@@ -45,7 +46,7 @@ from .shapes import (
     Use,
 )
 from .symbols import Pieces, layer_style, shape_points, symbol_parts
-from .text import CAP_HEIGHT, FONT_FILE, baselines
+from .text import CAP_HEIGHT, FONT_FILE, baselines, text_width
 from .transform import Transform
 
 SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
@@ -53,6 +54,22 @@ SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a sym
 FLIP = Transform.scale(1, -1)
 _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baseline
 _ATTACH = {"start": 1, "middle": 2, "end": 3}  # MTEXT top left, center and right
+
+
+def complex_pattern(pattern, text: str, size: float) -> str:
+    """A complex line type's pattern, in AutoCAD's form: ``text`` ``size`` high centered in
+    the first gap of ``pattern`` (lengths in the line's widths), kept upright (``U=0``).
+
+    >>> complex_pattern((24, -8), "X", 4)
+    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.37,Y=-1.458],-4'
+    """
+    first = next(i for i, v in enumerate(pattern) if v < 0)
+    half = abs(pattern[first]) / 2
+    x, y = -text_width(text, size) / 2, -CAP_HEIGHT * size / 2
+    shape = f'["{text}",STANDARD,S={size:g},U=0,X={x:.4g},Y={y:.4g}]'
+    parts = [f"{v:g}" for v in pattern[:first]]
+    parts += [f"{-half:g}", shape, f"{-half:g}", *(f"{v:g}" for v in pattern[first + 1 :])]
+    return "A," + ",".join(parts)
 
 
 def _ezdxf():
@@ -156,10 +173,14 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             continue
         if name in doc.linetypes:
             doc.linetypes.remove(name)
-        description = next(r["description"] for r in rows("linetypes", "linetype")
-                           if r["name"] == name)  # fmt: skip
-        doc.linetypes.add(name, [sum(abs(v) for v in pattern), *pattern],
-                          description=f"{description} (ISO 128-2)")  # fmt: skip
+        row = next(r for r in rows("linetypes", "linetype") if r["name"] == name)
+        length = sum(abs(v) for v in pattern)
+        if row.get("text"):  # a complex line type: the text in the middle of the first gap
+            doc.linetypes.add(name, complex_pattern(pattern, row["text"], row["text_size"]),
+                              description=row["description"], length=length)  # fmt: skip
+            continue
+        doc.linetypes.add(name, [length, *pattern],
+                          description=f"{row['description']} (ISO 128-2)")  # fmt: skip
     for name in drawing.layers:
         layer(name)
 
@@ -227,6 +248,17 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 entity.set_pattern_fill(h.pattern, scale=h.scale, angle=h.angle,
                                         color=h.color if h.color is not None else 256)  # fmt: skip
             add_path(entity)
+
+        def translucent(it, s: Style, add_path):
+            """A fill drawn see-through (``Style.opacity`` under 1) as a solid hatch in its
+            color with the matching DXF transparency, so overlapping fans read in CAD too."""
+            if s.hatch is not None or not s.fill or s.opacity is None or s.opacity >= 1:
+                return
+            e = space.add_hatch(dxfattribs=attrs(it, None, s.fill))
+            e.set_solid_fill(color=256, rgb=tuple(int(hex6(s.fill)[i:i + 2], 16)
+                                                  for i in (1, 3, 5)))  # fmt: skip
+            e.transparency = 1.0 - max(0.0, s.opacity)
+            add_path(e)
 
         def draw_part(it, look: Style, pts, closed: bool):
             """One part of a symbol: a solid hatch for its fill, a polyline of its width and
@@ -322,6 +354,9 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 s = drawing.style(it, theme, state=state)
                 local = _rect_xyb(it) if isinstance(it, Rect) else [(x, y, 0) for x, y in it.points]
                 pts = xyb(local)
+                translucent(
+                    it, s, lambda e, pts=pts: e.paths.add_polyline_path(pts, is_closed=True)
+                )
                 if s.stroke or s.hatch is None or s.hatch.outline:
                     color = (s.stroke or s.fill) if s.cad_color else None
                     space.add_lwpolyline(pts, format="xyb", close=True,
@@ -337,6 +372,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 def arc_path(e, it=it):
                     e.paths.add_edge_path().add_arc(P(it.cx, it.cy), radius(it.r, it), 0, 360)
 
+                translucent(it, s, arc_path)
                 hatch(it, s, arc_path)
             elif isinstance(it, Ring):
                 color = it.stroke if it.cad_color else None

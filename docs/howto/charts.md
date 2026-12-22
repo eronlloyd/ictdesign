@@ -1,3 +1,8 @@
+---
+index: 320
+summary: "bar charts (grouped, stacked or across the page) and line charts, layered like every other drawing and placed on a sheet beside it."
+---
+
 # Chart a design's numbers
 
 Some numbers read best as a chart: the fiber each generation of a GPU fabric takes, the

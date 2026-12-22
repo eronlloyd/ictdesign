@@ -5,6 +5,12 @@ authors:
 categories:
   - Milestones
 slug: 0-4-connections
+card_layout: grid
+highlights:
+  - Channels, port to port: ../../intro/images/channel.svg
+  - TRACE rack sheets: ../images/trace-rack-sheet.svg
+  - Data halls: ../../howto/images/data-hall.svg
+  - Copper and PoE: ../images/poe-budget.svg
 description: "Version 0.4 models a design end to end: cable assemblies, channels from port to port, racks, data halls and copper, each checked, labeled, drawn and sent to NetBox."
 card: ../images/trace-path.svg
 tags:

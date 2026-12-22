@@ -57,7 +57,7 @@ from typing import Any
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
-from ..precision import EPS
+from ..precision import COINCIDENT_MM, EPS, at_least, within
 from ..units import M_PER_FT, MM_PER_IN
 from .problems import Problem
 from .rooms import Room
@@ -349,7 +349,10 @@ def _rows(f: _Frame, lay: SeatLayout, aisles: int, tables: bool):
     k = 0
     while True:
         front = lay.first_row_mm + k * lay.row_pitch_mm
-        if front + depth + lay.back_clearance_mm > f.d1 + 1e-6 or lay.row_pitch_mm <= 0:
+        if (
+            not within(front + depth + lay.back_clearance_mm, f.d1, COINCIDENT_MM)
+            or lay.row_pitch_mm <= 0
+        ):
             break
         d_seat = front + (lay.table_depth_mm if tables else 0.0) + lay.chair_depth_mm / 2
         blocks, row_tables = [], []
@@ -527,7 +530,7 @@ def _cabaret(f: _Frame, lay: SeatLayout, target):
     k = 0
     while True:
         d = lay.first_row_mm + reach + k * pitch
-        if d + reach + lay.back_clearance_mm > f.d1 + 1e-6:
+        if not within(d + reach + lay.back_clearance_mm, f.d1, COINCIDENT_MM):
             break
         for c in range(cols):
             s = left + c * pitch
@@ -631,7 +634,7 @@ def check(plan: SeatingPlan) -> list[Problem]:
                 continue
             rule = _row_rule(b.ends)
             need = row_clearance_required_mm(b.count, b.ends)
-            if clear < need - 1e-6:
+            if not at_least(clear, need, COINCIDENT_MM):
                 ends = "both ends" if b.ends == 2 else "one end"
                 out.append(Problem(
                     "row-clearance",

@@ -50,6 +50,8 @@ dropping rules one at a time, so it is irreducible but not always the smallest s
 ('fill',)
 """
 
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 

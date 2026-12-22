@@ -1,3 +1,8 @@
+---
+index: 185
+summary: "redactions with the text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after signing, each found with its place on the sheet."
+---
+
 # Check a marked-up PDF for redactions and pasted copies
 
 A set that comes back from review can carry more than comments. Someone may have redacted part

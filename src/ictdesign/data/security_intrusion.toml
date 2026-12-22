@@ -1,0 +1,76 @@
+# Intrusion detection design values. Read by ictdesign.security.intrusion.
+#
+# [[sensor]]: generic intrusion sensors. range_m and fov_deg are the coverage a motion or glass
+# break sensor is commonly listed for (0 for a contact, which covers its opening only);
+# current_a is a planning draw on the panel's auxiliary power at 12 V DC. Planning values: take
+# the maker's listing.
+#
+# [[delay]]: the entry and exit delay limits of ANSI/SIA CP-01, the false alarm reduction
+# standard for control panels, in seconds, cited by reference.
+#
+# needs_validation = true marks a row written from public summaries of the source it cites,
+# still to be checked against its text or replaced by the maker's values.
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { range_m = "a contact covers its opening only", fov_deg = "a contact covers its opening only", current_a = "a dry contact draws no power" }
+
+[[sensor]]
+slug = "door-contact"
+name = "Door or window contact"
+range_m = 0.0
+fov_deg = 0.0
+current_a = 0.0
+source = "Common practice: a dry magnetic contact on a supervised loop, powered by the loop"
+needs_validation = false
+
+[[sensor]]
+slug = "pir"
+name = "Passive infrared motion"
+range_m = 12.0
+fov_deg = 90.0
+current_a = 0.015
+source = "Planning value from public data sheets of wall-mounted PIR motion sensors (about 12 m by 12 m, 90 degrees, 15 mA)"
+needs_validation = true
+
+[[sensor]]
+slug = "dual-tech"
+name = "Dual technology motion (PIR and microwave)"
+range_m = 15.0
+fov_deg = 90.0
+current_a = 0.03
+source = "Planning value from public data sheets of dual technology motion sensors (about 15 m, 90 degrees, 30 mA)"
+needs_validation = true
+
+[[sensor]]
+slug = "glass-break"
+name = "Acoustic glass break"
+range_m = 7.6
+fov_deg = 360.0
+current_a = 0.025
+source = "Planning value from public data sheets of acoustic glass break detectors (about 7.6 m (25 ft) to the glass, 25 mA)"
+needs_validation = true
+
+[[sensor]]
+slug = "shock"
+name = "Shock or vibration"
+range_m = 0.0
+fov_deg = 0.0
+current_a = 0.01
+source = "Planning value from public data sheets of shock sensors on a frame or safe (10 mA)"
+needs_validation = true
+
+[[delay]]
+slug = "entry"
+min_s = 30
+max_s = 240
+source = "ANSI/SIA CP-01, Control Panel Standard: Features for False Alarm Reduction, entry delay, by reference"
+needs_validation = true
+
+[[delay]]
+slug = "exit"
+min_s = 45
+max_s = 255
+source = "ANSI/SIA CP-01, Control Panel Standard: Features for False Alarm Reduction, exit delay, by reference"
+needs_validation = true

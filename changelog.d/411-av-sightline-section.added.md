@@ -1,1 +1,0 @@
-`av.sightlines.section` draws a seating plan's rows in section from a display's wall: the floor and its risers, the image, each row's eye and the head in front, each line of sight to the image's bottom edge (dashed and stopped where a head blocks it), and each C-value dimensioned. The section views how-to shows a lecture hall raked and flat.

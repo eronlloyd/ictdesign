@@ -59,6 +59,11 @@ by two systems, of another service, or not connected to the rest.
 **Outside plant**: a ``spaces.site.Site`` keeps pathways and systems as a layout does, so the
 same functions group its duct routes (``pathways.underground``) into duct systems; routes that
 end at the same structure are joined (``Site.links``).
+
+**IFC and routing**: ``ifc.to_ifc`` writes each system as an ``IfcDistributionSystem`` that
+groups its segments and fittings (``PredefinedType`` from its service), and
+``routing.build(layout, system=...)`` keeps every route inside one system. The how-to *Work
+with a pathway system* walks through all of it.
 """
 
 from __future__ import annotations
@@ -497,8 +502,8 @@ class Selection(Sequence[Section]):
                     picked += [(name, n) for n in range(1, last - first + 2)]
             renamed[w.name] = names
         lay.pathways[:] = out
-        for s in lay.systems:
-            s.pathways[:] = [n for m in s.pathways for n in renamed.get(m, [m])]
+        for system in lay.systems:
+            system.pathways[:] = [n for m in system.pathways for n in renamed.get(m, [m])]
         del rec
         return self._system._pick(picked)
 
