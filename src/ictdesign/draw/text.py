@@ -46,7 +46,7 @@ def _advances() -> tuple[dict[int, int], int, int]:
 def _cmap(data: bytes, start: int) -> dict[int, int]:
     """Characters to glyph numbers from the font's Unicode map (format 12, else format 4)."""
     (count,) = struct.unpack_from(">H", data, start + 2)
-    found = {}
+    found: dict[int, int] = {}
     for i in range(count):
         platform, encoding, offset = struct.unpack_from(">HHI", data, start + 4 + 8 * i)
         if (platform, encoding) in ((3, 10), (3, 1), (0, 3), (0, 4)):

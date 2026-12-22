@@ -55,7 +55,7 @@ def test_dc_plant_draws_each_feed_and_flags_its_problems():
     assert [f.id for f in fuses] == ["F-12", "F-14"] and fuses[0].start[0] < fuses[1].start[0]
     loads = [e for e in d.elements if type(e) is Box]
     assert loads[0].text.splitlines() == ["OLT-1", "1200 W", "41.25 V"]
-    assert any("38.98 V" in t for t in _flags(d))
+    assert any("39 V" in t for t in _flags(d))
     with pytest.raises(SchematicError, match="at least one feed"):
         from_dc_plant(p, [])
 

@@ -223,6 +223,8 @@ class Plan:
 def _gateway(net: Network, reserved: int, at: str) -> str:
     if reserved < 1:
         return ""
+    first: ipaddress.IPv4Address | ipaddress.IPv6Address
+    last: ipaddress.IPv4Address | ipaddress.IPv6Address
     if net.version == 4 and net.prefixlen < 31:
         first, last = net.network_address + 1, net.broadcast_address - 1
     elif net.version == 6 and net.prefixlen < 127:

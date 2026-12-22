@@ -1,3 +1,8 @@
+---
+index: 150
+summary: "a DAS tree balanced and drawn as a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's ERCES profile, and a coverage heat map."
+---
+
 # Design a public safety DAS on one floor
 
 This recipe designs an emergency responder communication enhancement system (ERCES, formerly
@@ -275,3 +280,4 @@ connectors, a lower composite or a separate path for one band clears it.
 - [`schematic.rf`](../reference/schematic/rf.md) and
   [`network.wireless.heatmap`](../reference/network/wireless/heatmap.md): the drawings
 - [Lay out a data hall](floor-plan.md): the floor plan the heat map lays over
+- [Plan an RF over fiber link](rf-over-fiber.md): an active DAS remote fed over fiber

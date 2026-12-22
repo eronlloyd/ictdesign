@@ -23,6 +23,8 @@ for tests), and ``pdf`` writes a PDF with no timestamp or random id in it.
 True
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -43,7 +45,7 @@ from ..draw import (
     translate,
     wrap,
 )
-from ..draw.drawing import Layer
+from ..draw.drawing import ANNOTATIONS, STANDARD_LAYERS, Layer
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -372,8 +374,14 @@ class ReferenceSheet:
         k = min(bw / vw, bh / vh)
         ox = x + (bw - vw * k) / 2
         oy = y + (bh - vh * k) / 2
-        for name, lay in body.layers.items():
-            page.layers.setdefault(name, lay)
+        # The body's layers, then the standard ones it may use undeclared, all under the
+        # annotation layers, so no shape stacks over a label in the SVG and PDF.
+        notes = {n: page.layers.pop(n) for n in ANNOTATIONS if n in page.layers}
+        for name, lay in [*body.layers.items(), *STANDARD_LAYERS.items()]:
+            if name not in ANNOTATIONS:
+                page.layers.setdefault(name, lay)
+        for n in ANNOTATIONS:
+            page.layers[n] = notes.get(n) or body.layers.get(n) or STANDARD_LAYERS[n]
         return fold(body, translate(ox, oy) @ scale(k) @ translate(-vx, -vy), styles)
 
     def check(self, fmt: str | Format = "", smallest_px: float | None = None) -> list[Problem]:

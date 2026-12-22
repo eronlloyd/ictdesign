@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/osp-records-1.schema.json",
+  "title": "ictdesign osp-records, schema 1",
+  "description": "A site's outside plant as records (see the module): the site's ``crs`` and ``origin_m`` (``spaces.site.Site``), its ``cables`` and ``enclosures``, and for a PON its class (``pon_class``, \"\" for none), ``splitters`` and ``onts``.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.osp-records",
+        "ictdesigntools.osp-records"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "crs": {
+      "type": "string"
+    },
+    "origin_m": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CableRecord"
+      }
+    },
+    "enclosures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/EnclosureRecord"
+      }
+    },
+    "pon_class": {
+      "type": "string"
+    },
+    "splitters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SplitterRecord"
+      }
+    },
+    "onts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OntRecord"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CableRecord": {
+      "type": "object",
+      "title": "CableRecord",
+      "description": "A cable: its ``id`` and ``name``; its ``level`` (one of ``LEVELS``); where it starts (``a``) and ends (``b``), by name; its fiber count (``fibers``) and ``working`` fibers (0: not counted); its ``length_m`` (with slack); its cable type (``cable_type``, a row of ``cabling.osp.osp_cables``, \"\" for none named); the cable it is spliced onto (``parent``, \"\" for none); the enclosures it serves on its way (``serves``); and its route (``points``, mm, from ``a``).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "fibers": {
+          "type": "integer"
+        },
+        "length_m": {
+          "type": "number"
+        },
+        "working": {
+          "type": "integer"
+        },
+        "cable_type": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "serves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "level",
+        "a",
+        "b",
+        "fibers",
+        "length_m"
+      ],
+      "additionalProperties": false
+    },
+    "EnclosureRecord": {
+      "type": "object",
+      "title": "EnclosureRecord",
+      "description": "An enclosure: its ``id`` and ``name``; its ``kind`` (one of ``ENCLOSURE_KINDS``); its ``point`` (mm); where it stands (``at``: a structure or pole, or a street); its type (``enclosure_type``, a row of ``data/enclosures.toml``, \"\" for none named); the enclosure that feeds it (``parent``: a FAT's FDH, an FDH's splice case); what it serves (``serves``: a FAT's parcels, port 1 on, an FDH's FATs, a splice case's FDHs); its ``splitters``; and the splices made in it (``splices``, 0: not counted).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "point": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "at": {
+          "type": "string"
+        },
+        "enclosure_type": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "serves": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "splitters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "splices": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "point"
+      ],
+      "additionalProperties": false
+    },
+    "OntRecord": {
+      "type": "object",
+      "title": "OntRecord",
+      "description": "A PON ONT at a parcel: its ``id`` and ``name``; the ``parcel`` (by id), its ``address`` and its centroid (``point``, mm); its ``fat`` and ``fat_port``; its ``fdh``, ``splitter`` and ``output``; its ``olt_port``; its fiber ``length_m`` from the OLT; its downstream worst-case loss (``max_loss_db``) and margin over the receiver's sensitivity (``margin_db``); and its addresses (``ip``, ``ip6``, ``wan``, ``prefix``).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parcel": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "point": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "fat": {
+          "type": "string"
+        },
+        "fat_port": {
+          "type": "integer"
+        },
+        "fdh": {
+          "type": "string"
+        },
+        "splitter": {
+          "type": "string"
+        },
+        "output": {
+          "type": "integer"
+        },
+        "olt_port": {
+          "type": "string"
+        },
+        "length_m": {
+          "type": "number"
+        },
+        "max_loss_db": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "margin_db": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ip": {
+          "type": "string"
+        },
+        "ip6": {
+          "type": "string"
+        },
+        "wan": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "parcel",
+        "address",
+        "point",
+        "fat",
+        "fat_port",
+        "fdh",
+        "splitter",
+        "output",
+        "olt_port",
+        "length_m"
+      ],
+      "additionalProperties": false
+    },
+    "SplitterRecord": {
+      "type": "object",
+      "title": "SplitterRecord",
+      "description": "A PON splitter in a hub: its ``id`` and ``name``, its ``fdh``, its ratio (``split``, the outputs of a 1:n splitter), the OLT port it hangs on (``olt_port``), the ONTs on its outputs (``onts``, output 1 on) and its port's fixed attenuator (``attenuator_db``).",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fdh": {
+          "type": "string"
+        },
+        "split": {
+          "type": "integer"
+        },
+        "olt_port": {
+          "type": "string"
+        },
+        "onts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attenuator_db": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "fdh",
+        "split",
+        "olt_port"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

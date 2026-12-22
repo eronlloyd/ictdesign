@@ -10,9 +10,11 @@ from ictdesign.draw.store import dumps
 
 SRC = Path(__file__).resolve().parent.parent / "src" / "ictdesign"
 LITERAL = re.compile(r"(?<![\w.])\d+(?:\.\d+)?e-\d+\b")
-# Literal tolerances outside ictdesign.precision on 2026-12-14 (#497). Lower this as modules
+# Literal tolerances outside ictdesign.precision (#497): 273 on 2026-12-14, 200 once the limit
+# checks moved onto the helpers (step 2), 164 once geometry in spaces, pathways.routing and draw
+# took COINCIDENT_MM (step 4). Lower this as modules
 # move onto within, at_least, close and coincident; never raise it.
-BASELINE = 273
+BASELINE = 164
 
 
 def test_limit_checks_forgive_float_noise_only():
@@ -30,9 +32,10 @@ def test_reporting_precision_comes_from_the_unit_in_the_name():
     assert [P.decimals(n) for n in ("length_km", "length_m", "od_mm", "tension_n")] == [3, 2, 1, 0]
     assert P.decimals("ratio") == 2  # no unit: two decimals
     assert P.fmt(3.14159, "loss_db") == "3.14 dB"
-    assert P.fmt(-7.04, "rx_min_dbm") == "-7.0 dBm"
+    assert P.fmt(-7.04, "rx_min_dbm") == "-7 dBm"
     assert P.fmt(12.5, "angle_deg") == "12.5°"
-    assert P.fmt(2.0, "loss_db", unit=False) == "2.00"
+    assert P.fmt(2.0, "loss_db", unit=False) == "2"
+    assert P.fmt(-0.004, "loss_db") == "0 dB" and P.fmt(5200.0, "load_w") == "5200 W"
     assert (
         P.reported(-0.004, "loss_db") == 0.0
         and math.copysign(1, P.reported(-0.004, "loss_db")) == 1
@@ -68,3 +71,8 @@ def test_no_new_literal_tolerances():
         f"the {BASELINE} allowed: use precision.within, at_least, close or coincident, or a "
         "named constant there."
     )
+
+
+def test_snapped_geometry_keeps_a_micron():
+    assert P.snap(1234.56789) == 1234.568
+    assert P.GEOMETRY_DIGITS == P.IFC_DIGITS == 3

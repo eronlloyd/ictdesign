@@ -15,6 +15,8 @@ plan drawings can tint them and the layout checks can test them for overlaps.
 1000.0
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from functools import cache
 

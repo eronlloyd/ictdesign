@@ -1,3 +1,8 @@
+---
+index: 140
+summary: "rectifiers, a conductor and fuse for each feed checked against the voltage window, battery strings for a runtime, the plant's single line, and what a failure leaves."
+---
+
 # Size a −48 V feed and its battery
 
 A telecom room's optical line terminals, routers and DWDM shelves run on −48 V DC. The
@@ -43,7 +48,7 @@ fuse:
 ...     print(problem)
 F-12: 6 AWG Cu carries 55 A here, under its 70 A protection (NEC 240.4).
 F-12 needs 71.43 A (125 % of continuous); 6 AWG Cu carries 55 A (NEC 210.19(A)).
-OLT-1 gets 37.47 V at the far end; it needs at least 40.5 V.
+OLT-1 gets 37.5 V at the far end; it needs at least 40.5 V.
 
 ```
 

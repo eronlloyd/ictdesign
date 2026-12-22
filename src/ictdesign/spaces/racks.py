@@ -22,6 +22,8 @@ Generic racks and equipment come from ``data/racks.toml`` (``rack_types()``, ``d
 (True, 3.0)
 """
 
+from __future__ import annotations
+
 import contextlib
 import math
 import re
@@ -50,6 +52,7 @@ from ..draw import (
     truncate,
 )
 from ..errors import ICTDesignError
+from ..precision import snap
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -967,7 +970,7 @@ def rack_height(rt: RackType) -> RackHeight:
     if rt.outer_height_mm:
         return RackHeight(float(rt.outer_height_mm), "published", rt.source)
     units = rt.u_height * RACK_UNIT_MM
-    return RackHeight(round(units + FRAME_ALLOWANCE_MM, 3), "derived",
+    return RackHeight(snap(units + FRAME_ALLOWANCE_MM), "derived",
                       f"{rt.u_height} U of {RACK_UNIT_MM} mm (EIA/ECA-310) and "
                       f"{FRAME_ALLOWANCE_MM:g} mm for the base and top (ictdesign's "
                       "allowance)")  # fmt: skip

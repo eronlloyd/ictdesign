@@ -262,3 +262,129 @@ angle_deg = 8
 tone = "smf-apc"
 return_loss = "apc"
 source = "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face"
+
+# RF coaxial plugs (male), drawn like F: a center conductor in a dielectric inside the coupling
+# nut. Kept apart from [[plug]] (read by parts.plugs.rf_plugs) because no panel footprint or
+# cable assembly in the library uses them yet. thread_mm is the coupling thread's major
+# diameter (or the bayonet or snap sleeve's), from the interface standard cited; the nut's size
+# across flats (housing_w_mm), the center conductor (ferrule_mm) and the body and boot are drawn
+# proportions, named in schematic. center = "socket" for a reverse-polarity plug, which carries
+# a socket where the plug normally has its pin. All need validation (#417).
+
+[[rf_plug]]
+slug = "n"
+name = "N"
+ferrule = "pin"
+ferrule_mm = 1.7
+housing_w_mm = 20.6
+housing_h_mm = 20.6
+thread_mm = 15.9
+body_mm = 22
+boot_mm = 14
+cable_mm = 10.3
+latch = "thread"
+standard = "IEC 61169-16"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "5/8-24 UNEF coupling thread (15.9 mm): IEC 61169-16 and MIL-STD-348 (type N), by reference (needs validation, #417)"
+
+[[rf_plug]]
+slug = "sma"
+name = "SMA"
+ferrule = "pin"
+ferrule_mm = 0.9
+housing_w_mm = 7.9
+housing_h_mm = 7.9
+thread_mm = 6.35
+body_mm = 10
+boot_mm = 8
+cable_mm = 3.6
+latch = "thread"
+standard = "IEC 61169-15"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "1/4-36 UNS coupling thread (6.35 mm), 5/16 in hex: IEC 61169-15 and MIL-STD-348 (SMA), by reference (needs validation, #417)"
+
+[[rf_plug]]
+slug = "rp-sma"
+name = "RP-SMA"
+ferrule = "pin"
+ferrule_mm = 0.9
+housing_w_mm = 7.9
+housing_h_mm = 7.9
+thread_mm = 6.35
+body_mm = 10
+boot_mm = 8
+cable_mm = 3.6
+latch = "thread"
+center = "socket"
+standard = "SMA thread, reverse polarity (makers' convention)"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "The SMA body and 1/4-36 UNS thread with the center contacts swapped, a socket in the plug: a makers' convention for Wi-Fi antennas, not a standard interface (needs validation, #417)"
+
+[[rf_plug]]
+slug = "tnc"
+name = "TNC"
+ferrule = "pin"
+ferrule_mm = 1.4
+housing_w_mm = 14.0
+housing_h_mm = 14.0
+thread_mm = 11.1
+body_mm = 16
+boot_mm = 12
+cable_mm = 5.0
+latch = "thread"
+standard = "IEC 61169-17"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "7/16-28 UNEF coupling thread (11.1 mm): IEC 61169-17 and MIL-STD-348 (TNC), by reference (needs validation, #417)"
+
+[[rf_plug]]
+slug = "bnc"
+name = "BNC"
+ferrule = "pin"
+ferrule_mm = 1.4
+housing_w_mm = 14.5
+housing_h_mm = 14.5
+thread_mm = 9.7
+body_mm = 16
+boot_mm = 12
+cable_mm = 6.1
+latch = "bayonet"
+standard = "IEC 61169-8"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "Bayonet coupling over a 9.7 mm outer contact, two lugs: IEC 61169-8 (BNC), by reference (needs validation, #417)"
+
+[[rf_plug]]
+slug = "qma"
+name = "QMA"
+ferrule = "pin"
+ferrule_mm = 0.9
+housing_w_mm = 9.5
+housing_h_mm = 9.5
+thread_mm = 6.35
+body_mm = 11
+boot_mm = 8
+cable_mm = 3.6
+latch = "snap"
+standard = "IEC 61169-31"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "thread_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "Snap-on (quick-lock) coupling with the SMA's contacts, turning freely once mated: IEC 61169-31 (QMA), by reference (needs validation, #417)"
+
+[[rf_plug]]
+slug = "4-3-10"
+name = "4.3-10"
+ferrule = "pin"
+ferrule_mm = 1.9
+housing_w_mm = 22.0
+housing_h_mm = 22.0
+thread_mm = 20.0
+body_mm = 24
+boot_mm = 14
+cable_mm = 10.3
+latch = "thread"
+standard = "IEC 61169-54"
+schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
+source = "M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { angle_deg = "PC and UPC end faces are not angled" }

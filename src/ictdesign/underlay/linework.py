@@ -88,7 +88,7 @@ def _apply(m: Matrix, x: float, y: float) -> Point:
 def _hex(values, space: str) -> str:
     try:
         v = [float(x) for x in values]
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return "#000000"
     if space == "gray" and len(v) >= 1:
         r = g = b = v[0]
@@ -126,7 +126,7 @@ def _oc_name(props, tag, operand) -> str:
         return ""
     try:
         group = props[operand].get_object() if props is not None else operand.get_object()
-    except KeyError, AttributeError, TypeError:
+    except (KeyError, AttributeError, TypeError):
         return ""
     name = group.get("/Name", "")
     return str(name)

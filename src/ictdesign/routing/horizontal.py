@@ -102,7 +102,7 @@ def assumption_rows() -> dict[str, dict]:
     >>> assumption_rows()["ceiling-height"]["value_mm"]
     2743
     """
-    return {r["slug"]: r for r in data.rows("ceiling_assumptions", "assumption")}
+    return data.by_slug("ceiling_assumptions", "assumption")
 
 
 def _value_of(row: dict) -> tuple[str, str]:

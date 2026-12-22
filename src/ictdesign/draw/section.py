@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..errors import ICTDesignError
-from ..precision import EPS, PARALLEL
+from ..precision import EPS, PARALLEL, snap
 from .shapes import Circle, Dim, Line, Polyline
 
 __all__ = ["Hit", "Section", "SectionError", "clip_ray"]
@@ -89,7 +89,7 @@ def clip_ray(start: Point, end: Point, obstacles: Sequence[Obstacle] = ()) -> Hi
             if best is None or t < best.t:
                 x = start[0] + t * (end[0] - start[0])
                 z = start[1] + t * (end[1] - start[1])
-                best = Hit((round(x, 3) + 0.0, round(z, 3) + 0.0), i, round(t, 6))
+                best = Hit((snap(x) + 0.0, snap(z) + 0.0), i, round(t, 6))
     return best
 
 
@@ -108,8 +108,8 @@ class Section:
     def page(self, x: float, z: float) -> Point:
         """The page point of a section point."""
         return (
-            round(self.origin[0] + x, 3) + 0.0,
-            round(self.origin[1] - z * self.vertical_scale, 3) + 0.0,
+            snap(self.origin[0] + x) + 0.0,
+            snap(self.origin[1] - z * self.vertical_scale) + 0.0,
         )
 
     def profile(self, points: Sequence[Point], *, style: str = "", layer: str = "0") -> Polyline:

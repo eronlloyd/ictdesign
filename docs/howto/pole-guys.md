@@ -1,3 +1,8 @@
+---
+index: 315
+summary: "the pull of a pole line's spans on its dead ends and angles, the groundline moment against each pole's class, down guys at their bearings, the guys' strand and anchors, and the strand map."
+---
+
 # Guy a pole line and check its poles
 
 A strand pulls on every pole it is tied to. In a straight line the pulls of the two spans cancel;

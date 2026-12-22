@@ -23,6 +23,8 @@ named by the label nearest it (``EX 6" G``) and sized by the inches that label g
 [('EX 12" W', 'water', 304.8), ('EX 6" G', 'gas', 152.4)]
 """
 
+from __future__ import annotations
+
 import fnmatch
 import itertools
 import math

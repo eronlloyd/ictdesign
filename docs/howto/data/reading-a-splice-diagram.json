@@ -1,0 +1,254 @@
+{
+  "sheet": "reading-a-splice-diagram",
+  "title": "Reading a splice diagram",
+  "revision": 2,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+  ],
+  "verify": [
+    "TIA-598-D colors (#81)"
+  ],
+  "tables": [
+    {
+      "name": "schedule",
+      "title": "Splice schedule",
+      "fields": [
+        {
+          "name": "tray",
+          "label": "Tray",
+          "unit": ""
+        },
+        {
+          "name": "slot",
+          "label": "Slot",
+          "unit": ""
+        },
+        {
+          "name": "a_cable",
+          "label": "A cable",
+          "unit": ""
+        },
+        {
+          "name": "a_fiber",
+          "label": "A fiber",
+          "unit": ""
+        },
+        {
+          "name": "a_color",
+          "label": "A color",
+          "unit": ""
+        },
+        {
+          "name": "b_cable",
+          "label": "B cable",
+          "unit": ""
+        },
+        {
+          "name": "b_fiber",
+          "label": "B fiber",
+          "unit": ""
+        },
+        {
+          "name": "b_color",
+          "label": "B color",
+          "unit": ""
+        },
+        {
+          "name": "kind",
+          "label": "Splice",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "tray-1-slot-1",
+          "path": "reading-a-splice-diagram/tray-1-slot-1",
+          "tray": 1,
+          "slot": 1,
+          "a_cable": "F-101",
+          "a_fiber": "1",
+          "a_color": "Blue",
+          "b_cable": "D-201",
+          "b_fiber": "1",
+          "b_color": "Blue",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-2",
+          "path": "reading-a-splice-diagram/tray-1-slot-2",
+          "tray": 1,
+          "slot": 2,
+          "a_cable": "F-101",
+          "a_fiber": "2",
+          "a_color": "Orange",
+          "b_cable": "D-201",
+          "b_fiber": "2",
+          "b_color": "Orange",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-3",
+          "path": "reading-a-splice-diagram/tray-1-slot-3",
+          "tray": 1,
+          "slot": 3,
+          "a_cable": "F-101",
+          "a_fiber": "3",
+          "a_color": "Green",
+          "b_cable": "D-201",
+          "b_fiber": "3",
+          "b_color": "Green",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-4",
+          "path": "reading-a-splice-diagram/tray-1-slot-4",
+          "tray": 1,
+          "slot": 4,
+          "a_cable": "F-101",
+          "a_fiber": "4",
+          "a_color": "Brown",
+          "b_cable": "D-201",
+          "b_fiber": "4",
+          "b_color": "Brown",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-5",
+          "path": "reading-a-splice-diagram/tray-1-slot-5",
+          "tray": 1,
+          "slot": 5,
+          "a_cable": "F-101",
+          "a_fiber": "5",
+          "a_color": "Slate",
+          "b_cable": "SPL-1",
+          "b_fiber": "IN",
+          "b_color": "Blue",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-6",
+          "path": "reading-a-splice-diagram/tray-1-slot-6",
+          "tray": 1,
+          "slot": 6,
+          "a_cable": "D-202",
+          "a_fiber": "1",
+          "a_color": "Blue",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 1",
+          "b_color": "Blue",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-7",
+          "path": "reading-a-splice-diagram/tray-1-slot-7",
+          "tray": 1,
+          "slot": 7,
+          "a_cable": "D-202",
+          "a_fiber": "2",
+          "a_color": "Orange",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 2",
+          "b_color": "Orange",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-8",
+          "path": "reading-a-splice-diagram/tray-1-slot-8",
+          "tray": 1,
+          "slot": 8,
+          "a_cable": "D-202",
+          "a_fiber": "3",
+          "a_color": "Green",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 3",
+          "b_color": "Green",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-9",
+          "path": "reading-a-splice-diagram/tray-1-slot-9",
+          "tray": 1,
+          "slot": 9,
+          "a_cable": "D-202",
+          "a_fiber": "4",
+          "a_color": "Brown",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 4",
+          "b_color": "Brown",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-10",
+          "path": "reading-a-splice-diagram/tray-1-slot-10",
+          "tray": 1,
+          "slot": 10,
+          "a_cable": "D-202",
+          "a_fiber": "5",
+          "a_color": "Slate",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 5",
+          "b_color": "Slate",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-11",
+          "path": "reading-a-splice-diagram/tray-1-slot-11",
+          "tray": 1,
+          "slot": 11,
+          "a_cable": "D-202",
+          "a_fiber": "6",
+          "a_color": "White",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 6",
+          "b_color": "White",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-1-slot-12",
+          "path": "reading-a-splice-diagram/tray-1-slot-12",
+          "tray": 1,
+          "slot": 12,
+          "a_cable": "D-202",
+          "a_fiber": "7",
+          "a_color": "Red",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 7",
+          "b_color": "Red",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        },
+        {
+          "id": "tray-2-slot-1",
+          "path": "reading-a-splice-diagram/tray-2-slot-1",
+          "tray": 2,
+          "slot": 1,
+          "a_cable": "D-202",
+          "a_fiber": "8",
+          "a_color": "Black",
+          "b_cable": "SPL-1",
+          "b_fiber": "OUT 8",
+          "b_color": "Black",
+          "kind": "fusion",
+          "source": "Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by reference (cabling.splices)"
+        }
+      ]
+    }
+  ]
+}

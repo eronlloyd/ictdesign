@@ -1,0 +1,128 @@
+{
+  "sheet": "fiber-per-gpu",
+  "title": "Fiber per GPU: what each GPU cluster generation lights",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NVIDIA DGX SuperPOD reference architecture, DGX B200",
+    "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001)",
+    "NVIDIA DGX SuperPOD reference architecture, DGX GB200",
+    "NVIDIA DGX SuperPOD reference architecture, DGX GB300",
+    "NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72",
+    "NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics",
+    "Provisional"
+  ],
+  "verify": [
+    "XDR optics' fiber use (#189) and provisional generations"
+  ],
+  "tables": [
+    {
+      "name": "fiber",
+      "title": "Compute fabric fiber at 4 SUs",
+      "fields": [
+        {
+          "name": "generation",
+          "label": "Generation",
+          "unit": ""
+        },
+        {
+          "name": "gpus",
+          "label": "GPUs",
+          "unit": ""
+        },
+        {
+          "name": "cables",
+          "label": "Cables",
+          "unit": ""
+        },
+        {
+          "name": "strands",
+          "label": "Strands",
+          "unit": ""
+        },
+        {
+          "name": "strands_per_gpu",
+          "label": "Strands per GPU",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "dgx-b200",
+          "path": "fiber-per-gpu/dgx-b200",
+          "generation": "B200",
+          "gpus": 1016,
+          "cables": 2044,
+          "strands": 24528,
+          "strands_per_gpu": 24.1,
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX B200: Network Fabrics, Table 4; Components, Tables 7 and 8"
+        },
+        {
+          "id": "dgx-b300-xdr",
+          "path": "fiber-per-gpu/dgx-b300-xdr",
+          "generation": "B300, XDR",
+          "gpus": 2304,
+          "cables": 4608,
+          "strands": 55296,
+          "strands_per_gpu": 24.0,
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; DGX SuperPOD Architecture: four DGX B300 to a rack, about 56 kW; NVIDIA Data Center Best Practices with DGX B300: OSFP transceivers on MPO-12/APC single-mode fiber (DR4, 500 m)"
+        },
+        {
+          "id": "dgx-gb200",
+          "path": "fiber-per-gpu/dgx-gb200",
+          "generation": "GB200 NVL72",
+          "gpus": 2304,
+          "cables": 6912,
+          "strands": 82944,
+          "strands_per_gpu": 36.0,
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX GB200: Network Fabrics, Table 3 (4 SLGs of 8 leaves and 6 spines per SU, 6 core groups); nodes are compute trays"
+        },
+        {
+          "id": "dgx-gb300",
+          "path": "fiber-per-gpu/dgx-gb300",
+          "generation": "GB300 NVL72",
+          "gpus": 2304,
+          "cables": 4608,
+          "strands": 55296,
+          "strands_per_gpu": 24.0,
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 3 (8 leaves per SU, 2 per rail; 4 ConnectX-8 per compute tray); nodes are compute trays"
+        },
+        {
+          "id": "dgx-vera-rubin-nvl72",
+          "path": "fiber-per-gpu/dgx-vera-rubin-nvl72",
+          "generation": "Vera Rubin NVL72",
+          "gpus": 2304,
+          "cables": 9216,
+          "strands": 110592,
+          "strands_per_gpu": 48.0,
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 3 (2 planes; 2 leaves per rail, 4 rails per plane); nodes are compute trays"
+        },
+        {
+          "id": "dgx-rubin-nvl8",
+          "path": "fiber-per-gpu/dgx-rubin-nvl8",
+          "generation": "Rubin NVL8",
+          "gpus": 2304,
+          "cables": 4608,
+          "strands": 55296,
+          "strands_per_gpu": 24.0,
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics: Table 4 (compute leaves and spines by SUs); 72 nodes per SU, eight ConnectX-9 XDR ports per node, one rail per port, Quantum-X800 Q3400 switches"
+        },
+        {
+          "id": "amd-helios",
+          "path": "fiber-per-gpu/amd-helios",
+          "generation": "AMD Helios (provisional)",
+          "gpus": 2304,
+          "cables": 20736,
+          "strands": 331776,
+          "strands_per_gpu": 144.0,
+          "source": "Provisional: AMD Helios (72 MI455X per rack in 18 compute trays of one EPYC and four GPUs; Supermicro AMD Helios datasheet: up to 3x800 Gb/s scale-out per GPU, 43 TB/s per rack). Assumed: Pensando Vulcano 800G NICs as rails, 128-port 800G Ethernet switches, SUs of 8 racks with 3 leaves per rail, three tiers (needs validation, #191)"
+        }
+      ]
+    }
+  ]
+}

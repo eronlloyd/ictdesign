@@ -5,6 +5,8 @@ published NEC Table 4 values (in²), converted to mm² when this module loads. S
 by metric designator (see ``sizes``).
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -12,6 +14,7 @@ from typing import Literal
 
 from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
+from ..precision import at_least, within
 from ..units import in2_to_mm2, in_to_mm
 from . import pull as pulling
 from .sizes import TRADE_SIZES
@@ -115,14 +118,16 @@ class SubductSpec:
             raise FillError("A subduct’s fill limit must be between 1 and 100 percent.")
         if self.is_preset:
             return
-        if not MIN_SUBDUCT_ID_MM - 1e-9 <= self.inner_mm <= MAX_SUBDUCT_OD_MM + 1e-9:
+        if not (
+            at_least(self.inner_mm, MIN_SUBDUCT_ID_MM) and within(self.inner_mm, MAX_SUBDUCT_OD_MM)
+        ):
             raise FillError(
                 f"Subduct inside diameter must be between {MIN_SUBDUCT_ID_MM:g} and "
                 f"{MAX_SUBDUCT_OD_MM:g} mm."
             )
         max_outer = MAX_SUBDUCT_OD_MM + in_to_mm(1)
         if (self.outer_mm < self.inner_mm or (self.kind == SOLID and self.outer_mm <= self.inner_mm)
-                or self.outer_mm > max_outer + 1e-9):  # fmt: skip
+                or not within(self.outer_mm, max_outer)):  # fmt: skip
             raise FillError(
                 "A subduct’s outside diameter must be larger than its inside diameter "
                 f"(and at most {max_outer:g} mm)."
@@ -323,7 +328,7 @@ def calculate(
 
     min_size = None
     for candidate, candidate_area in conduit.areas_mm2.items():
-        if occupied / candidate_area <= limit + 1e-9:
+        if within(occupied / candidate_area, limit):
             min_size = candidate
             break
 
@@ -340,7 +345,7 @@ def calculate(
         for i, sub in enumerate(subducts, 1)
     ]
     merged, _ = merge_lines([lines, *(c.lines for c in compartments)])
-    outer_passes = fill <= limit + 1e-9
+    outer_passes = within(fill, limit)
     pulls = None
     if run is not None:
         bore = math.sqrt(4 * conduit_area / math.pi)

@@ -34,6 +34,7 @@ from dataclasses import dataclass
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import at_least
 
 FILTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.10: maximum, for an optical filter
 KINDS = ("mux", "demux", "oadm", "wss", "filter")
@@ -140,7 +141,7 @@ class PassbandCheck:
 
     @property
     def passes(self) -> bool:
-        return self.margin_ghz >= -1e-9
+        return at_least(self.margin_ghz, 0.0)
 
 
 def check_passband(filters, signal_ghz: float) -> PassbandCheck:

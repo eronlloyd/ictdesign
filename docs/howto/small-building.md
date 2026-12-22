@@ -1,3 +1,8 @@
+---
+index: 205
+summary: "a hut's heat and air conditioners, lights, generator and fuel, a budget from your own price list, and the work on a calendar with its critical path and hold points."
+---
+
 # Plan the services and the schedule of a small telecom building
 
 A telecom hut has everything a data hall has, in one room: heat to carry away, a generator, lights,

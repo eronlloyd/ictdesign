@@ -1,3 +1,8 @@
+---
+index: 302
+summary: "one section of a code or standard turned into provisions with value rows, checked against its text by machine and reviewed value by value."
+---
+
 # Distill a standard's section into provisions
 
 A design check needs a code's numbers, not only its meaning: 0.9 m of working space, when

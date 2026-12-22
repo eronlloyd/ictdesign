@@ -26,6 +26,8 @@ upstream in supply, battery and heat (#324).
 * ``fmp``: fault managed power (NEC Class 4, Article 726): VoltServer's transmitters and
   receivers, and whether each link's cable, conductor, run and load are inside the code's
   limits and the equipment's, with NEC 2023 and 2026's differences
+* ``limited``: NEC Class 2 and Class 3 power-limited sources, their voltage and power limits,
+  and the power one circuit brings its load over a run
 * ``podl``: Power over Data Lines on single-pair Ethernet (IEEE 802.3bu and 802.3cg): its
   classes, and whether a PD gets its power over a run of one pair
 * ``poe``: Power over Ethernet: each port's power after cable loss, a switch's PoE budget,

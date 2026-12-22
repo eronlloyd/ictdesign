@@ -1,3 +1,8 @@
+---
+index: 301
+summary: "requirements and recommendations as provisions, a clause broken out into points, a design assessed with its deviations, and the coverage matrix on a sheet."
+---
+
 # Check a design against codes and standards
 
 Codes say what a design must do; standards also say what it should do, and a single clause

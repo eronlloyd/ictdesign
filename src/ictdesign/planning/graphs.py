@@ -41,6 +41,8 @@ Analyses:
 [(('ats:A',), False), (('dist:A',), False)]
 """
 
+from __future__ import annotations
+
 import json
 from collections import deque
 from collections.abc import Iterable

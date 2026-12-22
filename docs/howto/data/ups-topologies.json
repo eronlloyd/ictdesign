@@ -1,0 +1,77 @@
+{
+  "sheet": "ups-topologies",
+  "title": "UPS topologies and runtime: modes, redundancy, battery",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: standby is classed VFD; IEC 62040 names passive standby, line interactive and double conversion (Schneider Electric, Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)",
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: line interactive is classed VI; it may have a bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)",
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: double conversion on-line is classed VFI in on-line normal mode; it is generally fitted with a static bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)",
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: a double conversion UPS in bypass normal mode is classed VFD; needs validation against IEC 62040-3 (#324)"
+  ],
+  "verify": [
+    "IEC 62040-3 input dependency classes (#324)"
+  ],
+  "tables": [
+    {
+      "name": "modes",
+      "title": "UPS modes",
+      "fields": [
+        {
+          "name": "mode",
+          "label": "Mode",
+          "unit": ""
+        },
+        {
+          "name": "iec_class",
+          "label": "IEC 62040-3 class",
+          "unit": ""
+        },
+        {
+          "name": "static_bypass",
+          "label": "Static bypass",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "standby",
+          "path": "ups-topologies/standby",
+          "mode": "passive standby",
+          "iec_class": "VFD",
+          "static_bypass": false,
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: standby is classed VFD; IEC 62040 names passive standby, line interactive and double conversion (Schneider Electric, Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+        },
+        {
+          "id": "line-interactive",
+          "path": "ups-topologies/line-interactive",
+          "mode": "line interactive",
+          "iec_class": "VI",
+          "static_bypass": true,
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: line interactive is classed VI; it may have a bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+        },
+        {
+          "id": "double-conversion",
+          "path": "ups-topologies/double-conversion",
+          "mode": "double conversion",
+          "iec_class": "VFI",
+          "static_bypass": true,
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: double conversion on-line is classed VFI in on-line normal mode; it is generally fitted with a static bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+        },
+        {
+          "id": "eco",
+          "path": "ups-topologies/eco",
+          "mode": "double conversion in bypass normal mode (eco)",
+          "iec_class": "VFD",
+          "static_bypass": true,
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: a double conversion UPS in bypass normal mode is classed VFD; needs validation against IEC 62040-3 (#324)"
+        }
+      ]
+    }
+  ]
+}
