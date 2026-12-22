@@ -62,6 +62,7 @@ nav = [
     { "Size pathways for horizontal cables" = "howto/horizontal-pathways.md" },
     { "Work an indoor RF link budget" = "howto/rf-link-budget.md" },
     { "Plan and check an XGS-PON serving area" = "howto/pon-serving-area.md" },
+    { "Plan an RF over fiber link" = "howto/rf-over-fiber.md" },
     { "Turn a marked-up PDF into a punch list" = "howto/markups.md" },
     { "Draw a single line diagram" = "howto/schematics.md" },
     { "Style drawings and models with style files" = "howto/style-files.md" },
