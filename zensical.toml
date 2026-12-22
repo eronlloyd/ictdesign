@@ -33,6 +33,7 @@ nav = [
     { "The .sor trace file format" = "topics/sor-format.md" },
     { "Schematics" = "topics/schematics.md" },
     { "Power in ICT designs" = "topics/power.md" },
+    { "How the library maps to IFC" = "topics/ifc.md" },
     { "Physical security in ICT designs" = "topics/security.md" },
     { "A/V rooms in ICT designs" = "topics/av.md" },
     { "Coming from schemdraw" = "topics/schemdraw.md" },
