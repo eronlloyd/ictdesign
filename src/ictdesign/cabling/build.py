@@ -49,6 +49,8 @@ cable, a fanout for a breakout, and end B, in the order they are drawn, left to 
 True
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass, replace
 from functools import cache
@@ -150,11 +152,27 @@ class _End:
     word: Word
 
 
+def _module_names() -> dict[str, str]:
+    """Form factor names, upper case, to their slugs: ``QSFP28``, ``QSFP-DD``, ``SFP+``."""
+    from ..parts.formfactors import form_factors
+    from .catalog import module_code
+
+    names = {f.name.upper(): f.slug for f in form_factors().values()}
+    return names | {module_code(s): s for s in form_factors()}  # SFPP, QSFPDD
+
+
 def _plug(spec: str, text: str = "", word: Word | None = None) -> tuple[End, int]:
     """A plug as ``LC/UPC`` or ``MPO-8/APC/pinned``: its End and positions (0 when a
     multi-fiber plug's count is left out)."""
     span = (word.start, word.end) if word else None
     head, *attrs = [p.strip() for p in spec.split("/")]
+    module = _module_names().get(head.upper())
+    if module:  # a pluggable module: a DAC, active copper cable or AOC end
+        if attrs:
+            raise BuildError(f"A {head} module end takes no polish or pins.", text, span)
+        from ..parts.formfactors import form_factor
+
+        return End.of_module(module), form_factor(module).lanes
     m = _PLUG.match(head)
     names = _plug_names()
     if not m or m.group(1).upper() not in names:
@@ -529,6 +547,10 @@ def describe(asm: Assembly) -> str:
 
     def end(e: End, count: int, positions: int) -> str:
         plug = e.label(positions)
+        if e.module and "+" in plug:  # SFP+ and QSFP+ by their codes: + joins mixed plugs
+            from .catalog import module_code
+
+            plug = module_code(e.module)
         return f"{count} × {plug}" if count > 1 else plug
 
     b = (" + ".join(end(g.end, g.count, p.b_positions) for g in asm.b_mixed) if asm.b_mixed

@@ -56,6 +56,8 @@ the room's ambient light for its category's contrast:
 Every value from a standard is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, fields
 from functools import cache
 from math import atan, degrees, hypot, pi, sqrt
@@ -64,6 +66,7 @@ from typing import Literal
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
+from ..precision import COINCIDENT_MM, at_least, within
 from ..units import MM_PER_IN
 from .problems import Problem
 from .seating import SeatingPlan, _Frame
@@ -388,7 +391,7 @@ def check(plan: SeatingPlan, display: Display, *, standing: bool = False) -> lis
     f = _Frame(room, d.wall)
     out: list[Problem] = []
     left, right = _place(f, d)
-    if left < -1e-6 or right > f.length_mm + 1e-6:
+    if not at_least(left, 0.0, COINCIDENT_MM) or not within(right, f.length_mm, COINCIDENT_MM):
         out.append(Problem(
             "mounting",
             f"{room.name}: {d.name} ({d.image.width_mm:g} mm wide) runs off its wall "
@@ -407,7 +410,7 @@ def check(plan: SeatingPlan, display: Display, *, standing: bool = False) -> lis
     reach = d.farthest_viewer_mm()
     if reach is not None and seen:
         far = max(seen, key=lambda x: x[1])
-        if far[1] > reach + 1e-6:
+        if not within(far[1], reach, COINCIDENT_MM):
             need = image_height_mm(
                 far[1],
                 cat.sizing,  # type: ignore[arg-type]
@@ -427,7 +430,7 @@ def check(plan: SeatingPlan, display: Display, *, standing: bool = False) -> lis
                 refs=(room.name, d.name, far[0].label),
                 source=cat.source,
             ))  # fmt: skip
-    wide = [s.label for s, _, h, _ in seen if h > v.max_horizontal_deg + 1e-6]
+    wide = [s.label for s, _, h, _ in seen if not within(h, v.max_horizontal_deg, COINCIDENT_MM)]
     if wide:
         out.append(Problem(
             "viewing-angle",
@@ -436,7 +439,7 @@ def check(plan: SeatingPlan, display: Display, *, standing: bool = False) -> lis
             refs=(room.name, d.name, *wide),
             source=v.source,
         ))  # fmt: skip
-    steep = [s.label for s, _, _, up in seen if up > v.max_vertical_deg + 1e-6]
+    steep = [s.label for s, _, _, up in seen if not within(up, v.max_vertical_deg, COINCIDENT_MM)]
     if steep:
         out.append(Problem(
             "vertical-angle",

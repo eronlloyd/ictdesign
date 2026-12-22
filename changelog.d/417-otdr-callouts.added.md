@@ -1,1 +1,0 @@
-`optical.otdr.draw.trace_drawing(callouts=...)` names events on the chart: each callout is keyed by event index, written on the roomier side of the curve and joined to it by a leader, set in lanes so no label overlaps another or another event's line. The *Reading an OTDR trace* sheet now names each event on its whole trace.

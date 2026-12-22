@@ -53,6 +53,8 @@ Every rating, zone length and clear zone width is a planning value marked
 criteria.
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 import re

@@ -52,6 +52,8 @@ Every row of the tables above carries a ``source``. Other tables, such as ``[[so
 unread.
 """
 
+from __future__ import annotations
+
 import re
 import struct
 import tomllib

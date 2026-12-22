@@ -38,6 +38,8 @@ in mm, with levels above the finished floor; ``floor_plan(sections=...)`` marks 
 (2100, 900)
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 from dataclasses import dataclass, field
@@ -61,7 +63,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, boxes_overlap
-from ..precision import within
+from ..precision import COINCIDENT_MM, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
@@ -278,7 +280,7 @@ def _warn_top(name: str) -> None:
 
 
 def _z_overlap(a0: float, a1: float, b0: float, b1: float) -> bool:
-    return min(a1, b1) - max(a0, b0) > 1e-6
+    return min(a1, b1) - max(a0, b0) > COINCIDENT_MM
 
 
 def _covered(b: Box, boxes: list[Box]) -> bool:
@@ -378,7 +380,8 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) closes a {kind} aisle."))
         roof = c.top_mm(layout)
         tall = [i for i, p in enumerate(layout.racks)
-                if p.group and p.group.slug in (c.a, c.b) and top_mm(p) > roof + 1e-6]  # fmt: skip
+                if p.group and p.group.slug in (c.a, c.b)
+                and not within(top_mm(p), roof, COINCIDENT_MM)]  # fmt: skip
         if tall:
             which = names[tall[0]] if len(tall) == 1 else f"{len(tall)} racks"
             rows_ = " and ".join(dict.fromkeys(layout.racks[i].group.name for i in tall))

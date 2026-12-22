@@ -15,7 +15,7 @@ jobs:
   private-links:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -30,3 +30,31 @@ jobs:
         run: |
           printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
           python3 scripts/private_links.py --text "$RUNNER_TEMP/body.md"
+  # Pull requests from forks: every commit signed off under the Developer Certificate of Origin
+  # (docs/contributing.md, Contributor terms). Branches in this repository are the maintainer's
+  # and their agents' own, so the job passes for them without checking.
+  dco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Sign-offs
+        if: github.event.pull_request.head.repo.full_name != github.repository
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/dco.py --commits "$BASE..$HEAD"
+  # Workflow changes: no template injection, unpinned actions, persisted credentials or
+  # publishing caches (zizmor; settings in .github/zizmor.yml).
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+      - run: uvx zizmor@1.33.1 --offline --min-severity medium --config .github/zizmor.yml .github/workflows

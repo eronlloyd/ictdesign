@@ -85,7 +85,8 @@ def _address_type(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
     return "Special-purpose"
 
 
-def _binary(addr: ipaddress.IPv4Address) -> str:
+def _binary(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
+    # only IPv4 addresses are written in binary; the callers check
     bits = f"{int(addr):032b}"
     return ".".join(bits[i : i + 8] for i in range(0, 32, 8))
 
@@ -120,6 +121,8 @@ def calculate(query: str | Interface) -> SubnetResult:
         iface, query = query, str(query)
     net = iface.network
     total = net.num_addresses
+    first: ipaddress.IPv4Address | ipaddress.IPv6Address
+    last: ipaddress.IPv4Address | ipaddress.IPv6Address
 
     if net.version == 4 and net.prefixlen < 31:
         first, last = net.network_address + 1, net.broadcast_address - 1

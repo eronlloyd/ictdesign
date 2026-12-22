@@ -31,6 +31,7 @@ from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from .drawing import INK, MUTED, Drawing
 from .shapes import Circle, Group, Line, Meta, Polyline, Rect, Style, Text
 from .text import fit_size, truncate
@@ -444,7 +445,7 @@ def label(template: str | Callable | None, n_or_e, attrs: Mapping[str, Any]) -> 
     values = _Blank({"id": n_or_e, **attrs})
     try:
         text = Formatter().vformat(template, (), values)
-    except ValueError, TypeError:  # a format spec that doesn't suit a missing value
+    except (ValueError, TypeError):  # a format spec that doesn't suit a missing value
         text = Formatter().vformat(re.sub(r"\{(\w+)[^}]*\}", r"{\1}", template), (), values)
     return text.strip(" ·-")
 
@@ -710,7 +711,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
                 v = plan[gi][1]
                 x2 = port[gi]
                 pts = [(x1, center[u][1] + along / 2)]
-                if abs(x1 - x2) > 1e-6:
+                if abs(x1 - x2) > COINCIDENT_MM:
                     pts += [(x1, y_mid), (x2, y_mid)]
                 pts.append((x2, center[v][1] - along / 2))
                 e = g.edges[drawn[gi][0]]

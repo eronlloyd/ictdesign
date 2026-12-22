@@ -32,6 +32,8 @@ True
 'AD02-35:01 / AG13-07:A1'
 """
 
+from __future__ import annotations
+
 import math
 import re
 from dataclasses import dataclass, replace

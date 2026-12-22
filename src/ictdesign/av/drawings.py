@@ -38,9 +38,10 @@ companion seats, and counts them under the room:
 ['A1', 'A2', 'A3']
 
 ``elevation`` draws one wall seen from inside the room, floor to ceiling: its openings, each
-display on it with the height of its image's bottom dimensioned, and the seated and standing
-eye heights the viewing checks use, and the devices on the room side of the wall with their
-tops dimensioned:
+display on it with its mount and backbox behind it (dashed) and the height of its image's
+bottom dimensioned, the seated and standing eye heights the viewing checks use, the devices on
+the room side of the wall with their tops dimensioned, and, when a control panel or scheduler
+is on the wall, the forward reach range shaded (``draw.elevations.band``):
 
 >>> e = elevation(room, [screen], devices=devices)
 >>> sorted(it.text for it in e.items if type(it).__name__ == "Dim")
@@ -62,10 +63,13 @@ from dataclasses import replace
 from math import cos, radians, sin
 
 from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text, standard_layers
+from ..draw.elevations import BAND, band, mounted
+from ..draw.section import Section
 from ..draw.sheets import Column, Table, clip
 from ..draw.tags import Tag, place
 from ..spaces.walls import plan_shapes
-from .devices import Device
+from .devices import REACH_HIGH_MM, REACH_LOW_MM, Device
+from .devices import kind as device_kind
 from .display import Display, _place, viewing
 from .rooms import Room
 from .seating import SeatingPlan, _Frame
@@ -91,6 +95,7 @@ STYLES = {
     "floor": Style(stroke="#444444", width=30),
     "device": Style(fill="#fff4e0", stroke="#b26a00", width=16),
     "companion": Style(fill="#f3e8fb", stroke="#7b3fa8"),
+    "mount": Style(stroke="#1f5fa8", width=12),
 }
 
 
@@ -268,6 +273,17 @@ def elevation(
         d.add(Rect(x, y, disp.image.width_mm, disp.image.height_mm, style="image"))
         d.add(Text((left + right) / 2, -(disp.bottom_mm + disp.top_mm) / 2, disp.name, 260,
                    valign="middle"))  # fmt: skip
+        mid_z = (disp.bottom_mm + disp.top_mm) / 2
+        e = Section()
+        plate, _ = mounted(e, (left + right) / 2, mid_z, disp.image.width_mm * 0.4,
+                           disp.image.height_mm * 0.4, style="mount", dash=True,
+                           layer="av/infrastructure")  # fmt: skip
+        bb = device_kind("backbox")
+        box, _ = mounted(e, (left + right) / 2, mid_z, bb.width_mm, bb.height_mm,
+                         style="mount", dash=True, layer="av/infrastructure")  # fmt: skip
+        d.add(
+            replace(plate, title=f"{disp.name} mount"), replace(box, title=f"{disp.name} backbox")
+        )
         bx, by = page(left, 0)
         _, ty = page(left, disp.bottom_mm)
         d.add(Dim(bx, by, bx, ty, f"{disp.bottom_mm:g} mm", -300, vertical=True))
@@ -285,6 +301,11 @@ def elevation(
         d.add(Text(dev.offset_mm, y - 120, dev.name, 140, valign="bottom"))
         bx, by = page(dev.offset_mm + k.width_mm / 2, 0)
         d.add(Dim(bx, by, bx, y, f"{dev.top:g} mm", 250, vertical=True))
+    if any(dev.wall == number and not dev.outside and dev.position is None
+           and dev.kind in DEVICE_LAYERS for dev in devices):  # fmt: skip
+        d.styles["band"] = BAND
+        d.add(*band(Section(), 0, length, REACH_LOW_MM, REACH_HIGH_MM, "Forward reach",
+                    text_mm=140))  # fmt: skip
     (x0, fy), (x1, _) = page(0, 0), page(length, 0)
     _, cy = page(0, ceiling)
     d.add(Line(x0, fy, x1, fy, style="floor"), Line(x0, cy, x1, cy, style="floor"))

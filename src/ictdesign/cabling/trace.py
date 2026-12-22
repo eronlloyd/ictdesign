@@ -46,6 +46,8 @@ or a power outlet: ``"feed PP-1A-12"``, ``"SRV-1 power PSU1"``, ``"PDU-A outlet 
 ['AD02-42:01', 'AD02-42:MPO1.1', 'AD03-42:MPO1.12 (1C)', 'AD03-42:12']
 """
 
+from __future__ import annotations
+
 import csv
 import io
 import json

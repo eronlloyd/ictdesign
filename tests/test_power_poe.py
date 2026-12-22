@@ -88,7 +88,7 @@ def test_port_failures():
                   temperature_c=60), "Type 4")  # fmt: skip
     assert not r.passes
     assert any("designed for 12.5 ohm" in f for f in r.failures)
-    assert any("Class 8 reserves 90.00 W" in f for f in r.failures)
+    assert any("Class 8 reserves 90 W" in f for f in r.failures)
     # a draw no current can deliver
     r = port(Port("Heater", draw_w=70, length_m=90, awg=28, cord_m=10, cord_awg=28,
                   four_pair=False), "Type 4")  # fmt: skip

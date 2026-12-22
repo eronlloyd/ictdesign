@@ -11,12 +11,15 @@ Hybrid 10-way data sheets; the bundle figures are published in inches, lb/ft and
 converted when this module loads.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, field
 
 from .. import data
 from .._compat import keywords
 from ..cabling.cables import FillError
+from ..precision import at_least, within
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n, mm_to_in
 
 
@@ -292,7 +295,7 @@ MICRO_CABLES = {
 
 
 def _check(value: float, what: str, low: float, high: float) -> None:
-    if not (math.isfinite(value) and low - 1e-9 <= value <= high + 1e-9):
+    if not (math.isfinite(value) and (at_least(value, low) and within(value, high))):
         raise FillError(f"The {what} must be between {low:g} and {high:g} mm.")
 
 
@@ -430,9 +433,9 @@ class JettingCheck:
     def status(self) -> str:
         """The fill against the jetting ratio range: ``"low"``, ``"ok"`` or ``"high"``."""
         low, high = JETTING_RATIO
-        if self.ratio < low - 1e-9:
+        if not at_least(self.ratio, low):
             return "low"
-        return "high" if self.ratio > high + 1e-9 else "ok"
+        return "high" if not within(self.ratio, high) else "ok"
 
     @property
     def passes(self) -> bool:
@@ -534,7 +537,7 @@ class TrenchResult:
 
     @property
     def cover_short(self) -> bool:
-        return self.top_of_ducts_mm < self.inp.required_cover_mm - 1e-9
+        return not at_least(self.top_of_ducts_mm, self.inp.required_cover_mm)
 
     @property
     def bottom_of_trench_mm(self) -> float:
@@ -583,11 +586,15 @@ class TrenchResult:
 
     @property
     def width_typical(self) -> bool:
-        return TYPICAL_WIDTH_MM[0] - 1e-9 <= self.inp.width_mm <= TYPICAL_WIDTH_MM[1] + 1e-9
+        return at_least(self.inp.width_mm, TYPICAL_WIDTH_MM[0]) and within(
+            self.inp.width_mm, TYPICAL_WIDTH_MM[1]
+        )
 
     @property
     def depth_typical(self) -> bool:
-        return TYPICAL_DEPTH_MM[0] - 1e-9 <= self.inp.depth_mm <= TYPICAL_DEPTH_MM[1] + 1e-9
+        return at_least(self.inp.depth_mm, TYPICAL_DEPTH_MM[0]) and within(
+            self.inp.depth_mm, TYPICAL_DEPTH_MM[1]
+        )
 
     @property
     def has_hybrid(self) -> bool:
@@ -680,7 +687,7 @@ def calculate(inp: TrenchInput) -> TrenchResult:
         for _ in range(product.count):
             placed.append(Placed(product, inp.width_mm / 2, y - h / 2, w, h))
             y -= h
-        if w > inp.width_mm - 2 * SIDE_CLEARANCE_MM + 1e-9:
+        if not within(w, inp.width_mm - 2 * SIDE_CLEARANCE_MM):
             too_wide.append(TooWide(product, w))
     stack = inp.depth_mm - inp.bed_mm - y
     return TrenchResult(inp, placed, stack, widest, too_wide)

@@ -79,10 +79,13 @@ LengthLimit(length_km=18.28, reason='dispersion')
 ['dispersion']
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ...data import rows
 from ...optical.components import (
@@ -95,6 +98,9 @@ from ...optical.grid import GridError, cwdm_channel
 from ...optical.media import FiberError, fiber
 from ...precision import EPS, at_least, within
 from .problems import Problem
+
+if TYPE_CHECKING:
+    from ...draw.chart import LineChart
 from .rf import (
     BOLTZMANN_J_PER_K,
     REFERENCE_TEMPERATURE_K,
@@ -128,6 +134,7 @@ __all__ = [
     "RfofError",
     "Transmitter",
     "check",
+    "level_chart",
     "link",
     "noise_rise_db",
     "receiver",
@@ -625,6 +632,62 @@ def link(tx: str | Transmitter, rx: str | Receiver = "pin-ingaas", *, mhz: float
     return Link(t, r, float(mhz), nm, float(length_km), cat.slug, coefficient, connectors,
                 splices, float(other_loss_db), rl_grade, backscatter_db, input_stage,
                 output_stage)  # fmt: skip
+
+
+def level_chart(k: Link, *, carrier_dbm: float, bandwidth_hz: float,
+                title: str = "") -> LineChart:  # fmt: skip
+    """The link's level diagram: one carrier's RF level and the noise floor in
+    ``bandwidth_hz`` at each point from the RF input to the RF output, and the mean optical
+    power from the laser to the photodiode, all in dBm on one axis.
+
+    Parameters
+    ----------
+    k
+        The link.
+    carrier_dbm
+        The carrier's power at the RF input.
+    bandwidth_hz
+        The channel bandwidth of the noise floor.
+    title
+        The chart's title; by default the transmitter and length.
+
+    Returns
+    -------
+    LineChart
+        The chart (``drawing()`` draws it).
+    """
+    from ...draw.chart import Axis, LineChart, Series
+
+    ktb = mw_to_dbm(KT_W_PER_HZ * bandwidth_hz * 1000)
+    points: list[tuple[str, float | None, float | None, float | None]] = []
+    chain: list[Stage] = []
+
+    def at(name: str) -> None:
+        c = cascade(chain) if chain else None
+        gain = c.gain_db if c else 0.0
+        nf = c.noise_figure_db if c else 0.0
+        points.append((name, _r(carrier_dbm + gain), _r(ktb + nf + gain), None))
+
+    at("RF in")
+    if k.input_stage:
+        chain.append(k.input_stage)
+        at(k.input_stage.name)
+    points.append(("Laser", None, None, k.transmitter.power_dbm))
+    points.append(("Photodiode", None, None, k.rx_optical_dbm))
+    chain.append(k.as_stage())
+    at("O/E out")
+    if k.output_stage:
+        chain.append(k.output_stage)
+        at(k.output_stage.name)
+    # The optical leg joins the RF points either side of it, so its line reads across.
+    x = tuple(p[0] for p in points)
+    return LineChart(x, (
+        Series("RF level per carrier", tuple(p[1] for p in points), color="#1971c2"),
+        Series(f"Noise floor in {bandwidth_hz / 1e6:g} MHz", tuple(p[2] for p in points),
+               color="#c92a2a", dash=True),
+        Series("Optical power (mean)", tuple(p[3] for p in points), color="#2f9e44"),
+    ), title=title or f"{k.transmitter.name}, {k.length_km:g} km at {k.mhz:g} MHz",
+        y_axis=Axis("Level (dBm)"))  # fmt: skip
 
 
 def noise_rise_db(remotes: int | Sequence[float]) -> float:

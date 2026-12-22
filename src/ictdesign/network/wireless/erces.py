@@ -45,6 +45,8 @@ survivability and the supervised conditions:
 510 asks for 20 dB.')]
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace

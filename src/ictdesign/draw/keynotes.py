@@ -31,6 +31,8 @@ Traceback (most recent call last):
 ictdesign.draw.keynotes.KeynoteError: Keynote T2 already says 'Seal it.': use T2.
 """
 
+from __future__ import annotations
+
 import json
 import math
 import re

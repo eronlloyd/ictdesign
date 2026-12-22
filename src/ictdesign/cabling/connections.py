@@ -30,6 +30,8 @@ says whether they cross, as a TIA-568 duplex channel must (transmit meets receiv
 []
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
@@ -286,7 +288,7 @@ class Plant:
     def _fit(self, i: int, cable: Cable) -> list[Problem]:
         """Whether each end of the cable fits the ports it lands on, as problems."""
         asm = cable.assembly
-        out = []
+        out: list[Problem] = []
         if asm is None:
             if len(cable.a_terminations) != len(cable.b_terminations):
                 return out  # lanes in order across the ports; ``problems`` counts them
@@ -351,9 +353,9 @@ class Plant:
             for a, b in zip(self.slots(ta), self.slots(tb), strict=False):
                 out[a], out[b] = b, a
             return out
-        for ta, tb in zip(cable.a_terminations, cable.b_terminations, strict=False):
-            for k in range(1, min(self.positions(ta), self.positions(tb)) + 1):
-                out[(ta, k)], out[(tb, k)] = (tb, k), (ta, k)
+        for one, other in zip(cable.a_terminations, cable.b_terminations, strict=False):
+            for k in range(1, min(self.positions(one), self.positions(other)) + 1):
+                out[(one, k)], out[(other, k)] = (other, k), (one, k)
         return out
 
     def _through(self, t: Termination, position: int) -> tuple[Termination, int] | None:
@@ -383,9 +385,10 @@ class Plant:
             if steps[-1].cable is None and here in lanes:
                 (nxt, cable) = lanes[here]
             else:
-                nxt, cable = self._through(*here), None
-                if nxt is None:
+                through = self._through(*here)
+                if through is None:
                     break
+                nxt, cable = through, None
             if nxt in seen:
                 raise PlantError(f"The trace from {start} loops at {nxt[0]}.")
             seen.add(nxt)

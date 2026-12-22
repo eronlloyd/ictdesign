@@ -47,6 +47,8 @@ sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compar
 ('T-101', 'Schedules and diagrams')
 """
 
+from __future__ import annotations
+
 import contextlib
 import itertools
 import math
@@ -96,6 +98,7 @@ from .marks import (
 )
 from .pens import PenTable, repen
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
     Component,
@@ -109,6 +112,7 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
@@ -533,6 +537,8 @@ def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
 def _fold_one(
     src: Drawing, it, t: Transform, layer: str, style_name, min_width: float = 0.0
 ) -> list:
+    if isinstance(it, (Anchor, Slot)):  # connection data: it draws nothing
+        return []
     k = t.scale_factor
     turn = t.rotation if not t.mirrored else 0.0
     if isinstance(it, Dim):
@@ -1125,7 +1131,10 @@ def clip(it, box: Box) -> list:
     x, y, w, h = box
 
     def inside(px, py):
-        return x - 1e-6 <= px <= x + w + 1e-6 and y - 1e-6 <= py <= y + h + 1e-6
+        return (
+            x - COINCIDENT_MM <= px <= x + w + COINCIDENT_MM
+            and y - COINCIDENT_MM <= py <= y + h + COINCIDENT_MM
+        )
 
     if isinstance(it, Line):
         seg = _segment((it.x1, it.y1), (it.x2, it.y2), box)
@@ -1141,7 +1150,7 @@ def clip(it, box: Box) -> list:
         out, run = [], []
         for p, q in itertools.pairwise(it.points):
             seg = _segment(p, q, box)
-            if seg and run and math.dist(run[-1], seg[0]) < 1e-6:
+            if seg and run and math.dist(run[-1], seg[0]) < COINCIDENT_MM:
                 run.append(seg[1])
             else:
                 if len(run) > 1:
@@ -1678,8 +1687,9 @@ class SheetSet:
     # the general sheet
     def symbols(self) -> list[tuple[list, str]]:
         """The symbols the set uses, as legend entries (sample shapes, description): the
-        reference marks, north arrow and keynote tag its views draw, then every sheet's legend
-        entries, once for each description."""
+        reference marks, north arrow and keynote tag its views draw, the plan symbols of
+        ``draw.families`` they place, then every sheet's legend entries, once for each
+        description."""
         views = [v for s in self.ordered() for v in s.views]
         kinds = {m.kind for v in views for m in v.marks}
         found: dict[str, list] = {}
@@ -1705,6 +1715,11 @@ class SheetSet:
             hw, hh = _half(tag, 2.0)
             found["Keynote: see the keynotes on the sheet"] = printable(
                 Placed(tag, (hw, 0.0), hw, hh, 2.0, False).shapes())  # fmt: skip
+        from .families import legend_entries
+
+        for v in views:  # the plan symbols of the draw.families the views place
+            for sample, text in legend_entries(v.drawing):
+                found.setdefault(text, sample)
         for s in self.ordered():
             for sample, text in s.legend.entries if s.legend else []:
                 found.setdefault(text, sample)
@@ -2124,7 +2139,7 @@ class SheetSet:
                 k = t.scale_factor
                 if isinstance(it, Text) and it.text.strip():
                     size = it.size * k
-                    if size < self.min_text_mm - 1e-6:
+                    if size < self.min_text_mm - COINCIDENT_MM:
                         small += 1
                         smallest = min(smallest, size)
                 elif isinstance(it, (Line, Polyline, Rect, Polygon, Circle, Arc)):
@@ -2132,7 +2147,7 @@ class SheetSet:
                     if s.stroke is None:
                         continue
                     wdt = (s.width if s.width is not None else page.stroke) * k
-                    if 0 < wdt < self.min_line_mm - 1e-6:
+                    if 0 < wdt < self.min_line_mm - COINCIDENT_MM:
                         thin += 1
                         thinnest = min(thinnest, wdt)
                     if self.pens is not None and wdt > 0 and not self.pens.on_table(wdt):

@@ -219,7 +219,7 @@ hardware side of 0.6 has a post of its own.
   [`lighting`](../../reference/security/lighting.md),
   [`recording`](../../reference/security/recording.md) and
   [`sheets`](../../reference/security/sheets.md)
-- [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-19-0-6-ifc-pathways-security-av.md),
+- [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-20-0-6-ifc-pathways-security-av.md),
   the release post
 
 *Text and drawings © 2026 ictdesign.dev · CC BY 4.0*

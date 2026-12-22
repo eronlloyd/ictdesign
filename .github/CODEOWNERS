@@ -1,0 +1,14 @@
+# Who reviews what. A pull request needs an approving review from an owner of each path it
+# changes. Add a maintainer for an area with a line below the default.
+
+*                           @eronlloyd
+
+# Closest look: CI and release, reference data, and the project's terms.
+/.github/                   @eronlloyd
+/src/ictdesign/data/        @eronlloyd
+/scripts/changelog.py       @eronlloyd
+/scripts/private_links.py   @eronlloyd
+/RELEASING.md               @eronlloyd
+/GOVERNANCE.md              @eronlloyd
+/LICENSE*                   @eronlloyd
+/NOTICE                     @eronlloyd

@@ -86,7 +86,7 @@ items = ["PON trees of any shape, as text too", "ONT budgets both ways against t
 area = "IFC"
 title = "A data hall as an IFC model"
 text = "Cabinets, a ladder ring with swept bends and tees, waterfalls and trapeze supports, each with a GlobalId that stays the same on every issue."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+page = "docs/blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md"
 image = "milestone-0-6-ifc.svg"
 spread = true  # two pages: the code, then the model
 
@@ -101,14 +101,15 @@ image = "ifc-post-room.svg"
 area = "Pathways and routing"
 title = "Cables routed through trays"
 text = "Each cable takes the shortest route, and each tray reports the fill of its fullest stretch."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+page = "docs/blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md"
 image = "0-6-tray-fill.svg"
+crop = "0.3 0.17 0.36 0.38"
 
 [[feature]]
 area = "Pathways and routing"
 title = "One route, every bend checked"
 text = "The routing engine finds a cable's route, names each bend with its radius and margin, and checks the route with code of its own."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+page = "docs/blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md"
 image = "0-6-route-iso.svg"
 
 [[feature]]
@@ -181,7 +182,7 @@ spread = true
 area = "Physical security"
 title = "Door hardware, checked by clause"
 text = "A hardware set and its opening written once, checked against the fire door and egress rules with each finding citing its clause, then printed as a hardware schedule sheet in DHI order."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+page = "docs/blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md"
 image = "0-6-hardware-set.svg"
 spread = true
 
@@ -225,7 +226,7 @@ image = "av-conference-plan.svg"
 area = "PON and power"
 title = "A tapped PON, every ONT checked"
 text = "Four taps along one fiber feeding 1:4 terminals, every ONT checked both ways against XGS-PON N1 and drawn in the tree with its least loss: the far terminals lose too little and need attenuators."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+page = "docs/blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md"
 image = "0-6-pon-taps.svg"
 spread = true
 
@@ -233,7 +234,7 @@ spread = true
 area = "PON and power"
 title = "OLT to ONT, both ways"
 text = "Every ONT's loss against the class window, and the power each receiver sees against its sensitivity and overload, downstream and upstream, from one call."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+page = "docs/blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md"
 image = "0-6-pon-charts.svg"
 
 [[feature]]

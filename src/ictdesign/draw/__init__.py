@@ -103,6 +103,7 @@ from .drawing import (
     discipline_layers,
     hatches,
     linetype_pattern,
+    linetype_text,
     linetypes,
     standard_layers,
 )
@@ -148,7 +149,7 @@ __all__ = [
     "INK", "MUTED", "PAPER", "SOIL", "Drawing",
     "ANNOTATIONS", "STANDARD_LAYERS", "Layer", "LayerError", "LayerNode", "annotation",
     "standard_layers", "DISCIPLINE_LAYERS", "discipline_layers", "hatches", "linetypes",
-    "linetype_pattern",
+    "linetype_pattern", "linetype_text",
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "open_corner",
     "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Material", "Meta",

@@ -53,6 +53,7 @@ from functools import cache
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import at_least
 from .conductors import Conductor, conductor, sizes
 
 __all__ = ["AmpacityError", "INSULATIONS_C", "EDITIONS", "table_a", "ambient_factor",
@@ -352,9 +353,9 @@ def size_for(load_a: float, continuous: bool = False, *, material: str = "cu",
             )
         except AmpacityError:
             continue
-        if a.allowable_a + 1e-9 < need:
+        if not at_least(a.allowable_a, need):
             continue
-        if rating_a is not None and (a.allowable_a + 1e-9 < rating_a or (
+        if rating_a is not None and (not at_least(a.allowable_a, rating_a) or (
                 a.protection_max_a is not None and rating_a > a.protection_max_a)):  # fmt: skip
             continue
         return c
