@@ -407,8 +407,16 @@ def _tree_legend(d: Drawing, y: float, year: str | None) -> None:
     )
 
 
-SYMBOL_W = {"connector": 8.0, "splice": 8.0, "splitter": 12.0, "fiber": 16.0, "margin": 12.0}
+SYMBOL_W = {
+    "attenuator": 10.0,
+    "connector": 8.0,
+    "splice": 8.0,
+    "splitter": 12.0,
+    "fiber": 16.0,
+    "margin": 12.0,
+}
 LADDER_COLORS = {
+    "attenuator": "#8a5a00",
     "connector": "#2f6db5",
     "splice": "#6b3f8f",
     "splitter": "#6250d6",
@@ -609,7 +617,7 @@ def loss_ladder(
             )
         )
         y += SMALL_MM * 2.0
-    _ladder_key(d, x_end + 1.5, bottom + GAP_MM)
+    _ladder_key(d, x_end + 1.5, bottom + GAP_MM, any(e.kind == "attenuator" for e in events))
     d.desc = f"Loss ladder of {ont} on {site.name}. {head}. {_notice(year)}"
     return d.fit(GAP_MM)
 
@@ -648,6 +656,21 @@ def _symbol(d: Drawing, e, x0: float, x1: float, cx: float, y: float) -> None:
                 title=t,
             )
         )
+    elif e.kind == "attenuator":
+        d.add(
+            Rect(
+                cx - 3.0,
+                y - 1.5,
+                6.0,
+                3.0,
+                fill="#fff4e0",
+                stroke=c,
+                width=0.4,
+                layer="pon",
+                title=t,
+            ),
+            Line(cx - 2.0, y + 1.0, cx + 2.0, y - 1.0, stroke=c, width=0.3, layer="pon"),
+        )
     elif e.kind == "fiber":
         d.add(
             Line(x0 + 0.8, y, x1 - 0.8, y, stroke=c, width=1.2, layer="pon", title=t),
@@ -678,7 +701,7 @@ def _symbol(d: Drawing, e, x0: float, x1: float, cx: float, y: float) -> None:
         )
 
 
-def _ladder_key(d: Drawing, x: float, y: float) -> None:
+def _ladder_key(d: Drawing, x: float, y: float, attenuator: bool = False) -> None:
     from dataclasses import replace
 
     from .osp import Event
@@ -690,6 +713,8 @@ def _ladder_key(d: Drawing, x: float, y: float) -> None:
         ("splitter", "splitter"),
         ("margin", "cable margin"),
     ]
+    if attenuator:
+        rows.insert(0, ("attenuator", "fixed attenuator"))
     for k, (kind, label) in enumerate(rows):
         cy = y + k * SMALL_MM * 2.2
         key = Drawing()

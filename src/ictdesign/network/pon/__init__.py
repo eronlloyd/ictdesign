@@ -21,6 +21,8 @@
   places and fed over its placed cables, with the ODNs and budgets that follow
   (``SitePon``, ``odns``, ``budgets``), each ONT's loss ladder (``ladder``) and the fiber each
   run takes (``assignments``); import it as ``network.pon.osp``
+* ``ftth_osp``: a generated FTTH design carried over to the site model as plant and a
+  ``SitePon`` (``to_site_pon``); import it as ``network.pon.ftth_osp``
 * ``osp_views``: diagrams of that PON: the tree of each OLT port (``pon_tree``), an ONT's loss
   ladder (``loss_ladder``) and the fiber assignments (``assignment_diagram``); import it as
   ``network.pon.osp_views``
