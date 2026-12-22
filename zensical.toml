@@ -544,7 +544,7 @@ features = [
   "navigation.instant",
   "navigation.instant.prefetch",
   "navigation.path",
-  "navigation.sections",
+  "navigation.prune",
   "navigation.tabs",
   "navigation.top",
   "navigation.tracking",
@@ -596,8 +596,9 @@ inventories = ["https://docs.python.org/3/objects.inv"]
 
 [project.plugins.mkdocstrings.handlers.python.options]
 docstring_style = "numpy"
-extensions = ["scripts/griffe_doctest.py:DoctestFences"]
-show_source = true
+extensions = ["scripts/griffe_doctest.py:DoctestFences", "scripts/griffe_source.py:SourceLinks"]
+# The code made reference pages up to 1.8 MB; each page links to its source on GitHub instead.
+show_source = false
 show_root_heading = false
 show_root_toc_entry = false
 show_signature_annotations = true
@@ -608,6 +609,25 @@ merge_init_into_class = true
 show_if_no_docstring = false
 filters = ["!^_"]
 heading_level = 2
+
+# For agents: /llms.txt lists these pages, and each is also published as Markdown, index.md beside
+# its index.html (a twentieth of the size). In a pattern, * matches folders too. The preview
+# leaves this out (scripts/docs_preview.py). scripts/check_docs_weight.py checks the result.
+[project.plugins.llmstxt]
+markdown_description = """
+Python library (`pip install ictdesign`) for ICT infrastructure design: cabling, pathways, optical \
+and copper links, power, spaces, networks, security and A/V. Lengths are metric and every quantity \
+names its unit. Each link below is a page as Markdown; the same address without `index.md` is the \
+page for people."""
+
+[project.plugins.llmstxt.sections]
+"Start here" = ["index.md", "intro/*.md"]
+"Topic guides" = ["topics/*.md"]
+"How-to guides" = ["howto/*.md"]
+"Standards" = ["standards/*.md"]
+"API reference" = ["reference/*.md"]
+"Reference sheets" = ["resources/*.md"]
+"Project" = ["roadmap.md", "releases/*.md", "contributing.md"]
 
 # A post for each milestone and for key new features, in docs/blog/posts/ (see the contributing guide). Authors are in
 # docs/blog/.authors.yml.
