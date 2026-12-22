@@ -5,6 +5,12 @@ authors:
 categories:
   - Milestones
 slug: 0-5-1-traces-power-sheets
+card_layout: grid
+highlights:
+  - OTDR traces: ../images/otdr-clean.svg
+  - Power single lines: ../images/power-single-line.svg
+  - Reference sheets: ../images/0-5-1-fiber-color-code.svg
+  - Designs as text: ../images/text-rack-post.svg
 description: "Version 0.5.1 reads, writes, draws and checks OTDR traces, starts a power package, draws one-page reference sheets and writes cabling as plain text."
 tags:
   - optical
@@ -109,7 +115,7 @@ conductor's ampacity against its breaker:
 >>> for problem in big.failures:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
-PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+PP-1A-12 drops 5.6 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
 PP-1A-12: 12 AWG Cu may have at most 20 A protection (NEC 240.4(D)), not 30 A.
 PP-1A-12 needs 31.25 A (125 % of continuous); 12 AWG Cu carries 20 A (NEC 210.19(A)).
 ```

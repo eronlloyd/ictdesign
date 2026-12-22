@@ -5,6 +5,11 @@ authors:
 categories:
   - Milestones
 slug: 0-5-2-connectors-and-form-factors
+card_layout: grid
+highlights:
+  - Every connector type: ../images/0-5-2-connector-types.svg
+  - Pluggable form factors: ../images/0-5-2-pluggable-form-factors.svg
+  - OTDR analysis to the noise floor: ../../howto/images/reading-an-otdr-trace-wide.svg
 description: "Version 0.5.2 adds six fiber connectors, a reference sheet of every connector type, and pluggable form factors from SFP to OSFP-XD."
 tags:
   - parts

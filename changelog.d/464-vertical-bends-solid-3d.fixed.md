@@ -1,1 +1,0 @@
-The 3D view (`ifc.view.model_view`) draws vertical bends and vertical tees solid: their curved side walls were dropped as facing away, because a concave face's normal was taken from its first three corners. It now uses Newell's method.

@@ -27,7 +27,7 @@ the fuse must be a standard rating that carries the load as a continuous one:
 >>> far = feed(p, "F-14", 40, conductor("6 AWG Cu"), 40, [Load("OLT-2", 1200)])
 >>> for problem in far.failures:
 ...     print(problem)
-OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.
+OLT-2 gets 39 V at the far end; it needs at least 40.5 V.
 
 **The plant's load.** ``plant_check()`` adds the feeds up against the rectifiers left after
 the spares, at the plant's lowest voltage, and checks the float voltage against the window's
@@ -36,7 +36,7 @@ top. It lists the feeds' own problems too:
 >>> plant_check(p, [r]).load_a, plant_check(p, [r]).passes
 (28.57, True)
 >>> plant_check(p, [r, far]).failures
-('F-14: OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.',)
+('F-14: OLT-2 gets 39 V at the far end; it needs at least 40.5 V.',)
 
 **380 V DC.** The same plant at 380 V (``system="380v"``) takes a string of 168 cells, and
 its feeds must leave their equipment above ETSI EN 300 132-3's 260 V:
@@ -57,6 +57,7 @@ from functools import cache
 
 from .._compat import keywords
 from ..data import rows
+from ..precision import fmt
 from .circuits import Circuit, CircuitError, CircuitResult, Feed, Load
 from .conductors import Conductor
 
@@ -235,7 +236,7 @@ def plant_check(plant: Plant, feeds: list[CircuitResult]) -> PlantResult:
     problems = [p if p.startswith(f"{r.circuit.feed.name}: ") else f"{r.circuit.feed.name}: {p}"
                 for r in feeds for p in r.problems]  # fmt: skip
     if load > plant.capacity_a:
-        problems.append(f"{plant.name} carries {load:g} A; its rectifiers give "
+        problems.append(f"{plant.name} carries {fmt(load, 'load_a')}; its rectifiers give "
                         f"{plant.capacity_a:g} A with {plant.redundancy} spares out.")  # fmt: skip
     if plant.max_v > w.max_v:
         problems.append(f"{plant.name} floats at {plant.max_v:g} V, over the {w.name} window's "

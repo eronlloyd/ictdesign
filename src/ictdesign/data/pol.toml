@@ -1,0 +1,106 @@
+# Passive optical LAN (POL): the ONTs, OLT and access switch a floor plan compares, and the
+# power a device on an outlet draws by what the outlet serves. Read by ictdesign.network.pon.pol.
+#
+# A POL takes the switches out of the telecommunications rooms: an OLT and passive splitters
+# in one room feed single-mode fiber to ONTs at the work areas or in zone enclosures, and each
+# ONT's copper ports serve the outlets around it. Neither TIA-568 nor ISO/IEC 11801 sets these
+# products' sizes, so every row here is typical of the data sheets the Association for Passive
+# Optical LAN (APOLAN) members publish, a planning value to replace with the products a project
+# names (needs validation).
+#
+# [[ont]]: an ONT type: its copper Ethernet ports, how many of them give PoE, the PSE type
+# and PoE budget, its own draw without PoE (base_w), where it mounts (desk, wall, ceiling or
+# enclosure) and how many rack units it takes (0 when it does not go in a rack).
+# [[olt]]: the OLT: PON ports per chassis, rack units and its own draw.
+# [[switch]]: the access switch a switched LAN puts in the room, with its PoE budget, and its
+# uplink fibers (two per switch, to the distribution switch).
+# [[draw]]: what a device on an outlet of each use draws (outlets.toml's uses), 0 for none.
+
+[[ont]]
+slug = "desktop-4"
+name = "Desktop ONT, 4 ports"
+ethernet_ports = 4
+poe_ports = 2
+pse = "Type 2"
+poe_budget_w = 30
+base_w = 8
+mounting = "desk"
+rack_units = 0
+source = "typical POL desktop ONT data sheet (APOLAN member products); a planning value, needs validation"
+
+[[ont]]
+slug = "wall-8"
+name = "In-wall ONT, 8 ports"
+ethernet_ports = 8
+poe_ports = 8
+pse = "Type 2"
+poe_budget_w = 120
+base_w = 12
+mounting = "wall"
+rack_units = 0
+source = "typical POL wall-mount ONT data sheet (APOLAN member products); a planning value, needs validation"
+
+[[ont]]
+slug = "enclosure-24"
+name = "Zone ONT, 24 ports, in a zone enclosure"
+ethernet_ports = 24
+poe_ports = 24
+pse = "Type 4"
+poe_budget_w = 400
+base_w = 35
+mounting = "enclosure"
+rack_units = 1
+source = "typical POL multi-port ONT data sheet (APOLAN member products); a planning value, needs validation"
+
+[[olt]]
+slug = "olt-16"
+name = "OLT, 16 PON ports"
+pon_ports = 16
+rack_units = 1
+base_w = 150
+source = "typical XGS-PON pizza-box OLT data sheet; a planning value, needs validation"
+
+[[switch]]
+slug = "access-48"
+name = "Access switch, 48 PoE ports"
+ethernet_ports = 48
+pse = "Type 4"
+poe_budget_w = 740
+base_w = 80
+rack_units = 1
+uplink_fibers = 2
+source = "typical enterprise 48-port PoE access switch data sheet; a planning value, needs validation"
+
+[[draw]]
+slug = "data"
+draw_w = 0
+source = "a computer on a data outlet draws no PoE"
+
+[[draw]]
+slug = "voice"
+draw_w = 6.49
+source = "Class 2 PD power (poe.toml), typical of a desk phone; a planning value, needs validation"
+
+[[draw]]
+slug = "wireless"
+draw_w = 25.5
+source = "Class 4 PD power (poe.toml), typical of a Wi-Fi 6 access point; a planning value, needs validation"
+
+[[draw]]
+slug = "building"
+draw_w = 6.49
+source = "Class 2 PD power (poe.toml), typical of a building-systems controller; a planning value, needs validation"
+
+[[draw]]
+slug = "av"
+draw_w = 25.5
+source = "Class 4 PD power (poe.toml), typical of an AV-over-IP endpoint; a planning value, needs validation"
+
+[[draw]]
+slug = "security"
+draw_w = 12.95
+source = "Class 3 PD power (poe.toml), typical of a fixed IP camera; a planning value, needs validation"
+
+[checks.zero]
+draw_w = "a computer on a data outlet draws no PoE"
+rack_units = "a desk or wall ONT does not go in a rack"

@@ -61,6 +61,9 @@ package covers.
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and drawn as
   a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's
   ERCES profile, and a coverage heat map.
+- [Plan a passive optical LAN on one floor](pol-floor.md): ONTs at the work areas or in zones,
+  splitters and attenuators in the room, PoE from the ONTs, and the floor's switched LAN compared
+  with it option by option.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Place outlets and link them to the telecom room](horizontal-cabling.md): faceplates and outlets
@@ -69,6 +72,10 @@ package covers.
 - [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and an
   antenna, free-space and wall loss from common building elements, the received level against the
   noise floor, charted over distance and predicted over a floor.
+- [Plan and check an XGS-PON serving area](pon-serving-area.md): the split ratio from homes, take
+  rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the
+  attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with
+  G-PON and video.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included.
