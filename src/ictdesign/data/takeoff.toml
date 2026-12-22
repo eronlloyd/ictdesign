@@ -1,0 +1,44 @@
+# Line weights of the synthetic Revit-style sheets. Read by ictdesign.takeoff.revit.
+#
+# [[pen]]: one of Revit's numbered model line weights and its printed width (mm) at four view
+#   scales. Revit sets a model line's width by its pen number and the view's scale, and a
+#   project may change every width, so a reader must never rely on these values: the takeoff
+#   compares widths on the sheet with each other instead.
+#   w20_mm, w50_mm, w100_mm, w200_mm: the printed width at 1:20, 1:50, 1:100 and 1:200.
+#   use: what the pen draws on the synthetic sheet.
+
+[[pen]]
+number = 1
+w20_mm = 0.13
+w50_mm = 0.10
+w100_mm = 0.10
+w200_mm = 0.10
+use = "hatches, floor patterns, wall layers"
+source = "Suggested starting widths, not Revit's shipped defaults: https://datumbim.com/blog/revit-line-weights (read 2026-12-22)"
+
+[[pen]]
+number = 2
+w20_mm = 0.18
+w50_mm = 0.13
+w100_mm = 0.13
+w200_mm = 0.10
+use = "equipment and pathways in projection"
+source = "Suggested starting widths, not Revit's shipped defaults: https://datumbim.com/blog/revit-line-weights (read 2026-12-22)"
+
+[[pen]]
+number = 3
+w20_mm = 0.25
+w50_mm = 0.18
+w100_mm = 0.18
+w200_mm = 0.13
+use = "doors in plan"
+source = "Suggested starting widths, not Revit's shipped defaults: https://datumbim.com/blog/revit-line-weights (read 2026-12-22)"
+
+[[pen]]
+number = 5
+w20_mm = 0.50
+w50_mm = 0.35
+w100_mm = 0.35
+w200_mm = 0.25
+use = "walls and columns cut by the view"
+source = "Suggested starting widths, not Revit's shipped defaults: https://datumbim.com/blog/revit-line-weights (read 2026-12-22)"

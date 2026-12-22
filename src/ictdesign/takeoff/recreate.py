@@ -1,0 +1,657 @@
+"""Recreating a telecom room from a bare plan sheet as native objects (#717).
+
+``recreate(pdf, examples)`` goes from lines to a ``spaces.floor.Layout`` in five steps:
+
+1. read the page upright, and find the copies of each example symbol (``detect``);
+2. find the room round the racks: the area closed by the heaviest line weight that closes one,
+   doorways bridged. In a plan, what the view cuts (walls) is drawn heaviest;
+3. settle the scale from everything the sheet says about it (``scale``);
+4. find what else stands in the room (closed rectangles that are no known symbol, so nothing in
+   front of a rack goes unseen) and the doors (a quarter circle with its hinge on a wall);
+5. build the layout in mm, with the room's northwest corner at (0, 0): racks as
+   ``PlacedRack`` of the library's type with that footprint, other objects as ``Keepout``,
+   doors as ``WallOpening``.
+
+What a plan can't show is assumed and said in ``notes``: rack heights, door heights. What was
+seen and not recreated is noted too. ``Takeoff.clearances`` runs the clearance test on the
+result, with the measurement's own error, and ``markup`` writes it on the sheet for a reviewer.
+
+>>> from ictdesign.takeoff import Example, recreate, revit_sheet
+>>> s = revit_sheet(3)
+>>> t = recreate(s.pdf, [Example("rack", s.example)])
+>>> [(r.rack.name, r.x_mm, r.y_mm, r.facing) for r in t.layout.racks][:2]
+[('A01', 900.0, 749.0, 'south'), ('A02', 1500.0, 749.0, 'south')]
+"""
+
+import itertools
+import math
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Literal
+
+from ..problems import Problem
+from ..spaces.clearances import Clearance
+from ..spaces.floor import Floor, Keepout, Layout, PlacedRack, rect
+from ..spaces.racks import Rack, RackType, rack_types
+from ..spaces.walls import WallOpening, walls
+from .clearance import DEFAULT, Clear, clear, problems
+from .detect import (
+    TOL_MM,
+    Detection,
+    Detector,
+    Example,
+    Linework,
+    SignatureDetector,
+    TakeoffError,
+    join,
+    word_in,
+)
+from .page import Segment, Sheet, read_sheet
+from .scale import Calibration, evidence, settle
+
+__all__ = ["Takeoff", "markup", "recreate"]
+
+Point = tuple[float, float]
+Box = tuple[float, float, float, float]
+
+DOORWAY_MULTIPLE = 2.5  # the widest doorway bridged, in lengths of a rack symbol
+SAME_SIZE_SHARE = 0.02  # a footprint within 2% of a rack type's is that type
+DOOR_HEIGHT_MM = 2100.0
+UNEXPLAINED = "lines it can't explain"
+_OPPOSITE = {"south": "north", "north": "south", "east": "west", "west": "east"}
+POINT_MM = 0.1  # how far off on paper a line may be read
+FLAT_MM2 = 0.001  # twice the area of three points this small: they are in line
+
+
+@dataclass(frozen=True, slots=True)
+class Takeoff:
+    """A room recreated from a sheet: the native ``layout`` and its ``openings``; what was
+    detected, on the sheet (``detections``: racks and objects in the room, with their
+    confidence; ``elsewhere``: copies outside it, such as the legend's); the room's box on the
+    sheet; the ``calibration``; the ``notes`` of what was assumed or left out; and the solid
+    linework in the room that nothing explains (``unexplained``, on the sheet)."""
+
+    layout: Layout
+    openings: tuple[WallOpening, ...]
+    detections: tuple[Detection, ...]
+    elsewhere: tuple[Detection, ...]
+    room_mm: Box
+    calibration: Calibration
+    page: int = 0
+    notes: tuple[str, ...] = ()
+    names: dict[str, Detection] = field(default_factory=dict, repr=False)
+    unexplained: tuple[Segment, ...] = field(default=(), repr=False)
+
+    def uncertainty_mm(self, length_mm: float) -> float:
+        """How far off a length measured on the recreated layout may be: both of its ends as
+        read on paper, and the scale's own spread."""
+        c = self.calibration
+        return 2 * POINT_MM * c.ratio + c.spread_share * length_mm
+
+    def clearances(self, required: Clearance | str = DEFAULT) -> list[Clear]:
+        """The clear distance in front of and behind each rack, held against ``required``. Where
+        lines that nothing explains stand in the space, it is ``unknown``, never ``met``."""
+        from ..spaces.clearances import clearance
+
+        need = clearance(required) if isinstance(required, str) else required
+        found = clear(self.layout, need,
+                      uncertainty_mm=self.uncertainty_mm(max(need.front_mm, need.rear_mm)),
+                      confidence={n: d.confidence for n, d in self.names.items()})  # fmt: skip
+        return [replace(c, outcome="unknown", against=UNEXPLAINED)
+                if c.outcome == "met" and self._crossed(c) else c for c in found]  # fmt: skip
+
+    def _crossed(self, c: Clear) -> bool:
+        """Whether unexplained lines are in the space ``c`` asks for."""
+        d = self.names[c.rack]
+        x, y, w, h = d.box_mm
+        side = d.facing if c.side == "front" else _OPPOSITE[d.facing]
+        deep = c.required_mm / self.calibration.ratio
+        zx, zy, zw, zh = {
+            "south": (x, y + h, w, deep),
+            "north": (x, y - deep, w, deep),
+            "east": (x + w, y, deep, h),
+            "west": (x - deep, y, deep, h),
+        }[side]
+        t = 0.3
+        return any(max(s.a[0], s.b[0]) > zx + t and min(s.a[0], s.b[0]) < zx + zw - t
+                   and max(s.a[1], s.b[1]) > zy + t and min(s.a[1], s.b[1]) < zy + zh - t
+                   for s in self.unexplained)  # fmt: skip
+
+    def problems(self, required: Clearance | str = DEFAULT) -> list[Problem]:
+        """The scale's problems and the clearances missed or too close to call: warnings, since
+        they rest on a detection."""
+        return [*self.calibration.problems,
+                *problems(self.clearances(required), detected=True)]  # fmt: skip
+
+
+# --- the room ----------------------------------------------------------------------------------
+
+
+def _levels(values: list[float]) -> list[float]:
+    """Values that are one line's, merged."""
+    out: list[list[float]] = []
+    for v in sorted(values):
+        if out and v - out[-1][-1] <= 2 * TOL_MM:
+            out[-1].append(v)
+        else:
+            out.append([v])
+    return [sum(g) / len(g) for g in out]
+
+
+def _spans(lines: list[Segment], axis: int, bridge: float) -> dict[float, list[Point]]:
+    """The level (axis 0) or upright (axis 1) lines as drawn spans on each merged coordinate,
+    gaps up to ``bridge`` closed."""
+    own = [s for s in lines if abs(s.a[1 - axis] - s.b[1 - axis]) <= TOL_MM and s.length_mm > 0.15]
+    out: dict[float, list[Point]] = {}
+    for at in _levels([(s.a[1 - axis] + s.b[1 - axis]) / 2 for s in own]):
+        spans = sorted((min(s.a[axis], s.b[axis]), max(s.a[axis], s.b[axis])) for s in own
+                       if abs((s.a[1 - axis] + s.b[1 - axis]) / 2 - at) <= 2 * TOL_MM)  # fmt: skip
+        joined: list[Point] = []
+        for lo, hi in spans:
+            if joined and lo <= joined[-1][1] + bridge:
+                joined[-1] = (joined[-1][0], max(joined[-1][1], hi))
+            else:
+                joined.append((lo, hi))
+        out[at] = joined
+    return out
+
+
+def _room(sheet: Sheet, racks: list[Detection], pen: float) -> tuple[Point, ...] | None:
+    """The outline round the racks that lines at least about ``pen`` wide close, or None."""
+    lines = [s for s in sheet.segments if s.width_mm >= pen * 0.95]
+    bridge = DOORWAY_MULTIPLE * max(max(d.box_mm[2:]) for d in racks)
+    level, upright = _spans(lines, 0, bridge), _spans(lines, 1, bridge)
+    if len(level) < 2 or len(upright) < 2:
+        return None
+    ends = [e for spans in level.values() for s in spans for e in s]
+    tops = [e for spans in upright.values() for s in spans for e in s]
+    xs, ys = _levels([*upright, *ends]), _levels([*level, *tops])
+
+    def drawn(spans: dict[float, list[Point]], at: float, lo: float, hi: float) -> bool:
+        mid = (lo + hi) / 2
+        return any(abs(k - at) <= 3 * TOL_MM and any(a <= mid <= b for a, b in v)
+                   for k, v in spans.items())  # fmt: skip
+
+    def cell(p: Point) -> tuple[int, int]:
+        return (sum(x <= p[0] for x in xs) - 1, sum(y <= p[1] for y in ys) - 1)
+
+    start = cell(racks[0].center_mm)
+    seen, todo = {start}, [start]
+    while todo:
+        i, j = todo.pop()
+        if not (0 <= i < len(xs) - 1 and 0 <= j < len(ys) - 1):
+            return None  # it leaks out of the drawing: this pen closes nothing round the racks
+        x0, x1, y0, y1 = xs[i], xs[i + 1], ys[j], ys[j + 1]
+        for step, walled in (((i - 1, j), drawn(upright, x0, y0, y1)),
+                             ((i + 1, j), drawn(upright, x1, y0, y1)),
+                             ((i, j - 1), drawn(level, y0, x0, x1)),
+                             ((i, j + 1), drawn(level, y1, x0, x1))):  # fmt: skip
+            if not walled and step not in seen:
+                seen.add(step)
+                todo.append(step)
+    if not any(cell(d.center_mm) in seen for d in racks):
+        return None
+    area = sum((xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]) for i, j in seen)
+    if area > 0.5 * sheet.size_mm[0] * sheet.size_mm[1]:
+        return None  # the sheet's own border
+    return _trace(seen, xs, ys)
+
+
+def _trace(cells: set[tuple[int, int]], xs: list[float], ys: list[float]) -> tuple[Point, ...]:
+    """The outer edge of a set of grid cells, its straight runs joined, from the top left."""
+    nexts: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+    for i, j in cells:
+        for other, a, b in (((i, j - 1), (i, j), (i + 1, j)),
+                            ((i + 1, j), (i + 1, j), (i + 1, j + 1)),
+                            ((i, j + 1), (i + 1, j + 1), (i, j + 1)),
+                            ((i - 1, j), (i, j + 1), (i, j))):  # fmt: skip
+            if other not in cells:
+                nexts[a].append(b)
+    first = min(nexts, key=lambda n: (n[1], n[0]))
+    ring, at = [first], nexts[first].pop()
+    while at != first:
+        ring.append(at)
+        at = nexts[at].pop()
+    pts = [(xs[i], ys[j]) for i, j in ring]
+    keep = [q for p, q, r in zip(pts[-1:] + pts[:-1], pts, pts[1:] + pts[:1], strict=True)
+            if (q[0] - p[0]) * (r[1] - q[1]) != (q[1] - p[1]) * (r[0] - q[0])]  # fmt: skip
+    return tuple(keep)
+
+
+def _find_room(sheet: Sheet, racks: list[Detection]) -> tuple[tuple[Point, ...], float]:
+    """The room round the racks and the line weight of its walls: the heaviest that closes one."""
+    pens = sorted({round(s.width_mm, 3) for s in sheet.segments if s.length_mm > 5}, reverse=True)
+    symbol = max(max(d.box_mm[2:]) for d in racks)
+    for pen in pens:
+        outline = _room(sheet, racks, pen)
+        if outline is None:
+            continue
+        _x, _y, w, h = _bounds(outline)
+        if min(w, h) > symbol:  # not a rack's own outline
+            return outline, pen
+    raise TakeoffError("No wall lines close a room round the racks. A room with sloping or "
+                       "curved walls, or one open to a corridor, isn't read yet.")  # fmt: skip
+
+
+def _bounds(outline: Sequence[Point]) -> Box:
+    xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+
+# --- what else is there ------------------------------------------------------------------------
+
+
+def _regular(at: list[float]) -> bool:
+    """Whether three or more lines are evenly spaced (some may be missing): a floor pattern."""
+    gaps = [b - a for a, b in itertools.pairwise(at)]
+    if len(gaps) < 2:
+        return False
+    step = min(gaps)
+    return step > 2 and all(abs(g / step - round(g / step)) * step < 0.3 for g in gaps)
+
+
+def _holds(box: Box, s: Segment, slack: float = 0.2) -> bool:
+    x, y, w, h = box
+    return all(x - slack <= p[0] <= x + w + slack and y - slack <= p[1] <= y + h + slack
+               for p in (s.a, s.b))  # fmt: skip
+
+
+def _dash(s: Segment, group: list[Segment]) -> bool:
+    """Whether a stroke is one dash of a dashed line: something overhead or hidden. Another of
+    much the same length follows or leads it in line, a small gap away."""
+    if s.length_mm > 4:
+        return False
+    ux, uy = (s.b[0] - s.a[0]) / s.length_mm, (s.b[1] - s.a[1]) / s.length_mm
+    for t in group:
+        if t is s or t.length_mm > 4:
+            continue
+        ends = [((p[0] - s.a[0]) * ux + (p[1] - s.a[1]) * uy,
+                 abs((p[0] - s.a[0]) * uy - (p[1] - s.a[1]) * ux)) for p in (t.a, t.b)]  # fmt: skip
+        if max(e[1] for e in ends) > 2 * TOL_MM:
+            continue
+        lo, hi = min(e[0] for e in ends), max(e[0] for e in ends)
+        if 0.3 < lo - s.length_mm < 2.5 or 0.3 < -hi < 2.5:
+            return True
+    return False
+
+
+def _rectangles(sheet: Sheet, room: Sequence[Point], known: list[Detection], wall_pen: float,
+                ) -> tuple[list[Detection], list[Segment]]:  # fmt: skip
+    """Closed rectangles in the room that are no known symbol, the outermost of each, and the
+    linework left over that nothing explains: not a wall, a floor pattern or a dashed line."""
+    x, y, w, h = _bounds(room)
+    inside = Linework(sheet.segments).inside((x, y, w, h))
+
+    def of_known(s: Segment) -> bool:
+        return any(_holds(d.box_mm, s) for d in known)
+
+    edges = [Segment(a, b, wall_pen, "") for a, b in itertools.pairwise((*room, room[0]))]
+    walls_ = Linework(edges)
+    looks: dict[tuple, list[Segment]] = defaultdict(list)
+    for s in inside:
+        on_wall = s.width_mm >= wall_pen * 0.95 and walls_.covered(s, look=False) > 0.9
+        if not of_known(s) and not on_wall:
+            looks[s.style].append(s)
+    out: list[Detection] = []
+    loose: list[Segment] = []
+    for style, group in sorted(looks.items(), reverse=True):
+        level = _spans(group, 0, 2 * TOL_MM)
+        upright = _spans(group, 1, 2 * TOL_MM)
+        if _regular(sorted(level)) and _regular(sorted(upright)):
+            continue
+        loose += [s for s in group if not _dash(s, group)]
+        for (y0, tops), (y1, feet) in itertools.combinations(sorted(level.items()), 2):
+            if y1 - y0 < 3:
+                continue
+            for a, b in tops:
+                sides = [v for v, spans in upright.items() if a - 0.3 <= v <= b + 0.3
+                         and any(p <= y0 + 0.3 and q >= y1 - 0.3 for p, q in spans)
+                         and any(p - 0.3 <= v <= q + 0.3 for p, q in feet)]  # fmt: skip
+                if len(sides) < 2 or max(sides) - min(sides) < 3:
+                    continue
+                x0, x1 = min(sides), max(sides)
+                if not any(p <= x0 + 0.3 and q >= x1 - 0.3 for p, q in feet):
+                    continue
+                cut = style[0] >= wall_pen * 0.95
+                out.append(Detection("column" if cut else "unidentified",
+                                     (x0, y0, x1 - x0, y1 - y0), method="rectangle"))  # fmt: skip
+    out.sort(key=lambda d: -d.box_mm[2] * d.box_mm[3])
+    kept: list[Detection] = []
+    for d in out:
+        cx, cy = d.center_mm
+        if not any(k.box_mm[0] <= cx <= k.box_mm[0] + k.box_mm[2]
+                   and k.box_mm[1] <= cy <= k.box_mm[1] + k.box_mm[3] for k in kept):  # fmt: skip
+            kept.append(replace(d, name=word_in(d.box_mm, sheet)))
+    left = [s for s in join(loose) if not any(_holds(k.box_mm, s) for k in kept)
+            and walls_.covered(s, look=False) < 0.9]  # fmt: skip
+    return kept, left
+
+
+@dataclass(frozen=True, slots=True)
+class _Arc:
+    """A quarter circle: its center and ends (mm on the sheet) and radius."""
+
+    center: Point
+    ends: tuple[Point, Point]
+    radius: float
+
+
+def _circle(a: Point, b: Point, c: Point) -> tuple[Point, float] | None:
+    d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+    if abs(d) < FLAT_MM2:
+        return None
+    s = [p[0] ** 2 + p[1] ** 2 for p in (a, b, c)]
+    x = (s[0] * (b[1] - c[1]) + s[1] * (c[1] - a[1]) + s[2] * (a[1] - b[1])) / d
+    y = (s[0] * (c[0] - b[0]) + s[1] * (a[0] - c[0]) + s[2] * (b[0] - a[0])) / d
+    return (x, y), math.dist((x, y), a)
+
+
+def _quarter_circles(sheet: Sheet) -> list[_Arc]:
+    """The quarter circles on the sheet, put together from the short pieces they plot as."""
+
+    def key(p: Point) -> tuple[int, int]:
+        return round(p[0] * 10), round(p[1] * 10)
+
+    at: dict[tuple[int, int], list[int]] = defaultdict(list)
+    short = [
+        s
+        for s in sheet.segments
+        if 0.3 < s.length_mm < 15 and min(abs(s.a[0] - s.b[0]), abs(s.a[1] - s.b[1])) > 0.02
+    ]
+    for n, s in enumerate(short):
+        for p in (s.a, s.b):
+            for dx, dy in itertools.product((-1, 0, 1), repeat=2):
+                k = key(p)
+                at[(k[0] + dx, k[1] + dy)].append(n)
+    seen: set[int] = set()
+    out = []
+    for n in range(len(short)):
+        if n in seen:
+            continue
+        chain, todo = {n}, [n]
+        while todo:
+            s = short[todo.pop()]
+            for p in (s.a, s.b):
+                for m in at[key(p)]:
+                    if m not in chain and _turns(s, short[m]) < 30:
+                        chain.add(m)
+                        todo.append(m)
+        seen |= chain
+        if len(chain) < 5:
+            continue
+        pts = [p for m in chain for p in (short[m].a, short[m].b)]
+        a = max(pts, key=lambda p: math.dist(p, pts[0]))
+        b = max(pts, key=lambda p: math.dist(p, a))
+        mid = min(pts, key=lambda p: abs(math.dist(p, a) - math.dist(p, b)))
+        if (fit := _circle(a, mid, b)) is None:
+            continue
+        center, r = fit
+        if max(abs(math.dist(p, center) - r) for p in pts) > 0.02 * r + TOL_MM:
+            continue
+        sweep = 2 * math.degrees(math.asin(min(1.0, math.dist(a, b) / 2 / r)))
+        if 80 <= sweep <= 100:
+            out.append(_Arc(center, (a, b), r))
+    return out
+
+
+def _turns(a: Segment, b: Segment) -> float:
+    """The angle between two segments' directions, degrees."""
+    u = math.atan2(a.b[1] - a.a[1], a.b[0] - a.a[0])
+    v = math.atan2(b.b[1] - b.a[1], b.b[0] - b.a[0])
+    return abs((math.degrees(u - v) + 90) % 180 - 90)
+
+
+def _doors(arcs: list[_Arc], outline: Sequence[Point], ratio: float, to_model) -> list[WallOpening]:
+    """The quarter circles hinged on one of the room's walls, as doors."""
+    out: list[WallOpening] = []
+    room = walls(outline)
+    for arc in arcs:
+        width = arc.radius * ratio
+        if not 500 <= width <= 1500:
+            continue
+        hinge = to_model(arc.center)
+        best = None
+        for w, (closed, opened) in itertools.product(
+                room, (arc.ends, arc.ends[::-1])):  # fmt: skip
+            nx, ny = w.outward
+            tx, ty = (w.end[0] - w.start[0]) / w.length_mm, (w.end[1] - w.start[1]) / w.length_mm
+
+            def off(p: Point, w=w, nx=nx, ny=ny) -> float:
+                return (p[0] - w.start[0]) * nx + (p[1] - w.start[1]) * ny
+
+            def along(p: Point, w=w, tx=tx, ty=ty) -> float:
+                return (p[0] - w.start[0]) * tx + (p[1] - w.start[1]) * ty
+
+            shut, wide = to_model(closed), to_model(opened)
+            # Hinge and shut end in the wall (up to 400 mm thick), the leaf square to it.
+            if abs(off(hinge) - off(shut)) > 0.1 * width or not -50 <= off(hinge) <= 400:
+                continue
+            h, s = along(hinge), along(shut)
+            if min(h, s) < -50 or max(h, s) > w.length_mm + 50:
+                continue
+            swing: Literal["in", "out"] = "out" if off(wide) > off(hinge) else "in"
+            best = WallOpening(w.number, round(width), DOOR_HEIGHT_MM, name=f"Door {len(out) + 1}",
+                               offset_mm=round(max(0.0, min(h, s))),
+                               hinge="start" if h < s else "end", swing=swing)  # fmt: skip
+            break
+        if best is not None:
+            out.append(best)
+    return out
+
+
+# --- all of it ---------------------------------------------------------------------------------
+
+
+def _type_of(width_mm: float, depth_mm: float, notes: list[str]) -> RackType:
+    """The library's rack type with this footprint, else one made to measure."""
+    for r in rack_types().values():
+        if r.outer_width_mm and r.outer_depth_mm and (
+                abs(width_mm / r.outer_width_mm - 1) <= SAME_SIZE_SHARE
+                and abs(depth_mm / r.outer_depth_mm - 1) <= SAME_SIZE_SHARE):  # fmt: skip
+            note = (f"Racks taken as “{r.model}”, the library's type with that footprint: a plan "
+                    "gives no height.")  # fmt: skip
+            if note not in notes:
+                notes.append(note)
+            return r
+    w, d = round(width_mm / 5) * 5.0, round(depth_mm / 5) * 5.0
+    note = f"No rack type is {w:g} × {d:g} mm: made to measure, its height taken as 42U."
+    if note not in notes:
+        notes.append(note)
+    return RackType(f"Measured, {w:g} × {d:g} mm", 42, outer_width_mm=w, outer_depth_mm=d,
+                    source="Measured on the drawing")  # fmt: skip
+
+
+def _flush(racks: list[PlacedRack], tol_mm: float) -> None:
+    """Racks drawn side by side set flush and in line: apart, overlapping or out of line by no
+    more than the drawing's own error. Each takes its place from the one before it."""
+    for k in (0, 1):  # rows along x, then along y
+        faces = ("north", "south") if k == 0 else ("east", "west")
+        row = sorted((r for r in racks if r.facing in faces), key=lambda r: r.box_mm[k])
+        for n, r in enumerate(row):
+            for q in row[:n]:
+                a, b = q.box_mm, r.box_mm
+                if (abs(b[k] - a[k + 2]) <= tol_mm and abs(b[1 - k] - a[1 - k]) <= tol_mm
+                        and abs(b[3 - k] - a[3 - k]) <= tol_mm):  # fmt: skip
+                    if k == 0:
+                        r.x_mm, r.y_mm = a[2], a[1]
+                    else:
+                        r.x_mm, r.y_mm = a[0], a[3]
+
+
+def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page: int = 0,
+             detector: Detector | None = None, ratio: float | None = None) -> Takeoff:  # fmt: skip
+    """The telecom room on a plan sheet as native objects.
+
+    Parameters
+    ----------
+    pdf
+        The PDF's bytes or path: vector, from any program.
+    examples
+        A box round one copy of each symbol to find, at least a rack.
+    page
+        The page, from 0.
+    detector
+        Another detector, instead of ``SignatureDetector(examples)``.
+    ratio
+        The scale (model mm in a paper mm) when you know it, instead of the sheet's.
+
+    Returns
+    -------
+    Takeoff
+        The layout, and what it rests on.
+
+    Raises
+    ------
+    TakeoffError
+        If the page is a scan, no rack is found, no room closes round them or nothing gives
+        the scale.
+    """
+    sheet = read_sheet(pdf, page)
+    if not sheet.segments:
+        raise TakeoffError("The page has no linework: it is a scan, which isn't read yet.")
+    found = (detector or SignatureDetector(examples)).detect(sheet)
+    own = {tuple(round(v, 1) for v in e.box_mm) for e in examples}
+    racks = [d for d in found if d.kind == "rack"]
+    if not racks:
+        raise TakeoffError("No rack was found: check the example's box and facing.")
+    # The room with the most racks in it. The legend's symbol stands in none.
+    best: tuple[tuple[Point, ...], float] | None = None
+    most: list[Detection] = []
+    left = sorted(racks, key=lambda d: tuple(round(v, 1) for v in d.box_mm) in own)
+    failed: TakeoffError | None = None
+    while left:
+        try:
+            room = _find_room(sheet, left[:1])
+        except TakeoffError as e:
+            failed = e
+            left = left[1:]
+            continue
+        within = [d for d in left if _within(d.center_mm, room[0])]
+        if len(within) > len(most):
+            best, most = room, within
+        left = [d for d in left[1:] if d not in within]
+    if best is None:
+        raise failed or TakeoffError("No room was found round the racks.")
+    outline, pen = best
+    box = _bounds(outline)
+    here = [d for d in found if _within(d.center_mm, outline)]
+    elsewhere = [d for d in found if d not in here]
+
+    sizes = {(round(w, 2), round(h, 2)) if d.facing in ("north", "south")
+             else (round(h, 2), round(w, 2)) for d in most for w, h in (d.box_mm[2:],)}  # fmt: skip
+    if ratio is None:
+        cal = settle(evidence(sheet, box, racks=sizes))
+    else:
+        cal = Calibration(float(ratio), "given", 0.0, ())
+
+    def to_model(p: Point) -> Point:
+        return (p[0] - box[0]) * cal.ratio, (p[1] - box[1]) * cal.ratio
+
+    others, loose = _rectangles(sheet, outline, here, pen)
+    notes: list[str] = ["North taken as up the page; facings are on the page."]
+    floor = Floor("Recreated room", tuple((round(x), round(y)) for x, y in map(to_model, outline)))
+    layout = Layout(floor, name=f"Recreated from page {page + 1}")
+    names: dict[str, Detection] = {}
+    detections: list[Detection] = []
+    counts: dict[str, int] = defaultdict(int)
+    for d in [*here, *others]:
+        counts[d.kind] += 1
+        name = d.name or f"{d.kind} {counts[d.kind]}"
+        if name in names:
+            notes.append(f"Two objects are named {name}; the second is {name} (2).")
+            name = f"{name} (2)"
+        d = replace(d, name=name)
+        names[name] = d
+        detections.append(d)
+        x, y = to_model(d.box_mm[:2])
+        w, h = d.box_mm[2] * cal.ratio, d.box_mm[3] * cal.ratio
+        if d.kind == "rack":
+            across, deep = (w, h) if d.facing in ("north", "south") else (h, w)
+            model = _type_of(across, deep, notes)
+            placed = PlacedRack(Rack(model, name=name), 0.0, 0.0, d.facing)
+            pw, ph = placed.size_mm  # keep the middle where it was drawn
+            placed.x_mm, placed.y_mm = round(x + (w - pw) / 2) + 0.0, round(y + (h - ph) / 2) + 0.0
+            layout.racks.append(placed)
+            if d.ambiguous:
+                notes.append(f"{name}: its symbol looks the same turned round, so its front is "
+                             "a guess.")  # fmt: skip
+        else:
+            shape = rect(round(x), round(y), round(w), round(h))
+            floor.keepouts.append(Keepout(name, shape, d.kind))
+    _flush(layout.racks, 2 * POINT_MM * cal.ratio)
+    unknown = [d.name for d in others if d.kind == "unidentified"]
+    if unknown:
+        notes.append("Kept clear of but not identified: " + ", ".join(unknown) + ".")
+    if loose:
+        notes.append(f"{len(loose)} lines in the room are not explained; a clearance they cross "
+                     "is unknown.")  # fmt: skip
+    openings = _doors(_quarter_circles(sheet), floor.outline, cal.ratio, to_model)
+    if openings:
+        notes.append(f"Door heights taken as {DOOR_HEIGHT_MM:g} mm: a plan gives none.")
+    else:
+        notes.append("No door was found.")
+    notes.append("Floor load rating and ceiling height are the library's defaults: a plan gives "
+                 "neither.")  # fmt: skip
+    return Takeoff(layout, tuple(openings), tuple(detections), tuple(elsewhere), box, cal, page,
+                   tuple(notes), names, tuple(loose))  # fmt: skip
+
+
+def _within(p: Point, outline: Sequence[Point]) -> bool:
+    from ..geometry.plan import inside
+
+    return inside(p, outline)
+
+
+def markup(pdf: bytes | str | Path, takeoff: Takeoff, *,
+           required: Clearance | str = DEFAULT) -> bytes:  # fmt: skip
+    """The sheet with the takeoff written on it as markups a PDF reviewer can accept or reject:
+    a blue box round each rack found and a green one round each other object, with what it was
+    taken for and the confidence, a red cloud round each rack short of clearance, and a note
+    with the scale and its evidence.
+
+    Parameters
+    ----------
+    pdf
+        The PDF the takeoff was made from.
+    takeoff
+        The takeoff.
+    required
+        The clearance to hold the racks against.
+
+    Returns
+    -------
+    bytes
+        The marked PDF.
+    """
+    from ..markups import add_markup
+
+    data = pdf if isinstance(pdf, bytes) else Path(pdf).read_bytes()
+    author = "ictdesign.dev"
+    for d in takeoff.detections:
+        front = f", front {d.facing}" if d.kind == "rack" else ""
+        data = add_markup(data, takeoff.page, kind="rectangle", box_mm=d.box_mm,
+                          text=f"{d.name}: {d.kind}{front}, confidence {d.confidence:.2f}",
+                          author=author, subject="Detected",
+                          color="blue" if d.kind == "rack" else "green")  # fmt: skip
+    for c in takeoff.clearances(required):
+        if c.outcome == "met":
+            continue
+        [p] = problems([c], detected=True)
+        x, y, w, h = takeoff.names[c.rack].box_mm
+        data = add_markup(data, takeoff.page, kind="cloud", box_mm=(x - 2, y - 2, w + 4, h + 4),
+                          text=p.message, author=author, subject="Clearance",
+                          color="red")  # fmt: skip
+    cal = takeoff.calibration
+    lines = [
+        f"Scale 1:{cal.ratio:.4g}, from {cal.basis}.",
+        *(p.message for p in cal.problems),
+        *(p.message for p in problems(takeoff.clearances(required), detected=True)),
+    ]
+    x, y, w, h = takeoff.room_mm
+    note = " ".join(lines)
+    data = add_markup(data, takeoff.page, kind="text",
+                      box_mm=(x + w + 20, y, 120, 4 * math.ceil(len(note) / 60) + 6), text=note,
+                      author=author, subject="Takeoff", color="red", wrap=True)  # fmt: skip
+    return data

@@ -17,4 +17,5 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `markups` | Comments that know what they point at: markups tied to sheets and parts (#445) |
 | `underlay` | Reading a civil sheet: from Civil 3D linework to a site model (#743, content plan #745) |
+| `takeoff` | Recreate a drawing from a PDF: finding racks on a bare sheet (#717, content plan #718) |
 | `modules` | Stamp a pod: modules of repeatable infrastructure (#548, content plan #549) |

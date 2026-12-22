@@ -255,11 +255,22 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
     })  # fmt: skip
     form = StreamObject()
-    form.set_data(_appearance(kind, outer, (min(xs), min(ys), max(xs), max(ys)), rgb,
-                              text, wrap).encode("latin-1"))  # fmt: skip
+    inner = (min(xs), min(ys), max(xs), max(ys))
+    bbox = rect
+    if frame.rot and subtype == "/FreeText":
+        # Lettering stands upright on a page the viewer turns: drawn as it is read, then turned
+        # back by the form's matrix, which the viewer fits to the markup's Rect.
+        across, up = inner[2] - inner[0], inner[3] - inner[1]
+        if frame.rot in (90, 270):
+            across, up = up, across
+        outer, inner = (-pad, -pad, across + pad, up + pad), (0.0, 0.0, across, up)
+        bbox = ArrayObject(FloatObject(round(v, 3)) for v in outer)
+        c, d = {90: (0, 1), 180: (-1, 0), 270: (0, -1)}[frame.rot]
+        form[NameObject("/Matrix")] = ArrayObject(NumberObject(v) for v in (c, d, -d, c, 0, 0))
+    form.set_data(_appearance(kind, outer, inner, rgb, text, wrap).encode("latin-1"))
     form.update({
         NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
-        NameObject("/BBox"): rect,
+        NameObject("/BBox"): bbox,
         NameObject("/Resources"): DictionaryObject({NameObject("/Font"): DictionaryObject({
             NameObject("/Helv"): helv})}),
     })  # fmt: skip

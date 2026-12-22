@@ -1,0 +1,353 @@
+"""Recreating a room from a bare sheet: the Revit-style generator, the signature match, the
+scale, the clearance test and the score (#717)."""
+
+import io
+import random
+
+import pytest
+
+pytest.importorskip("pypdf")
+pytest.importorskip("pypdfium2")
+pytest.importorskip("reportlab")
+
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import DecodedStreamObject, NameObject
+
+from ictdesign.markups import read_markups, read_part_map
+from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.takeoff import (
+    Detection,
+    Example,
+    SignatureDetector,
+    TakeoffError,
+    clearance,
+    markup,
+    read_sheet,
+    recreate,
+    revit_sheet,
+    score,
+    strip,
+)
+from ictdesign.takeoff.page import Segment, Sheet
+from ictdesign.takeoff.revit import PROBLEMS, RevitSheetError
+from ictdesign.takeoff.scale import Evidence, length_mm, settle
+
+
+def takeoff(s, **kw):
+    return recreate(s.pdf, [Example("rack", s.example)], **kw)
+
+
+def draw_on(s, *lines, width_mm=0.25) -> bytes:
+    """The sheet with more lines drawn on it (mm, upright; the page must not be turned)."""
+    w = PdfWriter(clone_from=PdfReader(io.BytesIO(s.pdf)))
+    page = w.pages[0]
+    pt, high = 72 / 25.4, float(page.mediabox.height)
+    ops = "".join(f"{a * pt:.3f} {high - b * pt:.3f} m {c * pt:.3f} {high - d * pt:.3f} l S\n"
+                  for a, b, c, d in lines)  # fmt: skip
+    data = page.get_contents().get_data() + f"\nq 0 G {width_mm * pt:.4f} w\n{ops}Q\n".encode()
+    stream = DecodedStreamObject()
+    stream.set_data(data)
+    page[NameObject("/Contents")] = w._add_object(stream)
+    out = io.BytesIO()
+    w.write(out)
+    return out.getvalue()
+
+
+# --- the synthetic sheet -----------------------------------------------------------------------
+
+
+def test_the_same_seed_gives_the_same_sheet():
+    a, b = revit_sheet(11), revit_sheet(11)
+    assert a.pdf == b.pdf and a.part_map == b.part_map
+    assert revit_sheet(12).pdf != a.pdf
+
+
+def test_the_sheet_says_nothing_about_its_objects_and_credits_its_maker():
+    s = revit_sheet(4)
+    assert read_part_map(s.pdf) is None
+    reader = PdfReader(io.BytesIO(s.pdf))
+    assert "/OCProperties" not in reader.trailer["/Root"]
+    assert b"BDC" not in reader.pages[0].get_contents().get_data()
+    assert reader.metadata["/Creator"] == "ictdesign.dev"
+    words = " ".join(w.text for w in read_sheet(s.pdf).words)
+    assert "As indicated" in words and "CC BY 4.0" in words
+    assert "CC BY 4.0" in s.notice and "ictdesign.dev" in s.notice
+
+
+def test_planted_problems_are_in_the_answer():
+    for plant in ((), *((p,) for p in PROBLEMS)):
+        s = revit_sheet(2, problems=plant)
+        assert s.planted == plant
+        missed = [c for c in clearance.clear(s.layout) if c.outcome == "missed"]
+        assert bool(missed) == bool(plant)
+        assert not s.layout.check()
+
+
+@pytest.mark.parametrize("kw", [{"problems": ("fire",)}, {"problems": ("front", "blocked")},
+                                {"rotate": 45}, {"text": "shx"}, {"print_scale": 0}])  # fmt: skip
+def test_a_sheet_it_cannot_make_is_refused(kw):
+    with pytest.raises(RevitSheetError):
+        revit_sheet(1, **kw)
+
+
+# --- the takeoff against the answer ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_every_object_of_a_sheet_comes_back(seed):
+    s = revit_sheet(seed)
+    r = score(takeoff(s), s)
+    assert r.perfect, r
+    assert r.position_error_mm <= 5 and r.outcomes_unknown == r.false_met == 0
+
+
+@pytest.mark.parametrize("rotate", [0, 90, 180, 270])
+def test_a_turned_page_gives_the_same_room(rotate):
+    s = revit_sheet(5, rotate=rotate)
+    t = takeoff(s)
+    assert score(t, s).perfect
+    assert [r.facing for r in t.layout.racks] == [r.facing for r in s.layout.racks]
+
+
+def test_lettering_as_shapes_leaves_the_racks_and_their_scale():
+    s = revit_sheet(6, text="outlines")
+    assert not read_sheet(s.pdf).words
+    t = takeoff(s)
+    r = score(t, s)
+    assert r.racks_found == r.racks and r.racks_wrong == 0 and r.names_right == 0
+    assert t.calibration.basis == "object" and t.calibration.ratio == pytest.approx(s.ratio)
+    assert [p.kind for p in t.calibration.problems] == ["scale"]
+
+
+def test_a_half_size_print_is_measured_and_its_scale_text_is_reported():
+    s = revit_sheet(3, print_scale=0.5)
+    t = takeoff(s)
+    assert t.calibration.ratio == pytest.approx(s.ratio, rel=0.002)
+    [p] = t.calibration.problems
+    assert "printed at 50% of its size" in p.message and p.severity == "warning"
+    assert score(t, s).racks_found == len(s.layout.racks)
+
+
+def test_the_example_can_be_a_rack_of_the_plan_instead_of_the_legend():
+    s = revit_sheet(3)
+    part = next(p for p in s.part_map.pages[0].parts if p.id == s.layout.racks[0].rack.name)
+    found = takeoff(s).names[part.id]
+    t = recreate(s.pdf, [Example("rack", part.box_mm, found.facing)])
+    assert score(t, s).perfect
+
+
+def test_an_object_with_a_racks_footprint_is_not_a_rack():
+    seen = 0
+    for seed in range(12):
+        s = revit_sheet(seed)
+        ups = [p for p in s.part_map.pages[0].parts if p.kind == "ups" and "legend" not in p.id]
+        t = takeoff(s)
+        for p in ups:
+            seen += 1
+            near = [d for d in t.detections if d.box_mm == pytest.approx(p.box_mm, abs=1)]
+            assert [d.kind == "rack" for d in near] == [False]
+    assert seen
+
+
+def test_our_own_sheet_with_everything_stripped_agrees_with_its_part_map():
+    from ictdesign.draw.sheets import Project, SheetSet, View
+    from ictdesign.draw.sheets import Sheet as Page
+    from ictdesign.spaces.floor import floor_plan
+
+    s = revit_sheet(3)
+    made = SheetSet(Project("Test"), [], "ARCH D", cover=False, index_number="")
+    made.sheets.append(Page("T-1", "Plan", [View(floor_plan(s.layout), made.split()[0], "1:25",
+                                                 "Plan", "1")]))  # fmt: skip
+    pdf = made.pdf()
+    parts = {p.id: p for p in read_part_map(pdf).pages[0].parts}
+    bare = strip(pdf)
+    assert read_part_map(bare) is None
+    for word in (b"ictdesign-parts", b"PieceInfo", b"/OCG", b"/Title"):
+        assert word not in bare
+    name, part = next((k, p) for k, p in parts.items() if "A02" in k)
+    assert name
+    t = recreate(bare, [Example("rack", part.box_mm, "south")])
+    assert len(t.layout.racks) == len(s.layout.racks)
+    outcomes = {(c.rack, c.side): c.outcome for c in t.clearances()}
+    assert outcomes == {(c.rack, c.side): c.outcome for c in clearance.clear(s.layout)}
+
+
+def test_the_marked_sheet_carries_every_finding():
+    s = revit_sheet(3)
+    t = takeoff(s)
+    marks = read_markups(markup(s.pdf, t))
+    kinds = [m.subject for m in marks]
+    assert kinds.count("Detected") == len(t.detections)
+    assert kinds.count("Clearance") == sum(c.outcome != "met" for c in t.clearances())
+    assert kinds.count("Takeoff") == 1
+
+
+# --- what it must not claim --------------------------------------------------------------------
+
+
+def test_lines_nothing_explains_in_front_of_a_rack_make_its_clearance_unknown():
+    s = revit_sheet(1, problems=(), rotate=0)
+    before = takeoff(s)
+    c = next(c for c in before.clearances() if c.side == "front")
+    assert c.outcome == "met"
+    d = before.names[c.rack]
+    x, y, w, h = d.box_mm
+    ax, ay = {"south": (x + w / 2, y + h + 12), "north": (x + w / 2, y - 12),
+              "east": (x + w + 12, y + h / 2), "west": (x - 12, y + h / 2)}[d.facing]  # fmt: skip
+    pdf = draw_on(s, (ax - 5, ay - 4, ax + 6, ay + 5), (ax - 5, ay + 4, ax + 6, ay - 5))
+    after = recreate(pdf, [Example("rack", s.example)])
+    now = next(n for n in after.clearances() if (n.rack, n.side) == (c.rack, "front"))
+    assert (now.outcome, now.against) == ("unknown", "lines it can't explain")
+    assert any(c.rack in p.message for p in after.problems())
+
+
+def test_a_sheet_with_lines_missing_never_reports_a_missed_clearance_as_met(monkeypatch):
+    import sys
+
+    module = sys.modules["ictdesign.takeoff.revit"]
+    write = module._write
+
+    def lossy(plot, *args, **kw):
+        rng = random.Random(1)
+        plot.strokes = [x for x in plot.strokes if rng.random() > 0.03]
+        return write(plot, *args, **kw)
+
+    monkeypatch.setattr(module, "_write", lossy)
+    done = 0
+    for seed in range(10):
+        s = revit_sheet(seed)
+        try:
+            r = score(takeoff(s), s)
+        except TakeoffError:
+            continue
+        done += 1
+        assert r.racks_wrong == 0 and r.false_met == 0, seed
+    assert done >= 8
+
+
+def test_findings_on_detections_are_warnings():
+    s = revit_sheet(3, problems=("front",))
+    found = takeoff(s).problems()
+    assert found and {p.severity for p in found} == {"warning"}
+    assert {p.severity for p in clearance.problems(clearance.clear(s.layout))} == {"error"}
+
+
+def test_a_page_it_cannot_read_is_refused():
+    s = revit_sheet(3)
+    w = PdfWriter()
+    w.add_blank_page(600, 400)
+    out = io.BytesIO()
+    w.write(out)
+    with pytest.raises(TakeoffError, match="no linework"):
+        recreate(out.getvalue(), [Example("rack", s.example)])
+    with pytest.raises(TakeoffError, match="lines in it"):
+        recreate(s.pdf, [Example("rack", (1, 1, 0.5, 0.5))])
+    with pytest.raises(TakeoffError, match="Give an example"):
+        recreate(s.pdf)
+    with pytest.raises(TakeoffError, match="faces"):
+        recreate(s.pdf, [Example("rack", s.example, "up")])
+
+
+def test_another_detector_can_stand_in():
+    s = revit_sheet(3)
+
+    class Fixed:
+        def detect(self, sheet: Sheet) -> list[Detection]:
+            found = SignatureDetector([Example("rack", s.example)]).detect(sheet)
+            return [d for d in found if d.name != s.layout.racks[0].rack.name]
+
+    t = recreate(s.pdf, detector=Fixed())
+    assert len(t.layout.racks) == len(s.layout.racks) - 1
+
+
+# --- clearance ---------------------------------------------------------------------------------
+
+
+def room(depth_mm: float) -> Layout:
+    layout = Layout(Floor("TR", rect(0, 0, 3000, depth_mm)))
+    layout.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 900, 750)
+    return layout
+
+
+def test_front_clearance_by_hand():
+    # 2520 deep, less 750 behind the rack and its own 1070, leaves 700 in front.
+    front, rear = clearance.clear(room(2520))
+    assert (front.clear_mm, front.required_mm, front.outcome) == (700, 900, "missed")
+    assert (rear.clear_mm, rear.outcome) == (750, "met")
+
+
+@pytest.mark.parametrize(("depth_mm", "outcome"), [(2700, "missed"), (2719, "unknown"),
+                                                   (2720, "unknown"), (2721, "unknown"),
+                                                   (2740, "met")])  # fmt: skip
+def test_a_distance_within_the_measurements_error_is_too_close_to_call(depth_mm, outcome):
+    front, _ = clearance.clear(room(depth_mm), uncertainty_mm=5)
+    assert front.outcome == outcome
+
+
+def test_an_object_ends_the_clear_distance_and_one_beside_the_rack_does_not():
+    layout = room(4000)
+    layout.floor.keepouts = [Keepout("bench", rect(1500, 2000, 600, 400), "equipment")]
+    assert clearance.clear(layout)[0].against == "the wall"
+    layout.floor.keepouts = [Keepout("bench", rect(1400, 2000, 600, 400), "equipment")]
+    front = clearance.clear(layout)[0]
+    assert (front.against, front.clear_mm, front.outcome) == ("bench", 180, "missed")
+
+
+# --- scale -------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("text", "mm"), [("9'-10\"", 2997.2), ("3' - 0 1/2\"", 927.1),
+                                          ('6 1/2"', 165.1), ("2500", 2500.0),
+                                          ("A101", None)])  # fmt: skip
+def test_dimension_text(text, mm):
+    assert length_mm(text) == (None if mm is None else pytest.approx(mm))
+
+
+def test_the_measured_scale_beats_the_stated_one_and_an_odd_dimension_is_named():
+    dims = [Evidence("dimension", r, d) for r, d in ((50.02, "a"), (49.98, "b"), (61.0, "c"))]
+    cal = settle([Evidence("text", 25.0, "1:25"), *dims])
+    assert cal.ratio == pytest.approx(50.02) and cal.basis == "dimension"
+    assert ["Dimension c" in p.message for p in cal.problems] == [True, False]
+    assert settle([Evidence("text", 50.0, "1:50"), *dims]).ratio == 50.0
+    with pytest.raises(TakeoffError, match="Pass ratio="):
+        settle([])
+
+
+# --- the signature match -----------------------------------------------------------------------
+
+
+def symbol(x, y, turns=0, w=6.0, h=10.0):
+    """A box with a line across near its front (south) edge, turned by quarter turns."""
+    lines = [((0, 0), (w, 0)), ((w, 0), (w, h)), ((w, h), (0, h)), ((0, h), (0, 0)),
+             ((0, h - 2), (w, h - 2))]  # fmt: skip
+
+    def at(p):
+        px, py = p
+        for _ in range(turns):
+            px, py = -py, px
+        return x + px, y + py
+
+    return [Segment(at(a), at(b), 0.25, "#000000") for a, b in lines]
+
+
+def test_a_turned_split_and_shuffled_copy_is_found_with_its_front():
+    copy = symbol(80, 50, turns=1)
+    s = copy.pop(1)
+    mid = ((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2)
+    copy += [Segment(mid, s.b, 0.25, "#000000"), Segment(s.a, mid, 0.25, "#000000")]
+    lines = [*symbol(20, 20), *copy]
+    random.Random(0).shuffle(lines)
+    found = SignatureDetector([Example("rack", (20, 20, 6, 10))]).detect(
+        Sheet((200, 100), tuple(lines), (), ()))  # fmt: skip
+    assert {(round(d.box_mm[0]), d.facing) for d in found} == {(20, "south"), (70, "west")}
+    assert all(d.confidence > 0.95 for d in found)
+
+
+def test_a_look_alike_with_more_drawn_in_it_is_less_sure():
+    extra = [Segment((80, 20), (86, 30), 0.25, "#000000"), Segment((86, 20), (80, 30), 0.25,
+                                                                  "#000000")]  # fmt: skip
+    found = SignatureDetector([Example("rack", (20, 20, 6, 10))], min_confidence=0.1).detect(
+        Sheet((200, 100), (*symbol(20, 20), *symbol(80, 20), *extra), (), ()))  # fmt: skip
+    sure = [max(d.confidence for d in found if round(d.box_mm[0]) == x) for x in (20, 80)]
+    assert sure[0] > 0.95 and 0.1 < sure[1] < 0.85

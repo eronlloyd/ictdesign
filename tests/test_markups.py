@@ -389,3 +389,18 @@ def test_a_pasted_picture_reads_as_an_image():
     from ictdesign.markups import markup_kind
 
     assert markup_kind("/Square", "/SquareImage") == "image"
+
+
+@pytest.mark.parametrize("kind", ["text", "callout"])
+@pytest.mark.parametrize("rotate", [90, 180, 270])
+def test_a_markups_words_read_upright_on_a_turned_page(rotate, kind):
+    from PIL import Image, ImageChops, ImageStat
+
+    def shown(pdf):
+        pdf = add_markup(pdf, 0, kind=kind, box_mm=(50, 60, 60, 20), text="UPRIGHT")
+        return Image.open(io.BytesIO(crop_png(pdf, read_markups(pdf)[0], dpi=72))).convert("L")
+
+    upright = shown(blank())
+    size = (279.4, 215.9) if rotate == 180 else (215.9, 279.4)
+    turned = shown(edit(blank(*size), lambda w: w.pages[0].rotate(rotate))).resize(upright.size)
+    assert ImageStat.Stat(ImageChops.difference(upright, turned)).mean[0] < 0.05
