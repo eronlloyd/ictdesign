@@ -188,12 +188,17 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
 
 
 def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-             animate: bool = False, metadata: str | dict[str, str] = "") -> bytes:  # fmt: skip
+             animate: bool = False, metadata: str | dict[str, str] = "", design=None,
+             packed: bool = False) -> bytes:  # fmt: skip
     """A standalone SVG file, at full size in the drawing's units.
 
     ``metadata`` is written as the file's ``<metadata>``: text, or Dublin Core terms in RDF
     from a dict of ``title``, ``creator``, ``publisher``, ``date``, ``rights`` and ``source``,
     with ``license`` (a URL) as the Creative Commons ``cc:license`` that Inkscape reads.
+
+    ``design`` embeds the design the drawing was made from, so ``draw.embed.read_design`` opens
+    the SVG as a design again. It says more than the drawing shows, so nothing is embedded
+    unless given; ``draw.embed.strip_design`` takes it out of a copy to share.
 
     Parameters
     ----------
@@ -205,6 +210,11 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         Whether to write the parts' state animations in the file.
     metadata
         Text, or a dict of Dublin Core terms and ``license``, for the file's ``<metadata>``.
+    design
+        The design to embed: a model ``ictdesign.serialize`` writes, or a list of them.
+    packed
+        Whether to pack the embedded design (gzip, then base64) rather than write it as JSON
+        that can be read.
 
     Returns
     -------
@@ -243,6 +253,10 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     if metadata:
         end = body.index(">") + 1  # the root tag's end: attribute values escape ">"
         body = f"{body[:end]}<metadata>{_metadata(metadata)}</metadata>{body[end:]}"
+    if design is not None:
+        from .embed import into_svg
+
+        body = into_svg(body, design, packed=packed)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + body + "\n").encode("utf-8")
 
 

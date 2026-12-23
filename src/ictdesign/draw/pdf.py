@@ -433,7 +433,8 @@ class _OptionalContent:
 
 @keywords("margin", "theme", "layers")
 def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, margin: float = 36.0,
-             theme: dict[str, Style] | None = None, layers: bool = True) -> bytes:  # fmt: skip
+             theme: dict[str, Style] | None = None, layers: bool = True,
+             design=None, compress: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
     fitted inside the margins, its layers as optional content unless ``layers`` is False.
 
@@ -449,12 +450,26 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, ma
         Named styles that override the drawing's.
     layers
         Whether to write its layers as optional content.
+    design
+        The design it was drawn from, to embed in the file, as ``pdf_pages`` does.
+    compress
+        Whether to compress the embedded design.
 
     Returns
     -------
     bytes
         The PDF file's bytes.
     """
+
+    def write(files: dict[str, tuple[str, str]]) -> bytes:
+        return _one_page(drawing, page, margin, theme, layers, files, compress)
+
+    return write(_design_file(write({}), design) if design is not None else {})
+
+
+def _one_page(drawing: Drawing, page, margin: float, theme, layers: bool,
+              files: dict[str, tuple[str, str]], compress: bool) -> bytes:  # fmt: skip
+    """``pdf_file``'s page, with ``files`` attached."""
     _reportlab()
     import io
 
@@ -473,6 +488,7 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, ma
                       layers=layers, anchors=anchors)  # fmt: skip
     renderPDF.draw(rd, canvas, (page[0] - rd.width) / 2, page[1] - margin - rd.height)
     canvas.showPage()
+    _attach(canvas, files, compress)
     canvas.save()
     return buffer.getvalue()
 
@@ -484,7 +500,8 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
               invariant: bool = False, creator: str = CREDIT, author: str = "",
               producer: str = CREDIT, subject: str = "", keywords: tuple[str, ...] = (),
-              outline: bool = False, part_map=False, seal: bool = True) -> bytes:  # fmt: skip
+              outline: bool = False, part_map=False, seal: bool = True, design=None,
+              compress: bool = True) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
     several pages share one switch in the viewer. ``invariant`` leaves out the creation date
@@ -507,6 +524,12 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     whether the drawing was changed since, and which parts. The map names every part and its
     title, even after a viewer redacts the part from the page: pass ``part_map=False`` for a
     copy to share without it.
+
+    ``design`` embeds the design the pages were drawn from, so ``draw.embed.read_design`` opens
+    the PDF as a design again: any model ``ictdesign.serialize`` writes, or several, as an
+    attachment named ``ictdesign-design.json``. It says more than the pages show, so nothing is
+    embedded unless given; ``draw.embed.strip_design`` takes it out of a copy to share.
+    ``compress=False`` writes the attachments as plain text inside the file.
 
     Parameters
     ----------
@@ -537,6 +560,10 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     seal
         Whether to seal the embedded part map with a fingerprint of the drawing; skipped
         without ``ictdesign[markups]``.
+    design
+        The design to embed: a model, or a list of them.
+    compress
+        Whether to compress the embedded design and part map.
 
     Returns
     -------
@@ -548,30 +575,44 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     LinkError
         If two pages have the same anchor.
     """
+    if not drawings:
+        raise ICTDesignError("A PDF needs at least one page.")
+    pmap = None
+    if part_map is not False and part_map is not None:
+        from .partmap import part_map as make_map
+
+        pmap = make_map(drawings) if part_map is True else part_map
+
+    def write(pmap, files: dict[str, tuple[str, str]]) -> bytes:
+        return _pages(drawings, title, theme, layers, invariant, creator, author, producer,
+                      subject, keywords, outline, pmap, files, compress)  # fmt: skip
+
+    # What goes in the file can include a fingerprint of its pages, so they are drawn first.
+    if design is None and (pmap is None or not seal):
+        return write(pmap, {})
+    first = write(pmap, {})
+    if seal and pmap is not None:
+        try:
+            from ..markups.seal import seal as seal_map
+
+            pmap = seal_map(first, pmap)
+        except ImportError:  # no ictdesign[markups]: the map goes in unsealed
+            if design is None:
+                return first
+    return write(pmap, _design_file(first, design) if design is not None else {})
+
+
+def _pages(drawings: list[Drawing], title: str, theme, layers: bool, invariant: bool,
+           creator: str, author: str, producer: str, subject: str, keywords: tuple[str, ...],
+           outline: bool, pmap, files: dict[str, tuple[str, str]],
+           compress: bool) -> bytes:  # fmt: skip
+    """``pdf_pages``'s file, with the part map ``pmap`` and ``files`` attached."""
     _reportlab()
     import io
 
     from reportlab.graphics import renderPDF
     from reportlab.pdfgen.canvas import Canvas
 
-    if not drawings:
-        raise ICTDesignError("A PDF needs at least one page.")
-    if seal and part_map is not False and part_map is not None:
-        from .partmap import part_map as make_map
-
-        pmap = make_map(drawings) if part_map is True else part_map
-        args = {"title": title, "theme": theme, "layers": layers, "invariant": invariant,
-                "creator": creator, "author": author, "producer": producer,
-                "subject": subject, "keywords": keywords, "outline": outline,
-                "seal": False}  # fmt: skip
-        first = pdf_pages(drawings, part_map=pmap, **args)  # type: ignore[arg-type]
-        try:
-            from ..markups.seal import seal as seal_map
-
-            sealed = seal_map(first, pmap)
-        except ImportError:  # no ictdesign[markups]: the map goes in unsealed
-            return first
-        return pdf_pages(drawings, part_map=sealed, **args)  # type: ignore[arg-type]
     buffer = io.BytesIO()
     canvas = Canvas(buffer, invariant=1 if invariant else None)
     canvas.setTitle(title or drawings[0].title or "Drawings")
@@ -605,58 +646,93 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
         canvas.showPage()
     if outline:
         canvas.showOutline()
-    if part_map is not False and part_map is not None:
-        from .partmap import part_map as make_map
+    if pmap is not None:
+        from .partmap import FILE_NAME
 
-        _embed_part_map(canvas, make_map(drawings) if part_map is True else part_map)
+        what = "Where each part landed on each page (ictdesign part map)"
+        files = {**files, FILE_NAME: (pmap.to_json(), what)}
+    _attach(canvas, files, compress)
+    if pmap is not None:
+        _piece_info(canvas, pmap, compress)
     canvas.save()
     return buffer.getvalue()
 
 
-def _embed_part_map(canvas, pmap) -> None:
-    """Write ``pmap`` into the document: an embedded file (``/Names /EmbeddedFiles``) of the
-    whole map, and each page's own entries as private data in its ``/PieceInfo``, dated
-    2000-01-01 in an invariant document (as ReportLab dates one) so its bytes stay the same."""
+def _design_file(pdf: bytes, design) -> dict[str, tuple[str, str]]:
+    """The attachment that carries ``design``, with the fingerprint of the pages in ``pdf``."""
+    from .embed import FILE_NAME, document, pdf_fingerprint
+
+    what = "The design this file was drawn from (ictdesign.dev)"
+    return {FILE_NAME: (document(design, pdf_fingerprint(pdf)), what)}
+
+
+def _stream(doc, text: str, entries: dict, compress: bool):
+    """A reference to a new stream of ``text``, compressed (Flate) or as it is."""
+    from reportlab.pdfbase.pdfdoc import PDFDictionary, PDFStream, PDFStreamFilterZCompress
+
+    filters = [PDFStreamFilterZCompress()] if compress else []
+    return doc.Reference(PDFStream(PDFDictionary(entries), text.encode("utf-8"), filters=filters))
+
+
+def _attach(canvas, files: dict[str, tuple[str, str]], compress: bool = True) -> None:
+    """Attach JSON files to the document (``/Names /EmbeddedFiles``): name -> (text,
+    description). Every page points to the design's own stream as well, so a page taken out
+    into another file still carries it."""
+    from reportlab.pdfbase.pdfdoc import PDFArray, PDFDictionary, PDFName, PDFString
+
+    from .embed import FILE_NAME, PIECE
+
+    if not files:
+        return
+    doc = canvas._doc
+    names: list = []
+    for name, (text, what) in sorted(files.items()):  # a name tree is in order
+        file = _stream(doc, text, {
+            "Type": PDFName("EmbeddedFile"), "Subtype": PDFName("application#2Fjson"),
+            "Params": PDFDictionary({"Size": len(text.encode("utf-8"))}),
+        }, compress)  # fmt: skip
+        if name == FILE_NAME:
+            _on_pages(doc, lambda _i, file=file: file, PIECE)
+        names += [PDFString(name), doc.Reference(PDFDictionary({
+            "Type": PDFName("Filespec"), "F": PDFString(name), "UF": PDFString(name),
+            "Desc": PDFString(what), "AFRelationship": PDFName("Data"),
+            "EF": PDFDictionary({"F": file}),
+        }))]  # fmt: skip
+    doc.Catalog.Names = PDFDictionary({
+        "EmbeddedFiles": PDFDictionary({"Names": PDFArray(names)})
+    })  # fmt: skip
+
+
+def _on_pages(doc, private, key: str) -> None:
+    """Give each page private data in its ``/PieceInfo`` under ``key``: what ``private(i)``
+    gives, a reference to a stream, or None for no entry. Dated 2000-01-01 in an invariant
+    document (as ReportLab dates one), so its bytes stay the same."""
     import datetime
 
-    from reportlab.pdfbase.pdfdoc import (
-        PDFArray,
-        PDFDictionary,
-        PDFName,
-        PDFStream,
-        PDFStreamFilterZCompress,
-        PDFString,
-    )
+    from reportlab.pdfbase.pdfdoc import PDFDictionary, PDFString
 
-    from .partmap import FILE_NAME, PIECE, PartMap
-
-    doc = canvas._doc
     when = (datetime.datetime(2000, 1, 1, tzinfo=datetime.UTC) if doc.invariant
             else datetime.datetime.now(datetime.UTC))  # fmt: skip
     stamp = PDFString(when.strftime("D:%Y%m%d%H%M%SZ"))
-
-    def stream(text: str, **entries) -> object:
-        data = text.encode("utf-8")
-        d = PDFDictionary({**entries})
-        return doc.Reference(PDFStream(d, data, filters=[PDFStreamFilterZCompress()]))
-
-    whole = pmap.to_json()
-    file = stream(whole, Type=PDFName("EmbeddedFile"), Subtype=PDFName("application#2Fjson"),
-                  Params=PDFDictionary({"Size": len(whole.encode("utf-8"))}))  # fmt: skip
-    spec = doc.Reference(PDFDictionary({
-        "Type": PDFName("Filespec"), "F": PDFString(FILE_NAME), "UF": PDFString(FILE_NAME),
-        "Desc": PDFString("Where each part landed on each page (ictdesign part map)"),
-        "AFRelationship": PDFName("Data"), "EF": PDFDictionary({"F": file}),
-    }))  # fmt: skip
-    doc.Catalog.Names = PDFDictionary({
-        "EmbeddedFiles": PDFDictionary({"Names": PDFArray([PDFString(FILE_NAME), spec])})
-    })  # fmt: skip
     for i, page in enumerate(doc.Pages.pages):
-        own = pmap.page(i)
-        if own is None:
+        data = private(i)
+        if data is None:
             continue
-        text = PartMap((own,), pmap.producer, pmap.version).to_json()
-        page.PieceInfo = PDFDictionary({PIECE: PDFDictionary({
-            "LastModified": stamp, "Private": stream(text),
-        })})  # fmt: skip
+        entry = PDFDictionary({"LastModified": stamp, "Private": data})
+        page.PieceInfo = PDFDictionary({**getattr(page, "_ict_piece", {}), key: entry})
+        page._ict_piece = page.PieceInfo.dict
         page.LastModified = stamp
+
+
+def _piece_info(canvas, pmap, compress: bool = True) -> None:
+    """Write each page's own entries of ``pmap`` as private data in its ``/PieceInfo``."""
+    from .partmap import PIECE, PartMap
+
+    def own(i: int):
+        page = pmap.page(i)
+        if page is None:
+            return None
+        text = PartMap((page,), pmap.producer, pmap.version).to_json()
+        return _stream(canvas._doc, text, {}, compress)
+
+    _on_pages(canvas._doc, own, PIECE)
