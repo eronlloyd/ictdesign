@@ -432,6 +432,8 @@ use [`routing.dressing`](../reference/routing/dressing.md).
 
 ## Learn more
 
+- [Report on cable trays from one JSON file](tray-study-file.md): the data a study needs, and a PDF
+  report from the command line.
 - [`routing.assign`](../reference/routing/assign.md): have the engine give cables trays with
   room, and pass its answer to `branches` the same way.
 - [Route cables through a data hall's trays](tray-routing.md): the fill of every stretch, bend

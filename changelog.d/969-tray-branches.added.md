@@ -19,3 +19,8 @@ the other cables or under them with what stands in the way of taking it out.
 A new guide, "Follow cables from one rack through every tray
 branch", shows them (#969). Every section says in words whether its fill is over or under the limit
 and the target. `pathway_components.toml` gains the 30 in ladder tray, `ladder-30x4`.
+`routing.tray_records` reads a whole study from one JSON file (the `tray-study` record, with its
+JSON Schema): the racks, trays, assemblies, and each cable's equipment and ports, which add the
+length inside the racks and find ports used twice. `routing.tray_report` draws the study as a
+sheet set, and `ictutils tray-study hall.json -o report.pdf` does both. The guide "Report on cable
+trays from one JSON file" lists the data to gather.

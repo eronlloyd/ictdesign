@@ -44,6 +44,8 @@ package covers.
 - [Follow cables from one rack through every tray branch](tray-branches.md): how full each tray is
   as cable assemblies branch out from one rack on the routes you give them, over the plan and as a
   Sankey diagram, and what another tray tier or a moved quantity does to the congestion.
+- [Report on cable trays from one JSON file](tray-study-file.md): the data a tray study needs, the
+  JSON file that holds it, and the command that turns the file into a PDF report.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.
