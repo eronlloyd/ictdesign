@@ -43,6 +43,8 @@ TAGS_END = "<!-- still to write: end -->"
 # The next post proposed for a package with none yet (the roadmap has the rest).
 PROPOSED = {
     "geometry": "Cable cross-sections with `geometry.packing`",
+    "takeoff": "Recreate a drawing from a PDF: finding racks on a bare sheet (#717, content plan "
+    "#718)",
     "markups": "Comments that know what they point at: markups tied to sheets and parts (#445)",
     "modules": "Stamp a pod: modules of repeatable infrastructure (#548, content plan #549)",
     "underlay": "Reading a civil sheet: from Civil 3D linework to a site model (#743, "

@@ -168,6 +168,9 @@ package covers.
 - [Review a civil sheet's duct bank and overlay the fiber routing](civil-underlay.md): read a Civil
   3D vector PDF onto the site grid, check its duct bank against an owner's requirements, mark up the
   issues and changes, route the cables and write the plan back as a layer.
+- [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
+  find its racks from one example, settle the scale, rebuild the room as a native layout, check the
+  clearance in front of each rack and mark up the sheet.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.

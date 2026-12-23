@@ -30,7 +30,8 @@ NETBOX = {"u_height", "u_used", "position", "maximum_draw", "allocated_draw"}
 UNITLESS = re.compile(
     r"(^|_)(ratio|fraction|efficiency|reliability|factor|multiple|scale|opacity|count|order|"
     r"share|probability|exponent|alpha|gamma|weight|index|ber|sdr|friction|derating|correction|"
-    r"uniformity|tan_delta|quantity|value|values|limit|low|high|lo|hi|tolerance|tol|"
+    r"confidence|uniformity|tan_delta|quantity|value|values|limit|low|high|lo|hi|tolerance|"
+    r"tol|"
     r"price)$",  # a price is in the currency its row names, as a value takes its thing's unit
     re.I,
 )
