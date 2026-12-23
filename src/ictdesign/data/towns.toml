@@ -19,7 +19,7 @@ width_min_m = 4.8
 width_max_m = 6.5
 depth_m = 30.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): narrow rowhouse lots back to back on an alley in the core"
+source = "ictdesign design convention"
 
 [[lot]]
 slug = "single"
@@ -27,7 +27,7 @@ width_min_m = 20.0
 width_max_m = 30.0
 depth_m = 40.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): post-war single-family lots in the suburbs"
+source = "ictdesign design convention"
 
 [[lot]]
 slug = "storefront"
@@ -35,7 +35,7 @@ width_min_m = 6.0
 width_max_m = 12.0
 depth_m = 25.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): storefronts on the pike in the core"
+source = "ictdesign design convention"
 
 [[lot]]
 slug = "pike-commercial"
@@ -43,7 +43,7 @@ width_min_m = 35.0
 width_max_m = 80.0
 depth_m = 55.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): strip commercial on the pike just out of the core"
+source = "ictdesign design convention"
 
 [[lot]]
 slug = "industrial"
@@ -51,65 +51,65 @@ width_min_m = 50.0
 width_max_m = 120.0
 depth_m = 70.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): industrial lots between the railroad avenue and the rail line"
+source = "ictdesign design convention"
 
 [[right_of_way]]
 slug = "arterial"
 half_m = 10.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): a 20 m right of way for the pike"
+source = "ictdesign design convention"
 
 [[right_of_way]]
 slug = "collector"
 half_m = 9.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): an 18 m right of way for a collector"
+source = "ictdesign design convention"
 
 [[right_of_way]]
 slug = "local"
 half_m = 7.5
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): a 15 m right of way for a local street"
+source = "ictdesign design convention"
 
 [[right_of_way]]
 slug = "alley"
 half_m = 2.5
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): a 5 m alley behind the rowhouses"
+source = "ictdesign design convention"
 
 [[right_of_way]]
 slug = "rail"
 half_m = 10.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): a 20 m rail corridor"
+source = "ictdesign design convention"
 
 [[right_of_way]]
 slug = "creek"
 half_m = 12.0
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): a 24 m stream buffer"
+source = "ictdesign design convention"
 
 [[pattern]]
 slug = "alleys"
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): the core's blocks have alleys"
+source = "ictdesign design convention"
 
 [[pattern]]
 slug = "arterial"
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): an old pike or other arterial runs through town"
+source = "ictdesign design convention"
 
 [[pattern]]
 slug = "barrier"
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): a rail line or stream for routes to cross, never follow"
+source = "ictdesign design convention"
 
 [[pattern]]
 slug = "dead-ends"
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): suburban cul-de-sacs, streets that end at no other"
+source = "ictdesign design convention"
 
 [[pattern]]
 slug = "loops"
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): suburban loop streets that leave and rejoin the same street"
+source = "ictdesign design convention"

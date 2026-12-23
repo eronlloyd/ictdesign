@@ -7,9 +7,9 @@
 [[clearance]]
 slug = "text-overlap"
 clearance_multiple = 0.1
-source = "ictdesign design convention (designer review, 2026-12-13): clear space between elements; two texts may share at most a tenth of the smaller one's box, so pieces of one run of text (an equation, a colored part of a word) that only touch pass"
+source = "ictdesign design convention"
 
 [[clearance]]
 slug = "legend"
 clearance_multiple = 0.5
-source = "ictdesign design convention (designer review, 2026-12-13): legends in an open corner with whitespace round them; half the other text's size"
+source = "ictdesign design convention"

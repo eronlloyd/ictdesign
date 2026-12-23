@@ -26,18 +26,14 @@ rights of way for any real design.
 | `slug` | `width_min_m` | `width_max_m` | `depth_m` | `basis` | Source |
 |---|---|---|---|---|---|
 | rowhouse | 4.8 | 6.5 | 30 | convention | [1] |
-| single | 20 | 30 | 40 | convention | [2] |
-| storefront | 6 | 12 | 25 | convention | [3] |
-| pike-commercial | 35 | 80 | 55 | convention | [4] |
-| industrial | 50 | 120 | 70 | convention | [5] |
+| single | 20 | 30 | 40 | convention | [1] |
+| storefront | 6 | 12 | 25 | convention | [1] |
+| pike-commercial | 35 | 80 | 55 | convention | [1] |
+| industrial | 50 | 120 | 70 | convention | [1] |
 
 **Sources**
 
-1. ictdesign design convention (designer review, 2026-12-18): narrow rowhouse lots back to back on an alley in the core
-2. ictdesign design convention (designer review, 2026-12-18): post-war single-family lots in the suburbs
-3. ictdesign design convention (designer review, 2026-12-18): storefronts on the pike in the core
-4. ictdesign design convention (designer review, 2026-12-18): strip commercial on the pike just out of the core
-5. ictdesign design convention (designer review, 2026-12-18): industrial lots between the railroad avenue and the rail line
+1. ictdesign design convention
 
 ## `[[right_of_way]]`
 
@@ -46,20 +42,15 @@ rights of way for any real design.
 | `slug` | `half_m` | `basis` | Source |
 |---|---|---|---|
 | arterial | 10 | convention | [1] |
-| collector | 9 | convention | [2] |
-| local | 7.5 | convention | [3] |
-| alley | 2.5 | convention | [4] |
-| rail | 10 | convention | [5] |
-| creek | 12 | convention | [6] |
+| collector | 9 | convention | [1] |
+| local | 7.5 | convention | [1] |
+| alley | 2.5 | convention | [1] |
+| rail | 10 | convention | [1] |
+| creek | 12 | convention | [1] |
 
 **Sources**
 
-1. ictdesign design convention (designer review, 2026-12-18): a 20 m right of way for the pike
-2. ictdesign design convention (designer review, 2026-12-18): an 18 m right of way for a collector
-3. ictdesign design convention (designer review, 2026-12-18): a 15 m right of way for a local street
-4. ictdesign design convention (designer review, 2026-12-18): a 5 m alley behind the rowhouses
-5. ictdesign design convention (designer review, 2026-12-18): a 20 m rail corridor
-6. ictdesign design convention (designer review, 2026-12-18): a 24 m stream buffer
+1. ictdesign design convention
 
 ## `[[pattern]]`
 
@@ -68,15 +59,11 @@ rights of way for any real design.
 | `slug` | `basis` | Source |
 |---|---|---|
 | alleys | convention | [1] |
-| arterial | convention | [2] |
-| barrier | convention | [3] |
-| dead-ends | convention | [4] |
-| loops | convention | [5] |
+| arterial | convention | [1] |
+| barrier | convention | [1] |
+| dead-ends | convention | [1] |
+| loops | convention | [1] |
 
 **Sources**
 
-1. ictdesign design convention (designer review, 2026-12-18): the core's blocks have alleys
-2. ictdesign design convention (designer review, 2026-12-18): an old pike or other arterial runs through town
-3. ictdesign design convention (designer review, 2026-12-18): a rail line or stream for routes to cross, never follow
-4. ictdesign design convention (designer review, 2026-12-18): suburban cul-de-sacs, streets that end at no other
-5. ictdesign design convention (designer review, 2026-12-18): suburban loop streets that leave and rejoin the same street
+1. ictdesign design convention

@@ -24,18 +24,16 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
 | tray-tier | tray tier | One of the trays stacked over the same route, counted from the lowest. | A switch tier, or a floor of a building. Never a bare "tier" in text; inside … | [\btray\s+levels?\b, \blevels?\s+of\s+(cable\s+)?tray\b, · tier \d] | tray tier | convention | [1] |
-| switch-tier | switch tier | A layer of switches in a network fabric (leaf, spine, core), each with its ow… | A tray tier. Never a bare "tier" where trays are discussed too. | [] |  | convention | [2] |
-| path | path (of tray) | One of the parallel tray routes that carry a pod's cables side by side; a des… | A route through the routing graph. | [] |  | convention | [3] |
-| pod | pod | The scalable units that share one spine zone, so one fabric. | A module stamp or any group of racks. | [] |  | convention | [3] |
-| hybrid-cable | hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carr… | [] |  | convention | [4] |
-| mpo | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and… | A brand: maker names go only on a user's own vendor rows or notes. | [] |  | standard | [5] |
-| erces | ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. | [] |  | standard | [6] |
+| switch-tier | switch tier | A layer of switches in a network fabric (leaf, spine, core), each with its ow… | A tray tier. Never a bare "tier" where trays are discussed too. | [] |  | convention | [1] |
+| path | path (of tray) | One of the parallel tray routes that carry a pod's cables side by side; a des… | A route through the routing graph. | [] |  | convention | [1] |
+| pod | pod | The scalable units that share one spine zone, so one fabric. | A module stamp or any group of racks. | [] |  | convention | [1] |
+| hybrid-cable | hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carr… | [] |  | convention | [2] |
+| mpo | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and… | A brand: maker names go only on a user's own vendor rows or notes. | [] |  | standard | [3] |
+| erces | ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. | [] |  | standard | [4] |
 
 **Sources**
 
-1. ictdesign design convention (designer review, 2026-12-23): tier for both, always qualified; replaces "level" (2026-12-18)
-2. ictdesign design convention (designer review, 2026-12-23): tier for both, always qualified
-3. ictdesign design convention (designer review, 2026-12-18)
-4. ictdesign design convention (designer review, 2026-12-13); terms differ across TIA-568, NEC 770 and makers
-5. IEC 61754-7 and TIA-604-5 define MPO; MTP is a US Conec trademark (designer review, 2026-12-13)
-6. The current code term (NFPA 1225 and IFC section 510, editions to confirm); designer review, 2026-12-14
+1. ictdesign design convention
+2. ictdesign design convention; terms differ across TIA-568, NEC 770 and makers
+3. IEC 61754-7 and TIA-604-5 define MPO; MTP is a US Conec trademark
+4. The current code term (NFPA 1225 and IFC section 510, editions to confirm)
