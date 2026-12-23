@@ -196,3 +196,71 @@ def test_snap_takes_the_nearest_inference_or_a_whole_inch(plan):
 def test_the_drawing_names_each_item(plan):
     ids = {getattr(i, "meta", None) and i.meta.id for i in placing.drawing(plan).items}
     assert {"item-R1", "item-R2", "item-LP-1"} <= ids
+
+
+def test_compare_says_what_moved_and_what_got_tighter(plan):
+    after = placing.place(plan, "R1", ["rear 18 in from north wall"])
+    c = placing.compare(plan, after)
+    said = [(x.kind, x.item) for x in c.changes]
+    assert said[:2] == [("moved", "R1"), ("moved", "R2")]
+    assert "following R1" in c.changes[1].message
+    tight = [x for x in c.changes if x.kind == "tighter"]
+    assert {x.item for x in tight} == {"R1", "R2"}
+    assert tight[0].after_mm == pytest.approx(18 * 25.4)
+    assert "It needs 24 in" in tight[0].message
+    assert len(c.new) == 2
+    assert c.fixed == ()
+    back = placing.compare(after, plan)
+    assert (len(back.new), len(back.fixed)) == (0, 2)
+
+
+def test_compare_shows_a_rule_loosened_to_pass(plan):
+    tight = placing.place(plan, "R1", ["rear 18 in from north wall"])
+    passed = placing.place(tight, "R1", clearance="front 36 in, rear 18 in")
+    c = placing.compare(tight, passed)
+    assert [x.kind for x in c.changes] == ["rule"]
+    assert "from front 36 in, rear 24 in to front 36 in, rear 18 in" in c.changes[0].message
+    kept = placing.keep(plan, "R1 left 20 in from west wall")
+    lower = placing.keep(kept, "R1 left 10 in from west wall")
+    assert (
+        "becomes “R1 left 10 in from west wall”" in placing.compare(kept, lower).changes[0].message
+    )
+    assert "is dropped" in placing.compare(kept, plan).changes[0].message
+    assert "is added" in placing.compare(plan, kept).changes[0].message
+
+
+def test_compare_sees_a_relationship_lost_where_nothing_moved(plan):
+    left = positions(plan)["R2"][0]
+    after = placing.place(plan, "R2", [f"left {left} mm from west wall"])
+    c = placing.compare(plan, after)
+    assert [x.kind for x in c.changes] == ["placed"]
+    assert "It was left 6 in from R1 right" in c.changes[0].message
+
+
+def test_compare_added_removed_and_turned(plan):
+    after = placing.remove(placing.repeat(plan, "R2", 1), "LP-1")
+    kinds = {x.item: x.kind for x in placing.compare(plan, after).changes}
+    assert (kinds["R3"], kinds["LP-1"]) == ("added", "removed")
+    turned = placing.place(
+        plan, "LP-1", ["rear 0 in from north wall", "right 0 in from west wall"], facing="south"
+    )
+    assert [x.message for x in placing.compare(plan, turned).changes if x.kind == "turned"] == [
+        "LP-1 turns from facing west to south."
+    ]
+    assert placing.compare(plan, plan).changes == ()
+
+
+def test_a_problem_that_stays_is_neither_new_nor_fixed(plan):
+    tight = placing.place(plan, "R1", ["rear 18 in from north wall"])
+    tighter = placing.place(tight, "R1", ["rear 12 in from north wall"])
+    c = placing.compare(tight, tighter)
+    assert (c.new, c.fixed, len(c.remain)) == ((), (), 2)
+
+
+def test_the_drawing_shows_where_things_were(plan):
+    after = placing.remove(placing.repeat(placing.place(
+        plan, "R1", ["rear 24 in from north wall"]), "R2", 1), "LP-1")  # fmt: skip
+    titles = {getattr(i, "title", None) for i in placing.drawing(after, was=plan).items}
+    assert {"R1 was here", "R2 was here", "LP-1 removed", "R3 is new"} <= titles
+    same = placing.drawing(plan, was=plan)
+    assert len(same.items) == len(placing.drawing(plan).items)

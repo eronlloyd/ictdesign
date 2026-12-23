@@ -38,6 +38,12 @@ against a wall, at the clearance an item needs, or in the middle of the room.
 >>> x[0].statement, y[0].statement
 ('left 6 in from R1 right', 'front aligned with R1 front')
 
+``compare`` says what is different between two plans, for someone deciding whether to accept a
+change: what moved, what got tighter, and which problems are new.
+
+>>> [c.message for c in compare(plan, moved).changes]
+['R1 moves 6 in east.', 'R2 moves 6 in east, following R1.']
+
 Coordinates are mm in plan, as in ``spaces.floor``: x to the east from the west wall and y to the
 south from the north wall. ``left`` and ``right`` are as seen from an item's front.
 
@@ -48,6 +54,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
+from math import hypot
 from typing import Literal
 
 from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Rect, Text
@@ -60,6 +67,8 @@ from .racks import rack_type
 from .walls import WallOpening, plan_shapes, walls
 
 __all__ = [
+    "Change",
+    "Comparison",
     "Door",
     "Inference",
     "Item",
@@ -69,6 +78,7 @@ __all__ = [
     "Statement",
     "add",
     "check",
+    "compare",
     "drawing",
     "edit",
     "fmt",
@@ -627,11 +637,7 @@ def keep(plan: RoomPlan, text: str) -> RoomPlan:
     """Ask for a least distance, such as ``R1 front 48 in from south wall``. It is checked after
     every change; nothing is moved to meet it."""
     rule = _rule(text)
-
-    def about(r: Rule) -> tuple[str, Statement]:
-        return r.item, replace(r.statement, distance_mm=None)
-
-    same = [r for r in plan.rules if about(r) != about(rule)]
+    same = [r for r in plan.rules if _about(r) != _about(rule)]
     return _next(plan, rules=(*same, rule))
 
 
@@ -750,47 +756,221 @@ def _short(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple
 def check(plan: RoomPlan) -> list[Problem]:
     """What doesn't fit. Overlaps, door swings, walls and NEC working space are errors; other
     clearances and kept distances are warnings. Each says how much is missing."""
+    return list(_found(plan).values())
+
+
+def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
+    """The problems by what they are about, whatever their size, so that two plans' problems can
+    be told apart."""
     boxes = positions(plan)
-    out: list[Problem] = []
+    out: dict[tuple[str, ...], Problem] = {}
 
     by_side = {w.number: w for w in walls(rect(0, 0, plan.width_mm, plan.depth_mm))}
     swings = []
     for o, opening in _openings(plan):
         w = by_side[opening.wall]
         if not opening.fits(w, 1e9):
-            out.append(Problem("door", f"{o.name} runs past the end of the {o.wall} wall.",
-                               (o.name,)))  # fmt: skip
+            out["door", o.name] = Problem(
+                "door", f"{o.name} runs past the end of the {o.wall} wall.", (o.name,))  # fmt: skip
         elif o.swing == "in":
             swings += [(o.name, s.box) for s in opening.swings(w)]
     names = list(boxes)
     for n, name in enumerate(names):
         b = boxes[name]
         for side, mm in _past(plan, b).items():
-            out.append(Problem("room", f"{name} is {fmt(mm)} through the {side} wall.", (name,)))
+            out["room", name, side] = Problem(
+                "room", f"{name} is {fmt(mm)} through the {side} wall.", (name,))  # fmt: skip
         for other in names[n + 1 :]:
             if boxes_overlap(b, boxes[other]):
-                out.append(Problem("overlap", f"{name} overlaps {other}.", (name, other)))
+                pair = sorted((name, other))
+                out["overlap", *pair] = Problem(
+                    "overlap", f"{name} overlaps {other}.", (name, other))  # fmt: skip
         for door, swing in swings:
             if boxes_overlap(b, swing):
-                out.append(Problem("door", f"{name} is in the swing of {door}.", (name, door)))
+                out["swing", name, door] = Problem(
+                    "door", f"{name} is in the swing of {door}.", (name, door))  # fmt: skip
     for (name, side), (have, by) in _short(plan, boxes).items():
         it = plan.item(name)
         c = _clearance(it)
         need, code = c.side(side), c.slug.startswith(NEC)
         rule = "NEC working space" if code else (
             "clearance" if c.name == "the plan" else c.name)  # fmt: skip
-        out.append(Problem("clearance", f"{name} has {fmt(have)} clear at its {side}, up to {by}: "
-                           f"{fmt(need - have)} short of the {fmt(need)} {rule}.", (name,),
-                           "error" if code else "warning", c.source))  # fmt: skip
+        out["clearance", name, side] = Problem(
+            "clearance", f"{name} has {fmt(have)} clear at its {side}, up to {by}: "
+            f"{fmt(need - have)} short of the {fmt(need)} {rule}.", (name,),
+            "error" if code else "warning", c.source)  # fmt: skip
     for r in plan.rules:
         d, need = _measure(plan, boxes, r), r.statement.distance_mm or 0.0
         if d < need - EPS_MM:
-            s = r.statement
-            where = " ".join(filter(None, (s.to, s.to_edge)))
-            out.append(Problem("keep", f"{r.item} {s.edge} is {fmt(d)} from {where}, "
-                               f"{fmt(need - d)} short of the {fmt(need)} you asked to keep.",
-                               (r.item,), "warning"))  # fmt: skip
+            out["keep", *_about(r)] = Problem(
+                "keep", f"{r.item} {r.statement.edge} is {fmt(d)} from {_place(r.statement)}, "
+                f"{fmt(need - d)} short of the {fmt(need)} you asked to keep.",
+                (r.item,), "warning")  # fmt: skip
     return out
+
+
+def _place(s: Statement) -> str:
+    return " ".join(filter(None, (s.to, s.to_edge)))
+
+
+def _about(r: Rule) -> tuple[str, ...]:
+    """What a rule is about, whatever its distance."""
+    return r.item, r.statement.edge, r.statement.to, r.statement.to_edge
+
+
+# --- comparing two plans -------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    """One difference between two plans, said in ``message``. ``kind`` is ``added``,
+    ``removed``, ``moved``, ``turned``, ``resized``, ``placed`` (it now depends on something
+    else), ``rule`` (what it must keep), ``tighter`` or ``looser`` (the clear space it has), or
+    ``room``. ``before_mm`` and ``after_mm`` are the clear distances of the last pair."""
+
+    kind: str
+    item: str
+    message: str
+    before_mm: float | None = None
+    after_mm: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    """What is different in a plan: its ``changes``, the problems that are ``new``, those it
+    ``fixed``, and those that ``remain``."""
+
+    changes: tuple[Change, ...]
+    new: tuple[Problem, ...]
+    fixed: tuple[Problem, ...]
+    remain: tuple[Problem, ...]
+
+
+def _shift(dx: float, dy: float) -> str:
+    ways = (dx, "east", "west"), (dy, "south", "north")
+    return " and ".join(f"{fmt(abs(mm))} {more if mm > 0 else less}" for mm, more, less in ways
+                        if abs(mm) > EPS_MM)  # fmt: skip
+
+
+def _clear(plan: RoomPlan, boxes: dict[str, Box]) -> dict[tuple[str, str], tuple[float, str]]:
+    """How far it is from each side that needs clearance to the first thing in front of it."""
+    out = {}
+    size = plan.width_mm, plan.depth_mm
+    for it in plan.items:
+        box, c = boxes[it.name], _clearance(it)
+        for side in SIDES:
+            if not c.side(side):
+                continue
+            compass = it.side(side)
+            axis = _axis(compass)
+            to_wall = size[axis] - box[axis + 2] if COMPASS[compass][axis] > 0 else box[axis]
+            found = [(to_wall, f"the {compass} wall")]
+            for n, b in boxes.items():
+                beside = min(box[3 - axis], b[3 - axis]) - max(box[1 - axis], b[1 - axis])
+                if n != it.name and beside > EPS_MM and _free(box, compass, b) > -EPS_MM:
+                    found.append((_free(box, compass, b), n))
+            out[it.name, side] = min(found)
+    return out
+
+
+def _item_changes(a: Item, b: Item) -> list[Change]:
+    """How an item itself is different, wherever it stands."""
+    out = []
+    n = b.name
+    if a.size_mm != b.size_mm or (a.kind, a.rack_type) != (b.kind, b.rack_type):
+        now = b.rack_type or f"a {b.kind} {fmt(b.width_mm)} by {fmt(b.depth_mm)}"
+        out.append(Change("resized", n, f"{n} becomes {now}."))
+    if a.facing != b.facing:
+        out.append(Change("turned", n, f"{n} turns from facing {a.facing} to {b.facing}."))
+    if _clearance(a) != _clearance(b):
+        was, now = a.clearance or "none", b.clearance or "none"
+        out.append(Change("rule", n, f"{n}'s clearance goes from {was} to {now}."))
+    if a.facing == b.facing:
+        old = {_axis(a.side(s.edge)): s for s in a.at}
+        for s in b.at:
+            o = old[_axis(b.side(s.edge))]
+            if (o.to, o.to_edge) != (s.to, s.to_edge):
+                out.append(Change("placed", n, f"{n} is now {s}. It was {o}."))
+    return out
+
+
+def _rule_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now = ({_about(r): r for r in p.rules} for p in (before, after))
+    out = [Change("rule", r.item, f"The rule “{r}” is dropped.")
+           for k, r in was.items() if k not in now]  # fmt: skip
+    for k, r in now.items():
+        if k not in was:
+            out.append(Change("rule", r.item, f"A rule is added: “{r}”."))
+        elif was[k] != r:
+            out.append(Change("rule", r.item, f"The rule “{was[k]}” becomes “{r}”."))
+    return out
+
+
+def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
+    """What is different in ``after``, matching items by name. A change that only got a plan past
+    a check, such as a smaller clearance or a dropped rule, shows as a ``rule`` change.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
+    ...   rear 36 in from north wall
+    ...   left 30 in from west wall
+    ... ''')
+    >>> c = compare(plan, place(plan, "R1", ["rear 18 in from north wall"]))
+    >>> for change in c.changes:
+    ...     print(change.kind, "-", change.message)
+    moved - R1 moves 18 in north.
+    tighter - R1 rear has 18 in clear, down from 36 in. It needs 24 in.
+    looser - R1 front has 87 1/16 in clear, up from 69 1/16 in.
+    >>> [p.message for p in c.new]
+    ['R1 has 18 in clear at its rear, up to the north wall: 6 in short of the 24 in clearance.']
+    """
+    old, new = {i.name: i for i in before.items}, {i.name: i for i in after.items}
+    was, now = positions(before), positions(after)
+    out: list[Change] = []
+    if (before.width_mm, before.depth_mm) != (after.width_mm, after.depth_mm):
+        out.append(Change("room", "", f"The room becomes {fmt(after.width_mm)} by "
+                          f"{fmt(after.depth_mm)}."))  # fmt: skip
+    if before.doors != after.doors:
+        out.append(Change("room", "", "The doors are different."))
+    out += [Change("removed", n, f"{n} is removed.") for n in old if n not in new]
+    # Centers, so that turning a rack in place is not also a move.
+    shift = {n: tuple((now[n][k] + now[n][k + 2] - was[n][k] - was[n][k + 2]) / 2 for k in (0, 1))
+             for n in new if n in old}  # fmt: skip
+    moved = {n for n, by in shift.items() if _shift(*by)}
+    for n, it in new.items():
+        if n not in old:
+            out.append(Change("added", n, f"{n} is added: {' and '.join(map(str, it.at))}."))
+            continue
+        if n in moved:
+            leads = [s.to for s in it.at if s.to in moved]
+            follows = f", following {leads[0]}" if leads and it.at == old[n].at else ""
+            out.append(Change("moved", n, f"{n} moves {_shift(*shift[n])}{follows}."))
+        out += _item_changes(old[n], it)
+    out += _rule_changes(before, after)
+
+    tighter: list[tuple[float, Change]] = []
+    looser: list[tuple[float, Change]] = []
+    clear = _clear(before, was)
+    for (n, side), (mm, _) in _clear(after, now).items():
+        if (n, side) not in clear or abs(mm - clear[n, side][0]) < EPS_MM:
+            continue
+        had, need = clear[n, side][0], _clearance(new[n]).side(side)
+        text = f"{n} {side} has {fmt(mm)} clear, {'down' if mm < had else 'up'} from {fmt(had)}."
+        if mm < need - EPS_MM:
+            text += f" It needs {fmt(need)}."
+        kind, into = ("tighter", tighter) if mm < had else ("looser", looser)
+        into.append((mm - need, Change(kind, n, text, had, mm)))
+    for rows in (tighter, looser):  # the least to spare first
+        out += [c for _, c in sorted(rows, key=lambda r: r[0])]
+
+    first, last = _found(before), _found(after)
+    return Comparison(
+        tuple(out),
+        new=tuple(p for k, p in last.items() if k not in first),
+        fixed=tuple(p for k, p in first.items() if k not in last),
+        remain=tuple(p for k, p in last.items() if k in first),
+    )
 
 
 # --- inferences ----------------------------------------------------------------------------
@@ -899,9 +1079,11 @@ def snap(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, reach_mm: float
 # --- drawing -------------------------------------------------------------------------------
 
 
-def drawing(plan: RoomPlan) -> Drawing:
+def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
     """The plan at full size: walls, doors and their swings, each item with its front marked, the
-    clear space it needs (red where something is in it), and each statement as a dimension."""
+    clear space it needs (red where something is in it), and each statement as a dimension. With
+    ``was``, an earlier plan, also what is different: a dashed outline where each moved item
+    stood and an arrow from there, and what is new or removed."""
     boxes = positions(plan)
     w, d = plan.width_mm, plan.depth_mm
     out = Drawing(title=plan.name, desc=f"Floor plan of {plan.name}, {fmt(w)} by {fmt(d)}.",
@@ -970,10 +1152,54 @@ def drawing(plan: RoomPlan) -> Drawing:
     for it in plan.items:
         for s in it.at:
             out.add(*_mark(plan, boxes, it, s))
+    if was is not None:
+        out.add(*_differences(was, plan, boxes))
     out.add(Dim(0, d + 100, w, d + 100, fmt(w), -330, layer="spaces/dimensions"))
     out.add(Dim(w + 100, 0, w + 100, d, fmt(d), 330, vertical=True, layer="spaces/dimensions"))
     out.add(Text(-250, -200, "N ↑", 90, color=MUTED, layer="notes"))
     out.fit(120)
+    return out
+
+
+def _differences(was: RoomPlan, plan: RoomPlan, boxes: dict[str, Box]) -> list:
+    """Where moved items stood, with an arrow to where they are, and what is new or gone."""
+    out: list = []
+    layer, ink = "changes", {"moved": "#d9480f", "removed": "#c92a2a", "added": "#2b8a3e"}
+    old = positions(was)
+
+    def outline(box: Box, kind: str, text: str, *, grow: float = 0.0, below: bool = False) -> None:
+        x0, y0, x1, y1 = box[0] - grow, box[1] - grow, box[2] + grow, box[3] + grow
+        out.append(Rect(x0, y0, x1 - x0, y1 - y0, stroke=ink[kind], width=14, dash=not grow,
+                        layer=layer, title=text))  # fmt: skip
+        out.append(Text((x0 + x1) / 2, y1 + 50 if below else y0 - 45, text, 60, color=ink[kind],
+                        halo="#ffffff", layer=f"{layer}/labels"))  # fmt: skip
+
+    for name, box in old.items():
+        if name not in boxes:
+            outline(box, "removed", f"{name} removed")
+            continue
+        b = boxes[name]
+        dx, dy = ((b[k] + b[k + 2] - box[k] - box[k + 2]) / 2 for k in (0, 1))
+        if not (by := _shift(dx, dy)):
+            continue
+        # The label on the side it left, and the arrow between corners there, clear of names.
+        behind = 3 if dy <= 0 else 1
+        outline(box, "moved", f"{name} was here", below=behind == 3)
+        ahead = 2 if dx >= 0 else 0
+        ax, ay, zx, zy = box[ahead], box[behind], b[ahead], b[behind]
+        title = f"{name} moves {by}"
+        out.append(Line(ax, ay, zx, zy, stroke=ink["moved"], width=16, layer=layer, title=title))
+        long = hypot(zx - ax, zy - ay)
+        if long < EPS_MM:
+            continue
+        ux, uy = (zx - ax) / long, (zy - ay) / long
+        head = min(80.0, long / 2)
+        for turn in (0.5, -0.5):
+            out.append(Line(zx, zy, zx - head * (ux - turn * uy), zy - head * (uy + turn * ux),
+                            stroke=ink["moved"], width=16, layer=layer, title=title))  # fmt: skip
+    for name, box in boxes.items():
+        if name not in old:
+            outline(box, "added", f"{name} is new", grow=24)
     return out
 
 
