@@ -371,6 +371,7 @@ def test_guides_place_items_and_follow_them(guided):
     moved = placing.guide(guided, "G1, 48 in from north wall")
     assert positions(moved)["R1"][3] == pytest.approx(48 * 25.4)
     assert positions(moved)["R2"][1] == pytest.approx((48 + 24 + 6) * 25.4)
+    assert moved.guides[0].at.reason == "the tray runs along it"
     said = [c.message for c in placing.compare(guided, moved).changes]
     assert "R1 moves 6 in south, following G1." in said
     assert "Guide G3 moves 6 in south." in said

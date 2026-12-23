@@ -818,9 +818,10 @@ def _to_walls(plan: RoomPlan, it: Item, box: Box, axis: int) -> Statement:
 def guide(plan: RoomPlan, text: str, reason: str = "") -> RoomPlan:
     """Draw a guide, such as ``G1, 48 in from north wall``, ``G2, 6 in from R1 right``, ``G3,
     aligned with R1 front`` or ``G4, 24 in south of G1``. One with that name already is moved,
-    and what is placed from it goes along."""
+    keeping its reason unless given another, and what is placed from it goes along."""
     g = _guide(text)
-    g = replace(g, at=replace(g.at, reason=_reason(reason) or g.at.reason))
+    old = next((o.at.reason for o in plan.guides if o.name == g.name), "")
+    g = replace(g, at=replace(g.at, reason=_reason(reason) or g.at.reason or old))
     if _is_guide(plan, g.name):
         return _next(plan, guides=tuple(g if o.name == g.name else o for o in plan.guides))
     return _next(plan, guides=(*plan.guides, g))
