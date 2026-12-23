@@ -24,7 +24,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_transport.toml`](av_transport.md) | transport, label | 13 | provisional |
 | [`av_verify.toml`](av_verify.md) | phase, item | 11 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
-| [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
+| [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 15 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
