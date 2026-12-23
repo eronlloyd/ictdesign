@@ -4,7 +4,9 @@ branch begins.
 
 * ``branch_plan`` draws the flows over the floor plan, along the trays they take. A tray's
   width stands for its fill limit, so a ribbon that covers half of it is at half the limit and
-  the bare tray beside it is the room left. Each branch point is cut and numbered, and its
+  the bare tray beside it is the room left. Where trays meet, the fitting is drawn as the one
+  piece it is: a cross, tee or bend with each opening as wide as the tray that joins it. Each
+  branch point is cut and numbered, and its
   cross-section is laid over the plan in the nearest clear place.
 * ``branch_diagram`` unrolls the same flows by distance from the start, as a Sankey diagram:
   each branch a channel as tall as its tray's fill limit with the cables lying in it, the
@@ -20,14 +22,16 @@ flow there are and how deep they stack, packed flow by flow from the left; which
 cable lies on is ``routing.dressing``'s work. A conduit is drawn as a closed box as wide.
 """
 
+import dataclasses
 import itertools
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
-from ..draw import Circle, Drawing, Line, Polygon, Rect, Style, Text
+from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text
 from ..draw.chart import nice_ticks
 from ..draw.drawing import shape_bounds
 from ..draw.text import text_width, truncate
+from ..pathways.components import Component, components, fitting_outline
 from ..precision import EPS, at_least, close
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import floor_plan
@@ -42,7 +46,8 @@ STATUS_COLORS = {"ok": "#2b8a3e", "dense": "#b35900", "over": "#c92a2a"}
 _FALL = "#1864ab"
 _REST, _OTHERS = "#6c757d", "#c3c9cf"
 _INK, _MUTED, _TRAY = "#212529", "#5c636a", "#868e96"
-_WORDS = {"ok": "within target", "dense": "past target", "over": "OVER LIMIT"}
+_WORDS = {"ok": "Fill under the target", "dense": "Fill over the target, under the limit",
+          "over": "Fill OVER the limit"}  # fmt: skip
 MAX_CIRCLES = 600
 """The most cables a cross-section draws one by one; past it each flow is a solid block of
 the same width and depth."""
@@ -73,6 +78,13 @@ def _gripped(tree: Branches) -> bool:
 
 def _name(b: Branch) -> str:
     return f"{b.pathway}, {b.heading}" if b.heading else b.pathway
+
+
+def _tier_layer(tree: Branches, parent: str, tier: int) -> str:
+    """The layer of what belongs to one tray tier: a sublayer of ``parent`` of its own where
+    trays are stacked, so a tier's flows and sections can be shown without the others."""
+    stacked = any(b.tiers > 1 for b in tree.branches)
+    return f"branches/{parent}/tray tier {tier}" if stacked else f"branches/{parent}"
 
 
 def _pct(x: float) -> str:
@@ -169,18 +181,14 @@ class _Cards:
     def _tray_h(self, b: Branch, tier: int) -> float:
         return max(b.depth_mm, self.packs[b.number][tier - 1][1]) * self.scale
 
-    def _trays_h(self, b: Branch) -> float:
-        """Every tray tier one over another, each with its fill written under it."""
-        if b.tiers == 1:
-            return self._tray_h(b, 1)
-        return sum(self._tray_h(b, v) + 2.2 * self.u for v in range(1, b.tiers + 1)) - 0.6 * self.u
-
     def height(self, b: Branch) -> float:
         lines = len(self.groups[b.number]) + (b.densest is not b.steps[0])
-        return self.pad * 2 + self.u * (3.2 + 0.7 + 1.45 * lines + 2.6) + self._trays_h(b)
+        trays = sum(self._tray_h(b, v) + 5.1 * self.u for v in range(1, b.tiers + 1))
+        return self.pad * 2 + self.u * (3.2 + 1.45 * lines) + trays
 
     def draw(self, d: Drawing, b: Branch, x: float, y: float) -> None:
-        """The card of branch ``b``, its top left corner at (x, y)."""
+        """The card of branch ``b``, its top left corner at (x, y): every tray tier, the
+        highest first, with how full it is, then the cables by flow."""
         u, s = self.u, b.steps[0]
         groups = self.groups[b.number]
         x0, x1 = x + self.pad, x + self.w - self.pad
@@ -192,23 +200,16 @@ class _Cards:
                    anchor="start", style="branch-text"))  # fmt: skip
         d.add(Text(x0 + 2.4 * u, cy + 0.95 * u, truncate(self._where(b), 0.9 * u, room), 0.9 * u,
                    anchor="start", style="branch-note"))  # fmt: skip
-        base = y + self.pad + 3.2 * u
+        at = y + self.pad + 3.2 * u
+        floors = {}
         for v in reversed(s.tiers):  # the top tray tier first
-            base += self._tray_h(b, v.number)
-            self._tray(d, b, v, (x0 + x1) / 2, base)
-            if b.tiers > 1:
-                head = f"Tray tier {v.number}: {sum(z.count for z in v.shares) + v.others:,} cables"
-                tail = f"{_pct(v.fill_pct)}" + (
-                    f" of {_pct(v.limit_pct)}" if v.limit_pct != s.limit_pct and v.limit_pct
-                    else "")  # fmt: skip
-                d.add(Text(x0, base + 0.95 * u, head, 0.9 * u, anchor="start",
-                           style="branch-note"),
-                      Text(x1, base + 0.95 * u, tail, 0.9 * u, color=STATUS_COLORS[v.status],
-                           anchor="end", layer="branches/sections"))  # fmt: skip
-                base += 2.2 * u
-        if b.tiers > 1:
-            base -= 0.6 * u
-        ty = base + 1.4 * u
+            at += self._tray_h(b, v.number)
+            floors[v.number] = at
+            at += 5.1 * u
+        for v in s.tiers:
+            self._tray(d, b, v, (x0 + x1) / 2, floors[v.number])
+            self._fill(d, b, v, x0, x1, floors[v.number])
+        ty = at + 0.4 * u
         for label, color, n, _, fill in groups:
             d.add(Rect(x0, ty - 0.4 * u, 0.8 * u, 0.8 * u, fill=color, layer="branches/sections"))
             tail = f"{n:,}" if b.tiers > 1 else f"{n:,} · {_pct(fill)}"
@@ -218,14 +219,18 @@ class _Cards:
                   Text(x1, ty, tail, u, anchor="end", style="branch-text"))  # fmt: skip
             ty += 1.45 * u
         if b.densest is not s:
-            t = f"Fullest {_pct(b.densest.fullest.fill_pct)} at {b.densest.start_mm / 1000:.1f} m"
-            d.add(Text(x0, ty, t, u, anchor="start", style="branch-note"))
-            ty += 1.45 * u
-        self._gauge(d, s, x0, x1, ty)
+            v = b.densest.fullest
+            at_m = f"{b.densest.start_mm / 1000:.1f} m"
+            word = {"ok": "under limit", "dense": "over target", "over": "OVER limit"}[v.status]
+            t = f"Fullest: {_pct(v.fill_pct)} at {at_m}, {word}"
+            size = min(u, u * (x1 - x0) / text_width(t, u))
+            d.add(Text(x0, ty, t, size, color=STATUS_COLORS[v.status], anchor="start",
+                       layer="branches/sections"))  # fmt: skip
 
     def _tray(self, d: Drawing, b: Branch, v: TrayTier, mid: float, base: float) -> None:
         """One tray tier to scale and what lies in it, its floor at ``base``."""
         groups, _, packs = self.packs[b.number][v.number - 1]
+        layer = _tier_layer(self.tree, "sections", v.number)
         k = self.scale
         tw = b.width_mm * k
         left = mid - tw / 2
@@ -238,48 +243,73 @@ class _Cards:
             if total > self.cap:
                 h = n / cols * od
                 d.add(Rect(at, base - h * k, cols * od * k, h * k, fill=color,
-                           layer="branches/sections", title=tip))  # fmt: skip
+                           layer=layer, title=tip))  # fmt: skip
             else:
                 r = od * k / 2
                 for i in range(n):
                     col, row = divmod(i, per)
                     d.add(Circle(at + r + col * od * k, base - r - row * od * k, r * 0.9,
-                                 fill=color, layer="branches/sections", title=tip))  # fmt: skip
+                                 fill=color, layer=layer, title=tip))  # fmt: skip
             at += (cols * od + gap) * k
         h = b.depth_mm * k
-        d.add(Line(left, base - h, left, base, style="branch-section"),
-              Line(left, base, left + tw, base, style="branch-section"),
-              Line(left + tw, base, left + tw, base - h, style="branch-section"))  # fmt: skip
+        lines = [(left, base - h, left, base), (left, base, left + tw, base),
+                 (left + tw, base, left + tw, base - h)]  # fmt: skip
         if v.depth_mm is None and v.limit_pct:  # a conduit: closed over the top
-            d.add(Line(left, base - h, left + tw, base - h, style="branch-section"))
+            lines.append((left, base - h, left + tw, base - h))
+        d.add(*(Line(*at, style="branch-section", layer=layer) for at in lines))
 
-    def _gauge(self, d: Drawing, s: Step, x0: float, x1: float, y: float) -> None:
-        """The fullest tray tier's fill as a bar up to the tray's limit, with a tick at the target
-        and a heavy one where a pulled assembly's grip lowers the limit."""
-        u, w, v = self.u, x1 - x0, s.fullest
-        color = STATUS_COLORS[s.status]
-        d.add(Rect(x0, y - 0.35 * u, w, 0.7 * u, fill="#e9ecef", layer="branches/sections"))
+    def _fill(self, d: Drawing, b: Branch, v: TrayTier, x0: float, x1: float, y: float) -> None:
+        """How full tray tier ``v`` is, under its floor at ``y``: its cables and fill, a bar up
+        to the limit with a tick at the target (and a heavy one where a pulled assembly's grip
+        lowers the limit), and in words which of them the fill is over or under."""
+        u, w, s = self.u, x1 - x0, b.steps[0]
+        layer = _tier_layer(self.tree, "sections", v.number)
+        color = STATUS_COLORS[v.status]
+        lead = f"Tray tier {v.number}: " if b.tiers > 1 else ""
+        head = f"{lead}{sum(z.count for z in v.shares) + v.others:,} cables"
+        d.add(Text(x0, y + 1.1 * u, head, u, anchor="start", style="branch-text", layer=layer),
+              Text(x1, y + 1.1 * u, f"{_pct(v.fill_pct)} fill", u, color=color, anchor="end",
+                   layer=layer))  # fmt: skip
+        y += 2.35 * u
+        d.add(Rect(x0, y - 0.3 * u, w, 0.6 * u, fill="#e9ecef", layer=layer))
         if s.limit_pct:
             share = min(v.fill_pct / s.limit_pct, 1.0)
-            d.add(Rect(x0, y - 0.35 * u, w * share, 0.7 * u, fill=color,
-                       layer="branches/sections"))  # fmt: skip
-        if s.target_pct and s.limit_pct:
-            tx = x0 + w * s.target_pct / s.limit_pct
-            d.add(Line(tx, y - 0.6 * u, tx, y + 0.6 * u, style="branch-section"))
-        gripped = s.limit_pct and v.limit_pct < round(s.limit_pct, 2)
-        if gripped:
-            gx = x0 + w * v.limit_pct / s.limit_pct
-            d.add(Rect(gx - 0.12 * u, y - 0.75 * u, 0.24 * u, 1.5 * u, fill=STATUS_COLORS["over"],
-                       layer="branches/sections"))  # fmt: skip
-        lead = f"Tray tier {v.number}: " if len(s.tiers) > 1 else ""
-        limit = f"{v.limit_pct:.1f}% (grip)" if gripped else f"{s.limit_pct:g}%"
-        text = f"{lead}{_pct(v.fill_pct)} full of {limit}" if s.limit_pct else "No fill rule"
-        d.add(Text(x0, y + 1.4 * u, text, u, color=color, anchor="start",
-                   layer="branches/sections"))  # fmt: skip
-        word = _WORDS[s.status]
-        if text_width(text + word, u) + u < w:
-            d.add(Text(x1, y + 1.4 * u, word, u, color=color, anchor="end",
-                       layer="branches/sections"))  # fmt: skip
+            d.add(Rect(x0, y - 0.3 * u, w * share, 0.6 * u, fill=color, layer=layer))
+            if s.target_pct:
+                tx = x0 + w * s.target_pct / s.limit_pct
+                d.add(Line(tx, y - 0.5 * u, tx, y + 0.5 * u, style="branch-section", layer=layer))
+            if _held_back(s, v):
+                gx = x0 + w * v.limit_pct / s.limit_pct
+                d.add(Rect(gx - 0.12 * u, y - 0.6 * u, 0.24 * u, 1.2 * u,
+                           fill=STATUS_COLORS["over"], layer=layer))  # fmt: skip
+        text = verdict(s, v)
+        size = min(0.95 * u, 0.95 * u * w / text_width(text, 0.95 * u))
+        d.add(Text(x0, y + 1.25 * u, text, size, color=color, anchor="start", layer=layer))
+
+
+def _held_back(s: Step, v: TrayTier) -> bool:
+    """Whether a pulled assembly's grip lowers the limit of tray tier ``v``."""
+    return bool(s.limit_pct and v.limit_pct and v.limit_pct < round(s.limit_pct, 2))
+
+
+def verdict(s: Step, v: TrayTier) -> str:
+    """Which limits the fill of tray tier ``v`` is over or under, in words, the same on every
+    drawing: "Under the 50% limit, over the 25% target"."""
+    if not s.limit_pct:
+        return "No fill rule applies"
+    if _held_back(s, v):
+        way = "OVER" if v.fill_pct > v.limit_pct else "Under"
+        return f"{way} the {v.limit_pct:.1f}% limit for a pulling grip"
+    limit = f"the {s.limit_pct:g}% limit"
+    if v.fill_pct > s.limit_pct:
+        return f"OVER {limit}"
+    if v.status == "over":
+        return f"Under {limit}, but stacked TOO DEEP"
+    if not s.target_pct:
+        return f"Under {limit}"
+    if v.status == "dense":
+        return f"Under {limit}, over the {s.target_pct:g}% target"
+    return f"Under {limit} and the {s.target_pct:g}% target"
 
 
 def _bubble(d: Drawing, x: float, y: float, u: float, n: int, style: str = "") -> None:
@@ -372,13 +402,15 @@ def _ribbon(points, a: Span, b: Span, blend: float | None = None) -> list[tuple[
 
 class _Plan:
     """Where each cable lies across the trays of a tree, for the plan: in every run, the flows
-    side by side in one order, and in each flow the cables that leave first outermost on the
-    side they leave by, so a flow narrows as it drops and never crosses itself."""
+    side by side in one order (tray tier by tray tier, where trays are stacked), and in each flow
+    the cables that leave first outermost on the side they leave by, so a flow narrows as it
+    drops and never crosses itself."""
 
-    def __init__(self, tree: Branches, width_factor: float):
+    def __init__(self, tree: Branches, width_factor: float, hair_mm: float):
         self.tree, self.width_factor = tree, width_factor
+        self.hair_mm, self.thin = hair_mm, False  # the least width drawn, and whether it was used
         self.rank = {f: n for n, f in enumerate(tree.flows)}
-        self.spans: dict[tuple[int, int], tuple[dict, Span]] = {}
+        self.spans: dict[tuple[int, int], tuple[dict, dict[int, Span]]] = {}
         for b in tree.branches:
             self._lay(b)
 
@@ -409,7 +441,9 @@ class _Plan:
         for c in b._cables:
             last, j = self.tail(b, c)
             side = self.side(c, j)
-            keyed.append(((self.rank[c.flow], side, last * -side, c.far, c.request.name), c, last))
+            keyed.append(
+                ((c.tier, self.rank[c.flow], side, last * -side, c.far, c.request.name), c, last)
+            )
         keyed.sort(key=lambda x: x[0])
         for k, (e, _, at) in enumerate(b._edges):
             if e.kind != "run":
@@ -423,12 +457,19 @@ class _Plan:
             other = whole * step.other_pct / step.fill_pct if step.fill_pct else 0.0
             per = (whole - other) / own
             x = -whole / 2
-            out = {}
-            for c in here:
-                w = c.request.cable.area_total_mm2 * per
-                out[c.request.name] = (x, x + w)
-                x += w
-            self.spans[b.number, k] = (out, (x, x + other))
+            out: dict[str, Span] = {}
+            gray: dict[int, Span] = {}  # each tray tier's cables from elsewhere, beside its own
+            for v in step.tiers:
+                for c in here:
+                    if c.tier == v.number:
+                        w = c.request.cable.area_total_mm2 * per
+                        out[c.request.name] = (x, x + w)
+                        x += w
+                if v.others:
+                    w = width * v.other_pct / b.tiers / limit
+                    gray[v.number] = (x, x + w)
+                    x += w
+            self.spans[b.number, k] = (out, gray)
 
     def span(self, number: int, k: int, cables) -> Span:
         """The band ``cables`` take together in run ``k`` of a branch."""
@@ -448,27 +489,77 @@ def _by_flow(cables, flows):
             yield f, got
 
 
-def _draw_flows(d: Drawing, lay: _Plan, colors) -> list[tuple[float, float, float, float]]:
-    """Every tray of the tree and the flows in it; returns the boxes they cover."""
-    tree, boxes, trays, bands = lay.tree, [], [], []
+def _by_tier(cables, flows):
+    """The cables gathered by tray tier, the lowest first, then by flow."""
+    for tier in sorted({c.tier for c in cables}):
+        for f, got in _by_flow([c for c in cables if c.tier == tier], flows):
+            yield f, tier, got
 
-    def band(flow: str, pts, a: Span, b: Span, tip: str, blend: float | None = None) -> None:
+
+_FLAT = ("bend", "tee", "cross", "reducer", "connector")  # the fittings a plan shows whole
+
+
+def _fitting(c: Component, factor: float) -> tuple[tuple[float, float], ...]:
+    """A flat fitting's outline with every opening ``factor`` times its tray's width. Its
+    openings stay where the trays end, so its inside corners tighten to make the room."""
+    radius = c.radius_mm
+    if radius:
+        half = c.width_mm / 2
+        radius = max(radius + half - half * factor, 1.0)
+    c = dataclasses.replace(c, width_mm=c.width_mm * factor, radius_mm=radius,
+                            arm_widths_mm=tuple(w * factor for w in c.arm_widths_mm))  # fmt: skip
+    return fitting_outline(c)[0]
+
+
+def _draw_flows(
+    d: Drawing, lay: _Plan, colors, fittings: Mapping[str, Component]
+) -> list[tuple[float, float, float, float]]:
+    """Every tray of the tree, the ``fittings`` (by key) that join them and the flows in them;
+    returns the boxes they cover."""
+    tree, boxes, trays, bands = lay.tree, [], [], []
+    joints: dict[str, Polygon] = {}  # each fitting once, whichever branches pass it
+
+    def band(
+        flow: str, v: int, pts, a: Span, b: Span, tip: str, blend: float | None = None
+    ) -> None:
         shape = _ribbon(pts, a, b, blend) if len(pts) > 1 else []
         if shape:
             color = colors.get(flow, _OTHERS)
-            layer = f"branches/flows/{_slug(flow)}"
-            bands.append(Polygon(tuple(shape), fill=color, layer=layer, title=tip))
+            layer = f"{_tier_layer(tree, 'flows', v)}/{_slug(flow)}"
+            thin = max(a[1] - a[0], b[1] - b[0]) < lay.hair_mm
+            line = {"stroke": color, "width": lay.hair_mm} if thin else {}
+            lay.thin = lay.thin or thin
+            bands.append(Polygon(tuple(shape), fill=color, layer=layer, title=tip, **line))
 
-    def tray(pts, wa: float, wb: float) -> None:
+    def cover(shape) -> None:
+        xs, ys = [p[0] for p in shape], [p[1] for p in shape]
+        boxes.append((min(xs), min(ys), max(xs), max(ys)))
+
+    def tray(way, wa: float, wb: float) -> None:
+        """The trays along the edges ``way``: straight runs as one piece, a fitting as its own
+        outline, and what a plan can't show whole (a riser, a vertical bend) as a band."""
+        if way and all(e.key in fittings for e, _ in way):
+            for e, _ in way:
+                if e.key not in joints:
+                    c = fittings[e.key]
+                    whole = _fitting(c, lay.width_factor)
+                    joints[e.key] = Polygon(
+                        whole,
+                        style="branch-tray",
+                        title=f"{c.kind.capitalize()}: {', '.join(c.pathways)}",
+                    )
+                    cover(whole)
+            return
+        pts = _plan_line(way)
         shape = _ribbon(pts, (-wa / 2, wa / 2), (-wb / 2, wb / 2)) if len(pts) > 1 else []
         if shape:
             trays.append(Polygon(tuple(shape), style="branch-tray"))
-            xs, ys = [p[0] for p in shape], [p[1] for p in shape]
-            boxes.append((min(xs), min(ys), max(xs), max(ys)))
+            cover(shape)
 
     for b in tree.branches:
         width = b.width_mm * lay.width_factor
-        tray(_plan_line([(x, n) for x, n, _ in b._edges]), width, width)
+        for _, part in itertools.groupby(b._edges, key=lambda x: x[0].key in fittings):
+            tray([(x, n) for x, n, _ in part], width, width)
         last = None  # the run before, on this branch
         for k, (e, here, at) in enumerate(b._edges):
             if e.kind != "run":
@@ -479,16 +570,17 @@ def _draw_flows(d: Drawing, lay: _Plan, colors) -> list[tuple[float, float, floa
             joined = last is not None and last == k - 1
             if last is not None and not joined:  # through a fitting of the same tray
                 pts = _plan_line([(x, n) for x, n, _ in b._edges[last + 1 : k]])
-                for f, cs in _by_flow(on, tree.flows):
-                    band(f, pts, lay.span(b.number, last, cs), lay.span(b.number, k, cs), f)
+                for f, v, cs in _by_tier(on, tree.flows):
+                    band(f, v, pts, lay.span(b.number, last, cs), lay.span(b.number, k, cs), f)
             pts = _plan_line([(e, here)])
-            if others[1] - others[0] > 0:
-                band("others", pts, others, others, f"{step.others} cables not from the start")
-            for f, cs in _by_flow(on, tree.flows):
+            for v, gray in others.items():
+                n = step.tiers[v - 1].others
+                band("others", v, pts, gray, gray, f"{n} cables not from the start")
+            for f, v, cs in _by_tier(on, tree.flows):
                 now = lay.span(b.number, k, cs)
                 was = lay.span(b.number, last, cs) if joined and last is not None else now
                 n = sum(c.request.cable.count for c in cs)
-                band(f, pts, was, now, f"{_name(b)}: {n:,} {f}", blend=300.0)
+                band(f, v, pts, was, now, f"{_name(b)}: {n:,} {f}", blend=300.0)
             last = k
         # where they leave: to the next branch, or down to a rack
         gone: dict[tuple, list] = {}
@@ -506,21 +598,21 @@ def _draw_flows(d: Drawing, lay: _Plan, colors) -> list[tuple[float, float, floa
             if way:
                 child = next(x for x in tree.branches if x.parent == b.number
                              and x._cables and any(y is c for y in x._cables))  # fmt: skip
-                tray(pts, width, child.width_mm * lay.width_factor)
-            for f, mine in _by_flow(cs, tree.flows):
+                tray(c.edges[j + 1 : nxt], width, child.width_mm * lay.width_factor)
+            for f, v, mine in _by_tier(cs, tree.flows):
                 a = lay.span(b.number, stop, mine)
                 z = (lay.span(child.number, 0, mine) if child
                      else _narrow(a))  # fmt: skip
                 n = sum(x.request.cable.count for x in mine)
-                band(f, pts, a, z, f"{n:,} {f} to {to.removeprefix('rack:')}")
+                band(f, v, pts, a, z, f"{n:,} {f} to {to.removeprefix('rack:')}")
     for b in tree.branches:  # up from the start rack
         if b.parent is None:
             c = b._cables[0]
             pts = _plan_line(c.edges[: c.runs[0][0]])
-            for f, cs in _by_flow(b._cables, tree.flows):
+            for f, v, cs in _by_tier(b._cables, tree.flows):
                 z = lay.span(b.number, 0, cs)
-                band(f, pts, _narrow(z), z, f)
-    d.add(*trays)
+                band(f, v, pts, _narrow(z), z, f)
+    d.add(*trays, *joints.values())
     d.add(*bands)
     return boxes
 
@@ -532,9 +624,24 @@ def _hits(a: Box, boxes) -> bool:
     return any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for b in boxes)
 
 
-def _spot(w: float, h: float, near, taken: list[Box], area: Box, step: float) -> Box:
+def _leader(near, box: Box) -> tuple[tuple[float, float], tuple[float, float]]:
+    """The line from ``near`` to the closest point of ``box``."""
+    return near, (min(max(near[0], box[0]), box[2]), min(max(near[1], box[1]), box[3]))
+
+
+def _meets(line, box: Box) -> bool:
+    """Whether a leader runs under ``box``, by points along it."""
+    (ax, ay), (bx, by) = line
+    points = ((ax + (bx - ax) * k / 24, ay + (by - ay) * k / 24) for k in range(1, 24))
+    return any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in points)
+
+
+def _spot(w: float, h: float, near, taken: list[Box], area: Box, step: float,
+          cards: Sequence[tuple[Box, tuple]] = ()) -> Box:  # fmt: skip
     """The clear ``w`` by ``h`` box nearest to ``near``, better inside ``area`` than in the
-    margin round it by ten steps, with a margin that grows until there is one."""
+    margin round it by ten steps, with a margin that grows until there is one. One whose
+    leader would run under one of the ``cards`` (each with its own leader), or that would
+    cover theirs, counts as forty steps farther."""
     x0, y0, x1, y1 = area
     grow = max(w, h) + step
     while True:
@@ -548,12 +655,56 @@ def _spot(w: float, h: float, near, taken: list[Box], area: Box, step: float) ->
                 dy = max(y - near[1], near[1] - y - h, 0.0)
                 out = x < x0 or y < y0 or x + w > x1 or y + h > y1
                 got = (round(math.hypot(dx, dy) + 10 * step * out), y, x)
-                if (best is None or got < best) and not _hits((x, y, x + w, y + h), taken):
-                    best = got
+                box = (x, y, x + w, y + h)
+                if (best is None or got < best) and not _hits(box, taken):
+                    line = _leader(near, box)
+                    if any(_meets(line, other) or _meets(its, box) for other, its in cards):
+                        got = (round(got[0] + 40 * step), y, x)
+                    if best is None or got < best:
+                        best = got
         if best is not None:
             _, y, x = best
             return x, y, x + w, y + h
         grow += max(w, h) + step
+
+
+def _densities(d: Drawing, lay: _Plan, b: Branch, u: float) -> list[Box]:
+    """The fill of branch ``b`` from each drop to the next, as bands beside its tray on the side
+    away from the drops, one for each tray tier, the lowest nearest the tray; returns their
+    boxes. A band is colored by its status and labeled where there is room."""
+    turns = sum(lay.side(c, lay.tail(b, c)[1]) for c in b._cables)
+    way = -1 if turns >= 0 else 1  # right of the way it goes is positive
+    edge = b.width_mm * lay.width_factor / 2 + 0.25 * u
+    boxes: list[Box] = []
+    for s in b.steps:
+        line = _plan_line([(e, n) for e, n, at in b._edges if s.start_mm <= at < s.end_mm])
+        if len(line) < 2:
+            continue
+        for v in s.tiers:
+            near = edge + (v.number - 1) * 1.15 * u
+            span = (min(way * near, way * (near + 1.05 * u)),
+                    max(way * near, way * (near + 1.05 * u)))  # fmt: skip
+            layer = _tier_layer(lay.tree, "densities", v.number)
+            color = STATUS_COLORS[v.status]
+            shape = _ribbon(line, span, span)
+            way_there = f"{s.start_mm / 1000:.1f} to {s.end_mm / 1000:.1f} m"
+            tip = (f"{b.pathway}, tray tier {v.number}, {way_there}: {_pct(v.fill_pct)} fill. "
+                   f"{verdict(s, v)}.")  # fmt: skip
+            d.add(Polygon(tuple(shape), fill=color, stroke="#ffffff", width=0.1 * u, layer=layer,
+                          title=tip))  # fmt: skip
+            (ax, ay), (bx, by) = max(itertools.pairwise(line), key=lambda p: math.dist(*p))
+            whole = sum(math.dist(p, q) for p, q in itertools.pairwise(line))
+            if math.dist(line[0], line[-1]) > whole - 1:  # straight: in the middle of it all
+                (ax, ay), (bx, by) = line[0], line[-1]
+            n = math.dist((ax, ay), (bx, by))
+            mid, off = _pct(v.fill_pct), sum(span) / 2
+            if text_width(mid, 0.85 * u) + 0.3 * u < n:
+                x, y = (ax + bx) / 2 - (by - ay) / n * off, (ay + by) / 2 + (bx - ax) / n * off
+                d.add(Text(x, y, mid, 0.85 * u, color="#ffffff", layer=layer,
+                           rotate=0 if abs(bx - ax) >= abs(by - ay) else 90))  # fmt: skip
+            xs, ys = [p[0] for p in shape], [p[1] for p in shape]
+            boxes.append((min(xs), min(ys), max(xs), max(ys)))
+    return boxes
 
 
 def _obstacles(d: Drawing, area: float) -> list[Box]:
@@ -566,6 +717,10 @@ def _obstacles(d: Drawing, area: float) -> list[Box]:
             continue
         if (box[2] - box[0]) * (box[3] - box[1]) < area / 12:
             out.append(box)
+        elif isinstance(it, Dim) and it.vertical:  # a long dimension: its line and figure
+            out.append((it.x1 + it.offset - 200, box[1], it.x1 + it.offset + 200, box[3]))
+        elif isinstance(it, Dim):
+            out.append((box[0], it.y1 - it.offset - 200, box[2], it.y1 - it.offset + 200))
     return out
 
 
@@ -585,6 +740,16 @@ def _rack_labels(d: Drawing, layout: Layout, size: float) -> None:
                    style="branch-rack"))  # fmt: skip
 
 
+def _rule(tree: Branches) -> str:
+    """The rule the fill is judged by, with its figures where every tray has the same."""
+    said = {(s.limit_pct, s.target_pct) for b in tree.branches for s in b.steps if s.limit_pct}
+    if len(said) != 1:
+        return f"Fill rule: {tree.rule}"
+    limit, target = said.pop()
+    goal = f", {target:g}% target for the first installation" if target else ""
+    return f"Fill rule: {tree.rule}, {limit:g}% limit{goal}"
+
+
 def _key_box(d: Drawing, tree: Branches, colors, u: float, notes, place) -> None:
     """The key: each flow with its cables in all, then what the drawing's sizes mean, in a box
     whose corner ``place(w, h)`` gives."""
@@ -597,6 +762,8 @@ def _key_box(d: Drawing, tree: Branches, colors, u: float, notes, place) -> None
             for f, n in totals.items()]  # fmt: skip
     if any(s.others for b in tree.branches for s in b.steps):
         rows.append((_OTHERS, "Cables not from the start, in the same trays"))
+    rows += [(STATUS_COLORS[k], _WORDS[k]) for k in STATUS_COLORS]
+    notes = [_rule(tree), *notes]
     texts = [t for _, t in rows] + list(notes)
     w = max(text_width(t, u) for t in texts) + 4.2 * u
     h = (1.6 * len(texts) + 1.4) * u
@@ -613,14 +780,18 @@ def _key_box(d: Drawing, tree: Branches, colors, u: float, notes, place) -> None
 
 
 def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = True,
+                densities: bool = False,
                 width_factor: float | None = None, max_circles: int = MAX_CIRCLES,
                 title: str | None = None) -> Drawing:  # fmt: skip
     """The floor plan with every flow drawn along the trays it takes from the start rack, and
     the tray's cross-section laid over it where each branch begins.
 
     A tray's width stands for its fill limit, so the ribbons in it show its fill to scale and
-    the bare tray is the room left. Each flow is on a layer of its own
-    (``branches/flows/<flow>``), as are the sections, the cut marks and the key.
+    the bare tray is the room left. A cross, tee, bend or reducer is drawn whole, each opening
+    as wide as the tray that joins it. Each flow is on a layer of its own
+    (``branches/flows/<flow>``), as are the sections, the cut marks and the key. Where trays are
+    stacked, each tray tier's flows and sections are on layers of their own
+    (``branches/flows/tray tier 1/<flow>``, ``branches/sections/tray tier 1``).
 
     Parameters
     ----------
@@ -632,6 +803,9 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         The flows to color, by name (one, or several); the rest are drawn gray. All by default.
     sections
         Whether to lay the cross-sections over the plan.
+    densities
+        Whether to show the fill from each rack to the next along every tray, as a band beside
+        it: where the cabling between racks of a row piles up, it can block the way to the last.
     width_factor
         How many times wider than life to draw the trays, so the flows read; by default enough
         for the widest to be about 1/22 of the plan, from life size to twice it.
@@ -667,8 +841,13 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         if getattr(it, "style", "") not in ("rack-label", "pathway-label", "pathway-tag")
     ]
     taken = _obstacles(d, (x1 - x0) * (y1 - y0))
-    lay = _Plan(tree, width_factor)
-    taken += _draw_flows(d, lay, colors)
+    lay = _Plan(tree, width_factor, 0.12 * u)
+    taken += _draw_flows(d, lay, colors,
+                         {c.key: c for c in components(layout) if c.kind in _FLAT})  # fmt: skip
+    drawn = len(d.items)
+    bands = [x for b in tree.branches for x in _densities(d, lay, b, u)] if densities else []
+    figures, d.items[drawn:] = d.items[drawn:], []  # drawn after the cuts that cross them
+    taken += bands
     _rack_labels(d, layout, 0.95 * u)
     cuts: list[tuple[Branch, float, float]] = []
     for b in tree.branches:
@@ -684,20 +863,26 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         out = half + 0.95 * u
         ends = sorted([(cx - uy * out, cy + ux * out), (cx + uy * out, cy - ux * out)],
                       key=lambda p: (round(p[1]), -p[0]))  # fmt: skip
-        bx, by = next((p for p in ends if all(math.dist(p, c[1:]) > 2 * u for c in cuts)), ends[0])
+        beside = [(x - u, y - u, x + u, y + u) for x, y in ends]
+        clear = [p for p, box in zip(ends, beside, strict=True) if not _hits(box, bands)]
+        bx, by = next((p for p in clear or ends
+                       if all(math.dist(p, c[1:]) > 2 * u for c in cuts)), ends[0])  # fmt: skip
         d.add(Line(cx + uy * half, cy - ux * half, cx - uy * half, cy + ux * half,
                    style="branch-cut"))  # fmt: skip
         _bubble(d, bx, by, u, b.number)
         taken.append((bx - u, by - u, bx + u, by + u))
         cuts.append((b, bx, by))
+    d.items += figures
     if sections:
         cards = _Cards(tree, colors, u, max_circles)
         pad = 0.7 * u
         spots = []
+        placed: list[tuple[Box, tuple]] = []
         for b, bx, by in cuts:
             w, h = cards.w + 2 * pad, cards.height(b) + 2 * pad
-            box = _spot(w, h, (bx, by), taken, (x0, y0, x1, y1), 0.75 * u)
+            box = _spot(w, h, (bx, by), taken, (x0, y0, x1, y1), 0.75 * u, placed)
             taken.append(box)
+            placed.append((box, _leader((bx, by), box)))
             spots.append((b, bx, by, box[0] + pad, box[1] + pad))
         for b, bx, by, cx, cy in spots:
             ex = min(max(bx, cx), cx + cards.w)
@@ -712,6 +897,12 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
     notes = ["A tray’s full width is its fill limit: bare tray is room left."]
     if any(b.tiers > 1 for b in tree.branches):
         notes.append("Stacked trays are drawn as one: the width is the limit of all tray tiers.")
+    if densities:
+        stacked = any(b.tiers > 1 for b in tree.branches)
+        notes.append("Band beside a tray: its fill from one rack to the next"
+                     + (", tray tier 1 nearest the tray." if stacked else "."))  # fmt: skip
+    if lay.thin:
+        notes.append("A flow too small to see at that scale is drawn as a thin line.")
     if _gripped(tree):
         notes.append("Red mark in a section: the limit that lets a pulling grip pass.")
     if width_factor >= 1.05:
@@ -719,6 +910,9 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
 
     def place(w: float, h: float):
         box = _spot(w + u, h + u, (x1, y1), taken, (x0, y0, x1, y1), 1.5 * u)
+        if box[0] < x0 or box[1] < y0 or box[2] > x1 or box[3] > y1:  # no room: clear of the walls
+            floor = (x0 - u, y0 - u, x1 + u, y1 + u)
+            box = _spot(w + u, h + u, (x1, y1), [*taken, floor], (x0, y0, x1, y1), 1.5 * u)
         return box[0] + u / 2, box[1] + u / 2
 
     _key_box(d, tree, colors, u, notes, place)

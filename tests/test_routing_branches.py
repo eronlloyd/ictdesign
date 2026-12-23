@@ -1,5 +1,6 @@
 """Tray branches (#969): the tree of trays from a start rack, flow by flow, and its drawings."""
 
+import dataclasses
 import math
 import random
 
@@ -18,10 +19,13 @@ from ictdesign.routing.branch_views import (
     branch_diagram,
     branch_plan,
     branch_section,
+    verdict,
 )
 from ictdesign.routing.branches import branches, worst
 from ictdesign.routing.catalog import _cab, _room, _tray, hall
 from ictdesign.routing.graph import RoutingError
+from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+from ictdesign.spaces.racks import Rack, rack_type
 
 CAT6A = CableLine.of("cat6a", 24)
 CORD = CableLine.custom(3.0, 12, label="MPO-12 cord")
@@ -165,10 +169,68 @@ def test_both_drawings_show_every_branch_and_flow_on_its_layer(plant):
         svg = to_svg(d)
         for b in tree.branches:
             assert f"{b.pathway}, {b.heading}" in svg
-        assert svg.count("% full of 50%") == len(tree.branches)
+        assert svg.count("Under the 50% limit and the 25% target") == len(tree.branches)
     assert "branches/sections" not in {
         layer for _, _, layer in branch_plan(lay, tree, sections=False).walk()
     }
+
+
+@pytest.mark.parametrize("factor", [1.0, 1.5])
+def test_a_junction_is_one_fitting_open_as_wide_as_each_tray(factor):
+    """A 24 in feed, an 18 in spine and a 12 in row meet in one cross, and the spine and Row A
+    in one tee: each opening is its own tray's width, and no two trays overlap in the middle."""
+    lay = Layout(Floor("Hall", rect(0, 0, 9000, 9000), ceiling_mm=3600))
+    ways = {"Feed": (((500, 5000), (4000, 5000)), 609.6),
+            "Spine": (((4000, 2000), (4000, 8000)), 457.2),
+            "Row A": (((1000, 2000), (8000, 2000)), 304.8),
+            "Row B": (((4000, 5000), (8000, 5000)), 304.8)}  # fmt: skip
+    lay.pathways += [Pathway(n, pts, w) for n, (pts, w) in ways.items()]
+    cab = rack_type("generic-cabinet-42u-600x1070")
+    for name, x, y in (("S", 1000, 4595.2), ("A", 6500, 1747.6), ("B", 6500, 4747.6)):
+        lay.place(Rack(cab, name=name), x, y, facing="north").facility_id = name
+    tree = branches(assign(build(lay), lay, [Request(f"C-{k}", "rack:S", f"rack:{k}", CAT6A)
+                                             for k in "AB"]), lay, "S")  # fmt: skip
+    trays = [it for it, _, layer in branch_plan(lay, tree, width_factor=factor).walk()
+             if layer == "branches/trays"]  # fmt: skip
+    cross = [t for t in trays if (t.title or "").startswith("Cross")]
+    tee = [t for t in trays if (t.title or "").startswith("Tee")]
+    assert len(cross) == len(tee) == 1
+    reach = 609.6 / 2 + 304.8
+    for (ux, uy), width in (((-1, 0), 609.6), ((0, -1), 457.2), ((0, 1), 457.2), ((1, 0), 304.8)):
+        mouth = [x * uy + y * ux for x, y in ((x - 4000, y - 5000) for x, y in cross[0].points)
+                 if abs(x * ux + y * uy - reach) < 0.2]  # fmt: skip
+        assert max(mouth) - min(mouth) == pytest.approx(width * factor, abs=0.2)
+    west, east = min(x for x, _ in tee[0].points), max(x for x, _ in tee[0].points)
+    assert east - west == pytest.approx(457.2 + 2 * 304.8, abs=0.2)  # both ends of Row A open
+    runs = [t for t in trays if not t.title]
+    inside = [
+        t for t in runs if any(abs(x - 4000) < 300 and abs(y - 5000) < 300 for x, y in t.points)
+    ]
+    assert not inside  # no run is drawn on through the cross
+
+
+def test_each_tray_tier_is_on_its_own_layers(plant):
+    """Two tiers: the cords' flow and sections can be shown without the copper's, and the
+    cables from elsewhere stay with the tier they lie in."""
+    lay, a, flat = plant
+    tree = branches(a, lay, "R000", tier=lambda q: 2 if q.name.startswith("F-") else 1,
+                    tiers={w.name: 2 for w in lay.pathways})  # fmt: skip
+    shapes = [(it, layer) for it, _, layer in branch_plan(lay, tree).walk()]
+    assert {layer for _, layer in shapes if layer.startswith("branches/flows/")} == {
+        "branches/flows/tray tier 1/cat-6a-utp", "branches/flows/tray tier 1/others",
+        "branches/flows/tray tier 2/mpo-12-cord"}  # fmt: skip
+    for n in (1, 2):
+        text = [it.text for it, layer in shapes
+                if layer == f"branches/sections/tray tier {n}" and hasattr(it, "text")]  # fmt: skip
+        heads = [t for t in text if t.startswith("Tray tier") and t.endswith("cables")]
+        assert len(heads) == len(tree.branches)
+        assert all(t.startswith(f"Tray tier {n}:") for t in heads)
+    svg = to_svg(
+        branch_plan(lay, tree)
+    )  # and the sections still lie over the flows, over the trays
+    at = [svg.index(f'"layer-branches--{x}') for x in ("trays", "flows", "sections")]
+    assert at == sorted(at)
+    assert not any("tray tier" in layer for _, _, layer in branch_plan(lay, flat).walk())
 
 
 def test_one_flow_in_color_leaves_the_rest_gray(plant):
@@ -213,3 +275,30 @@ def test_two_ways_out_of_the_start_on_one_tray_are_two_branches():
     assert sorted((b.pathway, b.heading, b.parent) for b in tree.branches) == [
         ("Main", "east", None), ("Main", "west", None)]  # fmt: skip
     assert to_svg(branch_diagram(tree)) and to_svg(branch_plan(lay, tree))
+
+
+def test_densities_label_each_stretch_from_rack_to_rack(plant):
+    lay, _, tree = plant
+    bare = to_svg(branch_plan(lay, tree))
+    assert "Band beside a tray" not in bare and "branches/densities" not in bare
+    svg = to_svg(branch_plan(lay, tree, densities=True))
+    assert "Band beside a tray: its fill from one rack to the next." in svg
+    for b in tree.branches:
+        for s in b.steps:
+            tip = f"{b.pathway}, tray tier 1, {s.start_mm / 1000:.1f} to {s.end_mm / 1000:.1f} m"
+            assert f"{tip}: {s.fill_pct:.1f}% fill" in svg
+
+
+def test_a_verdict_names_the_limit_it_is_over_or_under(plant):
+    _, _, tree = plant
+    s = tree.branches[0].steps[0]
+    v = s.tiers[0]
+
+    def said(fill, status, limit=50.0):
+        return verdict(s, dataclasses.replace(v, fill_pct=fill, status=status, limit_pct=limit))
+
+    assert said(20.0, "ok") == "Under the 50% limit and the 25% target"
+    assert said(30.0, "dense") == "Under the 50% limit, over the 25% target"
+    assert said(51.0, "over") == "OVER the 50% limit"
+    assert said(20.0, "over", 16.1) == "OVER the 16.1% limit for a pulling grip"
+    assert said(10.0, "ok", 16.1) == "Under the 16.1% limit for a pulling grip"

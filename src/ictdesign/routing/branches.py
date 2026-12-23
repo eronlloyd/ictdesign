@@ -203,12 +203,13 @@ class Branch:
 class Branches:
     """Every branch from ``start`` (a rack's key), in order of distance, the ``flows`` in them
     (the largest cross-section first), and the names of the cables ``unplaced`` that belong to
-    the start rack but found no route."""
+    the start rack but found no route, and the ``rule`` the fill is judged by."""
 
     start: str
     flows: tuple[str, ...]
     branches: tuple[Branch, ...]
     unplaced: tuple[str, ...] = ()
+    rule: str = ""
     _loads: dict = field(repr=False, compare=False, default_factory=dict)
 
     def branch(self, number: int) -> Branch:
@@ -259,16 +260,18 @@ def worst(branch: Branch) -> str:
 @dataclass(slots=True)
 class _Cable:
     """A request walked outward from the start: its flow, its edges as (edge, node it comes
-    from), and the stretches of tray it takes as (first, last) indexes into them."""
+    from), the stretches of tray it takes as (first, last) indexes into them, and the tray tier
+    it lies in."""
 
     request: Request
     flow: str
     far: str
     edges: list
     runs: list
+    tier: int = 1
 
 
-def _walk(request: Request, route, start: str, flow: str) -> _Cable:
+def _walk(request: Request, route, start: str, flow: str, tier: int) -> _Cable:
     here, edges = route.a, []
     for e in route.edges:
         edges.append((e, here))
@@ -285,7 +288,7 @@ def _walk(request: Request, route, start: str, flow: str) -> _Cable:
             runs[-1][1] = i
         else:
             runs.append([i, i])
-    return _Cable(request, flow, far, edges, runs)
+    return _Cable(request, flow, far, edges, runs, tier)
 
 
 def _key(e: Edge) -> tuple[str, str, str]:
@@ -356,7 +359,8 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
                                    f"has {(tiers or {}).get(e.pathway, 1)}.")  # fmt: skip
             loads.setdefault(_key(e), []).append(p.request)
         if start in (p.route.a, p.route.b):
-            mine.append(_walk(p.request, p.route, start, flow(p.request)))
+            mine.append(_walk(p.request, p.route, start, flow(p.request),
+                              tier(p.request) if tier else 1))  # fmt: skip
     if not mine:
         raise RoutingError(f"No routed cable starts or ends at {start}.")
 
@@ -390,7 +394,8 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
     out = [_branch(number, w, made, flows, loads, state, target, layout, on, tiers or {},
                    grip_od_mm or (lambda _: None))
            for w in order]  # fmt: skip
-    return Branches(start, flows, tuple(out), tuple(sorted(unplaced)), loads)
+    rule = STANDARDS[standard].label if fill_limit_pct is None else "The project's own fill limit"
+    return Branches(start, flows, tuple(out), tuple(sorted(unplaced)), rule, loads)
 
 
 def _shares(cables, flows, per_mm2: float) -> tuple[Share, ...]:

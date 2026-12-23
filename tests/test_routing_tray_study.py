@@ -242,7 +242,7 @@ def test_the_grip_of_a_pulled_assembly_lowers_the_limit(study):
     assert apart.problems() == []
     assert "over" not in {worst(b) for b in apart.branches("R000").branches}
     svg = to_svg(branch_plan(study.layout, study.branches("R000")))
-    assert "16.1% (grip)" in svg and "pulling grip" in svg
+    assert "OVER the 16.1% limit for a pulling grip" in svg
 
 
 def test_a_grip_in_a_tray_too_low_or_a_conduit():
@@ -304,3 +304,62 @@ def test_the_node_plan_numbers_every_node(study):
     for n in nodes:
         assert f">{n}<" in svg
     assert "Waterfall node: over a rack" in svg
+
+
+def _phased():
+    """60 Cat 6A near and 90 far in phase 1; phase 2 adds 30 far, then phase 3 pulls a trunk."""
+    loads = [
+        Load("Cat 6A", "near", 60),
+        Load("Cat 6A", "far", 90),
+        Load("Cat 6A", "far", 30, phase=2),
+        Load("Trunk", "far", 2, phase=3),
+    ]
+    return tray_study(_faced(2, 3), [CAT, TRUNK], ROUTES, loads)
+
+
+def test_a_phase_holds_what_it_and_the_ones_before_put_in():
+    """The spine is 300 x 100 mm: n Cat 6A fill n x pi/4 x od^2 of its 30,000 mm2."""
+    s = _phased()
+    assert s.phases == (1, 2, 3)
+    one = math.pi / 4 * CAT.cable.od_mm**2 / 30000 * 100
+    trunks = 2 * math.pi / 4 * 10.7**2 / 30000 * 100
+    rows = {r["phase"]: r for r in s.by_phase() if r["pathway"] == "Spine"}
+    assert [rows[p]["cables"] for p in (1, 2, 3, None)] == [150, 180, 182, 182]
+    for p, fill in {1: 150 * one, 2: 180 * one, 3: 180 * one + trunks}.items():
+        assert rows[p]["fill_pct"] == pytest.approx(fill, abs=0.01)
+    assert rows[None]["fill_pct"] == rows[3]["fill_pct"]
+    assert s.quantity("Cat 6A", "far") == 120 and s.quantity("Cat 6A", "far", phase=2) == 30
+
+
+def test_only_the_phase_that_pulls_a_trunk_needs_room_for_its_grip():
+    s = _phased()
+    limits = {p: next(f for f in s.fills(phase=p) if f.pathway == "Spine") for p in (1, 2, 3)}
+    assert limits[1].limit_pct == limits[2].limit_pct == 50 and not limits[2].limited_by
+    assert limits[3].limit_pct < 50 and limits[3].limited_by == "Trunk"
+    # the trunk in first, and the cords laid over it later: no grip passes them
+    early = s.move("Trunk", 2, route="far", phase=3, to_phase=1)
+    last = next(f for f in early.fills(phase=2) if f.pathway == "Spine")
+    assert last.limit_pct == 50 and last.cables == 182
+    worst_case = next(f for f in early.fills() if f.pathway == "Spine")
+    assert worst_case.limited_by == "Trunk"
+    # the tree of each phase agrees with its fills
+    for p in (1, 2, 3, None):
+        tree = s.branches("R000", phase=p)
+        spine = next(b for b in tree.branches if b.pathway == "Spine")
+        row = next(f for f in s.fills(phase=p) if f.pathway == "Spine")
+        assert spine.steps[0].tiers[0].fill_pct == pytest.approx(row.fill_pct, abs=0.01)
+
+
+def test_changes_keep_the_phase():
+    s = _phased().add_tier("far")
+    even = s.spread("far")
+    assert [even.quantity("Cat 6A", "far", v, 2) for v in (1, 2)] == [15, 15]
+    back = even.remove_tier("far")
+    assert back.loads == _phased().loads
+    with pytest.raises(RoutingError, match="from phase 2"):
+        s.move("Cat 6A", 31, route="far", phase=2, to_phase=1)
+
+
+def test_a_phase_before_the_first_is_refused():
+    with pytest.raises(RoutingError):
+        tray_study(_faced(2, 3), [CAT], ROUTES, [Load("Cat 6A", "near", 1, phase=0)])

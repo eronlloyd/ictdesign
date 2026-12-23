@@ -16,8 +16,9 @@ engine find the routes instead, start with
 
 ## The hall and its tray nodes
 
-Three rows of six cabinets stand under trays between two 18 in spines, and the MDA joins the
-west one by a short 24 in feed. Rows A and B face each other across a cold aisle, and rows B and
+Three rows of six cabinets stand under 24 in trays, one to an aisle, that tee into two 30 in trays
+over the avenues, and the MDA joins the west one by a short feed. No tray changes width along its
+way, so there is no reducer. Rows A and B face each other across a cold aisle, and rows B and
 C stand back to back. Each cabinet's front lines up with the edge of the tray over it on the side
 its row faces, so the cables spill over a waterfall onto the patching side:
 
@@ -32,31 +33,31 @@ its row faces, so the cables spill over a waterfall onto the patching side:
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
 >>> facing = {"A": "south", "B": "north", "C": "south"}
 >>> tray_y = {"A": 1935, "B": 5935, "C": 9935}
->>> def put(name, x_mm, row, tray_mm=304.8):  # its front at the lip of the tray's waterfall
-...     out = tray_mm / 2 + WATERFALL_LIP_MM
+>>> def put(name, x_mm, row):  # its front at the lip of the tray's waterfall
+...     out = 609.6 / 2 + WATERFALL_LIP_MM
 ...     south = facing[row] == "south"
 ...     y_mm = tray_y[row] + (out - cab.outer_depth_mm if south else -out)
 ...     lay.place(Rack(cab, name=name), x_mm, y_mm, facing=facing[row]).facility_id = name
 >>> put("HDA", 1900, "A")
->>> put("MDA", 1900, "B", 609.6)
+>>> put("MDA", 1900, "B")
 >>> names = [f"{row}{k}" for row in "ABC" for k in range(1, 7)]
 >>> for n in names:
 ...     put(n, 3600 + int(n[1]) * 1000, n[0])
->>> wide, spine, row = "generic:ladder-24x4", "generic:ladder-18x4", "generic:ladder-12x4"
+>>> aisle, avenue = "generic:ladder-24x4", "generic:ladder-30x4"
 >>> lay.pathways += [
-...     Pathway("MDA feed", ((1500, 5935), (3400, 5935)), 609.6, product=wide),
-...     Pathway("West spine", ((3400, 1935), (3400, 9935)), 457.2, product=spine),
-...     Pathway("East spine", ((11700, 1935), (11700, 9935)), 457.2, product=spine),
-...     Pathway("Row A", ((1500, 1935), (11700, 1935)), 304.8, product=row),
-...     Pathway("Row B", ((3400, 5935), (11700, 5935)), 304.8, product=row),
-...     Pathway("Row C", ((3400, 9935), (11700, 9935)), 304.8, product=row),
+...     Pathway("MDA feed", ((1500, 5935), (3400, 5935)), 609.6, product=aisle),
+...     Pathway("West avenue", ((3400, 1935), (3400, 10900)), 762, product=avenue),
+...     Pathway("East avenue", ((11700, 1000), (11700, 10900)), 762, product=avenue),
+...     Pathway("Row A", ((1500, 1935), (11700, 1935)), 609.6, product=aisle),
+...     Pathway("Row B", ((3400, 5935), (11700, 5935)), 609.6, product=aisle),
+...     Pathway("Row C", ((3400, 9935), (11700, 9935)), 609.6, product=aisle),
 ... ]
 >>> check_waterfalls(lay)  # every waterfall's lip meets its cabinet's face
 []
 >>> graph = build(lay)
 >>> nodes = tray_nodes(graph)
->>> nodes[12].id
-'fitting:MDA feed:v1+Row B:v0+West spine:r1/west'
+>>> nodes[13].id
+'fitting:MDA feed:v1+Row B:v0+West avenue:r1/west'
 ```
 
 A node is the centerpoint of each end of a tray section or fitting, or a waterfall over a
@@ -68,7 +69,7 @@ a route can be written down as the nodes it passes:
 ```
 
 <!-- output: d as tray-branches-nodes.svg -->
-![The hall in plan with a numbered dot at each end of every tray section and fitting, 1 to 25, and a numbered blue square at the waterfall on the front edge of the tray over each cabinet, 26 to 45](images/tray-branches-nodes.svg)
+![The hall in plan with a numbered dot at each end of every tray section and fitting, 1 to 27, and a numbered blue square at the waterfall on the front edge of the tray over each cabinet, 28 to 47](images/tray-branches-nodes.svg)
 
 ## The assemblies
 
@@ -95,13 +96,13 @@ MPO trunk of 10.7 mm:
 ## Routes and quantities
 
 Every cabinet has a route from the MDA by way of the nodes given, A6 a second one round by the
-east spine, and Row A copper of its own from the HDA. With no nodes a route takes the shortest
+east avenue, and Row A copper of its own from the HDA. With no nodes a route takes the shortest
 way:
 
 ```pycon
->>> way = {"A": (12, 9, 3), "B": (12, 13), "C": (12, 17, 22)}
+>>> way = {"A": (13, 10, 5), "B": (13, 14), "C": (13, 17, 21)}
 >>> routes = [TrayRoute(n, "MDA", n, way[n[0]]) for n in names]
->>> routes += [TrayRoute("A6 by the east", "MDA", "A6", (13, 10, 5))]
+>>> routes += [TrayRoute("A6 by the east", "MDA", "A6", (14, 11, 7))]
 >>> routes += [TrayRoute(f"HDA {n}", "HDA", n) for n in names if n[0] == "A"]
 >>> loads = [Load("Cat 6A cord", n, 18) for n in names]
 >>> loads += [Load("MPO-12 cord", n, 24) for n in names]
@@ -109,7 +110,7 @@ way:
 >>> loads += [Load("Cat 6A cord", f"HDA {n}", 18) for n in names if n[0] == "A"]
 >>> study = tray_study(lay, assemblies, routes, loads, slack_mm=1500, graph=graph)
 >>> min(x["spare_m"] for x in study.lengths())
-3.98
+4.03
 ```
 
 Every 20 m assembly reaches, with at least 4 m over to store. Follow them from the MDA:
@@ -121,20 +122,20 @@ Every 20 m assembly reaches, with at least 4 m over to store. Follow them from t
 ...     s = b.steps[0]
 ...     print(b.number, b.pathway, b.heading, b.count, s.others, f"{s.fill_pct:.1f}%", worst(b))
 1 MDA feed east 762 0 30.1% over
-2 West spine north 254 0 13.4% ok
-3 West spine south 254 0 13.4% ok
-4 Row B east 254 0 20.1% over
-5 Row C east 254 0 20.1% over
-6 Row A east 254 108 36.2% over
+2 West avenue north 254 0 8.0% ok
+3 West avenue south 254 0 8.0% ok
+4 Row B east 254 0 10.0% ok
+5 Row A east 254 108 18.1% over
+6 Row C east 254 0 10.0% ok
 ```
 
-Nothing is over the standard's 50%, yet four trays are over. The trunks' connectors must be
+Nothing is over the standard's 50%, yet two trays are over. The trunks' connectors must be
 pulled through over the cables already there, and their grip needs 68 mm of a 100 mm tray,
 which leaves room for 16.1% fill:
 
 ```pycon
 >>> print(study.problems()[1])
-Row A, tray tier 1: 362 cables fill 36.2% and stack 60 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
+Row A, tray tier 1: 362 cables fill 18.1% and stack 30 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 ```
 
 That limit is a model from makers' grips and ducts, not a rule in a standard, and it takes the
@@ -146,16 +147,17 @@ Each assembly is a flow with its own count, cross-section and share of the fill:
 >>> row_a = next(b for b in tree.branches if b.pathway == "Row A")
 >>> for x in row_a.shares:
 ...     print(f"{x.flow}: {x.count} cables, {x.area_mm2:.0f} mm², {x.fill_pct:.1f}%")
-Cat 6A cord: 108 cables, 4925 mm², 16.2%
-MPO-12 cord: 144 cables, 1018 mm², 3.3%
-144F trunk: 2 cables, 180 mm², 0.6%
+Cat 6A cord: 108 cables, 4925 mm², 8.1%
+MPO-12 cord: 144 cables, 1018 mm², 1.7%
+144F trunk: 2 cables, 180 mm², 0.3%
 ```
 
 ## Over the floor plan
 
 `branch_plan` draws the flows along their trays. A tray's width stands for its fill limit, so
-the bare tray beside the ribbons is the room left. Every branch point is cut and numbered, and
-its cross-section is laid over the plan in the nearest clear place, with the fill
+the bare tray beside the ribbons is the room left. Where trays meet, the cross, tee or bend is
+drawn whole, each opening as wide as the tray that joins it. Every branch point is cut and
+numbered, and its cross-section is laid over the plan in the nearest clear place, with the fill
 [`pathways.tray`](../reference/pathways/tray.md) works out against the 25% target and 50%
 limit (these need validation against the standards, pending):
 
@@ -165,7 +167,7 @@ limit (these need validation against the standards, pending):
 ```
 
 <!-- output: d as tray-branches-plan.svg -->
-![The hall in plan with blue copper, pink cord and green trunk ribbons leaving the MDA, splitting at the west spine and narrowing along each row, six numbered cuts, and beside each a card with the tray's cross-section, its fill by assembly and a red mark at the grip's limit](images/tray-branches-plan.svg)
+![The hall in plan with blue copper, pink cord and green trunk ribbons leaving the MDA, splitting at the west avenue and narrowing along each row, six numbered cuts, and beside each a card with the tray's cross-section, its fill by assembly and a red mark at the grip's limit](images/tray-branches-plan.svg)
 
 Each flow is on a layer of its own, and `flows=` colors only those named and draws the rest
 gray:
@@ -189,7 +191,7 @@ scale, so the space over them is the room left, and the fill of every step is wr
 ```
 
 <!-- output: d as tray-branches-diagram.svg -->
-![A Sankey diagram from the MDA: the feed splits into two spine branches and Row B, which carry on to Rows A and C, each a channel with its cables in it, drops to the cabinets rising from the top, the fill of every step below, and six cross-sections in a row underneath](images/tray-branches-diagram.svg)
+![A Sankey diagram from the MDA: the feed splits into two avenue branches and Row B, which carry on to Rows A and C, each a channel with its cables in it, drops to the cabinets rising from the top, the fill of every step below, and six cross-sections in a row underneath](images/tray-branches-diagram.svg)
 
 ## Add a tray tier and move quantities
 
@@ -207,8 +209,8 @@ the MDA, and move the trunks up to it:
 ...         print(x["pathway"], x["tray_tier"], x["before_pct"], x["after_pct"], x["after_status"])
 MDA feed 1 30.13 29.25 dense
 MDA feed 2 None 0.89 ok
-Row A 1 36.25 35.66 dense
-Row A 2 None 0.59 ok
+Row A 1 18.12 17.83 ok
+Row A 2 None 0.3 ok
 ```
 
 The fill of tray tier 1 barely moves, but nothing has to be pulled over it any more. The sections
@@ -221,8 +223,24 @@ show both:
 <!-- output: d as tray-branches-two-tiers.svg -->
 ![The plan again with two stacked trays in each cross-section, the trunks alone in the upper one and the cords below, all of them green or amber](images/tray-branches-two-tiers.svg)
 
+Each tray tier's flows and fill sections are on layers of their own, so in a PDF you can turn one
+tier off and read the other:
+
+```pycon
+>>> from ictdesign.draw.pdf import pdf_file
+>>> sheet = pdf_file(d, page=(1224.0, 792.0))  # 17 x 11 in
+>>> for top in d.layer_tree():
+...     for n in top.walk():
+...         if n.label.startswith("Tray tier"):
+...             print(n.name)
+branches/flows/tray tier 1
+branches/flows/tray tier 2
+branches/sections/tray tier 1
+branches/sections/tray tier 2
+```
+
 Now move half of the copper up as well, add cords, or send some of A6's copper round by the
-east spine:
+east avenue:
 
 ```pycon
 >>> even = two
@@ -235,7 +253,7 @@ east spine:
 >>> def row_a_fill(case):
 ...     return [x.fill_pct for x in case.fills() if x.pathway == "Row A"]
 >>> [row_a_fill(case) for case in (two, even, more, round_east)]
-[[35.66, 0.59], [27.58, 8.67], [30.92, 8.67], [32.96, 0.59]]
+[[17.83, 0.3], [13.79, 4.33], [15.46, 4.33], [16.48, 0.3]]
 ```
 
 `put` sets a quantity, `move` keeps the total, `spread` shares each assembly evenly among the
@@ -244,10 +262,86 @@ which brings the trunks back over the copper:
 
 ```pycon
 >>> len(two.remove_tier(*names).problems())
-4
+2
 ```
 
 A tray tier adds no length to its routes: allow for the longer drop in `slack_mm`.
+
+## Rack to rack along a row
+
+The cabling between the cabinets of a row shares the tray with what comes from the MDA, and it
+piles up beside the cabinet it leaves. Here B1 holds the row's switches, with 96 cords to each of
+the others. `densities=True` adds a band beside each tray with its fill from one rack to the next:
+
+```pycon
+>>> rest = [n for n in names if n[0] == "B" and n != "B1"]
+>>> in_row = [TrayRoute(f"B1 {n}", "B1", n) for n in rest]
+>>> busy = tray_study(
+...     lay,
+...     assemblies,
+...     routes + in_row,
+...     loads + [Load("Cat 6A cord", f"B1 {n}", 96) for n in rest],
+...     slack_mm=1500,
+...     graph=graph,
+... )
+>>> row_b = next(b for b in busy.branches("MDA").branches if b.pathway == "Row B")
+>>> [round(s.fill_pct, 1) for s in row_b.steps]
+[10.0, 8.4, 44.3, 35.5, 26.7, 17.9, 9.1]
+>>> d = branch_plan(lay, busy.branches("MDA"), densities=True, title="Hall 1: rack to rack")
+```
+
+<!-- output: d as tray-branches-rack-to-rack.svg -->
+![The plan with a colored band beside every tray giving its fill between each pair of racks: Row B is green where it leaves the avenue, red from B1 to B5 and green again before B6](images/tray-branches-rack-to-rack.svg)
+
+Row B's tray is 10% full where it leaves the avenue and 44% just past B1: under the 50% limit, but far
+over the 16.1% that lets the trunks' grip through on the way to B6.
+
+## Build it in phases
+
+Cabinets arrive over months. Give each load the `phase` it goes in with, here two cabinets of
+every row at a time, and `by_phase` gives each tray as that phase leaves it. The last rows, with
+no phase, are the worst case: everything in, and any trunk pulled in last.
+
+```pycon
+>>> from dataclasses import replace
+>>> phased = tray_study(
+...     lay,
+...     assemblies,
+...     routes + in_row,
+...     [replace(x, phase=(int(x.route[-1]) + 1) // 2) for x in busy.loads],
+...     slack_mm=1500,
+...     graph=graph,
+... )
+>>> for x in phased.by_phase():
+...     if x["pathway"] == "Row B":
+...         print(x["phase"], x["cables"], x["fill_pct"], x["limit_pct"], x["status"])
+1 138 8.81 50.0 ok
+2 414 26.42 50.0 dense
+3 692 44.33 16.13 over
+None 692 44.33 16.13 over
+```
+
+The trunks go in with phase 3, over everything phases 1 and 2 left in the tray, and they are the
+only cables that need the grip's room. Move them to phase 1 and the rows never lack it:
+
+```pycon
+>>> early = phased
+>>> for n in ("A6", "B6", "C6"):
+...     early = early.move("144F trunk", 2, route=n, phase=3, to_phase=1)
+>>> for case in (phased, early):
+...     print([f.pathway for p in case.phases for f in case.fills(phase=p) if f.status == "over"])
+['MDA feed', 'Row A', 'Row B']
+[]
+```
+
+`branches` takes a phase too, so any phase can be drawn:
+
+```pycon
+>>> d = branch_plan(lay, phased.branches("MDA", phase=1), densities=True, title="Hall 1: phase 1")
+```
+
+<!-- output: d as tray-branches-phase-1.svg -->
+![The same plan with only the first two cabinets of each row cabled, every tray nearly empty](images/tray-branches-phase-1.svg)
 
 ## One cross-section
 
@@ -259,7 +353,7 @@ A tray tier adds no length to its routes: allow for the longer drop in `slack_mm
 ```
 
 <!-- output: d as tray-branches-section.svg -->
-![Row A's two trays in cross-section: cords and copper below at 27.6%, copper and two trunks above at 8.7%, and the fill of the fuller one against its limit](images/tray-branches-section.svg)
+![Row A's two trays in cross-section: cords and copper below at 13.8%, copper and two trunks above at 4.3%, and the fill of the fuller one against its limit](images/tray-branches-section.svg)
 
 The cables are packed flow by flow from the left, to show how many there are and how deep they
 stack. For the side of the tray each one should lie on,

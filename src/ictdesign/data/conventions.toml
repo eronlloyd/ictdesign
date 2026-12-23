@@ -183,6 +183,23 @@ captured = "2026-12-14"
 source = "ictdesign design convention (designer review, 2026-12-14)"
 
 [[convention]]
+slug = "junction-fittings"
+area = "pathways"
+rule = "Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each opening as wide as the tray that joins it; never trays that overlap."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "ictdesign.pathways.components.fitting_outline",
+  "tests/test_routing_branches.py::test_a_junction_is_one_fitting_open_as_wide_as_each_tray",
+]
+data = ["tray_fittings"]
+captured = "2026-12-23"
+source = "ictdesign design convention (designer review, 2026-12-23)"
+
+[[convention]]
 slug = "tray-supports"
 area = "pathways"
 rule = "Tray is supported at its ends, near every fitting and splice and within the span, with one hanger per point unless a code or the load calls for more."

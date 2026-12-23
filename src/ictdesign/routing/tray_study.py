@@ -10,7 +10,8 @@ them does to the congestion.
   the centerpoint of each end of a tray section or fitting, or the edge of a waterfall over a
   rack (``tray_nodes`` numbers them, and ``branch_views.tray_node_plan`` draws them); between
   two that are given, the route takes the shortest way along the trays;
-* the **loads**: how many of each assembly are on each route, in each **tray tier**.
+* the **loads**: how many of each assembly are on each route, in each **tray tier**, and the
+  **phase** of the build they go in with.
 
 A route has one tray tier or more: trays stacked one over another along the same way. A pathway
 has as many tray tiers as the most of any route on it, and each is judged on its own, by the
@@ -24,6 +25,13 @@ falls short. And where it is pulled in and not laid in from above, its connector
 the tray in a grip several times as wide as the cable, over the cables already there: with
 ``grip_od_mm`` given, a tray tier's limit is the most fill that leaves the grip its room
 (``branches.end_limit_pct``), when that is less than the standard's.
+
+**Phases.** A hall fills as cabinets arrive, so a load has a ``phase``, 1 the first.
+``fills(phase=2)``, ``branches(rack, phase=2)`` and ``problems(phase=2)`` give the trays as
+phase 2 leaves them, with everything before it in place; only what phase 2 itself pulls in
+needs room for its grip then, for the earlier trunks are already lying there. Without a phase
+they give the worst case: everything in, and any trunk pulled in last. ``by_phase`` sets the
+phases side by side.
 
 A study never changes. ``add_tier``, ``remove_tier``, ``put``, ``move`` and ``spread`` each
 give a new one, so any number of cases can be kept and set side by side with ``compare``.
@@ -48,6 +56,7 @@ Another tray tier along the route, and half of the cables moved up to it:
 from __future__ import annotations
 
 import dataclasses
+import itertools
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -127,12 +136,13 @@ class TrayRoute:
 @dataclass(frozen=True, slots=True)
 class Load:
     """How many (``quantity``) of an ``assembly`` run on a ``route``, in one ``tier`` of its
-    trays, 1 the lowest."""
+    trays, 1 the lowest, installed in one ``phase`` of the build, 1 the first."""
 
     assembly: str
     route: str
     quantity: int
     tier: int = 1
+    phase: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -283,9 +293,9 @@ class TrayStudy:
                 raise RoutingError(f"There is no route {r}; there are {', '.join(self.routes)}.")
         return names
 
-    def _with(self, loads: Mapping[tuple[str, str, int], int], tiers=None) -> TrayStudy:
+    def _with(self, loads: Mapping[tuple[str, str, int, int], int], tiers=None) -> TrayStudy:
         tiers = dict(self.tiers if tiers is None else tiers)
-        for (c, r, v), n in loads.items():
+        for (c, r, v, p), n in loads.items():
             if c not in self.assemblies:
                 raise RoutingError(f"There is no assembly {c}; there are "
                                    f"{', '.join(self.assemblies)}.")  # fmt: skip
@@ -293,18 +303,31 @@ class TrayStudy:
             if not 1 <= v <= tiers[r]:
                 raise RoutingError(f"Route {r} has {tiers[r]} tray tier(s), so no tray tier {v}: "
                                    "add one with add_tier.")  # fmt: skip
+            if p < 1 or p != int(p):
+                raise RoutingError(f"{c} on {r}: phases are counted from 1, not {p}.")
             if n < 0 or n != int(n):
                 raise RoutingError(f"{c} on {r}: a quantity is a whole number, not {n}.")
-        kept = tuple(Load(c, r, n, v) for (c, r, v), n in sorted(loads.items()) if n)
+        kept = tuple(Load(c, r, n, v, p) for (c, r, v, p), n in sorted(loads.items()) if n)
         return dataclasses.replace(self, loads=kept, tiers=tiers)
 
-    def _held(self) -> dict[tuple[str, str, int], int]:
-        return {(x.assembly, x.route, x.tier): x.quantity for x in self.loads}
+    def _held(self) -> dict[tuple[str, str, int, int], int]:
+        return {(x.assembly, x.route, x.tier, x.phase): x.quantity for x in self.loads}
 
-    def quantity(self, assembly: str, route: str, tier: int | None = None) -> int:
-        """How many of ``cable`` are on ``route``, in one tray tier or in all."""
+    def quantity(self, assembly: str, route: str, tier: int | None = None,
+                 phase: int | None = None) -> int:  # fmt: skip
+        """How many of ``assembly`` are on ``route``, in one tray tier or in all, installed in
+        one phase or in all."""
         return sum(x.quantity for x in self.loads if (x.assembly, x.route) == (assembly, route)
-                   and tier in (None, x.tier))  # fmt: skip
+                   and tier in (None, x.tier) and phase in (None, x.phase))  # fmt: skip
+
+    @property
+    def phases(self) -> tuple[int, ...]:
+        """The phases that install something, in order."""
+        return tuple(sorted({x.phase for x in self.loads}))
+
+    def _by(self, phase: int | None) -> list[Load]:
+        """The loads in place once ``phase`` is done: all of them when it is None."""
+        return [x for x in self.loads if phase is None or x.phase <= phase]
 
     def add_tier(self, *routes: str) -> TrayStudy:
         """Another tray tier along each of ``routes`` (all by default), over those there
@@ -320,45 +343,51 @@ class TrayStudy:
             if self.tiers[r] == 1:
                 raise RoutingError(f"Route {r} has one tray tier: none to take away.")
         tiers = {r: n - (r in names) for r, n in self.tiers.items()}
-        held: dict[tuple[str, str, int], int] = {}
-        for (c, r, v), n in self._held().items():
-            k = (c, r, min(v, tiers[r]))
+        held: dict[tuple[str, str, int, int], int] = {}
+        for (c, r, v, p), n in self._held().items():
+            k = (c, r, min(v, tiers[r]), p)
             held[k] = held.get(k, 0) + n
         return self._with(held, tiers)
 
-    def put(self, assembly: str, route: str, quantity: int, *, tier: int = 1) -> TrayStudy:
-        """``quantity`` of ``assembly`` on ``route`` in ``tier``, in place of what was there."""
-        return self._with({**self._held(), (assembly, route, tier): quantity})
+    def put(self, assembly: str, route: str, quantity: int, *, tier: int = 1,
+            phase: int = 1) -> TrayStudy:  # fmt: skip
+        """``quantity`` of ``assembly`` on ``route`` in ``tier``, installed in ``phase``, in
+        place of what was there."""
+        return self._with({**self._held(), (assembly, route, tier, phase): quantity})
 
-    def move(self, assembly: str, quantity: int, *, route: str, tier: int = 1,
-             to_route: str | None = None, to_tier: int | None = None) -> TrayStudy:  # fmt: skip
-        """``quantity`` of ``assembly`` taken from ``route`` and ``tier`` to another route
-        between the same racks, another tray tier, or both. The total stays the same."""
-        to = (assembly, to_route or route, tier if to_tier is None else to_tier)
+    def move(self, assembly: str, quantity: int, *, route: str, tier: int = 1, phase: int = 1,
+             to_route: str | None = None, to_tier: int | None = None,
+             to_phase: int | None = None) -> TrayStudy:  # fmt: skip
+        """``quantity`` of ``assembly`` taken from ``route``, ``tier`` and ``phase`` to another
+        route between the same racks, another tray tier, another phase, or any of them
+        together. The total stays the same."""
+        to = (assembly, to_route or route, tier if to_tier is None else to_tier,
+              phase if to_phase is None else to_phase)  # fmt: skip
         held = self._held()
         self._names([route, to[1]])
         r, s = self.routes[route], self.routes[to[1]]
         if {r.a, r.b} != {s.a, s.b}:
             raise RoutingError(f"Route {to[1]} does not join the racks route {route} does, so "
                                "its cables cannot move there.")  # fmt: skip
-        have = held.get((assembly, route, tier), 0)
+        have = held.get((assembly, route, tier, phase), 0)
         if not 0 <= quantity <= have:
-            raise RoutingError(f"Route {route} has {have} of {assembly} in tray tier {tier}, so "
-                               f"{quantity} cannot move.")  # fmt: skip
-        held[assembly, route, tier] = have - quantity
+            when = f" from phase {phase}" if self.phases != (1,) else ""
+            raise RoutingError(f"Route {route} has {have} of {assembly} in tray tier {tier}{when}, "
+                               f"so {quantity} cannot move.")  # fmt: skip
+        held[assembly, route, tier, phase] = have - quantity
         held[to] = held.get(to, 0) + quantity
         return self._with(held)
 
     def spread(self, *routes: str) -> TrayStudy:
         """Each assembly on ``routes`` (all by default) shared evenly among the route's tray tiers,
-        any left over to the lowest."""
+        any left over to the lowest, in the phase it was in."""
         names = self._names(routes)
         held = {k: n for k, n in self._held().items() if k[1] not in names}
         for r in names:
-            for c in self.assemblies:
-                each, over = divmod(self.quantity(c, r), self.tiers[r])
+            for c, p in itertools.product(self.assemblies, self.phases):
+                each, over = divmod(self.quantity(c, r, phase=p), self.tiers[r])
                 for v in range(1, self.tiers[r] + 1):
-                    held[c, r, v] = each + (v <= over)
+                    held[c, r, v, p] = each + (v <= over)
         return self._with(held)
 
     # --- results ---
@@ -373,15 +402,18 @@ class TrayStudy:
                     out[e.pathway] = max(out.get(e.pathway, 1), self.tiers[name])
         return out
 
-    def _placed(self, tier: int | None = None) -> tuple[tuple[Placed, ...], dict[str, int]]:
+    def _placed(
+        self, tier: int | None = None, phase: int | None = None
+    ) -> tuple[tuple[Placed, ...], dict[str, Load]]:
         placed, at = [], {}
-        for x in self.loads:
+        for x in self._by(phase):
             if tier in (None, x.tier):
                 r = self.routes[x.route]
                 name = f"{x.assembly} on {x.route}, tray tier {x.tier}"
+                name += f", phase {x.phase}" if self.phases != (1,) else ""
                 line = dataclasses.replace(self.assemblies[x.assembly].cable, count=x.quantity)
                 placed.append(Placed(Request(name, r.a, r.b, line, r.slack_mm), r))
-                at[name] = x.tier
+                at[name] = x
         return tuple(placed), at
 
     def assignment(self, tier: int = 1) -> Assignment:
@@ -397,44 +429,69 @@ class TrayStudy:
                         for p, r in zip(placed, ways, strict=True)])  # fmt: skip
         return Assignment(names, placed, tuple(_fills(state, placed)), stamp)
 
-    def branches(self, start: str) -> Branches:
+    def branches(self, start: str, *, phase: int | None = None) -> Branches:
         """The cables of the rack ``start`` followed outward (``routing.branches``), every
-        assembly a flow and every tray with its tray tiers."""
-        placed, at = self._placed()
-        grips = {c.name: c.grip_od_mm for c in self.assemblies.values()}
+        assembly a flow and every tray with its tray tiers: as ``phase`` leaves them, or with
+        everything in."""
+        placed, at = self._placed(phase=phase)
+
+        def grip(r: Request) -> float | None:
+            x = at[r.name]
+            return self.assemblies[x.assembly].grip_od_mm if phase in (None, x.phase) else None
+
         return branches(Assignment((), placed, (), ""), self.layout, start,
                         standard=self.standard, fill_limit_pct=self.fill_limit_pct,
-                        conduits=self.conduits, tier=lambda r: at[r.name],
-                        tiers=self.stacks, grip_od_mm=lambda r: grips[r.cable.label])  # fmt: skip
+                        conduits=self.conduits, tier=lambda r: at[r.name].tier,
+                        tiers=self.stacks, grip_od_mm=grip)  # fmt: skip
 
-    def fills(self) -> tuple[TierFill, ...]:
-        """Every tray tier on a route, at its worst stretch, by pathway then tier."""
+    def fills(self, *, phase: int | None = None) -> tuple[TierFill, ...]:
+        """Every tray tier on a route, at its worst stretch, by pathway then tier: as ``phase``
+        leaves it, or with everything in."""
         state = _State(self.layout, self.standard, self.fill_limit_pct, self.conduits, 0.0)
         goal = STANDARDS[self.standard].target
         on: dict[tuple[str, int], dict[tuple, dict[str, int]]] = {}
-        for x in self.loads:
+        pulled: dict[tuple[str, int, tuple], set[str]] = {}  # what needs room for a grip there
+        for x in self._by(phase):
             for e in self.routes[x.route].edges:
                 if e.kind == "run":
                     got = on.setdefault((e.pathway, x.tier), {}).setdefault(_key(e), {})
                     got[x.assembly] = got.get(x.assembly, 0) + x.quantity
+                    if phase in (None, x.phase):
+                        pulled.setdefault((e.pathway, x.tier, _key(e)), set()).add(x.assembly)
         out = []
         for pathway, n in sorted(self.stacks.items()):
             for v in range(1, n + 1):
                 best = TierFill(pathway, v, 0, (), 0.0, None, None, 0.0, "ok", "")
-                for (_, _, key), mix in sorted(on.get((pathway, v), {}).items()):
+                for at, mix in sorted(on.get((pathway, v), {}).items()):
                     lines = [dataclasses.replace(self.assemblies[c].cable, count=k)
                              for c, k in mix.items()]  # fmt: skip
-                    grip, who = max((self.assemblies[c].grip_od_mm or 0.0, c) for c in mix)
+                    grip, who = max(((self.assemblies[c].grip_od_mm or 0.0, c)
+                                     for c in pulled.get((pathway, v, at), ())),
+                                    default=(0.0, ""))  # fmt: skip
                     rule = _judge(state, pathway, lines, goal)[1]
                     fill, limit, target, depth, status = _judge(state, pathway, lines, goal, grip)
                     now = TierFill(pathway, v, sum(mix.values()), tuple(sorted(mix.items())),
                                     round(fill, 2), round(limit, 2), target,
-                                    None if depth is None else round(depth, 1), status, key,
+                                    None if depth is None else round(depth, 1), status, at[2],
                                     who if limit < rule else "")  # fmt: skip
                     if not best.cables or _rank(now) > _rank(best):
                         best = now
                 out.append(best)
         return tuple(out)
+
+    def by_phase(self) -> list[dict]:
+        """A row for each tray tier of each pathway as each phase leaves it: the ``cables`` at
+        its worst stretch, their ``fill_pct`` against its ``limit_pct`` and ``target_pct``, the
+        ``status``, and the assembly whose grip sets the limit (``limited_by``). The row whose
+        ``phase`` is None is the worst case: everything in, and any trunk pulled in last."""
+        out = []
+        for p in (*self.phases, None):
+            for f in self.fills(phase=p):
+                out.append({"pathway": f.pathway, "tray_tier": f.tier, "phase": p,
+                            "cables": f.cables, "fill_pct": f.fill_pct, "limit_pct": f.limit_pct,
+                            "target_pct": f.target_pct, "status": f.status,
+                            "limited_by": f.limited_by})  # fmt: skip
+        return out
 
     def lengths(self) -> list[dict]:
         """Each assembly on each route: its ``length_m`` against the route's (slack included),
@@ -449,20 +506,23 @@ class TrayStudy:
                             "spare_m": round(have - need, 2)})  # fmt: skip
         return out
 
-    def problems(self) -> list[str]:
-        """What is wrong with the case, in words: tray tiers over their limit, assemblies too short
-        for their route, turns tighter than a cable allows, and racks on the routes that do
-        not face the edge of their tray (``pathways.components.check_waterfalls``)."""
+    def problems(self, *, phase: int | None = None) -> list[str]:
+        """What is wrong with the case, as ``phase`` leaves it or with everything in, in words:
+        tray tiers over their limit, assemblies too short for their route, turns tighter than a
+        cable allows, and racks on the routes that do not face the edge of their tray
+        (``pathways.components.check_waterfalls``)."""
         from ..pathways.components import check_waterfalls
         from ..pathways.routing import bend_radius
 
+        here = sorted({(x.assembly, x.route) for x in self._by(phase)})
         out = [f"{f.pathway}, tray tier {f.tier}: {f.cables:,} cables fill {f.fill_pct:.1f}% "
                f"and stack {f.depth_mm or 0:.0f} mm deep; the limit is {f.limit_pct:.1f}%"
                + (f", so the grip on {f.limited_by} can pass." if f.limited_by else ".")
-               for f in self.fills() if f.status == "over"]  # fmt: skip
+               for f in self.fills(phase=phase) if f.status == "over"]  # fmt: skip
         out += [f"{x['assembly']} is {x['length_m']:g} m long, too short for route {x['route']}: "
-                f"{x['route_m']:.1f} m." for x in self.lengths() if x["spare_m"] < 0]  # fmt: skip
-        for c, r in sorted({(x.assembly, x.route) for x in self.loads}):
+                f"{x['route_m']:.1f} m." for x in self.lengths()
+                if x["spare_m"] < 0 and (x["assembly"], x["route"]) in here]  # fmt: skip
+        for c, r in here:
             route = self.routes[r]
             need = bend_radius(self.assemblies[c].cable)[0] or 0.0
             tight = [e.key for e in route.edges if not _bends(e, need)]
@@ -491,8 +551,8 @@ def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
     routes
         The routes, each named.
     loads
-        How many of each assembly are on each route and tray tier. Loads of the same assembly, route
-        and tray tier add up.
+        How many of each assembly are on each route and tray tier, and the phase they go in
+        with. Loads of the same assembly, route, tray tier and phase add up.
     tiers
         How many tray tiers run along each route: one number for all, or by route name (1
         where it is not named).
@@ -540,9 +600,9 @@ def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
             raise RoutingError(f"Route {name} needs at least one tray tier, not {n}.")
     bare = TrayStudy(layout, graph, known, ways, (), {k: given.get(k, 1) for k in ways},
                      standard, fill_limit_pct, dict(conduits or {}))  # fmt: skip
-    held: dict[tuple[str, str, int], int] = {}
+    held: dict[tuple[str, str, int, int], int] = {}
     for x in loads:
-        k = (x.assembly, x.route, x.tier)
+        k = (x.assembly, x.route, x.tier, x.phase)
         held[k] = held.get(k, 0) + x.quantity
     return bare._with(held)
 

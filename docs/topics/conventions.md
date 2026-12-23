@@ -102,6 +102,15 @@ A row tray sits over its cabinets with the waterfall on its front (patching) edg
 - **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`
 - **Source:** ictdesign design convention (designer review, 2026-12-14)
 
+### junction-fittings
+
+Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each opening as wide as the tray that joins it; never trays that overlap.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `ictdesign.pathways.components.fitting_outline`, `tests/test_routing_branches.py::test_a_junction_is_one_fitting_open_as_wide_as_each_tray`
+- **Data:** `data/tray_fittings.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-23)
+
 ### tray-supports
 
 Tray is supported at its ends, near every fitting and splice and within the span, with one hanger per point unless a code or the load calls for more.
