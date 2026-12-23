@@ -8,4 +8,5 @@ from, and `pull` reads a drag as one. `lock` settles an item, so an edit that wo
 refused. A rule, clearance, position, guide or lock can say why (`because ...`): the reason is
 kept in the plan's text and listed on its drawing, and `compare` shows a rule that got looser as
 `relaxed`, with its reason. `rename` changes an item's name
-everywhere the plan says it, and `compare` shows it as a rename.
+everywhere the plan says it, and `compare` shows it as a rename. `walls.Swing.hits` says whether a
+door leaf touches something anywhere along its arc.

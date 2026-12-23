@@ -159,6 +159,18 @@ class Swing:
         ys = (self.hinge[1], self.closed[1], self.open[1], far[1])
         return (min(xs), min(ys), max(xs), max(ys))
 
+    def hits(self, box: tuple[float, float, float, float], tol_mm: float = 0.01) -> bool:
+        """Whether the leaf touches a box (x0, y0, x1, y1) anywhere in its swing. It turns
+        through a quarter circle, so it can miss a box that is in a corner of ``box``."""
+        x0, y0, x1, y1 = self.box
+        left, top, right, bottom = (max(x0, box[0]), max(y0, box[1]),
+                                    min(x1, box[2]), min(y1, box[3]))  # fmt: skip
+        if right - left <= tol_mm or bottom - top <= tol_mm:
+            return False
+        hx, hy = self.hinge
+        near = hypot(max(left - hx, 0.0, hx - right), max(top - hy, 0.0, hy - bottom))
+        return near < self.width_mm - tol_mm
+
     def arc_degrees(self) -> tuple[float, float]:
         """The swing arc's start and end, counter-clockwise on the page as ``draw.Arc`` takes
         them (y down the page, so angles are measured with y flipped)."""

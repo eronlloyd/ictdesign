@@ -1133,7 +1133,7 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
             out["door", o.name] = Problem(
                 "door", f"{o.name} runs past the end of the {o.wall} wall.", (o.name,))  # fmt: skip
         elif o.swing == "in":
-            swings += [(o.name, s.box) for s in opening.swings(w)]
+            swings += [(o.name, s) for s in opening.swings(w)]
     names = list(boxes)
     for n, name in enumerate(names):
         b = boxes[name]
@@ -1146,7 +1146,7 @@ def _found(plan: RoomPlan) -> dict[tuple[str, ...], Problem]:
                 out["overlap", *pair] = Problem(
                     "overlap", f"{name} overlaps {other}.", (name, other))  # fmt: skip
         for door, swing in swings:
-            if boxes_overlap(b, swing):
+            if swing.hits(b):
                 out["swing", name, door] = Problem(
                     "door", f"{name} is in the swing of {door}.", (name, door))  # fmt: skip
     for (name, side), (have, by) in _short(plan, boxes).items():

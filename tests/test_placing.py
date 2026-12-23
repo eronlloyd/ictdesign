@@ -528,3 +528,17 @@ rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
     after = placing.edit(plan, edits)
     assert [c.kind for c in placing.compare(plan, after).changes][:2] == ["renamed", "relaxed"]
     assert placing.explain(plan, after, "front access").item("S1").reason == "front access"
+
+
+def test_a_rack_beside_the_arc_of_a_door_is_clear():
+    text = """
+room TR-1, 12 ft x 10 ft
+door D1, south wall, 36 in, 12 in from east wall, swings in, hinge east
+rack R2, generic-2-post-45u, facing south
+  right 46 in from east wall
+  front {} in from south wall
+"""
+    # The hinge is 34 in east of the rack's near corner: 33 in up, that is 47 in for a 36 in leaf.
+    assert not check(placing.from_text(text.format(33)))
+    # 11 in up it is 35.7 in away, and the leaf reaches it.
+    assert "swing of D1" in check(placing.from_text(text.format(11)))[0].message
