@@ -70,8 +70,7 @@ def split_rows() -> list[tuple[str, ...]]:
 def leaf_spine_drawing():
     """The fabric drawn, the splits and the sizing rules."""
     g = leaf_spine(spines=4, leaves=6, uplink_gbps=400, downlinks=48, downlink_gbps=100)
-    d = topology(g, title="Leaf-spine fabric: 4 spines, 6 leaves", edge_label="{speed}",
-                 legend=False)  # fmt: skip
+    d = topology(g, title="Leaf-spine fabric: 4 spines, 6 leaves", legend=False)  # fmt: skip
     t = Table("Leaf port splits", [Column("Spines × leaves", 30), Column("Down, per leaf", 30),
                                    Column("Up, per leaf", 26), Column("Down Gb/s", 22, "end"),
                                    Column("Up Gb/s", 22, "end"), Column("Over-sub.", 24, "end"),
@@ -84,8 +83,10 @@ def leaf_spine_drawing():
         "A spine's ports cap the leaves (one port per leaf per uplink), and a leaf's uplinks "
         "cap the spines. To grow past one spine's ports, add a tier.",
         t.width, FONT_MM, heading="Sizing rules")  # fmt: skip
-    return compose([[drawing(d, 0.9), column([table(t), rules], GAP_MM)]],
-                   "Leaf-spine fabrics")  # fmt: skip
+    links = paragraph("Each line is one 400G link from a leaf to a spine.", d.view[2] * 0.9,
+                      FONT_MM)  # fmt: skip
+    return compose([[column([drawing(d, 0.9), links], GAP_MM),
+                     column([table(t), rules], GAP_MM)]], "Leaf-spine fabrics")  # fmt: skip
 
 
 def split_table() -> DataTable:
@@ -113,6 +114,7 @@ def leaf_spine_fabrics() -> ReferenceSheet:
            + ".")  # fmt: skip
     return ReferenceSheet(
         slug="leaf-spine-fabrics",
+        revision=2,  # r2: the link speed said once below the fabric, not on every line
         title="Leaf-spine fabrics: two tiers, every leaf to every spine",
         lede=(
             "A two-tier Clos fabric links every leaf to every spine, so servers on any two "
