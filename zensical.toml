@@ -254,6 +254,7 @@ nav = [
       { "spaces.keys" = "reference/spaces/keys.md" },
       { "spaces.lightlevel" = "reference/spaces/lightlevel.md" },
       { "spaces.netbox" = "reference/spaces/netbox.md" },
+      { "spaces.placing" = "reference/spaces/placing.md" },
       { "spaces.rack_views" = "reference/spaces/rack_views.md" },
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },
       { "spaces.racks" = "reference/spaces/racks.md" },
