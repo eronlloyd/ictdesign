@@ -71,6 +71,7 @@ True
 | Network topology | `ictdesign.topology` | [`network.topology.Topology`](../reference/network/topology.md) |
 | Planning graph | `ictdesign.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
 | PON distribution network | `ictdesign.odn` | [`network.pon.odn.Odn`](../reference/network/pon/odn.md) |
+| Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
 
 ## Saving and loading
 

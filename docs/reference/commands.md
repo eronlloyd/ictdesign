@@ -147,6 +147,19 @@ Run a planning case: sweep, choose, check N-1, draw the review.
 | `--pdf` | also write the review set as one PDF |
 | `--no-fit` | skip the test fit of each option |
 
+## `ictutils tray study`
+
+Report how full cable trays get, from one JSON file of a hall.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `case` | the study file, JSON (- for standard input) |
+| `-o`, `--out` *OUT* | write the report |
+| `--paper` *PAPER* | the report's sheet size (default `ANSI C`) |
+| `--nodes` *NODES* | only draw the numbered tray nodes routes are written by, SVG or PDF; the cables and routes are not checked |
+| `--example` | print an example file to start from |
+
 ## `ictutils takeoff`
 
 Count what a room holds on a bare PDF plan, from one example rack.

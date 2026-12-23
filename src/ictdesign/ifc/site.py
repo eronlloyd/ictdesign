@@ -17,7 +17,12 @@ the rooms with a capacity plan:
   duct is overhead), and spaces or openings named as shafts as ``shaft`` keepouts;
 * each existing ``IfcCableCarrierSegment`` as a ``Pathway`` along its long side, with its
   width, depth, underside elevation, carrier (from its predefined and object type) and service
-  (power when it is in an electrical system).
+  (power when it is in an electrical system). Trays stacked over each other stay apart, each at
+  its elevation. Sections run on to the center of the ``IfcCableCarrierFitting`` between them, so
+  the trays join as they do in the model, and sections in one line become one pathway;
+* with ``racks``, each cabinet or rack as a ``PlacedRack`` with its own size.
+
+A tray or cabinet with a ``Mark`` property (Revit's label for an instance) takes it as its name.
 
 Every space, keepout and pathway keeps its GlobalId as ``source_id`` (``spaces.keys``), so
 its floor-plan ``Meta`` id and its GlobalId in an export are the architect's, and a room
@@ -29,21 +34,28 @@ gives the hull of its points. An element whose shape is its type's (a mapped ite
 tools write a cabinet or a column family) takes its type's shape. ``site_from_ifc(path)``
 reads the file with the geometry kernel on, so shapes of other kinds are read too.
 
-What is not read: furniture and existing racks (a test fit plans its own), stories other than
-the one asked for, and openings in walls.
+What is not read: furniture, existing racks unless ``racks`` asks for them (a test fit plans its
+own), stories other than the one asked for, openings in walls, and carrier fittings that change
+level.
 """
 
 from __future__ import annotations
 
+import math
+import re
+from dataclasses import replace
+from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..precision import PARALLEL
 from .model import Element, Geometry, IfcModel
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
-    from ..spaces.floor import Layout
+    from ..spaces.floor import Layout, Pathway, PlacedRack
 
-__all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "site_layout", "site_from_ifc"]
+__all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
+           "site_from_ifc"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -64,6 +76,15 @@ CARRIER_TYPES = {
 }  # fmt: skip
 """A carrier segment's predefined type and the carrier it becomes; an object type naming a
 carrier (*basket*, *wire mesh*, *solid bottom*, *channel*, *runway*) wins."""
+
+RACK_CLASSES = ("IfcFurniture", "IfcFurnishingElement", "IfcSystemFurnitureElement",
+                "IfcBuildingElementProxy", "IfcCommunicationsAppliance")  # fmt: skip
+"""The IFC classes tools write a cabinet or a rack as."""
+RACK_WORDS = r"\b(racks?|cabinets?|enclosures?)\b|\b\d\dR?U\b"
+"""What says that one of ``RACK_CLASSES`` is a rack, in its name, type or description."""
+_RACK_MM = ((400.0, 1300.0), (300.0, 1500.0), (1000.0, 3000.0))  # width, depth, height of one
+_LONG_MM = 1200.0  # longer than any tray is wide, so this side of a section is its length
+_JOIN_MM = 25.0  # a tray's end this close to a fitting is in it
 
 _WORDS = (("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
           ("channel", "channel"), ("runway", "runway"), ("ladder", "ladder"),
@@ -152,11 +173,29 @@ def _carrier(e: Element) -> str:
 
 
 def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
-                name: str = "") -> Layout:  # fmt: skip
-    """The site an architect's or MEP model describes, as a ``Layout`` with no racks: see the
-    module's description. ``kinds`` maps a space's name or long name to its kind
-    (``spaces.floor.SPACE_KINDS``)."""
-    from ..spaces.floor import Floor, Keepout, Layout, Pathway, Space
+                name: str = "", racks: bool | str = False) -> Layout:  # fmt: skip
+    """The site an architect's or MEP model describes, as a ``Layout``: see the module's
+    description.
+
+    Parameters
+    ----------
+    model
+        The model, from ``ifc.read``.
+    kinds
+        A space's name or long name to its kind (``spaces.floor.SPACE_KINDS``).
+    name
+        The layout's name; the project's when empty.
+    racks
+        Whether to read the cabinets and racks too: those ``RACK_WORDS`` finds, or a pattern
+        (a regular expression) of your own for their names or types. A rack's front is taken as
+        its shape's own -y side, the front of a Revit family.
+
+    Returns
+    -------
+    Layout
+        The site, with no racks unless ``racks`` asks for them.
+    """
+    from ..spaces.floor import Floor, Keepout, Layout, Space
 
     kinds = kinds or {}
     types = {t.key: t for t in model.types}
@@ -189,8 +228,13 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         keepouts.append(Keepout(e.name or e.description or "Shaft", s.outline, "shaft",
                                 source_id=e.key))  # fmt: skip
     slabs = []
-    pathways: list[Pathway] = []
-    used: set[str] = set()
+    pathways: list[tuple[str, Pathway]] = []  # each with its mark
+    segments = [e for e in model.elements if e.ifc_class == "IfcCableCarrierSegment"]
+    sizes = [_extents(e, shape(e)) for e in segments]
+    widths = {min(a, c) for a, c in sizes if max(a, c) >= _LONG_MM}
+    fittings: list[_Shape] = []
+    placed: list[PlacedRack] = []
+    pattern = re.compile(racks if isinstance(racks, str) else RACK_WORDS, re.IGNORECASE)
     for e in model.elements:
         cls = e.ifc_class
         if cls == "IfcSlab" and e.predefined in ("FLOOR", "BASESLAB", ""):
@@ -204,9 +248,20 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
                 keepouts.append(Keepout(e.name or "Shaft", s.outline, "shaft", source_id=e.key))
             continue
         if cls == "IfcCableCarrierSegment":
-            w = _pathway(e, shape(e), model, used)
+            w = _pathway(e, shape(e), model, widths)
             if w is not None:
-                pathways.append(w)
+                pathways.append((_mark(e), w))
+            continue
+        if cls == "IfcCableCarrierFitting":
+            fittings.append(shape(e))
+            continue
+        if racks and cls in RACK_CLASSES:
+            t = types.get(e.type_key)
+            said = f"{e.name} {e.object_type} {e.description} {t.name if t else ''}"
+            if pattern.search(said.replace("_", " ")):
+                r = _rack(e, shape(e), t.name if t else e.object_type or e.name, said)
+                if r is not None:
+                    placed.append(r)
             continue
         kind = KEEPOUT_CLASSES.get(cls)
         if kind is None:
@@ -229,7 +284,11 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         outline = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
     floor = Floor(model.story or "Floor", outline, keepouts=keepouts, ceiling_mm=ceiling,
                   elevation_mm=model.elevation_mm)  # fmt: skip
-    return Layout(floor, spaces, pathways=pathways, name=name or model.project)
+    lay = Layout(floor, spaces, pathways=_joined(pathways, fittings), name=name or model.project)
+    names = _unlike([r.rack.name for r in placed])
+    for n, r in zip(names, placed, strict=True):
+        lay.racks.append(replace(r, rack=replace(r.rack, name=n), facility_id=n))
+    return lay
 
 
 def _area(ring) -> float:
@@ -238,8 +297,20 @@ def _area(ring) -> float:
     )
 
 
-def _pathway(e: Element, s: _Shape, model: IfcModel, used: set[str]):
-    """A carrier segment as a straight pathway along the long side of its footprint."""
+def _extents(e: Element, s: _Shape) -> tuple[float, float]:
+    """A footprint's size along the element's x axis and across it."""
+    if not s:
+        return 0.0, 0.0
+    ux, uy = e.x_axis[0], -e.x_axis[1]
+    along = [x * ux + y * uy for x, y in s.outline]
+    across = [-x * uy + y * ux for x, y in s.outline]
+    return _r(max(along) - min(along)), _r(max(across) - min(across))
+
+
+def _pathway(e: Element, s: _Shape, model: IfcModel, widths: set[float]) -> Pathway | None:
+    """A carrier segment as a straight pathway along the long side of its footprint, or the
+    short one of a stub whose long side is one of the ``widths`` the model's longer trays
+    have."""
     from ..spaces.floor import Pathway
 
     if not s:
@@ -249,30 +320,162 @@ def _pathway(e: Element, s: _Shape, model: IfcModel, used: set[str]):
     along = [x * ux + y * uy for x, y in s.outline]
     across = [-x * uy + y * ux for x, y in s.outline]
     a0, a1, c0, c1 = min(along), max(along), min(across), max(across)
-    if c1 - c0 > a1 - a0:  # modeled across its own x axis
+    size = _r(a1 - a0), _r(c1 - c0)
+    stub = max(size) < _LONG_MM and max(size) in widths and min(size) not in widths
+    if (size[1] > size[0]) != stub:  # its length is across its own x axis
         ux, uy = -uy, ux
-        a0, a1, c0, c1 = -c1, -c0, a0, a1
+        a0, a1, c0, c1 = c0, c1, -a1, -a0
     mid = (c0 + c1) / 2
     start = (_r(a0 * ux - mid * uy), _r(a0 * uy + mid * ux))
     end = (_r(a1 * ux - mid * uy), _r(a1 * uy + mid * ux))
     power = {sy.key for sy in model.systems if sy.predefined in ("ELECTRICAL", "POWERGENERATION")}
     service = "power" if power & set(e.systems) else "telecom"
-    base = e.name or "Existing tray"
-    name, n = base, 1
-    while name in used:
-        n += 1
-        name = f"{base} ({n})"
-    used.add(name)
+    name = _mark(e) or e.name or "Existing tray"
     return Pathway(name, (start, end), width_mm=_r(c1 - c0), elevation_mm=s.bottom,
                    kind="overhead" if s.bottom > 0 else "underfloor", service=service,
                    depth_mm=_r(s.top - s.bottom), carrier=_carrier(e),
                    source_id=e.key)  # fmt: skip
 
 
+def _mark(e: Element) -> str:
+    """What the model labels this one element, where a tool writes it: its ``Mark``."""
+    return next((str(v[1]) for _, props in e.psets for k, v in props if k == "Mark" and v[1]), "")
+
+
+def _unlike(names: list[str]) -> list[str]:
+    """The names, with a number after each that is already taken."""
+    out: list[str] = []
+    for base in names:
+        name, n = base, 1
+        while name in out:
+            n += 1
+            name = f"{base} ({n})"
+        out.append(name)
+    return out
+
+
+def _rack(e: Element, s: _Shape, model: str, said: str) -> PlacedRack | None:
+    """An element as a rack where it stands, with its own size; None when it has no shape or is
+    not the size of one."""
+    from ..draw import RACK_UNIT_MM
+    from ..spaces.floor import PlacedRack
+    from ..spaces.racks import Rack, RackType
+
+    if not s:
+        return None
+    xs, ys = [p[0] for p in s.outline], [p[1] for p in s.outline]
+    cx, sx = e.x_axis
+    turned = abs(sx) > abs(cx)
+    wide, deep = max(xs) - min(xs), max(ys) - min(ys)
+    size = (deep, wide) if turned else (wide, deep)
+    high = s.top - s.bottom
+    if not all(lo <= v <= hi for v, (lo, hi) in zip((*size, high), _RACK_MM, strict=True)):
+        return None
+    ways = ("east", "west") if turned else ("south", "north")
+    facing = ways[0] if (sx if turned else cx) > 0 else ways[1]
+    units = re.search(r"\b(\d\d)\s?R?U\b", said.replace("_", " "), re.IGNORECASE)
+    most = int(high // RACK_UNIT_MM)
+    u = (
+        int(units[1])
+        if units and int(units[1]) <= most
+        else max(1, int((high - 100) // RACK_UNIT_MM))
+    )
+    kind = RackType(model or "Cabinet", u, outer_width_mm=_r(size[0]), outer_depth_mm=_r(size[1]),
+                    outer_height_mm=_r(high))  # fmt: skip
+    return PlacedRack(Rack(kind, name=_mark(e) or e.name or "Rack"), min(xs), min(ys), facing,
+                      status="active", source_id=e.key)  # fmt: skip
+
+
+def _joined(found: list[tuple[str, Pathway]], fittings: list[_Shape]) -> list[Pathway]:
+    """The sections run on to the middle of the fittings between them, those in one line and
+    alike made one."""
+    ways: dict[int, tuple[str, Pathway]] = dict(enumerate(found))
+
+    def ends_at(x0, y0, x1, y1, z) -> list[tuple[int, int]]:
+        out = []
+        for i, (_, w) in ways.items():
+            for k in (0, 1):
+                (x, y), (fx, fy) = w.points[k], w.points[1 - k]
+                inward = (x - fx) * ((x0 + x1) / 2 - x) + (y - fy) * ((y0 + y1) / 2 - y)
+                if (abs(w.elevation_mm - z) <= _JOIN_MM and x0 - _JOIN_MM <= x <= x1 + _JOIN_MM
+                        and y0 - _JOIN_MM <= y <= y1 + _JOIN_MM and inward > 0):  # fmt: skip
+                    out.append((i, k))
+        return out
+
+    for f in fittings:
+        if not f:
+            continue
+        xs, ys = [p[0] for p in f.outline], [p[1] for p in f.outline]
+        ends = ends_at(min(xs), min(ys), max(xs), max(ys), f.bottom)
+        lines = [ways[i][1].points for i, _ in ends]
+        at = next((x for a, b in combinations(lines, 2) if (x := _meet(a, b)) is not None),
+                  ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2))  # fmt: skip
+        for i, k in ends:
+            mark, w = ways[i]
+            p = _on_line(at, w.points)
+            if math.dist(p, at) <= _JOIN_MM:
+                p = (_r(at[0]), _r(at[1]))
+            pts = (p, w.points[1]) if k == 0 else (w.points[0], p)
+            ways[i] = (mark, replace(w, points=pts))
+    again = True
+    while again:
+        again = False
+        for i, j in combinations(ways, 2):
+            one = _in_line(ways[i], ways[j])
+            if one is not None:
+                ways[i] = one
+                del ways[j]
+                again = True
+                break
+    kept = [w for _, w in ways.values()]
+    return [replace(w, name=n) for n, w in zip(_unlike([w.name for w in kept]), kept, strict=True)]
+
+
+def _meet(a, b) -> tuple[float, float] | None:
+    """Where two lines, each through two points, cross; None when they are parallel."""
+    (x1, y1), (x2, y2) = a
+    (x3, y3), (x4, y4) = b
+    d = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
+    if abs(d) <= PARALLEL * math.dist(*a) * math.dist(*b):
+        return None
+    t = ((x3 - x1) * (y4 - y3) - (y3 - y1) * (x4 - x3)) / d
+    return x1 + t * (x2 - x1), y1 + t * (y2 - y1)
+
+
+def _on_line(p, line) -> tuple[float, float]:
+    """The foot of ``p`` on the line through two points."""
+    (x1, y1), (x2, y2) = line
+    n = math.dist(*line)
+    ux, uy = (x2 - x1) / n, (y2 - y1) / n
+    t = (p[0] - x1) * ux + (p[1] - y1) * uy
+    return _r(x1 + t * ux), _r(y1 + t * uy)
+
+
+def _in_line(a: tuple[str, Pathway], b: tuple[str, Pathway]) -> tuple[str, Pathway] | None:
+    """Two sections of one straight tray that touch end to end as one, else None."""
+    (ma, v), (mb, w) = a, b
+    if ma and mb and ma != mb:
+        return None
+    if any(getattr(v, k) != getattr(w, k) for k in ("width_mm", "depth_mm", "elevation_mm",
+                                                    "kind", "service", "carrier")):  # fmt: skip
+        return None
+    for i in (0, 1):
+        for j in (0, 1):
+            p, q, far, end = v.points[i], w.points[j], v.points[1 - i], w.points[1 - j]
+            if math.dist(p, q) > _JOIN_MM or math.dist(_on_line(end, v.points), end) > 1.0:
+                continue
+            if (p[0] - far[0]) * (end[0] - q[0]) + (p[1] - far[1]) * (end[1] - q[1]) <= 0:
+                continue
+            pts = (far, end) if i else (end, far)
+            return ma or mb, replace(v if ma or not mb else replace(v, name=w.name), points=pts)
+    return None
+
+
 def site_from_ifc(path: str | Path, *, story: str | None = None,
-                  kinds: dict[str, str] | None = None) -> Layout:  # fmt: skip
+                  kinds: dict[str, str] | None = None,
+                  racks: bool | str = False) -> Layout:  # fmt: skip
     """An architect's or MEP model on disk as a site ``Layout`` (``site_layout``), with
-    shapes of every kind read (``read_ifc(kernel=True)``)."""
+    shapes of every kind read (``read_ifc(kernel=True)``) and, with ``racks``, its cabinets."""
     from .read import read_ifc
 
-    return site_layout(read_ifc(path, story=story, kernel=True), kinds=kinds)
+    return site_layout(read_ifc(path, story=story, kernel=True), kinds=kinds, racks=racks)

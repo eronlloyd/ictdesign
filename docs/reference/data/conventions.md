@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-29 rows.
+30 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -45,6 +45,7 @@ design it checks, matched against applies_to.
 | vertical-bends | pathways | A tray that changes level gets vertical bends (and a riser where needed), nev… | convention | warning | [] | [] |  | [tests/test_pathways_detail.py::test_a_change_of_level_gets_vertical_bends_an… | [tray_fittings] | 2026-12-14 | [1] |
 | radius-tags-and-centerlines | pathways | Tray detail drawings show each fitting's radius tag and the centerlines, with… | convention | warning | [] | [] | radii=False or centerlines=False turns them off for a cleaner sheet. | [ictdesign.pathways.detail.add_pathways, tests/test_pathways_detail.py::test_… | [] | 2026-12-14 | [1] |
 | waterfall-front | pathways | A row tray sits over its cabinets with the waterfall on its front (patching) … | convention | warning | [waterfall-front] | [data-hall] | Rows with vertical cable managers land the waterfall over the manager. | [ictdesign.pathways.components.check_waterfalls, tests/test_pathways_detail.p… | [] | 2026-12-14 | [1] |
+| junction-fittings | pathways | Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each… | convention | warning | [] | [] |  | [ictdesign.pathways.components.fitting_outline, tests/test_routing_branches.p… | [tray_fittings] | 2026-12-23 | [1] |
 | tray-supports | pathways | Tray is supported at its ends, near every fitting and splice and within the s… | convention | warning | [support-clash, support-fitting, support-span, support-end, support-splice] | [] | Double hangers where a code or the load requires them. | [ictdesign.pathways.components.check_supports, tests/test_pathways_detail.py:… | [support_rules] | 2026-12-14 | [2] |
 | no-square-turns | routing | Every turn of a route is a bend at the cable's radius, J-hook runs included; … | standard | error | [] | [] |  | [ictdesign.routing.verify.verify, tests/test_routing_verify.py::test_the_chec… | [bend_radius] | 2026-12-14 | [3] |
 | deterministic-routes | routing | The same layout and cables always give the same routes and dressing, with a f… | convention | error | [] | [] |  | [tests/test_routing_golden.py::test_routes_match_their_goldens, tests/test_ro… | [routing_rules] | 2026-12-14 | [1] |
@@ -62,7 +63,7 @@ design it checks, matched against applies_to.
 | tray-levels | pathways | A row tray needs one level and a backbone one or two; past that add a path or… | convention | warning | [tray-levels] | [data-hall] | The last meters at a converged spine zone may take a third level for trunks. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_too_many_… | [] | 2026-12-18 | [1] |
 | basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [1] |
 | cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [1] |
-| one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: a s… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [1] |
+| one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: "ti… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [1] |
 | butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [1] |
 | vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [1] |
 

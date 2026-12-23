@@ -448,7 +448,7 @@ def annotate(d, hall: DealtHall, *, mw: float | None = None):
 def check(template: HallTemplate) -> list[Problem]:
     """The design conventions a hall study follows, as warnings: fill past the limit, an
     aisle too narrow for the backbone's swept fittings, an avenue under 6 ft or without a
-    tray along each edge, more tray levels than a row or
+    tray along each edge, more tray tiers than a row or
     backbone should need, and a tray that isn't wire basket.
 
     Parameters
@@ -518,7 +518,7 @@ def check(template: HallTemplate) -> list[Problem]:
             out.append(
                 Problem(
                     "tray-levels",
-                    f"{levels} levels of tray on the "
+                    f"{levels} tray tiers on the "
                     f"{field.split('_')[0]}: it should need {most} at most; {fix}.",
                     (field,),
                     "warning",

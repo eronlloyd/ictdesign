@@ -319,6 +319,12 @@ def test_commands_in_the_takeoff_guide_print_what_they_show(tmp_path, monkeypatc
     run_commands(b for b in CONSOLE.findall(page.read_text()) if "$ ictutils" in b)
 
 
+def test_commands_in_the_tray_study_guide_print_what_they_show(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    page = ROOT / "docs" / "howto" / "tray-study-file.md"
+    run_commands(CONSOLE.findall(page.read_text()))
+
+
 def run_commands(blocks) -> None:
     """Run the console blocks' commands in the current folder and check what they print."""
     import contextlib

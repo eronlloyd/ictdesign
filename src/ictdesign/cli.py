@@ -548,6 +548,68 @@ def cmd_plan(args, out, err, stdin) -> int:
     return PASS if o else FAIL
 
 
+# --- tray-study --------------------------------------------------------------------------------
+
+
+def cmd_tray_study(args, out, err, stdin) -> int:
+    from .routing.graph import RoutingError
+    from .routing.tray_records import TrayRecords, example_text, layout_of, run
+    from .routing.tray_report import fill_words, length_rows, tray_report
+    from .serialize import SerializationError, loads
+
+    if args.example:
+        out.write(example_text())
+        return PASS
+    if not args.case:
+        raise InputError("give the study file, or --example to print one to start from")
+    text = _read(args.case, stdin)
+    try:
+        records = loads(text, TrayRecords)
+        if args.nodes:
+            return _node_plan(layout_of(records), args, out)
+        case = run(records)
+    except json.JSONDecodeError as e:
+        raise InputError(f"{args.case} is not valid JSON: {e}") from None
+    except (SerializationError, RoutingError) as e:
+        raise InputError(f"{args.case}: {e}") from None
+    if args.out:
+        _write(args.out, tray_report(case, paper=args.paper).pdf())
+    for p in case.problems:
+        err.write(f"{p}\n")
+    data = case.to_data() | {"files": [args.out] if args.out else []}
+    rows = [(f.pathway, f.tier, f"{f.cables:,}", f"{f.fill_pct:.1f}%",
+             "-" if f.limit_pct is None else f"{f.limit_pct:.1f}%", fill_words(f))
+            for f in case.study.fills()]  # fmt: skip
+    text = _table(rows, ("Tray", "Tray tier", "Cables", "Fill", "Limit", "Verdict"))
+    lengths = length_rows(case)
+    short = sum(r.quantity for r in case.reaches if (r.spare_m or 0) < 0)
+    text += (f"\n\n{_count(sum(x['quantity'] for x in lengths), 'cable')} on "
+             f"{_count(len({x['route'] for x in lengths}), 'route')}, {short:,} too short; "
+             f"{_count(len(case.problems), 'problem')}")  # fmt: skip
+    if args.out:
+        text += f"; report written to {args.out}"
+    _emit(out, data, args.json, "\n".join([text, *(f"Note: {n}" for n in case.notes)]))
+    return FAIL if case.problems else PASS
+
+
+def _node_plan(layout, args, out) -> int:
+    """Write the plan of the numbered tray nodes, for a file whose routes are still to write."""
+    from .draw import svg_file
+    from .draw.pdf import pdf_file
+    from .routing import build
+    from .routing.branch_views import tray_node_plan
+    from .routing.tray_study import tray_nodes
+
+    nodes = tray_nodes(build(layout))
+    d = tray_node_plan(layout, nodes)
+    pdf = args.nodes.lower().endswith(".pdf")
+    _write(args.nodes, pdf_file(d, page=(1224.0, 792.0)) if pdf else svg_file(d))
+    data = {"nodes": [{"node": k, "id": n.id, "at_mm": list(n.at)} for k, n in nodes.items()],
+            "files": [args.nodes]}  # fmt: skip
+    _emit(out, data, args.json, f"{_count(len(nodes), 'tray node')} drawn in {args.nodes}")
+    return PASS
+
+
 # --- takeoff -----------------------------------------------------------------------------------
 
 
@@ -809,6 +871,16 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--pdf", action="store_true", help="also write the review set as one PDF")
     p.add_argument("--no-fit", action="store_true", help="skip the test fit of each option")
     p.set_defaults(run=cmd_plan)
+
+    p = command("tray-study", "Report how full cable trays get, from one JSON file of a hall.")
+    p.add_argument("case", nargs="?", help="the study file, JSON (- for standard input)")
+    p.add_argument("-o", "--out", metavar="PDF", help="write the report")
+    p.add_argument("--paper", default="ANSI C", help="the report's sheet size")
+    p.add_argument("--nodes", metavar="FILE",
+                   help="only draw the numbered tray nodes routes are written by, SVG or PDF; "
+                   "the cables and routes are not checked")  # fmt: skip
+    p.add_argument("--example", action="store_true", help="print an example file to start from")
+    p.set_defaults(run=cmd_tray_study)
 
     p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
     p.add_argument("file", help="the vector PDF (- for standard input)")

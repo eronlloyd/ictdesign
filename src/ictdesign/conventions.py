@@ -425,8 +425,8 @@ def glossary() -> tuple[Term, ...]:
 
     Examples
     --------
-    >>> [t for t in glossary() if t.slug == "tier"][0].means
-    'A level of switches in a network fabric (leaf, spine, core), as in "cables per MW per tier".'
+    >>> [t for t in glossary() if t.slug == "switch-tier"][0].means
+    'A layer of switches in a network fabric (leaf, spine, core), each with its own links.'
     """
     return tuple(Term(r["slug"], r["term"], r["means"], r.get("not", ""), tuple(r.get("avoid", ())),
                       r.get("instead", ""), r["basis"], r["source"])

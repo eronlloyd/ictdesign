@@ -221,7 +221,8 @@ def equip(graph: Graph, layout: Layout, managers: Sequence[Manager] = ()) -> Gra
                          turn_deg=90, radius_mm=None if r is None else math.floor(b2),
                          plane="vertical", rise_mm=-round(b2))  # fmt: skip
     edges.sort(key=lambda e: (e.a, e.b, e.kind, e.key))
-    return Graph(dict(sorted(nodes.items())), tuple(edges), graph.inputs + "+equipment")
+    return Graph(dict(sorted(nodes.items())), tuple(edges), graph.inputs + "+equipment",
+                 graph.names)  # fmt: skip
 
 
 def _arc(s, d1, d2, r: float) -> list[tuple[float, float, float]]:

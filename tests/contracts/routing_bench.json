@@ -12,7 +12,7 @@
    "route_length_mm": 36600,
    "route_settled": 502,
    "rows": 8,
-   "stamp": "68a1fcea04cb73efdbfa3b66f47e99c6227526f56795bb212a459cc2210a312a"
+   "stamp": "d252aff43a632c036cb681bff6f3908e828607bd9a6af7714d5e7d3608664dad"
   },
   "40": {
    "assign_settled": 2688,
@@ -25,7 +25,7 @@
    "route_length_mm": 17600,
    "route_settled": 130,
    "rows": 4,
-   "stamp": "a25db0fc3051a94d530a0d45b3d99ed0537bed8c7c5f66c7816a4981829c8e84"
+   "stamp": "5b6db64d942ff166d4fa69fa73f2bae7ee8206256cb2b05e3156b68a22cc8a60"
   }
  }
 }
