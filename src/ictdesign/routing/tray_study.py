@@ -53,6 +53,7 @@ from dataclasses import dataclass, field
 
 from ..cabling.assemblies import Assembly
 from ..cabling.cables import CABLE_TYPES, CableLine
+from ..cabling.pulling import pulling_head
 from ..pathways.tray import STANDARDS
 from ..spaces.floor import Layout
 from . import core
@@ -84,8 +85,10 @@ class TrayAssembly:
     def of(cls, assembly: Assembly, od_mm: float | None = None, *, name: str = "",
            grip_od_mm: float | None = None,
            min_bend_radius_mm: float | None = None) -> TrayAssembly:  # fmt: skip
-        """An assembly with its cable's diameter from its cable type or as given: one with no
-        cable type (a fiber cord, whose jacket varies by maker) needs ``od_mm``.
+        """An assembly with what its record says of it: its cable's diameter (its ``od``, or
+        its cable type's) and its pulling head, the maker's or estimated
+        (``cabling.pulling``). ``od_mm`` and ``grip_od_mm`` given here win; one whose record
+        has no diameter needs ``od_mm``.
 
         >>> from ictdesign.cabling.assemblies import assembly
         >>> TrayAssembly.of(assembly("cat6a-8p8c-3m")).name
@@ -96,11 +99,16 @@ class TrayAssembly:
         name = name or assembly.name
         if od_mm is not None:
             line = CableLine.custom(od_mm, 1, label=name, min_bend_radius_mm=min_bend_radius_mm)
+        elif assembly.cable_od_mm is not None:
+            line = CableLine.custom(assembly.cable_od_mm, 1, label=name,
+                                    min_bend_radius_mm=min_bend_radius_mm)  # fmt: skip
         elif (kind := assembly.cable or assembly.type) in CABLE_TYPES:
             line = CableLine.of(kind, 1, label=name,
                                 min_bend_radius_mm=min_bend_radius_mm)  # fmt: skip
         else:
             raise RoutingError(f"{name} does not say what cable it is made of: give its od_mm.")
+        if grip_od_mm is None and assembly.head is not None:
+            grip_od_mm = pulling_head(assembly).od_mm
         return cls(name, line, float(assembly.length_m), grip_od_mm)
 
 

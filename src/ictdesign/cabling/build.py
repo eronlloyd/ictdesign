@@ -15,8 +15,11 @@ slug such as ``smf-os2``) and the length (``3 m``, ``10 ft``), then options in a
 ``type`` (TIA-568 polarity A, B or C; for a two-fiber cord ``A-to-B`` is type B and
 ``A-to-A`` type A), ``legs`` and ``stagger`` for a breakout, ``breakout`` for a hybrid
 cable's fiber and power legs (``cabling._hybrid``), ``color`` (a TIA-598 color name
-such as ``Blue`` or ``Aqua``, or hex), ``label``, ``name`` and ``cable`` (a key of
-``cables.CABLE_TYPES``). Without a ``type``, a two-fiber cord is type B and anything else type
+such as ``Blue`` or ``Aqua``, or hex), ``label``, ``name``, ``cable`` (a key of
+``cables.CABLE_TYPES``), ``od`` (the jacket's diameter, ``od 10.7 mm``) and ``head`` for a
+pulling head: its end and the maker's diameter (``head A 50.8 mm``), or its end alone to have
+it estimated, with the stations its plugs are staggered in (``head A in 6 stations``).
+Without a ``type``, a two-fiber cord is type B and anything else type
 A, as in catalog rows. Input may use ``->``, ``x`` and ``type=B``; ``describe`` always writes
 the canonical form above.
 
@@ -65,6 +68,7 @@ from .assemblies import (
     Legs,
     Plugs,
     Profile,
+    PullingHead,
 )
 from .catalog import _SLUGS, CODES, _is_mt, _name, _number, check, media_code, part_number
 from .connectors import connector
@@ -72,7 +76,8 @@ from .splices import colors, jacket
 
 ARROWS = ("→", "->")
 TIMES = ("×", "x", "X", "*")
-OPTIONS = ("type", "legs", "stagger", "breakout", "color", "label", "name", "cable")
+OPTIONS = ("type", "legs", "stagger", "breakout", "color", "label", "name", "cable", "od",
+           "head")  # fmt: skip
 _POLISHES = {"pc": "pc", "upc": "upc", "apc": "apc"}
 _PINS = {"pinned": "pinned", "unpinned": "unpinned", "male": "pinned", "female": "unpinned"}
 _PLUG = re.compile(r"^([A-Za-z0-9]+?)(?:-(\d+))?$")
@@ -276,6 +281,33 @@ def _meters(value: str, what: str, text: str, span: tuple[int, int]) -> float:
     return float(m.group(1)) * LENGTH_UNITS[m.group(2).lower()]
 
 
+_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4}
+_HEAD = re.compile(
+    r"^([AB])(?:\s+(\d+(?:\.\d+)?\s*[A-Za-z]+))?(?:\s+in\s+(\d+)\s+stations?)?$", re.I
+)
+
+
+def _millimeters(value: str, what: str, text: str, span: tuple[int, int]) -> float:
+    m = _LENGTH.match(value)
+    if not m or m.group(2).lower() not in _MM:
+        raise BuildError(f"“{value}” is not a {what}.", text, span,
+                         f"Write a number and a unit: 10.7 mm ({', '.join(_MM)}).")  # fmt: skip
+    return round(float(m.group(1)) * _MM[m.group(2).lower()], 3)
+
+
+def _head(value: str, text: str, span: tuple[int, int]) -> PullingHead:
+    m = _HEAD.match(value)
+    if not m:
+        raise BuildError(f"“{value}” is not a pulling head.", text, span,
+                         "Write its end and, where the maker gives it, its diameter: "
+                         "head A 50.8 mm.")  # fmt: skip
+    od = _millimeters(m.group(2), "head diameter", text, span) if m.group(2) else None
+    try:
+        return PullingHead("A" if m.group(1).upper() == "A" else "B", od, int(m.group(3) or 1))
+    except ValueError as e:
+        raise BuildError(str(e), text, span) from None
+
+
 def _color(value: str, text: str, span: tuple[int, int]) -> str:
     m = _HEX.match(value)
     if m:
@@ -407,7 +439,12 @@ def _read(text: str) -> _Parsed:
             length=_number(lm.group(1)), length_unit=lm.group(2).lower(), polarity=polarity,
             legs=legs, label=unquote(opts.get("label", "")), color=color,
             cable=unquote(opts.get("cable", "")),
+            cable_od_mm=_millimeters(opts["od"], "diameter", line, where("od"))
+            if "od" in opts else None,
+            head=_head(opts["head"], line, where("head")) if "head" in opts else None,
         )  # fmt: skip
+    except BuildError:
+        raise
     except ValueError as e:
         raise BuildError(str(e), line) from None
     name = unquote(opts.get("name", "")) or _name(asm)
@@ -576,6 +613,10 @@ def describe(asm: Assembly) -> str:
         out.append(f'name "{asm.name}"')
     if asm.cable:
         out.append(f'cable "{asm.cable}"')
+    if asm.cable_od_mm:
+        out.append(f"od {asm.cable_od_mm:g} mm")
+    if asm.head:
+        out.append(f"head {asm.head.text}")
     for s in (asm.label, asm.name, asm.cable):
         if '"' in s:
             raise BuildError(f"“{s}” has a double quote, which a line can't carry.")

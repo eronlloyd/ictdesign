@@ -62,20 +62,22 @@ them, so a route can be written down as the nodes it passes:
 ## The assemblies
 
 Three pre-connectorized assemblies, each written in the
-[assembly builder](../reference/cabling/build.md)'s line. A tray also needs a diameter where
-the line does not settle it, and the pulling grip for one that is pulled in: 50.8 mm is what
-one maker publishes for a 144-fiber MPO trunk of 10.7 mm:
+[assembly builder](../reference/cabling/build.md)'s line. A fiber assembly's line gives its
+jacket's diameter (`od`), and one that is pulled in its
+[pulling head](text.md#the-pulling-head): 50.8 mm is what one maker publishes for a 144-fiber
+MPO trunk of 10.7 mm:
 
 ```pycon
 >>> from ictdesign.cabling.build import parse
 >>> from ictdesign.routing.tray_study import Load, TrayAssembly, TrayRoute, compare, tray_study
 >>> cat = parse("8P8C → 8P8C, Cat6A, 20 m")
->>> mpo = parse("MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 20 m")
->>> fan = parse("12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned, OS2, 20 m")
+>>> mpo = parse("MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 20 m, od 3 mm")
+>>> ends = "12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned"
+>>> fan = parse(f"{ends}, OS2, 20 m, od 10.7 mm, head A 50.8 mm")
 >>> assemblies = [
 ...     TrayAssembly.of(cat, name="Cat 6A cord"),
-...     TrayAssembly.of(mpo, 3.0, name="MPO-12 cord"),
-...     TrayAssembly.of(fan, 10.7, name="144F trunk", grip_od_mm=50.8),
+...     TrayAssembly.of(mpo, name="MPO-12 cord"),
+...     TrayAssembly.of(fan, name="144F trunk"),
 ... ]
 ```
 
@@ -125,7 +127,7 @@ Row A, level 1: 362 cables fill 36.2% and stack 60 mm deep; the limit is 16.1%, 
 ```
 
 That limit is a model from makers' grips and ducts, not a rule in a standard, and it takes the
-trunks as pulled last. Leave `grip_od_mm` out for an assembly laid in from above.
+trunks as pulled last. Leave `head` out of the line for an assembly laid in from above.
 
 Each assembly is a flow with its own count, cross-section and share of the fill:
 

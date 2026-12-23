@@ -65,6 +65,31 @@ cable coils its shared jacket the same way.
 <!-- output: d as text-slack-coil.svg -->
 ![An MPO-12 trunk, 15 m, its slack drawn as a coil of four loops](images/text-slack-coil.svg)
 
+### The pulling head
+
+An assembly pulled in with its connectors on is as wide as its pulling head, several times its
+jacket. `head A 50.8 mm` records the end it is on and the maker's diameter. `head A` alone has
+[`cabling.pulling`](../reference/cabling/pulling.md) estimate it from the plugs and the
+jacket's diameter (`od`), and its spec sheet and `assembly_drawing` then carry the head too:
+
+```pycon
+>>> from ictdesign.cabling.pulling import head_drawing, head_rows, pulling_head
+>>> trunk = parse("12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned, OS2, 20 m, od 10.7 mm, head A")
+>>> head_rows(trunk)
+[('Pulling head, end A', '51.3 mm, estimated'), ('Clear way to pull it', '68 mm')]
+>>> [(g.maker, g.grip_od_mm) for g in pulling_head(trunk).published]
+[('Leviton', 50.8), ('Corning', 63.5)]
+>>> d = head_drawing(trunk)
+```
+
+<!-- output: d as text-pulling-head.svg -->
+![A pulling head from the side, the grip over the trunk's MPO plugs and its eye, and end on with twelve plugs packed in a 51.3 mm circle inside the dashed 68 mm clear way](images/text-pulling-head.svg)
+
+Staggering the plugs along the head makes it narrower: `head A in 3 stations` comes to 41 mm.
+It is an estimate to plan by, so order by the maker's figure. In a tray, a pulled assembly's
+head sets the fill limit: see
+[Follow cables from one rack through every tray branch](tray-branches.md).
+
 ## A hybrid cable
 
 A hybrid cable carries fiber and DC power pairs under one jacket, to power a remote radio, a

@@ -51,6 +51,7 @@ import itertools
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+from ..pathways import grips
 from ..pathways.tray import STANDARDS
 from ..spaces.floor import Layout
 from .assign import Assignment, Request, _State
@@ -403,31 +404,21 @@ def _shares(cables, flows, per_mm2: float) -> tuple[Share, ...]:
     return tuple(out)
 
 
-GRIP_CLEARANCE = 4 / 3
-"""The clear height a pulling grip needs over its own diameter: near the least of the ratios
-between the smallest duct and the grip that makers publish for trunks (1.32 to 1.56)."""
-FULL_FRACTION = 0.5
-"""The fill at which a tray is taken as full to its rails, the voids between round cables
-taking the rest."""
-
-
 def end_limit_pct(width_mm: float, depth_mm: float, grip_od_mm: float, *,
                   conduit: bool = False) -> float:  # fmt: skip
     """The most fill, in percent, that still lets an assembly's connectorized end be pulled
-    through in a grip ``grip_od_mm`` wide: over the cables already in a tray, which rise with
-    its fill until it is full to the rails at 50%, or beside them in a conduit, which must
-    keep a clear circle. 0 when the grip cannot pass at all. A model from published grips
-    and ducts, not a standard's rule: take the grip from the assembly you buy.
+    through in a grip ``grip_od_mm`` wide: over the cables already in a tray
+    (``pathways.grips.pulled_fill``), or beside them in a conduit (``sleeve_fill``). 0 when
+    the grip cannot pass at all. A model from published grips and ducts, not a standard's rule.
 
     >>> round(end_limit_pct(304.8, 101.6, 50.8), 1), round(end_limit_pct(304.8, 152.4, 50.8), 1)
     (16.7, 27.8)
     """
-    need = GRIP_CLEARANCE * grip_od_mm
     if conduit:
-        return 100 * (1 - (need / width_mm) ** 2) if need < width_mm else 0.0
-    if need > width_mm:
+        return 100 * grips.sleeve_fill(width_mm, grip_od_mm)
+    if grips.CLEARANCE_RATIO * grip_od_mm > width_mm:
         return 0.0
-    return max(0.0, 100 * FULL_FRACTION * (1 - need / depth_mm))
+    return 100 * grips.pulled_fill(depth_mm, grip_od_mm)
 
 
 def _judge(
@@ -532,5 +523,5 @@ def _until(s: Step, end_mm: int) -> Step:
                 s.target_pct, s.depth_mm, s.status, s.levels)  # fmt: skip
 
 
-__all__ = ["FULL_FRACTION", "GRIP_CLEARANCE", "STATUSES", "Branch", "Branches", "Exit", "Level",
+__all__ = ["STATUSES", "Branch", "Branches", "Exit", "Level",
            "Share", "Step", "branches", "end_limit_pct", "flow_of", "worst"]  # fmt: skip

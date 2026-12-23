@@ -137,6 +137,26 @@
       "items": {
         "$ref": "#/$defs/Breakout"
       }
+    },
+    "cable_od_mm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "head": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PullingHead"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [
@@ -279,6 +299,37 @@
         "a_positions",
         "b_connectors",
         "b_positions"
+      ],
+      "additionalProperties": false
+    },
+    "PullingHead": {
+      "type": "object",
+      "title": "PullingHead",
+      "description": "The pulling head on an assembly pulled in with its connectors on: the grip or eye over the plugs of ``end`` (``A`` or ``B``). ``od_mm`` is its outside diameter as the maker gives it (None to have ``cabling.pulling`` estimate it), and ``stations`` the steps along the head its plugs are staggered in (1: all side by side).",
+      "properties": {
+        "end": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "od_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stations": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "end"
       ],
       "additionalProperties": false
     }
