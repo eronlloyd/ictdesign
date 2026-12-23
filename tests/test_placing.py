@@ -2,6 +2,7 @@
 
 import pytest
 
+from ictdesign.draw.svg import to_svg
 from ictdesign.spaces import placing
 from ictdesign.spaces.placing import PlanError, check, edit, from_text, infer, positions, to_text
 
@@ -481,3 +482,49 @@ def test_guides_and_locks_are_on_the_drawing(guided):
              if getattr(i, "meta", None)}  # fmt: skip
     assert metas["guide-G2"]["locked"] == "yes"
     assert metas["guide-G1"]["runs"] == "east-west"
+
+
+def test_rename_changes_the_name_everywhere_and_nothing_else():
+    plan = placing.from_text("""
+room TR-1, 12 ft x 10 ft
+door D1, south wall, 36 in, 12 in from east wall
+guide G1, 6 in from R1 right
+rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
+  left 24 in from west wall
+  rear 36 in from north wall
+rack R2, generic-2-post-45u, facing south
+  left 0 in from G1
+  front aligned with R1 front
+keep R1 front 40 in from south wall, because a cart passes
+""")
+    after = placing.rename(plan, "R1", "S1")
+    assert placing.to_text(after) == placing.to_text(plan).replace("R1", "S1")
+    assert [i.name for i in after.items] == ["S1", "R2"]
+    c = placing.compare(plan, after)
+    assert [(x.kind, x.message) for x in c.changes] == [("renamed", "R1 is now named S1.")]
+    assert not c.new and not c.fixed
+    assert "S1, was R1" in to_svg(placing.drawing(after, was=plan))
+
+    after = placing.edit(plan, [{"op": "rename", "name": "G1", "to": "aisle"},
+                                {"op": "rename", "name": "D1", "to": "D9"}])  # fmt: skip
+    assert after.items[1].at[0].to == "aisle"
+    assert after.doors[0].name == "D9"
+    for name, to in (("R9", "S1"), ("R1", "R2"), ("R1", "two words")):
+        with pytest.raises(placing.PlanError):
+            placing.rename(plan, name, to)
+    with pytest.raises(placing.PlanError, match="locked"):
+        placing.rename(placing.lock(plan, "R1"), "R1", "S1")
+
+
+def test_a_rename_does_not_hide_a_looser_rule():
+    plan = placing.from_text("""
+room TR-1, 12 ft x 10 ft
+rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
+  left 24 in from west wall
+  rear 36 in from north wall
+""")
+    edits = [{"op": "rename", "name": "R1", "to": "S1"},
+             {"op": "place", "name": "S1", "clearance": "front 36 in, rear 12 in"}]  # fmt: skip
+    after = placing.edit(plan, edits)
+    assert [c.kind for c in placing.compare(plan, after).changes][:2] == ["renamed", "relaxed"]
+    assert placing.explain(plan, after, "front access").item("S1").reason == "front access"

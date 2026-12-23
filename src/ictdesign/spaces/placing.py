@@ -121,6 +121,7 @@ __all__ = [
     "positions",
     "pull",
     "remove",
+    "rename",
     "repeat",
     "snap",
     "statement",
@@ -865,6 +866,77 @@ def remove(plan: RoomPlan, name: str) -> RoomPlan:
     return _next(plan, items=tuple(items), guides=guides, rules=rules, dropped=dropped)
 
 
+def rename(plan: RoomPlan, name: str, to: str) -> RoomPlan:
+    """Give an item, guide or door another name, everywhere the plan says it: nothing moves, and
+    what is placed from it, its rules and their reasons stay.
+
+    >>> plan = from_text('''
+    ... room TR-1, 12 ft x 10 ft
+    ... rack R1, generic-2-post-45u, facing south
+    ...   rear 24 in from north wall
+    ...   left 30 in from west wall
+    ... rack R2, generic-2-post-45u, facing south
+    ...   left 6 in from R1 right
+    ...   front aligned with R1 front
+    ... ''')
+    >>> print(to_text(rename(plan, "R1", "S1")).splitlines()[-1])
+      front aligned with S1 front
+    """
+    if name not in _names(plan):
+        raise PlanError(f"There is nothing named “{name}”.")
+    if to in _names(plan):
+        raise PlanError(f"The name “{to}” is in use.")
+    if any(k.name == name for k in plan.locks):
+        raise PlanError(f"{name} is locked, and this would rename it. Unlock it first.")
+    return _next(_named(plan, {name: to}))
+
+
+def _named(plan: RoomPlan, names: dict[str, str]) -> RoomPlan:
+    """The plan with some names changed, wherever it says them."""
+
+    def of(n: str) -> str:
+        return names.get(n, n)
+
+    def at(s: Statement) -> Statement:
+        return replace(s, to=of(s.to))
+
+    def rules(rows: tuple[Rule, ...]) -> tuple[Rule, ...]:
+        return tuple(Rule(of(r.item), at(r.statement)) for r in rows)
+
+    return replace(
+        plan,
+        items=tuple(replace(i, name=of(i.name), at=tuple(map(at, i.at))) for i in plan.items),
+        guides=tuple(Guide(of(g.name), at(g.at)) for g in plan.guides),
+        doors=tuple(replace(d, name=of(d.name)) for d in plan.doors),
+        locks=tuple(replace(k, name=of(k.name)) for k in plan.locks),
+        rules=rules(plan.rules),
+        dropped=rules(plan.dropped),
+    )
+
+
+def _renamed(before: RoomPlan, after: RoomPlan) -> dict[str, str]:
+    """The items and guides that only have another name now, old to new: one is gone and one like
+    it is exactly where it was."""
+    was, now = positions(before), positions(after)
+
+    def like(it: Item, boxes: dict[str, Box]) -> tuple:
+        return (it.kind, it.rack_type, it.facing, *(round(v, 1) for v in boxes[it.name]))
+
+    def line(plan: RoomPlan, boxes: dict[str, Box], g: Guide) -> tuple:
+        axis, at = _guide_at(plan, boxes, g.name)
+        return "guide", axis, round(at, 1)
+
+    old, new = _names(before), _names(after)
+    came = {like(i, now): i.name for i in after.items if i.name not in old}
+    came |= {line(after, now, g): g.name for g in after.guides if g.name not in old}
+    out = {}
+    for n, key in [(i.name, like(i, was)) for i in before.items] + [
+            (g.name, line(before, was, g)) for g in before.guides]:  # fmt: skip
+        if n not in new and key in came:
+            out[n] = came.pop(key)
+    return out
+
+
 def _from_wall(plan: RoomPlan, axis: int, at: float) -> Statement:
     """A guide's place as a distance from the nearer wall."""
     size = (plan.width_mm, plan.depth_mm)[axis]
@@ -1112,8 +1184,8 @@ def _about(r: Rule) -> tuple[str, ...]:
 @dataclass(frozen=True, slots=True)
 class Change:
     """One difference between two plans, said in ``message``. ``kind`` is ``added``,
-    ``removed``, ``moved``, ``turned``, ``resized``, ``placed`` (it now depends on something
-    else), ``guide``, ``relaxed`` (a rule or clearance asks for less, or a rule or lock is
+    ``removed``, ``renamed``, ``moved``, ``turned``, ``resized``, ``placed`` (it now depends on
+    something else), ``guide``, ``relaxed`` (a rule or clearance asks for less, or a rule or lock is
     gone), ``rule`` or ``lock`` (any other change to one), ``tighter`` or ``looser`` (the clear
     space it has), or ``room``.
     ``before_mm`` and ``after_mm`` are the clear distances of ``tighter`` and ``looser``, and
@@ -1251,6 +1323,7 @@ def explain(before: RoomPlan, after: RoomPlan, reason: str) -> RoomPlan:
     that has none, as when someone accepts a change and says why."""
     if not (reason := _reason(reason)):
         return after
+    before = _named(before, _renamed(before, after))
     old = {i.name: i for i in before.items}
 
     def less(i: Item) -> bool:
@@ -1277,7 +1350,8 @@ def explain(before: RoomPlan, after: RoomPlan, reason: str) -> RoomPlan:
 
 
 def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
-    """What is different in ``after``, matching items by name. A change that only got a plan past
+    """What is different in ``after``, matching items by name, or by place when only the name is
+    different. A change that only got a plan past
     a check, such as a smaller clearance or a dropped rule, shows as ``relaxed``.
 
     >>> plan = from_text('''
@@ -1295,9 +1369,11 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     >>> [p.message for p in c.new]
     ['R1 has 18 in clear at its rear, up to the north wall: 6 in short of the 24 in clearance.']
     """
+    names = _renamed(before, after)
+    before = _named(before, names)
     old, new = {i.name: i for i in before.items}, {i.name: i for i in after.items}
     was, now = positions(before), positions(after)
-    out: list[Change] = []
+    out = [Change("renamed", b, f"{a} is now named {b}.") for a, b in names.items()]
     if (before.width_mm, before.depth_mm) != (after.width_mm, after.depth_mm):
         out.append(Change("room", "", f"The room becomes {fmt(after.width_mm)} by "
                           f"{fmt(after.depth_mm)}."))  # fmt: skip
@@ -1654,6 +1730,8 @@ def _reasons(plan: RoomPlan) -> list[str]:
 def _differences(was: RoomPlan, plan: RoomPlan, boxes: dict[str, Box]) -> list:
     """Where moved items stood, with an arrow to where they are, and what is new or gone."""
     out: list = []
+    names = {b: a for a, b in _renamed(was, plan).items()}
+    was = _named(was, {a: b for b, a in names.items()})
     layer, ink = "changes", {"moved": "#d9480f", "removed": "#c92a2a", "added": "#2b8a3e"}
     old = positions(was)
 
@@ -1671,6 +1749,8 @@ def _differences(was: RoomPlan, plan: RoomPlan, boxes: dict[str, Box]) -> list:
         b = boxes[name]
         dx, dy = ((b[k] + b[k + 2] - box[k] - box[k + 2]) / 2 for k in (0, 1))
         if not (by := _shift(dx, dy)):
+            if name in names:
+                outline(box, "moved", f"{name}, was {names[name]}", grow=24)
             continue
         # The label on the side it left, and the arrow between corners there, clear of names.
         behind = 3 if dy <= 0 else 1
@@ -1729,6 +1809,7 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "add": add,
     "place": place,
     "remove": remove,
+    "rename": rename,
     "repeat": repeat,
     "keep": keep,
     "unkeep": unkeep,
