@@ -30,6 +30,31 @@ asks to ``keep``. Each problem says how much is missing:
 >>> [p.message for p in check(tight)]
 ['R1 front is 81 1/16 in from south wall, 2 15/16 in short of the 84 in you asked to keep.']
 
+There are always cases to design around, so a rule can be loosened or dropped. Say why with
+``because``, and the reason stays with the plan, on its drawing and in its text:
+
+>>> eased = keep(tight, "R1 front 80 in from south wall", reason="the lift needs 80 in, not 84")
+>>> print(to_text(eased).splitlines()[-1])
+keep R1 front 80 in from south wall, because the lift needs 80 in, not 84
+
+A ``guide`` is a line to place things from, like a chalk line on the floor. It is placed from a
+wall, an item or another guide, and what is placed from it follows it:
+
+>>> lined = guide(plan, "G1, 48 in from north wall")
+>>> lined = place(lined, "R1", ["front aligned with G1"])
+>>> lined = guide(lined, "G1, 54 in from north wall")
+>>> [round(v, 1) for v in positions(lined)["R2"]]
+[1434.4, 991.6, 1954.4, 1371.6]
+
+``lock`` settles an item or a guide: an edit that would move or change it is refused, even one
+to something it is placed from.
+
+>>> try:
+...     place(lock(plan, "R2"), "R1", ["left 36 in from west wall"])
+... except PlanError as e:
+...     print(e)
+R2 is locked, and this would move it. Work around it, or unlock it first.
+
 ``infer`` works the other way, from a place to the statements that would put an item there, so a
 cursor can snap to them and an agent can pick one: standing beside a rack, in line with it,
 against a wall, at the clearance an item needs, or in the middle of the room.
@@ -55,6 +80,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from math import hypot
+from textwrap import wrap
 from typing import Literal
 
 from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Rect, Text
@@ -70,8 +96,10 @@ __all__ = [
     "Change",
     "Comparison",
     "Door",
+    "Guide",
     "Inference",
     "Item",
+    "Lock",
     "PlanError",
     "Rule",
     "RoomPlan",
@@ -81,19 +109,24 @@ __all__ = [
     "compare",
     "drawing",
     "edit",
+    "explain",
     "fmt",
     "from_text",
+    "guide",
     "infer",
     "keep",
     "length_mm",
+    "lock",
     "place",
     "positions",
+    "pull",
     "remove",
     "repeat",
     "snap",
     "statement",
     "to_text",
     "unkeep",
+    "unlock",
 ]
 
 EPS_MM = 0.01
@@ -179,12 +212,14 @@ class Statement:
     ``edge`` is the item's ``front``, ``rear``, ``left`` or ``right``, its ``center`` line (half
     way from left to right) or its ``middle`` (half way from front to rear). ``to`` is ``"north
     wall"`` (or south, east, west), ``"room"`` for its center, or an item's name with its edge in
-    ``to_edge``."""
+    ``to_edge``, or a guide's name alone. ``reason`` is why, for whoever comes next; ``str``
+    leaves it out."""
 
     edge: str
     to: str
     to_edge: str = ""
     distance_mm: float | None = None
+    reason: str = ""
 
     def __str__(self) -> str:
         where = " ".join(filter(None, (self.to, self.to_edge)))
@@ -197,7 +232,8 @@ class Statement:
 class Item:
     """Something standing on the floor: a ``rack`` of a ``rack_type``, an electrical ``panel``
     or any other ``box``, the last two with their own width and depth. ``clearance`` is a slug of
-    ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``."""
+    ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``, and ``reason`` says why it
+    is that."""
 
     name: str
     kind: str = "rack"
@@ -207,6 +243,7 @@ class Item:
     facing: str = "south"
     clearance: str = ""
     at: tuple[Statement, ...] = ()
+    reason: str = ""
 
     @property
     def size_mm(self) -> tuple[float, float]:
@@ -255,7 +292,8 @@ class Door:
 
 @dataclass(frozen=True, slots=True)
 class Rule:
-    """A least distance to keep between an item's edge and something it faces."""
+    """A least distance to keep between an item's edge and something it faces. Why is the
+    ``reason`` of its statement."""
 
     item: str
     statement: Statement
@@ -265,9 +303,35 @@ class Rule:
 
 
 @dataclass(frozen=True, slots=True)
+class Guide:
+    """A line across the room to place things from. ``at`` says where, as a ``Statement`` with no
+    ``edge``: a distance from a wall or an item's edge, or in line with that edge. From another
+    guide, ``edge`` is the way to go: ``south`` for ``24 in south of G1``."""
+
+    name: str
+    at: Statement
+
+    def __str__(self) -> str:
+        s = self.at
+        if s.edge:
+            return f"{fmt(s.distance_mm or 0.0, exact=True)} {s.edge} of {s.to}"
+        return str(s).strip()
+
+
+@dataclass(frozen=True, slots=True)
+class Lock:
+    """An item or guide that edits may not move or change, and why."""
+
+    name: str
+    reason: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class RoomPlan:
-    """A room and what stands in it. ``width_mm`` is east to west and ``depth_mm`` north to
-    south. Every edit gives a new plan, one ``revision`` on."""
+    """A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and
+    ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they
+    are not checked. Every edit gives a new plan, one ``revision`` on, and can't change what
+    ``locks`` hold."""
 
     name: str
     width_mm: float
@@ -275,6 +339,9 @@ class RoomPlan:
     doors: tuple[Door, ...] = ()
     items: tuple[Item, ...] = ()
     rules: tuple[Rule, ...] = ()
+    dropped: tuple[Rule, ...] = ()
+    guides: tuple[Guide, ...] = ()
+    locks: tuple[Lock, ...] = ()
     revision: int = 1
 
     def item(self, name: str) -> Item:
@@ -300,6 +367,28 @@ _WALL = re.compile(r"^(north|south|east|west) wall$")
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 
 
+_COMMENT = re.compile(r"^\s*#.*|\s#(\s.*)?$")
+MAX_REASON = 300
+
+
+def _reason(text: str) -> str:
+    """A reason as it is kept: one line, that no comment starts in."""
+    text = " ".join(w for w in text.split() if w != "#").rstrip(".").lstrip("#")
+    if len(text) > MAX_REASON:
+        raise PlanError(f"Keep a reason under {MAX_REASON} characters.")
+    return text
+
+
+def _split_reason(text: str) -> tuple[str, str]:
+    """What a line says, and why."""
+    said, _, why = text.partition(", because ")
+    return said, _reason(why)
+
+
+def _because(reason: str) -> str:
+    return f", because {reason}" if reason else ""
+
+
 def _target(text: str) -> tuple[str, str]:
     text = text.strip()
     if _WALL.match(text):
@@ -307,25 +396,55 @@ def _target(text: str) -> tuple[str, str]:
     if text in ("room", "room center"):
         return "room", "center"
     name, _, edge = text.rpartition(" ")
+    if not name and _NAME.match(edge):
+        return edge, ""  # a guide
     if edge not in EDGES or not name:
-        raise PlanError(f"“{text}” is not a place: use north wall, room center, or an item and "
-                        "its edge, such as R1 right.")  # fmt: skip
+        raise PlanError(f"“{text}” is not a place: use north wall, room center, a guide, or an "
+                        "item and its edge, such as R1 right.")  # fmt: skip
     return name, edge
 
 
 def statement(text: str) -> Statement:
-    """Read a statement: ``left 6 in from R1 right`` or ``front aligned with R1 front``."""
-    text = " ".join(text.split())
+    """Read a statement: ``left 6 in from R1 right`` or ``front aligned with R1 front``. Either
+    can end in a reason: ``left 6 in from R1 right, because they share a cable manager``."""
+    text, reason = _split_reason(" ".join(text.split()))
     edge, _, rest = text.partition(" ")
     if edge not in EDGES:
         raise PlanError(f"“{text}” should start with an edge: {', '.join(EDGES)}.")
     if rest.startswith("aligned with "):
-        return Statement(edge, *_target(rest.removeprefix("aligned with ")))
+        return Statement(edge, *_target(rest.removeprefix("aligned with ")), reason=reason)
     distance, found, where = rest.partition(" from ")
     if not found:
         raise PlanError(f"“{text}” should read as “{edge} 6 in from R1 right” or “{edge} aligned "
                         "with R1 front”.")  # fmt: skip
-    return Statement(edge, *_target(where), distance_mm=length_mm(distance))
+    return Statement(edge, *_target(where), distance_mm=length_mm(distance), reason=reason)
+
+
+_OF = re.compile(rf"^(.+) ({'|'.join(COMPASS)}) of (\S+)$")
+
+
+def _guide(text: str) -> Guide:
+    said, reason = _split_reason(" ".join(text.split()))
+    name, found, where = (p.strip() for p in said.partition(","))
+    if not found:
+        raise PlanError(f"“{text}” should read as “G1, 48 in from north wall”.")
+    if m := _OF.match(where):
+        return Guide(name, Statement(m[2], m[3], "", length_mm(m[1]), reason))
+    distance, found, to = where.partition(" from ")
+    if where.startswith("aligned with "):
+        distance, to = "", where.removeprefix("aligned with ")
+    elif not found:
+        raise PlanError(f"“{where}” should read as “48 in from north wall”, “6 in from R1 right”, "
+                        "“aligned with R1 front” or “24 in south of G1”.")  # fmt: skip
+    target, edge = _target(to)
+    if edge in ("center", "middle") and distance:
+        raise PlanError(f"“{where}” doesn't say which way. Use “aligned with”.")
+    if not edge and not _WALL.match(target):
+        raise PlanError(f"“{where}” doesn't say which way. Write it as “24 in south of {target}”.")
+    if target == "room":
+        raise PlanError("The middle of the room runs both ways: measure a guide from a wall.")
+    return Guide(name, Statement("", target, edge, length_mm(distance) if distance else None,
+                                 reason))  # fmt: skip
 
 
 def _by(text: str) -> tuple[float, float]:
@@ -360,7 +479,9 @@ def _door(name: str, parts: list[str]) -> Door:
     return Door(name, wall, length_mm(parts[1]), length_mm(distance), corner, swing, hinge)
 
 
-def _item(kind: str, name: str, parts: list[str]) -> Item:
+def _item(kind: str, rest: str) -> Item:
+    said, reason = _split_reason(rest)
+    name, *parts = [p.strip() for p in said.split(",")]
     if not parts:
         what = "its rack type" if kind == "rack" else "its size, such as 20 in x 6 in"
         raise PlanError(f"{kind.capitalize()} {name}: give {what}.")
@@ -382,11 +503,21 @@ def _item(kind: str, name: str, parts: list[str]) -> Item:
         i += 1
     if kind == "panel" and not it.clearance:
         it = replace(it, clearance=f"{NEC}-150v")
-    return it
+    return replace(it, reason=reason)
+
+
+def _standing(plan: RoomPlan) -> set[str]:
+    """The names of the items and guides."""
+    return {i.name for i in plan.items} | {g.name for g in plan.guides}
+
+
+def _names(plan: RoomPlan) -> list[str]:
+    return ([i.name for i in plan.items] + [d.name for d in plan.doors]
+            + [g.name for g in plan.guides])  # fmt: skip
 
 
 def _valid(plan: RoomPlan) -> RoomPlan:
-    names = [i.name for i in plan.items] + [d.name for d in plan.doors]
+    names = _names(plan)
     for n in names:
         if not _NAME.match(n) or names.count(n) > 1:
             why = "is used twice" if names.count(n) > 1 else (
@@ -394,22 +525,31 @@ def _valid(plan: RoomPlan) -> RoomPlan:
             raise PlanError(f"The name “{n}” {why}.")
     if len(plan.items) > MAX_ITEMS:
         raise PlanError(f"A room holds up to {MAX_ITEMS} items.")
+    if len(plan.guides) > MAX_ITEMS:
+        raise PlanError(f"A room holds up to {MAX_ITEMS} guides.")
     if min(plan.width_mm, plan.depth_mm) <= 0:
         raise PlanError("Give the room a width and a depth.")
     for i in plan.items:
         _clearance(i)
     boxes = positions(plan)
+    for g in plan.guides:
+        axis, at = _guide_at(plan, boxes, g.name)
+        if not -EPS_MM <= at <= (plan.width_mm, plan.depth_mm)[axis] + EPS_MM:
+            raise PlanError(f"Guide {g.name} would be outside the room.")
     for r in plan.rules:
         _measure(plan, boxes, r)
+    for k in plan.locks:
+        if k.name not in _standing(plan):
+            raise PlanError(f"There is no item or guide “{k.name}” to lock.")
     return plan
 
 
 def from_text(text: str) -> RoomPlan:
-    """Read a plan. A line indented under an item is a statement about it; ``#`` starts a
-    comment."""
+    """Read a plan. A line indented under an item is a statement about it. An item's line, a
+    statement and a rule can end in ``, because`` and a reason. ``#`` starts a comment."""
     plan: RoomPlan | None = None
     for n, raw in enumerate(text.splitlines(), 1):
-        line = raw.split("#")[0].rstrip()
+        line = _COMMENT.sub("", raw).rstrip()
         if not line.strip():
             continue
         try:
@@ -427,11 +567,19 @@ def from_text(text: str) -> RoomPlan:
             elif word == "door":
                 plan = replace(plan, doors=(*plan.doors, _door(name, parts)))
             elif word in ("rack", "panel", "box"):
-                plan = replace(plan, items=(*plan.items, _item(word, name, parts)))
+                plan = replace(plan, items=(*plan.items, _item(word, rest)))
             elif word == "keep":
                 plan = replace(plan, rules=(*plan.rules, _rule(rest)))
+            elif word == "guide":
+                plan = replace(plan, guides=(*plan.guides, _guide(rest)))
+            elif word == "lock":
+                locked, why = _split_reason(rest)
+                plan = replace(plan, locks=(*plan.locks, Lock(locked.strip(), why)))
+            elif word == "dropped":
+                plan = replace(plan, dropped=(*plan.dropped, _rule(rest)))
             else:
-                raise PlanError(f"“{word}” is not one of room, door, rack, panel, box or keep.")
+                raise PlanError(f"“{word}” is not one of room, door, guide, rack, panel, box, "
+                                "keep, dropped or lock.")  # fmt: skip
         except PlanError as e:
             raise PlanError(f"Line {n}: {e}") from None
     if plan is None:
@@ -449,13 +597,16 @@ def to_text(plan: RoomPlan) -> str:
         f"hinge {o.hinge}"
         for o in plan.doors
     ]
+    out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
     for i in plan.items:
         what = i.rack_type if i.kind == "rack" else (
             f"{fmt(i.width_mm, exact=True)} x {fmt(i.depth_mm, exact=True)}")  # fmt: skip
         extra = f", clearance {i.clearance}" if i.clearance else ""
-        out.append(f"{i.kind} {i.name}, {what}, facing {i.facing}{extra}")
-        out += [f"  {s}" for s in i.at]
-    out += [f"keep {r}" for r in plan.rules]
+        out.append(f"{i.kind} {i.name}, {what}, facing {i.facing}{extra}{_because(i.reason)}")
+        out += [f"  {s}{_because(s.reason)}" for s in i.at]
+    out += [f"keep {r}{_because(r.statement.reason)}" for r in plan.rules]
+    out += [f"dropped {r}{_because(r.statement.reason)}" for r in plan.dropped]
+    out += [f"lock {k.name}{_because(k.reason)}" for k in plan.locks]
     return "\n".join(out)
 
 
@@ -464,6 +615,40 @@ def to_text(plan: RoomPlan) -> str:
 
 def _axis(side: str) -> int:
     return 0 if COMPASS[side][0] else 1
+
+
+def _is_guide(plan: RoomPlan, name: str) -> bool:
+    return any(g.name == name for g in plan.guides)
+
+
+def _root(plan: RoomPlan, name: str) -> str:
+    """What a place comes down to: the item or wall that a guide is measured from in the end, or
+    the item or wall itself."""
+    seen = set()
+    guides = {g.name: g for g in plan.guides}
+    while name in guides:
+        if name in seen:
+            raise PlanError(f"Guide {name} is placed from itself.")
+        seen.add(name)
+        name = guides[name].at.to
+    return name
+
+
+def _guide_at(plan: RoomPlan, boxes: dict[str, Box], name: str) -> tuple[int, float]:
+    """The axis a guide is measured along, and where it is."""
+    _root(plan, name)  # so that a guide placed from itself is refused, not followed
+    s = next(g for g in plan.guides if g.name == name).at
+    if s.edge:
+        if not _is_guide(plan, s.to):
+            raise PlanError(f"There is no guide “{s.to}” to place {name} from.")
+        axis, at = _guide_at(plan, boxes, s.to)
+        if _axis(s.edge) != axis:
+            raise PlanError(f"Guide {s.to} runs the other way, so {name} can't be {s.edge} of it.")
+        return axis, at + COMPASS[s.edge][axis] * (s.distance_mm or 0.0)
+    m = _WALL.match(s.to)
+    axis = _axis(m[1] if m else plan.item(s.to).side(s.to_edge))
+    at, faces = _line(plan, boxes, s, axis)
+    return axis, at + faces * (s.distance_mm or 0.0)
 
 
 def _line(plan: RoomPlan, boxes: dict[str, Box], s: Statement, axis: int) -> tuple[float, int]:
@@ -476,6 +661,13 @@ def _line(plan: RoomPlan, boxes: dict[str, Box], s: Statement, axis: int) -> tup
         return ((plan.width_mm, plan.depth_mm)[axis] if n > 0 else 0.0), -n  # it faces inward
     if s.to == "room":
         return (plan.width_mm, plan.depth_mm)[axis] / 2, 0
+    if not s.to_edge:
+        if not _is_guide(plan, s.to):
+            raise PlanError(f"“{s}”: there is no guide “{s.to}”. For an item, give its edge too.")
+        runs, at = _guide_at(plan, boxes, s.to)
+        if runs != axis:
+            raise PlanError(f"“{s}”: {s.to} runs the other way.")
+        return at, 0
     other = plan.item(s.to)
     side = other.side(s.to_edge)
     if _axis(side) != axis:
@@ -495,6 +687,8 @@ def _start(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> tup
     mine = 0 if s.edge in ("center", "middle") else COMPASS[side][axis]
     size = it.extent_mm[axis]
     if s.distance_mm is not None:
+        if _is_guide(plan, s.to):
+            faces = -mine  # a line has no face: the edge looks at it
         # From a wall, into the room. From an item, away from the face that looks at it.
         if not faces or (not _WALL.match(s.to) and mine != -faces):
             raise PlanError(f"{it.name}: “{s}” doesn't say which way. Measure between two faces "
@@ -508,7 +702,8 @@ def positions(plan: RoomPlan) -> dict[str, Box]:
     out: dict[str, Box] = {}
     left = list(plan.items)
     while left:
-        ready = [i for i in left if all(s.to not in {j.name for j in left} for s in i.at)]
+        waiting = {i.name for i in left}
+        ready = [i for i in left if not any(_root(plan, s.to) in waiting for s in i.at)]
         if not ready:
             names = " and ".join(i.name for i in left)
             raise PlanError(f"{names} are placed from each other in a circle. Place one of them "
@@ -532,7 +727,39 @@ def positions(plan: RoomPlan) -> dict[str, Box]:
 
 
 def _next(plan: RoomPlan, **changes) -> RoomPlan:
-    return _valid(replace(plan, **changes, revision=plan.revision + 1))
+    after = _valid(replace(plan, **changes, revision=plan.revision + 1))
+    held = {k.name for k in plan.locks} & {k.name for k in after.locks}
+    if touched := _touched(plan, after, held):
+        name, how = touched[0]
+        raise PlanError(f"{name} is locked, and this would {how} it. Work around it, or unlock "
+                        "it first.")  # fmt: skip
+    return after
+
+
+def _touched(before: RoomPlan, after: RoomPlan, names: set[str]) -> list[tuple[str, str]]:
+    """Which of ``names`` are different, and how: ``remove``, ``move`` or ``change``."""
+    if not names:
+        return []
+    was, now = positions(before), positions(after)
+    first, last = ({i.name: i for i in p.items} for p in (before, after))
+    out = []
+    for n in sorted(names):
+        if n in first:
+            if n not in last:
+                out.append((n, "remove"))
+                continue
+            a, b = first[n], last[n]
+            same = (a.kind, a.size_mm, a.facing) == (b.kind, b.size_mm, b.facing)
+            if not same or _clearance(a) != _clearance(b):
+                out.append((n, "change"))
+            elif any(abs(x - y) > EPS_MM for x, y in zip(was[n], now[n], strict=True)):
+                out.append((n, "move"))
+        elif not _is_guide(after, n):
+            out.append((n, "remove"))
+        elif abs(_guide_at(before, was, n)[1] - _guide_at(after, now, n)[1]) > EPS_MM or (
+                _guide_at(before, was, n)[0] != _guide_at(after, now, n)[0]):  # fmt: skip
+            out.append((n, "move"))
+    return out
 
 
 def _with(plan: RoomPlan, it: Item) -> tuple[Item, ...]:
@@ -545,15 +772,15 @@ def add(plan: RoomPlan, line: str, at: Sequence[str]) -> RoomPlan:
     word, _, rest = line.strip().partition(" ")
     if word not in ("rack", "panel", "box"):
         raise PlanError("An item's line starts with rack, panel or box.")
-    name, *parts = [p.strip() for p in rest.split(",")]
-    it = replace(_item(word, name, parts), at=tuple(statement(s) for s in at))
+    it = replace(_item(word, rest), at=tuple(statement(s) for s in at))
     return _next(plan, items=(*plan.items, it))
 
 
 def place(plan: RoomPlan, name: str, at: Sequence[str] = (), *, facing: str = "",
-          clearance: str | None = None) -> RoomPlan:  # fmt: skip
+          clearance: str | None = None, reason: str = "") -> RoomPlan:  # fmt: skip
     """Change where an item is: a new statement takes the place of the old one along the same
-    axis. ``facing`` turns it, and ``clearance`` changes the space it needs."""
+    axis. ``facing`` turns it, and ``clearance`` changes the space it needs. ``reason`` is why:
+    for the clearance when that is given, else for the statements that don't say."""
     it = plan.item(name)
     if facing:
         if facing not in COMPASS:
@@ -561,12 +788,15 @@ def place(plan: RoomPlan, name: str, at: Sequence[str] = (), *, facing: str = ""
         if facing != it.facing and len(at) < 2:
             raise PlanError(f"Turning {name} turns its edges: give both its statements again.")
         it = replace(it, facing=facing)
+    reason = _reason(reason)
     if clearance is not None:
-        it = replace(it, clearance=clearance)
+        it = replace(it, clearance=clearance, reason=reason)
     kept = {_axis(it.side(s.edge)): s for s in it.at} if len(at) < 2 else {}
     new: dict[int, Statement] = {}
     for text in at:
         s = statement(text)
+        if clearance is None:
+            s = replace(s, reason=s.reason or reason)
         axis = _axis(it.side(s.edge))
         if axis in new:
             raise PlanError(f"“{new[axis]}” and “{s}” both place {name} the same way.")
@@ -585,10 +815,36 @@ def _to_walls(plan: RoomPlan, it: Item, box: Box, axis: int) -> Statement:
                      round(box[axis] if low else size - box[axis + 2], 6))  # fmt: skip
 
 
+def guide(plan: RoomPlan, text: str, reason: str = "") -> RoomPlan:
+    """Draw a guide, such as ``G1, 48 in from north wall``, ``G2, 6 in from R1 right``, ``G3,
+    aligned with R1 front`` or ``G4, 24 in south of G1``. One with that name already is moved,
+    and what is placed from it goes along."""
+    g = _guide(text)
+    g = replace(g, at=replace(g.at, reason=_reason(reason) or g.at.reason))
+    if _is_guide(plan, g.name):
+        return _next(plan, guides=tuple(g if o.name == g.name else o for o in plan.guides))
+    return _next(plan, guides=(*plan.guides, g))
+
+
+def lock(plan: RoomPlan, name: str, reason: str = "") -> RoomPlan:
+    """Settle an item or a guide: no edit moves or changes it until it is unlocked."""
+    rest = tuple(k for k in plan.locks if k.name != name)
+    return _next(plan, locks=(*rest, Lock(name, _reason(reason))))
+
+
+def unlock(plan: RoomPlan, name: str) -> RoomPlan:
+    """Let edits change an item or guide again."""
+    rest = tuple(k for k in plan.locks if k.name != name)
+    if rest == plan.locks:
+        raise PlanError(f"{name} is not locked.")
+    return _next(plan, locks=rest)
+
+
 def remove(plan: RoomPlan, name: str) -> RoomPlan:
-    """Take an item out. What was placed from it stays where it is, placed from the walls now;
-    rules about it go."""
-    plan.item(name)
+    """Take an item or a guide out. What was placed from it stays where it is, placed from the
+    walls now; rules about it go."""
+    if not _is_guide(plan, name):
+        plan.item(name)
     boxes = positions(plan)
     items = []
     for i in plan.items:
@@ -596,8 +852,24 @@ def remove(plan: RoomPlan, name: str) -> RoomPlan:
             at = tuple(_to_walls(plan, i, boxes[i.name], _axis(i.side(s.edge)))
                        if s.to == name else s for s in i.at)  # fmt: skip
             items.append(replace(i, at=at))
-    rules = tuple(r for r in plan.rules if name not in (r.item, r.statement.to))
-    return _next(plan, items=tuple(items), rules=rules)
+    guides = tuple(
+        replace(g, at=_from_wall(plan, *_guide_at(plan, boxes, g.name))) if g.at.to == name else g
+        for g in plan.guides
+        if g.name != name
+    )
+    rules, dropped = (tuple(r for r in rows if name not in (r.item, r.statement.to))
+                      for rows in (plan.rules, plan.dropped))  # fmt: skip
+    if any(k.name == name for k in plan.locks):
+        raise PlanError(f"{name} is locked, and this would remove it. Unlock it first.")
+    return _next(plan, items=tuple(items), guides=guides, rules=rules, dropped=dropped)
+
+
+def _from_wall(plan: RoomPlan, axis: int, at: float) -> Statement:
+    """A guide's place as a distance from the nearer wall."""
+    size = (plan.width_mm, plan.depth_mm)[axis]
+    low, high = (("west", "east"), ("north", "south"))[axis]
+    near = at <= size - at
+    return Statement("", f"{low if near else high} wall", "", round(at if near else size - at, 6))
 
 
 def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: str = "right",
@@ -610,7 +882,7 @@ def repeat(plan: RoomPlan, name: str, count: int, *, gap: str = "0 in", side: st
         raise PlanError(f"Repeat an item 1 to {MAX_ITEMS} times.")
     m = re.fullmatch(r"(.*?)(\d+)", name)
     stem, number, wide = (m[1], int(m[2]), len(m[2])) if m else (f"{name}-", 1, 1)
-    taken = {i.name for i in plan.items} | {d.name for d in plan.doors}
+    taken = set(_names(plan))
     items, last = list(plan.items), name
     other = "left" if side == "right" else "right"
     for _ in range(count):
@@ -633,20 +905,33 @@ def _rule(text: str) -> Rule:
     return Rule(words[0], s)
 
 
-def keep(plan: RoomPlan, text: str) -> RoomPlan:
+def _why(rule: Rule, reason: str) -> Rule:
+    reason = _reason(reason) or rule.statement.reason
+    return replace(rule, statement=replace(rule.statement, reason=reason))
+
+
+def keep(plan: RoomPlan, text: str, reason: str = "") -> RoomPlan:
     """Ask for a least distance, such as ``R1 front 48 in from south wall``. It is checked after
-    every change; nothing is moved to meet it."""
-    rule = _rule(text)
-    same = [r for r in plan.rules if _about(r) != _about(rule)]
-    return _next(plan, rules=(*same, rule))
+    every change; nothing is moved to meet it. A rule about the same distance is replaced."""
+    rule = _why(_rule(text), reason)
+    rules, dropped = (tuple(r for r in rows if _about(r) != _about(rule))
+                      for rows in (plan.rules, plan.dropped))  # fmt: skip
+    return _next(plan, rules=(*rules, rule), dropped=dropped)
 
 
-def unkeep(plan: RoomPlan, text: str) -> RoomPlan:
-    """Drop a rule, given as ``keep`` took it."""
-    rule = _rule(text)
-    if rule not in plan.rules:
+def unkeep(plan: RoomPlan, text: str, reason: str = "") -> RoomPlan:
+    """Drop a rule, given as ``keep`` took it. With a ``reason``, the plan remembers that it was
+    dropped and why; dropping it again without one forgets that too."""
+    rule = _why(_rule(text), reason)
+    kept, gone = ({str(r): r for r in rows} for rows in (plan.rules, plan.dropped))
+    if str(rule) not in kept and str(rule) not in gone:
         raise PlanError(f"There is no rule “{rule}”.")
-    return _next(plan, rules=tuple(r for r in plan.rules if r != rule))
+    reason = _reason(reason) or _split_reason(text)[1]
+    dropped = [r for t, r in gone.items() if t != str(rule)]
+    if reason:
+        dropped.append(rule)
+    rules = tuple(r for t, r in kept.items() if t != str(rule))
+    return _next(plan, rules=rules, dropped=tuple(dropped))
 
 
 # --- checks --------------------------------------------------------------------------------
@@ -715,6 +1000,8 @@ def _measure(plan: RoomPlan, boxes: dict[str, Box], rule: Rule) -> float:
     axis = _axis(side)
     at, faces = _line(plan, boxes, s, axis)
     mine = COMPASS[side][axis]
+    if _is_guide(plan, s.to):
+        faces = -mine
     if s.edge in ("center", "middle") or not faces or (not _WALL.match(s.to) and mine != -faces):
         raise PlanError(f"“{rule}”: keep a distance between two faces that look at each other.")
     box = boxes[rule.item]
@@ -825,14 +1112,18 @@ def _about(r: Rule) -> tuple[str, ...]:
 class Change:
     """One difference between two plans, said in ``message``. ``kind`` is ``added``,
     ``removed``, ``moved``, ``turned``, ``resized``, ``placed`` (it now depends on something
-    else), ``rule`` (what it must keep), ``tighter`` or ``looser`` (the clear space it has), or
-    ``room``. ``before_mm`` and ``after_mm`` are the clear distances of the last pair."""
+    else), ``guide``, ``relaxed`` (a rule or clearance asks for less, or a rule or lock is
+    gone), ``rule`` or ``lock`` (any other change to one), ``tighter`` or ``looser`` (the clear
+    space it has), or ``room``.
+    ``before_mm`` and ``after_mm`` are the clear distances of ``tighter`` and ``looser``, and
+    ``reason`` is why a rule or clearance changed, when the plan says."""
 
     kind: str
     item: str
     message: str
     before_mm: float | None = None
     after_mm: float | None = None
+    reason: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -884,7 +1175,9 @@ def _item_changes(a: Item, b: Item) -> list[Change]:
         out.append(Change("turned", n, f"{n} turns from facing {a.facing} to {b.facing}."))
     if _clearance(a) != _clearance(b):
         was, now = a.clearance or "none", b.clearance or "none"
-        out.append(Change("rule", n, f"{n}'s clearance goes from {was} to {now}."))
+        less = any(_clearance(b).side(e) < _clearance(a).side(e) - EPS_MM for e in SIDES)
+        text = f"{n}'s clearance goes from {was} to {now}."
+        out.append(Change("relaxed" if less else "rule", n, text, reason=b.reason))
     if a.facing == b.facing:
         old = {_axis(a.side(s.edge)): s for s in a.at}
         for s in b.at:
@@ -894,21 +1187,97 @@ def _item_changes(a: Item, b: Item) -> list[Change]:
     return out
 
 
-def _rule_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
-    was, now = ({_about(r): r for r in p.rules} for p in (before, after))
-    out = [Change("rule", r.item, f"The rule “{r}” is dropped.")
-           for k, r in was.items() if k not in now]  # fmt: skip
-    for k, r in now.items():
-        if k not in was:
-            out.append(Change("rule", r.item, f"A rule is added: “{r}”."))
-        elif was[k] != r:
-            out.append(Change("rule", r.item, f"The rule “{was[k]}” becomes “{r}”."))
+def _stands(to: str, names: set[str]) -> bool:
+    """Whether what a statement refers to is still there."""
+    return bool(_WALL.match(to)) or to == "room" or to in names
+
+
+def _guide_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now = positions(before), positions(after)
+    old = {g.name: g for g in before.guides}
+    out = [Change("guide", n, f"Guide {n} is removed.")
+           for n in old if not _is_guide(after, n)]  # fmt: skip
+    for g in after.guides:
+        n, why = g.name, g.at.reason
+        if n not in old:
+            out.append(Change("guide", n, f"Guide {n} is added: {g}.", reason=why))
+            continue
+        (a, x), (b, y) = _guide_at(before, was, n), _guide_at(after, now, n)
+        by = _shift(*((y - x, 0.0) if b == 0 else (0.0, y - x))) if a == b else ""
+        if by:
+            out.append(Change("guide", n, f"Guide {n} moves {by}.", reason=why))
+        elif str(g) != str(old[n]):
+            out.append(Change("guide", n, f"Guide {n} is now {g}. It was {old[n]}.", reason=why))
     return out
+
+
+def _lock_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now = ({k.name: k for k in p.locks} for p in (before, after))
+    names = _standing(after)
+    touched = dict(_touched(before, after, set(was)))
+    out = [Change("relaxed", n, f"{n} was locked, and is {how}d.") for n, how in touched.items()]
+    out += [Change("relaxed", n, f"{n} is no longer locked.")
+            for n in was if n not in now and n in names and n not in touched]  # fmt: skip
+    out += [Change("lock", n, f"{n} is locked.", reason=k.reason)
+            for n, k in now.items() if n not in was]  # fmt: skip
+    return out
+
+
+def _rule_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now, gone = ({_about(r): r for r in rows}
+                      for rows in (before.rules, after.rules, after.dropped))  # fmt: skip
+    names = _standing(after)
+    out = []
+    for k, r in was.items():
+        if k not in now:
+            # A rule that went with its item is no longer about anything.
+            there = r.item in names and _stands(r.statement.to, names)
+            out.append(Change("relaxed" if there else "rule", r.item, f"The rule “{r}” is dropped.",
+                              reason=gone[k].statement.reason if k in gone else ""))  # fmt: skip
+    for k, r in now.items():
+        why = r.statement.reason
+        if k not in was:
+            out.append(Change("rule", r.item, f"A rule is added: “{r}”.", reason=why))
+        elif str(was[k]) != str(r):
+            less = (r.statement.distance_mm or 0.0) < (was[k].statement.distance_mm or 0.0)
+            out.append(Change("relaxed" if less else "rule", r.item,
+                              f"The rule “{was[k]}” becomes “{r}”.", reason=why))  # fmt: skip
+    return out
+
+
+def explain(before: RoomPlan, after: RoomPlan, reason: str) -> RoomPlan:
+    """``after`` with ``reason`` given for each rule and clearance it relaxes from ``before``
+    that has none, as when someone accepts a change and says why."""
+    if not (reason := _reason(reason)):
+        return after
+    old = {i.name: i for i in before.items}
+
+    def less(i: Item) -> bool:
+        a, b = _clearance(old[i.name]), _clearance(i)
+        return any(b.side(e) < a.side(e) - EPS_MM for e in SIDES)
+
+    items = tuple(replace(i, reason=reason) if not i.reason and i.name in old and less(i) else i
+                  for i in after.items)  # fmt: skip
+    was, now = ({_about(r): r for r in p.rules} for p in (before, after))
+    rules = tuple(
+        _why(r, reason)
+        if not r.statement.reason
+        and k in was
+        and (r.statement.distance_mm or 0.0) < (was[k].statement.distance_mm or 0.0)
+        else r
+        for k, r in now.items()
+    )
+    said = {_about(r) for r in after.dropped}
+    names = _standing(after)
+    dropped = [_why(replace(r, statement=replace(r.statement, reason="")), reason)
+               for k, r in was.items() if k not in now and k not in said and r.item in names
+               and _stands(r.statement.to, names)]  # fmt: skip
+    return replace(after, items=items, rules=rules, dropped=(*after.dropped, *dropped))
 
 
 def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     """What is different in ``after``, matching items by name. A change that only got a plan past
-    a check, such as a smaller clearance or a dropped rule, shows as a ``rule`` change.
+    a check, such as a smaller clearance or a dropped rule, shows as ``relaxed``.
 
     >>> plan = from_text('''
     ... room TR-1, 12 ft x 10 ft
@@ -938,16 +1307,22 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
     shift = {n: tuple((now[n][k] + now[n][k + 2] - was[n][k] - was[n][k + 2]) / 2 for k in (0, 1))
              for n in new if n in old}  # fmt: skip
     moved = {n for n, by in shift.items() if _shift(*by)}
+    moved |= {c.item for c in _guide_changes(before, after) if " moves " in c.message}
     for n, it in new.items():
         if n not in old:
             out.append(Change("added", n, f"{n} is added: {' and '.join(map(str, it.at))}."))
             continue
         if n in moved:
             leads = [s.to for s in it.at if s.to in moved]
-            follows = f", following {leads[0]}" if leads and it.at == old[n].at else ""
+            follows = (
+                f", following {leads[0]}"
+                if leads and [*map(str, it.at)] == [*map(str, old[n].at)]
+                else ""
+            )
             out.append(Change("moved", n, f"{n} moves {_shift(*shift[n])}{follows}."))
         out += _item_changes(old[n], it)
-    out += _rule_changes(before, after)
+    out += _guide_changes(before, after)
+    out += _lock_changes(before, after) + _rule_changes(before, after)
 
     tighter: list[tuple[float, Change]] = []
     looser: list[tuple[float, Change]] = []
@@ -997,7 +1372,8 @@ def infer(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, near: str = ""
     it = plan.item(name)
     boxes = positions(plan)
     users = {name}
-    while more := {i.name for i in plan.items if any(s.to in users for s in i.at)} - users:
+    roots = {i.name: {_root(plan, s.to) for s in i.at} for i in plan.items}
+    while more := {n for n, r in roots.items() if r & users} - users:
         users |= more
     c = _clearance(it)
     found: list[tuple[int, Statement, str]] = []
@@ -1010,6 +1386,9 @@ def infer(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, near: str = ""
                           f"{fmt(c.side(edge))} {edge} clearance to the {wall}"))  # fmt: skip
     found += [(4, Statement(e, "room", "center"), "centered in the room")
               for e in ("center", "middle")]  # fmt: skip
+    found += [(0 if e in SIDES else 3, Statement(e, g.name), f"on guide {g.name}")
+              for g in plan.guides if _root(plan, g.name) not in users
+              for e in EDGES if _axis(it.side(e)) == _guide_at(plan, boxes, g.name)[0]]  # fmt: skip
     # Its own gap counts too, so an item can go back to the spacing it had.
     gaps = {s.distance_mm for i in plan.items for s in i.at if s.to_edge and s.distance_mm}
     for other in plan.items:
@@ -1076,6 +1455,55 @@ def snap(plan: RoomPlan, name: str, x_mm: float, y_mm: float, *, reach_mm: float
     return out[0], out[1]
 
 
+def pull(plan: RoomPlan, start: tuple[float, float], end: tuple[float, float], *,
+         name: str = "", step_mm: float = 25.4) -> Guide:  # fmt: skip
+    """The guide someone means who presses at ``start`` and drags to ``end``: parallel to the
+    wall or item edge nearest ``start``, as far off as ``end`` is, in whole steps. With ``name``,
+    that guide moved to ``end``, still measured from what it was. It is not added: give its text
+    to ``guide``."""
+    boxes = positions(plan)
+    if name:
+        g = next((g for g in plan.guides if g.name == name), None)
+        if g is None:
+            raise PlanError(f"There is no guide “{name}”.")
+        s = g.at
+        if s.edge:
+            axis, base = _guide_at(plan, boxes, s.to)
+            off = round((end[axis] - base) / step_mm) * step_mm
+            low, high = (("west", "east"), ("north", "south"))[axis]
+            return replace(g, at=replace(s, edge=high if off >= 0 else low, distance_mm=abs(off)))
+        axis = _guide_at(plan, boxes, name)[0]
+    else:
+        sides = [(_from_segment(start, 0, plan.width_mm, plan.depth_mm, side), f"{side} wall", "")
+                 for side in COMPASS]  # fmt: skip
+        for i in plan.items:
+            x0, y0, x1, y1 = boxes[i.name]
+            near = start[0] - x0, start[1] - y0
+            sides += [(_from_segment(near, 0, x1 - x0, y1 - y0, i.side(e)), i.name, e)
+                      for e in SIDES]  # fmt: skip
+        _, to, edge = min(sides, key=lambda row: row[0])
+        taken = set(_names(plan))
+        n = next(n for n in range(1, len(taken) + 2) if f"G{n}" not in taken)
+        g = Guide(f"G{n}", Statement("", to, edge))
+        side = plan.item(to).side(edge) if edge else to.removesuffix(" wall")
+        axis = _axis(side)
+    at, faces = _line(plan, boxes, g.at, axis)
+    if not faces:
+        return g  # on a center line, which has no side to measure from
+    size = (plan.width_mm, plan.depth_mm)[axis]
+    room = at if faces < 0 else size - at
+    off = min(max(round((end[axis] - at) * faces / step_mm) * step_mm, 0.0), max(room, 0.0))
+    aligned = off < EPS_MM and bool(g.at.to_edge)
+    return replace(g, at=replace(g.at, distance_mm=None if aligned else off))
+
+
+def _from_segment(p: tuple[float, float], o: float, w: float, d: float, side: str) -> float:
+    """How far a point is from one side of a rectangle at the origin."""
+    x0, y0, x1, y1 = {"north": (o, o, w, o), "south": (o, d, w, d),
+                      "west": (o, o, o, d), "east": (w, o, w, d)}[side]  # fmt: skip
+    return hypot(p[0] - min(max(p[0], x0), x1), p[1] - min(max(p[1], y0), y1))
+
+
 # --- drawing -------------------------------------------------------------------------------
 
 
@@ -1083,7 +1511,8 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
     """The plan at full size: walls, doors and their swings, each item with its front marked, the
     clear space it needs (red where something is in it), and each statement as a dimension. With
     ``was``, an earlier plan, also what is different: a dashed outline where each moved item
-    stood and an arrow from there, and what is new or removed."""
+    stood and an arrow from there, and what is new or removed. The reasons it keeps are listed
+    under it."""
     boxes = positions(plan)
     w, d = plan.width_mm, plan.depth_mm
     out = Drawing(title=plan.name, desc=f"Floor plan of {plan.name}, {fmt(w)} by {fmt(d)}.",
@@ -1121,9 +1550,18 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         x, y = o.tag_point(wall, inset_mm=-170)
         out.add(Text(x, y, o.name, 70, color=INK, layer="spaces/labels"))
     out.add(*(s for s in plan_shapes(outline, fits) if s.layer.endswith("doors")))
+    held = {k.name for k in plan.locks}
+    for g in plan.guides:
+        out.add(*_guide_marks(plan, boxes, g, g.name in held))
     for it in plan.items:
         x0, y0, x1, y1 = boxes[it.name]
-        data = (("name", it.name), ("facing", it.facing), ("item", it.kind))
+        data: tuple[tuple[str, str], ...] = (
+            ("name", it.name),
+            ("facing", it.facing),
+            ("item", it.kind),
+        )
+        if it.name in held:
+            data = (*data, ("locked", "yes"))
         fill = {"rack": "#e9ecef", "panel": "#ffe8cc", "box": "#f1f3f5"}[it.kind]
         line = "#c92a2a" if it.name in bad else INK
         out.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=fill, stroke=line, width=10, layer="equipment",
@@ -1149,6 +1587,10 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 halo="#ffffff" if beside else None,
             )
         )
+        if it.name in held:
+            ly = cy + size * 0.95 if not beside else cy + 60
+            out.add(Text(cx, ly, "locked", 45, color=MUTED, layer="equipment/labels",
+                         halo="#ffffff" if beside else None))  # fmt: skip
     for it in plan.items:
         for s in it.at:
             out.add(*_mark(plan, boxes, it, s))
@@ -1157,7 +1599,54 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
     out.add(Dim(0, d + 100, w, d + 100, fmt(w), -330, layer="spaces/dimensions"))
     out.add(Dim(w + 100, 0, w + 100, d, fmt(d), 330, vertical=True, layer="spaces/dimensions"))
     out.add(Text(-250, -200, "N ↑", 90, color=MUTED, layer="notes"))
+    if reasons := _reasons(plan):
+        size = 70.0
+        lines = [part for text in reasons for part in wrap(text, int(w / (size * 0.6)),
+                                                           subsequent_indent="   ")]  # fmt: skip
+        out.add(Text(0, d + 640, "\n".join(["Reasons", *lines]), size, color=INK, anchor="start",
+                     valign="top", layer="notes"))  # fmt: skip
     out.fit(120)
+    return out
+
+
+def _guide_marks(plan: RoomPlan, boxes: dict[str, Box], g: Guide, locked: bool) -> list:
+    """A guide: a line across the room, its name on a tag outside the wall, and where it is."""
+    axis, at = _guide_at(plan, boxes, g.name)
+    ink, title = "#0b7285", f"Guide {g.name}, {g}"
+    end = (plan.depth_mm, plan.width_mm)[axis]
+    x0, y0, x1, y1 = (at, -110.0, at, end) if axis == 0 else (-110.0, at, end, at)
+    x, y = (at, -170) if axis == 0 else (-200, at)
+    wide = max(180.0, 45.0 * len(g.name) + 60)
+    data: tuple[tuple[str, str], ...] = (
+        ("name", g.name),
+        ("runs", "north-south" if axis == 0 else "east-west"),
+    )
+    if locked:
+        data = (*data, ("locked", "yes"))
+    said = f"{g}, locked" if locked else str(g)
+    tx, ty, turn = (at + 40, end - 60, 90.0) if axis == 0 else (60, at - 40, 0.0)
+    return [
+        Line(x0, y0, x1, y1, stroke=ink, width=7, dash=True, layer="guides", title=title),
+        Rect(x - wide / 2, y - 60, wide, 120, fill="#e3fafc", stroke=ink, width=7, layer="guides",
+             title=title, meta=Meta(id=f"guide-{g.name}", kind="guide", data=data)),
+        Text(x, y, g.name, 70, color=ink, layer="guides/labels"),
+        Text(tx, ty, said, 50, color=ink, anchor="start", rotate=turn, halo="#ffffff",
+             layer="guides/labels"),
+    ]  # fmt: skip
+
+
+def _reasons(plan: RoomPlan) -> list[str]:
+    """What the plan gives a reason for, and the reason."""
+    out = []
+    for i in plan.items:
+        if i.reason:
+            what = f"clearance {i.clearance}" if i.clearance else "no clearance"
+            out.append(f"{i.name}, {what}: {i.reason}")
+        out += [f"{i.name} {s}: {s.reason}" for s in i.at if s.reason]
+    out += [f"Guide {g.name}, {g}: {g.at.reason}" for g in plan.guides if g.at.reason]
+    out += [f"{k.name} locked: {k.reason}" for k in plan.locks if k.reason]
+    out += [f"Keep {r}: {r.statement.reason}" for r in plan.rules if r.statement.reason]
+    out += [f"Dropped {r}: {r.statement.reason}" for r in plan.dropped if r.statement.reason]
     return out
 
 
@@ -1211,6 +1700,8 @@ def _mark(plan: RoomPlan, boxes: dict[str, Box], it: Item, s: Statement) -> list
     b = boxes[it.name]
     title = f"{it.name}: {s}"
     if s.distance_mm is None:
+        if _is_guide(plan, s.to):
+            return []  # the guide is there to see
         o = boxes.get(s.to, b)
         lo, hi = min(b[1 - axis], o[1 - axis]) - 60, max(b[3 - axis], o[3 - axis]) + 60
         ends = (at, lo, at, hi) if axis == 0 else (lo, at, hi, at)
@@ -1240,6 +1731,9 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "repeat": repeat,
     "keep": keep,
     "unkeep": unkeep,
+    "guide": guide,
+    "lock": lock,
+    "unlock": unlock,
 }
 
 

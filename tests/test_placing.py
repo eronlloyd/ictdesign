@@ -218,7 +218,7 @@ def test_compare_shows_a_rule_loosened_to_pass(plan):
     tight = placing.place(plan, "R1", ["rear 18 in from north wall"])
     passed = placing.place(tight, "R1", clearance="front 36 in, rear 18 in")
     c = placing.compare(tight, passed)
-    assert [x.kind for x in c.changes] == ["rule"]
+    assert [x.kind for x in c.changes] == ["relaxed"]
     assert "from front 36 in, rear 24 in to front 36 in, rear 18 in" in c.changes[0].message
     kept = placing.keep(plan, "R1 left 20 in from west wall")
     lower = placing.keep(kept, "R1 left 10 in from west wall")
@@ -264,3 +264,219 @@ def test_the_drawing_shows_where_things_were(plan):
     assert {"R1 was here", "R2 was here", "LP-1 removed", "R3 is new"} <= titles
     same = placing.drawing(plan, was=plan)
     assert len(same.items) == len(placing.drawing(plan).items)
+
+
+REASONS = """\
+room TR-1, 12 ft x 10 ft
+rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 18 in, because the wall, a \
+shaft, can't move
+  left 24 in from west wall, because RFI #12 says so
+  rear 18 in from north wall
+keep R1 front 48 in from south wall, because the lift needs it
+dropped R1 left 30 in from west wall, because the pipe was removed"""
+
+
+def test_reasons_are_kept_in_the_text(plan):
+    p = from_text(REASONS)
+    assert to_text(p) == REASONS
+    assert p.items[0].reason == "the wall, a shaft, can't move"
+    assert p.items[0].at[0].reason == "RFI #12 says so"
+    assert placing.check(p) == []
+    noted = from_text(REASONS + "  # not part of the reason")
+    assert noted == p
+
+
+def test_reasons_are_on_the_drawing():
+    text = "\n".join(getattr(i, "text", "") for i in placing.drawing(from_text(REASONS)).items)
+    assert "Reasons" in text
+    assert "Dropped R1 left 30 in from west wall" in text
+
+
+def test_a_reason_goes_when_what_it_explains_changes():
+    p = from_text(REASONS)
+    p = placing.place(p, "R1", clearance="front 36 in, rear 12 in")
+    p = placing.place(p, "R1", ["left 20 in from west wall"])
+    assert (p.items[0].reason, p.items[0].at[0].reason) == ("", "")
+    p = placing.place(p, "R1", ["left 21 in from west wall"], reason="room for a manager")
+    assert p.items[0].at[0].reason == "room for a manager"
+
+
+def test_dropping_a_rule_with_a_reason_remembers_it(plan):
+    rule = str(plan.rules[0])
+    assert placing.unkeep(plan, rule).dropped == ()
+    p = placing.unkeep(plan, rule, reason="the lift is gone")
+    assert (p.rules, len(p.dropped)) == ((), 1)
+    assert [(c.kind, c.reason) for c in placing.compare(plan, p).changes] == [
+        ("relaxed", "the lift is gone")
+    ]
+    assert placing.unkeep(p, rule).dropped == ()  # forget it
+    assert placing.keep(p, rule).dropped == ()  # or ask for it again
+
+
+def test_a_stricter_rule_is_not_relaxed(plan):
+    kept = placing.keep(plan, "R1 left 10 in from west wall")
+    more = placing.keep(kept, "R1 left 20 in from west wall")
+    assert placing.compare(kept, more).changes[0].kind == "rule"
+    gone = placing.compare(plan, placing.remove(plan, "R1"))
+    assert "relaxed" not in {c.kind for c in gone.changes}
+
+
+def test_explain_gives_a_reason_only_where_one_is_missing(plan):
+    after = placing.edit(plan, [
+        {"op": "place", "name": "R1", "clearance": "front 30 in, rear 24 in"},
+        {"op": "place", "name": "R2", "clearance": "front 30 in, rear 24 in", "reason": "mine"},
+        {"op": "unkeep", "text": str(plan.rules[0])},
+    ])  # fmt: skip
+    said = placing.explain(plan, after, "One rack is shallow.")
+    assert [i.reason for i in said.items] == ["One rack is shallow", "mine", ""]
+    assert said.dropped[0].statement.reason == "One rack is shallow"
+    assert said.revision == after.revision
+    assert all(c.reason for c in placing.compare(plan, said).changes if c.kind == "relaxed")
+    assert placing.explain(plan, after, " ") == after
+
+
+def test_a_long_reason_is_refused(plan):
+    with pytest.raises(PlanError, match="under 300"):
+        placing.keep(plan, "R1 left 10 in from west wall", reason="x" * 301)
+
+
+GUIDED = """\
+room TR-1, 12 ft x 10 ft
+guide G1, 42 in from north wall, because the tray runs along it
+guide G2, 24 in from west wall
+guide G3, 24 in south of G1
+guide G4, 6 in from R1 right
+rack R1, generic-2-post-45u, facing south
+  left 0 in from G2
+  front aligned with G1
+rack R2, generic-2-post-45u, facing north
+  right aligned with G4
+  front 6 in from G3
+lock G2, because it is the edge of a tile"""
+
+
+@pytest.fixture
+def guided():
+    return from_text(GUIDED)
+
+
+def test_guides_place_items_and_follow_them(guided):
+    assert to_text(guided) == GUIDED
+    x0, _, x1, y1 = positions(guided)["R1"]
+    assert (x0, y1) == pytest.approx((24 * 25.4, 42 * 25.4))
+    b = positions(guided)["R2"]
+    # Facing north, its right, as seen from the front, is on the west.
+    assert b[0] == pytest.approx(x1 + 6 * 25.4)
+    assert b[1] == pytest.approx((42 + 24 + 6) * 25.4)  # its front looks north, at the guide
+    moved = placing.guide(guided, "G1, 48 in from north wall")
+    assert positions(moved)["R1"][3] == pytest.approx(48 * 25.4)
+    assert positions(moved)["R2"][1] == pytest.approx((48 + 24 + 6) * 25.4)
+    said = [c.message for c in placing.compare(guided, moved).changes]
+    assert "R1 moves 6 in south, following G1." in said
+    assert "Guide G3 moves 6 in south." in said
+
+
+@pytest.mark.parametrize(
+    ("line", "why"),
+    [
+        ("G1, 24 in south of G3", "itself"),
+        ("G5, 24 in east of G1", "other way"),
+        ("G5, 24 in from G1", "which way"),
+        ("G5, 24 in from R1 center", "which way"),
+        ("G5, 24 in south of R1", "no guide"),
+        ("G5, aligned with room", "both ways"),
+        ("G5, 40 ft from north wall", "outside"),
+        ("G5, somewhere", "should read"),
+        ("R1, 24 in from north wall", "twice"),
+    ],
+)
+def test_a_guide_that_cannot_work_says_why(guided, line, why):
+    with pytest.raises(PlanError, match=why):
+        placing.guide(guided, line)
+
+
+def test_items_cannot_go_round_in_a_circle_through_a_guide(guided):
+    with pytest.raises(PlanError, match="circle"):
+        placing.place(guided, "R1", ["right 2 in from G4"])
+    x, _ = infer(guided, "R1", 600, 700)
+    assert "left aligned with G4" not in {c.statement for c in x}
+
+
+def test_a_dropped_item_stops_on_a_guide(guided):
+    y = placing.snap(guided, "R2", 2000, 48 * 25.4 + 20 - 6 * 25.4)[1]
+    assert y.statement == "front aligned with G1"
+    assert y.why == "on guide G1"
+
+
+def test_an_item_names_its_edge(guided):
+    with pytest.raises(PlanError, match="give its edge"):
+        placing.place(guided, "R2", ["front aligned with R1"])
+
+
+def test_removing_a_guide_leaves_things_where_they_are(guided):
+    before = positions(guided)
+    after = placing.remove(guided, "G1")
+    assert positions(after) == {n: pytest.approx(b) for n, b in before.items()}
+    assert "66 in from south wall" not in to_text(after)
+    assert "guide G3, 54 in from south wall" in to_text(after)
+
+
+def test_a_rule_can_be_kept_from_a_guide(guided):
+    p = placing.keep(guided, "R2 front 12 in from G3")
+    assert "R2 front is 6 in from G3" in check(p)[0].message
+
+
+def test_a_lock_holds_against_every_way_to_move(guided):
+    with pytest.raises(PlanError, match="G2 is locked, and this would move it"):
+        placing.guide(guided, "G2, 30 in from west wall")
+    with pytest.raises(PlanError, match="remove"):
+        placing.remove(guided, "G2")
+    p = placing.lock(guided, "R2")
+    for change in (
+        {"op": "place", "name": "R2", "at": "front 7 in from G3"},
+        {"op": "guide", "text": "G1, 48 in from north wall"},
+        {"op": "place", "name": "R2", "clearance": "front 36 in"},
+        {"op": "remove", "name": "R2"},
+    ):
+        with pytest.raises(PlanError, match="R2 is locked"):
+            placing.edit(p, [change])
+    assert placing.unlock(p, "R2").locks == guided.locks
+    with pytest.raises(PlanError, match="not locked"):
+        placing.unlock(guided, "R1")
+    with pytest.raises(PlanError, match="to lock"):
+        placing.lock(guided, "R9")
+
+
+def test_getting_round_a_lock_shows(guided):
+    p = placing.lock(guided, "R1")
+    after = placing.edit(p, [
+        {"op": "unlock", "name": "R1"},
+        {"op": "place", "name": "R1", "at": "left 3 in from G2"},
+        {"op": "lock", "name": "R1"},
+    ])  # fmt: skip
+    said = {(c.kind, c.message) for c in placing.compare(p, after).changes}
+    assert ("relaxed", "R1 was locked, and is moved.") in said
+    gone = placing.compare(p, placing.unlock(p, "R1")).changes
+    assert [(c.kind, c.message) for c in gone] == [("relaxed", "R1 is no longer locked.")]
+
+
+def test_pull_reads_a_drag_as_a_guide(guided):
+    x0, y0, x1, y1 = positions(guided)["R1"]
+    at = (x1 + 5, (y0 + y1) / 2)
+    assert str(placing.pull(guided, at, (at[0] + 300, 0))) == "12 in from R1 right"
+    assert str(placing.pull(guided, at, (x0, 0))) == "aligned with R1 right"
+    wall = placing.pull(guided, (2000, 10), (2500, 910))
+    assert (wall.name, str(wall)) == ("G5", "36 in from north wall")
+    assert str(placing.pull(guided, (2000, 10), (0, 99999))) == "10 ft from north wall"
+    g3 = placing.pull(guided, (0, 0), (0, (42 - 10) * 25.4), name="G3")
+    assert str(g3) == "10 in north of G1"
+    g1 = placing.pull(guided, (0, 0), (0, 50 * 25.4 + 3), name="G1")
+    assert (str(g1), g1.at.reason) == ("50 in from north wall", "the tray runs along it")
+    placing.guide(guided, f"{wall.name}, {wall}")
+
+
+def test_guides_and_locks_are_on_the_drawing(guided):
+    metas = {i.meta.id: dict(i.meta.data) for i in placing.drawing(guided).items
+             if getattr(i, "meta", None)}  # fmt: skip
+    assert metas["guide-G2"]["locked"] == "yes"
+    assert metas["guide-G1"]["runs"] == "east-west"
