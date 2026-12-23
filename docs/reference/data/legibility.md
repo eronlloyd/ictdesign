@@ -17,9 +17,8 @@ conventions, not values from a standard: a project may set its own (draw.legibil
 | `slug` | `clearance_multiple` | Source |
 |---|---|---|
 | text-overlap | 0.1 | [1] |
-| legend | 0.5 | [2] |
+| legend | 0.5 | [1] |
 
 **Sources**
 
-1. ictdesign design convention (designer review, 2026-12-13): clear space between elements; two texts may share at most a tenth of the smaller one's box, so pieces of one run of text (an equation, a colored part of a word) that only touch pass
-2. ictdesign design convention (designer review, 2026-12-13): legends in an open corner with whitespace round them; half the other text's size
+1. ictdesign design convention
