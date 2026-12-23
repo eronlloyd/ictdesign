@@ -908,7 +908,7 @@ def drawing(plan: RoomPlan) -> Drawing:
                   font=70.0, stroke=8.0)  # fmt: skip
     t = 100.0  # the walls, drawn outside the room so nothing against one is hidden
     out.add(Rect(-t, -t, w + 2 * t, d + 2 * t, fill="#495057", layer="spaces/walls"))
-    out.add(Rect(0, 0, w, d, fill="#ffffff", layer="spaces"))
+    out.add(Rect(0, 0, w, d, fill="#ffffff", layer="spaces/walls"))
     bad = {r for p in check(plan) if p.severity == "error" for r in p.refs}
     short = _short(plan, boxes)
     for it in plan.items:
