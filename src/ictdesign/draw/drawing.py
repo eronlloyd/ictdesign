@@ -607,8 +607,9 @@ class Drawing:
         yield from walk(self.items, drawing=self)
 
     def bounds(self) -> tuple[float, float, float, float] | None:
-        """The content's extent (x0, y0, x1, y1), or None when empty."""
-        boxes = [b for it, t, _ in self.walk() if (b := shape_bounds(it, t, self.font))]
+        """The content's extent (x0, y0, x1, y1), or None when empty. A group with a ``clip``
+        reaches no further than its clip."""
+        boxes = list(_boxes(self, self.items, IDENTITY))
         if not boxes:
             return None
         return (min(b[0] for b in boxes), min(b[1] for b in boxes),
@@ -621,6 +622,30 @@ class Drawing:
             self.view = (b[0] - margin, b[1] - margin, b[2] - b[0] + 2 * margin,
                          b[3] - b[1] + 2 * margin)  # fmt: skip
         return self
+
+
+def _boxes(d: Drawing, items, t: Transform):
+    """The bounding box of each shape in ``items`` after ``t``, a clipped group's cut to its
+    clip."""
+    for it in items:
+        if isinstance(it, Group) and it.clip:
+            inner = list(_boxes(d, it.items, t @ it.transform))
+            if not inner:
+                continue
+            cx, cy, cw, ch = it.clip
+            c = shape_bounds(Rect(cx, cy, cw, ch), t @ it.transform, d.font)
+            if c is None:
+                continue
+            x0, y0 = max(min(b[0] for b in inner), c[0]), max(min(b[1] for b in inner), c[1])
+            x1, y1 = min(max(b[2] for b in inner), c[2]), min(max(b[3] for b in inner), c[3])
+            if x0 <= x1 and y0 <= y1:
+                yield (x0, y0, x1, y1)
+        elif isinstance(it, Group):
+            yield from _boxes(d, it.items, t @ it.transform)
+        elif isinstance(it, Use):
+            yield from _boxes(d, it.component.items, t @ it.transform)
+        elif b := shape_bounds(it, t, d.font):
+            yield b
 
 
 @keywords("layer", "drawing")

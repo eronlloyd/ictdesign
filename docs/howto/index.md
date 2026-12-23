@@ -26,6 +26,9 @@ package covers.
 - [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed and while
   pulling, drawn to scale beside a credit card, and a gauge printed at full size to check a bend in
   the field.
+- [Spread a long cable drawing over pages](long-drawings.md): a long cable channel or assembly drawn
+  at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with
+  matching continuation marks and a numbered key.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study, rows of
   cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports and
