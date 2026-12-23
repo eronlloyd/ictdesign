@@ -686,7 +686,8 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
     it = sum(s.it_kw for s in spaces)
     air = sum(s.air_kw for s in spaces)
     liquid = sum(s.liquid_kw for s in spaces)
-    facility = it * b.pue.value if b.pue else None
+    pue = _v(b.pue)
+    facility = None if pue is None else it * pue
     if facility is not None:
         problems += _over("power", facility, _v(b.utility_kw), f"Facility load at PUE {b.pue}",
                           ("basis.utility_kw", "basis.pue"))  # fmt: skip
