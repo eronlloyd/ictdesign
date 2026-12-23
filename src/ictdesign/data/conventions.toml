@@ -40,7 +40,7 @@ enforced_by = [
 ]
 data = []
 captured = "2026-12-13"
-source = "ictdesign design convention (designer review, 2026-12-13): credit rule for generated content"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "text-clear"
@@ -58,7 +58,7 @@ enforced_by = [
 ]
 data = ["legibility"]
 captured = "2026-12-13"
-source = "ictdesign design convention (designer review, 2026-12-13): clear spacing between elements"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "text-inside"
@@ -75,7 +75,7 @@ enforced_by = [
 ]
 data = []
 captured = "2026-12-16"
-source = "ictdesign design convention (designer review, 2026-12-16): problem text wraps, never cut off"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "legend-clear"
@@ -93,7 +93,7 @@ enforced_by = [
 ]
 data = ["legibility"]
 captured = "2026-12-13"
-source = "ictdesign design convention (designer review, 2026-12-13): legends in an open corner"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "dimensioned-bends"
@@ -111,7 +111,7 @@ enforced_by = [
 ]
 data = ["bend_radius"]
 captured = "2026-12-17"
-source = "ictdesign design convention (designer review, 2026-12-17)"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "swept-fittings"
@@ -129,7 +129,7 @@ enforced_by = [
 ]
 data = ["bend_radius", "tray_sections", "tray_fittings"]
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14): sweeps like Revit's defaults"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "vertical-bends"
@@ -146,7 +146,7 @@ enforced_by = [
 ]
 data = ["tray_fittings"]
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14)"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "radius-tags-and-centerlines"
@@ -163,7 +163,7 @@ enforced_by = [
 ]
 data = []
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14)"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "waterfall-front"
@@ -180,7 +180,7 @@ enforced_by = [
 ]
 data = []
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14)"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "tray-supports"
@@ -198,7 +198,7 @@ enforced_by = [
 ]
 data = ["support_rules"]
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14); spans and distances as cited in support_rules.toml"
+source = "ictdesign design convention; spans and distances as cited in support_rules.toml"
 
 [[convention]]
 slug = "no-square-turns"
@@ -215,7 +215,7 @@ enforced_by = [
 ]
 data = ["bend_radius"]
 captured = "2026-12-14"
-source = "Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention (designer review, 2026-12-14)"
+source = "Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention"
 
 [[convention]]
 slug = "deterministic-routes"
@@ -232,7 +232,7 @@ enforced_by = [
 ]
 data = ["routing_rules"]
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14): routing engine decisions"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "rules-name-validation"
@@ -249,7 +249,7 @@ enforced_by = [
 ]
 data = ["routing_rules"]
 captured = "2026-12-14"
-source = "ictdesign design convention (designer review, 2026-12-14): new rows start proposed and need approval"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "tray-dressing"
@@ -268,7 +268,7 @@ enforced_by = [
 ]
 data = ["routing_rules"]
 captured = "2026-12-15"
-source = "ictdesign design convention (designer review, 2026-12-15): rows W1-W6 approved 2026-12-16"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "structure-placement"
@@ -285,7 +285,7 @@ enforced_by = [
 ]
 data = ["underlay"]
 captured = "2026-12-18"
-source = "ictdesign design convention (designer review, 2026-12-18): vaults are often in the road"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "town-pattern"
@@ -302,7 +302,7 @@ enforced_by = [
 ]
 data = ["towns"]
 captured = "2026-12-18"
-source = "ictdesign design convention (designer review, 2026-12-18): a curved grid route plan is a cheat; lay towns out as mid-Atlantic towns grew"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "erces-term"
@@ -316,7 +316,7 @@ exceptions = ""
 enforced_by = ["tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias"]
 data = ["erces"]
 captured = "2026-12-14"
-source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)"
+source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention"
 
 [[convention]]
 slug = "one-sense-terms"
@@ -330,7 +330,7 @@ exceptions = "Uses that predate the rule are listed in tests/vocabulary_baseline
 enforced_by = ["tests/test_conventions.py::test_no_new_misused_terms"]
 data = ["glossary"]
 captured = "2026-12-18"
-source = "ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "butterfly-ducts-in-walls"
@@ -347,7 +347,7 @@ enforced_by = [
 ]
 data = []
 captured = "2026-12-17"
-source = "ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls"
+source = "ictdesign design convention"
 
 [[convention]]
 slug = "vault-windows-clear"
@@ -364,7 +364,7 @@ enforced_by = [
 ]
 data = ["vault_hardware"]
 captured = "2026-12-17"
-source = "ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks"
+source = "ictdesign design convention"
 
 [[profile]]
 slug = "default"
