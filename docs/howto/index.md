@@ -92,6 +92,9 @@ package covers.
   branches, a symbol of your own and a routed link.
 - [Design a building's telecom bonding](bonding.md): TIA-607 busbars, backbones and bonds floor by
   floor, sized and checked, and drawn as a riser.
+- [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
+  and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
+  on a calendar with its critical path and hold points.
 - [Plan a building's backbone riser](backbone.md): backbone cables from the main cross-connect to
   each telecommunications room, their lengths, riser fill and diverse paths checked, and drawn as a
   riser.

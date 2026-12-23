@@ -22,6 +22,7 @@ hands the engineer the loads:
 | A rack-scale UPS: mode, redundancy, efficiency, runtime | [`power.ups`](../reference/power/ups.md), [`power.batteries`](../reference/power/batteries.md) | The UPS's input load and heat |
 | A −48 V or 380 V DC plant and its feeds | [`power.dc`](../reference/power/dc.md) | The rectifiers' AC load |
 | PoE budgets and cable bundle heating | [`power.poe`](../reference/power/poe.md) | The switches' supply and heat |
+| A small building's standby generator: running load, starting steps, fuel | [`power.generator`](../reference/power/generator.md) | A first size to check, with its load list |
 | Single-pair power to SPE devices | [`power.podl`](../reference/power/podl.md) | Nothing: it stays on the data cable |
 | Fault managed power (NEC Class 4) to remote rooms and devices | [`power.fmp`](../reference/power/fmp.md) | The transmitter's AC load |
 | OCP Open Rack V3 48 V racks | [`power.ocp`](../reference/power/ocp.md) | The power shelves' AC circuits |
@@ -45,8 +46,8 @@ schedule.
 
 ## What the library leaves out
 
-- The electrical engineer's side of the line: the service, generators, switchgear, room and
-  row UPS, short-circuit and coordination studies, and arc flash.
+- The electrical engineer's side of the line: the service, switchgear, room and row UPS, a
+  large building's generators, short-circuit and coordination studies, and arc flash.
 - AC voltage drop with reactance. Circuits are checked on resistance, which is right for the
   short runs inside a room.
 - Battery chemistry beyond the factors IEEE 485 gives for lead-acid. VRLA and lithium-ion cells
