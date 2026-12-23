@@ -343,6 +343,44 @@ only cables that need the grip's room. Move them to phase 1 and the rows never l
 <!-- output: d as tray-branches-phase-1.svg -->
 ![The same plan with only the first two cabinets of each row cabled, every tray nearly empty](images/tray-branches-phase-1.svg)
 
+## Slack coiled in a tray
+
+A fixed length leaves slack, and the slack is often coiled in the tray.
+[`routing.tray_coils`](../reference/routing/tray_coils.md) counts it. Every turn crosses a cut
+through the coil twice, and coils left at one point lie on each other. Here 50 m OS2 cords run to
+B6, a route of under 10 m, and 40 m of each is coiled in Row B 3.2 m from the MDA:
+
+```pycon
+>>> from ictdesign.routing.tray_coils import CoilSpot, coil_piles, coil_views
+>>> os2 = parse("2 × LC/UPC → 2 × LC/UPC, OS2, 50 m, od 3 mm")
+>>> cord = TrayAssembly.of(os2, name="OS2 cord", min_bend_radius_mm=50)
+>>> piles = []
+>>> for n in (1, 2, 4):
+...     more = [*loads, Load("OS2 cord", "B6", n)]
+...     case = tray_study(lay, [*assemblies, cord], routes, more, graph=graph)
+...     spot = CoilSpot("OS2 cord", "B6", at_m=3.2, quantity=n, length_m=40, outside_mm=400)
+...     piles += coil_piles(case, [spot])
+>>> for p in piles:
+...     print(p.count, f"{p.before_pct:.1f}% to {p.fill_pct:.1f}%, {p.height_mm:.0f} mm", p.problems)
+1 10.1% to 10.8%, 39 mm []
+2 10.1% to 11.6%, 62 mm ['It leaves 38 mm, too little for a 50.8 mm pulling grip to pass.']
+4 10.1% to 13.2%, 107 mm ["The pile is 107 mm high, OVER the 100 mm tray's sides."]
+```
+
+The fill hardly moves, but the height does: two coils block the trunk's grip, and four stand out
+of the tray. `coil_views` draws the first pile from above and a section through each:
+
+```pycon
+>>> d = coil_views(*piles, title="40 m of 3 mm OS2 slack, coiled in Row B")
+```
+
+<!-- output: d as tray-branches-coil.svg -->
+![A 400 mm coil of 34 turns lying over the cords in a 610 mm tray, in plan, and sections with one, two and four such coils piled up, the last higher than the tray's sides](images/tray-branches-coil.svg)
+
+Leave `length_m` out and the coil holds all the assembly has to spare. Coils nearer each other than
+their diameter count as one pile. The turns are taken to fill 60% of a round bundle, a design
+default; a coil tied flat is wider and lower.
+
 ## One cross-section
 
 `branch_section` draws a single branch's card, for a detail sheet:

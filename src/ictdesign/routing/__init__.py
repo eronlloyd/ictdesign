@@ -36,6 +36,8 @@ Phase 1 is the physical graph and a deterministic route search:
 * ``tray_study.tray_study(layout, assemblies, routes, loads)`` puts cable assemblies on routes
   given by their tray nodes, in one tray tier or more, and shows what adding a tray tier
   or moving a quantity does to the congestion (``routing.tray_study``);
+  ``tray_coils.coil_piles`` counts the slack coiled in them, in fill and in height
+  (``routing.tray_coils``);
 * ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
   with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
   (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the

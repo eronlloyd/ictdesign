@@ -12,6 +12,9 @@ floor plan, each cross, tee and bend one fitting with openings as wide as its tr
 tray's cross-section at each branch point (`branch_plan`) and each tray tier's flows and sections on
 PDF layers of their own, and optionally each tray's fill from rack to rack (`densities=True`),
 unrolled as a Sankey diagram (`branch_diagram`), one section alone (`branch_section`), and the tray nodes
-numbered (`tray_node_plan`). A new guide, "Follow cables from one rack through every tray
+numbered (`tray_node_plan`). `routing.tray_coils`
+counts slack coiled at a point of a tray in its fill and height (`coil_piles`), says when a pile
+stands out of the tray or blocks a pulling grip, and draws it in plan and section (`coil_views`).
+A new guide, "Follow cables from one rack through every tray
 branch", shows them (#969). Every section says in words whether its fill is over or under the limit
 and the target. `pathway_components.toml` gains the 30 in ladder tray, `ladder-30x4`.
