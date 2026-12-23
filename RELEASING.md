@@ -36,7 +36,9 @@ list into the release pull request's description:
 3. **Changelog.** Add `changelog.d/release-0-0-1.summary.md` for the paragraph that opens the
    section, check it with `python scripts/changelog.py preview`, then run
    `python scripts/changelog.py build 0.0.1 --date YYYY-MM-DD`: it writes the version's
-   section in `CHANGELOG.md` and deletes the fragments.
+   section in `CHANGELOG.md`, deletes the fragments, and adds the version's page to the docs
+   (`docs/releases/0.0.1.md`, its line in the list there and its entry in `zensical.toml`). If
+   you edit the section afterward, run `python scripts/changelog.py pages`.
 4. **Version.** Update `version` in `pyproject.toml`, and `__version__` and `__release_date__`
    in `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
    and from the version's heading in the changelog). The release date's year is the year in

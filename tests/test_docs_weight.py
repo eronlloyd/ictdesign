@@ -29,7 +29,9 @@ def site(tmp_path):
     for page in ("", "howto/tray/"):
         (tmp_path / page / "index.md").write_text("Text")
     (tmp_path / "robots.txt").write_text("User-agent: *\n")
-    links = [f"- [Page](<{weight.SITE_URL}{p}index.md>)" for p in ("", "howto/tray/")]
+    links = [
+        f"- [Page](<{weight.SITE_URL}{p}index.md>): What it covers." for p in ("", "howto/tray/")
+    ]
     (tmp_path / "llms.txt").write_text("\n".join(links))
     return tmp_path
 
@@ -55,6 +57,12 @@ def test_a_page_missing_from_llms_txt_fails(site):
     (site / "topics").mkdir()
     (site / "topics/index.html").write_text("<article>Text</article>")
     assert weight.problems(site) == ["llms.txt doesn't list topics/index.md"]
+
+
+def test_a_page_without_a_description_fails(site):
+    text = (site / "llms.txt").read_text()
+    (site / "llms.txt").write_text(text.removesuffix(": What it covers."))
+    assert weight.problems(site) == ["llms.txt has no description of howto/tray/index.md"]
 
 
 def test_a_dead_link_in_llms_txt_fails(site):
