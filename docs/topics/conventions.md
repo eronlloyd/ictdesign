@@ -184,15 +184,15 @@ The avenue is wide enough for its fittings: two trays, their row tees and the ti
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_narrow_aisle_warns_about_fitting_clearance`
 - **Source:** ictdesign design convention
 
-### tray-levels
+### tray-tiers
 
-A row tray needs one level and a backbone one or two; past that add a path or a wider tray, and past three levels split the route.
+A row tray needs one tray tier and a backbone one or two; past that add a path or a wider tray, and past three tray tiers split the route.
 
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
-- **Exceptions:** The last meters at a converged spine zone may take a third level for trunks.
-- **Problem kinds:** `tray-levels`
-- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_too_many_levels_warn`
+- **Exceptions:** The last meters at a converged spine zone may take a third tray tier for trunks.
+- **Problem kinds:** `tray-tiers`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_too_many_tray_tiers_warn`
 - **Source:** ictdesign design convention
 
 ### basket-tray

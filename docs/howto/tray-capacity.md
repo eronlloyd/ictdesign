@@ -30,7 +30,7 @@ whole SUs). It counts the fabric with [`network.rail`](../reference/network/rail
 >>> plan.sus, plan.mw, plan.racks, plan.gpus
 (4, 4.8, 32, 2304)
 >>> for r in plan.routes:
-...     print(r.name, r.per, r.cables, f"{r.width_in} in x {r.levels}", r.fill_pct, r.usable_m)
+...     print(r.name, r.per, r.cables, f"{r.width_in} in x {r.tray_tiers}", r.fill_pct, r.usable_m)
 row SU 864 12 in x 1 19.7 450.0
 mda fabric 2864 36 in x 1 21.8 450.0
 >>> plan.cables_per_mw_per_tier, plan.mm2_per_mw("row"), plan.mw_per_tray("row")
@@ -53,7 +53,7 @@ hall needs its indoor-listed sibling, and its bend radius has to clear the tray'
 ```pycon
 >>> trunks = tray_capacity("dgx-gb300", sus=4, mda="corning-rocketribbon-xd-1728")
 >>> m = trunks.route("mda")
->>> [n for _, n, _ in m.kinds], m.width_in, m.levels
+>>> [n for _, n, _ in m.kinds], m.width_in, m.tray_tiers
 ([16, 3], 12, 1)
 ```
 

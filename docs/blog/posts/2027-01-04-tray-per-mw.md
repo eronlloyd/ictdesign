@@ -51,12 +51,12 @@ route carries every leaf's spine links into the spines, so it grows with the who
 ```pycon
 >>> plan = tray_capacity("dgx-vera-rubin-nvl72", sus=8)
 >>> for r in plan.routes:
-...     print(r.name, r.cables, f"{r.width_in} in x {r.levels}")
+...     print(r.name, r.cables, f"{r.width_in} in x {r.tray_tiers}")
 row 1440 18 in x 1
 mda 10288 30 in x 4
 ```
 
-Sixteen MW of Vera Rubin takes an 18 in tray down each SU's row and four levels of 30 in into
+Sixteen MW of Vera Rubin takes an 18 in tray down each SU's row and four tray tiers of 30 in into
 the spines, if every link is a cord. Trunk the MDA route in rollable ribbon instead (`mda=`
 any cable of the fiber construction catalog) and it shrinks to about a third. Put each rack's
 management cords on the row tray instead of a switch in the rack (`oob="row"`) and the copper

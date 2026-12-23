@@ -98,11 +98,11 @@ def test_a_narrow_aisle_warns_about_fitting_clearance():
     assert p.kind == "fitting-clearance" and "2,029" in p.message  # two 30 in trays
 
 
-def test_too_many_levels_warn():
-    assert [p.kind for p in check(HallTemplate(backbone_levels=2))] == []
-    [p] = check(HallTemplate(row_levels=2))
-    assert p.kind == "tray-levels" and "add a path" in p.message
-    [p] = check(HallTemplate(backbone_levels=4))
+def test_too_many_tray_tiers_warn():
+    assert [p.kind for p in check(HallTemplate(backbone_tray_tiers=2))] == []
+    [p] = check(HallTemplate(row_tray_tiers=2))
+    assert p.kind == "tray-tiers" and "add a path" in p.message
+    [p] = check(HallTemplate(backbone_tray_tiers=4))
     assert "split the route" in p.message
 
 

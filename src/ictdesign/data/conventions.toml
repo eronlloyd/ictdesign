@@ -442,17 +442,17 @@ captured = "2026-12-18"
 source = "ictdesign design convention"
 
 [[convention]]
-slug = "tray-levels"
+slug = "tray-tiers"
 area = "pathways"
-rule = "A row tray needs one level and a backbone one or two; past that add a path or a wider tray, and past three levels split the route."
+rule = "A row tray needs one tray tier and a backbone one or two; past that add a path or a wider tray, and past three tray tiers split the route."
 basis = "convention"
 severity = "warning"
-kinds = ["tray-levels"]
+kinds = ["tray-tiers"]
 applies_to = ["data-hall"]
-exceptions = "The last meters at a converged spine zone may take a third level for trunks."
+exceptions = "The last meters at a converged spine zone may take a third tray tier for trunks."
 enforced_by = [
   "ictdesign.planning.floor.check",
-  "tests/test_planning_floor.py::test_too_many_levels_warn",
+  "tests/test_planning_floor.py::test_too_many_tray_tiers_warn",
 ]
 data = []
 captured = "2026-12-18"

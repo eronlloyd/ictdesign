@@ -46,7 +46,7 @@ def test_gb300_routes_and_coefficients():
     # One SU: 144 trays x 4 compute ports + 144 x 2 Ethernet ports, all MPO-12.
     assert row.cables == 144 * 4 + 144 * 2 == 864
     assert row.area_mm2 == pytest.approx(864 * CORD_MM2, abs=0.1)
-    assert (row.width_in, row.levels) == (12, 1) and row.fill_pct <= 25
+    assert (row.width_in, row.tray_tiers) == (12, 1) and row.fill_pct <= 25
     # XDR DR4 single-mode, 500 m: 450 m usable, less 3 m up and down at each end and 2 m slack.
     assert (row.reach_m, row.usable_m, row.horizontal_m) == (500, 450, 442)
     mda = p.route("mda")
@@ -103,7 +103,7 @@ def test_oob_in_the_row_adds_copper():
 def test_a_whole_fabric_tier_goes_through_the_fill_engine():
     p = tray_capacity("dgx-vera-rubin-nvl72", sus=8)
     mda = p.route("mda")
-    assert mda.kinds[0][1] == 9216 and mda.levels >= 2 and mda.fill_pct <= 25
+    assert mda.kinds[0][1] == 9216 and mda.tray_tiers >= 2 and mda.fill_pct <= 25
 
 
 def test_bad_settings():
@@ -269,8 +269,8 @@ def test_coils_add_their_weight():
     d = Derating(coil_slack_m=1.0, coil_mm=300.0)
     clean = tray_capacity("dgx-gb300", sus=4).route("row")
     coiled = tray_capacity("dgx-gb300", sus=4, derating=d).route("row")
-    assert coiled.weight_kg_per_m * coiled.levels == pytest.approx(
-        clean.weight_kg_per_m * clean.levels * d.passes, rel=0.01)  # fmt: skip
+    assert coiled.weight_kg_per_m * coiled.tray_tiers == pytest.approx(
+        clean.weight_kg_per_m * clean.tray_tiers * d.passes, rel=0.01)  # fmt: skip
 
 
 def test_spines_take_racks_by_their_units():
@@ -346,7 +346,7 @@ def test_pooled_trunks_run_between_one_pair_of_patch_fields():
     spine = next(n for label, n, _ in pooled.route("mda").kinds if label.startswith("spine"))
     assert spine == math.ceil(links / 216)
     assert pooled.route("mda").cables < per_pair.route("mda").cables
-    assert pooled.route("mda").levels == 1
+    assert pooled.route("mda").tray_tiers == 1
     assert any("between two patch fields" in n for n in pooled.notes)
     with pytest.raises(PlanningError, match="trunk_pairs"):
         tray_capacity("dgx-vera-rubin-nvl72", trunk_pairs=0, **kw)
@@ -358,8 +358,8 @@ def test_backbone_paths_share_the_spine_links():
     four = tray_capacity("dgx-vera-rubin-nvl72", backbone_paths=4, **kw).route("mda")
     assert (one.paths, four.paths) == (1, 4)
     assert four.cables == pytest.approx(one.cables / 4, abs=len(one.kinds))
-    assert (one.width_in, one.levels) == (36, 5)
-    assert (four.width_in, four.levels) == (24, 2)
+    assert (one.width_in, one.tray_tiers) == (36, 5)
+    assert (four.width_in, four.tray_tiers) == (24, 2)
 
 
 def test_row_paths_split_an_sus_cords_and_keep_the_tray_per_mw():
@@ -378,22 +378,22 @@ def test_paths_must_be_in_range():
         tray_capacity("dgx-gb300", sus=8, row_paths=17)
 
 
-def test_a_width_cap_stacks_levels_instead():
+def test_a_width_cap_stacks_tray_tiers_instead():
     kw = {"sus": 12, "tray": "basket", "depth_mm": 152.4, "backbone_paths": 2}
     free = tray_capacity("dgx-gb300", **kw).route("mda")
     capped = tray_capacity("dgx-gb300", max_width_in=24, **kw).route("mda")
-    assert (free.width_in, free.levels) == (36, 1)
-    assert capped.width_in <= 24 and capped.levels == 2
+    assert (free.width_in, free.tray_tiers) == (36, 1)
+    assert capped.width_in <= 24 and capped.tray_tiers == 2
 
 
 def test_paths_needed_follows_the_simple_formula():
-    # paths = ceil(backbone cords / (cords one 24 x 6 in tray takes at 25 % x levels))
+    # paths = ceil(backbone cords / (cords one 24 x 6 in tray takes at 25 % x tray tiers))
     kw = {"tray": "basket", "depth_mm": 152.4}
     cords = tray_capacity("dgx-vera-rubin-nvl72", sus=18, **kw).route("mda").cables
     one_tray = 3285  # 3.0 mm cords in a 24 x 6 in tray at 25 %, from the post
-    for levels in (1, 2):
-        expected = math.ceil(cords / (one_tray * levels))
-        got = paths_needed("dgx-vera-rubin-nvl72", 18, width_in=24, levels=levels, **kw)
+    for tiers in (1, 2):
+        expected = math.ceil(cords / (one_tray * tiers))
+        got = paths_needed("dgx-vera-rubin-nvl72", 18, width_in=24, tray_tiers=tiers, **kw)
         assert got == expected
 
 
@@ -407,7 +407,7 @@ def test_paths_needed_refuses_what_never_fits():
     with pytest.raises(PlanningError, match="route"):
         paths_needed("dgx-gb300", 8, route="core")
     with pytest.raises(PlanningError, match="fit"):
-        paths_needed("dgx-vera-rubin-nvl72", 18, width_in=6, levels=1, tray="basket")
+        paths_needed("dgx-vera-rubin-nvl72", 18, width_in=6, tray_tiers=1, tray="basket")
 
 
 def _powered_ras():
@@ -440,7 +440,7 @@ def test_the_one_line_formula_holds_for_every_ra_with_rack_power():
 
 
 def test_the_paths_formula_holds_for_every_ra_and_pod():
-    # paths = ceil(backbone cords / (cords one tray takes x levels))
+    # paths = ceil(backbone cords / (cords one tray takes x tray tiers))
     capacity = {24: 3285, 36: 4928}  # 3.0 mm cords in 24 and 36 x 6 in basket at 25 %
     kw = {"tray": "basket", "depth_mm": 152.4}
     for f in _powered_ras():
@@ -449,9 +449,11 @@ def test_the_paths_formula_holds_for_every_ra_and_pod():
                 cords = tray_capacity(f.ra, sus=sus, **kw).route("mda").cables
             except PlanningError:
                 continue  # too big for one fabric of this generation
-            for width_in, levels in ((24, 1), (24, 2), (36, 2)):
-                expected = math.ceil(cords / (capacity[width_in] * levels))
-                assert paths_needed(f.ra, sus, width_in=width_in, levels=levels, **kw) == expected
+            for width_in, tiers in ((24, 1), (24, 2), (36, 2)):
+                expected = math.ceil(cords / (capacity[width_in] * tiers))
+                assert (
+                    paths_needed(f.ra, sus, width_in=width_in, tray_tiers=tiers, **kw) == expected
+                )
 
 
 def test_base_12_trunks_carry_one_dr4_link_a_connector():
@@ -470,9 +472,9 @@ def test_connection_loss_is_a_setting():
     assert any("0.7 dB at 0.35 dB a connection" in n for n in p.notes)
 
 
-def test_too_many_levels_on_one_path_says_split_it():
+def test_too_many_tray_tiers_on_one_path_says_split_it():
     p = tray_capacity("dgx-vera-rubin-nvl72", sus=18, tray="basket", depth_mm=152.4)
-    assert p.route("mda").levels == 5
+    assert p.route("mda").tray_tiers == 5
     assert any("split it" in n for n in p.notes)
     assert any("conservative for a deeper one" in n for n in p.notes)
 

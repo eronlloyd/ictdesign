@@ -34,12 +34,12 @@ use is that two published inputs replace a cable schedule. Across the eight arch
 NVIDIA's counts and a rack power it runs from 284 to 781 cables per MW per switch tier; seven
 of them sit between 480 and 781, near 600, because NVIDIA kept one port per GPU per plane
 while each GPU's power rose. Two-tier Vera Rubin takes about 1,150 cables and
-9,200 lit fibers per MW. The tiers are a step, not a constant: past the size a fabric's
-switches can serve in two tiers, a third tier adds half as many cables again.
+9,200 lit fibers per MW. The switch tiers are a step, not a constant: past the size a fabric's
+switches can serve in two switch tiers, a third switch tier adds half as many cables again.
 
-A *tier* here is always a switch tier of the network fabric: leaf, spine or core, and the
-cables that climb to it. It is never a tier of cable tray; trays stacked one above another are
-*levels*.
+Two things here are called tiers, and we always say which. A *switch tier* is a layer of the
+network fabric (leaf, spine or core) and the cables that climb to it. A *tray tier* is one cable
+tray stacked above another.
 
 <!-- more -->
 
@@ -87,16 +87,16 @@ The whole planner reduces to three lines a designer can check by hand:
 1. **The factor.** Fabric cables per MW of IT, per switch tier = 1,000 x *p* ÷ *kW*, where
    *p* is the scale-out ports each GPU takes (one per plane) and *kW* the IT load per GPU
    (a compute rack's design power over its GPUs). Both come from the reference architecture.
-   It assumes one cord per port, no breakout, and a non-blocking fabric, in which every tier
+   It assumes one cord per port, no breakout, and a non-blocking fabric, in which every switch tier
    repeats the count; an oversubscribed fabric takes fewer above its leaves.
-2. **The tiers.** A non-blocking fat tree of *k*-port switches serves 2 x (*k* / 2)^*T*
-   ports in *T* tiers. The fabric needs at least the fewest tiers that cover its GPU ports per
-   plane, and every tier adds the same cables again, so cables per MW = factor x *T*. The rule
+2. **The switch tiers.** A non-blocking fat tree of *k*-port switches serves 2 x (*k* / 2)^*T*
+   ports in *T* switch tiers. The fabric needs at least the fewest switch tiers that cover its GPU ports per
+   plane, and every switch tier adds the same cables again, so cables per MW = factor x *T*. The rule
    is a ceiling reached only when every leaf is full; an architecture whose leaves stay part
-   empty adds a tier sooner.
+   empty adds a switch tier sooner.
 3. **The tray.** Backbone paths = ⌈ SUs x backbone cords per SU ÷ (cords one tray takes x
-   levels) ⌉, and the row works the same way per SU
-   ([below](#how-many-paths-and-levels-of-tray)). "Cords one tray takes" is area fill: 25 %
+   tray tiers) ⌉, and the row works the same way per SU
+   ([below](#how-many-paths-and-tray-tiers)). "Cords one tray takes" is area fill: 25 %
    of the tray's width times its depth over one cord's cross-section. Dressing takes more,
    and we have no sourced factor for it. Counting every backbone cord at one meeting point
    is the worst case; trunks, which the post comes to, change the count.
@@ -200,13 +200,13 @@ How we tested it, and where it can be wrong:
 - **The factor against the counts.** The one line above matches the counted cables for all
   eight architectures, and a test keeps it so. That checks the arithmetic, not the
   architecture: both sides come from the same counts.
-- **The tier rule against the largest two-tier fabrics NVIDIA publishes.** It matches B300 XDR
+- **The switch tier rule against the largest two-tier fabrics NVIDIA publishes.** It matches B300 XDR
   (1,296 nodes) and Vera Rubin NVL72 (18 SUs) exactly; GB300, H100 and B200 tables stop short
-  of it. GB200 adds its third tier from 2 SUs, well before the limit, because NVIDIA gives each
-  SU 32 leaves with 18 ports down each, so its leaves never fill: the rule is a floor on tiers,
+  of it. GB200 adds its third switch tier from 2 SUs, well before the limit, because NVIDIA gives each
+  SU 32 leaves with 18 ports down each, so its leaves never fill: the rule is a floor on switch tiers,
   not a prediction.
 - **The paths line against the planner.** It matches in all 196 cases we ran: every
-  architecture, pods of 1 to 18 SUs, 24 or 36 in tray on one or two levels. Cords per SU
+  architecture, pods of 1 to 18 SUs, 24 or 36 in tray on one or two tray tiers. Cords per SU
   move a little with the pod's size, as the front-end uplinks step, so read them as "about".
 - **The inputs.** *p* is NVIDIA's. *kW* is NVIDIA's for H100 to B300, but for GB300, Vera Rubin
   and Rubin NVL8 it is a rack's or SU's power over its GPUs. AMD Helios has no published rack
@@ -215,14 +215,14 @@ How we tested it, and where it can be wrong:
 
 ## Why fiber follows watts
 
-A rail-optimized fabric gives every GPU one scale-out port per plane, and every tier of the
+A rail-optimized fabric gives every GPU one scale-out port per plane, and every switch tier of the
 fabric repeats that count: a cable from each GPU's port to its leaf, then as many again from
 the leaves to the spines (a non-blocking fabric has as many uplinks as downlinks). As GPUs drew
 more power, NVIDIA kept one port per GPU per plane and moved each port to a faster speed, so
 the cable count grew with the GPUs, and the GPUs grew with the watts.
 
 `planning.trays.fiber_scaling()` reads the factor off a generation at four SUs: the compute
-fabric's cables per MW of IT per tier and over every tier, the lit fibers (8 of an MPO-12
+fabric's cables per MW of IT per switch tier and over every switch tier, the lit fibers (8 of an MPO-12
 cord's 12: SR4 and DR4 light four pairs), and the tray those cords take at a 25 % initial
 fill. The rack loads are from [`data/planning.toml`](../../reference/data/planning.md):
 
@@ -245,12 +245,12 @@ Vera Rubin NVL72   576 a switch tier x 2 = 1,152 cables  9,216 lit fibers 32,572
 
 ```
 
-Six times the power per rack from H100 to Vera Rubin, and the cables per MW per tier move by
+Six times the power per rack from H100 to Vera Rubin, and the cables per MW per switch tier move by
 less than half. Read that as two steps that happen to offset, not a law: power per GPU rose
 from about 1.3 kW (H100) to 2.1 kW (GB300) at one port per GPU, which took the factor from 781
 down to 480; then Vera Rubin gave each GPU a second plane, doubling its ports, as its power
-rose again. Without that plane it would read 288 a tier. GB200 is high only because its
-fabric has a third tier. The factor is ports per GPU over kW per GPU, so a generation that
+rose again. Without that plane it would read 288 a switch tier. GB200 is high only because its
+fabric has a third switch tier. The factor is ports per GPU over kW per GPU, so a generation that
 changes either moves it. Rubin NVL8 [above](#the-formula-in-three-steps) does: each of its
 3.5 kW GPUs takes one port, where Vera Rubin NVL72's take two, so its factor is half,
 284. The formula, not the 600, is the thing to plan with.
@@ -277,9 +277,9 @@ Vera Rubin NVL72   144 cables a rack  460.8 Tb/s per MW per tier
 ## Switch tiers are a step
 
 A non-blocking fat tree of k-port switches serves 2 x (k / 2)^T endpoint ports a plane in T
-tiers: each switch below the top gives half its ports down. With NVIDIA's 144-port
-Quantum-X800 switches that is 10,368 ports in two tiers and 746,496 in three, so every
-generation has a size past which its fabric needs another tier, and its factor jumps by half:
+switch tiers: each switch below the top gives half its ports down. With NVIDIA's 144-port
+Quantum-X800 switches that is 10,368 ports in two switch tiers and 746,496 in three, so every
+generation has a size past which its fabric needs another switch tier, and its factor jumps by half:
 
 ```pycon
 >>> for name, f in zip(names, factors, strict=True):
@@ -296,17 +296,17 @@ Vera Rubin NVL72  144-port switches: 2 tiers to   36.0 MW, 3 to  2,592 MW
 
 ```
 
-So a hall of today's hardware needs two tiers. At 150 to 250 kW a rack a two-tier fabric
-fills 144 compute racks and 20 to 36 MW, about one hall; a third tier pays only for a fabric
+So a hall of today's hardware needs two switch tiers. At 150 to 250 kW a rack a two-tier fabric
+fills 144 compute racks and 20 to 36 MW, about one hall; a third switch tier pays only for a fabric
 that spans halls, and belongs in a network room between them. Larger switches (512-port
-classes exist) or more planes keep a fabric at two tiers instead.
+classes exist) or more planes keep a fabric at two switch tiers instead.
 
 
 ## Rising with the IT load
 
 That is the point of a factor: once it's known, fiber and tray are a multiplication, the same
 one power and cooling get. `demand(mw)` gives the compute fabric's cables, lit fibers and
-tray area at any IT load, with a tier added past the fabric's limit; here is Vera Rubin from 5
+tray area at any IT load, with a switch tier added past the fabric's limit; here is Vera Rubin from 5
 to 40 MW:
 
 ```pycon
@@ -775,11 +775,11 @@ the planner leaves 440 m for tray after 90 % of reach, a 3 m rise and drop at ea
 A GB200 cord has 35 m of tray to run, and the 28 m longest link of the west-wall hall would be
 most of it: a hall twice as deep would be out of reach.
 
-## How many paths and levels of tray
+## How many paths and tray tiers
 
-A *level* is one tray stacked above another; a *path* is one run of tray by its own way, so
-a route can take several paths of so many levels each. Hold each tray to the 25 % target and the
-planner adds levels where one tray of the widest size can't take a route. Here is each route
+A *tray tier* is one tray stacked above another; a *path* is one run of tray by its own way, so
+a route can take several paths of so many tray tiers each. Hold each tray to the 25 % target and the
+planner adds tray tiers where one tray of the widest size can't take a route. Here is each route
 at its busiest point in 6 in basket: the row at its SU's network rack, and the backbone where
 every leaf-to-spine cord meets at the spines:
 
@@ -790,8 +790,8 @@ every leaf-to-spine cord meets at the spines:
 ...         p = tray_capacity(ra, sus=sus, tray="basket", depth_mm=152.4)
 ...         row, spines = p.route("row"), p.route("mda")
 ...         print(
-...             f"{name:<10} {sus:>2} SUs {p.mw:>4g} MW: row {row.width_in} in on {row.levels},"
-...             f" at the spines {spines.width_in} in on {spines.levels} ({spines.cables:,} cords)"
+...             f"{name:<10} {sus:>2} SUs {p.mw:>4g} MW: row {row.width_in} in on {row.tray_tiers},"
+...             f" at the spines {spines.width_in} in on {spines.tray_tiers} ({spines.cables:,} cords)"
 ...         )
 GB300       4 SUs  4.8 MW: row 9 in on 1, at the spines 24 in on 1 (2,864 cords)
 GB300       8 SUs  9.6 MW: row 9 in on 1, at the spines 24 in on 2 (5,680 cords)
@@ -817,7 +817,7 @@ Each path carries an even share and is sized on its own:
 ...         for paths in (1, 2, 3, 4):
 ...             p = tray_capacity(ra, sus=sus, tray="basket", depth_mm=152.4, backbone_paths=paths)
 ...             r = p.route("mda")
-...             cells.append(f"{r.width_in} in on {r.levels}")
+...             cells.append(f"{r.width_in} in on {r.tray_tiers}")
 ...         print(f"{name:<10} {p.mw:>4g} MW " + "".join(f"{c:<14}" for c in cells).rstrip())
 GB300       9.6 MW 24 in on 2    24 in on 1    18 in on 1    12 in on 1
 GB300      19.2 MW 30 in on 3    24 in on 2    30 in on 1    24 in on 1
@@ -826,15 +826,15 @@ Vera Rubin   36 MW 36 in on 5    30 in on 3    30 in on 2    24 in on 2
 
 ```
 
-Each cell is one path's tray: "24 in on 2" is 24 in basket on two levels, on each path. Two paths take every
-hall but 36 MW of Vera Rubin to two levels, and three take most to one. The row needs no
+Each cell is one path's tray: "24 in on 2" is 24 in basket on two tray tiers, on each path. Two paths take every
+hall but 36 MW of Vera Rubin to two tray tiers, and three take most to one. The row needs no
 second path: an SU's cords fit one 9 or 12 in basket, and two paths of 6 in carry them too.
 
 ### Paths per pod
 
 Turn it around and the planner gives the paths a pod needs. A *pod* here is the SUs whose
 leaf-to-spine cords run to one spine zone, one fabric. `paths_needed()` finds the fewest
-backbone paths that keep every path within so many levels of tray no wider than so many
+backbone paths that keep every path within so many tray tiers no wider than so many
 inches:
 
 ```pycon
@@ -845,7 +845,7 @@ inches:
 >>> for name, ra in (("GB300", "dgx-gb300"), ("Vera Rubin", "dgx-vera-rubin-nvl72")):
 ...     for sus in (4, 8, 12, 16):
 ...         need = [
-...             paths_needed(ra, sus, width_in=w, levels=n, tray="basket", depth_mm=152.4)
+...             paths_needed(ra, sus, width_in=w, tray_tiers=n, tray="basket", depth_mm=152.4)
 ...             for w, n in trays
 ...         ]
 ...         paths = "".join(f"{f'{k} paths' if k > 1 else '1 path':<13}" for k in need)
@@ -863,36 +863,36 @@ Vera Rubin 16 SUs  7 paths      4 paths      5 paths      3 paths
 
 It comes down to one line:
 
-**paths = ⌈ SUs x backbone cords per SU ÷ (cords one tray takes x levels) ⌉**
+**paths = ⌈ SUs x backbone cords per SU ÷ (cords one tray takes x tray tiers) ⌉**
 
 A GB300 SU sends about 710 cords to the spines (576 fabric, the rest front-end uplinks) and a
 Vera Rubin SU about 1,280. A 24 x 6 in basket takes 3,285 cords of 3.0 mm at 25 % and a 36 x
-6 in about 4,930. So a 16-SU Vera Rubin pod on 24 in tray capped at two levels needs
+6 in about 4,930. So a 16-SU Vera Rubin pod on 24 in tray capped at two tray tiers needs
 ⌈16 x 1,280 ÷ (3,285 x 2)⌉ = 4 paths. With 2.0 mm cords a tray takes 2.25 times as many, and
 the paths drop to match. GB300's front-end uplinks are tabulated to 16 SUs, so this stops
 there.
 
-We put the question of a third level to the same panel. They agreed on four points.
+We put the question of a third tray tier to the same panel. They agreed on four points.
 
-- **The rows need one level** at every size. A second row level appeared only when we derated
+- **The rows need one tray tier** at every size. A second row tray tier appeared only when we derated
   the tray for abandoned cable, and that is a housekeeping failure, not a design case.
-- **The backbone needs one or two levels.** Two 36 x 6 in levels take about 9,900 cords
-  of 3.0 mm at 25 %. A single meeting point therefore needs a third level above about 15 MW of
+- **The backbone needs one or two tray tiers.** Two 36 x 6 in tray tiers take about 9,900 cords
+  of 3.0 mm at 25 %. A single meeting point therefore needs a third tray tier above about 15 MW of
   Vera Rubin or 17 MW of GB300, front-end uplinks counted.
 - **The single meeting point is the planner's worst case, not a layout.** It counts every
   backbone cord in one cross-section. The spines already take four racks at 8 SUs, so a
   backbone that reaches them from both ends, or over two to four paths, divides the peak. The
   spine study above shows it: spreading the spines took the same 9.6 MW from 35 % to 22 % in
   one 24 x 6 in tray, where the planner's single meeting point asks for two. Four paths take
-  36 MW of Vera Rubin as about 5,800 cords each, two levels of 3.0 mm cords or one of 2.0 mm.
-- **More than three levels is a layout fault.** Fix it with paths, spread spines, thinner
+  36 MW of Vera Rubin as about 5,800 cords each, two tray tiers of 3.0 mm cords or one of 2.0 mm.
+- **More than three tray tiers is a layout fault.** Fix it with paths, spread spines, thinner
   cords and 6 in depth, not with more steel.
 
-The panel's other reasons are physical. A level costs about 450 mm of height: a 6 in tray
+The panel's other reasons are physical. A tray tier costs about 450 mm of height: a 6 in tray
 and about 300 mm of access above it. Over a 2.3 m rack, with clearance under the sprinkler
-deflectors, three levels need about 4.4 m clear before busway and cooling pipe, and a level
+deflectors, three tray tiers need about 4.4 m clear before busway and cooling pipe, and a tray tier
 above about 3.5 m needs a lift to reach. The hall already carries power and cooling overhead,
-so the fabric shouldn't take a third level of its own. A third level is worth hanging only in
+so the fabric shouldn't take a third tray tier of its own. A third tray tier is worth hanging only in
 the last few meters at a concentrated spine zone, and then for trunks, which are laid once,
 not for cords, which are touched at every move.
 
@@ -916,7 +916,7 @@ Vera Rubin over one path:
 >>> for lever, kw in levers.items():
 ...     p = tray_capacity("dgx-vera-rubin-nvl72", sus=18, tray="basket", depth_mm=152.4, **kw)
 ...     r = p.route("mda")
-...     print(f"{lever:<20} {r.cables:>6,} cables: {r.width_in} in tray on {r.levels}")
+...     print(f"{lever:<20} {r.cables:>6,} cables: {r.width_in} in tray on {r.tray_tiers}")
 3.0 mm cords, 25 %   23,024 cables: 36 in tray on 5
 3.0 mm cords, 40 %   23,024 cables: 36 in tray on 3
 2.0 mm cords, 25 %   23,024 cables: 30 in tray on 3
@@ -930,7 +930,7 @@ Vera Rubin over one path:
 `trunk_pairs=1` pools every link into trunks between two patch fields, one by the rows and
 one by the spines, each cross-connected to its racks; by default each network rack and spine
 rack pair gets its own trunks, which leaves high-count trunks mostly dark. Only the
-high-count ribbon takes the path to one level, and it has costs:
+high-count ribbon takes the path to one tray tier, and it has costs:
 
 - **Listing and bend.** The ribbon cables we have data for are listed for outdoor use, so
   the hall needs their indoor-listed siblings, and a 1,728-fiber cable bends no tighter than
@@ -946,12 +946,12 @@ Raising the fill to 40 % is the cheap lever and the risky one. A GPU backbone is
 for its generation, and TIA-569 and the NEC allow up to 50 %, but a refresh needs room for the
 next generation to go in before the old one comes out. At 40 % there is none, so the old
 cords have to come out first, which is exactly the abandoned-cable risk above. 2.0 mm cords
-at 25 % take three levels and leave the room. With one path the answer is ribbon trunks
-between patch fields, or a third and fourth level over the last stretch to the spines. Plan
-for the levels' height, load and access, and don't let cords sit above the second level.
+at 25 % take three tray tiers and leave the room. With one path the answer is ribbon trunks
+between patch fields, or a third and fourth tray tier over the last stretch to the spines. Plan
+for the tray tiers' height, load and access, and don't let cords sit above the second tray tier.
 
-The planner doesn't yet split a route over parallel trays or paths, cap the levels at a
-ceiling, or add up a trapeze's load across levels and services; those are next.
+The planner doesn't yet split a route over parallel trays or paths, cap the tray tiers at a
+ceiling, or add up a trapeze's load across tray tiers and services; those are next.
 
 ## Trunks on the MDA route
 
@@ -965,15 +965,15 @@ for the same 9.6 MW of GB300 in basket, and says what each trunk asks of the hal
 >>> for mda in ("cord", "edge-mtp-trunk-144", "corning-rocketribbon-xd-1728"):
 ...     p = tray_capacity("dgx-gb300", sus=8, tray="basket", mda=mda)
 ...     r = p.route("mda")
-...     levels = f"{r.levels} level{'s' * (r.levels > 1)}"
-...     print(f"{mda:<30} {r.cables:>5,} cables {r.width_in} in tray on {levels}")
+...     tiers = f"{r.tray_tiers} tray tier{'s' * (r.tray_tiers > 1)}"
+...     print(f"{mda:<30} {r.cables:>5,} cables {r.width_in} in tray on {tiers}")
 ...     for note in p.notes[1:]:
 ...         print("   ", note)
-cord                           5,680 cables 36 in tray on 2 levels
-edge-mtp-trunk-144               316 cables 36 in tray on 2 levels
+cord                           5,680 cables 36 in tray on 2 tray tiers
+edge-mtp-trunk-144               316 cables 36 in tray on 2 tray tiers
     MDA trunked: up to 18 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
     edge-mtp-trunk-144 bends no tighter than 62.5 mm installed: check the tray's fittings
-corning-rocketribbon-xd-1728      37 cables 24 in tray on 1 level
+corning-rocketribbon-xd-1728      37 cables 24 in tray on 1 tray tier
     MDA trunked: up to 216 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
     corning-rocketribbon-xd-1728 is not listed for indoor use: a hall tray needs an OFNR or OFNP cable (NEC 770.113)
     corning-rocketribbon-xd-1728 bends no tighter than 302 mm installed: check the tray's fittings
@@ -1052,16 +1052,16 @@ above the rail):
 ...         p = tray_capacity("dgx-gb300", depth_mm=depth_mm, pulled=pulled, **trunks)
 ...         r = p.route("mda")
 ...         how = "pulled" if pulled else "laid in"
-...         tray = f"{r.width_in} in tray on {r.levels} levels"
+...         tray = f"{r.width_in} in tray on {r.tray_tiers} tray tiers"
 ...         print(f"{depth_mm:g} mm, {how:<7} {tray} at {r.fill_pct}%")
-101.6 mm, laid in 36 in tray on 2 levels at 20.9%
-101.6 mm, pulled  36 in tray on 3 levels at 13.9%
-152.4 mm, laid in 24 in tray on 2 levels at 20.9%
-152.4 mm, pulled  24 in tray on 2 levels at 20.9%
+101.6 mm, laid in 36 in tray on 2 tray tiers at 20.9%
+101.6 mm, pulled  36 in tray on 3 tray tiers at 13.9%
+152.4 mm, laid in 24 in tray on 2 tray tiers at 20.9%
+152.4 mm, pulled  24 in tray on 2 tray tiers at 20.9%
 
 ```
 
-Pulled through 4 in basket, the same trunks need a third level of tray. In 6 in basket the grip clears
+Pulled through 4 in basket, the same trunks need a third tray tier. In 6 in basket the grip clears
 the design fill and nothing changes, which is the cheaper fix: buy depth, lay the trunks in
 from above, or stagger the legs (one maker's 288-fiber trunk with staggered legs pulls a grip
 only 6 mm larger than its unstaggered 144-fiber one). The model is ours, from published grip and
@@ -1087,8 +1087,8 @@ clearance passes.
 | Pulling grip sizes and the smallest duct they pass | Two makers' data sheets and a generic specification, in [`data/pulling_grips.toml`](../../reference/data/pulling_grips.md) |
 | Grip size estimate, 4/3 clearance, the pile rising with fill | **Inferred**: our geometry, checked against the published grips |
 | The fiber scaling factor: cables, fibers and tray per MW | **Inferred**: our arithmetic on the counts above, not an NVIDIA figure |
-| The tier limit, 2 x (k / 2)^T | **Inferred**: the standard capacity of a non-blocking fat tree |
-| One cable per GPU per plane per tier holding for future generations | **Inferred** from the eight published so far |
+| The switch tier limit, 2 x (k / 2)^T | **Inferred**: the standard capacity of a non-blocking fat tree |
+| One cable per GPU per plane per switch tier holding for future generations | **Inferred** from the eight published so far |
 | Slack coil derating (two passes a loop) | **Inferred**: our geometry |
 | The hall, its trays and where its racks stand | Made up for the example |
 

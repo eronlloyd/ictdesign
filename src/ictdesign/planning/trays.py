@@ -33,10 +33,10 @@ each is computed from those counts, so it follows the data.
 >>> plan.mw, plan.racks, plan.gpus
 (4.8, 32, 2304)
 >>> row = plan.route("row")
->>> row.cables, round(row.area_mm2), row.width_in, row.levels
+>>> row.cables, round(row.area_mm2), row.width_in, row.tray_tiers
 (864, 6107, 12, 1)
 >>> mda = plan.route("mda")
->>> [n for _, n, _ in mda.kinds], mda.width_in, mda.levels
+>>> [n for _, n, _ in mda.kinds], mda.width_in, mda.tray_tiers
 ([2304, 560], 36, 1)
 >>> plan.cables_per_mw_per_tier, plan.mw_per_tray("row")
 (480.0, 1.52)
@@ -327,12 +327,12 @@ class RouteLoad:
     """What one route class carries at its busiest point, and the tray it needs: the cables
     (``cables``, of ``kinds``: label, count, outside diameter), their cross-section
     (``area_mm2``), the tray area at the plan's fill (``tray_area_mm2``), the narrowest
-    standard tray that holds it in ``levels`` stacked trays (``width_in``, ``width_mm``), and
+    standard tray that holds it in ``tray_tiers`` stacked trays (``width_in``, ``width_mm``), and
     the media's reach: the shortest maximum among its cables (``reach_m``), 90 % of it
     (``usable_m``) and what is left for the horizontal route after the rise and drop at both
     ends and slack (``horizontal_m``). ``per`` says what the load is for: one SU, one rack or
     the whole fabric. A route split over ``paths`` parallel paths (each its own run of tray,
-    by its own way) gives the load and tray of one path: ``levels`` trays stacked on each."""
+    by its own way) gives the load and tray of one path: ``tray_tiers`` trays stacked on each."""
 
     name: str
     per: str
@@ -341,7 +341,7 @@ class RouteLoad:
     tray_area_mm2: float
     width_in: int
     width_mm: float
-    levels: int
+    tray_tiers: int
     fill_pct: float
     weight_kg_per_m: float
     reach_m: float | None
@@ -408,7 +408,7 @@ class TrayPlan:
 
 
 MAX_PATHS = 16
-MAX_LEVELS = 3  # stacked trays on one path before the route should be split (the panel's cap)
+MAX_TRAY_TIERS = 3  # stacked trays on one path before the route should be split (the panel's cap)
 BASKET_RATED_DEPTH_MM = 105.0  # data/basket_loads.toml's ratings are for this depth
 
 
@@ -455,21 +455,21 @@ def _rack_kw(ra: str, row: dict, rack_kw: float | None) -> tuple[float, str]:
 def _fit(area_mm2: float, fill_fraction: float, depth_mm: float, tray: str,
          lines: list[CableLine],
          max_width_in: int | None = None) -> tuple[int, int, float]:  # fmt: skip
-    """The narrowest standard width (in) and the levels that hold ``area_mm2`` at ``fill_fraction``,
-    checked against ``pathways.tray``'s TIA limit and, for basket, the maker's working load at
-    the tray's width, and the fill of each level."""
-    for levels in range(1, 33):
+    """The narrowest standard width (in) and the tray tiers that hold ``area_mm2`` at
+    ``fill_fraction``, checked against ``pathways.tray``'s TIA limit and, for basket, the
+    maker's working load at the tray's width, and the fill of each tray tier."""
+    for tray_tiers in range(1, 33):
         for w_in, w_mm in zip(trays.TRAY_WIDTHS_IN, trays.TRAY_WIDTHS_MM, strict=True):
             if max_width_in is not None and w_in > max_width_in:
                 break
-            if area_mm2 / levels <= _tray_mm2(w_mm, depth_mm) * fill_fraction:
-                share = [CableLine.custom(c.od_mm, max(1, math.ceil(c.count / levels)),
+            if area_mm2 / tray_tiers <= _tray_mm2(w_mm, depth_mm) * fill_fraction:
+                share = [CableLine.custom(c.od_mm, max(1, math.ceil(c.count / tray_tiers)),
                                           weight_kg_per_m=c.weight_kg_per_m, label=c.label)
                          for c in lines]  # fmt: skip
                 rating = trays.basket_rating(w_mm) if tray == "basket" else None
                 r = trays.calculate("tia", tray, w_mm, depth_mm, share, load=rating)
                 if r.passes:
-                    return w_in, levels, round(area_mm2 / levels / r.tray_area_mm2 * 100, 1)
+                    return w_in, tray_tiers, round(area_mm2 / tray_tiers / r.tray_area_mm2 * 100, 1)
     raise PlanningError(f"{area_mm2:,.0f} mm² does not fit 32 tray tiers.")
 
 
@@ -551,7 +551,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         over both aisles beside it).
     max_width_in
         The widest tray to use (36 in by default): a route that a narrower tray can't hold
-        on one level takes more levels.
+        on one tray tier takes more tray tiers.
     trunk_base
         The fibers on each of a trunk's connectors: 8 (Base-8) carries a DR4 link on every
         connector; 12 (Base-12) carries one on each 12-fiber MPO, leaving 4 fibers dark.
@@ -630,16 +630,16 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                  for label, n, od, wt in parts if n]  # fmt: skip
         area = sum(math.pi / 4 * od**2 * n for _, n, od, _ in parts)
         at = live_fill if fill is None else min(live_fill, fill)
-        w_in, levels, pct = _fit(area * m, at, depth_mm, tray, lines, max_width_in)
+        w_in, tray_tiers, pct = _fit(area * m, at, depth_mm, tray, lines, max_width_in)
         pct = round(pct + derating.abandoned_fraction * 100, 1)
-        weight = sum(n * wt for _, n, _, wt in parts if wt) * m / levels
+        weight = sum(n * wt for _, n, _, wt in parts if wt) * m / tray_tiers
         usable = horizontal = None
         if reach is not None:
             usable = round(reach * REACH_SHARE, 1)
             horizontal = round(usable - 2 * ends_m - slack_m, 1)
         routes.append(RouteLoad(
             name, per, tuple((label, n, od) for label, n, od, _ in parts if n), round(area, 1),
-            round(area * m / at, 1), w_in, in_to_mm(w_in), levels, pct, round(weight, 2),
+            round(area * m / at, 1), w_in, in_to_mm(w_in), tray_tiers, pct, round(weight, 2),
             reach, usable, horizontal, paths))  # fmt: skip
 
     # Row: one SU's node cables at its network rack.
@@ -740,9 +740,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     if c.core_links:
         load("core", "fabric", core, fabric_reach, mda_fill, backbone_paths)
     for route in routes:
-        if route.levels > MAX_LEVELS:
-            notes.append(f"the {route.name} route takes {route.levels} levels on a path: more "
-                         f"than {MAX_LEVELS} is not built as one path; split it "
+        if route.tray_tiers > MAX_TRAY_TIERS:
+            notes.append(f"the {route.name} route takes {route.tray_tiers} tray tiers on a path: "
+                         f"more than {MAX_TRAY_TIERS} is not built as one path; split it "
                          "(paths_needed)")  # fmt: skip
     if tray == "basket" and depth_mm > BASKET_RATED_DEPTH_MM:
         notes.append(f"basket load is checked against a {BASKET_RATED_DEPTH_MM:g} mm deep "
@@ -752,10 +752,10 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                     tuple(notes), derating)  # fmt: skip
 
 
-def paths_needed(ra: str, sus: int, *, width_in: int = 24, levels: int = 2,
+def paths_needed(ra: str, sus: int, *, width_in: int = 24, tray_tiers: int = 2,
                  route: str = "mda", **plan: object) -> int:  # fmt: skip
     """The fewest parallel paths a route of a pod of ``sus`` SUs needs so that each path
-    takes no more than ``levels`` tray tiers no wider than ``width_in``.
+    takes no more than ``tray_tiers`` tray tiers no wider than ``width_in``.
 
     A pod here is the SUs whose leaf-to-spine cords run to one spine zone (one fabric). The
     other settings (``tray``, ``depth_mm``, ``fabric_cord``, ``fill_fraction``, ``mda``,
@@ -763,7 +763,7 @@ def paths_needed(ra: str, sus: int, *, width_in: int = 24, levels: int = 2,
 
     >>> paths_needed("dgx-vera-rubin-nvl72", 18, tray="basket", depth_mm=152.4)
     4
-    >>> paths_needed("dgx-vera-rubin-nvl72", 18, levels=1, tray="basket", depth_mm=152.4)
+    >>> paths_needed("dgx-vera-rubin-nvl72", 18, tray_tiers=1, tray="basket", depth_mm=152.4)
     8
 
     Parameters
@@ -774,7 +774,7 @@ def paths_needed(ra: str, sus: int, *, width_in: int = 24, levels: int = 2,
         The pod's SUs.
     width_in
         The widest tray to use.
-    levels
+    tray_tiers
         The most tray tiers on each path.
     route
         ``"mda"`` (the backbone into the spines) or ``"row"`` (an SU's cords at its network
@@ -794,15 +794,15 @@ def paths_needed(ra: str, sus: int, *, width_in: int = 24, levels: int = 2,
     """
     if route not in ("mda", "row"):
         raise PlanningError(f"route must be 'mda' or 'row', not {route!r}.")
-    if width_in < 1 or levels < 1:
-        raise PlanningError("width_in and levels must be 1 or more.")
+    if width_in < 1 or tray_tiers < 1:
+        raise PlanningError("width_in and tray_tiers must be 1 or more.")
     key = "backbone_paths" if route == "mda" else "row_paths"
     for n in range(1, MAX_PATHS + 1):
         plan_n = tray_capacity(ra, sus=sus, max_width_in=width_in, **{key: n}, **plan)  # type: ignore[arg-type]
-        if plan_n.route(route).levels <= levels:
+        if plan_n.route(route).tray_tiers <= tray_tiers:
             return n
-    raise PlanningError(f"{MAX_PATHS} paths of {levels} levels of {width_in} in tray don't hold "
-                        f"the {route} route: use thinner cords or trunks.")  # fmt: skip
+    raise PlanningError(f"{MAX_PATHS} paths of {tray_tiers} tray tiers of {width_in} in tray "
+                        f"don't hold the {route} route: use thinner cords or trunks.")  # fmt: skip
 
 
 MAX_TIERS = 4

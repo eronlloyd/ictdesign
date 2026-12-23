@@ -27,8 +27,8 @@ they share) overall width and depth, the spine zone, the row pitch and the aisle
 (16, 8)
 >>> check(t)
 []
->>> [p.kind for p in check(HallTemplate(aisle_mm=1200, backbone_levels=3))]
-['fitting-clearance', 'avenue', 'tray-levels']
+>>> [p.kind for p in check(HallTemplate(aisle_mm=1200, backbone_tray_tiers=3))]
+['fitting-clearance', 'avenue', 'tray-tiers']
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.
@@ -82,12 +82,12 @@ class HallTemplate:
     along the avenue (width, depth in inches; 24 in and 30 in by default): ``avenue_trays`` 1
     puts one down the middle, where each row's two halves meet it; 2 puts one along each edge,
     each row tray teeing into its side, with a tie between them half a row pitch north of the
-    network row. Trays stack on
-    ``row_levels`` and ``backbone_levels`` levels, filled to ``initial_fill_pct`` at first and
-    never past ``fill_limit_pct``. Lane 1 carries the cluster (compute fabric) cords and lane 2
-    every other cable; by default each lane's width is its cables' share of the cord area
-    (``lane_share``), so neither fills first. ``lane1_fraction`` fixes lane 1's share of the
-    width instead (0.8 for an 80/20 split). Cords leave ``slack_mm`` at each end."""
+    network row. Trays stack on ``row_tray_tiers`` and ``backbone_tray_tiers`` tray tiers,
+    filled to ``initial_fill_pct`` at first and never past ``fill_limit_pct``. Lane 1 carries
+    the cluster (compute fabric) cords and lane 2 every other cable; by default each lane's
+    width is its cables' share of the cord area (``lane_share``), so neither fills first.
+    ``lane1_fraction`` fixes lane 1's share of the width instead (0.8 for an 80/20 split). Cords
+    leave ``slack_mm`` at each end."""
 
     name: str = "Study hall A"
     rows: int = 5
@@ -107,8 +107,8 @@ class HallTemplate:
     carrier: str = "basket"
     row_tray_in: tuple[int, int] = (24, 6)
     backbone_tray_in: tuple[int, int] = (30, 6)
-    row_levels: int = 1
-    backbone_levels: int = 1
+    row_tray_tiers: int = 1
+    backbone_tray_tiers: int = 1
     initial_fill_pct: float = 25.0
     fill_limit_pct: float = 50.0
     lane1_fraction: float | None = None
@@ -511,13 +511,13 @@ def check(template: HallTemplate) -> list[Problem]:
                 CONVENTION,
             )
         )
-    for field, levels, most in (("row_levels", t.row_levels, 1),
-                                ("backbone_levels", t.backbone_levels, 2)):  # fmt: skip
+    for field, levels, most in (("row_tray_tiers", t.row_tray_tiers, 1),
+                                ("backbone_tray_tiers", t.backbone_tray_tiers, 2)):  # fmt: skip
         if levels > most:
             fix = "split the route" if levels > 3 else "add a path or a wider tray first"
             out.append(
                 Problem(
-                    "tray-levels",
+                    "tray-tiers",
                     f"{levels} tray tiers on the "
                     f"{field.split('_')[0]}: it should need {most} at most; {fix}.",
                     (field,),
