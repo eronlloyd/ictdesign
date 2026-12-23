@@ -7,9 +7,9 @@ them does to the congestion.
   (``cabling.assemblies.Assembly``) with what a tray needs to know of it: its cable's
   diameter, its length, and how wide its connectorized end is when it is pulled in;
 * the **routes**, each a ``TrayRoute`` from one rack to another by way of tray nodes. A node is
-  the centerpoint of each end of a tray section or fitting (``tray_nodes`` numbers them, and
-  ``branch_views.tray_node_plan`` draws them); between two that are given, the route takes the
-  shortest way along the trays;
+  the centerpoint of each end of a tray section or fitting, or the edge of a waterfall over a
+  rack (``tray_nodes`` numbers them, and ``branch_views.tray_node_plan`` draws them); between
+  two that are given, the route takes the shortest way along the trays;
 * the **loads**: how many of each assembly are on each route, in each **level** of tray.
 
 A route has one level or more: trays stacked one over another along the same way. A tray has
@@ -157,8 +157,13 @@ class LevelFill:
 
 
 def tray_nodes(graph: Graph) -> dict[int, Node]:
-    """The nodes a route may be given by, numbered from 1 across the plan, top row first: the
-    centerpoint of every end of a tray section or fitting. Two that meet are one node.
+    """The nodes a route may be given by, numbered from 1: the centerpoint of every end of a
+    tray section or fitting (two that meet are one node), then every waterfall over a rack, at
+    the edge of the tray its cables leave by. Each kind is numbered across the plan, top row
+    first, so a rack added or moved leaves the numbers of the tray ends as they were.
+
+    A route given a waterfall's node passes over that rack along its tray, or drops there when
+    it is one of the route's own racks.
 
     >>> from ictdesign.routing.catalog import hall
     >>> for n, node in tray_nodes(build(hall(2, 3))).items():
@@ -171,10 +176,41 @@ def tray_nodes(graph: Graph) -> dict[int, Node]:
     6 fitting:Row 1:v0+Spine:v1/north (1000, 4243)
     7 fitting:Row 1:v0+Spine:v1/east (1457, 4700)
     8 pathway:Row 1:1/b (3900, 4700)
+    9 rack:R000@Row 0/east/lip (1800, 1852)
+    10 rack:R001@Row 0/east/lip (2500, 1852)
+    11 rack:R002@Row 0/east/lip (3200, 1852)
+    12 rack:R100@Row 1/east/lip (1800, 4852)
+    13 rack:R101@Row 1/east/lip (2500, 4852)
+    14 rack:R102@Row 1/east/lip (3200, 4852)
     """
-    found = [n for n in graph.nodes.values() if n.kind in ("port", "joint")]
-    found.sort(key=lambda n: (n.at[1], n.at[0], n.at[2], n.id))
-    return dict(enumerate(found, 1))
+    ends = [n for n in graph.nodes.values() if n.kind in ("port", "joint")]
+    falls: dict[str, Node] = {}  # one for each way a cable comes to it: the first will do
+    for n in graph.nodes.values():
+        if n.kind == "drop" and n.id.endswith("/lip"):
+            falls.setdefault(_over(n.id), n)
+
+    def order(n: Node):
+        return n.at[1], n.at[0], n.at[2], n.id
+
+    return dict(enumerate([*sorted(ends, key=order), *sorted(falls.values(), key=order)], 1))
+
+
+def _over(node: str) -> str:
+    """The rack and pathway a waterfall's node belongs to: ``rack:A1@Row A`` of
+    ``rack:A1@Row A/east/lip``."""
+    return node.removesuffix("/lip").rpartition("/")[0] if node.endswith("/lip") else node
+
+
+def _passes(graph: Graph, node: str) -> frozenset[str]:
+    """The nodes a route goes through one of to pass ``node``: itself, or for a waterfall any
+    of those its cables leave the tray by, whichever way they come."""
+    if not node.endswith("/lip"):
+        return frozenset((node,))
+    lips = [n for n in graph.nodes if n.endswith("/lip") and _over(n) == _over(node)]
+    out = {*lips, _over(node)}
+    for lip in lips:
+        out |= {e.other(lip) for e in graph.edges_at(lip)}
+    return frozenset(n for n in out if n in graph.nodes and graph.nodes[n].kind != "rack")
 
 
 def _rack(name: str) -> str:
@@ -192,14 +228,14 @@ def _follow(graph: Graph, nodes: Mapping[int, Node], r: TrayRoute, slack_mm: int
         if v not in nodes and v not in graph.nodes:
             raise RoutingError(f"Route {r.name}: there is no tray node {v}; tray_nodes lists "
                                f"them, 1 to {len(nodes)}.")  # fmt: skip
-        via.append(nodes[v].id if isinstance(v, int) else v)
+        via.append(_passes(graph, nodes[v].id if isinstance(v, int) else v))
 
     def search(need: float) -> core.Found:
         def expand(state, label):
             n, here = state
             cost, path = label
             for e, on in moves(graph, here, a, b, need):
-                k = n + (n < len(via) and on[0] == via[n])
+                k = n + (n < len(via) and on[0] in via[n])
                 if on[0] != b or k == len(via):
                     yield (k, on), (cost + edge_cost(e), (*path, on[0])), e
 
@@ -415,7 +451,9 @@ class TrayStudy:
 
     def problems(self) -> list[str]:
         """What is wrong with the case, in words: levels over their limit, assemblies too short
-        for their route, and turns tighter than a cable allows."""
+        for their route, turns tighter than a cable allows, and racks on the routes that do
+        not face the edge of their tray (``pathways.components.check_waterfalls``)."""
+        from ..pathways.components import check_waterfalls
         from ..pathways.routing import bend_radius
 
         out = [f"{f.pathway}, level {f.level}: {f.cables:,} cables fill {f.fill_pct:.1f}% "
@@ -431,6 +469,8 @@ class TrayStudy:
             if tight:
                 out.append(f"{c} needs a bend radius of {need:.0f} mm, and route {r} turns more "
                            f"tightly at {', '.join(tight)}.")  # fmt: skip
+        ends = {k for r in self.routes.values() for k in (r.a, r.b)}
+        out += [p.message for p in check_waterfalls(self.layout) if ends & set(p.refs)]
         return out
 
 

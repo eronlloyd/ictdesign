@@ -16,10 +16,13 @@ engine find the routes instead, start with
 
 ## The hall and its tray nodes
 
-Three rows of six cabinets hang between two 18 in spines, and the MDA joins the west one by a
-short 24 in feed:
+Three rows of six cabinets stand under trays between two 18 in spines, and the MDA joins the
+west one by a short 24 in feed. Rows A and B face each other across a cold aisle, and rows B and
+C stand back to back. Each cabinet's front lines up with the edge of the tray over it on the side
+its row faces, so the cables spill over a waterfall onto the patching side:
 
 ```pycon
+>>> from ictdesign.pathways.components import WATERFALL_LIP_MM, check_waterfalls
 >>> from ictdesign.routing import build
 >>> from ictdesign.routing.branch_views import tray_node_plan
 >>> from ictdesign.routing.tray_study import tray_nodes
@@ -27,13 +30,18 @@ short 24 in feed:
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> lay = Layout(Floor("Hall 1", rect(0, 0, 13600, 12600), ceiling_mm=3600))
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
->>> def put(name, x_mm, y_mm):
-...     lay.place(Rack(cab, name=name), x_mm, y_mm).facility_id = name
->>> put("HDA", 1900, 1400)
->>> put("MDA", 1900, 5400)
+>>> facing = {"A": "south", "B": "north", "C": "south"}
+>>> tray_y = {"A": 1935, "B": 5935, "C": 9935}
+>>> def put(name, x_mm, row, tray_mm=304.8):  # its front at the lip of the tray's waterfall
+...     out = tray_mm / 2 + WATERFALL_LIP_MM
+...     south = facing[row] == "south"
+...     y_mm = tray_y[row] + (out - cab.outer_depth_mm if south else -out)
+...     lay.place(Rack(cab, name=name), x_mm, y_mm, facing=facing[row]).facility_id = name
+>>> put("HDA", 1900, "A")
+>>> put("MDA", 1900, "B", 609.6)
 >>> names = [f"{row}{k}" for row in "ABC" for k in range(1, 7)]
 >>> for n in names:
-...     put(n, 3600 + int(n[1]) * 1000, 1400 + "ABC".index(n[0]) * 4000)
+...     put(n, 3600 + int(n[1]) * 1000, n[0])
 >>> wide, spine, row = "generic:ladder-24x4", "generic:ladder-18x4", "generic:ladder-12x4"
 >>> lay.pathways += [
 ...     Pathway("MDA feed", ((1500, 5935), (3400, 5935)), 609.6, product=wide),
@@ -43,21 +51,24 @@ short 24 in feed:
 ...     Pathway("Row B", ((3400, 5935), (11700, 5935)), 304.8, product=row),
 ...     Pathway("Row C", ((3400, 9935), (11700, 9935)), 304.8, product=row),
 ... ]
+>>> check_waterfalls(lay)  # every waterfall's lip meets its cabinet's face
+[]
 >>> graph = build(lay)
 >>> nodes = tray_nodes(graph)
 >>> nodes[12].id
 'fitting:MDA feed:v1+Row B:v0+West spine:r1/west'
 ```
 
-A node is the centerpoint of each end of a tray section or fitting. `tray_node_plan` numbers
-them, so a route can be written down as the nodes it passes:
+A node is the centerpoint of each end of a tray section or fitting, or a waterfall over a
+cabinet, where its cables leave the tray. `tray_node_plan` numbers them, the waterfalls last, so
+a route can be written down as the nodes it passes:
 
 ```pycon
 >>> d = tray_node_plan(lay, nodes)
 ```
 
 <!-- output: d as tray-branches-nodes.svg -->
-![The hall in plan with a numbered dot at each end of every tray section and fitting, 1 to 25](images/tray-branches-nodes.svg)
+![The hall in plan with a numbered dot at each end of every tray section and fitting, 1 to 25, and a numbered blue square at the waterfall on the front edge of the tray over each cabinet, 26 to 45](images/tray-branches-nodes.svg)
 
 ## The assemblies
 

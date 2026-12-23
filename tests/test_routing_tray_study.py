@@ -1,5 +1,6 @@
 """Tray studies (#969): assemblies on given routes, stacked levels, and moving quantities."""
 
+import dataclasses
 import math
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from ictdesign.cabling.assemblies import assembly
 from ictdesign.cabling.cables import CableLine
 from ictdesign.draw.svg import to_svg
+from ictdesign.pathways.components import WATERFALL_LIP_MM, components
 from ictdesign.routing import build
 from ictdesign.routing.assign import Request, assign
 from ictdesign.routing.branch_views import branch_diagram, branch_plan, tray_node_plan
@@ -22,6 +24,7 @@ from ictdesign.routing.tray_study import (
     tray_study,
 )
 from ictdesign.routing.verify import verify
+from ictdesign.spaces.keys import rack_key
 
 CAT = TrayAssembly("Cat 6A", CableLine.of("cat6a", 1), 12.0)
 TRUNK = TrayAssembly("Trunk", CableLine.custom(10.7, 1), 12.0, grip_od_mm=50.8)
@@ -29,9 +32,19 @@ ROUTES = [TrayRoute("near", "R000", "R100"), TrayRoute("far", "R000", "R102")]
 LOADS = [Load("Cat 6A", "near", 60), Load("Cat 6A", "far", 90), Load("Trunk", "far", 2)]
 
 
+def _faced(rows, racks):
+    """The catalog's hall with every rack's front at the lip of its tray's waterfall."""
+    lay = hall(rows, racks)
+    tray = {w.name: w for w in lay.pathways}
+    for p in lay.racks:
+        w = tray[f"Row {rack_key(lay, p)[6]}"]
+        p.y_mm = w.points[0][1] + w.width_mm / 2 + WATERFALL_LIP_MM - (p.box_mm[3] - p.box_mm[1])
+    return lay
+
+
 @pytest.fixture(scope="module")
 def study():
-    return tray_study(hall(2, 3), [CAT, TRUNK], ROUTES, LOADS)
+    return tray_study(_faced(2, 3), [CAT, TRUNK], ROUTES, LOADS)
 
 
 def _loop():
@@ -49,9 +62,56 @@ def test_nodes_are_the_ends_of_sections_and_fittings():
     g = build(hall(2, 3))
     nodes = tray_nodes(g)
     assert list(nodes) == list(range(1, len(nodes) + 1))
-    assert {n.kind for n in nodes.values()} == {"port", "joint"}
+    kinds = [n.kind for n in nodes.values()]
+    assert kinds[-6:] == ["drop"] * 6 and set(kinds[:-6]) == {"port", "joint"}
     ends = {n for e in g.edges if e.kind == "fitting" for n in (e.a, e.b)}
     assert ends <= {n.id for n in nodes.values()}
+
+
+def test_every_rack_has_one_node_at_its_waterfall_after_the_tray_ends():
+    lay = hall(2, 3)
+    nodes = tray_nodes(build(lay))
+    falls = {n: x for n, x in nodes.items() if x.kind == "drop"}
+    assert [x.id.split("@")[0] for x in falls.values()] == [
+        f"rack:R{r}0{k}" for r in range(2) for k in range(3)
+    ]
+    edges = {c.mount: c.points[0][:2] for c in components(lay) if c.kind == "waterfall"}
+    for x in falls.values():
+        assert x.at[:2] == tuple(round(v) for v in edges[x.id.split("@")[0]])
+    # a rack more leaves the numbers of the tray ends as they were
+    more = tray_nodes(build(hall(2, 2)))
+    ends = {n: x.id for n, x in nodes.items() if x.kind != "drop"}
+    assert {n: x.id for n, x in more.items() if x.kind != "drop"} == ends
+
+
+def test_a_route_goes_by_a_waterfall_or_drops_there():
+    g = build(hall(2, 3))
+    at = {x.id.split("@")[0]: n for n, x in tray_nodes(g).items() if x.kind == "drop"}
+    plain, by, own = tray_study(
+        hall(2, 3),
+        [CAT],
+        [
+            TrayRoute("plain", "R000", "R102"),
+            TrayRoute("by", "R000", "R102", (at["rack:R101"],)),
+            TrayRoute("own", "R000", "R102", (at["rack:R000"], at["rack:R102"])),
+        ],
+        graph=g,
+    ).routes.values()
+    assert plain.nodes == by.nodes == own.nodes
+    with pytest.raises(RoutingError, match="no tray leads on"):  # it is past the end of the way
+        tray_study(hall(2, 3), [CAT], [TrayRoute("x", "R000", "R101", (at["rack:R102"],))], graph=g)
+
+
+def test_a_rack_off_the_edge_of_its_tray_is_a_problem():
+    ways, loads = [TrayRoute("r", "R000", "R002")], [Load("Cat 6A", "r", 10)]
+    lay = _faced(1, 3)
+    assert tray_study(lay, [CAT], ways, loads).problems() == []
+    lay.pathways = [
+        dataclasses.replace(w, points=tuple((x, y - 200) for x, y in w.points))
+        for w in lay.pathways
+    ]
+    got = tray_study(lay, [CAT], ways, loads).problems()
+    assert len(got) == 2 and all("behind the front of" in p for p in got)
 
 
 def test_a_route_with_no_nodes_is_the_engines_own(study):
@@ -243,3 +303,4 @@ def test_the_node_plan_numbers_every_node(study):
     svg = to_svg(tray_node_plan(study.layout, nodes))
     for n in nodes:
         assert f">{n}<" in svg
+    assert "Waterfall node: over a rack" in svg

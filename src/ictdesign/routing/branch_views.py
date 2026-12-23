@@ -39,6 +39,7 @@ FLOW_COLORS = ("#257de0", "#ee7fac", "#00b894", "#6a4ce2", "#8d6e63", "#0b7285",
 """The flows' colors, the largest first; past seven, the rest share one gray. They keep clear
 of the greens, ambers and reds of ``STATUS_COLORS``."""
 STATUS_COLORS = {"ok": "#2b8a3e", "dense": "#b35900", "over": "#c92a2a"}
+_FALL = "#1864ab"
 _REST, _OTHERS = "#6c757d", "#c3c9cf"
 _INK, _MUTED, _TRAY = "#212529", "#5c636a", "#868e96"
 _WORDS = {"ok": "within target", "dense": "past target", "over": "OVER LIMIT"}
@@ -91,6 +92,7 @@ def _styles(d: Drawing, u: float) -> None:
         "branch-text": Style(color=_INK, layer="branches/sections"),
         "branch-note": Style(color=_MUTED, layer="branches/sections"),
         "branch-label": Style(color=_INK, halo="#ffffff", layer="branches/labels"),
+        "branch-fall": Style(color=_FALL, halo="#ffffff", layer="branches/labels"),
         "branch-key": Style(color=_INK, layer="branches/key"),
     })  # fmt: skip
 
@@ -726,7 +728,8 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
 def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
                    title: str | None = None) -> Drawing:  # fmt: skip
     """The floor plan with every tray node numbered, to write routes by: a dot at the
-    centerpoint of each end of a tray section or fitting, and its number beside it.
+    centerpoint of each end of a tray section or fitting, a square at each waterfall over a
+    rack, where its cables leave the tray, and its number beside it.
 
     Parameters
     ----------
@@ -752,10 +755,15 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
     dots = [(n.at[0], n.at[1]) for n in nodes.values()]
     marks = [(x - 0.4 * u, y - 0.4 * u, x + 0.4 * u, y + 0.4 * u) for x, y in dots]
     plan = _obstacles(d, (x1 - x0) * (y1 - y0))
-    for x, y in dots:
-        d.add(Circle(x, y, 0.4 * u, fill=_INK, layer="branches/nodes"))
+    key = [("dot", "Tray node: end of a section or fitting")]
+    if any(n.kind == "drop" for n in nodes.values()):
+        key.append(("fall", "Waterfall node: over a rack"))
+    symbols = {"dot": _node_dot, "fall": _node_fall}
+    for node, (x, y) in zip(nodes.values(), dots, strict=True):
+        symbols["fall" if node.kind == "drop" else "dot"](d, x, y, u)
     sides = ((1, -1), (-1, -1), (1, 1), (-1, 1), (0, -1.4), (0, 1.4))
     for n, (x, y) in zip(nodes, dots, strict=True):
+        fall = nodes[n].kind == "drop"
         w, h = text_width(str(n), 1.2 * u) + 0.3 * u, 1.4 * u
         near = [(x + dx * (w / 2 + 0.6 * u), y + dy * (h / 2 + 0.6 * u)) for dx, dy in sides]
         boxes = [(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2) for cx, cy in near]
@@ -763,7 +771,7 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
         clear = [i for i, box in enumerate(boxes) if not _hits(box, marks)]
         k = next((i for i in clear if not _hits(boxes[i], plan)), clear[0] if clear else 0)
         marks.append(boxes[k])
-        d.add(Text(*near[k], str(n), 1.2 * u, style="branch-label"))
+        d.add(Text(*near[k], str(n), 1.2 * u, style="branch-fall" if fall else "branch-label"))
     taken = plan + marks
     for way in layout.pathways:
         (ax, ay), (bx, by) = way.points[0], way.points[1]
@@ -772,7 +780,20 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
         taken.append(spot)
         d.add(Text((spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2, way.name, u,
                    style="branch-label"))  # fmt: skip
+    left, top = x1 + 1380, max(b[3] for b in plan if b[0] > x1 + 1000 and b[1] < y0 + 5000) + 300
+    for k, (kind, text) in enumerate(key):  # under the plan's own legend
+        symbols[kind](d, left + 220, top + 320 * k, u)
+        d.add(Text(left + 600, top + 320 * k, text, 150, anchor="start", style="note"))
     return d.fit(margin=2 * u)
+
+
+def _node_dot(d: Drawing, x: float, y: float, u: float) -> None:
+    d.add(Circle(x, y, 0.4 * u, fill=_INK, layer="branches/nodes"))
+
+
+def _node_fall(d: Drawing, x: float, y: float, u: float) -> None:
+    d.add(Rect(x - 0.4 * u, y - 0.4 * u, 0.8 * u, 0.8 * u, fill=_FALL, stroke="#ffffff",
+               width=0.1 * u, layer="branches/waterfalls"))  # fmt: skip
 
 
 # --- the diagram ---------------------------------------------------------------------------------
