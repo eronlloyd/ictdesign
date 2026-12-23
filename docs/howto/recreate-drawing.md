@@ -1,0 +1,331 @@
+---
+index: 322
+summary: "read a telecom room off a bare vector sheet, find its racks from one example, settle the scale, rebuild the room as a native layout, check the clearance in front of each rack and mark up the sheet."
+---
+
+# Recreate a drawing from a PDF
+
+Another firm sends its telecom room as a PDF, and the model stays with them. What arrives is
+linework: lines, letters and nothing that says which lines are a rack.
+[`takeoff`](../reference/takeoff.md) reads such a sheet, finds the racks from one example,
+works out the scale and rebuilds the room as a native [floor layout](floor-plan.md), so the
+checks you run on your own designs run on theirs.
+
+You need the `pdf` and `markups` extras:
+
+```console
+$ pip install "ictdesign[pdf,markups]"
+```
+
+!!! warning "Tested on synthetic sheets only"
+
+    The sheets here imitate a vector PDF exported from Revit, and no real Revit file has been
+    measured yet. [What a real export does differently](#what-a-real-revit-export-does-differently)
+    lists what to expect.
+
+## The sheet
+
+[`revit_sheet`](../reference/takeoff/revit.md) designs a made-up telecom room, plots it as a
+bare sheet and keeps the answer. The PDF has no layers, object names or
+[part map](../reference/draw/partmap.md): every line is a stroke of its own, in no useful
+order, some broken and some drawn twice.
+
+```pycon
+>>> from ictdesign.markups import page_png
+>>> from ictdesign.takeoff import Example, recreate, revit_sheet
+>>> s = revit_sheet(5)
+>>> s.scale, s.planted
+('1/2" = 1\'-0"', ('blocked',))
+>>> sheet = page_png(s.pdf, 0, dpi=60)
+```
+
+<!-- output: sheet as takeoff-sheet.png -->
+![A synthetic sheet T-401 in the style of a Revit export: an enlarged telecom room plan with six racks, a UPS, a cooling unit, a workbench and an overhead tray, beside a rack elevation, a legend and a title block](images/takeoff-sheet.png)
+
+It has traps for a reader. The title block says *As indicated*, the elevation is at another
+scale than the plan, the legend isn't to scale, a tray crosses the racks, and the UPS has
+exactly a rack's footprint.
+
+## Show it one rack
+
+A CAD program plots a symbol as the same few lines every time. Give one copy as an example: a
+box round it, in millimeters from the sheet's top left corner, and the side its front is on.
+The legend has one here; a rack in the plan does as well:
+
+```pycon
+>>> [round(v, 1) for v in s.example]
+[565.0, 360.0, 25.0, 44.6]
+>>> t = recreate(s.pdf, [Example("rack", s.example, facing="south")])
+>>> for d in t.detections:
+...     print(d.name, d.kind, d.facing or "-", d.confidence, d.method)
+A01 rack south 1.0 signature
+A02 rack south 1.0 signature
+A03 rack south 1.0 signature
+A04 rack south 1.0 signature
+A05 rack south 1.0 signature
+A06 rack south 1.0 signature
+BENCH-1 unidentified - 1.0 rectangle
+CRAC-1 unidentified - 1.0 rectangle
+UPS-1 unidentified - 1.0 rectangle
+column 1 column - 1.0 rectangle
+```
+
+[`SignatureDetector`](../reference/takeoff/detect.md) looks for the example's lines in all eight
+ways a symbol can be turned and mirrored. The confidence says how well the lines fit, less a
+penalty for lines the example doesn't have. It isn't a probability. The UPS has a rack's size
+but not its lines, so it is an object to keep clear of and not a rack.
+
+## The scale, and what it rests on
+
+Every source of scale on the sheet is read and compared: the text under the view's title, each
+dimension against the length it is drawn at, the graphic scale, and the size of a known
+cabinet.
+
+```pycon
+>>> t.calibration.ratio, t.calibration.basis
+(24.0, 'text and dimension')
+>>> for e in t.calibration.evidence:
+...     print(f"{e.kind:9} 1:{e.ratio:.2f}  {e.detail}")
+text      1:24.00  1/2" = 1'-0"
+dimension 1:23.96  2' - 11 3/8" drawn 37.51 mm long
+dimension 1:24.01  11' - 9 3/4" drawn 149.99 mm long
+dimension 1:24.00  11' - 1 7/8" drawn 141.67 mm long
+dimension 1:23.98  2' - 5 1/2" drawn 31.24 mm long
+dimension 1:23.99  3' - 6 1/8" drawn 44.60 mm long
+dimension 1:23.99  4' - 5 1/8" drawn 56.24 mm long
+bar       1:24.00  0 to 2 ft drawn 25.40 mm long
+object    1:24.00  Cabinet, 42U, 600 × 1070 mm at 1/2" = 1'-0"
+```
+
+Measured evidence beats what the sheet says. Here is a sheet printed at half size, whose scale
+text is now wrong:
+
+```pycon
+>>> half = revit_sheet(5, print_scale=0.5)
+>>> h = recreate(half.pdf, [Example("rack", half.example)])
+>>> round(h.calibration.ratio, 1)
+48.0
+>>> print(h.calibration.problems[0].message)
+The sheet says 1/2" = 1'-0" (1:24) but its dimensions measure 1:48.0: printed at 50% of its size, most likely. The measured scale is used.
+```
+
+## The room as native objects
+
+`t.layout` is a [`Layout`](../reference/spaces/floor.md) like one you design: racks with names,
+positions and facings, objects to keep clear of, and walls, with the door beside it in `t.openings`. Give each rack
+its clearance, and the layout's own check and drawing work as they do on a design:
+
+```pycon
+>>> from ictdesign.spaces.clearances import clearance
+>>> from ictdesign.spaces.floor import floor_plan
+>>> for placed in t.layout.racks:
+...     placed.clearance = clearance("tia-569-equipment-room")
+>>> for p in t.layout.check():
+...     print(p.message)
+A01: front clearance is blocked by BENCH-1.
+A02: front clearance is blocked by BENCH-1.
+>>> [(o.name, o.wall, o.width_mm, o.swing) for o in t.openings]
+[('Door 1', 3, 900, 'out')]
+>>> plan = floor_plan(t.layout, labels="name", dimensions=True, title="Telecom room, recreated")
+```
+
+<!-- output: plan as takeoff-plan.svg -->
+![The same room drawn by ictdesign from the recreated layout: six named racks with their front and rear clearances, two of them outlined as problems where the workbench stands in the front clearance, the UPS, the cooling unit and a column](images/takeoff-plan.svg)
+
+What a plan can't say is written down instead of guessed quietly:
+
+```pycon
+>>> for note in t.notes:
+...     print("-", note)
+- North taken as up the page; facings are on the page.
+- Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint: a plan gives no height.
+- Kept clear of but not identified: BENCH-1, CRAC-1, UPS-1.
+- 2 lines in the room are not explained; a clearance they cross is unknown.
+- Door heights taken as 2100 mm: a plan gives none.
+- Floor load rating and ceiling height are the library's defaults: a plan gives neither.
+```
+
+## Check the clearance
+
+`clearances` measures the clear distance in front of and behind each rack and holds it against
+the [equipment room clearance of TIA-569](../reference/data/clearances.md):
+
+```pycon
+>>> for c in t.clearances():
+...     print(f"{c.rack} {c.side:5} {c.clear_mm:6.0f} mm to {c.against}: {c.outcome}")
+A01 front    599 mm to BENCH-1: missed
+A01 rear     750 mm to the wall: met
+A02 front    599 mm to BENCH-1: missed
+A02 rear     750 mm to the wall: met
+A03 front   1350 mm to the wall: met
+A03 rear     750 mm to the wall: met
+A04 front   1350 mm to the wall: met
+A04 rear     750 mm to the wall: met
+A05 front   1350 mm to the wall: met
+A05 rear     750 mm to the wall: met
+A06 front   1350 mm to the wall: met
+A06 rear     750 mm to the wall: met
+>>> for p in t.problems():
+...     print(p.severity, "-", p.message)
+warning - A01 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
+warning - A02 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
+```
+
+There are three outcomes, not two. A distance closer to the limit than the sheet can be
+measured is `unknown`, and so is a space with lines in it that nothing explains: something may
+stand there. Every finding is a warning, since it rests on a detection a person hasn't
+confirmed.
+
+`markup` writes the takeoff on the sheet as ordinary PDF markups, for a reviewer to accept or
+reject in Bluebeam Revu or any other PDF editor:
+
+```pycon
+>>> from ictdesign.takeoff import markup
+>>> marked = page_png(markup(s.pdf, t), 0, dpi=60)
+```
+
+<!-- output: marked as takeoff-marked.png -->
+![The sheet with a blue box round each rack found, green boxes round the other objects, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
+
+## From the command line
+
+[`ictutils takeoff`](../reference/commands.md#ictutils-takeoff) does the same without any Python.
+Save the sheet to try it:
+
+```pycon
+>>> from pathlib import Path
+>>> saved = Path("T-401.pdf").write_bytes(s.pdf)
+```
+
+Give `--rack` the box round one rack, from the sheet's top left corner in millimeters. Whole
+millimeters will do: the rack's size is taken from the lines in the box. Add the side its front
+is on when that isn't the south, as in `565,360,25,45,east`. The quantities are a table, and
+each problem goes to standard error, shown last here:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45
+T-401.pdf, page 1: 1:24, from text and dimension
+
+Qty    Unit  Kind          Item                         Confidence  Names
+-----  ----  ------------  ---------------------------  ----------  ----------------------------
+6      ea    rack          Cabinet, 42U, 600 × 1070 mm  1.00        A01, A02, A03, A04, A05, A06
+1      ea    column        300 × 300 mm                 1.00        column 1
+1      ea    unidentified  1070 × 600 mm                1.00        UPS-1
+1      ea    unidentified  1200 × 750 mm                1.00        BENCH-1
+1      ea    unidentified  900 × 800 mm                 1.00        CRAC-1
+1      ea    door          900 mm wide                  -           Door 1
+25.04  m2    room          floor area                   -
+22.14  m     room          wall length, inside face     -
+
+Clearances: 10 met, 2 missed, 0 unknown
+Not counted: 1 copy outside the room, such as a legend's or another room's
+
+Assumed or left out:
+  North taken as up the page; facings are on the page.
+  Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint: a plan gives no height.
+  Kept clear of but not identified: BENCH-1, CRAC-1, UPS-1.
+  2 lines in the room are not explained; a clearance they cross is unknown.
+  Door heights taken as 2100 mm: a plan gives none.
+  Floor load rating and ceiling height are the library's defaults: a plan gives neither.
+T-401.pdf: A01 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
+T-401.pdf: A02 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
+```
+
+Only the room with the most racks is counted. A copy of the symbol anywhere else, in the legend or
+in another room, is reported as not counted, so check that line on a sheet with several rooms.
+Name other symbols to count them by kind, `--symbol ups=295,101,25,45`, and give one `--rack` for
+each size of rack.
+
+`--csv` writes the quantities for a spreadsheet, or prints them with `-` for a path. `--json` has
+them with each object's place on the sheet, the clearances and the notes:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --csv -
+kind,item,quantity,unit,confidence,names
+rack,"Cabinet, 42U, 600 × 1070 mm",6,ea,1.0,A01; A02; A03; A04; A05; A06
+column,300 × 300 mm,1,ea,1.0,column 1
+unidentified,1070 × 600 mm,1,ea,1.0,UPS-1
+unidentified,1200 × 750 mm,1,ea,1.0,BENCH-1
+unidentified,900 × 800 mm,1,ea,1.0,CRAC-1
+door,900 mm wide,1,ea,,Door 1
+room,floor area,25.04,m2,,
+room,"wall length, inside face",22.14,m,,
+...
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --json > takeoff.json
+```
+
+`--markup` writes the marked sheet [shown above](#check-the-clearance), and
+`--fail-on-clearance` makes the exit code 1 when a rack is short of clearance or it can't be told,
+for a job that should stop:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --markup marked.pdf --fail-on-clearance
+...
+Wrote marked.pdf
+...
+$ echo $?
+1
+```
+
+![The sheet with a blue box round each rack found, green boxes round the other objects, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
+
+Without that option a finished takeoff exits 0, whatever it found, since its findings rest on
+detections a person hasn't confirmed. A sheet it can't work from, such as a scan, exits 2.
+
+In Python, `t.quantities()` gives the same lines:
+
+```pycon
+>>> for q in t.quantities()[:2]:
+...     print(q.quantity, q.unit, q.kind, q.item)
+6 ea rack Cabinet, 42U, 600 × 1070 mm
+1 ea column 300 × 300 mm
+```
+
+## Score it
+
+The generator knows the answer, so the takeoff can be scored. `false_met` counts the worst
+mistake, a clearance reported as met that isn't:
+
+```pycon
+>>> from ictdesign.takeoff import score
+>>> r = score(t, s)
+>>> r.racks, r.racks_found, r.racks_wrong, r.facings_right, r.names_right
+(6, 6, 0, 6, 6)
+>>> r.outcomes, r.outcomes_agree, r.false_met, r.perfect
+(12, 12, 0, True)
+```
+
+To try it on a sheet of your own, `strip(pdf)` takes the part map, layers and names out of a PDF
+the library made, and what is found on the bare page can be held against the original.
+
+## What a real Revit export does differently
+
+The synthetic sheets were made from Autodesk's help and users' reports, not from a real file.
+Expect these to differ:
+
+- **Views can be pictures.** A view with shading, shadows, sketchy lines, a point cloud or a
+  gradient background is exported as an image even when vector is chosen
+  ([Autodesk's list](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-DocumentPresent/files/GUID-EDEA2E5D-6094-4B9D-A4E7-43C95A3E0615.htm)).
+  An image has no lines, and the takeoff refuses it.
+- **Line weights are the project's own.** The pens in
+  [`takeoff.toml`](../reference/data/takeoff.md) are suggested widths. The takeoff compares
+  widths on one sheet with each other and never relies on these values.
+- **Lettering shifts.** Users report text that comes out
+  [larger than drawn](https://forums.autodesk.com/t5/revit-architecture-forum/text-prints-larger-when-using-built-in-export-to-pdf/td-p/11430784)
+  or [breaks into extra lines](https://forums.autodesk.com/t5/revit-architecture-forum/export-to-pdf-causes-text-to-overlap-does-not-happen-when/td-p/12802450),
+  so a dimension or a tag may not read as one word.
+- **Unknown until a real file is measured:** the order lines come in and where they break,
+  whether arcs stay curves, white masks that hide lines still in the file, crop regions,
+  halftoned linked models, and symbols with far more detail than these.
+
+## What it can't do yet
+
+This is a prototype ([#717](https://github.com/eronlloyd/ictdesign/issues/717)):
+
+- Rooms have square corners, and racks face the page's edges. A room with a sloping or curved
+  wall is refused.
+- A symbol is found at the example's own size. Racks of another size need an example each.
+- A scan is refused. So is a sheet with too many lines missing or too coarse a plot.
+- Lettering drawn as shapes isn't read: racks are still found, without their names, and the
+  scale rests on a cabinet of known size, with a warning.
+- The tray and the rack elevation aren't recreated, and heights are assumed.

@@ -124,6 +124,8 @@ The part map itself names every part and its title, and a viewer's redaction doe
 it: a redacted rack's label is still in `ictdesign-parts.json` (see below). For a copy to
 share outside the project, write it without the map, `SheetSet.pdf(parts=False)` or
 `pdf_pages(..., part_map=False)`, or without only the seal, `pdf_pages(..., seal=False)`.
+A PDF can also carry the whole design it was drawn from, if it was written that way: see
+[Put a design in its PDF or SVG and open it again](smart-drawings.md), which strips either.
 
 ## What each check needs
 

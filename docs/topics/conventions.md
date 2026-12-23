@@ -28,7 +28,7 @@ Generated documents credit ictdesign.dev and carry the CC BY 4.0 notice with the
 - **Basis:** convention, reported as error by default
 - **Exceptions:** A sheet may set its own notice.
 - **Enforced by:** `tests/test_refsheets.py::test_the_pdf_names_ictdesign_dev_as_its_producer_and_author`, `tests/test_refsheets.py::test_the_default_year_is_the_release_year_and_a_sheet_can_set_its_own_notice`, `tests/test_ifc_write.py::test_header_credits_the_library_and_carries_a_notice`
-- **Source:** ictdesign design convention (designer review, 2026-12-13): credit rule for generated content
+- **Source:** ictdesign design convention
 
 ### text-clear
 
@@ -39,7 +39,7 @@ Labels never sit on top of each other: leave clear space between elements so a r
 - **Problem kinds:** `text-overlap`
 - **Enforced by:** `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_two_labels_on_top_of_each_other_overlap`, `tests/test_draw_legibility.py::test_every_reference_sheet_is_legible`
 - **Data:** `data/legibility.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-13): clear spacing between elements
+- **Source:** ictdesign design convention
 
 ### text-inside
 
@@ -48,7 +48,7 @@ Text is never cut off at the edge of a drawing or panel: wrap it or move it in.
 - **Basis:** convention, reported as warning by default
 - **Problem kinds:** `text-clipped`
 - **Enforced by:** `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_text_that_runs_off_the_view_is_clipped`
-- **Source:** ictdesign design convention (designer review, 2026-12-16): problem text wraps, never cut off
+- **Source:** ictdesign design convention
 
 ### legend-clear
 
@@ -58,7 +58,7 @@ A legend sits in an open corner (bottom right preferred) with whitespace round i
 - **Problem kinds:** `legend-over-content`
 - **Enforced by:** `ictdesign.draw.layout.open_corner`, `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_a_legend_over_a_label_is_flagged_and_one_in_an_open_corner_is_not`
 - **Data:** `data/legibility.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-13): legends in an open corner
+- **Source:** ictdesign design convention
 
 ### hall-template
 
@@ -67,7 +67,7 @@ A hall study's room, rows, aisle, network row, rack size and trays are fields of
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
 - **Enforced by:** `ictdesign.planning.floor.HallTemplate`, `tests/test_planning_floor.py::test_a_template_round_trips_through_toml`, `tests/test_planning_floor.py::test_changing_a_field_changes_the_hall`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): reconfigure hall layouts easily
+- **Source:** ictdesign design convention
 
 ### su-annotation
 
@@ -76,7 +76,7 @@ A hall plan leaves unused rack positions blank and outlines, numbers and dimensi
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
 - **Enforced by:** `ictdesign.planning.floor.annotate`, `tests/test_planning_floor.py::test_unused_positions_stay_blank`, `tests/test_planning_floor.py::test_every_su_is_numbered_and_dimensioned`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study
+- **Source:** ictdesign design convention
 
 ### row-aisle
 
@@ -87,7 +87,7 @@ The aisles between a hall's rows are at least 6 ft wide (row pitch = rack depth 
 - **Exceptions:** A hall with containment or deeper racks sets its own row pitch and says why.
 - **Problem kinds:** `row-aisle`
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_narrower_aisles_between_rows_than_six_feet_warn`
-- **Source:** ictdesign design convention (designer review, 2026-12-22): aisles 6 ft wide
+- **Source:** ictdesign design convention
 
 ## Trays and pathways
 
@@ -100,7 +100,7 @@ Tray bends, tees and crosses sweep at a radius set by the cables they carry, and
 - **Problem kinds:** `fitting-overlap`
 - **Enforced by:** `ictdesign.pathways.components.check_fittings`, `tests/test_pathways_detail.py::test_sweep_radius_order`, `tests/test_pathways_detail.py::test_check_fittings_finds_runs_too_short`
 - **Data:** `data/bend_radius.toml`, `data/tray_sections.toml`, `data/tray_fittings.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-14): sweeps like Revit's defaults
+- **Source:** ictdesign design convention
 
 ### vertical-bends
 
@@ -109,7 +109,7 @@ A tray that changes level gets vertical bends (and a riser where needed), never 
 - **Basis:** convention, reported as warning by default
 - **Enforced by:** `tests/test_pathways_detail.py::test_a_change_of_level_gets_vertical_bends_and_a_riser`, `tests/test_pathways_detail.py::test_a_drop_onto_a_run_is_a_vertical_tee`
 - **Data:** `data/tray_fittings.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-14)
+- **Source:** ictdesign design convention
 
 ### radius-tags-and-centerlines
 
@@ -118,7 +118,7 @@ Tray detail drawings show each fitting's radius tag and the centerlines, with fi
 - **Basis:** convention, reported as warning by default
 - **Exceptions:** radii=False or centerlines=False turns them off for a cleaner sheet.
 - **Enforced by:** `ictdesign.pathways.detail.add_pathways`, `tests/test_pathways_detail.py::test_bend_radius_drawn_and_kits`
-- **Source:** ictdesign design convention (designer review, 2026-12-14)
+- **Source:** ictdesign design convention
 
 ### waterfall-front
 
@@ -129,7 +129,7 @@ A row tray sits over its cabinets with the waterfall on its front (patching) edg
 - **Exceptions:** Rows with vertical cable managers land the waterfall over the manager.
 - **Problem kinds:** `waterfall-front`
 - **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`
-- **Source:** ictdesign design convention (designer review, 2026-12-14)
+- **Source:** ictdesign design convention
 
 ### tray-supports
 
@@ -140,7 +140,7 @@ Tray is supported at its ends, near every fitting and splice and within the span
 - **Problem kinds:** `support-clash`, `support-fitting`, `support-span`, `support-end`, `support-splice`
 - **Enforced by:** `ictdesign.pathways.components.check_supports`, `tests/test_pathways_detail.py::test_supports_at_both_ends_and_near_every_splice`, `tests/test_pathways_detail.py::test_check_supports_finds_gaps_free_ends_and_splices`
 - **Data:** `data/support_rules.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-14); spans and distances as cited in support_rules.toml
+- **Source:** ictdesign design convention; spans and distances as cited in support_rules.toml
 
 ### hall-fill
 
@@ -151,7 +151,7 @@ Tray in a hall study is filled to 25 % at first and never past 50 %; cords past 
 - **Exceptions:** A code or owner rule may set a lower limit.
 - **Problem kinds:** `hall-fill`
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_fill_past_the_limit_warns`
-- **Source:** ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients
+- **Source:** ictdesign design convention
 
 ### avenue-tray
 
@@ -162,7 +162,7 @@ A hall's avenue (main cross aisle) is at least 6 ft wide with one 30 in backbone
 - **Exceptions:** A hall can put a backbone along each edge instead (avenue_trays = 2), each half-row teeing into its side, if the avenue is wide enough for both trays' fittings.
 - **Problem kinds:** `avenue`
 - **Enforced by:** `ictdesign.planning.floor.check`, `ictdesign.planning.floor.deal`, `tests/test_planning_floor.py::test_one_30_in_tray_down_the_avenue_meets_both_half_rows`, `tests/test_planning_floor.py::test_a_narrower_avenue_than_six_feet_warns`
-- **Source:** ictdesign design convention (designer review, 2026-12-22): 6 ft avenue, one 30 in tray, separate 24 in half-row trays
+- **Source:** ictdesign design convention
 
 ### fitting-clearance
 
@@ -173,7 +173,7 @@ The avenue is wide enough for its fittings: two trays, their row tees and the ti
 - **Exceptions:** A smaller tray with a tighter sweep needs less.
 - **Problem kinds:** `fitting-clearance`
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_narrow_aisle_warns_about_fitting_clearance`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study
+- **Source:** ictdesign design convention
 
 ### tray-levels
 
@@ -184,7 +184,7 @@ A row tray needs one level and a backbone one or two; past that add a path or a 
 - **Exceptions:** The last meters at a converged spine zone may take a third level for trunks.
 - **Problem kinds:** `tray-levels`
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_too_many_levels_warn`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels
+- **Source:** ictdesign design convention
 
 ### basket-tray
 
@@ -195,7 +195,7 @@ Fabric cords in a data hall run in wire basket tray.
 - **Exceptions:** An owner's standard may call for ladder or solid bottom.
 - **Problem kinds:** `tray-carrier`
 - **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_ladder_tray_warns`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): basket, not ladder
+- **Source:** ictdesign design convention
 
 ### cluster-lane
 
@@ -205,7 +205,7 @@ Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 ever
 - **Applies to:** data-hall
 - **Exceptions:** lane1_fraction fixes a split instead (0.8 for 80/20).
 - **Enforced by:** `ictdesign.planning.floor.lane_share`, `tests/test_planning_floor.py::test_lanes_are_sized_by_cord_area`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
+- **Source:** ictdesign design convention
 
 ## Routing
 
@@ -216,7 +216,7 @@ Every turn of a route is a bend at the cable's radius, J-hook runs included; no 
 - **Basis:** standard, reported as error by default
 - **Enforced by:** `ictdesign.routing.verify.verify`, `tests/test_routing_verify.py::test_the_checker_catches_a_square_turn_and_a_tight_bend`
 - **Data:** `data/bend_radius.toml`
-- **Source:** Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention (designer review, 2026-12-14)
+- **Source:** Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
 
 ### deterministic-routes
 
@@ -225,7 +225,7 @@ The same layout and cables always give the same routes and dressing, with a fixe
 - **Basis:** convention, reported as error by default
 - **Enforced by:** `tests/test_routing_golden.py::test_routes_match_their_goldens`, `tests/test_routing_dressing.py::test_dressing_is_deterministic`
 - **Data:** `data/routing_rules.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-14): routing engine decisions
+- **Source:** ictdesign design convention
 
 ### rules-name-validation
 
@@ -234,7 +234,7 @@ Every routing rule row names the edition it cites and who validated it; rows no 
 - **Basis:** convention, reported as error by default
 - **Enforced by:** `ictdesign.routing.rules.unvalidated`, `tests/test_routing_rules_per_cable.py::test_rule_rows_name_their_edition_and_validation`
 - **Data:** `data/routing_rules.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-14): new rows start proposed and need approval
+- **Source:** ictdesign design convention
 
 ### tray-dressing
 
@@ -243,7 +243,7 @@ Cables lie in tray on the side they drop from, in lanes sized by their share, wi
 - **Basis:** convention, reported as warning by default
 - **Enforced by:** `ictdesign.routing.dressing.dress`, `tests/test_routing_dressing.py::test_w1_each_cable_lies_on_the_side_it_drops_from_and_crosses_none`, `tests/test_routing_dressing.py::test_w3_fiber_and_copper_keep_to_lanes_sized_by_their_share`, `tests/test_routing_dressing.py::test_w5_layers_within_the_stacking_depth_and_the_first_to_drop_on_top`
 - **Data:** `data/routing_rules.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-15): rows W1-W6 approved 2026-12-16
+- **Source:** ictdesign design convention
 
 ## Outside plant
 
@@ -255,7 +255,7 @@ Where vaults and hand holes may stand (behind the curb, or in the roadway with a
 - **Applies to:** outside-plant
 - **Enforced by:** `ictdesign.underlay.placement.placement`, `tests/test_underlay_placement.py::test_the_owner_placement_decides_the_roadway_finding`
 - **Data:** `data/underlay.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): vaults are often in the road
+- **Source:** ictdesign design convention
 
 ### town-pattern
 
@@ -267,7 +267,7 @@ A fictional base map grows the way real towns did (a core grid with alleys, an a
 - **Problem kinds:** `pattern`
 - **Enforced by:** `ictdesign.spaces.towns.check`, `tests/test_ftth.py::test_a_bent_grid_is_not_a_town`
 - **Data:** `data/towns.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): a curved grid route plan is a cheat; lay towns out as mid-Atlantic towns grew
+- **Source:** ictdesign design convention
 
 ### butterfly-ducts-in-walls
 
@@ -277,7 +277,7 @@ A butterfly draws every duct inside the wall it comes in through, at its depth b
 - **Applies to:** butterfly
 - **Exceptions:** Ducts may be drawn larger than true size to hold their names, and a bank too large for its wall is squeezed to fit.
 - **Enforced by:** `tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and_lists_the_cables_below`, `tests/test_penetrations.py::test_the_butterfly_draws_each_window_round_its_ducts`
-- **Source:** ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls
+- **Source:** ictdesign design convention
 
 ### vault-windows-clear
 
@@ -288,7 +288,7 @@ A vault wall's windows (knockouts) sit their edge distance from corners, the cei
 - **Exceptions:** A structure with no windows is cored in the field, and only its ducts' room to bend and their sweep are checked.
 - **Enforced by:** `ictdesign.pathways.penetrations.check`, `ictdesign.pathways.vault_hardware.check`
 - **Data:** `data/vault_hardware.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks
+- **Source:** ictdesign design convention
 
 ## Cabling
 
@@ -299,7 +299,7 @@ Bend radius drawings are to scale and dimension every bend, so a technician can 
 - **Basis:** convention, reported as warning by default
 - **Enforced by:** `ictdesign.cabling.bends.bend_drawing`, `tests/test_bends.py::test_drawing_dimensions_every_bend`, `tests/test_bends.py::test_drawing_is_to_scale`
 - **Data:** `data/bend_radius.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-17)
+- **Source:** ictdesign design convention
 
 ## Terms
 
@@ -310,7 +310,7 @@ Say ERCES (emergency responder communication enhancement system); ERRCS is the f
 - **Basis:** standard, reported as warning by default
 - **Enforced by:** `tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias`
 - **Data:** `data/erces.toml`
-- **Source:** The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
+- **Source:** The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
 
 ### one-sense-terms
 
@@ -320,7 +320,7 @@ Terms in data/glossary.toml keep one sense across names, docs and sheets: a swit
 - **Exceptions:** Uses that predate the rule are listed in tests/vocabulary_baseline.txt until they are renamed.
 - **Enforced by:** `tests/test_conventions.py::test_no_new_misused_terms`
 - **Data:** `data/glossary.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
+- **Source:** ictdesign design convention
 
 ## Glossary
 

@@ -9,7 +9,7 @@ Run it as `ictutils` once the package is installed, or as `python -m ictdesign`.
 | Exit code | Meaning |
 |---|---|
 | 0 | Everything passed |
-| 1 | A check failed: a SKU that can't be built, a channel over budget or that doesn't mate, a trace that fails acceptance |
+| 1 | A check failed: a SKU that can't be built, a channel over budget or that doesn't mate, a trace that fails acceptance, or what a `--fail-on` option names |
 | 2 | Bad usage or input: an unknown option, a file that can't be read or parsed |
 
 ## `ictutils catalog`
@@ -146,3 +146,20 @@ Run a planning case: sweep, choose, check N-1, draw the review.
 | `-o`, `--out` *OUT* | folder for the options, plan, summary and drawings |
 | `--pdf` | also write the review set as one PDF |
 | `--no-fit` | skip the test fit of each option |
+
+## `ictutils takeoff`
+
+Count what a room holds on a bare PDF plan, from one example rack.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the vector PDF (- for standard input) |
+| `--rack` *RACK* | a box round one rack, mm from the sheet's top left, and the side its front is on (south if left out); repeatable, one for each size |
+| `--symbol` *SYMBOL* | a box round one copy of another symbol to find, such as ups=300,120,25,45; repeatable |
+| `--page` *PAGE* | the page, from 1 (default `1`) |
+| `--scale` *SCALE* | the scale when you know it, 48 for 1:48 (default: read from the sheet) |
+| `--clearance` *CLEARANCE* | the clearance to hold the racks against, from data/clearances.toml (default `tia-569-equipment-room`) |
+| `--csv` *CSV* | write the quantities as CSV (- to print them instead of the table) |
+| `--markup` *MARKUP* | write the sheet with the takeoff marked up |
+| `--fail-on-clearance` | exit 1 if a rack is short of clearance, or it can't be told |

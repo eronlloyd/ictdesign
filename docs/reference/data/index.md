@@ -118,6 +118,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`takeoff.toml`](takeoff.md) | pen | 4 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |

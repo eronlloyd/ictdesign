@@ -2264,18 +2264,22 @@ class SheetSet:
         drawn = pages if pages is not None else self.pages()
         return part_map(drawn, sheets=[s.number for s in sheets], views=views)
 
-    def pdf(self, pages: list[Drawing] | None = None, *, parts: bool = True) -> bytes:
+    def pdf(self, pages: list[Drawing] | None = None, *, parts: bool = True,
+            design=None, compress: bool = True) -> bytes:  # fmt: skip
         """The set as one PDF, a page a sheet at its paper size, layers switchable across it,
         that opens with an outline of its sheets. Each page is a destination named by its
         sheet number, so the sheet index rows, and any part linked to ``#<number>`` (a
         section bubble, a detail reference), jump to it. With ``parts`` it carries the set's
         part map (``part_map``), so markups made on it can be tied to parts and views
-        (``markups.locate``). The project's ``notice``, if it has one, is written in the PDF's
-        keywords. Needs ``ictdesign[pdf]``."""
+        (``markups.locate``). ``design`` embeds the design the set was drawn from, so
+        ``draw.embed.read_design`` opens the PDF as a design again; ``compress=False`` writes
+        both as plain text inside the file. The project's ``notice``, if it has one, is
+        written in the PDF's keywords. Needs ``ictdesign[pdf]``."""
         from .pdf import pdf_pages
 
         drawn = pages if pages is not None else self.pages()
         notice = self.project.notice
         return pdf_pages(drawn, title=f"{self.project.name} · {self.project.division}",
                          outline=True, keywords=(notice,) if notice else (),
-                         part_map=self.part_map(drawn) if parts else False)  # fmt: skip
+                         part_map=self.part_map(drawn) if parts else False,
+                         design=design, compress=compress)  # fmt: skip

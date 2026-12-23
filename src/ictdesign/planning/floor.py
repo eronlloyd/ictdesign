@@ -61,7 +61,7 @@ class HallError(PlanningError, ValueError):
     of range, an unknown field, or more SUs or spine racks than its positions hold."""
 
 
-CONVENTION = "ictdesign design convention (designer review, 2026-12-18)"
+CONVENTION = "ictdesign design convention"
 AVENUE_MM = 1828.8  # 6 ft, a common main aisle
 FITTING_CLEARANCE_MM = 900.0
 # a 24 in basket's swept cross needs about this past the racks

@@ -88,6 +88,9 @@ package covers.
 - [Check a marked-up PDF for redactions and pasted copies](pdf-integrity.md): redactions with the
   text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after
   signing, each found with its place on the sheet.
+- [Put a design in its PDF or SVG and open it again](smart-drawings.md): a design embedded in the
+  sheet drawn from it, read back, edited and redrawn, checked against the drawing, and stripped or
+  masked before the file is shared.
 - [Draw a single line diagram](schematics.md): a feeder from the utility to rack PDUs, with
   branches, a symbol of your own and a routed link.
 - [Design a building's telecom bonding](bonding.md): TIA-607 busbars, backbones and bonds floor by
@@ -168,6 +171,9 @@ package covers.
 - [Review a civil sheet's duct bank and overlay the fiber routing](civil-underlay.md): read a Civil
   3D vector PDF onto the site grid, check its duct bank against an owner's requirements, mark up the
   issues and changes, route the cables and write the plan back as a layer.
+- [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
+  find its racks from one example, settle the scale, rebuild the room as a native layout, check the
+  clearance in front of each rack and mark up the sheet.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.
