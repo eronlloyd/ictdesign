@@ -14,8 +14,8 @@ same point lie on each other and use up the height of the tray well before its f
 * ``coil_views`` draws piles to scale: the first in plan, then a section through each.
 
 A coil is taken as a round bundle laid flat, its turns filling ``packing_fraction`` of the
-bundle's cross-section. Tied flat it is wider and lower. Coils closer together than their diameter count
-as one pile, each lying fully on the one below.
+bundle's cross-section. Tied flat it is wider and lower. Coils closer together than their
+diameter count as one pile, each lying fully on the one below.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> c = SlackCoil(CableLine.custom(3.0, 1, label="OS2 cord"), 40.0, outside_mm=400)
