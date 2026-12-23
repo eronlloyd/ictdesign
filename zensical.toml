@@ -56,6 +56,7 @@ nav = [
     { "Coordinate a data hall in height" = "howto/hall-views.md" },
     { "Lay out an OCP ML hall and check it" = "howto/ocp-ml-hall.md" },
     { "Route cables through a data hall's trays" = "howto/tray-routing.md" },
+    { "Follow cables from one rack through every tray branch" = "howto/tray-branches.md" },
     { "Work with a pathway system" = "howto/pathway-systems.md" },
     { "Count what a room's trays are made of" = "howto/pathway-assemblies.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },

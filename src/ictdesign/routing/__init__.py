@@ -29,6 +29,13 @@ Phase 1 is the physical graph and a deterministic route search:
   kind, each cable on the side it leaves by so it drops off without crossing the cables that
   stay, layers with the first to drop on top, and fill by section between drop-offs;
   ``dressing.section_view`` draws the cross-section at a point (``routing.dressing``);
+* ``branches.branches(assignment, layout, start)`` follows the cables of one rack outward: a
+  branch for each tray they turn onto, each cable type a flow of its own, with the tray's fill
+  in every step (``routing.branches``); ``branch_views`` draws them over the plan, or unrolled
+  as a Sankey diagram, with a cross-section where each branch begins (``routing.branch_views``);
+* ``tray_study.tray_study(layout, assemblies, routes, loads)`` puts cable assemblies on routes
+  given by their tray nodes, in one level of tray or more, and shows what adding a level or
+  moving a quantity does to the congestion (``routing.tray_study``);
 * ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
   with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
   (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the
