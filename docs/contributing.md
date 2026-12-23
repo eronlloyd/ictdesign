@@ -709,12 +709,11 @@ housekeeping), and a milestone that is the milestone of that issue.
 
 ## Parallel work
 
-Many pull requests are open at once, from people and from Claude threads, so work is cut to
-stay out of each other's files.
+Many pull requests are open at once, so work is cut to stay out of each other's files.
 
 - **Claim before you start.** Assign the issue to yourself and add the `claimed` label. A
-  claimed issue is someone's, whether a person or a thread holds it; ask in the issue before
-  working on it too. Drop the label when you stop, and say in the issue what is done.
+  claimed issue is someone's; ask in the issue before working on it too. Drop the label when
+  you stop, and say in the issue what is done.
 - **One area, one pull request at a time.** The areas are the top-level packages under
   `src/ictdesign/` (`routing`, `ifc`, `spaces`, `draw`, `network`, `cabling`, `av`, `security`
   and so on) and the docs site. Two pull requests in the same area wait for each other, or the
@@ -728,9 +727,8 @@ stay out of each other's files.
 - **Stacks.** Build at most three pull requests on each other. When the bottom one merges,
   GitHub retargets the next to the base; its owner merges the base into it once and checks it
   is green before asking for a merge ("Merging a wave of pull requests", below).
-- **Outside pull requests first.** When a pull request from a contributor and one from a
-  Claude thread touch the same files, the contributor's merges first and the thread's follows
-  it.
+- **Outside pull requests first.** When a pull request from a contributor and one from the
+  maintainer's agents touch the same files, the contributor's merges first.
 - **After 0.6.0** all work targets `main`, with unreleased packages marked provisional and
   their fragments in `changelog.d/x.y/`; `release/0.7` merges into `main` once, and from then
   a `release/x.y` branch is cut only when a release's freeze starts, so branches don't drift
