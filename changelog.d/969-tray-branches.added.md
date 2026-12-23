@@ -22,5 +22,5 @@ and the target. `pathway_components.toml` gains the 30 in ladder tray, `ladder-3
 `routing.tray_records` reads a whole study from one JSON file (the `tray-study` record, with its
 JSON Schema): the racks, trays, assemblies, and each cable's equipment and ports, which add the
 length inside the racks and find ports used twice. `routing.tray_report` draws the study as a
-sheet set, and `ictutils tray-study hall.json -o report.pdf` does both. The guide "Report on cable
+sheet set. The guide "Report on cable
 trays from one JSON file" lists the data to gather.

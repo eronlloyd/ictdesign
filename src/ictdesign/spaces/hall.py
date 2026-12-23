@@ -315,9 +315,20 @@ def _keep_top(k: Keepout, ceiling: float) -> float:
     return ceiling if k.z_max_mm is None else k.z_max_mm
 
 
-def _stacked(a: Pathway, b: Pathway) -> bool:
+def stacked(a: Pathway, b: Pathway) -> bool:
     """Two pathways run one over the other along a stretch: parallel runs that overlap in
-    plan for longer than they are wide. Crossings and tees are junctions, not tiers."""
+    plan for longer than they are wide. Crossings and tees are junctions, not tiers.
+
+    Parameters
+    ----------
+    a, b
+        The pathways.
+
+    Returns
+    -------
+    bool
+        Whether they are stacked, whichever is on top.
+    """
     for (p0, p1), ba in zip(zip(a.points, a.points[1:], strict=False), a.boxes(), strict=False):
         for (q0, q1), bb in zip(zip(b.points, b.points[1:], strict=False), b.boxes(),
                                 strict=False):  # fmt: skip
@@ -411,7 +422,7 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
                 out.append(Problem("height", f"{w.name} {what} {k.name}{want}."))
     for a_i, a in enumerate(over):
         for b in over[a_i + 1 :]:
-            if not _stacked(a, b):
+            if not stacked(a, b):
                 continue
             lo, hi = sorted((a, b), key=lambda w: w.elevation_mm)
             gap = hi.elevation_mm - (lo.elevation_mm + lo.depth_mm)
@@ -1221,6 +1232,7 @@ __all__ = [
     "AisleProfile",
     "RackEnvelope",
     "RowDensity",
+    "stacked",
     "aisle_profile",
     "aisle_profiles",
     "check_profile",

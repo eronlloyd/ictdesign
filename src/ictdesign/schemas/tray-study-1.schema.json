@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/tray-study-1.schema.json",
   "title": "ictdesign tray-study, schema 1",
-  "description": "All a tray study reads: the floor (``name``, ``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``), its ``racks`` and ``trays``, the ``assemblies`` and ``cables``, and optionally the ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit.",
+  "description": "All a tray study reads: its ``name``, the ``assemblies`` and ``cables``, the floor (``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``) with its ``racks`` and ``trays``, which may come from a model of the hall instead (``run``'s ``hall``), and optionally the ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit.",
   "type": "object",
   "properties": {
     "format": {
@@ -16,6 +16,18 @@
     },
     "name": {
       "type": "string"
+    },
+    "assemblies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyAssembly"
+      }
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyCable"
+      }
     },
     "width_mm": {
       "type": "number"
@@ -33,18 +45,6 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/StudyTray"
-      }
-    },
-    "assemblies": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/StudyAssembly"
-      }
-    },
-    "cables": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/StudyCable"
       }
     },
     "devices": {
@@ -95,10 +95,6 @@
     "format",
     "schema",
     "name",
-    "width_mm",
-    "depth_mm",
-    "racks",
-    "trays",
     "assemblies",
     "cables"
   ],
