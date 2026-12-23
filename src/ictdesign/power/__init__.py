@@ -21,6 +21,8 @@ upstream in supply, battery and heat (#324).
   a rectifier spare, and each node's current against its input connector
 * ``ups``: rack-scale UPS: operating modes and their IEC 62040-3 classes, module redundancy
   (N+1, 2N), efficiency, loading from racks, PoE budgets and circuits, and battery runtime
+* ``generator``: a small building's standby generator: its running load, the hardest starting
+  step, and how long its fuel lasts
 * ``fmp``: fault managed power (NEC Class 4, Article 726): VoltServer's transmitters and
   receivers, and whether each link's cable, conductor, run and load are inside the code's
   limits and the equipment's, with NEC 2023 and 2026's differences

@@ -16,6 +16,8 @@
   SU numbers and dimensions and checked against the design conventions (#761).
 * ``trays``: the cable tray an AI fabric takes per route class, sized per MW of IT load like
   power and cooling (``tray_capacity``), and its fiber scaling factor (``fiber_scaling``).
+* ``deployment``: the tasks that build a site, on a calendar: the critical path, each task's
+  float, the hold points, and the schedule as a table and a bar chart.
 
 The roadmap for the planning tool is #197.
 """
