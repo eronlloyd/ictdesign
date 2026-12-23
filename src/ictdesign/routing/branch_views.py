@@ -31,7 +31,7 @@ from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text
 from ..draw.chart import nice_ticks
 from ..draw.drawing import shape_bounds
 from ..draw.text import text_width, truncate
-from ..pathways.components import Component, components, fitting_outline
+from ..pathways.components import Component, components, fitting_outline, runs
 from ..precision import EPS, at_least, close
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import floor_plan
@@ -511,13 +511,23 @@ def _fitting(c: Component, factor: float) -> tuple[tuple[float, float], ...]:
     return fitting_outline(c)[0]
 
 
+def _straight(c: Component, factor: float) -> tuple[tuple[float, float], ...]:
+    """A straight section's outline in plan, ``factor`` times its width; empty for one that
+    runs up or down."""
+    line = [(float(x), float(y)) for x, y, *_ in c.points]
+    half = c.width_mm * factor / 2
+    if math.dist(line[0], line[-1]) < 1:
+        return ()
+    return tuple(_ribbon(line, (-half, half), (-half, half)))
+
+
 def _draw_flows(
-    d: Drawing, lay: _Plan, colors, fittings: Mapping[str, Component]
+    d: Drawing, lay: _Plan, colors, pieces: list[Component]
 ) -> list[tuple[float, float, float, float]]:
-    """Every tray of the tree, the ``fittings`` (by key) that join them and the flows in them;
-    returns the boxes they cover."""
+    """Every overhead tray of the floor from end to end (its ``pieces``), with cables from the
+    start or without, and the flows in them; returns the boxes they cover."""
+    fittings = {c.key: c for c in pieces if c.kind in _FLAT}
     tree, boxes, trays, bands = lay.tree, [], [], []
-    joints: dict[str, Polygon] = {}  # each fitting once, whichever branches pass it
 
     def band(
         flow: str, v: int, pts, a: Span, b: Span, tip: str, blend: float | None = None
@@ -536,19 +546,9 @@ def _draw_flows(
         boxes.append((min(xs), min(ys), max(xs), max(ys)))
 
     def tray(way, wa: float, wb: float) -> None:
-        """The trays along the edges ``way``: straight runs as one piece, a fitting as its own
-        outline, and what a plan can't show whole (a riser, a vertical bend) as a band."""
-        if way and all(e.key in fittings for e, _ in way):
-            for e, _ in way:
-                if e.key not in joints:
-                    c = fittings[e.key]
-                    whole = _fitting(c, lay.width_factor)
-                    joints[e.key] = Polygon(
-                        whole,
-                        style="branch-tray",
-                        title=f"{c.kind.capitalize()}: {', '.join(c.pathways)}",
-                    )
-                    cover(whole)
+        """What a plan can't show whole along the edges ``way`` (a riser, a vertical bend), as
+        a band. The straight runs and flat fittings are drawn already."""
+        if all(e.kind == "run" or e.key in fittings for e, _ in way):
             return
         pts = _plan_line(way)
         shape = _ribbon(pts, (-wa / 2, wa / 2), (-wb / 2, wb / 2)) if len(pts) > 1 else []
@@ -556,9 +556,27 @@ def _draw_flows(
             trays.append(Polygon(tuple(shape), style="branch-tray"))
             cover(shape)
 
+    whole: dict[tuple, tuple[tuple, list[str]]] = {}  # stacked trays are one outline
+    for piece in pieces:
+        flat = piece.kind in _FLAT
+        shape = _straight(piece, lay.width_factor) if piece.kind == "segment" else ()
+        if flat:
+            shape = _fitting(piece, lay.width_factor)
+        if shape:
+            tip = (
+                f"{piece.kind.capitalize()}: {', '.join(piece.pathways)}" if flat else piece.pathway
+            )
+            key = (flat, tuple((round(x), round(y)) for x, y in shape))
+            whole.setdefault(key, (shape, []))[1].append(tip)
+    for _, (shape, tips) in sorted(whole.items(), key=lambda x: x[0][0]):  # fittings on top
+        trays.append(Polygon(shape, style="branch-tray", title="; ".join(dict.fromkeys(tips))))
+        cover(shape)
+
     for b in tree.branches:
         width = b.width_mm * lay.width_factor
-        for _, part in itertools.groupby(b._edges, key=lambda x: x[0].key in fittings):
+        for _, part in itertools.groupby(
+            b._edges, key=lambda x: x[0].kind == "run" or x[0].key in fittings
+        ):
             tray([(x, n) for x, n, _ in part], width, width)
         last = None  # the run before, on this branch
         for k, (e, here, at) in enumerate(b._edges):
@@ -608,11 +626,15 @@ def _draw_flows(
     for b in tree.branches:  # up from the start rack
         if b.parent is None:
             c = b._cables[0]
-            pts = _plan_line(c.edges[: c.runs[0][0]])
+            first = c.runs[0][0]
+            pts = _plan_line(c.edges[:first])
+            (px, py), (qx, qy) = _plan_line(c.edges[first : first + 1])[:2]
+            far = math.dist((px, py), (qx, qy))  # on into the tray a little, so the ends meet
+            pts.append((px + (qx - px) / far, py + (qy - py) / far))
             for f, v, cs in _by_tier(b._cables, tree.flows):
                 z = lay.span(b.number, 0, cs)
-                band(f, v, pts, _narrow(z), z, f)
-    d.add(*trays, *joints.values())
+                band(f, v, pts, z, z, f)  # as wide as in the tray from the first
+    d.add(*trays)
     d.add(*bands)
     return boxes
 
@@ -724,6 +746,27 @@ def _obstacles(d: Drawing, area: float) -> list[Box]:
     return out
 
 
+def _overlaid(tree: Branches) -> bool:
+    """Whether two trays of the tree, each a pathway of its own, run one over the other."""
+    at: dict[tuple, set[str]] = {}
+    for b in tree.branches:
+        for e, here, _ in b._edges:
+            if e.kind == "run":
+                line = tuple((round(x), round(y)) for x, y in _plan_line([(e, here)]))
+                at.setdefault(line, set()).add(b.pathway)
+    return any(len(names) > 1 for names in at.values())
+
+
+def _tray_key(it):
+    """An item of the floor plan's key, with the dashed overhead pathway made a tray as the
+    branch plan draws it; anything else as it is."""
+    if isinstance(it, Rect) and it.style == "overhead":
+        return dataclasses.replace(it, style="branch-tray")
+    if isinstance(it, Text) and it.text == "Overhead pathway":
+        return dataclasses.replace(it, text="Overhead cable tray")
+    return it
+
+
 def _rack_labels(d: Drawing, layout: Layout, size: float) -> None:
     """Each rack's name inside its rear edge, over whatever is drawn there."""
     d.styles["branch-rack"] = Style(color="#ffffff", halo="#495057", layer="branches/labels")
@@ -787,8 +830,9 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
     the tray's cross-section laid over it where each branch begins.
 
     A tray's width stands for its fill limit, so the ribbons in it show its fill to scale and
-    the bare tray is the room left. A cross, tee, bend or reducer is drawn whole, each opening
-    as wide as the tray that joins it. Each flow is on a layer of its own
+    the bare tray is the room left. Every overhead tray of the floor is drawn from end to end,
+    those with no cables from the start rack too. A cross, tee, bend or reducer is drawn whole,
+    each opening as wide as the tray that joins it. Each flow is on a layer of its own
     (``branches/flows/<flow>``), as are the sections, the cut marks and the key. Where trays are
     stacked, each tray tier's flows and sections are on layers of their own
     (``branches/flows/tray tier 1/<flow>``, ``branches/sections/tray tier 1``).
@@ -834,16 +878,20 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         width_factor = min(max(1.0, size / 22 / max(b.width_mm for b in tree.branches)), 2.0)
     u = max(size / 105, 60.0)
     _styles(d, u)
-    # the trays cover the plan's own rack and pathway labels: the racks get theirs again, clear
+    # the trays cover the plan's own rack and pathway labels: the racks get theirs again, clear.
+    # The trays themselves are drawn again too, whole, in place of the plan's dashed outlines
     d.items = [
-        it
+        _tray_key(it)
         for it in d.items
-        if getattr(it, "style", "") not in ("rack-label", "pathway-label", "pathway-tag")
+        if getattr(it, "style", "")
+        not in ("rack-label", "pathway-label", "pathway-tag", "overhead")
+        or getattr(it, "layer", "") == "notes"  # the key's own swatch
     ]
     taken = _obstacles(d, (x1 - x0) * (y1 - y0))
     lay = _Plan(tree, width_factor, 0.12 * u)
-    taken += _draw_flows(d, lay, colors,
-                         {c.key: c for c in components(layout) if c.kind in _FLAT})  # fmt: skip
+    over = {w.name for w in layout.pathways if w.kind == "overhead" and w.service != "power"}
+    pieces = [c for c in runs(components(layout)) if c.pathway in over or over & set(c.pathways)]
+    taken += _draw_flows(d, lay, colors, pieces)
     drawn = len(d.items)
     bands = [x for b in tree.branches for x in _densities(d, lay, b, u)] if densities else []
     figures, d.items[drawn:] = d.items[drawn:], []  # drawn after the cuts that cross them
@@ -897,6 +945,9 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
     notes = ["A tray’s full width is its fill limit: bare tray is room left."]
     if any(b.tiers > 1 for b in tree.branches):
         notes.append("Stacked trays are drawn as one: the width is the limit of all tray tiers.")
+    if _overlaid(tree):
+        notes.append("Trays stacked one over another: each section is one tray of the stack,")
+        notes.append("and the upper tray’s cables are drawn over the lower tray’s.")
     if densities:
         stacked = any(b.tiers > 1 for b in tree.branches)
         notes.append("Band beside a tray: its fill from one rack to the next"

@@ -615,18 +615,25 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
     (``pathways.components.fitting_outline``), with its key and its pathway's name. A run
     with no straight segment (conduit, J-hooks) keeps its plain box."""
     from ..pathways.components import components, fitting_outline
+    from .keys import run_key
 
     try:
         parts = components(layout)
     except ICTDesignError:  # a layout the pieces can't be worked out for: plain boxes
         return {}, []
     runs: dict[tuple[str, int], Box] = {}
+    # an imported pathway's one run has a key with no number of its own
+    keys: dict[str, tuple[str, int]] = {}
+    for w in layout.pathways:
+        keys |= {run_key(w, n): (w.name, n) for n in range(1, len(w.points))}
     fittings = []
     for c in parts:
         plan = [(x, y) for x, y, *_ in c.points]
-        bits = c.key.split(":")
-        if c.kind == "segment" and len(plan) >= 2 and len(bits) >= 3 and bits[2].isdigit():
-            name, n = c.pathway, int(bits[2])
+        run = c.key  # a piece of a run has the run's key and numbers after it
+        while run not in keys and ":" in run:
+            run = run.rpartition(":")[0]
+        if c.kind == "segment" and len(plan) >= 2 and run in keys:
+            name, n = keys[run]
             (x0, y0), (x1, y1) = plan[0], plan[-1]
             h = c.width_mm / 2
             if abs(y1 - y0) <= abs(x1 - x0):

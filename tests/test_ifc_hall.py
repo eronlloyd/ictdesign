@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -189,3 +190,55 @@ def test_the_engine_fills_the_second_tier_when_the_first_is_full():
         routes = [p.route for p in got.placed if p.route]
         assert len(routes) == placed
         assert set().union(*map(_tiers, routes)) == {f"T{k + 1}" for k in range(len(tiers))}
+
+
+def _tray_boxes(d) -> list[tuple[float, float, float, float]]:
+    shapes = [it.points for it, _, _ in d.walk()
+              if getattr(it, "style", "") == "branch-tray" and hasattr(it, "points")]  # fmt: skip
+    return [(min(x for x, _ in p), min(y for _, y in p), max(x for x, _ in p),
+             max(y for _, y in p)) for p in shapes]  # fmt: skip
+
+
+@needs_ifc
+def test_the_branch_plan_draws_every_tray_whole(site):
+    """Past the last cabinet and on the avenue no cable takes, with no dashed outlines."""
+    from ictdesign.routing.branch_views import branch_plan
+
+    d = branch_plan(site, _study(site, "A6").branches("MDA"), sections=False, width_factor=1.0)
+    boxes = _tray_boxes(d)
+    assert not any(getattr(it, "style", "") == "overhead" for it, _, _ in d.walk())
+    # row A runs in one piece from the west tee to the east one, over A6 (9.6 to 10.2 m)
+    row = next(b for b in boxes if b[0] < 9600 and b[2] > 10200 and b[1] < 1935 < b[3])
+    assert row[3] - row[1] == pytest.approx(609.6)
+    # the east avenue, x = 11.7 m, from end to end with no gap
+    east = sorted((b[1], b[3]) for b in boxes if b[0] < 11700 < b[2])
+    assert (round(east[0][0]), round(max(b for _, b in east))) == (1000, 10900)
+    assert all(b[0] <= a[1] + 1 for a, b in pairwise(east))
+    assert len({tuple(map(round, b)) for b in boxes}) == len(boxes)  # a stack is one outline
+
+
+@needs_ifc
+def test_the_branch_plan_starts_as_wide_as_the_tray_and_says_trays_are_stacked(site):
+    from ictdesign.routing.branch_views import branch_plan
+
+    d = branch_plan(site, _study(site, "A6", "B6").branches("MDA"), sections=False)
+    names = [it.text for it, _, _ in d.walk() if hasattr(it, "text")]
+    assert "Trays stacked one over another: each section is one tray of the stack," in names
+    # the flow up from the MDA is one even band: the widths at its two ends agree
+    (first, *_) = [it.points for it, _, layer in d.walk()
+                   if "/flows/" in layer and getattr(it, "title", "") == "Cat 6A"]  # fmt: skip
+    n = len(first) // 2
+    start = abs(first[0][0] - first[-1][0])  # it leaves the cabinet's front going south
+    end = abs(first[n - 1][1] - first[n][1])  # and goes east along the tray
+    assert start == pytest.approx(end, rel=0.01)
+
+
+@needs_ifc
+def test_the_floor_plan_draws_an_imported_tray_whole(site):
+    """A tray cut by tees was drawn as its first piece only."""
+    from ictdesign.spaces.floor_plan import floor_plan
+
+    rects = [it for it, _, _ in floor_plan(site).walk()
+             if getattr(it, "style", "") == "overhead" and getattr(it, "title", "") == "Row A T1"
+             and hasattr(it, "w")]  # fmt: skip
+    assert [(round(r.x), round(r.x + r.w)) for r in rects] == [(1500, 11014)]
