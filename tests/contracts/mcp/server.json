@@ -14,7 +14,8 @@
     "rack",
     "rack-type",
     "splice-plan",
-    "topology"
+    "topology",
+    "tray-study"
   ],
   "prompts": {
     "plan_channel": [

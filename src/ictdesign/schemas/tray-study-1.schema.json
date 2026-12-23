@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/tray-study-1.schema.json",
+  "title": "ictdesign tray-study, schema 1",
+  "description": "All a tray study reads: the floor (``name``, ``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``), its ``racks`` and ``trays``, the ``assemblies`` and ``cables``, and optionally the ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.tray-study",
+        "ictdesigntools.tray-study"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "width_mm": {
+      "type": "number"
+    },
+    "depth_mm": {
+      "type": "number"
+    },
+    "racks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyRack"
+      }
+    },
+    "trays": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyTray"
+      }
+    },
+    "assemblies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyAssembly"
+      }
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyCable"
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyDevice"
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyRoute"
+      }
+    },
+    "coils": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StudyCoil"
+      }
+    },
+    "starts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ceiling_mm": {
+      "type": "number"
+    },
+    "slack_mm": {
+      "type": "integer"
+    },
+    "standard": {
+      "type": "string"
+    },
+    "fill_limit_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name",
+    "width_mm",
+    "depth_mm",
+    "racks",
+    "trays",
+    "assemblies",
+    "cables"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "StudyAssembly": {
+      "type": "object",
+      "title": "StudyAssembly",
+      "description": "A cable assembly: the ``name`` its cables call it by and the line that describes it (``build``, ``cabling.build``: ``8P8C → 8P8C, Cat6A, 20 m``), which gives its connectors, cable and length. ``od_mm`` (its cable's diameter), ``grip_od_mm`` (its pulling grip's) and ``min_bend_radius_mm`` win over what the line says.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "od_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "grip_od_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min_bend_radius_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "build"
+      ],
+      "additionalProperties": false
+    },
+    "StudyCable": {
+      "type": "object",
+      "title": "StudyCable",
+      "description": "A cable, or ``quantity`` alike: its ``assembly``, its two ends (``a`` and ``b``), its label (``id``), the ``route`` it takes (left out: the one route between its racks, or the shortest way), its ``tray_tier`` from 1 at the bottom, and the ``phase`` it goes in with.",
+      "properties": {
+        "assembly": {
+          "type": "string"
+        },
+        "a": {
+          "$ref": "#/$defs/StudyEnd"
+        },
+        "b": {
+          "$ref": "#/$defs/StudyEnd"
+        },
+        "id": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "route": {
+          "type": "string"
+        },
+        "tray_tier": {
+          "type": "integer"
+        },
+        "phase": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "assembly",
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "StudyCoil": {
+      "type": "object",
+      "title": "StudyCoil",
+      "description": "Slack coiled in a tray: ``quantity`` coils of an ``assembly``, ``at_m`` along its ``route`` from the route's first rack. ``length_m`` is the slack in each (all the assembly has to spare when left out), ``outside_mm`` its width (the tray's when left out), and ``under`` says the other cables lie over it.",
+      "properties": {
+        "assembly": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "at_m": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "length_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outside_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "under": {
+          "type": "boolean"
+        },
+        "tray_tier": {
+          "type": "integer"
+        },
+        "phase": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "assembly",
+        "route",
+        "at_m"
+      ],
+      "additionalProperties": false
+    },
+    "StudyDevice": {
+      "type": "object",
+      "title": "StudyDevice",
+      "description": "A piece of equipment or a panel: its ``name``, the ``rack`` it is in and the lowest rack unit it takes (``u``, from 1 at the bottom) of its ``u_height``.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rack": {
+          "type": "string"
+        },
+        "u": {
+          "type": "integer"
+        },
+        "u_height": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "rack",
+        "u"
+      ],
+      "additionalProperties": false
+    },
+    "StudyEnd": {
+      "type": "object",
+      "title": "StudyEnd",
+      "description": "One end of a cable: the ``device`` and the ``ports`` it plugs into (several for a trunk or a breakout), or only the ``rack`` where the equipment is not known yet.",
+      "properties": {
+        "device": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rack": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "StudyRack": {
+      "type": "object",
+      "title": "StudyRack",
+      "description": "A rack or cabinet: its ``name``, its ``type`` (a rack type's slug, ``spaces.racks``), the north-west corner of its footprint (``x_mm`` east and ``y_mm`` south of the floor's north-west corner) and the way its front faces (``facing``).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "facing": {
+          "type": "string",
+          "enum": [
+            "north",
+            "south",
+            "east",
+            "west"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "StudyRoute": {
+      "type": "object",
+      "title": "StudyRoute",
+      "description": "A route between two racks (``a`` and ``b``): the tray nodes it passes in order (``via``, their numbers on the node plan or their ids; none for the shortest way), and how many ``tray_tiers`` run along it (as many as its cables use when left out).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "via": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "tray_tiers": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "StudyTray": {
+      "type": "object",
+      "title": "StudyTray",
+      "description": "A tray: its ``name``, its centerline (``points_mm``, square turns), and its ``product`` (``generic:ladder-24x4``, ``pathways.components``), which gives its width unless ``width_mm`` does. ``elevation_mm`` is its underside above the floor and ``depth_mm`` its loading depth. Trays that touch or cross at one height are joined by a fitting.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "points_mm": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "product": {
+          "type": "string"
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "points_mm"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

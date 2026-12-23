@@ -61,7 +61,7 @@ from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
 from ..spaces.floor import Layout, polygon_area
-from ..spaces.keys import rack_key
+from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
@@ -128,11 +128,12 @@ class Edge:
 @dataclass(frozen=True)
 class Graph:
     """The routing graph of a layout: its ``nodes`` by id and its ``edges``, both in id
-    order. ``racks`` maps each rack's key to its node."""
+    order, and what each rack is called by its key (``names``)."""
 
     nodes: dict[str, Node]
     edges: tuple[Edge, ...]
     inputs: str = ""  # the SHA-256 of the layout's pathways and racks, in a canonical order
+    names: dict[str, str] = field(repr=False, compare=False, default_factory=dict)
     _adjacent: dict[str, tuple[Edge, ...]] = field(repr=False, compare=False, default_factory=dict)
     _ways: dict = field(repr=False, compare=False, default_factory=dict)  # routing.search's
 
@@ -147,6 +148,10 @@ class Graph:
     def racks(self) -> tuple[str, ...]:
         """The keys of the racks that drop from a pathway, in order."""
         return tuple(n.id for n in self.nodes.values() if n.kind == "rack")
+
+    def name(self, rack: str) -> str:
+        """What the rack with this key is called: its name in the layout, whatever its key."""
+        return self.names.get(rack, rack.removeprefix("rack:"))
 
     def edges_at(self, node: str) -> tuple[Edge, ...]:
         """The edges that meet at ``node``, in order."""
@@ -473,7 +478,8 @@ def build(layout: Layout, *, system: str | None = None) -> Graph:
     tag = _risk_tagger(layout, parts)
     edges = tuple(sorted((dataclasses.replace(e, risks=tag(e)) for e in b.edges.values()),
                          key=lambda e: (e.key, e.a, e.b, e.kind)))  # fmt: skip
-    return Graph(nodes, edges, inputs(layout))
+    names = {rack_key(layout, p): rack_name(layout, p) for p in layout.racks}
+    return Graph(nodes, edges, inputs(layout), names)
 
 
 RISK_KINDS = ("tray", "fitting", "riser", "hanger", "wall", "room")

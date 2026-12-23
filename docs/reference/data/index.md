@@ -39,7 +39,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 11 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 24 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 25 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -93,6 +93,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pole_loading.toml`](pole_loading.md) | class_load, grade | 15 | provisional |
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
+| [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 45 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |

@@ -23,8 +23,8 @@ listed in tests/vocabulary_baseline.txt, which only shrinks.
 
 | `slug` | `term` | `means` | `not` | `avoid` | `instead` | `basis` | Source |
 |---|---|---|---|---|---|---|---|
-| tier | tier | A level of switches in a network fabric (leaf, spine, core), as in "cables pe… | A stacked level of cable tray; that is a level. | [\b(stacked\\|tray\\|pathway\\|overhead)\s+tiers?\b, \btiers?\s+of\s+(cable\s+)?… | level, for stacked tray | convention | [1] |
-| level | level (of tray) | One of the trays stacked over the same route, counted from the lowest. | A switch tier, or a floor of a building. | [] |  | convention | [1] |
+| tray-tier | tray tier | One of the trays stacked over the same route, counted from the lowest. | A switch tier, or a floor of a building. Never a bare "tier" in text; inside … | [\btray\s+levels?\b, \blevels?\s+of\s+(cable\s+)?tray\b, · tier \d] | tray tier | convention | [1] |
+| switch-tier | switch tier | A layer of switches in a network fabric (leaf, spine, core), each with its ow… | A tray tier. Never a bare "tier" where trays are discussed too. | [] |  | convention | [1] |
 | path | path (of tray) | One of the parallel tray routes that carry a pod's cables side by side; a des… | A route through the routing graph. | [] |  | convention | [1] |
 | pod | pod | The scalable units that share one spine zone, so one fabric. | A module stamp or any group of racks. | [] |  | convention | [1] |
 | hybrid-cable | hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carr… | [] |  | convention | [2] |

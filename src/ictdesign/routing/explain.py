@@ -161,7 +161,7 @@ def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw) -> Nar
     seen = {win.nodes, *(x.route.nodes for x in pruned_alts if x.route)}
     found: list[Alternative] = []
     for key in win.keys:
-        if key.startswith("rack:"):
+        if key in graph.nodes and graph.nodes[key].kind == "rack":  # it can't avoid its ends
             continue
         avoid = frozenset({key})
         try:

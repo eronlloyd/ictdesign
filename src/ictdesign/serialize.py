@@ -88,6 +88,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "odn": ("ictdesign.network.pon.odn:Odn", 1),
     "design": ("ictdesign.design:Design", 1),
     "osp-records": ("ictdesign.cabling.osp_records:OspRecords", 1),
+    "tray-study": ("ictdesign.routing.tray_records:TrayRecords", 1),
 }
 
 # Migrations of each model's data from one schema to the next, keyed (model, old schema).

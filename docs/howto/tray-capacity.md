@@ -21,7 +21,7 @@ against reach once a layout exists, and rolls the tray up with power and cooling
 whole SUs). It counts the fabric with [`network.rail`](../reference/network/rail.md), takes the
 3.0 mm MPO-12 cord NVIDIA's data center guides give from
 [`data/fabric_cords.toml`](../reference/data/fabric_cords.md), the rack power from
-[`data/planning.toml`](../reference/data/planning.md), and checks every tray level with
+[`data/planning.toml`](../reference/data/planning.md), and checks every tray tier with
 [`pathways.tray`](../reference/pathways/tray.md) at the TIA-569 initial target of 25 % fill:
 
 ```pycon

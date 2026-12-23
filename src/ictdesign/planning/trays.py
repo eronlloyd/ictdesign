@@ -215,7 +215,7 @@ def _fit(area_mm2: float, fill_fraction: float, depth_mm: float, tray: str,
                 r = trays.calculate("tia", tray, w_mm, depth_mm, share)
                 if r.passes:
                     return w_in, levels, round(area_mm2 / levels / r.tray_area_mm2 * 100, 1)
-    raise PlanningError(f"{area_mm2:,.0f} mm² does not fit 32 levels of tray.")
+    raise PlanningError(f"{area_mm2:,.0f} mm² does not fit 32 tray tiers.")
 
 
 def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,

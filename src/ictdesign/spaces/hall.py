@@ -325,7 +325,7 @@ def _stacked(a: Pathway, b: Pathway) -> bool:
                 continue
             along = 1 if p0[0] == p1[0] else 0  # the axis they run on
             run = min(ba[2 + along], bb[2 + along]) - max(ba[along], bb[along])
-            if run > max(a.width_mm, b.width_mm):
+            if run > max(a.width_mm, b.width_mm) + COINCIDENT_MM:  # not two ends that meet
                 return True
     return False
 

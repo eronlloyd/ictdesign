@@ -163,8 +163,8 @@ def _bend_text(b: BendPoint) -> str:
             f"{b.distance_mm / 1000:.2f} m along")  # fmt: skip
 
 
-def _label(r: Route) -> str:
-    return f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: {r.length_mm / 1000:.2f} m"
+def _label(graph: Graph, r: Route) -> str:
+    return f"{graph.name(r.a)} to {graph.name(r.b)}: {r.length_mm / 1000:.2f} m"
 
 
 def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
@@ -219,9 +219,9 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
     x0, y0 = min(p[0] for p in layout.floor.outline), min(p[1] for p in layout.floor.outline)
     for i, r in enumerate(routes):
         pts = tuple(p[:2] for p in r.points())
-        d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
+        d.add(Polyline(pts, style=f"route-{i}", title=_label(graph, r)))
         y = y0 - 200 - 260 * (len(routes) - 1 - i)
-        d.add(Text(x0, y, _label(r), 170, anchor="start", style=f"route-{i}-label"))
+        d.add(Text(x0, y, _label(graph, r), 170, anchor="start", style=f"route-{i}-label"))
     if marks:
         found = [(b, (float(b.at[0]), float(b.at[1]))) for r in routes for b in bends(r, **judge)]
         _bend_marks(d, found, [tuple(p[:2] for p in r.points()) for r in routes], 120, 60)
@@ -274,7 +274,7 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
     for n in graph.nodes.values():
         if n.kind != "rack" or "/" in n.id:  # a cabinet, not a port in it (routing.equipment)
             continue
-        label = n.id.removeprefix("rack:")
+        label = graph.name(n.id)
         if n.id in boxes:
             bx0, by0, bx1, by1 = boxes[n.id]
             top = n.at[2]
@@ -315,7 +315,7 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
                        title=f"{e.key}: {e.length_mm} mm"))  # fmt: skip
     for i, r in enumerate(routes):
         pts = tuple(_iso(p) for p in r.points())
-        d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
+        d.add(Polyline(pts, style=f"route-{i}", title=_label(graph, r)))
     if marks:
         found = [(b, _iso(b.at)) for r in routes for b in bends(r, **judge)]
         _bend_marks(d, found, [tuple(_iso(p) for p in r.points()) for r in routes], 150, 60)
@@ -325,12 +325,12 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
         from ..draw.layout import open_corner
         from ..draw.text import text_width
 
-        kw = max(text_width(_label(r), 170) for r in routes) + 300
+        kw = max(text_width(_label(graph, r), 170) for r in routes) + 300
         kh = 260 * len(routes) + 200
         at = open_corner(d, kw, kh, gap=300, corner="top-left")
         kx, ky = at if at is not None else (x + w + 300, y)
         for i, r in enumerate(routes):
-            d.add(Text(kx + 150, ky + 250 + 260 * i, _label(r), 170, anchor="start",
+            d.add(Text(kx + 150, ky + 250 + 260 * i, _label(graph, r), 170, anchor="start",
                        style=f"route-{i}-label"))  # fmt: skip
         d.fit(margin=600)
         x, y, w, _ = d.view
@@ -589,7 +589,7 @@ def fill_frames(layout: Layout, graph: Graph, assignment, *, batch: int = 8,
             key = rack_key(layout, pr)
             if key in ends:
                 bx = pr.box_mm
-                d.add(Text((bx[0] + bx[2]) / 2, bx[3] + 260, key.removeprefix("rack:"), 200,
+                d.add(Text((bx[0] + bx[2]) / 2, bx[3] + 260, graph.name(key), 200,
                            style="caption"))  # fmt: skip
         routed = sum(1 for p in placed if p.route)
         d.add(Text(x0, y0 - 460, f"Step {len(frames) + 1} of {len(groups)}: {routed} of "

@@ -21,6 +21,10 @@ of a bill of materials; ``assembly_drawing`` draws it with the same connector co
 panels use, and carries its line (``cabling.build``) and part number. Generic assemblies come
 from ``data/assemblies.toml`` (``assemblies()``).
 
+An assembly ordered with a pulling head carries it as ``head`` (``PullingHead``): the maker's
+diameter, or an estimate from its plugs and its ``cable_od_mm`` (``cabling.pulling``). The spec
+sheet lists it and the drawing shows it.
+
 >>> cord = assembly("lc-lc-duplex-om4-2m")
 >>> cord.profile.slug, cord.polarity, [(l.a, l.b) for l in cord.lanes()]
 ('trunk-2c1p', 'B', [((1, 1), (2, 1)), ((2, 1), (1, 1))])
@@ -277,6 +281,32 @@ def breakout_rows(breakouts: tuple[Breakout, ...]) -> list[tuple[str, str]]:
 
 
 @dataclass(frozen=True, slots=True)
+class PullingHead:
+    """The pulling head on an assembly pulled in with its connectors on: the grip or eye over
+    the plugs of ``end`` (``A`` or ``B``). ``od_mm`` is its outside diameter as the maker
+    gives it (None to have ``cabling.pulling`` estimate it), and ``stations`` the steps along
+    the head its plugs are staggered in (1: all side by side)."""
+
+    end: Literal["A", "B"]
+    od_mm: float | None = None
+    stations: int = 1
+
+    def __post_init__(self):
+        if self.end not in ("A", "B"):
+            raise AssemblyError("A pulling head is on end A or end B.")
+        if self.od_mm is not None and self.od_mm <= 0:
+            raise AssemblyError("A pulling head's diameter must be above 0.")
+        if self.stations < 1:
+            raise AssemblyError("A pulling head has its plugs in one station or more.")
+
+    @property
+    def text(self) -> str:
+        """``A 50.8 mm``, or ``A in 6 stations``, as a line writes it."""
+        out = self.end if self.od_mm is None else f"{self.end} {self.od_mm:g} mm"
+        return f"{out} in {self.stations} stations" if self.stations > 1 else out
+
+
+@dataclass(frozen=True, slots=True)
 class Plugs:
     """``count`` plugs of one kind on an end that has more than one kind: four LC/UPC legs of
     a breakout whose other four are SC/UPC."""
@@ -377,6 +407,10 @@ class Assembly:
     power: tuple[Conductors, ...] = ()
     # A hybrid cable's breakout at end A and end B, or () for none given.
     breakouts: tuple[Breakout, ...] = ()
+    # The jacket's outside diameter, where no key of cables.CABLE_TYPES gives it.
+    cable_od_mm: float | None = None
+    # The pulling head it is ordered with, or None for one laid in or pulled by its jacket.
+    head: PullingHead | None = None
 
     def __post_init__(self):
         # the name is filled in after this runs when built from a part number
@@ -403,6 +437,16 @@ class Assembly:
                                  f"{self.profile.b_connectors}.")  # fmt: skip
             if self.b != kinds[0]:
                 raise AssemblyError(f"{who}: end B is its first group of plugs.")
+        if self.cable_od_mm is not None and self.cable_od_mm <= 0:
+            raise AssemblyError(f"{who}: the cable's diameter must be above 0.")
+        if self.power and (self.head or self.cable_od_mm):
+            raise AssemblyError(f"{who}: a hybrid cable's diameter and pulling head are not "
+                                "modeled yet.")  # fmt: skip
+        if self.head and self.head.od_mm and self.head.od_mm < (self.cable_od_mm or 0):
+            raise AssemblyError(f"{who}: the pulling head is narrower than the cable.")
+        if self.head and self.head.od_mm is None and self.od_mm is None:
+            raise AssemblyError(f"{who}: estimating a pulling head needs the cable's diameter: "
+                                "give cable_od_mm, or the maker's head diameter.")  # fmt: skip
         if self.power:
             if not self.type.startswith(("smf", "mmf")):
                 raise AssemblyError(f"{who}: power pairs go under a fiber cable's jacket, a "
@@ -480,6 +524,15 @@ class Assembly:
     @property
     def length_m(self) -> float:
         return self.length * LENGTH_UNITS[self.length_unit]
+
+    @property
+    def od_mm(self) -> float | None:
+        """The cable's outside diameter: ``cable_od_mm``, or its cable type's typical one
+        (``cables.CABLE_TYPES``); None when neither gives it, as for a fiber cord."""
+        from .cables import CABLE_TYPES
+
+        kind = CABLE_TYPES.get(self.cable or self.type)
+        return self.cable_od_mm or (kind.od_mm if kind else None)
 
     @property
     def fiber(self) -> Assembly:
@@ -619,7 +672,8 @@ def _assembly(r: dict) -> Assembly:
         a=End(**r["a"]), b=End(**r["b"]), length=r["length"],
         length_unit=r.get("length_unit", "m"), polarity=r.get("polarity", "A"),
         legs=Legs(**legs) if legs else None, label=r.get("label", ""),
-        color=r.get("color", ""), cable=r.get("cable", ""),
+        color=r.get("color", ""), cable=r.get("cable", ""), cable_od_mm=r.get("cable_od_mm"),
+        head=PullingHead(**r["head"]) if r.get("head") else None,
         part_number=r.get("part_number", ""), slug=r["slug"], source=r["source"],
     )  # fmt: skip
 
@@ -696,6 +750,12 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
     for c in asm.power:
         out.append(("Power conductors", power_row(c, asm.length_m)))
     out += breakout_rows(asm.breakouts)
+    if asm.cable_od_mm:
+        out.append(("Cable diameter", f"{asm.cable_od_mm:g} mm"))
+    if asm.head:
+        from .pulling import head_rows
+
+        out += head_rows(asm)
     for name, v in (("Label", asm.label), ("Color", asm.color),
                     ("Part number", asm.part_number)):  # fmt: skip
         if v:
@@ -947,6 +1007,11 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     lane_rows = (len(lanes) + 3) // 4
     face_h = 46.0 if detailed else 0.0
     total_h = height + 34 + face_h + lane_rows * 5 + 10
+    if asm.head:
+        from .pulling import _draw_head, head_height_mm, head_styles
+
+        total_h += head_height_mm(asm)
+        styles |= head_styles()
     width = 2 * 22 + len_a + len_b + CABLE_MM + (LEG_MM if asm.legs else 0)
     from .build import describe  # build reads assemblies from here
     from .catalog import part_number
@@ -1057,6 +1122,8 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     y = height + 18
     if detailed:
         y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
+    if asm.head:
+        y = _draw_head(d, asm, 0, y, width)
     draw_lane_map(d, asm, 0, y, width)
     return d
 
@@ -1172,7 +1239,7 @@ __all__ = ["AssemblyError",
     "BOM_HEADER", "LENGTH_UNITS", "MODULE_TYPES", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES",
     "POLISHES",
     "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
-    "Polish", "Profile", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
+    "Polish", "Profile", "PullingHead", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
     "assembly_drawing", "bom", "breakout_rows", "draw_faces", "draw_lane_map", "power_row",
     "slack_coil", "slack_loops", "slack_radius_mm", "spec", "zoom_label",
 ]  # fmt: skip

@@ -662,6 +662,8 @@ def _links(layout: Layout, carriers) -> list[_Link]:
                         arms.append(_unit(end, b))
                     found = (_run_name(o, r, a, b, t), tuple(arms))
                     break
+                if found and any(_same_way(_unit(end, prev), arm) for arm in found[1]):
+                    continue  # it runs on over or under this one: stacked tray tiers
                 if found and (best is None or dz < best[0]):
                     best = (dz, o, found)
             if best is None or _meets_level(layout, carriers, w, end):
@@ -683,6 +685,22 @@ def _meets_level(layout: Layout, carriers, w: Pathway, end) -> bool:
         if any(along(a, b, end) is not None for a, b in pairwise(o.points)):
             return True
     return False
+
+
+def _same_way(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    return abs(a[0] * b[1] - a[1] * b[0]) <= PARALLEL and a[0] * b[0] + a[1] * b[1] > 0
+
+
+def _falls_past(w: Pathway, o: Pathway, p) -> bool:
+    """Whether tray ``w`` is stacked over ``o`` at ``p``: above it on the same centerline, and
+    as wide or wider, so cables over ``w``'s edge fall clear of ``o``."""
+    if (w.service != o.service or w.elevation_mm <= o.elevation_mm + _EPS
+            or w.width_mm < o.width_mm - _EPS):  # fmt: skip
+        return False
+    ways = [
+        [_unit(a, b) for a, b in pairwise(t.points) if along(a, b, p) is not None] for t in (w, o)
+    ]
+    return any(abs(ax * by - ay * bx) <= PARALLEL for ax, ay in ways[0] for bx, by in ways[1])
 
 
 def _vertical(link: _Link, carriers, fit_of) -> tuple[list[Component], tuple | None]:
@@ -1018,13 +1036,15 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
 
     for d in drops(layout):
         # a waterfall on the first open tray over each rack, and on each other one beside it,
-        # clear of the first (a second, diverse feed); never on a tier stacked over another,
-        # nor on a tray that meets the first in a fitting over the rack
+        # clear of the first (a second, diverse feed), and on a tray stacked over one of the
+        # same service, as its cables fall past the edge of the lower; never on a tray that
+        # meets the first in a fitting over the rack
         w = layout.pathways[d.index]
         carrier, prod = carriers[w.name]
         if carrier not in OPEN_TRAYS or w.kind != "overhead":
             continue
-        if not all(apart(w, o, d.point) for o in served.get(d.rack, ())):
+        if not all(apart(w, o, d.point) or _falls_past(w, o, d.point)
+                   for o in served.get(d.rack, ())):  # fmt: skip
             continue
         served.setdefault(d.rack, []).append(w)
         p = layout.racks[d.rack]

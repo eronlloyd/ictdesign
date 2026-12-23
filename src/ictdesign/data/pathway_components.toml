@@ -47,6 +47,14 @@ span_ft = 12
 source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
+slug = "ladder-30x4"
+carrier = "ladder"
+width_in = 30
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
 slug = "ladder-36x6"
 carrier = "ladder"
 width_in = 36
