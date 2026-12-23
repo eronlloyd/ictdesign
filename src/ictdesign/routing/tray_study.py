@@ -10,22 +10,22 @@ them does to the congestion.
   the centerpoint of each end of a tray section or fitting, or the edge of a waterfall over a
   rack (``tray_nodes`` numbers them, and ``branch_views.tray_node_plan`` draws them); between
   two that are given, the route takes the shortest way along the trays;
-* the **loads**: how many of each assembly are on each route, in each **level** of tray.
+* the **loads**: how many of each assembly are on each route, in each **tray tier**.
 
-A route has one level or more: trays stacked one over another along the same way. A tray has
-as many levels as the most of any route on it, and each level is judged on its own, by the
-rules ``routing.assign`` uses. (A *tier* is a layer of switches throughout ictdesign, so a
-stacked tray is a level.) Levels add no length to a route: allow for the longer drop from an
-upper level in ``slack_mm``.
+A route has one tray tier or more: trays stacked one over another along the same way. A pathway
+has as many tray tiers as the most of any route on it, and each is judged on its own, by the
+rules ``routing.assign`` uses. (A *switch tier* is a layer of a network fabric; here ``tier``
+always means a tray's.) Tray tiers add no length to a route: allow for the longer drop from an
+upper one in ``slack_mm``.
 
 **Assemblies come first.** A pre-connectorized assembly limits a tray by more than its jacket.
 Its length is fixed, so ``lengths`` gives what each route leaves over to store, or how far it
 falls short. And where it is pulled in and not laid in from above, its connectors go through
 the tray in a grip several times as wide as the cable, over the cables already there: with
-``grip_od_mm`` given, a level's limit is the most fill that leaves the grip its room
+``grip_od_mm`` given, a tray tier's limit is the most fill that leaves the grip its room
 (``branches.end_limit_pct``), when that is less than the standard's.
 
-A study never changes. ``add_level``, ``remove_level``, ``put``, ``move`` and ``spread`` each
+A study never changes. ``add_tier``, ``remove_tier``, ``put``, ``move`` and ``spread`` each
 give a new one, so any number of cases can be kept and set side by side with ``compare``.
 Nothing is refused for want of room: an overfull tray is what a study is there to show, and
 ``problems`` lists each one, with the assemblies too short for their route or bent too tightly.
@@ -35,13 +35,13 @@ Nothing is refused for want of room: an overfull tray is what a study is there t
 >>> cat = TrayAssembly("Cat 6A", CableLine.of("cat6a", 1))
 >>> one = tray_study(hall(2, 3), [cat], [TrayRoute("Row 1", "R000", "R102")],
 ...                  [Load("Cat 6A", "Row 1", 400)])
->>> [(f.pathway, f.level, f.cables, f.fill_pct, f.status) for f in one.fills()]
+>>> [(f.pathway, f.tier, f.cables, f.fill_pct, f.status) for f in one.fills()]
 [('Row 0', 1, 400, 60.8, 'over'), ('Row 1', 1, 400, 60.8, 'over'), ('Spine', 1, 400, 60.8, 'over')]
 
-Another level along the route, and half of the cables moved up to it:
+Another tray tier along the route, and half of the cables moved up to it:
 
->>> two = one.add_level("Row 1").move("Cat 6A", 200, route="Row 1", to_level=2)
->>> [(f.pathway, f.level, f.cables, f.fill_pct, f.status) for f in two.fills()][:2]
+>>> two = one.add_tier("Row 1").move("Cat 6A", 200, route="Row 1", to_tier=2)
+>>> [(f.pathway, f.tier, f.cables, f.fill_pct, f.status) for f in two.fills()][:2]
 [('Row 0', 1, 200, 30.4, 'dense'), ('Row 0', 2, 200, 30.4, 'dense')]
 """
 
@@ -126,25 +126,25 @@ class TrayRoute:
 
 @dataclass(frozen=True, slots=True)
 class Load:
-    """How many (``quantity``) of an ``assembly`` run on a ``route``, in one ``level`` of its
+    """How many (``quantity``) of an ``assembly`` run on a ``route``, in one ``tier`` of its
     trays, 1 the lowest."""
 
     assembly: str
     route: str
     quantity: int
-    level: int = 1
+    tier: int = 1
 
 
 @dataclass(frozen=True, slots=True)
-class LevelFill:
-    """One level of a tray at its worst stretch (over its limit before within it, then the
+class TierFill:
+    """One tray tier at its worst stretch (over its limit before within it, then the
     fullest): the ``cables`` there (``loads`` by
     assembly), ``fill_pct`` against ``limit_pct`` and ``target_pct`` (the limit lower than the
     standard's where the grip of the assembly ``limited_by`` must pass), how deep they stack
     (``depth_mm``), the ``status`` (``branches.STATUSES``), and the ``at`` of the section."""
 
     pathway: str
-    level: int
+    tier: int
     cables: int
     loads: tuple[tuple[str, int], ...]
     fill_pct: float
@@ -262,14 +262,14 @@ def _follow(graph: Graph, nodes: Mapping[int, Node], r: TrayRoute, slack_mm: int
 @dataclass(frozen=True)
 class TrayStudy:
     """One case: the ``assemblies`` and ``routes`` by name, the ``loads`` on them, and the
-    ``levels`` of tray along each route. Make one with ``tray_study``."""
+    ``tiers`` of tray along each route. Make one with ``tray_study``."""
 
     layout: Layout
     graph: Graph
     assemblies: Mapping[str, TrayAssembly]
     routes: Mapping[str, Route]
     loads: tuple[Load, ...]
-    levels: Mapping[str, int]
+    tiers: Mapping[str, int]
     standard: str = "tia"
     fill_limit_pct: float | None = None
     conduits: Mapping = field(default_factory=dict)
@@ -283,81 +283,81 @@ class TrayStudy:
                 raise RoutingError(f"There is no route {r}; there are {', '.join(self.routes)}.")
         return names
 
-    def _with(self, loads: Mapping[tuple[str, str, int], int], levels=None) -> TrayStudy:
-        levels = dict(self.levels if levels is None else levels)
+    def _with(self, loads: Mapping[tuple[str, str, int], int], tiers=None) -> TrayStudy:
+        tiers = dict(self.tiers if tiers is None else tiers)
         for (c, r, v), n in loads.items():
             if c not in self.assemblies:
                 raise RoutingError(f"There is no assembly {c}; there are "
                                    f"{', '.join(self.assemblies)}.")  # fmt: skip
             self._names([r])
-            if not 1 <= v <= levels[r]:
-                raise RoutingError(f"Route {r} has {levels[r]} level(s) of tray, so no level {v}: "
-                                   "add one with add_level.")  # fmt: skip
+            if not 1 <= v <= tiers[r]:
+                raise RoutingError(f"Route {r} has {tiers[r]} tray tier(s), so no tray tier {v}: "
+                                   "add one with add_tier.")  # fmt: skip
             if n < 0 or n != int(n):
                 raise RoutingError(f"{c} on {r}: a quantity is a whole number, not {n}.")
         kept = tuple(Load(c, r, n, v) for (c, r, v), n in sorted(loads.items()) if n)
-        return dataclasses.replace(self, loads=kept, levels=levels)
+        return dataclasses.replace(self, loads=kept, tiers=tiers)
 
     def _held(self) -> dict[tuple[str, str, int], int]:
-        return {(x.assembly, x.route, x.level): x.quantity for x in self.loads}
+        return {(x.assembly, x.route, x.tier): x.quantity for x in self.loads}
 
-    def quantity(self, assembly: str, route: str, level: int | None = None) -> int:
-        """How many of ``cable`` are on ``route``, in one level or in all."""
+    def quantity(self, assembly: str, route: str, tier: int | None = None) -> int:
+        """How many of ``cable`` are on ``route``, in one tray tier or in all."""
         return sum(x.quantity for x in self.loads if (x.assembly, x.route) == (assembly, route)
-                   and level in (None, x.level))  # fmt: skip
+                   and tier in (None, x.tier))  # fmt: skip
 
-    def add_level(self, *routes: str) -> TrayStudy:
-        """Another level of tray along each of ``routes`` (all by default), over those there
+    def add_tier(self, *routes: str) -> TrayStudy:
+        """Another tray tier along each of ``routes`` (all by default), over those there
         and empty until cables are moved to it."""
         names = self._names(routes)
-        return self._with(self._held(), {r: n + (r in names) for r, n in self.levels.items()})
+        return self._with(self._held(), {r: n + (r in names) for r, n in self.tiers.items()})
 
-    def remove_level(self, *routes: str) -> TrayStudy:
-        """The top level of tray along each of ``routes`` (all by default) taken away, its
-        cables put in the level below. A tray keeps a level another route on it still has."""
+    def remove_tier(self, *routes: str) -> TrayStudy:
+        """The top tray tier along each of ``routes`` (all by default) taken away, its
+        cables put in the one below. A tray keeps a tray tier another route on it still has."""
         names = self._names(routes)
         for r in names:
-            if self.levels[r] == 1:
-                raise RoutingError(f"Route {r} has one level of tray: none to take away.")
-        levels = {r: n - (r in names) for r, n in self.levels.items()}
+            if self.tiers[r] == 1:
+                raise RoutingError(f"Route {r} has one tray tier: none to take away.")
+        tiers = {r: n - (r in names) for r, n in self.tiers.items()}
         held: dict[tuple[str, str, int], int] = {}
         for (c, r, v), n in self._held().items():
-            k = (c, r, min(v, levels[r]))
+            k = (c, r, min(v, tiers[r]))
             held[k] = held.get(k, 0) + n
-        return self._with(held, levels)
+        return self._with(held, tiers)
 
-    def put(self, assembly: str, route: str, quantity: int, *, level: int = 1) -> TrayStudy:
-        """``quantity`` of ``assembly`` on ``route`` in ``level``, in place of what was there."""
-        return self._with({**self._held(), (assembly, route, level): quantity})
+    def put(self, assembly: str, route: str, quantity: int, *, tier: int = 1) -> TrayStudy:
+        """``quantity`` of ``assembly`` on ``route`` in ``tier``, in place of what was there."""
+        return self._with({**self._held(), (assembly, route, tier): quantity})
 
-    def move(self, assembly: str, quantity: int, *, route: str, level: int = 1,
-             to_route: str | None = None, to_level: int | None = None) -> TrayStudy:  # fmt: skip
-        """``quantity`` of ``assembly`` taken from ``route`` and ``level`` to another route
-        between the same racks, another level, or both. The total stays the same."""
-        to = (assembly, to_route or route, level if to_level is None else to_level)
+    def move(self, assembly: str, quantity: int, *, route: str, tier: int = 1,
+             to_route: str | None = None, to_tier: int | None = None) -> TrayStudy:  # fmt: skip
+        """``quantity`` of ``assembly`` taken from ``route`` and ``tier`` to another route
+        between the same racks, another tray tier, or both. The total stays the same."""
+        to = (assembly, to_route or route, tier if to_tier is None else to_tier)
         held = self._held()
         self._names([route, to[1]])
         r, s = self.routes[route], self.routes[to[1]]
         if {r.a, r.b} != {s.a, s.b}:
             raise RoutingError(f"Route {to[1]} does not join the racks route {route} does, so "
                                "its cables cannot move there.")  # fmt: skip
-        have = held.get((assembly, route, level), 0)
+        have = held.get((assembly, route, tier), 0)
         if not 0 <= quantity <= have:
-            raise RoutingError(f"Route {route} has {have} of {assembly} in level {level}, so "
+            raise RoutingError(f"Route {route} has {have} of {assembly} in tray tier {tier}, so "
                                f"{quantity} cannot move.")  # fmt: skip
-        held[assembly, route, level] = have - quantity
+        held[assembly, route, tier] = have - quantity
         held[to] = held.get(to, 0) + quantity
         return self._with(held)
 
     def spread(self, *routes: str) -> TrayStudy:
-        """Each assembly on ``routes`` (all by default) shared evenly among the route's levels,
+        """Each assembly on ``routes`` (all by default) shared evenly among the route's tray tiers,
         any left over to the lowest."""
         names = self._names(routes)
         held = {k: n for k, n in self._held().items() if k[1] not in names}
         for r in names:
             for c in self.assemblies:
-                each, over = divmod(self.quantity(c, r), self.levels[r])
-                for v in range(1, self.levels[r] + 1):
+                each, over = divmod(self.quantity(c, r), self.tiers[r])
+                for v in range(1, self.tiers[r] + 1):
                     held[c, r, v] = each + (v <= over)
         return self._with(held)
 
@@ -365,31 +365,31 @@ class TrayStudy:
 
     @property
     def stacks(self) -> dict[str, int]:
-        """How many levels each tray on a route has, by pathway: the most of any route on it."""
+        """How many tray tiers each tray on a route has, by pathway: the most of any route on it."""
         out: dict[str, int] = {}
         for name, r in self.routes.items():
             for e in r.edges:
                 if e.kind == "run":
-                    out[e.pathway] = max(out.get(e.pathway, 1), self.levels[name])
+                    out[e.pathway] = max(out.get(e.pathway, 1), self.tiers[name])
         return out
 
-    def _placed(self, level: int | None = None) -> tuple[tuple[Placed, ...], dict[str, int]]:
+    def _placed(self, tier: int | None = None) -> tuple[tuple[Placed, ...], dict[str, int]]:
         placed, at = [], {}
         for x in self.loads:
-            if level in (None, x.level):
+            if tier in (None, x.tier):
                 r = self.routes[x.route]
-                name = f"{x.assembly} on {x.route}, level {x.level}"
+                name = f"{x.assembly} on {x.route}, tray tier {x.tier}"
                 line = dataclasses.replace(self.assemblies[x.assembly].cable, count=x.quantity)
                 placed.append(Placed(Request(name, r.a, r.b, line, r.slack_mm), r))
-                at[name] = x.level
+                at[name] = x.tier
         return tuple(placed), at
 
-    def assignment(self, level: int = 1) -> Assignment:
-        """The cables of one level as ``routing.assign`` gives them, for anything that reads
+    def assignment(self, tier: int = 1) -> Assignment:
+        """The cables of one tray tier as ``routing.assign`` gives them, for anything that reads
         an ``Assignment``."""
-        placed, _ = self._placed(level)
+        placed, _ = self._placed(tier)
         state = _State(self.layout, self.standard, self.fill_limit_pct, self.conduits, 0.0)
-        ways = [self.routes[x.route] for x in self.loads if x.level == level]
+        ways = [self.routes[x.route] for x in self.loads if x.tier == tier]
         for p, r in zip(placed, ways, strict=True):
             state.add(r, p.request.cable)
         names = tuple(p.request.name for p in placed)
@@ -399,35 +399,35 @@ class TrayStudy:
 
     def branches(self, start: str) -> Branches:
         """The cables of the rack ``start`` followed outward (``routing.branches``), every
-        assembly a flow and every tray with its levels."""
+        assembly a flow and every tray with its tray tiers."""
         placed, at = self._placed()
         grips = {c.name: c.grip_od_mm for c in self.assemblies.values()}
         return branches(Assignment((), placed, (), ""), self.layout, start,
                         standard=self.standard, fill_limit_pct=self.fill_limit_pct,
-                        conduits=self.conduits, level=lambda r: at[r.name],
-                        levels=self.stacks, grip_od_mm=lambda r: grips[r.cable.label])  # fmt: skip
+                        conduits=self.conduits, tier=lambda r: at[r.name],
+                        tiers=self.stacks, grip_od_mm=lambda r: grips[r.cable.label])  # fmt: skip
 
-    def fills(self) -> tuple[LevelFill, ...]:
-        """Every level of every tray on a route, at its worst stretch, by pathway then level."""
+    def fills(self) -> tuple[TierFill, ...]:
+        """Every tray tier on a route, at its worst stretch, by pathway then tier."""
         state = _State(self.layout, self.standard, self.fill_limit_pct, self.conduits, 0.0)
         goal = STANDARDS[self.standard].target
         on: dict[tuple[str, int], dict[tuple, dict[str, int]]] = {}
         for x in self.loads:
             for e in self.routes[x.route].edges:
                 if e.kind == "run":
-                    got = on.setdefault((e.pathway, x.level), {}).setdefault(_key(e), {})
+                    got = on.setdefault((e.pathway, x.tier), {}).setdefault(_key(e), {})
                     got[x.assembly] = got.get(x.assembly, 0) + x.quantity
         out = []
         for pathway, n in sorted(self.stacks.items()):
             for v in range(1, n + 1):
-                best = LevelFill(pathway, v, 0, (), 0.0, None, None, 0.0, "ok", "")
+                best = TierFill(pathway, v, 0, (), 0.0, None, None, 0.0, "ok", "")
                 for (_, _, key), mix in sorted(on.get((pathway, v), {}).items()):
                     lines = [dataclasses.replace(self.assemblies[c].cable, count=k)
                              for c, k in mix.items()]  # fmt: skip
                     grip, who = max((self.assemblies[c].grip_od_mm or 0.0, c) for c in mix)
                     rule = _judge(state, pathway, lines, goal)[1]
                     fill, limit, target, depth, status = _judge(state, pathway, lines, goal, grip)
-                    now = LevelFill(pathway, v, sum(mix.values()), tuple(sorted(mix.items())),
+                    now = TierFill(pathway, v, sum(mix.values()), tuple(sorted(mix.items())),
                                     round(fill, 2), round(limit, 2), target,
                                     None if depth is None else round(depth, 1), status, key,
                                     who if limit < rule else "")  # fmt: skip
@@ -450,13 +450,13 @@ class TrayStudy:
         return out
 
     def problems(self) -> list[str]:
-        """What is wrong with the case, in words: levels over their limit, assemblies too short
+        """What is wrong with the case, in words: tray tiers over their limit, assemblies too short
         for their route, turns tighter than a cable allows, and racks on the routes that do
         not face the edge of their tray (``pathways.components.check_waterfalls``)."""
         from ..pathways.components import check_waterfalls
         from ..pathways.routing import bend_radius
 
-        out = [f"{f.pathway}, level {f.level}: {f.cables:,} cables fill {f.fill_pct:.1f}% "
+        out = [f"{f.pathway}, tray tier {f.tier}: {f.cables:,} cables fill {f.fill_pct:.1f}% "
                f"and stack {f.depth_mm or 0:.0f} mm deep; the limit is {f.limit_pct:.1f}%"
                + (f", so the grip on {f.limited_by} can pass." if f.limited_by else ".")
                for f in self.fills() if f.status == "over"]  # fmt: skip
@@ -476,7 +476,7 @@ class TrayStudy:
 
 def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
                routes: Sequence[TrayRoute], loads: Sequence[Load] = (), *,
-               levels: int | Mapping[str, int] = 1, slack_mm: int = 0, standard: str = "tia",
+               tiers: int | Mapping[str, int] = 1, slack_mm: int = 0, standard: str = "tia",
                fill_limit_pct: float | None = None, conduits: Mapping | None = None,
                graph: Graph | None = None) -> TrayStudy:  # fmt: skip
     """Set up a study of ``assemblies`` on given ``routes``.
@@ -491,10 +491,10 @@ def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
     routes
         The routes, each named.
     loads
-        How many of each assembly are on each route and level. Loads of the same assembly, route
-        and level add up.
-    levels
-        How many levels of tray run along each route: one number for all, or by route name (1
+        How many of each assembly are on each route and tray tier. Loads of the same assembly, route
+        and tray tier add up.
+    tiers
+        How many tray tiers run along each route: one number for all, or by route name (1
         where it is not named).
     slack_mm
         The slack left at each end of every route.
@@ -516,7 +516,7 @@ def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
     ------
     RoutingError
         Two assemblies or routes share a name, a route's nodes do not join, or a load names a
-        assembly, route or level there is not.
+        assembly, route or tray tier there is not.
     """
     graph = graph or build(layout)
     nodes = tray_nodes(graph)
@@ -532,41 +532,41 @@ def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
         if r.name in ways:
             raise RoutingError(f"Two routes are named {r.name}.")
         ways[r.name] = _follow(graph, nodes, r, slack_mm)
-    given = dict.fromkeys(ways, levels) if isinstance(levels, int) else dict(levels)
+    given = dict.fromkeys(ways, tiers) if isinstance(tiers, int) else dict(tiers)
     for name, n in given.items():
         if name not in ways:
             raise RoutingError(f"There is no route {name}; there are {', '.join(ways)}.")
         if n < 1:
-            raise RoutingError(f"Route {name} needs at least one level of tray, not {n}.")
+            raise RoutingError(f"Route {name} needs at least one tray tier, not {n}.")
     bare = TrayStudy(layout, graph, known, ways, (), {k: given.get(k, 1) for k in ways},
                      standard, fill_limit_pct, dict(conduits or {}))  # fmt: skip
     held: dict[tuple[str, str, int], int] = {}
     for x in loads:
-        k = (x.assembly, x.route, x.level)
+        k = (x.assembly, x.route, x.tier)
         held[k] = held.get(k, 0) + x.quantity
     return bare._with(held)
 
 
 def compare(before: TrayStudy, after: TrayStudy) -> list[dict]:
-    """Two cases side by side, a row for each level of each tray: its cables and fill at its
-    worst stretch in each, the ``change`` in percentage points, and its status. A level only one
+    """Two cases side by side, a row for each tray tier of each pathway: its cables and fill at its
+    worst stretch in each, the ``change`` in percentage points, and its status. A tray tier only one
     case has is None in the other.
 
     >>> from ictdesign.routing.catalog import hall
     >>> one = tray_study(hall(1, 3), [TrayAssembly("Cat 6A", CableLine.of("cat6a", 1))],
     ...                  [TrayRoute("R", "R000", "R002")], [Load("Cat 6A", "R", 200)])
-    >>> for row in compare(one, one.add_level().spread()):
-    ...     print(row["level"], row["before_pct"], row["after_pct"], row["change_pct"])
+    >>> for row in compare(one, one.add_tier().spread()):
+    ...     print(row["tray_tier"], row["before_pct"], row["after_pct"], row["change_pct"])
     1 30.4 15.2 -15.2
     2 None 15.2 None
     """
-    a = {(f.pathway, f.level): f for f in before.fills()}
-    b = {(f.pathway, f.level): f for f in after.fills()}
+    a = {(f.pathway, f.tier): f for f in before.fills()}
+    b = {(f.pathway, f.tier): f for f in after.fills()}
     out = []
     for k in sorted(a.keys() | b.keys()):
         x, y = a.get(k), b.get(k)
         out.append({
-            "pathway": k[0], "level": k[1],
+            "pathway": k[0], "tray_tier": k[1],
             "before_cables": x.cables if x else None, "after_cables": y.cables if y else None,
             "before_pct": x.fill_pct if x else None, "after_pct": y.fill_pct if y else None,
             "change_pct": round(y.fill_pct - x.fill_pct, 2) if x and y else None,
@@ -575,5 +575,5 @@ def compare(before: TrayStudy, after: TrayStudy) -> list[dict]:
     return out
 
 
-__all__ = ["LevelFill", "Load", "TrayAssembly", "TrayRoute", "TrayStudy", "compare", "tray_nodes",
+__all__ = ["Load", "TierFill", "TrayAssembly", "TrayRoute", "TrayStudy", "compare", "tray_nodes",
            "tray_study"]  # fmt: skip

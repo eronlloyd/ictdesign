@@ -13,9 +13,9 @@ cables come onto it to where the last of them leaves:
   not come from the start point count toward the fill, and are reported apart (``others``).
   ``assign`` judges a whole section of tray by every cable that touches it, so where cables
   leave part way along one, a step is less full than the ``Fill`` of its section.
-* **Levels.** A tray may be stacked, one level over another (``levels``), with each request in
-  one of them (``level``), as ``routing.tray_study`` does to try more or less tray along a
-  route. Every step then has a ``Level`` for each, judged on its own; the step's own fill is
+* **Tray tiers.** Trays may be stacked, one tier over another (``tiers``), with each request in
+  one of them (``tier``), as ``routing.tray_study`` does to try more or less tray along a
+  route. Every step then has a ``TrayTier`` for each, judged on its own; the step's own fill is
   over all of them together, and its status the worst of them.
 * **Exits.** Where cables leave the branch: a drop to a rack, or another branch.
 
@@ -79,7 +79,7 @@ class Share:
 
 
 @dataclass(frozen=True, slots=True)
-class Level:
+class TrayTier:
     """One tray of a stack along a step: its ``number`` (1 the lowest), the ``shares`` of each
     flow in it, the ``others`` and their ``other_pct``, its own ``fill_pct``, stacking
     ``depth_mm`` and ``status``, and its own ``limit_pct``: lower than the standard's where a
@@ -95,10 +95,10 @@ class Level:
     limit_pct: float = 0.0
 
 
-def _rank(level) -> tuple[int, float]:
-    """How bad a level is: a level over a limit lowered for a grip is worse than a fuller one
+def _rank(tier) -> tuple[int, float]:
+    """How bad a tray tier is: one over a limit lowered for a grip is worse than a fuller one
     within its own."""
-    return STATUSES.index(level.status), level.fill_pct
+    return STATUSES.index(tier.status), tier.fill_pct
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +108,7 @@ class Step:
     come from the start) and their ``other_pct``, and the tray's whole ``fill_pct`` against
     its ``limit_pct`` and the ``target_pct`` kept for the initial installation (None where the
     standard has none). ``depth_mm`` is how deep the cables stack (None in a conduit). Where the
-    tray is stacked, the percentages are over all its ``levels`` together, the depth is the
+    tray is stacked, the percentages are over all its ``tiers`` together, the depth is the
     deepest of them and the ``status`` the worst."""
 
     start_mm: int
@@ -121,7 +121,7 @@ class Step:
     target_pct: float | None
     depth_mm: float | None
     status: str
-    levels: tuple[Level, ...] = ()
+    tiers: tuple[TrayTier, ...] = ()
 
     @property
     def count(self) -> int:
@@ -129,9 +129,9 @@ class Step:
         return sum(s.count for s in self.shares)
 
     @property
-    def fullest(self) -> Level:
-        """The level of the worst status, the fullest of those, the lowest of equals."""
-        return max(self.levels, key=lambda v: (*_rank(v), -v.number))
+    def fullest(self) -> TrayTier:
+        """The tray tier of the worst status, the fullest of those, the lowest of equals."""
+        return max(self.tiers, key=lambda v: (*_rank(v), -v.number))
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,13 +190,13 @@ class Branch:
 
     @property
     def densest(self) -> Step:
-        """The step whose ``fullest`` level is worst, the first of equals."""
+        """The step whose ``fullest`` tray tier is worst, the first of equals."""
         return max(self.steps, key=lambda s: (*_rank(s.fullest), -s.start_mm))
 
     @property
-    def levels(self) -> int:
-        """How many levels of tray it has, one over another."""
-        return len(self.steps[0].levels)
+    def tiers(self) -> int:
+        """How many tray tiers it has, one over another."""
+        return len(self.steps[0].tiers)
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,16 +231,16 @@ class Branches:
         return before.fill_pct, after.fill_pct if after else 0.0
 
     def rows(self) -> list[dict]:
-        """A row for each flow in each level where each branch starts, ready for a table or a
+        """A row for each flow in each tray tier where each branch starts, ready for a table or a
         spreadsheet: the flow's own count, cross-section and fill, then that whole tray's."""
         out = []
         for b in self.branches:
             s, d = b.steps[0], b.densest
-            for v in s.levels:
+            for v in s.tiers:
                 for x in v.shares:
                     out.append({
                         "branch": b.number, "from": b.parent, "pathway": b.pathway,
-                        "level": v.number, "at_m": round(s.start_mm / 1000, 2),
+                        "tray_tier": v.number, "at_m": round(s.start_mm / 1000, 2),
                         "flow": x.flow, "cables": x.count, "area_mm2": round(x.area_mm2),
                         "flow_fill_pct": x.fill_pct, "other_cables": v.others,
                         "tray_fill_pct": v.fill_pct, "target_pct": s.target_pct,
@@ -295,8 +295,8 @@ def _key(e: Edge) -> tuple[str, str, str]:
 def branches(assignment: Assignment, layout: Layout, start: str, *,
              flow: Callable[[Request], str] = flow_of, standard: str = "tia",
              fill_limit_pct: float | None = None, conduits=None,
-             level: Callable[[Request], int] | None = None,
-             levels: Mapping[str, int] | None = None,
+             tier: Callable[[Request], int] | None = None,
+             tiers: Mapping[str, int] | None = None,
              grip_od_mm: Callable[[Request], float | None] | None = None) -> Branches:  # fmt: skip
     """Follow every cable of ``start`` outward and measure each tray at each branch.
 
@@ -318,10 +318,10 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
         A project's own fill limit, as ``assign`` was given it.
     conduits
         Each conduit's type and size, as ``assign`` was given them.
-    level
-        The level of tray each request lies in, 1 the lowest; all in level 1 by default.
-    levels
-        How many levels each pathway has, by name; one where it is not named.
+    tier
+        The tray tier each request lies in, 1 the lowest; all in tray tier 1 by default.
+    tiers
+        How many tray tiers each pathway has, by name; one where it is not named.
     grip_od_mm
         The diameter of the pulling grip round each request's connectors, where it is pulled
         in and not laid in from above: it lowers the limit of every tray it is pulled through
@@ -335,7 +335,7 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
     Raises
     ------
     RoutingError
-        No cable placed starts or ends at ``start``, or one lies in a level its pathway
+        No cable placed starts or ends at ``start``, or one lies in a tray tier its pathway
         does not have.
     """
     if not start.startswith("rack:"):
@@ -350,10 +350,10 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
                 unplaced.append(p.request.name)
             continue
         for e in {_key(e): e for e in p.route.edges if e.kind == "run"}.values():
-            n = level(p.request) if level else 1
-            if not 1 <= n <= (levels or {}).get(e.pathway, 1):
-                raise RoutingError(f"{p.request.name} is in level {n} of {e.pathway}, which has "
-                                   f"{(levels or {}).get(e.pathway, 1)}.")  # fmt: skip
+            n = tier(p.request) if tier else 1
+            if not 1 <= n <= (tiers or {}).get(e.pathway, 1):
+                raise RoutingError(f"{p.request.name} is in tray tier {n} of {e.pathway}, which "
+                                   f"has {(tiers or {}).get(e.pathway, 1)}.")  # fmt: skip
             loads.setdefault(_key(e), []).append(p.request)
         if start in (p.route.a, p.route.b):
             mine.append(_walk(p.request, p.route, start, flow(p.request)))
@@ -386,8 +386,8 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
     flows = tuple(sorted(area, key=lambda f: (-area[f], f)))
     order = sorted(made, key=lambda w: (made[w]["edges"][0][2], len(w), w))
     number = {w: n for n, w in enumerate(order, 1)}
-    on = level or (lambda _: 1)
-    out = [_branch(number, w, made, flows, loads, state, target, layout, on, levels or {},
+    on = tier or (lambda _: 1)
+    out = [_branch(number, w, made, flows, loads, state, target, layout, on, tiers or {},
                    grip_od_mm or (lambda _: None))
            for w in order]  # fmt: skip
     return Branches(start, flows, tuple(out), tuple(sorted(unplaced)), loads)
@@ -457,20 +457,20 @@ def _branch(number, way, made, flows, loads, state, target, layout, on, stacks, 
             continue
         last = now
         judged, got = [], []
-        for n_level in range(1, stack + 1):
-            mine = [c for c in here if on(c.request) == n_level]
-            rest = [r for r in others if on(r) == n_level]
+        for n_tier in range(1, stack + 1):
+            mine = [c for c in here if on(c.request) == n_tier]
+            rest = [r for r in others if on(r) == n_tier]
             lines = [c.request.cable for c in mine] + [r.cable for r in rest]
             if not lines:
-                got.append(Level(n_level, (), 0, 0.0, 0.0, 0.0, "ok"))
+                got.append(TrayTier(n_tier, (), 0, 0.0, 0.0, 0.0, "ok"))
                 continue
             _, limit, *_ = _judge(state, b["pathway"], lines, target)
             wide = max((grip(r) or 0.0 for r in [*(c.request for c in mine), *rest]), default=0.0)
             fill, own, goal, depth, status = _judge(state, b["pathway"], lines, target, wide)
             each = fill / sum(x.area_total_mm2 for x in lines)
             judged.append((fill, limit, goal, depth, each))
-            got.append(Level(
-                n_level, _shares(mine, flows, each), sum(r.cable.count for r in rest),
+            got.append(TrayTier(
+                n_tier, _shares(mine, flows, each), sum(r.cable.count for r in rest),
                 round(sum(r.cable.area_total_mm2 for r in rest) * each, 2), round(fill, 2),
                 None if depth is None else round(depth, 1), status, round(own, 2)))  # fmt: skip
         fill = sum(j[0] for j in judged) / stack
@@ -520,8 +520,8 @@ def _heading(edges) -> str:
 
 def _until(s: Step, end_mm: int) -> Step:
     return Step(s.start_mm, end_mm, s.shares, s.others, s.other_pct, s.fill_pct, s.limit_pct,
-                s.target_pct, s.depth_mm, s.status, s.levels)  # fmt: skip
+                s.target_pct, s.depth_mm, s.status, s.tiers)  # fmt: skip
 
 
-__all__ = ["STATUSES", "Branch", "Branches", "Exit", "Level",
+__all__ = ["STATUSES", "Branch", "Branches", "Exit", "TrayTier",
            "Share", "Step", "branches", "end_limit_pct", "flow_of", "worst"]  # fmt: skip

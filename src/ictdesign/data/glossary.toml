@@ -12,29 +12,29 @@
 # - basis: "standard" when a standard defines it this way, "convention" when the project chose it.
 
 [[term]]
-slug = "tier"
-term = "tier"
-means = "A level of switches in a network fabric (leaf, spine, core), as in \"cables per MW per tier\"."
-not = "A stacked level of cable tray; that is a level."
-avoid = ['\b(stacked|tray|pathway|overhead)\s+tiers?\b', '\btiers?\s+of\s+(cable\s+)?(tray|pathway)s?\b', '· tier \d', '\bbetween_tiers_mm\b', '\bhall import tiers\b', '\bhall\.tiers\b']
-instead = "level, for stacked tray"
+slug = "tray-tier"
+term = "tray tier"
+means = "One of the trays stacked over the same route, counted from the lowest."
+not = "A switch tier, or a floor of a building. Never a bare \"tier\" in text; inside a tray module's own names (add_tier) the module says which."
+avoid = ['\btray\s+levels?\b', '\blevels?\s+of\s+(cable\s+)?tray\b', '· tier \d']
+instead = "tray tier"
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18): tier is for switch tiers only"
+source = "ictdesign design convention (designer review, 2026-12-23): tier for both, always qualified; replaces \"level\" (2026-12-18)"
 
 [[term]]
-slug = "level"
-term = "level (of tray)"
-means = "One of the trays stacked over the same route, counted from the lowest."
-not = "A switch tier, or a floor of a building."
+slug = "switch-tier"
+term = "switch tier"
+means = "A layer of switches in a network fabric (leaf, spine, core), each with its own links."
+not = "A tray tier. Never a bare \"tier\" where trays are discussed too."
 avoid = []
 instead = ""
 basis = "convention"
-source = "ictdesign design convention (designer review, 2026-12-18)"
+source = "ictdesign design convention (designer review, 2026-12-23): tier for both, always qualified"
 
 [[term]]
 slug = "path"
 term = "path (of tray)"
-means = "One of the parallel tray routes that carry a pod's cables side by side; a design needs some number of paths, each of some number of levels."
+means = "One of the parallel tray routes that carry a pod's cables side by side; a design needs some number of paths, each of some number of tray tiers."
 not = "A route through the routing graph."
 avoid = []
 instead = ""

@@ -187,7 +187,7 @@ def test_no_new_misused_terms():
             allowed[path] = int(n)
     found = _misused()
     over = {f: n for f, n in found.items() if n > allowed.get(f, 0)}
-    assert not over, (f"Avoided wordings from data/glossary.toml (say \"level\" for stacked tray; "
-                      f"\"tier\" is a switch tier): {over}")  # fmt: skip
+    assert not over, (f"Avoided wordings from data/glossary.toml (say \"tray tier\" or "
+                      f"\"switch tier\"): {over}")  # fmt: skip
     stale = {f: (allowed[f], found.get(f, 0)) for f in allowed if found.get(f, 0) < allowed[f]}
     assert not stale, f"Fewer uses than tests/vocabulary_baseline.txt allows; lower it: {stale}"

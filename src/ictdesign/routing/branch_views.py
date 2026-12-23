@@ -13,7 +13,7 @@ branch begins.
 * ``branch_section`` is one cross-section on its own.
 * ``tray_node_plan`` numbers the tray nodes that ``routing.tray_study`` gives routes by.
 
-Where trays are stacked, a cross-section shows every level, one over another.
+Where trays are stacked, a cross-section shows every tray tier, one over another.
 
 The cross-sections are to scale, one scale to a drawing. They show how many cables of each
 flow there are and how deep they stack, packed flow by flow from the left; which side each
@@ -32,7 +32,7 @@ from ..precision import EPS, at_least, close
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import floor_plan
 from ..spaces.keys import rack_key
-from .branches import Branch, Branches, Level, Step
+from .branches import Branch, Branches, Step, TrayTier
 from .graph import Node, RoutingError
 
 FLOW_COLORS = ("#257de0", "#ee7fac", "#00b894", "#6a4ce2", "#8d6e63", "#0b7285", "#94b447")
@@ -120,16 +120,16 @@ def _packed(
 
 
 def _groups(
-    tree: Branches, b: Branch, colors, s: Step | Level
+    tree: Branches, b: Branch, colors, s: Step | TrayTier
 ) -> list[tuple[str, str, int, float, float]]:
-    """What lies in ``s``, where ``b`` starts or one level of it, left to right: (label,
+    """What lies in ``s``, where ``b`` starts or one tray tier of it, left to right: (label,
     color, cables, mean diameter, fill)."""
     out = [(x.flow, colors[x.flow], x.count, math.sqrt(4 * x.area_mm2 / x.count / math.pi),
             x.fill_pct) for x in s.shares]  # fmt: skip
     if s.others:
         x = b.steps[0].shares[0]
         per = x.area_mm2 / x.fill_pct if x.fill_pct else 0.0
-        per /= b.levels if isinstance(s, Level) else 1
+        per /= b.tiers if isinstance(s, TrayTier) else 1
         area = per * s.other_pct or b.width_mm
         od = math.sqrt(4 * area / s.others / math.pi)
         out.append(("Not from the start", _OTHERS, s.others, od, s.other_pct))
@@ -151,10 +151,10 @@ class _Cards:
         self.groups = {b.number: _groups(tree, b, colors, b.steps[0]) for b in tree.branches}
         self.packs: dict[
             int, list[tuple]
-        ] = {}  # each branch's levels, the lowest first: (groups, depth, columns)
+        ] = {}  # each branch's tray tiers, the lowest first: (groups, depth, columns)
         for b in tree.branches:
             self.packs[b.number] = []
-            for v in b.steps[0].levels:
+            for v in b.steps[0].tiers:
                 got = _groups(tree, b, colors, v)
                 lying = [(n, od) for _, _, n, od, _ in got]
                 pack = _packed(lying, b.width_mm, b.depth_mm / 5) if lying else (0.0, [])
@@ -162,18 +162,18 @@ class _Cards:
 
     def _where(self, b: Branch) -> str:
         start = self.tree.start.removeprefix("rack:")
-        stack = f"{b.levels} × " if b.levels > 1 else ""
+        stack = f"{b.tiers} × " if b.tiers > 1 else ""
         return (f"{stack}{b.width_mm:.0f} × {b.depth_mm:.0f} mm, {b.start_mm / 1000:.1f} m "
                 f"from {start}")  # fmt: skip
 
-    def _tray_h(self, b: Branch, level: int) -> float:
-        return max(b.depth_mm, self.packs[b.number][level - 1][1]) * self.scale
+    def _tray_h(self, b: Branch, tier: int) -> float:
+        return max(b.depth_mm, self.packs[b.number][tier - 1][1]) * self.scale
 
     def _trays_h(self, b: Branch) -> float:
-        """Every level one over another, each with its fill written under it."""
-        if b.levels == 1:
+        """Every tray tier one over another, each with its fill written under it."""
+        if b.tiers == 1:
             return self._tray_h(b, 1)
-        return sum(self._tray_h(b, v) + 2.2 * self.u for v in range(1, b.levels + 1)) - 0.6 * self.u
+        return sum(self._tray_h(b, v) + 2.2 * self.u for v in range(1, b.tiers + 1)) - 0.6 * self.u
 
     def height(self, b: Branch) -> float:
         lines = len(self.groups[b.number]) + (b.densest is not b.steps[0])
@@ -193,11 +193,11 @@ class _Cards:
         d.add(Text(x0 + 2.4 * u, cy + 0.95 * u, truncate(self._where(b), 0.9 * u, room), 0.9 * u,
                    anchor="start", style="branch-note"))  # fmt: skip
         base = y + self.pad + 3.2 * u
-        for v in reversed(s.levels):  # the top level first
+        for v in reversed(s.tiers):  # the top tray tier first
             base += self._tray_h(b, v.number)
             self._tray(d, b, v, (x0 + x1) / 2, base)
-            if b.levels > 1:
-                head = f"Level {v.number}: {sum(z.count for z in v.shares) + v.others:,} cables"
+            if b.tiers > 1:
+                head = f"Tray tier {v.number}: {sum(z.count for z in v.shares) + v.others:,} cables"
                 tail = f"{_pct(v.fill_pct)}" + (
                     f" of {_pct(v.limit_pct)}" if v.limit_pct != s.limit_pct and v.limit_pct
                     else "")  # fmt: skip
@@ -206,12 +206,12 @@ class _Cards:
                       Text(x1, base + 0.95 * u, tail, 0.9 * u, color=STATUS_COLORS[v.status],
                            anchor="end", layer="branches/sections"))  # fmt: skip
                 base += 2.2 * u
-        if b.levels > 1:
+        if b.tiers > 1:
             base -= 0.6 * u
         ty = base + 1.4 * u
         for label, color, n, _, fill in groups:
             d.add(Rect(x0, ty - 0.4 * u, 0.8 * u, 0.8 * u, fill=color, layer="branches/sections"))
-            tail = f"{n:,}" if b.levels > 1 else f"{n:,} · {_pct(fill)}"
+            tail = f"{n:,}" if b.tiers > 1 else f"{n:,} · {_pct(fill)}"
             space = x1 - x0 - 1.8 * u - text_width(tail, u)
             d.add(Text(x0 + 1.3 * u, ty, truncate(label, u, space), u, anchor="start",
                        style="branch-text"),
@@ -223,8 +223,8 @@ class _Cards:
             ty += 1.45 * u
         self._gauge(d, s, x0, x1, ty)
 
-    def _tray(self, d: Drawing, b: Branch, v: Level, mid: float, base: float) -> None:
-        """One level's tray to scale and what lies in it, its floor at ``base``."""
+    def _tray(self, d: Drawing, b: Branch, v: TrayTier, mid: float, base: float) -> None:
+        """One tray tier to scale and what lies in it, its floor at ``base``."""
         groups, _, packs = self.packs[b.number][v.number - 1]
         k = self.scale
         tw = b.width_mm * k
@@ -254,7 +254,7 @@ class _Cards:
             d.add(Line(left, base - h, left + tw, base - h, style="branch-section"))
 
     def _gauge(self, d: Drawing, s: Step, x0: float, x1: float, y: float) -> None:
-        """The fullest level's fill as a bar up to the tray's limit, with a tick at the target
+        """The fullest tray tier's fill as a bar up to the tray's limit, with a tick at the target
         and a heavy one where a pulled assembly's grip lowers the limit."""
         u, w, v = self.u, x1 - x0, s.fullest
         color = STATUS_COLORS[s.status]
@@ -271,7 +271,7 @@ class _Cards:
             gx = x0 + w * v.limit_pct / s.limit_pct
             d.add(Rect(gx - 0.12 * u, y - 0.75 * u, 0.24 * u, 1.5 * u, fill=STATUS_COLORS["over"],
                        layer="branches/sections"))  # fmt: skip
-        lead = f"Level {v.number}: " if len(s.levels) > 1 else ""
+        lead = f"Tray tier {v.number}: " if len(s.tiers) > 1 else ""
         limit = f"{v.limit_pct:.1f}% (grip)" if gripped else f"{s.limit_pct:g}%"
         text = f"{lead}{_pct(v.fill_pct)} full of {limit}" if s.limit_pct else "No fill rule"
         d.add(Text(x0, y + 1.4 * u, text, u, color=color, anchor="start",
@@ -710,8 +710,8 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         for b, _, _, cx, cy in spots:
             cards.draw(d, b, cx, cy)
     notes = ["A tray’s full width is its fill limit: bare tray is room left."]
-    if any(b.levels > 1 for b in tree.branches):
-        notes.append("Stacked trays are drawn as one: the width is all levels’ limit.")
+    if any(b.tiers > 1 for b in tree.branches):
+        notes.append("Stacked trays are drawn as one: the width is the limit of all tray tiers.")
     if _gripped(tree):
         notes.append("Red mark in a section: the limit that lets a pulling grip pass.")
     if width_factor >= 1.05:
@@ -936,8 +936,8 @@ def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_m
         "first installation."
     )
     notes = [note]
-    if any(b.levels > 1 for b in tree.branches):
-        notes.append("Stacked trays are drawn as one channel; below it, each level’s fill, the "
+    if any(b.tiers > 1 for b in tree.branches):
+        notes.append("Stacked trays are drawn as one channel; below it, each tray tier’s fill, the "
                      "lowest first.")  # fmt: skip
     if _gripped(tree):
         notes.append("Red mark in a section: the limit that lets a pulling grip pass.")
@@ -980,13 +980,13 @@ def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_m
         cy = y + u
         marks.append(("bubble", xs + 0.95 * u, cy, b.number))
         size = f"{b.width_mm:.0f} × {b.depth_mm:.0f} mm tray"
-        size += f" × {b.levels} levels" if b.levels > 1 else ""
+        size += f" × {b.tiers} tray tiers" if b.tiers > 1 else ""
         marks.append(("title", xs + 2.4 * u, cy, f"{_name(b)}: {b.count:,} cables, {size}, "
                       f"{b.start_mm / 1000:.1f} m from {start}"))  # fmt: skip
-        levels = [sum(s.area_mm2 for s in p.shares) + p.other_pct * per_pct[b.number]
+        depths = [sum(s.area_mm2 for s in p.shares) + p.other_pct * per_pct[b.number]
                   for p in b.steps]  # fmt: skip
         tray = limits[b.number] * k
-        rise = max(max(levels) * k, tray)
+        rise = max(max(depths) * k, tray)
         base = y + 2.6 * u + (tall + 2.6 * u if drops else 0.6 * u) + rise
         floors[b.number] = base
         trays.append(Rect(xs, base - tray, max(xe - xs, 0.5), tray, style="branch-tray"))
@@ -1121,7 +1121,7 @@ def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_m
             color = STATUS_COLORS[p.status]
             d.add(Rect(a, sy, max(z - a - 0.2, 0.2), 0.45 * u, fill=color,
                        layer="branches/labels"))  # fmt: skip
-            text = " / ".join(_pct(v.fill_pct) for v in p.levels)
+            text = " / ".join(_pct(v.fill_pct) for v in p.tiers)
             if text_width(text, u) < z - a:
                 d.add(Text((a + z) / 2, sy + 1.3 * u, text, u, color=color, style="branch-label"))
             elif first_step:  # a branch's own fill is always written

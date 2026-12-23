@@ -34,8 +34,8 @@ Phase 1 is the physical graph and a deterministic route search:
   in every step (``routing.branches``); ``branch_views`` draws them over the plan, or unrolled
   as a Sankey diagram, with a cross-section where each branch begins (``routing.branch_views``);
 * ``tray_study.tray_study(layout, assemblies, routes, loads)`` puts cable assemblies on routes
-  given by their tray nodes, in one level of tray or more, and shows what adding a level or
-  moving a quantity does to the congestion (``routing.tray_study``);
+  given by their tray nodes, in one tray tier or more, and shows what adding a tray tier
+  or moving a quantity does to the congestion (``routing.tray_study``);
 * ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
   with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
   (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the

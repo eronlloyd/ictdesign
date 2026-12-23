@@ -1,12 +1,12 @@
 ---
 index: 101
-summary: "how full each tray is as cable assemblies branch out from one rack on the routes you give them, over the plan and as a Sankey diagram, and what another level of tray or a moved quantity does to the congestion."
+summary: "how full each tray is as cable assemblies branch out from one rack on the routes you give them, over the plan and as a Sankey diagram, and what another tray tier or a moved quantity does to the congestion."
 ---
 
 # Follow cables from one rack through every tray branch
 
 A tray leaving the MDA is fullest at its start and empties as cables turn off it. Which branch
-runs out of room first, which assembly fills it, and what would another level of tray do? This
+runs out of room first, which assembly fills it, and what would another tray tier do? This
 recipe puts cable assemblies on given A-to-B routes with
 [`routing.tray_study`](../reference/routing/tray_study.md), follows them outward with
 [`routing.branches`](../reference/routing/branches.md), and draws each tray's fill where every
@@ -134,7 +134,7 @@ which leaves room for 16.1% fill:
 
 ```pycon
 >>> print(study.problems()[1])
-Row A, level 1: 362 cables fill 36.2% and stack 60 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
+Row A, tray tier 1: 362 cables fill 36.2% and stack 60 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 ```
 
 That limit is a model from makers' grips and ducts, not a rule in a standard, and it takes the
@@ -191,35 +191,35 @@ scale, so the space over them is the room left, and the fill of every step is wr
 <!-- output: d as tray-branches-diagram.svg -->
 ![A Sankey diagram from the MDA: the feed splits into two spine branches and Row B, which carry on to Rows A and C, each a channel with its cables in it, drops to the cabinets rising from the top, the fill of every step below, and six cross-sections in a row underneath](images/tray-branches-diagram.svg)
 
-## Add a level of tray and move quantities
+## Add a tray tier and move quantities
 
-A study never changes: each edit gives a new one. Stack a second level along every route from
+A study never changes: each edit gives a new one. Stack a second tray tier along every route from
 the MDA, and move the trunks up to it:
 
 ```pycon
->>> two = study.add_level(*names)
+>>> two = study.add_tier(*names)
 >>> for n in ("A6", "B6", "C6"):
-...     two = two.move("144F trunk", 2, route=n, to_level=2)
+...     two = two.move("144F trunk", 2, route=n, to_tier=2)
 >>> two.problems()
 []
 >>> for x in compare(study, two):
 ...     if x["pathway"] in ("MDA feed", "Row A"):
-...         print(x["pathway"], x["level"], x["before_pct"], x["after_pct"], x["after_status"])
+...         print(x["pathway"], x["tray_tier"], x["before_pct"], x["after_pct"], x["after_status"])
 MDA feed 1 30.13 29.25 dense
 MDA feed 2 None 0.89 ok
 Row A 1 36.25 35.66 dense
 Row A 2 None 0.59 ok
 ```
 
-The fill of level 1 barely moves, but nothing has to be pulled over it any more. The sections
-show both levels:
+The fill of tray tier 1 barely moves, but nothing has to be pulled over it any more. The sections
+show both:
 
 ```pycon
->>> d = branch_plan(lay, two.branches("MDA"), title="Hall 1: trunks on a second level")
+>>> d = branch_plan(lay, two.branches("MDA"), title="Hall 1: trunks on a second tray tier")
 ```
 
-<!-- output: d as tray-branches-two-levels.svg -->
-![The plan again with two stacked trays in each cross-section, the trunks alone in the upper one and the cords below, all of them green or amber](images/tray-branches-two-levels.svg)
+<!-- output: d as tray-branches-two-tiers.svg -->
+![The plan again with two stacked trays in each cross-section, the trunks alone in the upper one and the cords below, all of them green or amber](images/tray-branches-two-tiers.svg)
 
 Now move half of the copper up as well, add cords, or send some of A6's copper round by the
 east spine:
@@ -227,7 +227,7 @@ east spine:
 ```pycon
 >>> even = two
 >>> for n in names:
-...     even = even.move("Cat 6A cord", 9, route=n, to_level=2)
+...     even = even.move("Cat 6A cord", 9, route=n, to_tier=2)
 >>> more = even
 >>> for n in names:
 ...     more = more.put("MPO-12 cord", n, 48)
@@ -239,15 +239,15 @@ east spine:
 ```
 
 `put` sets a quantity, `move` keeps the total, `spread` shares each assembly evenly among the
-levels, and `remove_level` takes the top level away and drops its cables into the one below,
+tray tiers, and `remove_tier` takes the top one away and drops its cables into the one below,
 which brings the trunks back over the copper:
 
 ```pycon
->>> len(two.remove_level(*names).problems())
+>>> len(two.remove_tier(*names).problems())
 4
 ```
 
-A level adds no length to its routes: allow for the longer drop in `slack_mm`.
+A tray tier adds no length to its routes: allow for the longer drop in `slack_mm`.
 
 ## One cross-section
 

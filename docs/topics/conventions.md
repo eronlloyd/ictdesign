@@ -220,13 +220,13 @@ Say ERCES (emergency responder communication enhancement system); ERRCS is the f
 
 ### one-sense-terms
 
-Terms in data/glossary.toml keep one sense across names, docs and sheets: a switch tier is never a level of tray.
+Terms in data/glossary.toml keep one sense across names, docs and sheets: "tier" is always qualified, as a tray tier or a switch tier.
 
 - **Basis:** convention, reported as warning by default
 - **Exceptions:** Uses that predate the rule are listed in tests/vocabulary_baseline.txt until they are renamed.
 - **Enforced by:** `tests/test_conventions.py::test_no_new_misused_terms`
 - **Data:** `data/glossary.toml`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
+- **Source:** ictdesign design convention (designer review, 2026-12-23): tier for trays and for switches, always qualified; first captured 2026-12-18 as tier for switches only
 
 ## Glossary
 
@@ -234,9 +234,9 @@ Terms used in one sense only (`data/glossary.toml`).
 
 | Term | Means | Not |
 | --- | --- | --- |
-| tier | A level of switches in a network fabric (leaf, spine, core), as in "cables per MW per tier". | A stacked level of cable tray; that is a level. |
-| level (of tray) | One of the trays stacked over the same route, counted from the lowest. | A switch tier, or a floor of a building. |
-| path (of tray) | One of the parallel tray routes that carry a pod's cables side by side; a design needs some number of paths, each of some number of levels. | A route through the routing graph. |
+| tray tier | One of the trays stacked over the same route, counted from the lowest. | A switch tier, or a floor of a building. Never a bare "tier" in text; inside a tray module's own names (add_tier) the module says which. |
+| switch tier | A layer of switches in a network fabric (leaf, spine, core), each with its own links. | A tray tier. Never a bare "tier" where trays are discussed too. |
+| path (of tray) | One of the parallel tray routes that carry a pod's cables side by side; a design needs some number of paths, each of some number of tray tiers. | A route through the routing graph. |
 | pod | The scalable units that share one spine zone, so one fabric. | A module stamp or any group of racks. |
 | hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carrying conductors composite. |
 | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and is modeled as mpo. | A brand: maker names go only on a user's own vendor rows or notes. |

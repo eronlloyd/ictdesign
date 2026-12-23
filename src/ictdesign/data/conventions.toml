@@ -321,7 +321,7 @@ source = "The current code term (NFPA 1225 and IFC section 510, editions to conf
 [[convention]]
 slug = "one-sense-terms"
 area = "terms"
-rule = "Terms in data/glossary.toml keep one sense across names, docs and sheets: a switch tier is never a level of tray."
+rule = "Terms in data/glossary.toml keep one sense across names, docs and sheets: \"tier\" is always qualified, as a tray tier or a switch tier."
 basis = "convention"
 severity = "warning"
 kinds = []
@@ -330,7 +330,7 @@ exceptions = "Uses that predate the rule are listed in tests/vocabulary_baseline
 enforced_by = ["tests/test_conventions.py::test_no_new_misused_terms"]
 data = ["glossary"]
 captured = "2026-12-18"
-source = "ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray"
+source = "ictdesign design convention (designer review, 2026-12-23): tier for trays and for switches, always qualified; first captured 2026-12-18 as tier for switches only"
 
 [[convention]]
 slug = "butterfly-ducts-in-walls"

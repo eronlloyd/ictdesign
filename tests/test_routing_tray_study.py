@@ -1,4 +1,4 @@
-"""Tray studies (#969): assemblies on given routes, stacked levels, and moving quantities."""
+"""Tray studies (#969): assemblies on given routes, stacked tray tiers, and moving quantities."""
 
 import dataclasses
 import math
@@ -151,7 +151,7 @@ def test_routes_that_cannot_be_followed_say_why(study):
         tray_study(lay, [CAT, CAT], ROUTES)
     with pytest.raises(RoutingError, match="no assembly Coax"):
         tray_study(lay, cables, ROUTES, [Load("Coax", "near", 1)])
-    with pytest.raises(RoutingError, match="no level 2"):
+    with pytest.raises(RoutingError, match="no tray tier 2"):
         tray_study(lay, cables, ROUTES, [Load("Cat 6A", "near", 1, 2)])
 
 
@@ -175,45 +175,45 @@ def test_one_level_measures_as_the_branches_of_an_assignment(study):
 
 
 def test_levels_are_each_judged_and_drawn_over_the_tray_together(study):
-    two = study.add_level().move("Cat 6A", 30, route="far", to_level=2)
+    two = study.add_tier().move("Cat 6A", 30, route="far", to_tier=2)
     b = next(b for b in two.branches("R000").branches if b.pathway == "Row 1")
     s = b.steps[0]
-    assert b.levels == 2
+    assert b.tiers == 2
     each = math.pi / 4 * CAT.cable.od_mm**2 / 30000 * 100
     trunk = math.pi / 4 * 10.7**2 / 30000 * 100
-    assert s.levels[0].fill_pct == pytest.approx(120 * each + 2 * trunk, abs=0.02)
-    assert s.levels[1].fill_pct == pytest.approx(30 * each, abs=0.02)
-    assert s.fill_pct == pytest.approx((s.levels[0].fill_pct + s.levels[1].fill_pct) / 2, abs=0.02)
-    assert sum(v.shares[0].count for v in s.levels) == 150 == s.shares[0].count
+    assert s.tiers[0].fill_pct == pytest.approx(120 * each + 2 * trunk, abs=0.02)
+    assert s.tiers[1].fill_pct == pytest.approx(30 * each, abs=0.02)
+    assert s.fill_pct == pytest.approx((s.tiers[0].fill_pct + s.tiers[1].fill_pct) / 2, abs=0.02)
+    assert sum(v.shares[0].count for v in s.tiers) == 150 == s.shares[0].count
 
 
 def test_changes_keep_every_cable(study):
     def total(s):
         return {c: sum(s.quantity(c, r) for r in s.routes) for c in s.assemblies}
 
-    up = study.add_level("far")
-    assert study.levels == {"near": 1, "far": 1} and up.levels == {"near": 1, "far": 2}
-    moved = up.move("Cat 6A", 40, route="far", to_level=2)
+    up = study.add_tier("far")
+    assert study.tiers == {"near": 1, "far": 1} and up.tiers == {"near": 1, "far": 2}
+    moved = up.move("Cat 6A", 40, route="far", to_tier=2)
     assert (moved.quantity("Cat 6A", "far", 1), moved.quantity("Cat 6A", "far", 2)) == (50, 40)
-    even = up.add_level("far").put("Cat 6A", "far", 92).spread("far")
+    even = up.add_tier("far").put("Cat 6A", "far", 92).spread("far")
     assert [even.quantity("Cat 6A", "far", v) for v in (1, 2, 3)] == [31, 31, 30]
-    assert total(moved) == total(up) == total(study) == total(moved.remove_level("far"))
-    assert moved.remove_level("far").loads == study.loads
-    with pytest.raises(RoutingError, match="one level of tray"):
-        study.remove_level("near")
+    assert total(moved) == total(up) == total(study) == total(moved.remove_tier("far"))
+    assert moved.remove_tier("far").loads == study.loads
+    with pytest.raises(RoutingError, match="one tray tier"):
+        study.remove_tier("near")
     with pytest.raises(RoutingError, match="has 90 of Cat 6A"):
         study.move("Cat 6A", 91, route="far")
     with pytest.raises(RoutingError, match="does not join the racks"):
         study.move("Cat 6A", 1, route="far", to_route="near")
     with pytest.raises(RoutingError, match="no route up"):
-        study.add_level("up")
+        study.add_tier("up")
     with pytest.raises(RoutingError, match="whole number"):
         study.put("Cat 6A", "far", -1)
 
 
 def test_a_shared_tray_keeps_the_levels_of_any_route_on_it(study):
-    assert set(study.add_level("near").stacks.values()) == {2}
-    assert study.add_level("far").add_level("near").remove_level("near").stacks["Row 0"] == 2
+    assert set(study.add_tier("near").stacks.values()) == {2}
+    assert study.add_tier("far").add_tier("near").remove_tier("near").stacks["Row 0"] == 2
 
 
 def test_moving_to_another_route_moves_the_fill():
@@ -238,7 +238,7 @@ def test_the_grip_of_a_pulled_assembly_lowers_the_limit(study):
     assert (row.limited_by, row.status) == ("Trunk", "over")
     assert row.limit_pct == pytest.approx(limit, abs=0.01) and limit < row.fill_pct < 50
     assert any("grip on Trunk" in p for p in study.problems())
-    apart = study.add_level("far").move("Trunk", 2, route="far", to_level=2)
+    apart = study.add_tier("far").move("Trunk", 2, route="far", to_tier=2)
     assert apart.problems() == []
     assert "over" not in {worst(b) for b in apart.branches("R000").branches}
     svg = to_svg(branch_plan(study.layout, study.branches("R000")))
@@ -283,19 +283,19 @@ def test_a_cable_bent_too_tightly_is_reported(study):
 
 
 def test_a_level_reads_as_an_assignment(study):
-    two = study.add_level("far").move("Cat 6A", 30, route="far", to_level=2)
+    two = study.add_tier("far").move("Cat 6A", 30, route="far", to_tier=2)
     a = two.assignment(2)
     assert [p.request.cable.count for p in a.placed] == [30]
     assert {f.pathway for f in a.fills} == {"Row 0", "Spine", "Row 1"}
 
 
 def test_the_drawings_show_every_level(study):
-    two = study.add_level("far").move("Cat 6A", 30, route="far", to_level=2)
+    two = study.add_tier("far").move("Cat 6A", 30, route="far", to_tier=2)
     tree = two.branches("R000")
     for d in (branch_plan(study.layout, tree), branch_diagram(tree)):
         svg = to_svg(d)
-        assert svg.count("Level 2: 30 cables") == len(tree.branches)
-    assert "× 2 levels" in to_svg(branch_diagram(tree))
+        assert svg.count("Tray tier 2: 30 cables") == len(tree.branches)
+    assert "× 2 tray tiers" in to_svg(branch_diagram(tree))
 
 
 def test_the_node_plan_numbers_every_node(study):
