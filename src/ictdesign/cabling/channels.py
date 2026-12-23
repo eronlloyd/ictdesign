@@ -118,6 +118,8 @@ EQUIPMENT_MM = 36.0  # drawn width of an equipment port block
 EQUIPMENT_DEPTH_MM = 8.0  # how far a plug's face sits inside an equipment port
 COIL_R_MM = 12.0
 TRAY_PAD_MM = 4.0  # a splice tray's outline clears its splice by this much
+SPARE_FIRST_MM, SPARE_PITCH_MM = 8.0, 3.2  # a splitter's other outputs: clear of the plug
+SPARE_STUB_MM = 10.0  # how far each spare output's stub runs
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +155,9 @@ class Part:
     that enter it), with a ``label`` and the ``panel`` it is mounted in. ``flip`` turns it
     round (a cassette's LC side first); by default it is turned to suit the plugs on its left.
     ``tray`` names the splice tray a splice is held in (``"Closure SC-3, tray 2"``): the
-    drawing outlines the tray round the sleeve and names it under it."""
+    drawing outlines the tray round the sleeve and names it under it. ``port`` is the port of
+    a splitter's many (its outputs) that this channel takes, from 1; the drawing names it and
+    draws the others as stubs that other channels take."""
 
     slug: str
     count: int = 0
@@ -161,6 +165,7 @@ class Part:
     panel: str = ""
     flip: bool | None = None  # B side first; None: turned to suit what enters it from the left
     tray: str = ""  # the splice tray a splice sits in, drawn round it
+    port: int = 0  # a splitter's output this channel takes, from 1; 0 is the first
 
     @property
     def join(self) -> Join:
@@ -308,6 +313,14 @@ class Channel:
             if isinstance(it, Part) and it.tray and not it.join.splice:
                 why = f"Item {i + 1}: {it.join.name} is not a splice, so it can't sit in a tray."
                 out.append(Problem("splice", why, (i,)))
+            if isinstance(it, Part) and it.port:
+                many = max(it.join.a_ports, it.join.b_ports) * self.count(i)
+                if it.join.kind != "splitter" or not 1 <= it.port <= many:
+                    why = (
+                        f"Item {i + 1}: {it.join.name} has no port {it.port} to choose"
+                        f"{f' (ports 1 to {many})' if it.join.kind == 'splitter' else ''}."
+                    )
+                    out.append(Problem("count", why, (i,)))
         for i in range(len(self.items) - 1):
             left, right = self._side(i, "b"), self._side(i + 1, "a")
             where = (i, i + 1)
@@ -668,13 +681,16 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
     Drawing
         The channel drawing.
     """
-    return _channel_drawing(ch, scale, coil_over_m, dims, wavelength_nm, title, mhz, None)
+    return _channel_drawing(ch, scale, coil_over_m, dims, wavelength_nm, title, mhz, None, 0.0)
 
 
 def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavelength_nm,
-                     title: str, mhz, runs: list | None) -> Drawing:  # fmt: skip
+                     title: str, mhz, runs: list | None,
+                     min_cable_mm: float) -> Drawing:  # fmt: skip
     """``channel_drawing``, noting in ``runs`` (when given) each cable's drawn trunk: its x
-    from and to, how far along the channel each end is, in meters, and the cable's name."""
+    from and to, how far along the channel each end is, in meters, and the cable's name.
+    A cable shorter than ``min_cable_mm`` at the scale is drawn that long; a splitter shows
+    every output, the ones not in the channel as short stubs."""
     items = ch.items
     used = {e.connector for it in items if isinstance(it, Assembly) for e in (it.a, it.b)}
     used |= {e.connector for it in items if isinstance(it, Bulk) for e in (it.a, it.b) if e}
@@ -713,6 +729,9 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         "port": Style(fill="#1d1c1a", stroke="#55534d", width=0.2),
         "panel": Style(fill="#8f8e84", stroke=INK, width=0.2),
         "furcation": Style(fill="#3c3b37", stroke=INK, width=0.3),
+        "module-band": Style(fill="#d9d8d2", stroke="#d9d8d2", width=0.05),
+        "module-edge": Style(stroke="#55534d", width=0.2),
+        "spare-port": Style(fill="#3a7d44", stroke="#2b2a27", width=0.15),
         "splice-tray": Style(fill="#f1f0ec", stroke=MUTED, width=0.3, linetype="DASHED"),
         "label": Style(color=INK),
         "quiet": Style(color=MUTED),
@@ -782,6 +801,20 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             nb = (ch._side(i + 1, "a").count if i + 1 < len(items)
                   and ch._side(i + 1, "a").role == "plug" else 0)  # fmt: skip
             a_ys, b_ys = rows(min(na, sa.count) or sa.count), rows(min(nb, sb.count) or sb.count)
+            spares: tuple[tuple[int, float], ...] = ()  # (port, y): other channels' outputs
+            spare_left = False
+            port = it.port or 1
+            if j.kind == "splitter":
+                for side, taken, have in (("b", b_ys, sb.count), ("a", a_ys, sa.count)):
+                    if len(taken) == 1 and have > 1 and port <= have:
+                        y0 = taken[0]
+                        spares = tuple(
+                            (k, y0 - SPARE_FIRST_MM - (port - 1 - k) * SPARE_PITCH_MM if k < port
+                             else y0 + SPARE_FIRST_MM + (k - port - 1) * SPARE_PITCH_MM)
+                            for k in range(1, have + 1) if k != port
+                        )  # fmt: skip
+                        spare_left = side == "a"
+                        break
             turned = ch.flipped(i)
             comp_a, comp_b = (b_ys, a_ys) if turned else (a_ys, b_ys)
             ys_all += a_ys + b_ys
@@ -805,7 +838,43 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             t = (translate(x + j.length_mm, 0) @ Transform.mirror_x() if turned
                  else translate(x, 0))  # fmt: skip
             front.append(Use(join_side(it.slug, comp_a, comp_b, tone=tone), t))
+            if spares:  # this channel's port named; the others small ports with stubs
+                face = x if spare_left else x + j.length_mm
+                way = -1 if spare_left else 1
+                end = face + way * SPARE_STUB_MM
+                inside = face - way * 7.0  # where the fibers inside reach the ports
+                start = x + j.length_mm - 7.0 if spare_left else x + 7.0
+                spare_ys = tuple(y for _, y in spares)
+                lo, hi = min((*spare_ys, 0.0)), max((*spare_ys, 0.0))
+                h = j.height_mm / 2 + 3  # the drawn body reaches this far from its port
+                top, bottom = min(lo - 3, -h), max(hi + 3, h)
+                # The body grown to hold every port: bands over its own edges, then one outline.
+                for y0, y1 in ((top, -h + 0.3), (h - 0.3, bottom)):
+                    if y1 > y0:
+                        front.append(Rect(x, y0, j.length_mm, y1 - y0, style="module-band"))
+                front.append(Rect(x, top, j.length_mm, bottom - top, rx=1.0, style="module-edge"))
+                for _, y in spares:
+                    front.append(Polyline(tuple(s_curve((start, 0), (inside, y), steps=16)),
+                                          style="inner-fiber"))  # fmt: skip
+                    front.append(Rect(min(face, inside), y - 1.0, 7.0, 2.0, rx=0.3,
+                                      style="spare-port"))  # fmt: skip
+                    back.append(Line(face, y, end, y, style="leg"))
+                    back.append(Line(end, y - 1.0, end, y + 1.0, style="leg"))
+                notes.append(Text(inside - way * 1.5, -j.height_mm / 2 - 1.5, f"Port {port}",
+                                  2.2, anchor="end" if way > 0 else "start", style="label",
+                                  layer=PART_LABELS))  # fmt: skip
+                below = [sp for sp in spares if sp[0] > port]
+                for group in ([sp for sp in spares if sp[0] < port], below):
+                    if group:
+                        ports = _ports([k for k, _ in group])
+                        notes.append(Text(end + way * 2, (group[0][1] + group[-1][1]) / 2,
+                                          f"{ports}: other channels", 2.4, style="quiet",
+                                          anchor="end" if spare_left else "start",
+                                          layer=PART_LABELS))  # fmt: skip
+                ys_all += spare_ys
             top = min(a_ys + b_ys) - j.height_mm / 2
+            if spares:  # the name over the body grown for the other ports
+                top = min(top, min(y for _, y in spares) - 3 - 3.0)
             if j.splice and it.tray:  # the splice's name over its tray
                 top -= TRAY_PAD_MM
             if it.panel:
@@ -843,12 +912,20 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         length = _length_m(it)
         leg_m = legs.leg_length_m if legs else 0.0
         trunk_m = max(length - leg_m, 0.0)
-        drawn = min(trunk_m, coil_over_m) * scale
+        shown_m = min(trunk_m, coil_over_m)  # the length drawn; the rest coiled
+        drawn = max(shown_m * scale, min_cable_mm)  # a short cord drawn long enough to read
+        coil_w = 2.6 * COIL_R_MM if trunk_m > coil_over_m else 0.0
         if runs is not None:  # where along the channel the drawn trunk is, for page cuts
             m0 = run_m + (ea - fa) / 1000  # past the plug, drawn 1:1
-            runs.append((ea, ea + drawn, m0, m0 + drawn / scale, it.name))
+            k = drawn / shown_m if shown_m else scale  # drawing mm per meter of this cable
+            if coil_w:  # the coil, in the middle, holds the length not drawn
+                c = ea + (drawn + coil_w) / 2
+                runs.append((ea, c - coil_w / 2, m0, m0 + shown_m / 2, it.name))
+                runs.append((c + coil_w / 2, ea + drawn + coil_w, m0 + trunk_m - shown_m / 2,
+                             m0 + trunk_m, it.name))  # fmt: skip
+            else:
+                runs.append((ea, ea + drawn, m0, m0 + drawn / k, it.name))
         run_m += length
-        coil_w = 2.6 * COIL_R_MM if trunk_m > coil_over_m else 0.0
         leg_w = max(leg_m * scale, 30.0) if legs else 0.0
         split = 0.0 if legs else min(30.0, drawn * 0.3)
         eb = ea + drawn + coil_w + leg_w  # cords part within the drawn length
@@ -885,7 +962,9 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         spans.append((i, fa if end_a else ea, fb if end_b else eb, text))
         x = fb - depth(i + 1) if end_b else eb
 
-    top = min(ys_all) - pitch / 2 - (2 * COIL_R_MM + 8 if coiled else 0) - 16
+    top = (
+        min(ys_all) - pitch / 2 - (2 * COIL_R_MM + 8 if coiled else 0) - (16 if runs is None else 6)
+    )  # a page's header gives the title
     bottom = max(ys_all) + pitch / 2 + 6
     want = (
         set(range(len(items))) if dims == "all"
@@ -932,10 +1011,10 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             layer="cabling/dimensions",
         )
     )
-    scaled = f"Cable 1:{1000 / scale:g}, plugs and parts 1:1"  # a page drawn with no coils
-    d.add(Text(x_last, y + 13, scaled if runs is not None else "Not to scale", 2.4,
-               anchor="end", style="quiet", layer="notes"))  # fmt: skip
-    y += 16
+    if runs is None:  # a page's header gives the scale instead
+        d.add(Text(x_last, y + 13, "Not to scale", 2.4, anchor="end", style="quiet",
+                   layer="notes"))  # fmt: skip
+    y += 16 if runs is None else 10
     if wavelength_nm or mhz:
         head = (f"Insertion loss at {mhz:g} MHz (TIA-568.2-D limits)" if mhz
                 else f"Loss at {wavelength_nm} nm (TIA-568.3 maxima)")  # fmt: skip
@@ -953,24 +1032,33 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         d.add(Text(x_first + 90, y, f"{sum(r.db for r in budget):.2f} dB", 2.6,
                    anchor="end", style="label", layer="cabling/notes"))  # fmt: skip
         y += 6
-    if title or ch.name:
+    if (title or ch.name) and runs is None:
         d.add(Text(min(0.0, x_first), top, title or ch.name, 4.0, anchor="start",
                    style="label", layer="notes"))  # fmt: skip
     return d.fit(8)
 
 
-@keywords("orientation", "scale", "dims", "wavelength_nm", "title", "mhz", "overlap_mm")
+@keywords("orientation", "scale", "dims", "wavelength_nm", "title", "mhz", "overlap_mm",
+          "coil_over_m", "min_cable_mm")  # fmt: skip
 def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "landscape",
                   scale: float = 10.0, dims: str | set[int] = "cables",
                   wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
-                  overlap_mm: float = 6.0) -> list[Drawing]:  # fmt: skip
-    """The channel drawn with every cable at its true length, ``scale`` millimeters of
-    paper per meter (10: 1:100), and spread over pages of ``paper`` (``draw.paginate``): no
-    coils, so a long run reads at its length and is cut only along plain cable, never
-    through a plug, a part, a label or a bend. Each cut is a lettered continuation mark on
-    both pages, naming the other page, how far along the channel it is from the first plug,
-    and the cable it cuts, so a page of plain cable still says which cable it is. Plugs and
-    parts stay 1:1, as ``channel_drawing`` draws them.
+                  overlap_mm: float = 6.0, coil_over_m: float = 15.0,
+                  min_cable_mm: float = 40.0) -> list[Drawing]:  # fmt: skip
+    """The channel drawn at ``scale`` millimeters of paper per meter of cable (10: 1:100)
+    and spread over pages of ``paper`` (``draw.paginate``), cut only along plain cable, never
+    through a plug, a part, a label, a bend or a coil.
+
+    A run longer than ``coil_over_m`` is drawn that long and the rest wound into a coil, as
+    ``channel_drawing`` does, so a long feeder takes a page or two and not ten
+    (``math.inf`` draws every run at its full length). A cable shorter than ``min_cable_mm``
+    on paper, a cord or a pigtail, is drawn that long so its plugs and splits have room;
+    dimensions always give true lengths. Plugs and parts stay 1:1. A splitter shows all its
+    outputs, those other channels take as short stubs.
+
+    Each cut is a lettered continuation mark on both pages, naming the other page, how far
+    along the channel it is from the first plug, and the cable it cuts, so a page of plain
+    cable still says which cable it is.
 
     Parameters
     ----------
@@ -992,6 +1080,10 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
         A frequency, to add a twisted pair channel's insertion loss at it.
     overlap_mm
         How far each page reaches back past the cut it continues from.
+    coil_over_m
+        The length past which a run is coiled; ``math.inf`` for none.
+    min_cable_mm
+        The least length a cable is drawn, on paper.
 
     Returns
     -------
@@ -1004,9 +1096,11 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
         When the drawing is taller than the page, or a part with its plugs is wider.
     """
     from ..draw.paginate import paginate
+    from ..precision import COINCIDENT_MM
 
     runs: list = []
-    d = _channel_drawing(ch, scale, math.inf, dims, wavelength_nm, title, mhz, runs)
+    d = _channel_drawing(ch, scale, coil_over_m, dims, wavelength_nm, title, mhz, runs,
+                         min_cable_mm)  # fmt: skip
 
     def at(x: float) -> str:
         for x0, x1, m0, m1, name in runs:
@@ -1014,10 +1108,34 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
                 return f"{_fmt_m(round(m0 + (x - x0) / (x1 - x0) * (m1 - m0), 1))} on {name}"
         return ""
 
-    return paginate(d, paper, orientation=orientation, at=at,
+    # a cord drawn longer than its scale is too short to cut: keep it whole on one page
+    stretched = [(x0, x1) for x0, x1, m0, m1, _ in runs
+                 if x1 - x0 > (m1 - m0) * scale + COINCIDENT_MM]  # fmt: skip
+    return paginate(d, paper, orientation=orientation, at=at, keep=stretched,
                     title=title or ch.name or "Cable channel",
-                    scale_label=f"Cable 1:{1000 / scale:g}, parts 1:1",
+                    scale_label=_page_scale(scale, coil_over_m, min_cable_mm),
                     overlap_mm=overlap_mm, anchor="channel")  # fmt: skip
+
+
+def _ports(ports: list[int]) -> str:
+    """``Port 1``, ``Ports 4–8``: a run of port numbers as a label reads them."""
+    if len(ports) == 1:
+        return f"Port {ports[0]}"
+    return (
+        f"Ports {ports[0]}–{ports[-1]}"
+        if ports == list(range(ports[0], ports[-1] + 1))
+        else "Ports " + ", ".join(map(str, ports))
+    )
+
+
+def _page_scale(scale: float, coil_over_m: float, min_cable_mm: float) -> str:
+    """The scale a page of a channel states: the cable's, the parts', and what isn't."""
+    words = f"Cable 1:{1000 / scale:g}, parts 1:1"
+    if math.isfinite(coil_over_m):
+        words += f", runs over {coil_over_m:g} m coiled"
+    if min_cable_mm:
+        words += f", cords at least {min_cable_mm:g} mm"
+    return words
 
 
 def _cos(deg: float) -> float:

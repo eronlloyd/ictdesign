@@ -210,7 +210,8 @@ def _leaf_boxes(d: Drawing, it) -> list[tuple[float, float, float, float]]:
 def keep_spans(d: Drawing, room: float) -> list[Span]:
     """The spans of ``d`` across the page that a cut must not fall in: every shape (or
     group, or placed part, as a whole) narrower than half of ``room``, every label, and the
-    text of every dimension. Long lines, polylines and dimensions' lines may be cut.
+    text of every dimension. A line along the run (a cable), a long polyline and a
+    dimension's line may be cut.
 
     Parameters
     ----------
@@ -235,6 +236,8 @@ def keep_spans(d: Drawing, room: float) -> list[Span]:
                 mid = (it.x1 + it.x2) / 2
                 out.append((mid - w, mid + w))
             continue
+        if isinstance(it, Line) and abs(it.y2 - it.y1) < abs(it.x2 - it.x1) / 10:
+            continue  # a line along the run: cut anywhere, it reads straight on both pages
         boxes = _leaf_boxes(d, it)
         if not boxes:
             continue
@@ -399,6 +402,7 @@ def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str
         "page-rule": Style(stroke=MUTED, width=0.2),
         "page-title": Style(color=INK),
         "page-quiet": Style(color=MUTED),
+        "page-key-number": Style(color=INK),
         "page-key": Style(stroke=INK, width=0.5, fill=None),
         "page-key-other": Style(stroke=MUTED, width=0.15, fill=None),
         "page-bubble": Style(fill=PAPER, stroke=MUTED, width=0.25),
@@ -409,7 +413,7 @@ def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str
                        title=f"{title}, {n} of {pages}", desc=d.desc, layers=dict(d.layers),
                        styles=styles, anchor=f"{anchor}-{n}")  # fmt: skip
         _frame(page, (bx, by, bw, bh), title, n, pages, scale_label, notice)
-        _key(page, d, strips, n, (bx + 4, by + HEADER_MM + 1, inner_w, KEY_MM - 2))
+        _key(page, d, strips, n, (bx + 4, by + HEADER_MM + 1, inner_w, KEY_MM - 5))
         here = [s for s in strips if s.page == n]
         used = len(here) * strip_h + (len(here) - 1) * GAP_MM
         y = body_y + (body_h - used) / 2 if len(here) < rows else body_y
@@ -449,8 +453,8 @@ def _frame(page: Drawing, box, title: str, n: int, pages: int, scale_label: str,
 
 
 def _key(page: Drawing, d: Drawing, strips: Sequence[Strip], n: int, box) -> None:
-    """The whole drawing small, without its words, each strip's span outlined: this page's
-    heavy, the others light."""
+    """The whole drawing small, without its words, each strip's span outlined (this page's
+    heavy, the others light) and numbered under it with its page."""
     kx, ky, kw, kh = box
     vx, vy, vw, vh = d.view
     k = min(kw / vw, kh / vh)
@@ -461,6 +465,9 @@ def _key(page: Drawing, d: Drawing, strips: Sequence[Strip], n: int, box) -> Non
         style = "page-key" if s.page == n else "page-key-other"
         page.add(Rect(ox + s.x0 * k, oy + vy * k - 0.6, (s.x1 - s.x0) * k, vh * k + 1.2,
                       style=style, layer="frame"))  # fmt: skip
+        page.add(Text(ox + (s.x0 + s.x1) / 2 * k, oy + (vy + vh) * k + 3.0, str(s.page), 2.2,
+                          style="page-key-number" if s.page == n else "page-quiet",
+                          title=f"Page {s.page}", layer="frame"))  # fmt: skip
 
 
 def _mark(page: Drawing, x: float, y: float, h: float, letter: str, way: str, other: Strip,

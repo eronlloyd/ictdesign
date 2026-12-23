@@ -1,13 +1,13 @@
 ---
 index: 55
-summary: "a long cable channel or assembly drawn at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with matching continuation marks."
+summary: "a long cable channel or assembly drawn at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with matching continuation marks and a numbered key."
 ---
 
 # Spread a long cable drawing over pages
 
 A channel drawing coils any run over 5 m so it fits on one page, which keeps it short but
-hides how long the run is. When the run itself has to be read, at its true length, the drawing
-is far wider than a page. [`draw.paginate`](../reference/draw/paginate.md) keeps the scale and
+hides how long the run is. When the run has to be read at a scale, the drawing is far wider
+than a page. [`draw.paginate`](../reference/draw/paginate.md) keeps the scale and
 spreads the drawing over as many pages as it needs. It cuts the drawing only along plain cable,
 never through a plug, a part, a label or a bend. Each cut gets a lettered match line on both
 pages, which says where the drawing goes on.
@@ -41,27 +41,30 @@ Take a 60 m backbone between two patch panels, with a 3 m cord at each end. This
 66.044
 ```
 
-`channel_pages` draws every cable at its length, here 10 mm of paper per meter (1:100), with
-the plugs and parts at 1:1 as `channel_drawing` draws them. It then spreads the drawing over
-letter pages in landscape:
+`channel_pages` draws every cable to scale, here 10 mm of paper per meter (1:100), with the
+plugs and parts at 1:1 as `channel_drawing` draws them. A run over 15 m (`coil_over_m`) is
+drawn 15 m long, with the rest in a slack coil that says how much it holds, so a long backbone
+doesn't fill pages with plain cable. A cord too short to read at the scale is drawn at least
+40 mm long (`min_cable_mm`) and never cut. The pages state all three in their header. Then it
+spreads the drawing over letter pages in landscape:
 
 ```pycon
 >>> from ictdesign.cabling.channels import channel_pages
 >>> pages = channel_pages(channel, "letter", scale=10, wavelength_nm=1310)
 >>> len(pages), pages[0].title
-(4, 'MDF to TR 2, 1 of 4')
+(3, 'MDF to TR 2, 1 of 3')
 >>> pages[0].view
 (0.0, 0.0, 279.4, 215.9)
 ```
 
 <!-- output: pages[0] as long-channel-1.svg -->
-![Page 1 of 4: Switch A, the 3 m cord and the first adapter at 1:100, the loss budget under them, and match line A at the right edge, which says the drawing continues on page 2 and how far along the channel the cut is](images/long-channel-1.svg)
+![Page 1 of 3: Switch A, the 3 m cord and the first adapter at 1:100, the loss budget under them, and match line A at the right edge, which says the drawing continues on page 2 and how far along the channel the cut is](images/long-channel-1.svg)
 
 The first page has the switch, the cord and the first panel, and the loss budget under them.
 The drawing goes on along the backbone at match line **A**, which gives the page it continues
 on and how far along the channel the cut is, measured from the first plug. Under the title is a
-key of the whole channel, with this page's part outlined. Each page states the scale, its
-number in the set and the credit. Page 2 starts a few millimeters before the same match line,
+key of the whole channel, each page's part outlined and numbered under it, this page's in
+heavy. Each page states the scale, its number in the set and the credit. Page 2 starts a few millimeters before the same match line,
 so the reader can see where they came from:
 
 ```pycon
@@ -69,13 +72,22 @@ so the reader can see where they came from:
 ```
 
 <!-- output: page as long-channel-2.svg -->
-![Page 2 of 4: the backbone at 1:100 between match line A, continued from page 1, and match line B, continuing on page 3, each with its distance along the channel](images/long-channel-2.svg)
+![Page 2 of 3: the backbone at 1:100 with 45 m of it in a slack coil, between match line A, continued from page 1, and match line B, continuing on page 3, each with its distance along the channel](images/long-channel-2.svg)
+
+To draw every run at its true length, coil nothing:
+
+```pycon
+>>> import math
+>>> len(channel_pages(channel, "letter", scale=10, coil_over_m=math.inf))
+5
+```
 
 In a PDF, every match line links to its partner's page. `pdf_pages` writes the pages at 1:1,
 so they print at the scale they state (this needs `ictdesign[pdf]`):
 
 ```pycon
 >>> from ictdesign.draw.pdf import pdf_pages
+>>> pages = channel_pages(channel, "letter", scale=10, wavelength_nm=1310)
 >>> pdf = pdf_pages(pages, invariant=True)
 >>> pdf[:5]
 b'%PDF-'
@@ -98,13 +110,16 @@ A match line between two rows on the same page says "continues below":
 ## A long assembly on its own
 
 An assembly in a channel of its own gets the same treatment. Here it is a 40 m MPO-8 to LC
-breakout, whose fanned legs and eight plugs stay together on the last page:
+breakout, whose fanned legs and eight plugs stay together on the last page. Its fan is taller
+than a letter page is in landscape, so it goes in portrait:
 
 ```pycon
 >>> breakout = replace(
 ...     assembly("mpo8-lc-breakout-os2-5m"), name="MPO-8 to 8 × LC, OS2, 40 m", length=40
 ... )
->>> pages = channel_pages(Channel((breakout,), name=breakout.name), "tabloid", scale=10)
+>>> pages = channel_pages(
+...     Channel((breakout,), name=breakout.name), "letter", orientation="portrait", scale=10
+... )
 >>> len(pages)
 2
 ```
@@ -121,9 +136,11 @@ orientation.
 A passive optical network channel has much more in it than a link between two panels. Pigtails
 are bulk cable with a plug on one end only, fusion spliced to the next cable. `Part(...,
 tray=...)` names the splice tray a splice sits in, and the drawing outlines that tray round the
-sleeve and names it under it. The cuts still fall only on the feeder and distribution cables,
-and each match line names the cable it cuts, so a page of plain cable still says which cable
-it is:
+sleeve and names it under it. A channel is one light path, so it takes one port of the
+splitter: `Part(..., port=...)` names it, and the drawing labels that port at the splitter's
+face and draws the other seven as short stubs, grouped as other channels. The cuts still fall
+only on the feeder and distribution cables, never on a pigtail, and each match line names the
+cable it cuts, so a page of plain cable still says which cable it is:
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import End
@@ -136,7 +153,7 @@ it is:
 ...         Bulk("Feeder", "smf-os2", 120, outside_plant=True),
 ...         Part("fusion-splice-40", tray="Hub closure HC-2, tray 3"),
 ...         Bulk("Pigtail", "smf-os2", 2, b=End("sc", "apc")),
-...         Part("plc-splitter-1x8"),
+...         Part("plc-splitter-1x8", port=3),
 ...         Bulk("Distribution", "smf-os2", 60, a=End("sc", "apc")),
 ...         Part("fusion-splice-40", tray="Terminal T-14, tray 1"),
 ...         Bulk("Drop pigtail", "smf-os2", 3, b=End("sc", "apc")),
@@ -148,11 +165,11 @@ it is:
 []
 >>> pages = channel_pages(pon, "tabloid", scale=5, wavelength_nm=1310)
 >>> len(pages)
-4
+3
 ```
 
-<!-- output: pages[2] as long-pon-3.svg -->
-![Page 3 of 4 of a PON channel at 1:200: the feeder's end in a fusion splice inside a dashed outline of hub closure HC-2, tray 3, a 2 m pigtail into a 1:8 PLC splitter, and the distribution cable, between match lines B and C that name the page, the distance and the cable they cut](images/long-pon-3.svg)
+<!-- output: pages[1] as long-pon-2.svg -->
+![Page 2 of 3 of a PON channel at 1:200: the feeder's end in a fusion splice inside a dashed outline of hub closure HC-2, tray 3, a 2 m pigtail into port 3 of a 1:8 PLC splitter whose other seven ports are labeled as other channels, and the distribution cable, between match lines A and B that name the page, the distance and the cable they cut](images/long-pon-2.svg)
 
 ## Any drawing, at any scale
 

@@ -9,6 +9,7 @@ import pytest
 from ictdesign.cabling.assemblies import assembly
 from ictdesign.cabling.channels import Channel, Equipment, Part, channel_drawing, channel_pages
 from ictdesign.draw import Drawing, Line, Rect, Text, svg_file
+from ictdesign.draw.drawing import walk
 from ictdesign.draw.paginate import (
     PaginateError,
     cut_spans,
@@ -18,6 +19,7 @@ from ictdesign.draw.paginate import (
     plan,
 )
 from ictdesign.draw.shapes import Group
+from ictdesign.precision import COINCIDENT_MM
 
 
 def long_channel(link_m: float = 60.0) -> Channel:
@@ -138,17 +140,42 @@ def test_the_same_drawing_gives_the_same_pages():
 
 def test_channel_pages_draw_cable_at_its_length_and_cut_only_cable():
     ch = long_channel(60)
-    pages = channel_pages(ch, "letter", scale=10)
-    assert len(pages) == 4
-    assert pages[0].title == "MDF to TR 2, 1 of 4"
+    pages = channel_pages(ch, "letter", scale=10, coil_over_m=math.inf)  # nothing coiled
+    assert len(pages) == 5
+    assert pages[0].title == "MDF to TR 2, 1 of 5"
     # the mark at each cut names how far along the channel it is, and they climb
     words = [t.text for p in pages for g in p.items if isinstance(g, Group)
              and g.meta.kind == "match-line" for t in g.items if isinstance(t, Text)
              and "continues on" in t.text]  # fmt: skip
     meters = [float(w.split("at ")[1].split(" m on ")[0]) for w in words]
     assert all(w.endswith(" on Backbone, OS2, 60 m") for w in words)  # the cable it cuts
-    assert len(meters) == 3 and meters == sorted(meters)
+    assert len(meters) == 4 and meters == sorted(meters)
     assert 3 < meters[0] < meters[-1] < 63  # every cut is along the 60 m backbone
+
+
+def walk_texts(d: Drawing) -> list[Text]:
+    return [s for s, *_ in walk(d.items) if isinstance(s, Text)]
+
+
+def test_long_runs_are_coiled_down_to_a_drawn_length():
+    """By default a run over 15 m shows 15 m and coils the rest, so the 60 m channel takes
+    3 letter pages, not 5, and the page says so."""
+    pages = channel_pages(long_channel(60), "letter", scale=10)
+    assert len(pages) == 3
+    assert "45 m coiled" in [t.text for t in walk_texts(pages[1])]
+    assert any("runs over 15 m coiled" in t.text for t in walk_texts(pages[0]))
+
+
+def test_short_cords_are_drawn_at_least_their_minimum():
+    """A 2 m pigtail at 1:200 would be 10 mm, too short to hold its labels: it is drawn
+    40 mm, and the cuts still name true distances along the channel."""
+    from ictdesign.cabling.channels import _channel_drawing
+
+    runs: list = []
+    _channel_drawing(pon_channel(), 5.0, 15.0, "cables", None, "", None, runs, 40.0)
+    pigtail = [r for r in runs if r[4] == "Pigtail"]
+    assert pigtail and all(x1 - x0 >= 40.0 - COINCIDENT_MM for x0, x1, *_ in pigtail)
+    assert all(m1 - m0 == pytest.approx(2.0, abs=0.2) for _, _, m0, m1, _ in pigtail)
 
 
 def test_channel_running_length_matches_the_scale():
@@ -158,7 +185,7 @@ def test_channel_running_length_matches_the_scale():
     runs: list = []
     from ictdesign.cabling.channels import _channel_drawing
 
-    _channel_drawing(ch, 10.0, math.inf, "cables", None, "", None, runs)
+    _channel_drawing(ch, 10.0, math.inf, "cables", None, "", None, runs, 0.0)
     x0, x1, m0, m1, name = runs[1]
     assert name == "Backbone, OS2, 60 m"
     assert m1 - m0 == pytest.approx((x1 - x0) / 10.0)
@@ -174,7 +201,8 @@ def test_channel_drawing_itself_is_unchanged():
 
 def test_a_long_assembly_alone_spreads_over_pages():
     b = replace(assembly("mpo8-lc-breakout-os2-5m"), name="Breakout, 40 m", length=40)
-    pages = channel_pages(Channel((b,), name=b.name), "tabloid", scale=10)
+    pages = channel_pages(Channel((b,), name=b.name), "tabloid", orientation="portrait",
+                          scale=10)  # fmt: skip
     assert len(pages) == 2
     with pytest.raises(PaginateError, match="tall"):
         channel_pages(Channel((b,), name=b.name), "letter", scale=10)
@@ -192,7 +220,7 @@ def pon_channel() -> Channel:
             Bulk("Feeder", "smf-os2", 120, outside_plant=True),
             Part("fusion-splice-40", tray="Hub closure HC-2, tray 3"),
             Bulk("Pigtail", "smf-os2", 2, b=End("sc", "apc")),
-            Part("plc-splitter-1x8"),
+            Part("plc-splitter-1x8", port=3),
             Bulk("Distribution", "smf-os2", 60, a=End("sc", "apc")),
             Part("fusion-splice-40", tray="Terminal T-14, tray 1"),
             Bulk("Drop pigtail", "smf-os2", 3, b=End("sc", "apc")),
@@ -219,13 +247,40 @@ def test_a_tray_on_a_part_that_is_not_a_splice_is_a_problem():
 
 def test_a_busy_channel_is_cut_only_along_cable():
     """Splices in trays, pigtails and a splitter: every cut falls on a feeder, distribution
-    or drop cable, never on a part or a pigtail's plug."""
+    or drop cable, never on a part or a pigtail, which is drawn longer than its scale."""
     pages = channel_pages(pon_channel(), "tabloid", scale=5)
     words = [t.text for p in pages for g in p.items if isinstance(g, Group)
              and g.meta.kind == "match-line" for t in g.items if isinstance(t, Text)
              and t.text.startswith("continues ")]  # fmt: skip
-    assert len(pages) == 2 and len(words) >= 3  # rows on a page, then the next page
+    assert len(pages) == 3 and len(words) == 2
     assert all(w.endswith((" on Feeder", " on Distribution")) for w in words)
 
 
 LC_CORD = assembly("lc-lc-duplex-om4-2m")
+
+
+def test_a_splitter_names_the_port_this_channel_takes():
+    """The traced port is labeled at the splitter's face, like a splice's tray, and the
+    other seven are short stubs grouped as other channels."""
+    d = channel_drawing(pon_channel())
+    words = {t.text for t in d.items if isinstance(t, Text)}
+    assert {"Port 3", "Ports 1–2: other channels", "Ports 4–8: other channels"} <= words
+    spares = [it for it in d.items if getattr(it, "style", "") == "spare-port"]
+    assert len(spares) == 7
+
+
+def test_a_port_the_part_does_not_have_is_a_problem():
+    ch = Channel((LC_CORD, Part("lc-adapter", port=2), LC_CORD))
+    assert [p.kind for p in ch.problems()] == ["count"]
+    over = replace(pon_channel(), items=tuple(
+        replace(it, port=9) if isinstance(it, Part) and it.port else it
+        for it in pon_channel().items))  # fmt: skip
+    assert "count" in [p.kind for p in over.problems()]
+
+
+def test_the_key_numbers_each_page():
+    pages = channel_pages(pon_channel(), "tabloid", scale=5)
+    for p in pages:
+        numbers = [t for t in p.items if isinstance(t, Text) and t.title.startswith("Page ")]
+        assert [t.text for t in numbers] == ["1", "2", "3"]
+        assert [t.style for t in numbers].count("page-key-number") == 1  # this page's
