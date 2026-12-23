@@ -45,7 +45,7 @@ Take a 60 m backbone between two patch panels, with a 3 m cord at each end. This
 plugs and parts at 1:1 as `channel_drawing` draws them. A run over 15 m (`coil_over_m`) is
 drawn 15 m long, with the rest in a slack coil that says how much it holds, so a long backbone
 doesn't fill pages with plain cable. A cord too short to read at the scale is drawn at least
-40 mm long (`min_cable_mm`) and never cut. The pages state all three in their header. Then it
+60 mm long (`min_cable_mm`) and never cut. The pages state all three in their header. Then it
 spreads the drawing over letter pages in landscape:
 
 ```pycon
@@ -133,12 +133,14 @@ orientation.
 
 ## A busy channel: splices in trays, pigtails and a splitter
 
-A passive optical network channel has much more in it than a link between two panels. Pigtails
-are bulk cable with a plug on one end only, fusion spliced to the next cable. `Part(...,
-tray=...)` names the splice tray a splice sits in, and the drawing outlines that tray round the
-sleeve and names it under it. A channel is one light path, so it takes one port of the
-splitter: `Part(..., port=...)` names it, and the drawing labels that port at the splitter's
-face and draws the other seven as short stubs, grouped as other channels. The cuts still fall
+A passive optical network channel has much more in it than a link between two panels. A
+pigtail is a short bulk fiber with a plug on one end only, fusion spliced to the next cable.
+The drawing shows it as its 900 µm buffer in its TIA-598 color, `Bulk(..., color=...)`, Blue
+when not given, and names the color in its label. `Part(..., tray=...)` names the splice tray
+a splice sits in, and the drawing outlines that tray round the sleeve and names it under it.
+A channel is one light path, so it takes one port of the splitter: `Part(..., port=...)` names
+it. The drawing labels that port and draws all eight outputs at 1:1, the other seven with
+short tails, grouped as other channels. A cassette works the same way, by its duplex port. The cuts still fall
 only on the feeder and distribution cables, never on a pigtail, and each match line names the
 cable it cuts, so a page of plain cable still says which cable it is:
 
@@ -169,7 +171,7 @@ cable it cuts, so a page of plain cable still says which cable it is:
 ```
 
 <!-- output: pages[1] as long-pon-2.svg -->
-![Page 2 of 3 of a PON channel at 1:200: the feeder's end in a fusion splice inside a dashed outline of hub closure HC-2, tray 3, a 2 m pigtail into port 3 of a 1:8 PLC splitter whose other seven ports are labeled as other channels, and the distribution cable, between match lines A and B that name the page, the distance and the cable they cut](images/long-pon-2.svg)
+![Page 2 of 3 of a PON channel at 1:200: the feeder's end in a fusion splice inside a dashed outline of hub closure HC-2, tray 3, a 2 m blue pigtail into port 3 of a 1:8 PLC splitter whose other seven ports, drawn at 1:1, are labeled as other channels, and the distribution cable, between match lines A and B that name the page, the distance and the cable they cut](images/long-pon-2.svg)
 
 ## Any drawing, at any scale
 

@@ -71,6 +71,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 
 import math
 from dataclasses import dataclass, replace
+from functools import cache
 from typing import Literal
 
 from .._compat import keywords, renamed
@@ -118,7 +119,9 @@ EQUIPMENT_MM = 36.0  # drawn width of an equipment port block
 EQUIPMENT_DEPTH_MM = 8.0  # how far a plug's face sits inside an equipment port
 COIL_R_MM = 12.0
 TRAY_PAD_MM = 4.0  # a splice tray's outline clears its splice by this much
-SPARE_FIRST_MM, SPARE_PITCH_MM = 8.0, 3.2  # a splitter's other outputs: clear of the plug
+PIGTAIL_MAX_M = 10.0  # longer, a cable with a plug on one end is a cable, not a pigtail
+BUFFER_MM = 0.9  # a pigtail's tight buffer, drawn 1:1
+SPARE_GAP_MM = 1.6  # between a splitter's ports, drawn 1:1 one above the other
 SPARE_STUB_MM = 10.0  # how far each spare output's stub runs
 
 
@@ -135,7 +138,10 @@ class Equipment:
 @dataclass(frozen=True, slots=True)
 class Bulk:
     """A length of cable of a NetBox cable ``type`` with bare fiber at an end for splicing, or
-    a factory plug there (``a``, ``b``) for a pigtail."""
+    a factory plug there (``a``, ``b``) for a pigtail. A fiber pigtail (a plug at one end
+    only, inside plant, at most ``PIGTAIL_MAX_M`` long) is drawn as its 900 µm buffer in
+    ``color``, a TIA-598 color name (``"Blue"``, the first, when not given), not as a
+    jacketed cable."""
 
     name: str
     type: str
@@ -143,6 +149,13 @@ class Bulk:
     a: End | None = None
     b: End | None = None
     outside_plant: bool = False
+    color: str = ""  # a pigtail's buffer color (TIA-598); "": Blue
+
+    @property
+    def pigtail(self) -> bool:
+        """A fiber with a factory plug at one end only."""
+        return ((self.a is None) != (self.b is None) and not self.outside_plant
+                and self.length_m <= PIGTAIL_MAX_M and not _twisted_pair(self.type))  # fmt: skip
 
     def __post_init__(self):
         if self.length_m <= 0:
@@ -182,7 +195,7 @@ class Problem(BaseProblem):
     concerned (``refs``)."""
 
     kind: Literal["mating", "connector", "count", "polish", "splice", "media", "copper", "polarity",
-                  "gender"]  # fmt: skip
+                  "gender", "color"]  # fmt: skip
     refs: tuple[int, ...] = ()
 
 
@@ -310,15 +323,21 @@ class Channel:
                 out.append(Problem("connector", f"Item {i + 1}: {it.name} has different plugs "
                                    "on its legs, and a channel follows one leg: cable its legs "
                                    "in a Plant or a TRACE record instead.", (i,)))  # fmt: skip
+            if isinstance(it, Bulk) and it.color and it.color not in _buffer_colors():
+                why = (f"Item {i + 1}: {it.name}'s color {it.color!r} is not a TIA-598 fiber "
+                       f"color ({', '.join(_buffer_colors())}).")  # fmt: skip
+                out.append(Problem("color", why, (i,)))
             if isinstance(it, Part) and it.tray and not it.join.splice:
                 why = f"Item {i + 1}: {it.join.name} is not a splice, so it can't sit in a tray."
                 out.append(Problem("splice", why, (i,)))
             if isinstance(it, Part) and it.port:
                 many = max(it.join.a_ports, it.join.b_ports) * self.count(i)
-                if it.join.kind != "splitter" or not 1 <= it.port <= many:
+                if it.join.kind == "cassette":  # its LC side in duplex pairs
+                    many //= 2
+                if it.join.kind not in ("splitter", "cassette") or not 1 <= it.port <= many:
                     why = (
                         f"Item {i + 1}: {it.join.name} has no port {it.port} to choose"
-                        f"{f' (ports 1 to {many})' if it.join.kind == 'splitter' else ''}."
+                        f"{f' (ports 1 to {many})' if it.join.kind != 'adapter' else ''}."
                     )
                     out.append(Problem("count", why, (i,)))
         for i in range(len(self.items) - 1):
@@ -725,6 +744,12 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             for slug, (_, hex_) in _jackets().items()
             for kind, w in (("cable", 1.7), ("leg", 1.3))
         },
+        "label-on-dark": Style(color="#f1f0ec"),
+        "buffer-edge": Style(stroke="#5f5e58", width=BUFFER_MM + 0.3),
+        **{
+            f"buffer-{name.lower()}": Style(stroke=hex_, width=BUFFER_MM)
+            for name, hex_ in _buffer_colors().items()
+        },  # fmt: skip
         "equipment": Style(fill="#d6d5cf", stroke=INK, width=0.3),
         "port": Style(fill="#1d1c1a", stroke="#55534d", width=0.2),
         "panel": Style(fill="#8f8e84", stroke=INK, width=0.2),
@@ -803,17 +828,30 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             a_ys, b_ys = rows(min(na, sa.count) or sa.count), rows(min(nb, sb.count) or sb.count)
             spares: tuple[tuple[int, float], ...] = ()  # (port, y): other channels' outputs
             spare_left = False
+            spare_type = ""  # the cable at the many-port side, whose fiber the others carry
             port = it.port or 1
-            if j.kind == "splitter":
+            y_port = 0.0  # where the traced port's first row is
+            if j.kind in ("splitter", "cassette"):
                 for side, taken, have in (("b", b_ys, sb.count), ("a", a_ys, sa.count)):
-                    if len(taken) == 1 and have > 1 and port <= have:
-                        y0 = taken[0]
-                        spares = tuple(
-                            (k, y0 - SPARE_FIRST_MM - (port - 1 - k) * SPARE_PITCH_MM if k < port
-                             else y0 + SPARE_FIRST_MM + (k - port - 1) * SPARE_PITCH_MM)
-                            for k in range(1, have + 1) if k != port
-                        )  # fmt: skip
+                    g = len(taken)  # rows to a port: 1, or 2 for a duplex
+                    if have > g and have % g == 0 and port <= have // g:
+                        step = j.height_mm + SPARE_GAP_MM  # the other ports, close-packed
+                        n_above, n_below = port - 1, have // g - port  # the other ports
+                        # One row each: a duplex seen from the side shows one adapter.
+                        above = tuple((q + 1, round(taken[0] - (n_above - q) * step, 3))
+                                      for q in range(n_above))  # fmt: skip
+                        below = tuple((port + 1 + q, round(taken[-1] + (q + 1) * step, 3))
+                                      for q in range(n_below))  # fmt: skip
+                        spares = above + below
+                        every = tuple(sorted({*taken, *(y for _, y in spares)}))
+                        y_port = taken[0]
                         spare_left = side == "a"
+                        if spare_left:  # every port drawn at 1:1, as the traced one is
+                            a_ys = every
+                        else:
+                            b_ys = every
+                        nb = i - 1 if spare_left else i + 1
+                        spare_type = cable_type(items[nb]) if 0 <= nb < len(items) else ""
                         break
             turned = ch.flipped(i)
             comp_a, comp_b = (b_ys, a_ys) if turned else (a_ys, b_ys)
@@ -838,43 +876,32 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             t = (translate(x + j.length_mm, 0) @ Transform.mirror_x() if turned
                  else translate(x, 0))  # fmt: skip
             front.append(Use(join_side(it.slug, comp_a, comp_b, tone=tone), t))
-            if spares:  # this channel's port named; the others small ports with stubs
+            if spares:  # this channel's port named; the others' fibers leave as short tails
                 face = x if spare_left else x + j.length_mm
                 way = -1 if spare_left else 1
                 end = face + way * SPARE_STUB_MM
                 inside = face - way * 7.0  # where the fibers inside reach the ports
-                start = x + j.length_mm - 7.0 if spare_left else x + 7.0
-                spare_ys = tuple(y for _, y in spares)
-                lo, hi = min((*spare_ys, 0.0)), max((*spare_ys, 0.0))
-                h = j.height_mm / 2 + 3  # the drawn body reaches this far from its port
-                top, bottom = min(lo - 3, -h), max(hi + 3, h)
-                # The body grown to hold every port: bands over its own edges, then one outline.
-                for y0, y1 in ((top, -h + 0.3), (h - 0.3, bottom)):
-                    if y1 > y0:
-                        front.append(Rect(x, y0, j.length_mm, y1 - y0, style="module-band"))
-                front.append(Rect(x, top, j.length_mm, bottom - top, rx=1.0, style="module-edge"))
                 for _, y in spares:
-                    front.append(Polyline(tuple(s_curve((start, 0), (inside, y), steps=16)),
-                                          style="inner-fiber"))  # fmt: skip
-                    front.append(Rect(min(face, inside), y - 1.0, 7.0, 2.0, rx=0.3,
-                                      style="spare-port"))  # fmt: skip
-                    back.append(Line(face, y, end, y, style="leg"))
-                    back.append(Line(end, y - 1.0, end, y + 1.0, style="leg"))
-                notes.append(Text(inside - way * 1.5, -j.height_mm / 2 - 1.5, f"Port {port}",
-                                  2.2, anchor="end" if way > 0 else "start", style="label",
+                    x0, x1 = face + way, end
+                    wire(lambda st, y=y, x0=x0, x1=x1: Line(x0, y, x1, y, style=st), "leg",
+                         spare_type)  # fmt: skip
+                dark = j.kind == "cassette"  # a dark body: the label in light ink
+                notes.append(Text(inside - way * 3.0, y_port - j.height_mm / 2 - 1.5,
+                                  f"Port {port}", 2.2, anchor="end" if way > 0 else "start",
+                                  style="label-on-dark" if dark else "label",
                                   layer=PART_LABELS))  # fmt: skip
-                below = [sp for sp in spares if sp[0] > port]
-                for group in ([sp for sp in spares if sp[0] < port], below):
+                over = [sp for sp in spares if sp[0] < port]
+                for group in (over, [sp for sp in spares if sp[0] > port]):
                     if group:
-                        ports = _ports([k for k, _ in group])
-                        notes.append(Text(end + way * 2, (group[0][1] + group[-1][1]) / 2,
-                                          f"{ports}: other channels", 2.4, style="quiet",
-                                          anchor="end" if spare_left else "start",
+                        ports = _ports(sorted({k for k, _ in group}))
+                        # Over the top port of the group above, under the last of the one below,
+                        # clear of a cord's name beside the part.
+                        y = (group[0][1] - j.height_mm / 2 - 2.0 if group[0][0] < port
+                             else group[-1][1] + j.height_mm / 2 + 3.5)  # fmt: skip
+                        notes.append(Text(face + way, y, f"{ports}: other channels", 2.4,
+                                          style="quiet", anchor="end" if spare_left else "start",
                                           layer=PART_LABELS))  # fmt: skip
-                ys_all += spare_ys
-            top = min(a_ys + b_ys) - j.height_mm / 2
-            if spares:  # the name over the body grown for the other ports
-                top = min(top, min(y for _, y in spares) - 3 - 3.0)
+            top = min(a_ys + b_ys) - j.height_mm / 2 - (3.0 if spares else 0.0)
             if j.splice and it.tray:  # the splice's name over its tray
                 top -= TRAY_PAD_MM
             if it.panel:
@@ -940,7 +967,12 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
         for y in ys_a if na > 1 else ():
             pts = ((ea, y),) + tuple(s_curve((ja - bend, y), (ja, 0)))
             wire(lambda st, pts=pts: Polyline(pts, style=st), "leg", ctype)
-        wire(lambda st, ja=ja, jb=jb: Line(ja, 0, jb, 0, style=st), "cable", ctype)
+        if isinstance(it, Bulk) and it.pigtail:  # its 900 µm buffer, in its fiber color
+            tint = f"buffer-{(it.color or 'Blue').lower()}"
+            for st in ("buffer-edge", tint if tint in styles else "buffer-blue"):
+                back.append(Line(ja, 0, jb, 0, style=st))
+        else:
+            wire(lambda st, ja=ja, jb=jb: Line(ja, 0, jb, 0, style=st), "cable", ctype)
         for y in ys_b if nb > 1 else ():
             if legs:
                 pts = tuple(s_curve((jb, 0), (eb, y)))
@@ -953,6 +985,8 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             coiled = True
             coil((ja + jb) / 2, 0, trunk_m - coil_over_m, ctype)
         name = it.name
+        if isinstance(it, Bulk) and it.pigtail:
+            name += f" · {it.color or 'Blue'} 900 µm buffer"
         if chain and isinstance(it, Assembly) and it.a.connector in ("mpo", "mmc"):
             name += f" · {chain.descriptor()}"
         notes.append(Text((ja + jb) / 2, min(ys_a + ys_b) - pitch / 2 - 2
@@ -1044,7 +1078,7 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
                   scale: float = 10.0, dims: str | set[int] = "cables",
                   wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
                   overlap_mm: float = 6.0, coil_over_m: float = 15.0,
-                  min_cable_mm: float = 40.0) -> list[Drawing]:  # fmt: skip
+                  min_cable_mm: float = 60.0) -> list[Drawing]:  # fmt: skip
     """The channel drawn at ``scale`` millimeters of paper per meter of cable (10: 1:100)
     and spread over pages of ``paper`` (``draw.paginate``), cut only along plain cable, never
     through a plug, a part, a label, a bend or a coil.
@@ -1154,3 +1188,11 @@ __all__ = [
     "ATTENUATION_DB_PER_KM", "CONNECTION_LOSS_DB", "SPLICE_LOSS_DB", "Bulk", "Channel",
     "Equipment", "LossRow", "Part", "Problem", "Reflection", "channel_drawing", "channel_pages",
 ]  # fmt: skip
+
+
+@cache
+def _buffer_colors() -> dict[str, str]:
+    """The twelve TIA-598 fiber colors, name to hex, a pigtail's buffer may be."""
+    from .splices import colors
+
+    return {name: hex_ for name, _, hex_ in colors()}

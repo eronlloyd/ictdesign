@@ -260,13 +260,18 @@ LC_CORD = assembly("lc-lc-duplex-om4-2m")
 
 
 def test_a_splitter_names_the_port_this_channel_takes():
-    """The traced port is labeled at the splitter's face, like a splice's tray, and the
-    other seven are short stubs grouped as other channels."""
+    """The traced port is labeled at the splitter's face, like a splice's tray; all eight
+    outputs are drawn 1:1, the other seven with short tails grouped as other channels."""
+    from ictdesign.draw.shapes import Use
+
     d = channel_drawing(pon_channel())
     words = {t.text for t in d.items if isinstance(t, Text)}
     assert {"Port 3", "Ports 1–2: other channels", "Ports 4–8: other channels"} <= words
-    spares = [it for it in d.items if getattr(it, "style", "") == "spare-port"]
-    assert len(spares) == 7
+    (splitter,) = [u for u in d.items if isinstance(u, Use) and "splitter" in u.component.title]
+    ports = [r for r in splitter.component.items
+             if isinstance(r, Rect) and r.style.startswith("adapter")]  # fmt: skip
+    assert len(ports) == 9  # its one input and eight outputs
+    assert len({round(r.y, 3) for r in ports}) == 8
 
 
 def test_a_port_the_part_does_not_have_is_a_problem():
@@ -284,3 +289,34 @@ def test_the_key_numbers_each_page():
         numbers = [t for t in p.items if isinstance(t, Text) and t.title.startswith("Page ")]
         assert [t.text for t in numbers] == ["1", "2", "3"]
         assert [t.style for t in numbers].count("page-key-number") == 1  # this page's
+
+
+def test_a_pigtail_is_drawn_as_its_colored_buffer():
+    """A short fiber with a plug on one end is a pigtail: its 900 µm buffer in its TIA-598
+    color (Blue by default), named in its label; a long one is a cable."""
+    from ictdesign.cabling.assemblies import End
+    from ictdesign.cabling.channels import Bulk
+
+    d = channel_drawing(pon_channel())
+    words = {t.text for t in d.items if isinstance(t, Text)}
+    assert "Pigtail · Blue 900 µm buffer" in words
+    assert "Distribution" in words  # 60 m with one plug: a cable, not a pigtail
+    orange = Bulk("Pigtail", "smf-os2", 2, a=End("sc", "apc"), color="Orange")
+    ch = Channel((Equipment("OLT", "sc", polish="apc"), orange,
+                  Part("fusion-splice-40"), Bulk("Feeder", "smf-os2", 50)))  # fmt: skip
+    assert ch.problems() == []
+    lines = [it for it in channel_drawing(ch).items if isinstance(it, Line)]
+    assert any(it.style == "buffer-orange" for it in lines)
+    bad = replace(ch, items=(ch.items[0], replace(orange, color="Teal"), *ch.items[2:]))
+    assert [p.kind for p in bad.problems()] == ["color"]
+
+
+def test_a_cassette_names_the_duplex_port_this_channel_takes():
+    cord = assembly("lc-lc-duplex-om4-2m")
+    trunk = replace(assembly("mpo12-trunk-om4-15m"), name="Trunk", length=20)
+    ch = Channel((Equipment("Spine", "lc", ports=2), cord,
+                  Part("cassette-mpo12-lc12", port=4), trunk))  # fmt: skip
+    words = {t.text for t in channel_drawing(ch).items if isinstance(t, Text)}
+    assert {"Port 4", "Ports 1–3: other channels", "Ports 5–6: other channels"} <= words
+    too_far = replace(ch, items=(*ch.items[:2], Part("cassette-mpo12-lc12", port=7), trunk))
+    assert "count" in [p.kind for p in too_far.problems()]

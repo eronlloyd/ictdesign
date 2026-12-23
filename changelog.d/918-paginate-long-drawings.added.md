@@ -7,4 +7,4 @@ cable it cuts). Each page repeats the title, its number, the scale, a key of the
 with every page's part numbered, and the credit. `cabling.channels.channel_pages` draws a
 channel, or a lone long assembly, with its cables to scale and spreads it over pages. A run
 over 15 m (`coil_over_m`) shows 15 m and coils the rest, and a cord too short to read at the
-scale is drawn at least 40 mm long (`min_cable_mm`) and never cut. See the how-to "Spread a long cable drawing over pages".
+scale is drawn at least 60 mm long (`min_cable_mm`) and never cut. See the how-to "Spread a long cable drawing over pages".
