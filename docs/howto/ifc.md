@@ -335,4 +335,46 @@ capacity plan (`drift(plan, site, rooms={"MDA-1": site.spaces[0]})`):
 `site_from_ifc("office.ifc")` reads a file on disk with the geometry kernel on. An existing
 `IfcCableCarrierSegment` comes back as a `Pathway` along its long side, with its width, depth,
 underside elevation, carrier and service, so new routes can join it. Furniture and existing
-racks are not read: the layout plans its own.
+racks are left out, as the layout plans its own.
+
+### Route cables through a hall drawn in another tool
+
+Pass `racks=True` to read the cabinets too: each comes with its size, and its front is its shape's
+own -y side, the front of a Revit family. Tray sections run on to the middle of the fittings
+between them, so the trays join and
+the [routing engine](tray-routing.md) can run on them. A cabinet or tray with a `Mark`
+property takes it as its name. Here a row of two cabinets stands under two stacked tray tiers:
+
+```pycon
+>>> from ictdesign.ifc.write import to_ifc
+>>> from ictdesign.routing import build, shortest
+>>> from ictdesign.spaces.floor import Pathway
+>>> from ictdesign.spaces.keys import find_rack
+>>> row = Layout(Floor("Hall 1", rect(0, 0, 9000, 5000), ceiling_mm=4000))
+>>> for name, x_mm in (("MDA", 1000), ("A6", 7000)):
+...     _ = row.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name=name), x_mm, 1200)
+>>> for tier, z_mm in ((1, 2500), (2, 2850)):
+...     tray = Pathway(f"Row A T{tier}", ((800, 1865), (8000, 1865)), 610, z_mm, carrier="ladder")
+...     row.pathways.append(tray)
+>>> hall = site_layout(from_ifc(to_ifc(row)), racks=True)  # as if another tool had written it
+>>> [(p.rack.name, p.x_mm, p.y_mm, p.facing) for p in hall.racks]
+[('MDA', 1000.0, 1200.0, 'south'), ('A6', 7000.0, 1200.0, 'south')]
+>>> [(w.points, w.elevation_mm) for w in hall.pathways]
+[(((800.0, 1865.0), (8000.0, 1865.0)), 2500.0), (((800.0, 1865.0), (8000.0, 1865.0)), 2850.0)]
+>>> graph = build(hall)
+>>> a, b = find_rack(hall, "MDA"), find_rack(hall, "A6")
+>>> low = shortest(graph, a, b)
+>>> up = shortest(graph, a, b, avoid=frozenset(e.key for e in low.edges if e.kind == "run"))
+>>> f"{low.length_mm / 1000:.2f} m by tray tier 1, {up.length_mm / 1000:.2f} m by tray tier 2"
+'7.47 m by tray tier 1, 8.17 m by tray tier 2'
+>>> from ictdesign.routing.views import iso
+>>> d = iso(graph, [low, up], title="Hall 1: MDA to A6 by each tray tier")
+```
+
+<!-- output: d as ifc-two-tiers.svg -->
+![Two cabinets under two stacked trays, with one route from the MDA to A6 along the lower tray and one along the upper](images/ifc-two-tiers.svg)
+
+Cables leave an upper tray over its edge, past the tray below, when it is as wide as that one or
+wider. `find_rack` gives an imported cabinet's key, its GlobalId, from its name.
+[`routing.tray_study`](tray-branches.md) and `branch_plan` take the name itself. Fittings that change level are not read,
+so trays joined by a riser in the model come in apart.

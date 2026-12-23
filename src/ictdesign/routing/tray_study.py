@@ -65,6 +65,7 @@ from ..cabling.cables import CABLE_TYPES, CableLine
 from ..cabling.pulling import pulling_head
 from ..pathways.tray import STANDARDS
 from ..spaces.floor import Layout
+from ..spaces.keys import find_rack
 from . import core
 from .assign import Assignment, Placed, Request, _fills, _State
 from .branches import Branches, _judge, _key, _rank, branches
@@ -223,13 +224,11 @@ def _passes(graph: Graph, node: str) -> frozenset[str]:
     return frozenset(n for n in out if n in graph.nodes and graph.nodes[n].kind != "rack")
 
 
-def _rack(name: str) -> str:
-    return name if name.startswith("rack:") else f"rack:{name}"
-
-
-def _follow(graph: Graph, nodes: Mapping[int, Node], r: TrayRoute, slack_mm: int) -> Route:
+def _follow(
+    layout: Layout, graph: Graph, nodes: Mapping[int, Node], r: TrayRoute, slack_mm: int
+) -> Route:
     """The route ``r`` gives: the shortest through its nodes in order."""
-    a, b = _rack(r.a), _rack(r.b)
+    a, b = find_rack(layout, r.a), find_rack(layout, r.b)
     for k in (a, b):
         if k not in graph.nodes or graph.nodes[k].kind != "rack":
             raise RoutingError(f"Route {r.name}: {k} has no tray over it.")
@@ -591,7 +590,7 @@ def tray_study(layout: Layout, assemblies: Sequence[TrayAssembly | Assembly],
     for r in routes:
         if r.name in ways:
             raise RoutingError(f"Two routes are named {r.name}.")
-        ways[r.name] = _follow(graph, nodes, r, slack_mm)
+        ways[r.name] = _follow(layout, graph, nodes, r, slack_mm)
     given = dict.fromkeys(ways, tiers) if isinstance(tiers, int) else dict(tiers)
     for name, n in given.items():
         if name not in ways:

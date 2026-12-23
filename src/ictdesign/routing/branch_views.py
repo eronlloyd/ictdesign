@@ -35,7 +35,7 @@ from ..pathways.components import Component, components, fitting_outline
 from ..precision import EPS, at_least, close
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import floor_plan
-from ..spaces.keys import rack_key
+from ..spaces.keys import rack_name
 from .branches import Branch, Branches, Step, TrayTier
 from .graph import Node, RoutingError
 
@@ -173,7 +173,7 @@ class _Cards:
                 self.packs[b.number].append((got, *pack))
 
     def _where(self, b: Branch) -> str:
-        start = self.tree.start.removeprefix("rack:")
+        start = self.tree.name(self.tree.start)
         stack = f"{b.tiers} × " if b.tiers > 1 else ""
         return (f"{stack}{b.width_mm:.0f} × {b.depth_mm:.0f} mm, {b.start_mm / 1000:.1f} m "
                 f"from {start}")  # fmt: skip
@@ -604,7 +604,7 @@ def _draw_flows(
                 z = (lay.span(child.number, 0, mine) if child
                      else _narrow(a))  # fmt: skip
                 n = sum(x.request.cable.count for x in mine)
-                band(f, v, pts, a, z, f"{n:,} {f} to {to.removeprefix('rack:')}")
+                band(f, v, pts, a, z, f"{n:,} {f} to {tree.name(to)}")
     for b in tree.branches:  # up from the start rack
         if b.parent is None:
             c = b._cables[0]
@@ -729,7 +729,7 @@ def _rack_labels(d: Drawing, layout: Layout, size: float) -> None:
     d.styles["branch-rack"] = Style(color="#ffffff", halo="#495057", layer="branches/labels")
     for p in layout.racks:
         x0, y0, x1, y1 = p.box_mm
-        name = rack_key(layout, p).removeprefix("rack:")
+        name = rack_name(layout, p)
         x, y = (x0 + x1) / 2, (y0 + y1) / 2
         if p.facing in ("north", "south"):
             y = y0 + 0.9 * size if p.facing == "south" else y1 - 0.9 * size
@@ -758,7 +758,7 @@ def _key_box(d: Drawing, tree: Branches, colors, u: float, notes, place) -> None
         if b.parent is None:
             for s in b.shares:
                 totals[s.flow] += s.count
-    rows = [(colors[f], f"{f}: {n:,} from {tree.start.removeprefix('rack:')}")
+    rows = [(colors[f], f"{f}: {n:,} from {tree.name(tree.start)}")
             for f, n in totals.items()]  # fmt: skip
     if any(s.others for b in tree.branches for s in b.steps):
         rows.append((_OTHERS, "Cables not from the start, in the same trays"))
@@ -825,7 +825,7 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         A flow named is not in the tree.
     """
     colors = _colors(tree, flows)
-    start = tree.start.removeprefix("rack:")
+    start = tree.name(tree.start)
     d = floor_plan(layout, clearances=False, problems=False,
                    title=title or f"{layout.floor.name}: tray branches from {start}")  # fmt: skip
     x0, y0, x1, y1 = layout.floor.bounds
@@ -1111,7 +1111,7 @@ def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_m
     if width_mm < 60 * u:
         raise RoutingError(f"A branch diagram needs a width of at least {60 * u:g} mm.")
     colors = _colors(tree, flows)
-    start = tree.start.removeprefix("rack:")
+    start = tree.name(tree.start)
     d = Drawing(title=title or f"Tray branches from {start}")
     _styles(d, u)
     d.styles["branch-grid"] = Style(stroke="#e9ecef", width=0.15, layer="branches/grid")
@@ -1166,7 +1166,7 @@ def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_m
                 named[-1].append(x)
             else:
                 named.append([x])
-        labels = [", ".join(x.to.removeprefix("rack:") for x in g)
+        labels = [", ".join(tree.name(x.to) for x in g)
                   + f" · {sum(x.count for x in g):,}" for g in named]  # fmt: skip
         labels = [truncate(t, u, 16 * u) for t in labels]
         tall = max((text_width(t, u) for t in labels), default=0.0)
@@ -1237,7 +1237,7 @@ def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_m
             for x in g:
                 mine = [(s, got[-1]) for s, got in zip(strands, spans, strict=True)
                         if s.own and s.exit is x]  # fmt: skip
-                ex, far_end = x_of(x.at_mm), x.to.removeprefix("rack:")
+                ex, far_end = x_of(x.at_mm), tree.name(x.to)
                 r = 0.8
                 for s, (a, z) in reversed(mine):  # the highest turns up first, innermost
                     w = max(z - a, 0.25)

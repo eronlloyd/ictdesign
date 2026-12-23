@@ -54,6 +54,7 @@ from dataclasses import dataclass, field
 from ..pathways import grips
 from ..pathways.tray import STANDARDS
 from ..spaces.floor import Layout
+from ..spaces.keys import find_rack, rack_key, rack_name
 from .assign import Assignment, Request, _State
 from .graph import Edge, RoutingError
 
@@ -211,6 +212,11 @@ class Branches:
     unplaced: tuple[str, ...] = ()
     rule: str = ""
     _loads: dict = field(repr=False, compare=False, default_factory=dict)
+    _names: dict = field(repr=False, compare=False, default_factory=dict)
+
+    def name(self, rack: str) -> str:
+        """What the rack with this key is called."""
+        return self._names.get(rack, rack.removeprefix("rack:"))
 
     def branch(self, number: int) -> Branch:
         """The branch of that number."""
@@ -341,8 +347,7 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
         No cable placed starts or ends at ``start``, or one lies in a tray tier its pathway
         does not have.
     """
-    if not start.startswith("rack:"):
-        start = f"rack:{start}"
+    start = find_rack(layout, start)
     state = _State(layout, standard, fill_limit_pct, conduits or {}, 0.0)
     target = STANDARDS[standard].target
     loads: dict[tuple, list[Request]] = {}
@@ -395,7 +400,8 @@ def branches(assignment: Assignment, layout: Layout, start: str, *,
                    grip_od_mm or (lambda _: None))
            for w in order]  # fmt: skip
     rule = STANDARDS[standard].label if fill_limit_pct is None else "The project's own fill limit"
-    return Branches(start, flows, tuple(out), tuple(sorted(unplaced)), rule, loads)
+    return Branches(start, flows, tuple(out), tuple(sorted(unplaced)), rule, loads,
+                    {rack_key(layout, p): rack_name(layout, p) for p in layout.racks})  # fmt: skip
 
 
 def _shares(cables, flows, per_mm2: float) -> tuple[Share, ...]:

@@ -50,8 +50,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
     from .racks import Device
 
-__all__ = ["rack_key", "space_key", "keepout_key", "pathway_key", "run_key", "device_key",
-           "port_key", "cable_key", "part_key", "parent_key", "keys", "duplicates"]  # fmt: skip
+__all__ = ["rack_key", "rack_name", "find_rack", "space_key", "keepout_key", "pathway_key",
+           "run_key", "device_key", "port_key", "cable_key", "part_key", "parent_key", "keys",
+           "duplicates"]  # fmt: skip
 
 
 def _source(element) -> str:
@@ -79,6 +80,58 @@ def rack_key(layout: Layout, p: PlacedRack) -> str:
         return _source(p)
     name = p.facility_id or p.rack.name or layout.identifier(p)
     return f"rack:{name}" if name else f"rack:#{layout.racks.index(p) + 1}"
+
+
+def rack_name(layout: Layout, p: PlacedRack) -> str:
+    """What people call a placed rack: its facility ID, else its name, else its identifier or
+    place, whatever its key is (a rack read from an IFC model is keyed by its GlobalId).
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    p
+        The placed rack.
+
+    Returns
+    -------
+    str
+        The name.
+    """
+    return p.facility_id or p.rack.name or layout.identifier(p) or f"#{layout.racks.index(p) + 1}"
+
+
+def find_rack(layout: Layout, name: str) -> str:
+    """The key of the rack called ``name``, by its key or by what people call it.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    name
+        The rack's key (``rack:MDA``, ``ifc:…``) or its name (``MDA``).
+
+    Returns
+    -------
+    str
+        The rack's key; ``rack:`` and the name when no rack, or more than one, has it.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> from ictdesign.spaces.racks import Rack, rack_type
+    >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 9000)))
+    >>> cab = Rack(rack_type("generic-cabinet-42u-600x1070"), name="MDA")
+    >>> p = lay.place(cab, 0, 0, source_id="ifc:1UDCtQ03jLNfxWLWWK5dJF")
+    >>> find_rack(lay, "MDA"), find_rack(lay, "rack:MDA")
+    ('ifc:1UDCtQ03jLNfxWLWWK5dJF', 'ifc:1UDCtQ03jLNfxWLWWK5dJF')
+    """
+    keys = {rack_key(layout, p) for p in layout.racks}
+    if name in keys or f"rack:{name}" in keys:
+        return name if name in keys else f"rack:{name}"
+    called = name.removeprefix("rack:")
+    found = [rack_key(layout, p) for p in layout.racks if rack_name(layout, p) == called]
+    return found[0] if len(found) == 1 else f"rack:{called}"
 
 
 def space_key(s: Space) -> str:
