@@ -107,6 +107,8 @@ released yet:
   phasing (#553).
 - **Agents:** wide experiments with the MCP server and agent functions, and design corrections
   kept as rules the library checks (#763).
+- **A simpler API:** the packages split into clearer modules, names settled and calls simplified,
+  on the way to a stable 1.0.
 - **Contributors:** the repositories made ready for outside contributors (#675).
 
 **0.8: focus, flow and fun** ([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
