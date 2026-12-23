@@ -355,31 +355,64 @@ B6, a route of under 10 m, and 40 m of each is coiled in Row B 3.2 m from the MD
 >>> os2 = parse("2 × LC/UPC → 2 × LC/UPC, OS2, 50 m, od 3 mm")
 >>> cord = TrayAssembly.of(os2, name="OS2 cord", min_bend_radius_mm=50)
 >>> piles = []
->>> for n in (1, 2, 4):
+>>> for n in (1, 2, 5):
 ...     more = [*loads, Load("OS2 cord", "B6", n)]
 ...     case = tray_study(lay, [*assemblies, cord], routes, more, graph=graph)
-...     spot = CoilSpot("OS2 cord", "B6", at_m=3.2, quantity=n, length_m=40, outside_mm=400)
+...     spot = CoilSpot("OS2 cord", "B6", at_m=3.2, quantity=n, length_m=40)
 ...     piles += coil_piles(case, [spot])
 >>> for p in piles:
 ...     print(p.count, f"{p.before_pct:.1f}% to {p.fill_pct:.1f}%, {p.height_mm:.0f} mm", p.problems)
-1 10.1% to 10.8%, 39 mm []
-2 10.1% to 11.6%, 62 mm ['It leaves 38 mm, too little for a 50.8 mm pulling grip to pass.']
-4 10.1% to 13.2%, 107 mm ["The pile is 107 mm high, OVER the 100 mm tray's sides."]
+1 10.1% to 10.6%, 35 mm []
+2 10.1% to 11.1%, 53 mm ['It leaves 47 mm, too little for a 50.8 mm pulling grip to pass.']
+5 10.1% to 12.7%, 108 mm ["The pile is 108 mm high, OVER the 100 mm tray's sides."]
 ```
 
-The fill hardly moves, but the height does: two coils block the trunk's grip, and four stand out
-of the tray. `coil_views` draws the first pile from above and a section through each:
+A coil is as wide as its tray unless `outside_mm` says otherwise, and `problems` says so when
+that bends the cable too tightly. The fill hardly moves, but the height does: two coils block the
+trunk's grip, and five stand out of the tray. `coil_views` draws the first pile from above and a section through each:
 
 ```pycon
 >>> d = coil_views(*piles, title="40 m of 3 mm OS2 slack, coiled in Row B")
 ```
 
 <!-- output: d as tray-branches-coil.svg -->
-![A 400 mm coil of 34 turns lying over the cords in a 610 mm tray, in plan, and sections with one, two and four such coils piled up, the last higher than the tray's sides](images/tray-branches-coil.svg)
+![A coil of 22 turns as wide as the 610 mm tray, lying over the cords in plan, and sections with one, two and five such coils piled up, the last higher than the tray's sides](images/tray-branches-coil.svg)
 
 Leave `length_m` out and the coil holds all the assembly has to spare. Coils nearer each other than
 their diameter count as one pile. The turns are taken to fill 60% of a round bundle, a design
 default; a coil tied flat is wider and lower.
+
+A coil left before the other cords were laid ends up `under` them. It takes the same room, but
+it is much harder to get out when its cord is retired. `obstacles` says why:
+
+```pycon
+>>> more = [*loads, Load("OS2 cord", "B6", 1)]
+>>> case = tray_study(lay, [*assemblies, cord], routes, more, graph=graph)
+>>> over, under = (
+...     coil_piles(case, [CoilSpot("OS2 cord", "B6", at_m=3.2, length_m=40, under=low)])[0]
+...     for low in (False, True)
+... )
+>>> for line in under.obstacles:
+...     print(line)
+All 254 cables passing lie over it: lift them, in service, or leave the coil.
+Its ends run on both ways in the same tray, so freeing the coil does not free the cable.
+Cut through once, the coil would come out as 22 pieces of about 1.9 m, but the cut is made beside live cables.
+The cables hide it from above: trace and prove the cable dead before cutting it.
+Until the coil can come out, 0.5% of fill and 18 mm of height stay taken.
+```
+
+Draw both to compare them. The buried coil is dashed in plan, and each obstacle is numbered
+where it is:
+
+```pycon
+>>> d = coil_views(over, under, title="40 m of 3 mm OS2 slack in Row B: on top, then buried")
+```
+
+<!-- output: d as tray-branches-coil-under.svg -->
+![The same coil twice, in plan and section: lying on the cords, then on the tray's floor with all 254 cables over it and five numbered obstacles to taking it out](images/tray-branches-coil-under.svg)
+
+`lifted` counts the cables over the coil as they are drawn, side by side by type. A crew finds
+them mixed, so take it as a guide.
 
 ## One cross-section
 
