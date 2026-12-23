@@ -1,13 +1,15 @@
 """Fail when the built docs site gets hard to read for an agent or a slow connection.
 
     uv run zensical build --clean --strict      # the site, in site/
+    uv run python scripts/docs_descriptions.py  # each page's description
     uv run python scripts/check_docs_weight.py  # then this check, and a summary
 
 Agents fetch a page and often keep only its first part, so a page whose menus come to more than
 its content can reach them as menus alone. This checks that no page is over ``MAX_PAGE_KB``,
 that no page has over ``MAX_MENU_KB`` of HTML before its content, that ``robots.txt`` and
 ``llms.txt`` are there, and that every page outside the blog has a Markdown copy which
-``llms.txt`` lists. The Docs workflow runs it after the strict build. When a limit is reached,
+``llms.txt`` lists with a description (``scripts/docs_descriptions.py`` writes them, so run that
+first). The Docs workflow runs it after the strict build. When a limit is reached,
 split the page or shorten the menu rather than raise it."""
 
 import argparse
@@ -52,6 +54,10 @@ def problems(site: Path) -> list[str]:
     listed = set(re.findall(re.escape(SITE_URL) + r"([^>)\s]*index\.md)", text))
     found += [
         f"llms.txt lists {p}, which isn't there" for p in sorted(listed) if not (site / p).is_file()
+    ]
+    found += [
+        f"llms.txt has no description of {p}"
+        for p in re.findall(re.escape(SITE_URL) + r"([^>)\s]*index\.md)>?\)$", text, re.M)
     ]
     if text:
         wanted = {

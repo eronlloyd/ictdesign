@@ -527,7 +527,24 @@ nav = [
   { "Resources" = ["resources/index.md"] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
-  { "Release notes" = "releases/index.md" },
+  { "Release notes" = [
+    "releases/index.md",
+  # releases: start (written by scripts/changelog.py)
+    { "0.6.0" = "releases/0.6.0.md" },
+    { "0.5.3" = "releases/0.5.3.md" },
+    { "0.5.2" = "releases/0.5.2.md" },
+    { "0.5.1" = "releases/0.5.1.md" },
+    { "0.5.0" = "releases/0.5.0.md" },
+    { "0.4.1" = "releases/0.4.1.md" },
+    { "0.4.0" = "releases/0.4.0.md" },
+    { "0.3.2" = "releases/0.3.2.md" },
+    { "0.3.1" = "releases/0.3.1.md" },
+    { "0.3.0" = "releases/0.3.0.md" },
+    { "0.2.0" = "releases/0.2.0.md" },
+    { "0.1.0" = "releases/0.1.0.md" },
+    { "0.0.1" = "releases/0.0.1.md" },
+  # releases: end
+  ] },
   { "Contributing" = "contributing.md" },
 ]
 
@@ -627,7 +644,8 @@ page for people."""
 "Standards" = ["standards/*.md"]
 "API reference" = ["reference/*.md"]
 "Reference sheets" = ["resources/*.md"]
-"Project" = ["roadmap.md", "releases/*.md", "contributing.md"]
+"Project" = ["roadmap.md", "contributing.md"]
+"Release notes" = ["releases/*.md"]
 
 # A post for each milestone and for key new features, in docs/blog/posts/ (see the contributing guide). Authors are in
 # docs/blog/.authors.yml.
