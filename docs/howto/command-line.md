@@ -71,6 +71,16 @@ open. The [markups guide](markups.md) shows it end to end:
 $ ictutils markups set.pdf --pdf report.pdf --csv punch.csv --fail-on-open
 ```
 
+## Count what a plan holds
+
+`ictutils takeoff` reads a bare vector PDF of a telecom room, finds the racks from one example and
+lists the room's quantities, with CSV for a spreadsheet. The
+[takeoff guide](recreate-drawing.md#from-the-command-line) shows its output:
+
+```console
+$ ictutils takeoff T-401.pdf --rack 565,360,25,45 --csv quantities.csv --markup marked.pdf
+```
+
 ## Check and build a catalog
 
 `--check` validates a SKU list without writing anything; each problem goes to standard error

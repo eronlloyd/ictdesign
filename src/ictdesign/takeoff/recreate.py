@@ -46,12 +46,13 @@ from .detect import (
     SignatureDetector,
     TakeoffError,
     join,
+    overlap,
     word_in,
 )
 from .page import Segment, Sheet, read_sheet
 from .scale import Calibration, evidence, settle
 
-__all__ = ["Takeoff", "markup", "recreate"]
+__all__ = ["Quantity", "Takeoff", "markup", "recreate"]
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
@@ -63,6 +64,21 @@ UNEXPLAINED = "lines it can't explain"
 _OPPOSITE = {"south": "north", "north": "south", "east": "west", "west": "east"}
 POINT_MM = 0.1  # how far off on paper a line may be read
 FLAT_MM2 = 0.001  # twice the area of three points this small: they are in line
+
+
+@dataclass(frozen=True, slots=True)
+class Quantity:
+    """One line of a takeoff's quantities: the ``kind`` of thing, the ``item`` (a rack type, a
+    footprint, a door width), how many or how much in ``unit`` (``ea``, ``m`` or ``m2``), the
+    names it covers and the least ``confidence`` among them, None for what isn't detected as an
+    object (a door, the room)."""
+
+    kind: str
+    item: str
+    quantity: int | float
+    unit: str = "ea"
+    names: tuple[str, ...] = ()
+    confidence: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +99,42 @@ class Takeoff:
     notes: tuple[str, ...] = ()
     names: dict[str, Detection] = field(default_factory=dict, repr=False)
     unexplained: tuple[Segment, ...] = field(default=(), repr=False)
+
+    def quantities(self) -> tuple[Quantity, ...]:
+        """What the room holds, counted: racks by type, other objects by kind and footprint (to
+        the nearest 10 mm), doors by width, then the room's floor area and the length of its
+        walls along their inside face, doorways included. Copies outside the room
+        (``elsewhere``) aren't counted.
+
+        >>> from ictdesign.takeoff import Example, recreate, revit_sheet
+        >>> s = revit_sheet(5)
+        >>> for q in recreate(s.pdf, [Example("rack", s.example)]).quantities()[:2]:
+        ...     print(q.quantity, q.unit, q.kind, q.item)
+        6 ea rack Cabinet, 42U, 600 × 1070 mm
+        1 ea column 300 × 300 mm
+        """
+        groups: dict[tuple[str, str], list[str]] = defaultdict(list)
+        models = {r.rack.name: r.rack.rack_type.model for r in self.layout.racks}
+        for name, d in self.names.items():
+            if d.kind == "rack":
+                item = models[name]
+            else:
+                w, h = (round(v * self.calibration.ratio / 10) * 10 for v in d.box_mm[2:])
+                item = f"{max(w, h)} × {min(w, h)} mm"
+            groups[d.kind, item].append(name)
+        out = [Quantity(kind, item, len(names), "ea", tuple(names),
+                        min(self.names[n].confidence for n in names))
+               for (kind, item), names in groups.items()]  # fmt: skip
+        out.sort(key=lambda q: (q.kind != "rack", q.kind == "unidentified", q.kind, q.item))
+        doors: dict[float, list[str]] = defaultdict(list)
+        for o in self.openings:
+            doors[o.width_mm].append(o.name)
+        out += [Quantity("door", f"{width:g} mm wide", len(names), "ea", tuple(names))
+                for width, names in sorted(doors.items())]  # fmt: skip
+        floor = self.layout.floor
+        around = sum(w.length_mm for w in walls(floor.outline)) / 1000
+        return (*out, Quantity("room", "floor area", round(floor.area_m2, 2), "m2"),
+                Quantity("room", "wall length, inside face", round(around, 2), "m"))  # fmt: skip
 
     def uncertainty_mm(self, length_mm: float) -> float:
         """How far off a length measured on the recreated layout may be: both of its ends as
@@ -512,14 +564,13 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
     if not sheet.segments:
         raise TakeoffError("The page has no linework: it is a scan, which isn't read yet.")
     found = (detector or SignatureDetector(examples)).detect(sheet)
-    own = {tuple(round(v, 1) for v in e.box_mm) for e in examples}
     racks = [d for d in found if d.kind == "rack"]
     if not racks:
         raise TakeoffError("No rack was found: check the example's box and facing.")
     # The room with the most racks in it. The legend's symbol stands in none.
     best: tuple[tuple[Point, ...], float] | None = None
     most: list[Detection] = []
-    left = sorted(racks, key=lambda d: tuple(round(v, 1) for v in d.box_mm) in own)
+    left = sorted(racks, key=lambda d: any(overlap(d.box_mm, e.box_mm) > 0.5 for e in examples))
     failed: TakeoffError | None = None
     while left:
         try:
