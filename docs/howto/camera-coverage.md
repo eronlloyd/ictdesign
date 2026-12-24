@@ -304,6 +304,6 @@ C1,2560 x 1440,100,3,15,-45,1.0-4.1,4.1-8.5,8.5-17.1,17.1-42.9,6,1.94
 
 To place the plan and the schedule on sheets of a construction set, see
 [Put drawings on sheets as a construction set](drawing-sets.md). The
-[DORI distances at a glance](../resources/index.md#physical-security-and-av) reference sheet
+[DORI distances at a glance](../resources/reference-sheets.md#physical-security-and-av) reference sheet
 tabulates the farthest distance for each task for common cameras, and
 [Schedule a building's door hardware](door-hardware.md) covers the doors the cameras watch.
