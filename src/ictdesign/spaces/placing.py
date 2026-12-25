@@ -72,12 +72,16 @@ change: what moved, what got tighter, and which problems are new.
 Coordinates are mm in plan, as in ``spaces.floor``: x to the east from the west wall and y to the
 south from the north wall. ``left`` and ``right`` are as seen from an item's front.
 
+A plan saves as a record of its own (``ictdesign.serialize``, format ``ictdesign.room-plan``),
+which programs read without knowing the text's grammar, and in a ``*.ict`` file with the rest of
+its design (``ictdesign.package``).
+
 This module is provisional: names may change before it is released.
 """
 
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, is_dataclass, replace
 from functools import cache
 from math import hypot
 from textwrap import wrap
@@ -135,6 +139,7 @@ COMPASS = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 RIGHT = {"south": "east", "north": "west", "east": "north", "west": "south"}
 OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 EDGES = ("front", "rear", "left", "right", "center", "middle")
+KINDS = ("rack", "panel", "box")
 MAX_ITEMS = 200
 NEC = "nec-110-26"
 
@@ -352,6 +357,12 @@ class RoomPlan:
         names = ", ".join(i.name for i in self.items) or "none yet"
         raise PlanError(f"There is no item “{name}” in {self.name}; it has {names}.")
 
+    def _check_read(self) -> None:
+        """A record holds what a plan's text can say and nothing else, so what reads as text
+        reads as a record: the same names, places, clearances and one-line reasons."""
+        if not _alike(from_text(to_text(self)), replace(self, revision=1)):
+            raise PlanError("This plan has a name, a reason or a value that a plan can't hold.")
+
 
 @cache
 def _rack_size(slug: str) -> tuple[float, float]:
@@ -567,7 +578,7 @@ def from_text(text: str) -> RoomPlan:
                 raise PlanError("Start with the room, such as “room TR-1, 12 ft x 10 ft”.")
             elif word == "door":
                 plan = replace(plan, doors=(*plan.doors, _door(name, parts)))
-            elif word in ("rack", "panel", "box"):
+            elif word in KINDS:
                 plan = replace(plan, items=(*plan.items, _item(word, rest)))
             elif word == "keep":
                 plan = replace(plan, rules=(*plan.rules, _rule(rest)))
@@ -586,6 +597,17 @@ def from_text(text: str) -> RoomPlan:
     if plan is None:
         raise PlanError("Start with the room, such as “room TR-1, 12 ft x 10 ft”.")
     return _valid(plan)
+
+
+def _alike(a: object, b: object) -> bool:
+    """The same, but for lengths, which text rounds."""
+    if isinstance(a, float) or isinstance(b, float):
+        return isinstance(a, (int, float)) and isinstance(b, (int, float)) and abs(a - b) <= EPS_MM
+    if isinstance(a, tuple) and isinstance(b, tuple):
+        return len(a) == len(b) and all(map(_alike, a, b))
+    if is_dataclass(a) and type(a) is type(b):
+        return all(_alike(getattr(a, f.name), getattr(b, f.name)) for f in fields(a))
+    return a == b
 
 
 def to_text(plan: RoomPlan) -> str:

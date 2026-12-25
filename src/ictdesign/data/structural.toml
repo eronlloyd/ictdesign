@@ -1,0 +1,219 @@
+# First structural sizes for a data hall's column grid. Read by ictdesign.spaces.structural.
+#
+# These rows start a layout before a structural model exists: how deep a girder of a given span
+# is likely to be, which bay sizes are common, which floor loads halls are designed for, and the
+# strengths a first column size is worked out with. They are published rules of thumb and the
+# general formulas of the design standards, in our own words. The structural engineer designs
+# the building; nothing here replaces that.
+#
+# [[member]]: a horizontal member's depth as its span over span_depth_ratio, and the spans the
+# rule was given for.
+# [[bay]]: bay sizes that sources call common or economical.
+# [[floor_load]]: floor and roof loads that sources name for data halls.
+# [[combination]]: the factors on dead (d), live (l) and roof live (lr) load in each strength
+# combination of gravity loads.
+# [[steel]] and [[hss]]: the steel of a square hollow section column and the sizes tried.
+# [[concrete]]: the concrete, bars and factors of a tied square concrete column.
+# [checks]: the numbers in this file that may be zero, and why; every other number is positive.
+
+[checks]
+zero = { min_span_mm = "a rule given from the shortest spans up", l = "a combination without live load", lr = "a combination without roof live load" }
+
+[[member]]
+slug = "steel-beam"
+label = "rolled steel beam"
+span_depth_ratio = 24
+min_span_mm = 0
+max_span_mm = 22860
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): beam span to depth of 20 to 28 up to 75 ft, about half an inch of depth for each foot of span"
+
+[[member]]
+slug = "composite-beam"
+label = "composite steel beam and slab"
+span_depth_ratio = 21
+min_span_mm = 0
+max_span_mm = 22860
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): composite floor depth of about span over 21, from the top of the slab to the bottom of the beam"
+
+[[member]]
+slug = "steel-joist-roof"
+label = "open-web steel joist, roof"
+span_depth_ratio = 24
+min_span_mm = 2438
+max_span_mm = 43891
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): roof joist span to depth of 24, 8 to 144 ft; Steel Joist Institute, Properly Specifying Steel Joists (2019): 24 is the most for K, LH and DLH joists, and 18 to 24 is common"
+
+[[member]]
+slug = "steel-joist-floor"
+label = "open-web steel joist, floor"
+span_depth_ratio = 20
+min_span_mm = 2438
+max_span_mm = 43891
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): floor joist span to depth of 20, 8 to 144 ft"
+
+[[member]]
+slug = "joist-girder"
+label = "joist girder"
+span_depth_ratio = 12
+min_span_mm = 6096
+max_span_mm = 30480
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): joist girder span to depth of 12, 20 to 100 ft; Steel Joist Institute, Properly Specifying Steel Joists (2019): about 12 or less"
+
+[[member]]
+slug = "plate-girder"
+label = "steel plate girder"
+span_depth_ratio = 15
+min_span_mm = 12192
+max_span_mm = 30480
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): plate girder span to depth of 15, 40 to 100 ft"
+
+[[member]]
+slug = "steel-truss"
+label = "steel truss"
+span_depth_ratio = 12
+min_span_mm = 12192
+max_span_mm = 91440
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): truss span to depth of 12, 40 to 300 ft"
+
+[[bay]]
+slug = "joist-roof"
+label = "roof of joists on joist girders"
+min_span_mm = 12192
+max_span_mm = 12192
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): 40 ft by 40 ft named as the best bay for joist roofs"
+
+[[bay]]
+slug = "cantilevered-roof"
+label = "roof of cantilevered or continuous beams"
+min_span_mm = 9144
+max_span_mm = 12192
+source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): 30 ft by 40 ft named as the best bay, beams the short way"
+
+[[bay]]
+slug = "steel-floor"
+label = "steel-framed floor"
+min_span_mm = 7620
+max_span_mm = 13716
+source = "AISC, Structural Steel Design Tips for architecture students: girders span 20 to 40 ft and beams 25 to 45 ft; the cheapest bays are 750 to 1,250 sq ft, 1.25 to 1.5 times as long as wide"
+
+[[bay]]
+slug = "colocation-hall"
+label = "colocation data hall"
+min_span_mm = 9000
+max_span_mm = 15000
+source = "gbc engineers, Hyperscale vs. Colocation: Does Structural Design Actually Need to Be Different? (2026): column grids of 9 to 15 m"
+
+[[bay]]
+slug = "hyperscale-hall"
+label = "hyperscale data hall, clear span"
+min_span_mm = 20000
+max_span_mm = 30000
+source = "gbc engineers, Hyperscale vs. Colocation: Does Structural Design Actually Need to Be Different? (2026): clear spans of 20 to 30 m or more"
+
+[[floor_load]]
+slug = "asce-7-access-floor"
+label = "least live load, computer use on an access floor"
+live_kn_m2 = 4.79
+source = "ASCE 7-22 Table 4.3-1, computer use on access floor systems: 100 lb/ft², as Linwood reports it in Design Parameters for Data Center Facilities (STRUCTURE, January 2023)"
+
+[[floor_load]]
+slug = "ufc-3-301-01"
+label = "US military data centers"
+live_kn_m2 = 7.18
+source = "UFC 3-301-01 (2018): 150 lb/ft², as Linwood reports it in Design Parameters for Data Center Facilities (STRUCTURE, January 2023)"
+
+[[floor_load]]
+slug = "linwood-2023"
+label = "a worked 3,000 lb rack module"
+live_kn_m2 = 11.49
+source = "Linwood, Design Parameters for Data Center Facilities (STRUCTURE, January 2023): about 240 lb/ft² over a 16 ft by 20 ft module of loaded racks, containment, cabling and a lift"
+
+[[floor_load]]
+slug = "intel-2012"
+label = "Intel's recommendation"
+live_kn_m2 = 16.76
+source = "Intel (2012): 350 lb/ft², as Linwood reports it in Design Parameters for Data Center Facilities (STRUCTURE, January 2023)"
+
+[[floor_load]]
+slug = "ai-hall"
+label = "high-density AI hall"
+live_kn_m2 = 25.0
+source = "gbc engineers, Hyperscale vs. Colocation: Does Structural Design Actually Need to Be Different? (2026): 20 to 30 kN/m² in high-density AI zones, 12 to 15 in colocation halls; the middle of the AI range"
+
+[[floor_load]]
+slug = "roof-live"
+label = "least roof live load"
+live_kn_m2 = 0.96
+source = "ASCE 7-22 Table 4.3-1, ordinary roofs: 20 lb/ft², as Linwood reports it in Design Parameters for Data Center Facilities (STRUCTURE, January 2023)"
+
+[[combination]]
+slug = "1.4D"
+d = 1.4
+l = 0.0
+lr = 0.0
+source = "ASCE 7-22 Section 2.3.1, the first basic strength combination, gravity loads only (to confirm against your edition)"
+
+[[combination]]
+slug = "1.2D + 1.6L + 0.5Lr"
+d = 1.2
+l = 1.6
+lr = 0.5
+source = "ASCE 7-22 Section 2.3.1, the second basic strength combination, gravity loads only (to confirm against your edition)"
+
+[[combination]]
+slug = "1.2D + 1.6Lr + 1.0L"
+d = 1.2
+l = 1.0
+lr = 1.6
+source = "ASCE 7-22 Section 2.3.1, the third basic strength combination, gravity loads only, with the full live load as for floors over 100 lb/ft² (to confirm against your edition)"
+
+[[steel]]
+slug = "a500-c"
+label = "ASTM A500 Grade C square HSS"
+fy_mpa = 345
+e_mpa = 200000
+wall_factor = 0.93
+phi = 0.9
+max_slenderness = 200
+source = "ASTM A500 Grade C, 50 ksi yield for shaped sections; AISC 360-16 Section B4.2 (design wall of 0.93 times nominal), Chapter E (flexural buckling, resistance factor 0.90, slenderness preferably under 200) (to confirm against your edition)"
+
+[[hss]]
+side_mm = 152.4
+walls_mm = [6.35, 9.53, 12.7, 15.88]
+source = "AISC Steel Construction Manual, square HSS 6 x 6 with 1/4, 3/8, 1/2 and 5/8 in walls; area and radius of gyration are worked out here from the side and wall with square corners"
+
+[[hss]]
+side_mm = 203.2
+walls_mm = [6.35, 9.53, 12.7, 15.88]
+source = "AISC Steel Construction Manual, square HSS 8 x 8 with 1/4, 3/8, 1/2 and 5/8 in walls; area and radius of gyration are worked out here from the side and wall with square corners"
+
+[[hss]]
+side_mm = 254.0
+walls_mm = [6.35, 9.53, 12.7, 15.88]
+source = "AISC Steel Construction Manual, square HSS 10 x 10 with 1/4, 3/8, 1/2 and 5/8 in walls; area and radius of gyration are worked out here from the side and wall with square corners"
+
+[[hss]]
+side_mm = 304.8
+walls_mm = [6.35, 9.53, 12.7, 15.88]
+source = "AISC Steel Construction Manual, square HSS 12 x 12 with 1/4, 3/8, 1/2 and 5/8 in walls; area and radius of gyration are worked out here from the side and wall with square corners"
+
+[[hss]]
+side_mm = 355.6
+walls_mm = [9.53, 12.7, 15.88]
+source = "AISC Steel Construction Manual, square HSS 14 x 14 with 3/8, 1/2 and 5/8 in walls; area and radius of gyration are worked out here from the side and wall with square corners"
+
+[[hss]]
+side_mm = 406.4
+walls_mm = [9.53, 12.7, 15.88]
+source = "AISC Steel Construction Manual, square HSS 16 x 16 with 3/8, 1/2 and 5/8 in walls; area and radius of gyration are worked out here from the side and wall with square corners"
+
+[[concrete]]
+slug = "tied-35"
+label = "tied square column, 35 MPa concrete"
+fc_mpa = 35
+fy_mpa = 420
+steel_ratio = 0.02
+phi = 0.65
+max_axial_factor = 0.8
+min_side_mm = 300
+source = "ACI 318-19 Sections 22.4.2 (greatest axial strength of a tied column, 0.80 of its nominal strength) and 21.2 (strength reduction factor of 0.65 for a tied, compression-controlled section); 5,000 psi concrete, Grade 60 bars and 2% steel are assumed (to confirm against your edition)"

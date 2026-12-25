@@ -162,6 +162,26 @@ Report how full cable trays get, from one JSON file of a hall.
 | `--nodes` *NODES* | only draw the numbered tray nodes routes are written by, SVG or PDF; the cables and routes are not checked |
 | `--example` | print an example file to start from |
 
+## `ictutils pack`
+
+Make one *.ict file from the folder of a design.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `folder` | the folder, with its ictdesign.toml |
+| `-o`, `--out` *OUT* | the file (default: named as the folder) |
+
+## `ictutils unpack`
+
+Turn a *.ict file into a folder, for git or to edit by hand.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the *.ict file |
+| `-o`, `--out` *OUT* | the folder, new or empty (default: named as the file) |
+
 ## `ictutils takeoff`
 
 Count what a room holds on a bare PDF plan, from one example rack.

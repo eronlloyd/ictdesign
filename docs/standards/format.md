@@ -1,0 +1,446 @@
+# The ictdesign format 1.0
+
+**One file for an ICT design** · Draft · December 2026 ·
+[Discuss on GitHub](https://github.com/eronlloyd/ictdesign/issues/991)
+
+The ictdesign format is how a design is kept, sent and opened again: the room, the racks and
+panels standing in it, the equipment in the racks, the cables between them, the rules the
+designer set and the comments reviewers left. A design is one file, `TR-1.ict`. Inside it are
+plain JSON records that any program can read, each checked by a published schema.
+
+It follows the example of OpenDocument, the open standard behind `.odt` and `.ods` files: one
+file that is a zip archive of plain parts, a standard that says what each part holds, and
+rules for the programs that write it and the programs that read it, so that a design belongs to
+the people who made it and not to the program they used. [Annex A](#annex-a-informative-what-comes-from-opendocument)
+says what was taken from it and what was not.
+
+!!! note "Status"
+
+    This is a draft, and the library's own standard. It claims no conformance to OpenDocument,
+    ANSI/TIA or any other standard. Every rule in sections 2 to 7 is one the library follows
+    today; what is agreed and not built yet is in
+    [Annex B](#annex-b-informative-planned). Names may change until the format is declared
+    stable. Comments and corrections are welcome on
+    [issue #991](https://github.com/eronlloyd/ictdesign/issues/991).
+
+## 1. Scope
+
+The format holds what people decided: what the design is made of, where each thing is, what
+connects to what, the rules it has to keep, and why.
+
+It does **not** hold:
+
+- **what can be worked out again**: positions in the room, clearances measured, tray fill,
+  cable routes, check results, drawings. A program computes them from the decisions, so they
+  can't disagree with them;
+- **catalogs**: a rack or a device is named by its type's slug, and the type's size and ports
+  are in the library's reference data;
+- **how a program looked**: zoom, open panels, undo history, who was signed in;
+- **a history** of earlier versions (planned, Annex B);
+- **meshes and building models**: those stay in IFC. The library makes an IFC model
+  [from a design](../howto/ifc.md).
+
+## 2. Conformance
+
+The words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY, in capitals, are used as RFC 2119 and
+RFC 8174 define them. Each rule has an identifier, such as **P-2**, so that a review, a test or
+an issue can cite it.
+
+Four things can conform:
+
+- **A record** conforms when it meets section 4 and its model's schema.
+- **A package** conforms when it meets section 3 and each of its records conforms.
+- **A writer** conforms when everything it writes conforms, and the same design always gives
+  the same bytes.
+- **A reader** conforms when it opens every conforming package of the schemas it knows, and
+  follows the rules for readers in sections 3, 4 and 7. It MAY use only some of the records,
+  as long as it keeps the others.
+
+### Terms
+
+**Record**
+:   One JSON object with a header that says what it is.
+
+**Model**
+:   The kind of a record, such as a room plan. Each has a name (`room-plan`) and a schema.
+
+**Schema**
+:   The number of a model's layout, counted per model, and the JSON Schema that describes it.
+
+**Package**
+:   The records of one design together, with any other files that belong to it.
+
+## 3. The package
+
+**P-1. Two forms.** A package is a zip file whose name ends in `.ict`, or a folder with the
+same files. The two forms hold the same things, and a program MUST be able to turn one into the
+other and back with nothing lost. The file is for keeping and sending; the folder is for git and
+for editing by hand.
+
+```text
+TR-1.ict
+├── mimetype                what kind of file this is
+├── ictdesign.toml          the manifest: the package's schema and the design's name
+├── design.ict.json         what is in the racks, and the cables
+├── markups.ict.json        reviewers' markups
+├── room-plan.ict.json      the room and what stands in it
+└── photos/north-wall.jpg   any other file that belongs with the design
+```
+
+**P-2. Known from its content.** The first entry of the zip file SHOULD be named `mimetype`,
+uncompressed, and hold exactly `application/vnd.ictdesign.package+zip`, so that a program can
+tell the file by its first bytes. A writer MUST write it so. A reader MUST go by the content
+and not by the file's name, and MUST refuse a package whose `mimetype` says something else. The
+media type is not registered yet. The folder form has no `mimetype`.
+
+**P-3. The manifest.** A package MUST have a file `ictdesign.toml`, in TOML 1.0, with these
+keys and no others:
+
+| Key | Value | |
+| --- | --- | --- |
+| `format` | `"ictdesign.package"` | required |
+| `schema` | the package's schema, `1` | required |
+| `name` | the design's name, one line | optional |
+
+It doesn't list the package's files, because the archive already does and a second list could
+disagree with it.
+
+**P-4. Records.** A file whose name ends in `.ict.json` MUST be a record. A reader MUST tell
+what a record is from its `format`, never from its name. A writer SHOULD name a record after its
+model, as `room-plan.ict.json`, when the package has one of that model.
+
+**P-5. Other files.** A package MAY hold any other file: a photo, a cut sheet, a survey. A
+reader MUST keep the files it doesn't use.
+
+**P-6. Nothing newer is lost.** A reader that finds a record of a model it doesn't know MUST keep
+that record unchanged when it saves the package, and SHOULD tell the person it is there.
+
+**P-7. Names.** Paths inside a package are relative, with `/` between folders. A path MUST NOT
+be absolute, have an empty, `.` or `..` part, or use a control character or any of
+`\ : * ? " < > |`. A part MUST NOT start or end with a space or end with a dot. Two paths MUST
+NOT differ only in upper and lower case, and a path MUST NOT be both a file and a folder.
+
+**P-8. Same design, same file.** A writer MUST write the manifest after `mimetype` and then the
+other files in order of their paths, uncompressed, each dated 1980-01-01 00:00:00. A reader MUST
+also read entries compressed with Deflate, in any order, so that a package put together by an
+ordinary zip program opens.
+
+**P-9. No encryption.** A package MUST NOT be encrypted. Encrypt the file itself when it needs
+protection.
+
+## 4. Records
+
+**R-1. JSON.** A record MUST be one JSON object (RFC 8259) in UTF-8 without a byte order mark,
+and MUST NOT hold `NaN` or an infinity. A writer MUST indent it by two spaces and end it with one
+newline, so that it reads well in a diff.
+
+**R-2. The header.** A record MUST have `format`, which is `ictdesign.` and the model's name, and
+`schema`, a whole number from 1. A writer MUST write them first, in that order:
+
+```json
+{
+  "format": "ictdesign.room-plan",
+  "schema": 1,
+  "name": "TR-1"
+}
+```
+
+**R-3. Units in names.** A quantity MUST carry its unit at the end of its field's name, as
+`width_mm` or `power_budget_w`, and the unit MUST be metric. A field with NetBox's name keeps
+NetBox's meaning instead: `position` and `u_height` count rack units, a rack type's `width` is in
+inches, `maximum_draw` is in watts, and `length` goes with a `length_unit`. In an `osp-records` record,
+`point` and `points` are in millimeters.
+
+**R-4. Defaults left out.** A writer MUST leave out a field that has its default value. A reader
+MUST take a missing field as its default, and refuse a record that is missing a field with none.
+
+**R-5. Unknown fields refused.** A reader MUST refuse a record with a field it doesn't know, and
+name the field. Dropping it without a word would lose someone's work.
+
+**R-6. Schemas.** Renaming or removing a field, or changing what one means, MUST raise the
+model's schema by one. A new optional field doesn't. A reader MUST read every earlier schema of a
+model it knows, and MUST refuse a later one, saying the latest it reads.
+
+**R-7. Order.** A list keeps its order. Where the order means something, the model says so.
+
+**R-8. Names tie things together.** One thing refers to another by its name, or by the slug of
+its type. A record MUST NOT refer to something by its place in a list.
+
+**R-9. No hidden inputs.** A writer MUST NOT add the time, the machine, the person's account or a
+random value that nobody gave it.
+
+[Model records](records.md) shows how the library reads and writes records, and links the JSON
+Schema of each model.
+
+## 5. What a design holds
+
+| Part of the design | Record | What it holds |
+| --- | --- | --- |
+| The room | [`room-plan`](#51-the-room-room-plan) | size, doors, the racks, panels and boxes on the floor, where each stands and from what, clearances, rules to keep, guides, locks, reasons |
+| The racks | [`design`](#52-the-racks-and-cables-design) | spaces, racks, the devices in them, power budgets, patching |
+| The review | [`markups`](#53-the-review-markups) | clouds, callouts, dimensions and comments, what each is about, replies |
+| Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
+| Outside plant | `osp-records` | closures, their splice plans and the cables between them |
+| Passive optical network | `odn` | feeder, splitters or taps, drops |
+| Cable trays | `tray-study` | a hall's trays, cables and routes, to work out how full each tray gets |
+| Network | `topology` | switches, links between them, VLANs |
+| Planning | `graph` | any network of sources, paths and loads, such as power |
+| Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type` | a rack, device or cable that the library's catalog doesn't have |
+| One of a thing | `rack`, `cable`, `assembly` | a rack with its types written out, one installed cable, one cable assembly |
+
+A design needs none of these in particular. A telecommunications room usually has the first
+three. The rest of this section gives the fields of those three; the others are described by
+their schemas, linked from [model records](records.md#json-schemas).
+
+**D-1. One rack, two records.** A rack in both the room plan and the design is one rack: it MUST
+have the same name and the same rack type in both. The room plan says where it stands, the design
+what is in it. A program that finds them different MUST say so and MUST NOT choose one silently.
+
+### 5.1 The room: `room-plan`
+
+A rectangular room, seen from above with north up. Things in it are placed by **statements**, as
+a designer says them ("6 in from the right side of R1"), and coordinates are worked out from
+those. So the record says why a thing is where it is, and moving R1 moves what stands beside it.
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | the room's name | required |
+| `width_mm`, `depth_mm` | its size inside, east to west and north to south | required |
+| `doors` | the doors, each a **door** | |
+| `items` | what stands on the floor, each an **item** | |
+| `rules` | distances to keep, each a **rule** | |
+| `dropped` | rules the designer dropped, kept with the reason; they are not checked | |
+| `guides` | lines to place things from, like chalk lines, each a **guide** | |
+| `locks` | what may not be moved, each a **lock** | |
+| `revision` | counts the edits, from 1 | |
+
+A **door**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | its name | required |
+| `wall` | the wall it is in: `north`, `south`, `east` or `west` | required |
+| `width_mm` | the width of the opening | required |
+| `offset_mm`, `from_wall` | how far it is from a wall beside it, and which | required |
+| `swing` | `in` or `out` | |
+| `hinge` | the side its hinges are on | |
+
+An **item**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | its name | required |
+| `kind` | `rack`, `panel` (electrical) or `box` (anything else) | |
+| `rack_type` | for a rack, the slug of its type, which gives its size | |
+| `width_mm`, `depth_mm` | for a panel or a box, its size across the front and front to back | |
+| `facing` | the way its front faces: `north`, `south`, `east` or `west` | |
+| `clearance` | the space to keep clear: the slug of a published clearance, or a distance for each side | |
+| `at` | two **statements**, one side to side and one front to back | |
+| `reason` | why it has that clearance | |
+
+A **statement**, which says where an edge is:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `edge` | `front`, `rear`, `left` or `right` of the item as seen from its front, or its `center` or `middle` line; for a guide, empty or a compass direction | required |
+| `to` | what it is measured from: a wall (`north wall`), the `room`, an item or a guide | required |
+| `to_edge` | the edge of that item | |
+| `distance_mm` | the distance; without one, the two are in line | |
+| `reason` | why | |
+
+A **rule** has the `item` and a `statement` with the least distance to keep. A **guide** has a
+`name` and a statement, `at`. A **lock** has the `name` of an item or guide and a `reason`.
+
+**D-2. A plan always works out.** Names of items, doors and guides MUST be unique in the room, and
+use only letters, digits, dots, dashes and underscores, 40 at most. An item or guide MUST NOT be
+placed from something that depends on it. A reason MUST be one line. A reader MUST refuse a room
+plan that breaks this rule.
+
+A room plan can break a clearance or a rule and still be read. That is a problem to show the
+designer, not a damaged file.
+
+### 5.2 The racks and cables: `design`
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | the design's name | |
+| `revision` | counts the edits, from 1 | |
+| `spaces` | rooms or areas that hold racks, each a **space** | |
+| `racks` | the racks, each a **rack reference** | |
+| `cables` | each cable as one line, `PP-A 1-12 > SW-A 1-12` | |
+
+A **space** has a `name` (required) and a `kind`, such as `telecommunications-room`.
+
+A **rack reference**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | the rack's name | required |
+| `rack_type` | the slug of its type | required |
+| `space` | the name of the space it stands in | |
+| `power_budget_w` | the power it may draw | |
+| `devices` | what is in it, each a **device reference** | |
+
+A **device reference**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `device_type` | the slug of its type | required |
+| `position` | the rack unit its bottom is in, or null for one that isn't on the rails | required |
+| `face` | the side it is mounted on: `front` or `rear` | |
+| `name` | its name | |
+
+A cable's line is written in the grammar of
+[`cabling.patching`](../reference/cabling/patching.md), which gives its ends, its media and its
+color.
+
+### 5.3 The review: `markups`
+
+Comments left on the design itself. A markup says which part it is about by name, so a program
+reads "a cloud on R2", and it moves with that part. A markup is never part of the design: closing
+or deleting one changes nothing in it.
+
+| Field | Holds | |
+| --- | --- | --- |
+| `markups` | the markups, each a **markup** | |
+| `last` | the highest number given so far, so that a deleted one's number is not used again | |
+
+A **markup**:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `number` | its number in the design, from 1 | required |
+| `kind` | `dot`, `cloud`, `rectangle`, `highlight`, `callout`, `arrow`, `dimension` or `pen` | required |
+| `points_mm` | where it is in the drawing, x to the right and y down | required |
+| `comment` | what it says | |
+| `by` | who made it, in the words they gave | |
+| `revision` | the design's revision when it was made | |
+| `rack`, `face` | the rack elevation it is on; without a rack, the drawing of the whole design | |
+| `parts` | what it is about: each part's `kind` and what the drawing said about it | |
+| `tail` | the same for what an arrow or a dimension starts on | |
+| `anchors` | the part each end moves with, and where that part was | |
+| `replies` | the answers, each with `by` and `text` | |
+| `open` | false once it is closed | |
+
+An **anchor** has the `part` (its kind, then what names it) and `x_mm` and `y_mm`, the top left
+corner of that part's box in the drawing. A program that finds the part somewhere else MUST move
+the markup by the difference before it shows it.
+
+Markups that came back on a PDF are not this record. The library
+[reads those from the PDF](../howto/markups.md).
+
+## 6. An example
+
+A room, its racks and one comment, made into a package and read back:
+
+```python
+from ictdesign import package
+from ictdesign.design import Design, add_rack, connect, place
+from ictdesign.markups.design import Anchor, DesignMarkup, DesignMarkups
+from ictdesign.spaces.placing import from_text
+
+room = from_text("""
+room TR-1, 12 ft x 10 ft
+door D1, south wall, 36 in, 12 in from west wall
+rack R1, generic-2-post-45u, facing south, clearance front 36 in, rear 24 in
+  rear 24 in from north wall
+  left 30 in from west wall, because the ladder comes down here
+""")
+
+racks = add_rack(Design("TR-1"), "R1", "generic-2-post-45u")
+racks = place(racks, "R1", "patch-panel-24-1u", 45, name="PP-A")
+racks = place(racks, "R1", "patch-panel-24-1u", 43, name="PP-B")
+racks = connect(racks, "PP-A 1-12 > PP-B 1-12")
+
+comment = DesignMarkup(
+    1,
+    "dot",
+    ((1000, 800),),
+    comment="Room for a second rack here?",
+    by="Sam",
+    parts=({"kind": "item", "name": "R1"},),
+    anchors=(Anchor(("item", "R1"), 762, 609.6),),
+)
+
+design = package.package("TR-1", room, racks, DesignMarkups((comment,)))
+package.save(design, "TR-1.ict")
+
+opened = package.load("TR-1.ict")
+assert opened == design
+assert opened.only("room-plan").item("R1").at[1].reason == "the ladder comes down here"
+```
+
+Every part of it reads without the library. This is one of the statements that place the rack,
+from `room-plan.ict.json`:
+
+```python
+import json
+import zipfile
+
+with zipfile.ZipFile("TR-1.ict") as z:
+    plan = json.loads(z.read("room-plan.ict.json"))
+assert plan["items"][0]["at"][1] == {
+    "edge": "left",
+    "to": "west wall",
+    "distance_mm": 762.0,
+    "reason": "the ladder comes down here",
+}
+```
+
+`ictutils unpack TR-1.ict` turns the file into a folder, and `ictutils pack TR-1` turns the folder
+back into the file. [`package`](../reference/package.md) is the module behind both.
+
+## 7. Security
+
+A package comes from someone else, so a reader treats it as untrusted.
+
+**S-1.** A reader MUST refuse a package with a path that breaks P-7, before it writes anything.
+
+**S-2.** A reader MUST limit how much a package may unpack to, how many files it may hold and how
+deep a record may nest, and refuse one over the limit. The library's limits are 64 MiB, 10,000
+files and 64 levels.
+
+**S-3.** A reader MUST build only the models it knows, and MUST NOT run anything from a package.
+
+**S-4.** In the folder form, a reader MUST refuse a symbolic link.
+
+**S-5.** Text in a record can say anything. A program that shows it on a page MUST show it as text.
+
+**S-6.** A writer MUST NOT put a password, a token or a signed address in a record.
+
+## Annex A (informative): what comes from OpenDocument
+
+OpenDocument is published by OASIS, as an
+[introduction](https://docs.oasis-open.org/office/OpenDocument/v1.3/OpenDocument-v1.3-part1-introduction.html),
+a part on [packages](https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part2-packages/OpenDocument-v1.3-os-part2-packages.html),
+a part on the content of documents and one on spreadsheet formulas. This standard keeps its
+division between the package and what is in it.
+
+| OpenDocument | Here | |
+| --- | --- | --- |
+| A zip archive of plain parts | the same | A design opens without the program that made it |
+| `mimetype` first and uncompressed | the same (P-2) | A program can tell the file by its first bytes |
+| `META-INF/manifest.xml` lists every file | `ictdesign.toml` has the schema and the name | The archive already lists its files |
+| Content, styles, metadata and settings in parts of their own | the room, the racks and the review in records of their own | A program can use one and keep the others |
+| XML and RELAX NG | JSON and JSON Schema | What the library, its API and agents already read |
+| Producers and consumers conform, not only files | writers and readers (section 2) | |
+| Settings such as the zoom are in the file | left out | They are the program's, and would change the file when the design hasn't |
+| Encryption and signatures in the package | left out | |
+| No rule for the same bytes | the same design gives the same file (P-8) | Files can be compared by their bytes |
+
+## Annex B (informative): planned
+
+These are agreed or proposed, and not part of the format yet. A program must not rely on them.
+[Issue #991](https://github.com/eronlloyd/ictdesign/issues/991) tracks them.
+
+| What | When |
+| --- | --- |
+| Versions: named checkpoints and locked issues, kept in the package, that can be compared and restored without git | 0.7 |
+| The layout record: a whole floor with pathways, outlets and devices ([#622](https://github.com/eronlloyd/ictdesign/issues/622)) | 0.7 |
+| One canonical form of a record for hashes: sorted keys, rounded numbers | 0.7 |
+| Fields starting with `x-` for other programs' own data, kept by every reader | 0.7 |
+| Which program and version wrote a record | 0.7 |
+| Keys that name an element for good, the same as its IFC GlobalId is made from | 0.7 |
+| A folder of test files that a program in any language can prove itself against | 0.7 |
+| [TRACE records](trace-format.md), stored drawings and style files under the same header | 0.7 |
+| Layers owned by different people, composed in the order the manifest lists | 0.8 |

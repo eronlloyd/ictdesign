@@ -55,7 +55,7 @@ def test_systems_cover_superpods_and_give_a_rack_load():
         assert 0 <= s.liquid_fraction <= 1
     assert system("dgx-gb200").rack_kw == 120
     with pytest.raises(PlanningError, match="it_kw"):
-        system("dgx-rubin-nvl8")
+        system("amd-helios")
 
 
 def test_defaults_have_values_and_sources():
@@ -149,7 +149,7 @@ def test_modules_take_their_own_settings():
     assert "set on Compute" in p.it_kw.source
     assert plan.spaces[0].power_kw.value == 2000  # 10 racks × 135 kW in 1 MW blocks
     with pytest.raises(PlanningError, match="it_kw"):
-        compose(Requirement("x", system="dgx-rubin-nvl8", gpus=720))
+        compose(Requirement("x", system="amd-helios", gpus=720))
 
 
 def test_the_site_limits_are_checked():

@@ -25,7 +25,7 @@ the hall will hold.
 
 ## A coefficient that holds
 
-A rail-optimized GPU fabric takes one scale-out cable per GPU per plane on each tier. NVIDIA
+A rail-optimized GPU fabric takes one scale-out cable per GPU per plane on each switch tier. NVIDIA
 has kept that from DGX H100 to Vera Rubin while each GPU's power climbed, and doubled the
 planes when the power doubled, so the cables follow the watts. Counted by
 [`network.rail`](../../reference/network/rail.md) against NVIDIA's published tables, at four
@@ -38,9 +38,9 @@ SUs:
 [781.0, 557.4, 571.4, 600.0, 480.0, 576.0]
 ```
 
-About 600 cables per MW per tier, 480 to 781, and the figure doesn't move as a fabric grows
+About 600 cables per MW per switch tier, 480 to 781, and the figure doesn't move as a fabric grows
 from one SU to eight. In NVIDIA's 3.0 mm MPO-12 cords that is about 4,200 mm² of cable per MW
-per tier, so one 12 × 4 in ladder at the TIA-569 initial fill of 25 % carries 1.5 to 2 MW of IT.
+per switch tier, so one 12 × 4 in ladder at the TIA-569 initial fill of 25 % carries 1.5 to 2 MW of IT.
 
 ## Per route, not per hall
 
@@ -51,12 +51,12 @@ route carries every leaf's spine links into the spines, so it grows with the who
 ```pycon
 >>> plan = tray_capacity("dgx-vera-rubin-nvl72", sus=8)
 >>> for r in plan.routes:
-...     print(r.name, r.cables, f"{r.width_in} in x {r.levels}")
+...     print(r.name, r.cables, f"{r.width_in} in x {r.tray_tiers}")
 row 1440 18 in x 1
 mda 10288 30 in x 4
 ```
 
-Sixteen MW of Vera Rubin takes an 18 in tray down each SU's row and four levels of 30 in into
+Sixteen MW of Vera Rubin takes an 18 in tray down each SU's row and four tray tiers of 30 in into
 the spines, if every link is a cord. Trunk the MDA route in rollable ribbon instead (`mda=`
 any cable of the fiber construction catalog) and it shrinks to about a third. Put each rack's
 management cords on the row tray instead of a switch in the rack (`oob="row"`) and the copper

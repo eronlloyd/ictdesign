@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-21 rows.
+31 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -54,9 +54,19 @@ design it checks, matched against applies_to.
 | structure-placement | outside-plant | Where vaults and hand holes may stand (behind the curb, or in the roadway wit… | convention | warning | [] | [outside-plant] |  | [ictdesign.underlay.placement.placement, tests/test_underlay_placement.py::te… | [underlay] | 2026-12-18 | [1] |
 | town-pattern | outside-plant | A fictional base map grows the way real towns did (a core grid with alleys, a… | convention | warning | [pattern] | [outside-plant] | A real base map from GIS is taken as it is. | [ictdesign.spaces.towns.check, tests/test_ftth.py::test_a_bent_grid_is_not_a_… | [towns] | 2026-12-18 | [1] |
 | erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [4] |
+| hall-template | drawings | A hall study's room, rows, corridor, aisles, network row, rack size and trays… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.HallTemplate, tests/test_planning_floor.py::test_a_… | [] | 2026-12-18 | [1] |
+| su-annotation | drawings | A hall plan leaves unused rack positions blank and outlines, numbers and dime… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.annotate, tests/test_planning_floor.py::test_unused… | [] | 2026-12-18 | [1] |
+| hall-fill | pathways | Tray in a hall study is filled to 25 % at first and never past 50 %; cords pa… | convention | warning | [hall-fill] | [data-hall] | A code or owner rule may set a lower limit. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_fill_past… | [] | 2026-12-16 | [1] |
+| corridor-tray | pathways | A hall's corridor (the circulation route across the rows) is at least 6 ft wi… | convention | warning | [corridor] | [data-hall] | A hall can put a backbone along each edge instead (corridor_trays = 2), each … | [ictdesign.planning.floor.check, ictdesign.planning.floor.deal, tests/test_pl… | [] | 2026-12-22 | [1] |
+| row-aisle | drawings | The aisles between a hall's rows are at least 6 ft wide (row pitch = rack dep… | convention | warning | [row-aisle] | [data-hall] | A hall with containment or deeper racks sets its own row pitch and says why. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_narrower_… | [] | 2026-12-22 | [1] |
+| fitting-clearance | pathways | The corridor is wide enough for its fittings: two trays, their row tees and t… | convention | warning | [fitting-clearance] | [data-hall] | A smaller tray with a tighter sweep needs less. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_narrow_… | [] | 2026-12-18 | [1] |
+| tray-tiers | pathways | A row tray needs one tray tier and a backbone one or two; past that add a pat… | convention | warning | [tray-tiers] | [data-hall] | The last meters at a converged spine zone may take a third tray tier for trunks. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_too_many_… | [] | 2026-12-18 | [1] |
+| basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [1] |
+| cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [1] |
 | one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: "ti… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [1] |
 | butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [1] |
 | vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [1] |
+| column-grid-starts-a-1 | drawings | A column grid's first lines are A and 1: letters and numbers start at the fir… | convention | warning | [] | [] | A grid read from a room model keeps the model's own names. | [tests/test_structural.py::test_the_first_column_lines_are_a_and_1] | [] | 2026-12-25 | [1] |
 
 **Sources**
 

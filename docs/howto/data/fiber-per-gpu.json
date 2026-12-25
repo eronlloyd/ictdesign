@@ -90,7 +90,7 @@
           "cables": 4608,
           "strands": 55296,
           "strands_per_gpu": 24.0,
-          "source": "NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 3 (8 leaves per SU, 2 per rail; 4 ConnectX-8 per compute tray); nodes are compute trays"
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 3 (8 leaves per SU, 2 per rail; 4 ConnectX-8 per compute tray); nodes are compute trays; optic: DR4 single-mode, the only XDR transceiver NVIDIA's XDR parts list offers"
         },
         {
           "id": "dgx-vera-rubin-nvl72",
@@ -100,7 +100,7 @@
           "cables": 9216,
           "strands": 110592,
           "strands_per_gpu": 48.0,
-          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 3 (2 planes; 2 leaves per rail, 4 rails per plane); nodes are compute trays"
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 3 (2 planes; 2 leaves per rail, 4 rails per plane); nodes are compute trays; optic: DR4 single-mode, the only XDR transceiver NVIDIA's XDR parts list offers"
         },
         {
           "id": "dgx-rubin-nvl8",
@@ -110,7 +110,7 @@
           "cables": 4608,
           "strands": 55296,
           "strands_per_gpu": 24.0,
-          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics: Table 4 (compute leaves and spines by SUs); 72 nodes per SU, eight ConnectX-9 XDR ports per node, one rail per port, Quantum-X800 Q3400 switches"
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics: Table 4 (compute leaves and spines by SUs); DGX SuperPOD Architecture: eight DGX Rubin NVL8 to a rack; 72 nodes per SU, eight ConnectX-9 XDR ports per node, one rail per port, Quantum-X800 Q3400 switches; optic: DR4 single-mode, the only XDR transceiver NVIDIA's XDR parts list offers"
         },
         {
           "id": "amd-helios",

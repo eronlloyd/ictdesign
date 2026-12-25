@@ -10,7 +10,7 @@ from ..draw.text import text_width
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import ROUTE_COLORS, floor_plan
 from .bends import BendPoint, bends
-from .graph import Graph
+from .graph import Graph, RoutingError
 from .search import Route
 
 RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square": "#c92a2a",
@@ -401,6 +401,138 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
         why = ", ".join(lost[0].conflict) or "no route"
         d.add(Text(x0, y0 - 200, f"{len(lost)} with no route: {why}", 170, anchor="start",
                    style="fill-2-label"))  # fmt: skip
+    return d
+
+
+# Fill in percent, up to each band's top, and its color: the 25 % initial target is the third.
+HEAT_BANDS = ((10.0, "#fff3bf"), (20.0, "#ffd43b"), (25.0, "#fd7e14"), (35.0, "#e03131"),
+              (math.inf, "#862e9c"))  # fmt: skip
+
+
+def _to_segment(px: float, py: float, a, b) -> float:
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    t = 0.0 if not length2 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / length2))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def congestion(graph: Graph, assignment, *, cell_mm: float = 250.0,
+               radius_mm: float = 1000.0) -> list[tuple[float, float, float]]:  # fmt: skip
+    """A heat field of tray congestion over the floor: for each ``cell_mm`` square near a run
+    that carries cables, its center and the fill (in percent) of the fullest run near it,
+    fading with distance over ``radius_mm`` (a Gaussian, so a cell on a run reads the run's
+    own fill and one ``radius_mm`` away about a third of it). Cells under 1 % are left out.
+
+    Parameters
+    ----------
+    graph
+        The routing graph.
+    assignment
+        The cables assigned (``routing.assign``, or a ``routing.demand.Plan``'s).
+    cell_mm
+        The size of each cell.
+    radius_mm
+        How far a run's fill spreads.
+
+    Returns
+    -------
+    list[tuple[float, float, float]]
+        Each cell's center (x, y, in mm) and its heat, in percent fill.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.cables import CableLine
+    >>> from ictdesign.routing import Request, assign, build
+    >>> from ictdesign.routing.catalog import hall
+    >>> lay = hall(1, 4)
+    >>> g = build(lay)
+    >>> done = assign(g, lay, [Request("a", "rack:R000", "rack:R003", CableLine.custom(3.0, 500))])
+    >>> peak = max(h for _, _, h in congestion(g, done))
+    >>> 0.95 < peak / max(f.fill_pct for f in done.fills) <= 1  # cells sit near, not on, a run
+    True
+    """
+    if cell_mm <= 0 or radius_mm <= 0:
+        raise RoutingError("cell_mm and radius_mm must be above 0.")
+    by_key = {f.key: f.fill_pct for f in assignment.fills}
+    runs = [(tuple(p[:2] for p in e.points), by_key[e.key]) for e in graph.edges
+            if e.kind == "run" and by_key.get(e.key)]  # fmt: skip
+    if not runs:
+        return []
+    reach = 3 * radius_mm
+    xs = [x for pts, _ in runs for x, _ in pts]
+    ys = [y for pts, _ in runs for _, y in pts]
+    x0, y0 = min(xs) - reach, min(ys) - reach
+    nx = math.ceil((max(xs) + reach - x0) / cell_mm)
+    ny = math.ceil((max(ys) + reach - y0) / cell_mm)
+    out = []
+    for i in range(nx):
+        cx = x0 + (i + 0.5) * cell_mm
+        for j in range(ny):
+            cy = y0 + (j + 0.5) * cell_mm
+            heat = 0.0
+            for pts, pct in runs:
+                if pct <= heat:
+                    continue
+                d = min(_to_segment(cx, cy, a, b) for a, b in itertools.pairwise(pts))
+                if d < reach:
+                    heat = max(heat, pct * math.exp(-((d / radius_mm) ** 2)))
+            if heat >= 1.0:
+                out.append((cx, cy, heat))
+    return out
+
+
+def congestion_map(layout: Layout, graph: Graph, assignment, *, cell_mm: float = 250.0,
+                   radius_mm: float = 1000.0, title: str | None = None) -> Drawing:  # fmt: skip
+    """The floor plan under a heat map of tray congestion (``congestion``): each cell shaded by
+    the fill of the fullest run near it, in bands up to the 25 % initial target and past it
+    (``HEAT_BANDS``), with a key beside the floor. Draw the trays over it with
+    ``pathways.detail.add_pathways`` to see the fittings the heat gathers at.
+
+    Parameters
+    ----------
+    layout
+        The floor layout the graph was built from.
+    graph
+        The routing graph.
+    assignment
+        The cables assigned (``routing.assign``, or a ``routing.demand.Plan``'s).
+    cell_mm
+        The size of each cell.
+    radius_mm
+        How far a run's fill spreads.
+    title
+        The drawing's title, in place of the layout's name.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    name = layout.name or layout.floor.name
+    d = floor_plan(layout, clearances=False, problems=False,
+                   title=title or f"{name}: tray congestion")  # fmt: skip
+    for n, (_, color) in enumerate(HEAT_BANDS):
+        d.styles[f"heat-{n}"] = Style(fill=color, stroke=None, opacity=0.7, layer="routing/heat")
+    d.styles["heat-label"] = Style(color="#343a40", layer="routing/heat")
+    half = cell_mm / 2
+    for x, y, heat in congestion(graph, assignment, cell_mm=cell_mm, radius_mm=radius_mm):
+        n = next(k for k, (top, _) in enumerate(HEAT_BANDS) if heat < top)
+        d.add(Rect(x - half, y - half, cell_mm, cell_mm, style=f"heat-{n}",
+                   title=f"{heat:.0f}% fill nearby"))  # fmt: skip
+    x1 = max(p[0] for p in layout.floor.outline)
+    y0 = min(p[1] for p in layout.floor.outline)
+    key = 400.0
+    d.add(Text(x1 + 600, y0 + 1800, "Fill of the nearest tray", 170, anchor="start",
+               style="heat-label"))  # fmt: skip
+    low = 0.0
+    for n, (top, _) in enumerate(HEAT_BANDS):
+        y = y0 + 2100 + n * (key + 150)
+        d.add(Rect(x1 + 600, y, key, key, style=f"heat-{n}"))
+        label = f"{low:g} to {top:g} %" if math.isfinite(top) else f"over {low:g} %"
+        d.add(Text(x1 + 600 + key + 150, y + key / 2, label, 150, anchor="start",
+                   style="heat-label"))  # fmt: skip
+        low = top
     return d
 
 
@@ -997,6 +1129,9 @@ def _zones(d: Drawing, zones) -> None:
 
 
 __all__ = [
+    "HEAT_BANDS",
+    "congestion",
+    "congestion_map",
     "fill_frames",
     "fills",
     "horizontal_frames",

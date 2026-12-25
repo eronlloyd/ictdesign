@@ -626,6 +626,56 @@ def _hall(path: str):
     return hall
 
 
+# --- packages -----------------------------------------------------------------------------------
+
+
+def _open_package(path: str):
+    from . import package
+
+    try:
+        return package.load(path)
+    except package.PackageError as e:
+        raise InputError(f"{path}: {e}") from None
+    except OSError as e:
+        raise InputError(f"cannot read {path}: {e.strerror}") from None
+
+
+def _said(p, where: str, args, out, err) -> int:
+    from . import package, serialize
+
+    found = package.check(p)
+    for x in found:
+        err.write(f"{x}\n")
+    if p.unknown:
+        err.write(f"Kept as they are, from a newer ictdesign: {', '.join(p.unknown)}\n")
+    held = {path: serialize.model_name(r) for path, r in p.records.items()}
+    held |= dict.fromkeys(p.files, "file")
+    text = "\n".join([f"{p.name or 'Design'}: {where}", *(f"  {n}" for n in sorted(held))])
+    _emit(out, {"name": p.name, "written": where, "holds": held}, args.json, text)
+    return FAIL if found else PASS
+
+
+def cmd_pack(args, out, err, stdin) -> int:
+    from . import package
+
+    p = _open_package(args.folder)
+    where = args.out or f"{Path(args.folder).resolve().name}.ict"
+    _write(where, package.dumps(p))
+    return _said(p, where, args, out, err)
+
+
+def cmd_unpack(args, out, err, stdin) -> int:
+    from . import package
+
+    p = _open_package(args.file)
+    where = args.out or str(Path(args.file).with_suffix(""))
+    try:
+        package.save_folder(p, where)
+    except OSError as e:
+        raise InputError(f"cannot write {where}: {e.strerror}") from None
+    return _said(p, where, args, out, err)
+
+
 def _node_plan(layout, args, out) -> int:
     """Write the plan of the numbered tray nodes, for a file whose routes are still to write."""
     from .draw import svg_file
@@ -923,6 +973,17 @@ def parser() -> argparse.ArgumentParser:
                    "the cables and routes are not checked")  # fmt: skip
     p.add_argument("--example", action="store_true", help="print an example file to start from")
     p.set_defaults(run=cmd_tray_study)
+
+    p = command("pack", "Make one *.ict file from the folder of a design.")
+    p.add_argument("folder", help="the folder, with its ictdesign.toml")
+    p.add_argument("-o", "--out", metavar="FILE", help="the file (default: named as the folder)")
+    p.set_defaults(run=cmd_pack)
+
+    p = command("unpack", "Turn a *.ict file into a folder, for git or to edit by hand.")
+    p.add_argument("file", help="the *.ict file")
+    p.add_argument("-o", "--out", metavar="FOLDER",
+                   help="the folder, new or empty (default: named as the file)")  # fmt: skip
+    p.set_defaults(run=cmd_unpack)
 
     p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
     p.add_argument("file", help="the vector PDF (- for standard input)")
