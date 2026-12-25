@@ -37,10 +37,14 @@ def test_a_door_is_a_gap_in_its_wall_with_its_name_inside(box, inward):
     assert {"Doorway", "Keepout"} <= said
 
 
-def test_a_door_between_two_rooms_is_a_gap_with_no_mark():
-    door = Keepout("Office", rect(3000, 2000, 100, 900), "door")
+@pytest.mark.parametrize(
+    ("name", "tagged"), [("1-104", True), ("Single door 1000 x 2134:12", False)]
+)
+def test_a_door_between_two_rooms_is_a_gap_tagged_with_its_number(name, tagged):
+    door = Keepout(name, rect(3000, 2000, 100, 900), "door")
     parts = [p for p, *_ in floor_plan(Layout(Floor("Room", ROOM, [door]))).walk()]
     styles = [p.style for p in parts if isinstance(p, (Polygon, Text))]
     assert "keepout-door" in styles
     assert "door-mark" not in styles
+    assert ("door-label" in styles) == tagged
     assert "Keepout" not in {p.text for p in parts if isinstance(p, Text)}

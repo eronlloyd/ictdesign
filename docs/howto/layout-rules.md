@@ -1,5 +1,5 @@
 ---
-index: 105
+index: 106
 summary: "keep what a hall must meet and what makes it better in one TOML file: limits with their basis and who can change them, goals in order, and several designs of the trays judged and ranked by them."
 ---
 
