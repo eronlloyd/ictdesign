@@ -24,7 +24,8 @@ One scalable unit (SU), as the guide designs it:
 | Other networks | storage, in-band and out-of-band | [The other three networks](other-networks.md) |
 | Compute racks | 8, four nodes and 40.8 kW in each | [Racks, power and cooling](racks.md) |
 | All racks | 12, in two rows of six | [The hall and its cable routes](hall.md) |
-| Longest fiber route | 11.6 m, against a reach of 50 m | [Optics and cabling](cabling.md) |
+| Longest compute cord route | 11.6 m, against a reach of 50 m | [Optics and cabling](cabling.md) |
+| Cable assemblies | 794 links on nine part numbers | [The cable assembly catalog](cable-catalog.md) |
 
 ## Contents
 
@@ -37,7 +38,9 @@ One scalable unit (SU), as the guide designs it:
 4. [Racks, power and cooling](racks.md): four nodes in a rack, fed three ways.
 5. [The hall and its cable routes](hall.md): where the racks stand, and how full the trays get.
 6. [Optics and cabling](cabling.md): transceivers, cords, reach and what to order.
-7. [From one SU to four](scaling.md): what repeats, what doesn't, and what to decide on day one.
+7. [The cable assembly catalog](cable-catalog.md): every cord of the four networks as a part number,
+   with specification sheets and what to order, also [as a PDF](files/h100-su-cable-catalog.pdf).
+8. [From one SU to four](scaling.md): what repeats, what doesn't, and what to decide on day one.
 
 ## What it is based on
 
