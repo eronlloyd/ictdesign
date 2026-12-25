@@ -2,6 +2,8 @@
 plans to 32 and 64 ONTs, the worst ONT's loss in each, and its margin against the GPON B+ and
 C+ and XGS-PON N1 classes."""
 
+from typing import TYPE_CHECKING
+
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..network.pon import tree
@@ -9,6 +11,10 @@ from ..optical.components import pon_splitter
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 FEEDER_M = 4000.0
@@ -98,7 +104,7 @@ def margin_chart() -> BarChart:
                     width_mm=140.0, height_mm=95.0, font_mm=FONT_MM)  # fmt: skip
 
 
-def plans_drawing():
+def plans_drawing() -> "Drawing":
     """The plans table and splitter table beside the margin chart."""
     plans = Table("Split plans: the worst ONT",
                   [Column("Plan", 28), Column("ONTs", 14, "end"), Column("Loss", 20, "end"),

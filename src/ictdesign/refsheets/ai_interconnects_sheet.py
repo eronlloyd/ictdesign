@@ -4,12 +4,18 @@ kinds are left at a given distance."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..cabling.interconnects import Interconnect, interconnects, options
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 DISTANCES_M = (1, 2, 2.5, 10, 40, 100, 400, 1000)
@@ -78,7 +84,7 @@ def kinds_table() -> DataTable:
                      rows)  # fmt: skip
 
 
-def interconnects_drawing():
+def interconnects_drawing() -> Drawing:
     """The table of kinds over the distance table and the power chart."""
     kinds = Table("Twin-port OSFP cables and modules, two ports to a module",
                   [Column("Kind", 56), Column("Port", 18), Column("Reach", 20, "end"),

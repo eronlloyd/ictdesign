@@ -38,7 +38,7 @@ import math
 import re
 import textwrap
 import tomllib
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..errors import ICTDesignError
@@ -274,9 +274,14 @@ def refs_in(drawing: Drawing) -> list[KeynoteRef]:
     return out
 
 
-def draw_tags(refs: Iterable[KeynoteRef], apply, size: float = TAG_MM,
-              obstacles: tuple = (), notes: Mapping[str, str] | None = None,
-              shape: str = "hexagon") -> list:  # fmt: skip
+def draw_tags(
+    refs: Iterable[KeynoteRef],
+    apply: Callable[[float, float], Point],
+    size: float = TAG_MM,
+    obstacles: tuple = (),
+    notes: Mapping[str, str] | None = None,
+    shape: str = "hexagon",
+) -> list:
     """The tags of ``refs`` on paper, framed in ``shape`` (a ``draw.tags.SHAPES`` name), clear
     of each other; ``apply`` maps a point of the view's drawing to the sheet. A ref with
     ``text`` has its note from ``notes`` (key to text) written to the right of its tag,

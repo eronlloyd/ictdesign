@@ -28,6 +28,7 @@ wouldn't compute.
 """
 
 from dataclasses import dataclass
+from typing import Any
 
 from ..errors import ICTDesignError
 from .drawing import INK, Drawing
@@ -526,7 +527,7 @@ def _number(value) -> str:
     return text.replace("-", "−")
 
 
-def from_sympy(expr, *, names: dict | None = None) -> Node:
+def from_sympy(expr: Any, *, names: dict | None = None) -> Node:
     """A SymPy expression (or ``Eq``) as a ``Node``: sums and differences, products with
     their negative powers as a fraction, powers, square roots, the natural ``log`` (set as
     ln; set a base-10 log with ``log10``), function calls and numbers. ``names`` sets a

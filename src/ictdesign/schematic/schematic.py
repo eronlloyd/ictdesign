@@ -19,14 +19,18 @@ engine's standard layers.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from ..draw.drawing import INK, MUTED, PAPER, SEP, STANDARD_LAYERS, Drawing, Layer, standard_layers
 from ..draw.shapes import Style
 from ..draw.svg import svg_file, to_svg
 from ..precision import close
 from .elements import Context, Element, Point, SchematicError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .telecom import Route
 
 E = TypeVar("E", bound=Element)
 
@@ -206,8 +210,17 @@ class Schematic:
             self.theta = placed.theta % 360.0
         return element
 
-    def route(self, start: Point, end: Point, media: str = "", *, label: str = "",
-              margin_mm: float = 3.0, main: bool = False, **kw) -> Element:  # fmt: skip
+    def route(
+        self,
+        start: Point,
+        end: Point,
+        media: str = "",
+        *,
+        label: str = "",
+        margin_mm: float = 3.0,
+        main: bool = False,
+        **kw: Any,
+    ) -> Route:
         """Connect ``start`` to ``end`` (anchors) with runs across and up or down that keep
         ``margin_mm`` clear of the blocks already placed (boxes and symbols; not rooms), and
         return the connection, a ``telecom.Route`` drawn by ``media`` as a ``Link`` is. The
@@ -240,7 +253,8 @@ class Schematic:
             raise SchematicError(f"No route from {start} to {end}: {exc}") from None
         points = simplify([(start[0], start[1]), *points, (end[0], end[1])])
         route = Route(points, media, label=label, **kw)
-        return self.add(route.main() if main else route)
+        self.add(route.main() if main else route)
+        return route
 
     def legend(self, at: Point | None = None, *, title: str = "Legend") -> Element:
         """Add a framed legend of every symbol used so far, each drawn small beside what it
@@ -250,8 +264,14 @@ class Schematic:
 
         return legend(self, at, title=title)
 
-    def notes(self, texts, at: Point | None = None, *, title: str = "General notes",
-              width_mm: float = 90.0) -> Element:  # fmt: skip
+    def notes(
+        self,
+        texts: Sequence[str],
+        at: Point | None = None,
+        *,
+        title: str = "General notes",
+        width_mm: float = 90.0,
+    ) -> Element:
         """Add framed, numbered general notes wrapped to ``width_mm``, with their top left at
         ``at`` (by default under the legend, if there is one), and return their frame."""
         from .legend import notes
@@ -357,7 +377,7 @@ class Schematic:
                     stroke=self.stroke_mm, font=self.ctx.font_mm)  # fmt: skip
         return d.fit(self.margin_mm)
 
-    def to_svg(self, **kw) -> str:
+    def to_svg(self, **kw: Any) -> str:
         """The schematic as an ``<svg>`` element; takes ``draw.to_svg``'s options."""
         return to_svg(self.drawing(), **kw)
 
@@ -365,7 +385,7 @@ class Schematic:
         """A standalone SVG file, at full size in millimeters."""
         return svg_file(self.drawing(), theme)
 
-    def pdf_file(self, **kw) -> bytes:
+    def pdf_file(self, **kw: Any) -> bytes:
         """A PDF, its layers switchable in the viewer; takes ``draw.pdf.pdf_file``'s options
         and needs ``ictdesign[pdf]``."""
         from ..draw.pdf import pdf_file

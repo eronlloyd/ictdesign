@@ -39,6 +39,7 @@ stretch of floor where the face gets a task's pixel density:
 
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..draw import Dim, Drawing, Line, Polygon, Rect, Style, Text
@@ -46,6 +47,10 @@ from ..draw.drawing import INK, standard_layers
 from ..draw.elevations import BAND, band, height, mounted, wall
 from ..draw.section import Section
 from .doors import DoorError, HardwareSet, Opening, category
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .video import Camera, Mount
+
 
 __all__ = ["Band", "Mounting", "camera_section", "door_elevation", "hardware_band", "mounting"]
 
@@ -246,8 +251,15 @@ def _width(x1: float, x2: float, y: float, w: float):
     return Dim(x1, y, x2, y, f"{w:g} mm", 0, layer="dimensions")
 
 
-def camera_section(camera, mount, need: str = "identify", *, person: str = "person",
-                   length_m: float | None = None, title: str = "") -> Drawing:  # fmt: skip
+def camera_section(
+    camera: "Camera",
+    mount: "Mount",
+    need: str = "identify",
+    *,
+    person: str = "person",
+    length_m: float | None = None,
+    title: str = "",
+) -> Drawing:
     """A camera in section, as a fitted ``draw.Drawing`` in mm (x along the floor from the
     point under the lens, z up): the lens at its mount height, the top and bottom rays of its
     vertical view at its tilt, the head and face heights of a standing ``person``, the blind

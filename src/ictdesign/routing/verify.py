@@ -31,10 +31,17 @@ Each returns a list of problems in words: empty when the route is sound.
 import itertools
 import math
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from ..pathways.components import SNAP_MM
 from ..spaces.floor import Layout
 from ..spaces.keys import rack_key
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .assign import Assignment
+    from .rules import Rules
+    from .search import Route
+
 
 KINK_DEG = 30.0  # the most a route may change direction at one drawn point
 _GAP_MM = SNAP_MM + 1.0  # ends this close are one point (whole-mm rounding at each end)
@@ -64,7 +71,7 @@ def _traced(route) -> list[tuple]:
     return out
 
 
-def verify(route, layout: Layout, *, rules=None) -> list[str]:
+def verify(route: "Route", layout: Layout, *, rules: "Rules | None" = None) -> list[str]:
     """The problems with ``route`` (a ``routing.Route``) in ``layout``, checked without the
     search's code; empty when it keeps every rule.
 
@@ -141,7 +148,7 @@ def verify(route, layout: Layout, *, rules=None) -> list[str]:
     return out
 
 
-def verify_assignment(assignment, layout: Layout) -> list[str]:
+def verify_assignment(assignment: "Assignment", layout: Layout) -> list[str]:
     """The problems with an ``routing.Assignment``: each placed route's (``verify``), then
     each run's fill over its limit or listing other cables than the routes through it.
 

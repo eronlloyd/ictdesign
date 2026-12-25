@@ -28,6 +28,7 @@ leaves open, or beside the plan when none is.
 """
 
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from ...draw.drawing import PAPER, Drawing, standard_layers
@@ -100,7 +101,7 @@ def band_edges(threshold_dbm: float, *, step_db: float = 10.0,
     return tuple(float(threshold_dbm + k * step_db) for k in range(count))
 
 
-def bands(edges_dbm) -> tuple[Band, ...]:
+def bands(edges_dbm: Sequence[float]) -> tuple[Band, ...]:
     """The bands for ``edges_dbm`` (ascending; the first is the threshold): one under the
     threshold, then one from each edge to the next.
 
@@ -134,9 +135,18 @@ def _scale(outline) -> float:
     return max(max(xs) - min(xs), max(ys) - min(ys)) / 60
 
 
-def heat_layer(cov: Coverage, outline, *, threshold_dbm: float, edges_dbm=None,
-               walls=(), placement: Placement | None = None, critical=(),
-               legend: bool = True, font: float | None = None) -> Group:  # fmt: skip
+def heat_layer(
+    cov: Coverage,
+    outline: Sequence[tuple[float, float]],
+    *,
+    threshold_dbm: float,
+    edges_dbm: Sequence[float] | None = None,
+    walls: Sequence[Wall] = (),
+    placement: Placement | None = None,
+    critical: Iterable[Sequence[tuple[float, float]]] = (),
+    legend: bool = True,
+    font: float | None = None,
+) -> Group:
     """The coverage ``cov``, worked out on ``outline``, as shapes to draw over a plan of the
     same floor (plan mm, y to the south): the cells in bands from ``threshold_dbm`` (or
     ``edges_dbm``; see ``band_edges``), the ``walls``, the antennas of ``placement`` by name,
@@ -216,10 +226,10 @@ def heat_layer(cov: Coverage, outline, *, threshold_dbm: float, edges_dbm=None,
              for k, x0, x1, y0, y1 in rects]  # fmt: skip
     items = fills + items
     items.append(Polygon(tuple(outline), stroke=INK, width=font / 8, layer="spaces"))
-    for area in critical:
+    for zone in critical:
         items.append(
             Polygon(
-                tuple(area),
+                tuple(zone),
                 stroke=CRITICAL,
                 width=font / 10,
                 dash=True,
@@ -278,9 +288,17 @@ def _legend(cov: Coverage, outline, table, font: float) -> list:
     return out
 
 
-def heat_map(cov: Coverage, outline, *, threshold_dbm: float, edges_dbm=None, walls=(),
-             placement: Placement | None = None, critical=(),
-             title: str | None = None) -> Drawing:  # fmt: skip
+def heat_map(
+    cov: Coverage,
+    outline: Sequence[tuple[float, float]],
+    *,
+    threshold_dbm: float,
+    edges_dbm: Sequence[float] | None = None,
+    walls: Sequence[Wall] = (),
+    placement: Placement | None = None,
+    critical: Iterable[Sequence[tuple[float, float]]] = (),
+    title: str | None = None,
+) -> Drawing:
     """The coverage ``cov`` on its own drawing: ``heat_layer``'s bands, walls, antennas,
     critical areas and legend, with a north arrow, a 5 m scale bar and a note of the model,
     the share of the floor over the threshold and the cells outside the model's range.

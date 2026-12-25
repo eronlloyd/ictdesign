@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
@@ -538,8 +539,15 @@ def _mesh(g: Geometry):
     raise ICTDesignError(f"Unknown geometry {g.kind}")  # pragma: no cover
 
 
-def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization: str = "",
-                 notice: str = "", style: StyleSheet | None = None):  # fmt: skip
+def model_to_ifc(
+    model: IfcModel,
+    *,
+    issued: datetime | date | str | None = None,
+    author: str = "",
+    organization: str = "",
+    notice: str = "",
+    style: StyleSheet | None = None,
+) -> Any:
     """An ``ifcopenshell.file`` of an ``IfcModel``.
 
     Parameters
@@ -570,10 +578,20 @@ def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization
     return w.write(issued, author, organization or CREDIT, notice, __version__, ifcopenshell)
 
 
-def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_ADD2",
-           project: str = "", site: str = "", building: str = "", issued=None,
-           author: str = "", organization: str = "", notice: str = "",
-           style: StyleSheet | None = None):  # fmt: skip
+def to_ifc(
+    layout: Layout,
+    plant: Plant | None = None,
+    *,
+    schema: str = "IFC4X3_ADD2",
+    project: str = "",
+    site: str = "",
+    building: str = "",
+    issued: datetime | date | str | None = None,
+    author: str = "",
+    organization: str = "",
+    notice: str = "",
+    style: StyleSheet | None = None,
+) -> Any:
     """The IFC model of a layout and its plant, as an ``ifcopenshell.file``.
 
     Parameters
@@ -613,7 +631,7 @@ def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_
 
 
 @keywords("plant")
-def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw) -> None:
+def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw: Any) -> None:
     """Write the IFC model of a layout and its plant to ``path`` (an ``.ifc`` file); the
     keywords are ``to_ifc``'s. The header names the file.
 

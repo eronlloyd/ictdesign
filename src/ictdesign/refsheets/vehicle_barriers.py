@@ -3,6 +3,7 @@ each test vehicle brings at each speed, how far past the barrier it may travel, 
 K ratings, from ``security.perimeter`` and ``data/security_perimeter.toml``."""
 
 import math
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..draw import Line, Rect, Text
@@ -15,6 +16,10 @@ from .blocks import GAP_MM, Block, chart, column, compose, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 KMH_PER_MPH = 1.609344
@@ -133,7 +138,7 @@ def penetration_strip() -> Block:
     return Block(x0 + STRIP_W_MM, height, parts)
 
 
-def barriers_drawing():
+def barriers_drawing() -> "Drawing":
     """The designation's tables and strip beside the energy chart."""
     vs = Table("Test vehicle",
                [Column("Letter", 16), Column("Vehicle", 52), Column("Mass", 26, "end"),

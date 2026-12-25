@@ -4,6 +4,7 @@ are named by number and part, never quoted, and the edition is left to the proje
 """
 
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..draw.sheets import Column, Table
@@ -11,6 +12,10 @@ from .blocks import GAP_MM, column, compose, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.4
 
@@ -34,7 +39,7 @@ def map_rows() -> list[tuple[str, str, str]]:
     return [(t["topic"], t["us"], t["international"]) for t in topics()]
 
 
-def map_drawing():
+def map_drawing() -> "Drawing":
     """The topic table and how to read it."""
     t = Table("Which standard covers what",
               [Column("Topic", 62), Column("United States", 84),

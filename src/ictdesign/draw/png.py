@@ -15,6 +15,7 @@ b'\\x89PNG\\r\\n\\x1a\\n'
 
 import itertools
 import math
+from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -23,6 +24,9 @@ from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
 from .shapes import Style
 from .text import FONT_FILE
 from .transform import Transform
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from PIL.Image import Image
 
 
 class PngError(ICTDesignError):
@@ -41,9 +45,16 @@ def _pillow():
 
 
 @keywords("theme", "background", "supersample", "font", "width_px")
-def to_image(drawing: Drawing, dpi: float = 200.0, *, theme: dict[str, Style] | None = None,
-             background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
-             width_px: int | None = None):  # fmt: skip
+def to_image(
+    drawing: Drawing,
+    dpi: float = 200.0,
+    *,
+    theme: dict[str, Style] | None = None,
+    background: str | None = "#ffffff",
+    supersample: int = 2,
+    font: str | None = None,
+    width_px: int | None = None,
+) -> "Image":
     """The drawing as a Pillow ``Image`` (RGBA), at its real size and ``dpi``, or scaled to
     ``width_px`` pixels across (for a floor plan drawn at full size).
 
@@ -323,7 +334,8 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
     if palette:
         from PIL import Image
 
-        if img.getextrema()[3][0] == 255:  # an opaque page: median cut keeps it exact
+        alpha_min, _ = img.getchannel("A").getextrema()
+        if alpha_min == 255:  # an opaque page: median cut keeps it exact
             img = img.convert("RGB").quantize(256, method=Image.Quantize.MEDIANCUT,
                                               dither=Image.Dither.NONE)  # fmt: skip
         else:  # the only method Pillow has for transparency
@@ -341,7 +353,7 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
     return buffer.getvalue()
 
 
-def png_files(drawings: list[Drawing], workers: int | None = None, **options) -> list[bytes]:
+def png_files(drawings: list[Drawing], workers: int | None = None, **options: Any) -> list[bytes]:
     """PNG files of many drawings, such as a sheet set's pages, in their order.
 
     Drawing a page is independent of the others and takes the processor, so they are drawn

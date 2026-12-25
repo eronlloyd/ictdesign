@@ -48,11 +48,17 @@ Every value is pending validation (#411).
 
 from collections import Counter
 from functools import cache
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..errors import ICTDesignError
 from .signal import SignalError, SignalGraph, transport
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..copper.poe import Port, Switch
+    from ..network.ipam.plan import Need
+    from ..power.poe import BudgetResult
+
 
 __all__ = [
     "NetworkError",
@@ -79,7 +85,9 @@ def poe_class(kind: str) -> int | None:
     return _poe().get(kind)
 
 
-def poe_ports(g: SignalGraph, switch: str, *, classes: dict[str, int] | None = None):
+def poe_ports(
+    g: SignalGraph, switch: str, *, classes: dict[str, int] | None = None
+) -> "list[Port]":
     """The PoE-powered devices linked to network switch ``switch`` over Ethernet, as
     ``copper.poe.Port``\\s: each named for its device, with the class its kind asks for (or
     ``classes[name]``) and its link's length."""
@@ -100,8 +108,13 @@ def poe_ports(g: SignalGraph, switch: str, *, classes: dict[str, int] | None = N
     return out
 
 
-def poe_budget(g: SignalGraph, switch, *, method: str = "class",
-               classes: dict[str, int] | None = None):  # fmt: skip
+def poe_budget(
+    g: SignalGraph,
+    switch: "Switch",
+    *,
+    method: str = "class",
+    classes: dict[str, int] | None = None,
+) -> "BudgetResult":
     """``power.poe.budget`` for a ``copper.poe.Switch`` named as a device of the graph, over
     the PoE devices linked to it."""
     from ..power.poe import budget
@@ -113,8 +126,15 @@ def _hosts(g: SignalGraph) -> list[str]:
     return [d.name for d in g.devices if any(p.signal == "ethernet" for p in d.ports)]
 
 
-def ip_needs(g: SignalGraph, *, vlan: int | None = None, site: str = "", name: str = "A/V",
-             by_room: bool = False, growth_pct: float | None = None):  # fmt: skip
+def ip_needs(
+    g: SignalGraph,
+    *,
+    vlan: int | None = None,
+    site: str = "",
+    name: str = "A/V",
+    by_room: bool = False,
+    growth_pct: float | None = None,
+) -> "list[Need]":
     """The ``network.ipam.Need``\\s of an A/V system: one subnet for every device with an
     Ethernet port, or one per room with ``by_room`` (VLANs numbered on from ``vlan``)."""
     from ..network.ipam import Need

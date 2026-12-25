@@ -2,6 +2,8 @@
 conductors (``security.wiring``), the points it takes on its controller (``security.access``)
 and how far its lock circuit reaches on each wire size (``security.lock_power``)."""
 
+from typing import TYPE_CHECKING
+
 from ..draw.sheets import Column, Table
 from ..precision import fmt
 from ..security.access import Door, Points, Reader, link, points
@@ -12,6 +14,10 @@ from .blocks import GAP_MM, Block, column, compose, drawing, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 DETAIL_SCALE = 0.05  # the detail's 60 mm lettering prints at 3 mm
@@ -125,7 +131,7 @@ def lock_current_a(voltage_v: float) -> tuple[float, float]:
     return x.total_a, x.total_inrush_a
 
 
-def door_wired_drawing():
+def door_wired_drawing() -> "Drawing":
     """The wiring detail beside the table of runs, the lock's reach and how to read them."""
     door = example_door()
     p = door.points

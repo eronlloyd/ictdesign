@@ -47,6 +47,7 @@ import json
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import Any
 
 from .._compat import keywords
 from ..power.circuits import CircuitResult
@@ -80,11 +81,11 @@ class Graph:
     edges: list[tuple[str, str, dict]] = field(default_factory=list)
     directed: bool = True
 
-    def add(self, node: str, kind: str, **attrs) -> str:
+    def add(self, node: str, kind: str, **attrs: Any) -> str:
         self.nodes[node] = {"kind": kind, **attrs}
         return node
 
-    def link(self, a: str, b: str, **attrs) -> None:
+    def link(self, a: str, b: str, **attrs: Any) -> None:
         self.edges.append((a, b, attrs))
 
     def succ(self, node: str, without: frozenset = frozenset()) -> list[str]:
@@ -917,7 +918,7 @@ def dc_n_minus_1(plant: DcPlant, feeds: list[CircuitResult]) -> list[Failure]:
     return [dc_failure(plant, feeds, [n], g=g) for n, a in g.nodes.items() if a["kind"] != "load"]
 
 
-def to_networkx(g: Graph):
+def to_networkx(g: Graph) -> Any:
     """The graph as a NetworkX ``DiGraph`` (or ``Graph`` when undirected); needs networkx.
 
     Parameters
@@ -979,7 +980,7 @@ def topologic_cells(fit: Fit) -> list[dict]:
     return out
 
 
-def to_topologic(fit: Fit):
+def to_topologic(fit: Fit) -> Any:
     """The test fit as a Topologic ``Cluster`` of cells, each with its dictionary (needs
     TopologicPy and its OpenCASCADE backend, installed separately; see #115).
 

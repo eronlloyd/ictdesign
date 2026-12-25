@@ -2,6 +2,8 @@
 the tension builds along a run pulled from each end, and why bend radius, not tension, often
 governs."""
 
+from typing import TYPE_CHECKING
+
 from ..cabling.cables import CableLine
 from ..draw.chart import Axis, LineChart, Series
 from ..draw.sheets import Column, Table
@@ -9,6 +11,10 @@ from ..pathways import pull
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 DUCT_MM = 27.0
@@ -116,7 +122,7 @@ def check_table() -> DataTable:
                      tuple(rows))  # fmt: skip
 
 
-def pulling_drawing():
+def pulling_drawing() -> "Drawing":
     """The equations and the profile table beside the tension chart and the lesson."""
     eq = Table("The pulling equations", [Column("Section", 32), Column("Tension", 64)],
                list(EQUATIONS), size=FONT_MM)  # fmt: skip

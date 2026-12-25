@@ -38,6 +38,7 @@ plan's register is then the list of what to confirm.
 """
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from .._compat import keywords
@@ -557,7 +558,9 @@ DEFAULT_MODULES = (Compute, Network, Hall, Power, Cooling, Support)
 
 
 @keywords("revision")
-def compose(requirement: Requirement, modules=None, *, revision: str = "") -> CapacityPlan:
+def compose(
+    requirement: Requirement, modules: Iterable[Module] | None = None, *, revision: str = ""
+) -> CapacityPlan:
     """The capacity plan the ``modules`` build for a ``requirement``, run in stage order.
     Without ``modules``, one of each with its defaults; give a module to change its
     settings, such as ``[Hall(racks_per_row=12)]``, and the others are added with theirs.

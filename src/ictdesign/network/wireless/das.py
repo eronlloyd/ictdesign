@@ -47,8 +47,9 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
 from ...copper.media import CableError
 from ...errors import ICTDesignError
@@ -58,6 +59,10 @@ from .passives import Attenuator, PassiveError, coax, coupler, couplers, pim_dbm
 from .passives import check as check_part
 from .problems import Problem
 from .rf import Stage, cascade, noise_floor_dbm, per_channel_dbm, power_sum_dbm
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .passives import Coupler, Splitter
+
 
 __all__ = [
     # elements
@@ -197,7 +202,7 @@ class Split:
             raise DASError(str(e)) from None
 
     @property
-    def part(self):
+    def part(self) -> Splitter:
         return splitter(len(self.branches), self.family)
 
     def token(self) -> str:
@@ -222,7 +227,7 @@ class Tap:
             raise DASError(str(e)) from None
 
     @property
-    def part(self):
+    def part(self) -> Coupler:
         return coupler(self.coupling_db, self.family)
 
     def token(self) -> str:
@@ -941,9 +946,16 @@ def _level_at(tree: Tree, d: Downlink, el: Element, ref: str, where: str) -> flo
     return level + _step_gain_db(el, d.mhz) if where == "out" else level
 
 
-def intermod(tree: Tree, *, carriers_mhz, uplink_mhz, bandwidth_hz: float,
-             bda_noise_figure_db: float, margin_db: float = IM3_MARGIN_DB,
-             connector_pim_dbc: float | None = None) -> list[Problem]:  # fmt: skip
+def intermod(
+    tree: Tree,
+    *,
+    carriers_mhz: Iterable[float | tuple[float, float]],
+    uplink_mhz: Iterable[tuple[float, float]],
+    bandwidth_hz: float,
+    bda_noise_figure_db: float,
+    margin_db: float = IM3_MARGIN_DB,
+    connector_pim_dbc: float | None = None,
+) -> list[Problem]:
     """The third-order PIM products (2f1 − f2, 2f2 − f1) of the downlink carriers that land in
     an ``uplink_mhz`` band (a list of ``(low, high)``) and reach the BDA's uplink less than
     ``margin_db`` under its noise floor in ``bandwidth_hz``.

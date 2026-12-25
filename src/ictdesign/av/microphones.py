@@ -50,6 +50,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from math import hypot, log10, radians, tan
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
@@ -58,6 +59,10 @@ from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
 from .seating import SeatingPlan
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 __all__ = [
     "MicError",
@@ -227,7 +232,7 @@ COVERED = "#1b64be"
 MISSED = "#f18a59"
 
 
-def mic_plan(room: Room, mics: Sequence[PlacedMic], seats: SeatingPlan):
+def mic_plan(room: Room, mics: Sequence[PlacedMic], seats: SeatingPlan) -> "Drawing":
     """The microphone zones in plan, as a fitted ``draw.Drawing`` in mm: the room's walls, each
     seat filled by whether a microphone picks it up, each microphone with its pickup circle and
     name, and a legend."""

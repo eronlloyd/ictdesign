@@ -27,10 +27,16 @@ import csv
 import io
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from ..spaces.floor import Layout
+
 
 __all__ = ["KINDS", "EnclosureError", "EnclosureType", "enclosure_types", "enclosure_type",
            "zda_max_connections", "Enclosure", "capacity", "used", "served_outlets", "Problem",
@@ -189,7 +195,7 @@ def capacity(e: Enclosure) -> int:
     return t.trays * t.splices_per_tray if t.kind == "splice-closure" else t.ports
 
 
-def served_outlets(layout, e: Enclosure) -> list:
+def served_outlets(layout: "Layout", e: Enclosure) -> list:
     """The outlets a TE or ZDA serves: those whose ``served_from`` names it or its space.
 
     Parameters
@@ -211,7 +217,7 @@ def served_outlets(layout, e: Enclosure) -> list:
     return [o for o in layout.outlets if o.served_from in names]
 
 
-def used(layout, e: Enclosure) -> int:
+def used(layout: "Layout", e: Enclosure) -> int:
     """How much of an enclosure is used: splices in a splice closure, the jacks of the
     outlets it serves in a TE or ZDA.
 
@@ -244,7 +250,7 @@ class Problem(BaseProblem):
     ``zda``, ``space``, ``served``), a ``message`` and the enclosure's tag (``refs``)."""
 
 
-def check(layout) -> list[Problem]:
+def check(layout: "Layout") -> list[Problem]:
     """What is wrong with the layout's enclosures: a splice closure with more splices than its
     trays hold or more cables than its entries; a TE or ZDA serving more jacks than it has
     ports, or a ZDA past the most connections ``tia-942`` allows; a TE or ZDA outside a space of
@@ -299,7 +305,7 @@ def check(layout) -> list[Problem]:
 SCHEDULE_HEADER = ("Tag", "Type", "Kind", "Space", "Served from", "Used", "Capacity")
 
 
-def schedule(layout) -> list[tuple]:
+def schedule(layout: "Layout") -> list[tuple]:
     """The enclosure schedule: a row for each enclosure, with the columns of
     ``SCHEDULE_HEADER``.
 
@@ -322,7 +328,7 @@ def schedule(layout) -> list[tuple]:
     return out
 
 
-def schedule_csv(layout) -> str:
+def schedule_csv(layout: "Layout") -> str:
     """The enclosure schedule as CSV text: a header row, then ``schedule``'s rows.
 
     Parameters
@@ -342,7 +348,9 @@ def schedule_csv(layout) -> str:
     return buffer.getvalue()
 
 
-def schedule_table(layout, *, text_mm: float = 2.0, title: str = "Enclosure schedule"):
+def schedule_table(
+    layout: "Layout", *, text_mm: float = 2.0, title: str = "Enclosure schedule"
+) -> "Table":
     """The enclosure schedule as a ``draw.sheets.Table``, to place on a sheet.
 
     Parameters

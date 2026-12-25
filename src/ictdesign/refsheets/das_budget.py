@@ -8,6 +8,9 @@ The path indoors is log-distance, with the exponent ITU-R P.1238 lists for offic
 900 MHz; a real design calibrates it with the losses measured on site.
 """
 
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
 from ..draw.sheets import Column, Table
 from ..network.wireless.bands import band
 from ..network.wireless.das import Amp, Ant, Cable, Element, Loss, Pad, Split, Tap, Tree, parse
@@ -20,6 +23,10 @@ from .blocks import compose, drawing, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 TREE = ("BDA 27dBm/4 > coax:7/8:40 > tap:7(coax:1/2:15 > ant:ceiling-omni:A1 | "
@@ -206,13 +213,13 @@ def uplink_rows() -> list[tuple[str, str, str]]:
     return out
 
 
-def ledger(title: str, rows) -> Table:
+def ledger(title: str, rows: Sequence[tuple[str, ...]]) -> Table:
     """A step, gain and level table."""
     return Table(title, [Column("Step", 78), Column("Gain", 22, "end"),
-                         Column("Level", 40, "end")], rows, size=FONT_MM)  # fmt: skip
+                         Column("Level", 40, "end")], list(rows), size=FONT_MM)  # fmt: skip
 
 
-def budget_drawing():
+def budget_drawing() -> "Drawing":
     """The block diagram on top, the two ledgers under it and how to read them."""
     down, up = mhz()
     d = block_diagram(tree(), mhz=down, uplink_mhz=up).drawing()

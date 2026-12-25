@@ -2,6 +2,8 @@
 modes and their IEC 62040-3 classes, what each redundancy leaves usable, and how runtime falls
 as the load rises, new and at end of life."""
 
+from typing import TYPE_CHECKING
+
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..power import ups
@@ -9,6 +11,10 @@ from ..power.batteries import Battery, DischargeTable
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 MODULE_KW = 50
@@ -88,7 +94,7 @@ def runtime_chart() -> BarChart:
                     width_mm=150.0, height_mm=100.0, font_mm=FONT_MM)  # fmt: skip
 
 
-def ups_drawing():
+def ups_drawing() -> "Drawing":
     """The modes and redundancy tables beside the runtime chart."""
     modes = Table("Modes and IEC 62040-3 classes",
                   [Column("Mode", 80), Column("Class", 16), Column("Bypass", 18)],

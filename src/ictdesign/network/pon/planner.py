@@ -34,6 +34,7 @@ the ratio stands for a cascade too.
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from ..._compat import keywords
 from ...precision import EPS, at_least, fmt, within
@@ -190,7 +191,7 @@ class PortPlan:
         return not self.problems
 
 
-def plan_areas(areas: Sequence[dict], **defaults) -> PortPlan:
+def plan_areas(areas: Sequence[dict], **defaults: Any) -> PortPlan:
     """Plan several serving areas: each a dict of ``plan_area``'s arguments (``name``,
     ``units``, ``distance_m`` and any others), with ``defaults`` for what an area leaves out.
 

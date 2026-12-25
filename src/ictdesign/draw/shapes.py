@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from .._compat import renamed as _renamed
 from ..errors import ICTDesignError
@@ -552,7 +552,7 @@ MARKS = (Anchor, Slot)  # parts of a drawing that are data for a page, drawn by 
 STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 
 
-def own_style(it) -> Style:
+def own_style(it: Any) -> Style:
     """The look set on the shape itself.
 
     Parameters

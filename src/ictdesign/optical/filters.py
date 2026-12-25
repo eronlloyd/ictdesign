@@ -30,11 +30,17 @@ flatter with steeper edges. This is a planning approximation, not a measured sha
 
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import at_least
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FILTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.10: maximum, for an optical filter
 KINDS = ("mux", "demux", "oadm", "wss", "filter")
@@ -81,7 +87,7 @@ class Filter:
         return _DB_AT_EDGE * (2 * abs(offset_ghz) / self.passband_ghz) ** (2 * self.order)
 
 
-def cascade_loss_db(filters) -> float:
+def cascade_loss_db(filters: Iterable[Filter]) -> float:
     """The insertion loss of a chain of filter passes, in dB.
 
     Parameters
@@ -97,7 +103,7 @@ def cascade_loss_db(filters) -> float:
     return round(sum(f.insertion_loss_db for f in filters), 6)
 
 
-def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
+def cascade_passband_ghz(filters: Iterable[Filter], drop_db: float = _DB_AT_EDGE) -> float:
     """The width over which a chain of filters together lose no more than ``drop_db`` beyond
     their insertion loss (by default 3 dB). Filters with no passband width are left out.
 
@@ -122,7 +128,7 @@ def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
     def drop(half_ghz: float) -> float:
         return sum(f.loss_at_db(half_ghz) for f in shaped)
 
-    lo, hi = 0.0, max(f.passband_ghz for f in shaped)
+    lo, hi = 0.0, max(f.passband_ghz for f in shaped if f.passband_ghz is not None)
     while drop(hi) < drop_db:
         hi *= 2
     for _ in range(60):
@@ -144,7 +150,7 @@ class PassbandCheck:
         return at_least(self.margin_ghz, 0.0)
 
 
-def check_passband(filters, signal_ghz: float) -> PassbandCheck:
+def check_passband(filters: Iterable[Filter], signal_ghz: float) -> PassbandCheck:
     """Whether a chain of filters leaves a 3 dB passband at least as wide as a signal (for a
     coherent signal, about its symbol rate in GBd times one plus its roll-off).
 
@@ -222,8 +228,15 @@ def wwdm(outputs: int) -> Filter:
 # --- drawing --------------------------------------------------------------------------------
 
 
-def passband_drawing(filters, signal_ghz: float | None = None, *, width_mm: float = 150.0,
-                     height_mm: float = 70.0, floor_db: float = 12.0, title: str = ""):  # fmt: skip
+def passband_drawing(
+    filters: Iterable[Filter],
+    signal_ghz: float | None = None,
+    *,
+    width_mm: float = 150.0,
+    height_mm: float = 70.0,
+    floor_db: float = 12.0,
+    title: str = "",
+) -> "Drawing":
     """The passband of a chain of filters as a chart, in mm: the extra loss across the
     channel, from its center out, of one pass through the narrowest filter (dashed) and of
     the whole chain, with the 3 dB line and the chain's 3 dB width marked. With

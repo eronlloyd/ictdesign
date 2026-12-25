@@ -36,12 +36,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from math import log10
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
 from ..power.conductors import Conductor, conductor, loop_ohm
 from ..precision import EPS, fmt
 from .problems import Problem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+
 
 __all__ = [
     "Amplifier",
@@ -286,7 +291,7 @@ def check(zones: Sequence[Zone], amplifiers: Sequence[Amplifier]) -> list[Proble
     return out
 
 
-def zone_schedule(zones: Sequence[Zone], amplifiers: Sequence[Amplifier]):
+def zone_schedule(zones: Sequence[Zone], amplifiers: Sequence[Amplifier]) -> "Table":
     """The zone schedule as a ``draw.sheets.Table``: each zone with its amplifier and channel,
     line, loudspeakers, taps or impedance, share of the channel's rating, cable and the power
     its cable loses."""

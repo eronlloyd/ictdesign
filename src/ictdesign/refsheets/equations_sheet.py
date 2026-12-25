@@ -7,6 +7,7 @@ Every result is the library's own call; the equations only show how it was reach
 """
 
 import math
+from typing import TYPE_CHECKING
 
 from ..cabling.cables import CableLine
 from ..draw import Text
@@ -22,6 +23,10 @@ from .blocks import GAP_MM, Block, column, compose
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 EQ_MM = 4.2
@@ -169,7 +174,7 @@ def card(title: str, eq: Aligned, note: str) -> Block:
     return Block(max(CARD_W_MM, eq.width), height, parts)
 
 
-def equations_drawing():
+def equations_drawing() -> "Drawing":
     """The cards in two columns."""
     cards = [card(*e) for e in equations()]
     half = (len(cards) + 1) // 2

@@ -3,6 +3,8 @@ as a riser by ``schematic.models.from_bonding``, sized and checked by ``spaces.b
 the parts of the system and what each room's busbar bonds.
 """
 
+from typing import TYPE_CHECKING
+
 from ..draw.sheets import Column, Table
 from ..schematic.models import from_bonding
 from ..spaces.bonding import Backbone, BondedRoom, BondingReport, Building, check, minimum_size
@@ -10,6 +12,10 @@ from .blocks import GAP_MM, column, compose, drawing, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 SCALE = 1.7
@@ -85,7 +91,7 @@ def bond_rows() -> list[tuple[str, str]]:
     return [(name, minimum_size(slug)) for slug, name in BONDS]
 
 
-def riser_drawing():
+def riser_drawing() -> "Drawing":
     """The riser on the left; the parts, the sizes and the bonds on the right."""
     d = from_bonding(building(), report()).drawing()
     parts = Table("The parts",

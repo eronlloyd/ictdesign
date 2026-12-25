@@ -138,7 +138,7 @@ def racks_table() -> DataTable:
                       Field("flow_10c_lpm", "Water at a 10 °C rise", "L/min")), rows)  # fmt: skip
 
 
-def power_cooling_drawing():
+def power_cooling_drawing() -> Drawing:
     """The loop drawing and the tables."""
     current = Table("Current for the whole rack",
                     [Column("Rack", 24, "end"), Column("208 V AC", 26, "end"),

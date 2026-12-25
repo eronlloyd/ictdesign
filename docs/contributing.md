@@ -148,7 +148,12 @@ in code written before the check; it has been empty since 0.6.1 and may not grow
 fails CI. Fix it; don't add it to the baseline.
 
 `uv run mypy` lists the errors themselves. Annotate every public function's parameters and
-return value.
+return value: `tests/test_annotations.py` fails on one without a type. Take `Iterable` for what
+you go through once and `Sequence` for the rest, so callers may pass a list or a tuple.
+
+A new module is also checked with `mypy --strict`. The modules written before that are listed in
+`scripts/mypy_lenient.txt`, a list that only shrinks: `uv run python scripts/typecheck.py --update`
+takes out the ones that are clean.
 
 ### Private names
 

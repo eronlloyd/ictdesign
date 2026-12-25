@@ -4,11 +4,17 @@ clean test must run."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..draw.sheets import Column, Table
 from ..network import linkhealth as lh
 from .blocks import GAP_MM, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 SPEEDS_GBPS = (100, 200, 400, 800)
@@ -88,7 +94,7 @@ def causes_table() -> DataTable:
                       Field("action", "What to do")), rows)  # fmt: skip
 
 
-def faults_drawing():
+def faults_drawing() -> Drawing:
     """The two cause lists beside the readings, the codes and the test times."""
 
     def causes(title: str, state: str) -> Table:

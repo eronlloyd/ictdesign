@@ -33,8 +33,14 @@ import csv
 import io
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..problems import Problem as BaseProblem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from ..spaces.floor import Layout
+
 
 __all__ = ["KINDS", "Label", "labels", "Problem", "check", "LABEL_HEADER", "label_rows",
            "label_csv", "label_table"]  # fmt: skip
@@ -63,7 +69,7 @@ def _p(prefix: str, tag: str) -> str:
     return f"{prefix}-{tag}" if prefix else tag
 
 
-def labels(layout, prefix: str = "") -> list[Label]:
+def labels(layout: "Layout", prefix: str = "") -> list[Label]:
     """Every label the layout's physical channel takes, in the order the model holds them.
 
     Parameters
@@ -78,6 +84,9 @@ def labels(layout, prefix: str = "") -> list[Label]:
     list[Label]
         The labels.
     """
+    from ..pathways.drops import SurfaceRaceway
+    from ..spaces.entrance import EntranceCable, EntranceConduit
+
     out: list[Label] = []
     for o in layout.outlets:
         out.append(Label("outlet", o.tag, _p(prefix, o.tag), 1, o.x_mm, o.y_mm))
@@ -91,7 +100,7 @@ def labels(layout, prefix: str = "") -> list[Label]:
         x, y = w.points[0]
         out.append(Label("pathway", w.name, _p(prefix, w.name), 2, x, y))
     for it in layout.pathway_items:
-        x, y = (it.x_mm, it.y_mm) if hasattr(it, "x_mm") else it.points[0]
+        x, y = it.points[0] if isinstance(it, SurfaceRaceway) else (it.x_mm, it.y_mm)
         two = 2 if type(it).__name__ == "Sleeve" else 1  # each side of the wall or floor
         out.append(Label("pathway-item", it.tag, _p(prefix, it.tag), two, x, y))
     if layout.barriers:
@@ -110,14 +119,15 @@ def labels(layout, prefix: str = "") -> list[Label]:
                 x, y = (bond_path(layout, b) or ((0.0, 0.0),))[0]
                 out.append(Label("bond", b.tag, f"{_p(prefix, b.busbar)} / {b.to}", 2, x, y))
     for e in layout.entrance:
-        kind = {"EntranceConduit": "entrance", "Protector": "protector",
-                "Demarc": "demarc"}.get(type(e).__name__)  # fmt: skip
-        if kind is None:
+        if isinstance(e, EntranceCable):
             continue  # a cable is labeled by its provider
-        x, y = (e.x_mm, e.y_mm) if hasattr(e, "x_mm") else e.points[0]
+        if isinstance(e, EntranceConduit):
+            kind, (x, y) = "entrance", e.points[0]
+        else:
+            kind, x, y = type(e).__name__.lower(), e.x_mm, e.y_mm
         out.append(Label(kind, e.tag, _p(prefix, e.tag), 2 if kind == "entrance" else 1, x, y))
-    for e in layout.enclosures:
-        out.append(Label("enclosure", e.tag, _p(prefix, e.tag), 1, e.x_mm, e.y_mm))
+    for box in layout.enclosures:
+        out.append(Label("enclosure", box.tag, _p(prefix, box.tag), 1, box.x_mm, box.y_mm))
     for d in layout.devices:
         out.append(Label("device", d.tag, _p(prefix, d.tag), 1, d.x_mm, d.y_mm))
     return out
@@ -129,7 +139,7 @@ class Problem(BaseProblem):
     a ``message`` and the elements it concerns (``refs``)."""
 
 
-def check(layout, prefix: str = "", *, max_chars: int = MAX_CHARS) -> list[Problem]:
+def check(layout: "Layout", prefix: str = "", *, max_chars: int = MAX_CHARS) -> list[Problem]:
     """What is wrong with the layout's labels: two elements of a kind with the same label (two
     jacks on one panel port, two pathways named alike), a jack with no cable and so no label (a
     warning), and a label with characters a printer or DCIM import may not take or longer than
@@ -173,7 +183,7 @@ def check(layout, prefix: str = "", *, max_chars: int = MAX_CHARS) -> list[Probl
 LABEL_HEADER = ("Label", "Kind", "Element", "Copies", "X (mm)", "Y (mm)")
 
 
-def label_rows(layout, prefix: str = "") -> list[tuple]:
+def label_rows(layout: "Layout", prefix: str = "") -> list[tuple]:
     """The labels as rows with the columns of ``LABEL_HEADER``.
 
     Parameters
@@ -192,7 +202,7 @@ def label_rows(layout, prefix: str = "") -> list[tuple]:
             for lb in labels(layout, prefix)]  # fmt: skip
 
 
-def label_csv(layout, prefix: str = "") -> str:
+def label_csv(layout: "Layout", prefix: str = "") -> str:
     """The labels as CSV text for a label printer: a header row, then a row per label with its
     copies.
 
@@ -215,7 +225,9 @@ def label_csv(layout, prefix: str = "") -> str:
     return buffer.getvalue()
 
 
-def label_table(layout, prefix: str = "", *, text_mm: float = 2.0, title: str = "Labels"):
+def label_table(
+    layout: "Layout", prefix: str = "", *, text_mm: float = 2.0, title: str = "Labels"
+) -> "Table":
     """The labels as a ``draw.sheets.Table``, to place on a sheet.
 
     Parameters

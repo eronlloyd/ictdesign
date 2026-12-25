@@ -14,10 +14,16 @@ True
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..draw import Drawing, Group, Text, translate, wrap
 from ..draw.drawing import INK, MUTED, Layer
 from ..draw.transform import scale as scaled
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.chart import BarChart, LineChart
+    from ..draw.sheets import Table
+
 
 #: Declared first on every composed drawing: "data" isn't a standard layer, so undeclared it
 #: would stack after "labels" and hide the labels on it in the SVG and PDF.
@@ -42,12 +48,12 @@ class Block:
         return list(self.parts(x, y))
 
 
-def table(t) -> Block:
+def table(t: "Table") -> Block:
     """A ``draw.sheets.Table``."""
     return Block(t.width, t.height(), t.draw)
 
 
-def chart(c) -> Block:
+def chart(c: "BarChart | LineChart") -> Block:
     """A ``draw.chart`` chart."""
     return Block(c.width_mm, c.height_mm, lambda x, y: [c.group(x, y)], c.layers())
 

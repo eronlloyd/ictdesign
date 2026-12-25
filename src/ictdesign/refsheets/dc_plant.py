@@ -100,7 +100,7 @@ def worked() -> str:
             f"6 AWG it gets {far.end_v:.2f} V: out.")  # fmt: skip
 
 
-def dc_drawing():
+def dc_drawing() -> Drawing:
     """The window ladder beside the reach table and the worked example."""
     reach = Table(f"Feed reach at end of discharge ({PLANT.min_v:g} V)",
                   [Column("Conductor", 30), *(Column(f"{p} W", 20, "end") for p in LOADS_W)],

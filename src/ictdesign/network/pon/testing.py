@@ -44,6 +44,7 @@ import itertools
 import math
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from ...draw.graph import Graph
 from ...optical.budget import WAVELENGTHS
@@ -243,8 +244,12 @@ def power_meter_limits(odn: Odn | Graph, root: Hashable | None = None, *,
     return out
 
 
-def acceptance(odn: Odn | Graph, readings: Mapping[Hashable, Mapping[int, float]],
-               root: Hashable | None = None, **options) -> list[Problem]:  # fmt: skip
+def acceptance(
+    odn: Odn | Graph,
+    readings: Mapping[Hashable, Mapping[int, float]],
+    root: Hashable | None = None,
+    **options: Any,
+) -> list[Problem]:
     """Each power meter reading (dB of loss, by ONT and wavelength) against its limit from
     ``power_meter_limits``: a reading over it (``loss``), an ONT of the port with no reading
     (``missing``, a warning) and a reading for no ONT of the port (``unknown``).
