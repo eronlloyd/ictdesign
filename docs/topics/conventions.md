@@ -60,6 +60,15 @@ A legend sits in an open corner (bottom right preferred) with whitespace round i
 - **Data:** `data/legibility.toml`
 - **Source:** ictdesign design convention
 
+### column-grid-starts-a-1
+
+A column grid's first lines are A and 1: letters and numbers start at the first line of columns, not at a wall.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A grid read from a room model keeps the model's own names.
+- **Enforced by:** `tests/test_structural.py::test_the_first_column_lines_are_a_and_1`
+- **Source:** ictdesign design convention
+
 ## Trays and pathways
 
 ### swept-fittings

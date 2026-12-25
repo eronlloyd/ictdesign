@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-21 rows.
+22 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -57,6 +57,7 @@ design it checks, matched against applies_to.
 | one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: "ti… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [1] |
 | butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [1] |
 | vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [1] |
+| column-grid-starts-a-1 | drawings | A column grid's first lines are A and 1: letters and numbers start at the fir… | convention | warning | [] | [] | A grid read from a room model keeps the model's own names. | [tests/test_structural.py::test_the_first_column_lines_are_a_and_1] | [] | 2026-12-25 | [1] |
 
 **Sources**
 
