@@ -178,7 +178,7 @@ package covers.
   coverage plot, and taps.
 - [Estimate reverberation time from finishes](av-reverberation.md): absorption by octave band,
   Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate
-  and the acoustic summary table.
+  and the acoustic summary table and sheet.
 - [Load a constant-voltage amplifier](av-amplifier-loads.md): taps on 25, 70.7 and 100 V lines,
   low-impedance zones, headroom, line loss and the zone schedule.
 - [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by signal,
