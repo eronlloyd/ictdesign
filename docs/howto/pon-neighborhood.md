@@ -15,6 +15,10 @@ are drawn. The result is a route plan with each cabling level on a layer of its 
 with the loss to every ONT, a bill of materials, a dual-stack IP plan of every host with each
 ONT's assignments, and a linked PDF report of it all.
 
+New to passive optical networks? The design guide [Designing a PON for a
+neighborhood](../resources/design-guides/pon-neighborhood/index.md) explains each part and each
+decision, on a town half this size.
+
 The neighborhood is fictional and every number in it is a planning value: use the owner's
 standards, the products' data sheets and the real streets.
 

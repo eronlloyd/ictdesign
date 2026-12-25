@@ -131,6 +131,7 @@ def files() -> dict[Path, bytes]:
         for folder, script in (
             ("h100-cluster", "h100_cluster"),
             ("gb300-cluster", "gb300_cluster"),
+            ("pon-neighborhood", "pon_neighborhood"),
         ):
             guide = ROOT / "docs/resources/design-guides" / folder / "images"
             for name, data in example(f"guides/{script}.py").files().items():

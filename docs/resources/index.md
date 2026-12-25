@@ -17,6 +17,9 @@ design, with the reasons for each decision and code that makes every number and 
 - [Designing a GB300 NVL72 cluster](design-guides/gb300-cluster/index.md): a cluster whose building
   block is a whole liquid-cooled rack, with its weight, power, water and fiber, from 576 GPUs to
   9,216.
+- [Designing a PON for a neighborhood](design-guides/pon-neighborhood/index.md): fiber to 500 homes
+  over glass that takes no power, from the central office to the front door, with its streets, light,
+  poles or ducts, addresses and tests.
 
 ## Reference sheets
 

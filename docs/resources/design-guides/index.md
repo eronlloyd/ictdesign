@@ -42,6 +42,24 @@ a cluster of sixteen units](gb300-cluster/images/cluster-levels.svg)](gb300-clus
 - [Optics, cords and their catalog](gb300-cluster/cabling.md), with a PDF to download.
 - [From one SU to sixteen](gb300-cluster/scaling.md).
 
+### [Designing a PON for a neighborhood](pon-neighborhood/index.md)
+
+A passive optical network for a town of 500 homes and businesses, from the central office to the
+front door: splitters, light, streets, poles or ducts, addresses and tests.
+
+[![How the network is nested: a terminal, a splitter, a serving area and a neighborhood of four
+hubs](pon-neighborhood/images/network-levels.svg)](pon-neighborhood/index.md)
+
+- [PON fundamentals](pon-neighborhood/fundamentals.md): how homes share one fiber, [what each key
+  component does](pon-neighborhood/components.md) and [the serving
+  area](pon-neighborhood/serving-area.md).
+- [The network on the streets](pon-neighborhood/network.md), [the loss
+  budget](pon-neighborhood/loss-budget.md) and [the hub and the splices](pon-neighborhood/hub.md).
+- [Poles or ducts](pon-neighborhood/outside-plant.md), [speeds and
+  addresses](pon-neighborhood/addresses.md) and [testing](pon-neighborhood/testing.md).
+- [Cables, cords and their catalog](pon-neighborhood/cabling.md), with a PDF to download.
+- [From one neighborhood to a town](pon-neighborhood/scaling.md).
+
 ## Which page do you need?
 
 | You want to | Read |
