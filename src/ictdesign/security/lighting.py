@@ -30,6 +30,7 @@ is assumed about either.
 from dataclasses import KW_ONLY, dataclass
 
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from .coverage import Placement, bands, tasks_at_least
 
@@ -111,7 +112,7 @@ def check(
             found.append(Problem(
                 "ir-range",
                 f"{name}: at {lux:g} lx it sees by its own infrared, which reaches "
-                f"{sensitivity.ir_range_m:g} m; its {task} band runs to {far_m:.1f} m. Add "
+                f"{sensitivity.ir_range_m:g} m; its {task} band runs to {fmt(far_m, 'm')}. Add "
                 "infrared or visible light, or move the camera nearer.",
                 (name, task),
             ))  # fmt: skip

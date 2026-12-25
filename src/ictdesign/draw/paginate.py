@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from .. import __release_date__
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, fmt
 from .drawing import INK, MUTED, PAPER, Drawing, shape_bounds, walk
 from .shapes import Circle, Dim, Group, Line, Meta, Polyline, Rect, Style, Text, Use
 from .sheets import Paper, paper
@@ -314,8 +314,8 @@ def plan(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str = "
     strip_h = vh * scale
     body_h = bh - HEADER_MM - KEY_MM - FOOTER_MM - BODY_TOP_MM - 6.0
     if strip_h > body_h:
-        raise PaginateError(f"At this scale the drawing is {strip_h:.0f} mm tall, and a "
-                            f"{orientation} {p.name} page has {body_h:.0f} mm for it: use "
+        raise PaginateError(f"At this scale the drawing is {fmt(strip_h, 'mm')} tall, and a "
+                            f"{orientation} {p.name} page has {fmt(body_h, 'mm')} for it: use "
                             "a smaller scale, larger paper or the other orientation.")  # fmt: skip
     rows = max(1, int((body_h + GAP_MM) // (strip_h + GAP_MM)))
     room = (bw - 8.0) / scale  # 4 mm in from the border each side

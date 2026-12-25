@@ -74,7 +74,7 @@ from functools import cache
 from .._compat import keywords
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
-from ..precision import fmt, within
+from ..precision import fmt, round_up, within
 from .conductors import ConductorError, conductor, resistance_ohm
 
 __all__ = ["conductor_resistance_ohm", "pse_power_w", "allocated_w", "PortResult", "port",
@@ -463,7 +463,7 @@ class BundleResult:
 
 
 def _lp(amps: float) -> str:
-    return f"{math.ceil(amps * 10 - 1e-9) / 10:.1f}A"
+    return f"{round_up(amps * 10) / 10:.1f}A"
 
 
 @cache

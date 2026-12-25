@@ -46,6 +46,7 @@ from statistics import NormalDist, fmean
 
 from ...errors import ICTDesignError
 from ...geometry.plan import area_and_centroid, clip_to_box
+from ...precision import round_up
 from .antennas import AntennaType
 from .das import Tree, downlink, uplink
 from .materials import Wall, crossed
@@ -196,7 +197,7 @@ def _grid(outline, cell_mm: float) -> list[tuple[Point, float, tuple[float, floa
     (mm²) and its box."""
     xs, ys = [p[0] for p in outline], [p[1] for p in outline]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-    nx, ny = math.ceil((x1 - x0) / cell_mm - 1e-9), math.ceil((y1 - y0) / cell_mm - 1e-9)
+    nx, ny = round_up((x1 - x0) / cell_mm), round_up((y1 - y0) / cell_mm)
     full = cell_mm * cell_mm
     found = []
     for j in range(ny):

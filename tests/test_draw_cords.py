@@ -90,7 +90,7 @@ class TestCord:
     def test_too_short_for_its_route(self):
         c = cord((0, 0, 270), (500, 0, 270), length_mm=300)
         assert [p.kind for p in c.problems] == ["length"]
-        assert c.problems[0].message.startswith("The route takes 516 mm and the cord is 300 mm")
+        assert c.problems[0].message.startswith("The route takes 515.7 mm and the cord is 300 mm")
 
     def test_too_tight_a_bend(self):
         c = cord((0, 0, 270), (20, 0, 270), bend_radius_mm=30, lead_mm=5)
