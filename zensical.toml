@@ -99,7 +99,7 @@ nav = [
   ] },
   { "Standards" = [
     "standards/index.md",
-    { "TRACE 0.1 (draft)" = "standards/trace.md" },
+    { "Telecom Rack And Cabling Exchange (TRACE) 0.1" = "standards/trace.md" },
     { "TRACE records" = "standards/trace-format.md" },
     { "Model records" = "standards/records.md" },
   ] },
