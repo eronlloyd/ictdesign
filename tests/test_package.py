@@ -13,7 +13,13 @@ import pytest
 
 from ictdesign import cli, package, serialize
 from ictdesign.design import Design, add_rack, place
-from ictdesign.markups.design import Anchor, DesignMarkup, DesignMarkups, MarkupReply
+from ictdesign.markups.design import (
+    Anchor,
+    DesignMarkup,
+    DesignMarkupError,
+    DesignMarkups,
+    MarkupReply,
+)
 from ictdesign.package import MEDIA_TYPE, Package, PackageError, dumps, load, loads
 from ictdesign.serialize import from_dict, json_schema, to_dict
 from ictdesign.spaces import placing
@@ -273,7 +279,7 @@ def test_a_room_with_a_problem_still_reads():
     [
         ({"points_mm": []}, "two points"),
         ({"points_mm": [[1, 2, 3], [4, 5]]}, "expected 2 items"),
-        ({"kind": "stamp"}, "expected one of"),
+        ({"kind": "smudge"}, "expected one of"),
         ({"number": 0}, "from 1"),
         ({"number": 3}, "Two markups are number 3"),
         ({"parts": [{"name": "R1"}]}, "needs its kind"),
@@ -349,3 +355,43 @@ def test_pack_and_unpack(tmp_path):
     package.save(package.package("x", placing.from_text(TEXT), racks), again)
     code, _, err = run("unpack", again)
     assert code == 1 and "R9" in err
+
+
+def test_a_markup_only_said_to_be_closed_has_that_status():
+    old = DesignMarkup(1, "dot", ((0, 0),), open=False)
+    assert old.status == "closed"
+    assert not DesignMarkup(1, "dot", ((0, 0),), status="declined").open
+    assert DesignMarkup(1, "dot", ((0, 0),), status="done").open
+
+
+def test_a_markup_is_on_a_rack_or_on_a_floor():
+    with pytest.raises(DesignMarkupError, match="not both"):
+        DesignMarkup(1, "dot", ((0, 0),), rack="R1", floor="Level 3")
+
+
+def test_a_markup_is_measured():
+    box = ((4000, 1000), (0, 4000))
+    assert DesignMarkup(1, "rectangle", box).area_m2 == 12
+    assert DesignMarkup(1, "rectangle", box).length_mm == 14_000
+    ring = DesignMarkup(1, "ellipse", ((0, 0), (2000, 2000)))
+    assert ring.length_mm == pytest.approx(2000 * 3.14159265)
+    assert ring.area_m2 == pytest.approx(3.14159265)
+    ell = ((0, 0), (4000, 0), (4000, 1000), (1000, 1000), (1000, 3000), (0, 3000))
+    # An L of 4 m by 1 m and 1 m by 2 m.
+    assert DesignMarkup(1, "polygon", ell).area_m2 == 6
+    assert DesignMarkup(1, "polygon", ell).length_mm == 14_000
+    assert DesignMarkup(1, "count", ell).length_mm == DesignMarkup(1, "line", box).area_m2 == 0
+
+
+def test_a_markup_with_too_few_points_or_no_color_is_refused():
+    for kind, points, more, why in (
+        ("polygon", ((0, 0), (1, 1)), {}, "three points or more"),
+        ("count", (), {}, "one point or more"),
+        ("dot", ((0, 0),), {"color": "red"}, "not a color"),
+        ("dot", ((0, 0),), {"opacity": 2}, "opacity"),
+        ("line", ((0, 0), (1, 1)), {"weight": 0}, "weight"),
+        ("line", ((0, 0), (1, 1)), {"anchors": (None, None)}, "anchor"),
+    ):
+        with pytest.raises(DesignMarkupError, match=why):
+            DesignMarkup(1, kind, points, **more)
+    assert DesignMarkup(1, "count", ((0, 0), (1, 1)), anchors=(None, None)).weight == 1

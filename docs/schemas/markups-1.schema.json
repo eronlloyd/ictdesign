@@ -73,7 +73,14 @@
             "callout",
             "arrow",
             "dimension",
-            "pen"
+            "pen",
+            "text",
+            "stamp",
+            "line",
+            "ellipse",
+            "polyline",
+            "polygon",
+            "count"
           ]
         },
         "points_mm": {
@@ -150,6 +157,48 @@
         },
         "open": {
           "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "waiting",
+            "done",
+            "closed",
+            "declined"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "enum": [
+            "agent",
+            "self",
+            "others"
+          ]
+        },
+        "date": {
+          "type": "string"
+        },
+        "floor": {
+          "type": "string"
+        },
+        "building": {
+          "type": "string"
+        },
+        "building_id": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "number"
+        },
+        "fill": {
+          "type": "string"
+        },
+        "opacity": {
+          "type": "number"
         }
       },
       "required": [
@@ -162,12 +211,35 @@
     "MarkupReply": {
       "type": "object",
       "title": "MarkupReply",
-      "description": "An answer to a markup: who it is ``by`` and its ``text``.",
+      "description": "An answer to a markup: who it is ``by`` and its ``text``. One that changed the markup's ``status`` says to what, and may have no text. ``date`` is when, as ISO 8601.",
       "properties": {
         "by": {
           "type": "string"
         },
         "text": {
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "open",
+                "waiting",
+                "done",
+                "closed",
+                "declined"
+              ]
+            },
+            {
+              "type": "string",
+              "enum": [
+                ""
+              ]
+            }
+          ]
+        },
+        "date": {
           "type": "string"
         }
       },

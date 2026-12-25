@@ -29,6 +29,9 @@ old state a version of its own:
 >>> p.only("room-plan") == room
 True
 
+A version also closes a **round** of markups: ``rounds`` says which each one raised and settled,
+and ``round_note`` writes the note for the next.
+
 A version is known by its ``id``, a hash of its record, and each one names the ``id`` of the one
 before, so ``check`` finds a version that was changed afterwards. A hash shows that something
 changed, not who made it: it is not a signature.
@@ -56,8 +59,8 @@ from .problems import Problem
 if TYPE_CHECKING:
     from .draw.store import Revision
 
-__all__ = ["Change", "Version", "VersionError", "at", "check", "diff", "find", "restore", "save",
-           "unsaved", "versions"]  # fmt: skip
+__all__ = ["Change", "Round", "Version", "VersionError", "at", "check", "diff", "find", "restore",
+           "round_note", "rounds", "save", "unsaved", "versions"]  # fmt: skip
 
 FOLDER = packages.VERSIONS
 OBJECTS = FOLDER + "objects/"
@@ -146,6 +149,18 @@ class Change:
     kind: str
     item: str
     message: str
+
+
+@dataclass(frozen=True, slots=True)
+class Round:
+    """What a version did to the markups since the one before it, by their numbers: those
+    ``raised`` in it, those it ``settled`` (closed or declined), and those opened again
+    (``reopened``)."""
+
+    version: str
+    raised: tuple[int, ...] = ()
+    settled: tuple[int, ...] = ()
+    reopened: tuple[int, ...] = ()
 
 
 # --- what a design holds, hashed -----------------------------------------------------------------
@@ -412,6 +427,102 @@ def check(p: Package) -> list[Problem]:
     return out
 
 
+# --- rounds of markups ---------------------------------------------------------------------------
+
+
+def rounds(p: Package) -> list[Round]:
+    """Which markups each version raised and settled, the oldest version first. A markup's round
+    is worked out from what the versions hold, so it can't disagree with them.
+
+    Parameters
+    ----------
+    p
+        The package.
+
+    Returns
+    -------
+    list[Round]
+        One for each version.
+
+    Raises
+    ------
+    VersionError
+        The copy of a version's markups is missing or was changed.
+    """
+    out: list[Round] = []
+    before: dict[int, bool] = {}
+    read: dict[str, dict[int, bool]] = {}
+    for v in versions(p):
+        now: dict[int, bool] = {}
+        for path, digest in v.files.items():
+            if not path.endswith(packages.RECORD):
+                continue
+            if digest not in read:
+                read[digest] = _open_markups(p, v, path, digest)
+            now |= read[digest]
+        out.append(_round(v.name, before, now))
+        before = now
+    return out
+
+
+def round_note(p: Package) -> str:
+    """A note for the next version, from what was done to the markups since the last one, such as
+    "Settles markups 4, 5 and 7. Raises 8.".
+
+    Parameters
+    ----------
+    p
+        The package.
+
+    Returns
+    -------
+    str
+        The note; empty when nothing was raised or settled.
+    """
+    had = versions(p)
+    before: dict[int, bool] = {}
+    if had:
+        for path, digest in had[-1].files.items():
+            if path.endswith(packages.RECORD):
+                before |= _open_markups(p, had[-1], path, digest)
+    found = _one(p, "markups")
+    r = _round("", before, {m.number: m.open for m in found[1].markups} if found else {})
+    said: list[str] = []
+    for verb, numbers in (("Settles", r.settled), ("Opens again", r.reopened),
+                          ("Raises", r.raised)):  # fmt: skip
+        still = [n for n in numbers if verb != "Raises" or n not in r.settled]
+        if still:
+            noun = "" if said else "markup " if len(still) == 1 else "markups "
+            said.append(f"{verb} {noun}{_list(still)}.")
+    return " ".join(said)
+
+
+def _round(name: str, before: dict[int, bool], now: dict[int, bool]) -> Round:
+    return Round(
+        name,
+        tuple(n for n in now if n not in before),
+        tuple(n for n, is_open in now.items() if not is_open and before.get(n, True)),
+        tuple(n for n, is_open in now.items() if is_open and not before.get(n, True)),
+    )
+
+
+def _open_markups(p: Package, v: Version, path: str, digest: str) -> dict[int, bool]:
+    """The markups in a version's copy of a record, by number, and whether each is open; none when
+    it is a record of something else."""
+    data = p.files.get(_object(path, digest))
+    if data is None or not _fits(path, digest, data):
+        raise VersionError(f"The copy of {path} in version {v.name} is missing or was changed.")
+    if json.loads(data).get("format") != "ictdesign.markups":
+        return {}
+    record = serialize.loads(data.decode("utf-8"))
+    return {m.number: m.open for m in getattr(record, "markups", ())}
+
+
+def _list(numbers: list[int]) -> str:
+    *most, last = map(str, numbers)
+    return f"{', '.join(most)} and {last}" if most else last
+
+
 # --- what changed --------------------------------------------------------------------------------
 
 
@@ -488,8 +599,10 @@ def _markups(a: Any, b: Any) -> list[tuple[str, str, str]]:
             out.append(("added", str(n), f"Markup {n} is added{said}."))
             continue
         was = old[n]
-        if was.open != m.open:
-            what = "opened again" if m.open else "closed"
+        if was.status != m.status:
+            what = {"open": "opened again", "waiting": "waiting for an answer"}.get(
+                m.status, m.status
+            )
             out.append(("changed", str(n), f"Markup {n} is {what}."))
         if more := len(m.replies) - len(was.replies):
             noun = "reply" if abs(more) == 1 else "replies"

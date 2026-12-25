@@ -19,22 +19,35 @@ True
 >>> [m.number for m in kept.markups if m.open]
 [1]
 
+A markup's ``status`` says how far it is: whoever does the work marks it ``done``, and ``closed``
+is for its author to say. ``to`` says who it is for.
+
 This module is provisional: names may change before it is released.
 """
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
+from math import hypot, pi, sqrt
 from typing import Literal
 
 from ..errors import ICTDesignError
 
-__all__ = ["Anchor", "DesignMarkup", "DesignMarkupError", "DesignMarkups", "MarkupReply"]
+__all__ = ["Anchor", "DesignMarkup", "DesignMarkupError", "DesignMarkups", "MarkupReply",
+           "SETTLED", "area_m2", "length_mm"]  # fmt: skip
 
 # How many points a kind has, at least and at most.
 _ONE, _TWO, _PATH = (1, 1), (2, 2), (2, None)
 _POINTS: dict[str, tuple[int, int | None]] = {
     "dot": _ONE, "cloud": _TWO, "rectangle": _TWO, "highlight": _TWO, "callout": _TWO,
-    "arrow": _TWO, "dimension": _TWO, "pen": _PATH,
+    "arrow": _TWO, "dimension": _TWO, "pen": _PATH, "text": _ONE, "stamp": _ONE, "line": _TWO,
+    "ellipse": _TWO, "polyline": _PATH, "polygon": (3, None), "count": (1, None),
 }  # fmt: skip
+_BOXES = ("cloud", "rectangle", "highlight", "ellipse")  # two corners
+
+Status = Literal["open", "waiting", "done", "closed", "declined"]
+SETTLED = ("closed", "declined")  # the statuses that need nothing more from anyone
 
 
 class DesignMarkupError(ICTDesignError):
@@ -43,10 +56,13 @@ class DesignMarkupError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class MarkupReply:
-    """An answer to a markup: who it is ``by`` and its ``text``."""
+    """An answer to a markup: who it is ``by`` and its ``text``. One that changed the markup's
+    ``status`` says to what, and may have no text. ``date`` is when, as ISO 8601."""
 
     by: str
     text: str
+    status: Status | Literal[""] = ""
+    date: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,15 +85,30 @@ class DesignMarkup:
     two opposite corners of a ``cloud``, ``rectangle`` or ``highlight``; what a ``callout`` is
     about, then the middle of its text; the tail and head of an ``arrow``; the ends of a
     ``dimension``; the path of a ``pen``. ``rack`` and ``face`` name the elevation it is on;
-    without a ``rack`` it is on the drawing of the whole design.
+    without a ``rack`` it is on the drawing of the whole design. ``floor`` names the floor plan it
+    is on instead, of the building in the file ``building`` whose model has the id
+    ``building_id``.
 
     ``parts`` are what it is about and ``tail`` what an arrow or a dimension starts on, each as
     the drawing told it (a ``kind`` and its data) at the design's ``revision``. ``anchors`` holds
-    one for the whole markup, or one for each end of an arrow or a dimension; None stands for a
-    point on nothing."""
+    one for the whole markup, or one for each end of an arrow or a dimension, or for each point of
+    a count; None stands for a point on nothing.
+
+    ``status`` is ``open`` until someone deals with it, ``waiting`` while its author owes an
+    answer, ``done`` when whoever did the work says so, ``closed`` when its author agrees, or
+    ``declined``. ``open`` follows from it: False once it is closed or declined. ``to`` says who it
+    is for: the ``agent`` or colleague working on the design, its author (``self``), as a
+    reminder, or ``others``, for a marked-up copy. ``date`` is when it was made, as ISO 8601.
+
+    ``color`` and ``fill`` are as ``#1257a8``, or empty for what whoever draws it uses.
+    ``weight`` is how many times as heavy as usual its lines are, and ``opacity``, from 0 to 1,
+    is that of the fill."""
 
     number: int
-    kind: Literal["dot", "cloud", "rectangle", "highlight", "callout", "arrow", "dimension", "pen"]
+    kind: Literal[
+        "dot", "cloud", "rectangle", "highlight", "callout", "arrow", "dimension", "pen", "text",
+        "stamp", "line", "ellipse", "polyline", "polygon", "count",
+    ]  # fmt: skip
     points_mm: tuple[tuple[float, float], ...]
     comment: str = ""
     by: str = ""
@@ -89,13 +120,46 @@ class DesignMarkup:
     anchors: tuple[Anchor | None, ...] = ()
     replies: tuple[MarkupReply, ...] = ()
     open: bool = True
+    status: Status = "open"
+    to: Literal["agent", "self", "others"] = "agent"
+    date: str = ""
+    floor: str = ""
+    building: str = ""
+    building_id: str = ""
+    color: str = ""
+    weight: float = 1.0
+    fill: str = ""
+    opacity: float = 0.25
+
+    @property
+    def length_mm(self) -> float:
+        """How long it is: from end to end along its line, or round the outside of a closed
+        shape. 0 for a kind that has no length, as a dot."""
+        return length_mm(self.kind, self.points_mm)
+
+    @property
+    def area_m2(self) -> float:
+        """The area of a closed shape; 0 for the rest."""
+        return area_m2(self.kind, self.points_mm)
 
     def __post_init__(self):
+        if not self.open and self.status == "open":  # only said to be closed
+            object.__setattr__(self, "status", "closed")
+        object.__setattr__(self, "open", self.status not in SETTLED)
+        if self.floor and self.rack:
+            raise DesignMarkupError("A markup is on a rack or on a floor, not both.")
         least, most = _POINTS[self.kind]
         if len(self.points_mm) < least or (most and len(self.points_mm) > most):
-            need = {1: "one point", 2: "two points"}[least] if most else "two points or more"
+            words = {1: "one point", 2: "two points", 3: "three points"}[least]
+            need = words if most else f"{words} or more"
             raise DesignMarkupError(f"A {self.kind} takes {need}.")
         ends = 2 if self.kind in ("arrow", "dimension") else 1
+        ends = len(self.points_mm) if self.kind == "count" else ends  # each on its own part
+        for color in filter(None, (self.color, self.fill)):
+            if not re.fullmatch("#[0-9a-fA-F]{6}", color):
+                raise DesignMarkupError(f"“{color}” is not a color as #1257a8.")
+        if not (self.weight > 0 and 0 <= self.opacity <= 1):
+            raise DesignMarkupError("A weight is over 0, and an opacity from 0 to 1.")
         if len(self.anchors) not in (0, 1, ends):
             raise DesignMarkupError(f"A {self.kind} has up to {ends} anchor(s).")
         if any("kind" not in p for p in (*self.parts, *self.tail)):
@@ -118,3 +182,68 @@ class DesignMarkups:
         if min(numbers, default=1) < 1:
             raise DesignMarkupError("Markups are numbered from 1.")
         object.__setattr__(self, "last", max([self.last, *numbers]))
+
+
+def length_mm(kind: str, points_mm: Sequence[tuple[float, float]]) -> float:
+    """The length of a kind of markup through some points: along a line, or round the outside of
+    a closed shape.
+
+    Parameters
+    ----------
+    kind
+        One of the kinds of a `DesignMarkup`.
+    points_mm
+        Its points, as x and y.
+
+    Returns
+    -------
+    float
+        The length. 0 for a kind that has none, as a dot or a count. That of an ellipse is
+        Ramanujan's approximation, within 0.5% however flat it is.
+
+    Examples
+    --------
+    >>> length_mm("polyline", [(0, 0), (3000, 0), (3000, 4000)])
+    7000.0
+    """
+    if kind in ("dot", "text", "stamp", "count"):
+        return 0.0
+    if kind in _BOXES:
+        (x0, y0), (x1, y1) = points_mm
+        w, h = abs(x1 - x0), abs(y1 - y0)
+        if kind != "ellipse":
+            return 2.0 * (w + h)
+        a, b = w / 2, h / 2
+        return pi * (3 * (a + b) - sqrt((3 * a + b) * (a + 3 * b)))
+    ends = [*points_mm, points_mm[0]] if kind == "polygon" else points_mm
+    return float(sum(hypot(c - a, d - b) for (a, b), (c, d) in pairwise(ends)))
+
+
+def area_m2(kind: str, points_mm: Sequence[tuple[float, float]]) -> float:
+    """The area that a kind of markup encloses. The sides of a polygon must not cross.
+
+    Parameters
+    ----------
+    kind
+        One of the kinds of a `DesignMarkup`.
+    points_mm
+        Its points, as x and y.
+
+    Returns
+    -------
+    float
+        The area; 0 for a kind that encloses none, as a line.
+
+    Examples
+    --------
+    >>> area_m2("polygon", [(0, 0), (4000, 0), (4000, 3000)])
+    6.0
+    """
+    if kind in _BOXES:
+        (x0, y0), (x1, y1) = points_mm
+        box = abs(x1 - x0) * abs(y1 - y0) / 1e6
+        return box * pi / 4 if kind == "ellipse" else box
+    if kind != "polygon":
+        return 0.0
+    ends = [*points_mm, points_mm[0]]
+    return abs(sum(a * d - c * b for (a, b), (c, d) in pairwise(ends))) / 2e6

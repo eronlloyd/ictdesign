@@ -12,7 +12,19 @@ from ictdesign.design import Design, RackRef, add_rack, connect, move, place
 from ictdesign.markups.design import DesignMarkup, DesignMarkups, MarkupReply
 from ictdesign.package import Package
 from ictdesign.spaces import placing
-from ictdesign.versions import VersionError, at, check, diff, find, restore, save, unsaved
+from ictdesign.versions import (
+    Round,
+    VersionError,
+    at,
+    check,
+    diff,
+    find,
+    restore,
+    round_note,
+    rounds,
+    save,
+    unsaved,
+)
 
 ROOM = placing.from_text("""
 room TR-1, 12 ft x 10 ft
@@ -329,3 +341,53 @@ def test_update_leaves_alone_what_is_the_same(tmp_path):
     assert (folder / "Photos").read_bytes() == b"now a file"
     package.update(replace(p, name="New"), folder)
     assert package.load(folder).name == "New"
+
+
+# --- rounds of markups ---------------------------------------------------------------------------
+
+
+def marked(*markups: DesignMarkup):
+    return a_design().replace(DesignMarkups(markups))
+
+
+def dot(number: int, status: str = "open") -> DesignMarkup:
+    return DesignMarkup(number, "dot", ((0, 0),), status=status)
+
+
+def test_each_version_says_which_markups_it_raised_settled_and_opened_again():
+    p = save(marked(dot(1), dot(2)), "C01")
+    p = save(
+        p.replace(DesignMarkups((dot(1, "closed"), dot(2, "done"), dot(3, "declined")))), "C02"
+    )
+    p = save(p.replace(DesignMarkups((dot(1), dot(2, "closed")))), "C03")
+    assert rounds(p) == [
+        Round("C01", raised=(1, 2)),
+        Round("C02", raised=(3,), settled=(1, 3)),
+        Round("C03", settled=(2,), reopened=(1,)),
+    ]
+
+
+def test_the_note_of_a_round_is_written_from_its_markups():
+    assert round_note(marked(dot(1))) == "Raises markup 1."
+    p = save(marked(dot(1), dot(2), dot(3), dot(4, "closed")), "C01")
+    assert round_note(p) == ""
+    now = (dot(1, "closed"), dot(2, "closed"), dot(3, "declined"), dot(4), dot(5), dot(6, "closed"))
+    assert round_note(p.replace(DesignMarkups(now))) == (
+        "Settles markups 1, 2, 3 and 6. Opens again 4. Raises 5."
+    )
+
+
+def test_a_round_whose_markups_were_changed_afterwards_is_refused():
+    p = save(marked(dot(1)), "C01")
+    path = next(k for k in p.files if b"ictdesign.markups" in p.files[k])
+    broken = replace(p, files={**p.files, path: p.files[path].replace(b'"dot"', b'"pen"')})
+    with pytest.raises(VersionError, match="missing or was changed"):
+        rounds(broken)
+    with pytest.raises(VersionError, match="missing or was changed"):
+        round_note(broken)
+
+
+def test_a_change_of_status_is_said():
+    old = marked(dot(1), dot(2, "closed"))
+    new = marked(dot(1, "waiting"), dot(2))
+    assert messages(old, new) == ["Markup 1 is waiting for an answer.", "Markup 2 is opened again."]

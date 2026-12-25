@@ -67,15 +67,40 @@ Cable PP-A 1-12 > PP-B 1-12 is added.
 `versions.at` opens a version as a package of its own, so anything that draws or checks a design
 works on an old one too.
 
+## Save a round of markups
+
+A review goes in rounds: markups are left, dealt with and closed, and the result goes out again. Each
+version closes a round, as a commit in git can close issues. `round_note` writes its note from the
+[markups](../reference/markups/design.md) themselves:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.markups.design import DesignMarkup, DesignMarkups
+>>> ask = DesignMarkup(1, "dot", ((1000, 800),), comment="Can PP-A go lower?", by="Sam")
+>>> look = DesignMarkup(2, "dot", ((2500, 800),), comment="Check the door swing", by="Sam")
+>>> p = versions.save(p.replace(DesignMarkups((ask, look))), "C02", by="Sam")
+>>> p = p.replace(DesignMarkups((replace(ask, status="closed"), look)))
+>>> versions.round_note(p)
+'Settles markup 1.'
+>>> p = versions.save(p, "C03", note=versions.round_note(p), by="Sam")
+>>> [(r.version, r.raised, r.settled) for r in versions.rounds(p)][-2:]
+[('C02', (1, 2), ()), ('C03', (), (1,))]
+
+```
+
+So markup 1 was raised in C02 and settled in C03, and `versions.diff` says what else changed between
+the two. A markup is settled once its author closes it, or once it is declined. `done` is what whoever
+did the work says, and doesn't settle it.
+
 ## Go back
 
 `restore` loses nothing. It saves what you have now, if no version has it yet, and then puts the
-old state back as a new version:
+old state back as a new version. Here C03 has it all already:
 
 ```pycon
 >>> p = versions.restore(p, "C01", date="2026-12-15", by="Sam")
 >>> [v.name for v in versions.versions(p)]
-['First layout', 'C01', 'Before restoring C01', 'Restored from C01']
+['First layout', 'C01', 'C02', 'C03', 'Restored from C01']
 >>> versions.diff(versions.at(p, "C01"), p)
 []
 
