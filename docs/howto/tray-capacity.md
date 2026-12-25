@@ -6,9 +6,9 @@ summary: "the tray each route class of a fabric takes per MW of IT load, the rou
 # Plan cable tray per MW for a GPU cluster
 
 Power is planned in MW and cooling in kW of heat; cable tray can be planned the same way. A
-rail-optimized fabric takes one scale-out cable per GPU per plane on each tier, and NVIDIA has
+rail-optimized fabric takes one scale-out cable per GPU per plane on each switch tier, and NVIDIA has
 kept that while GPU power climbed, so a fabric's cables track its IT load: about 600 per MW
-per tier across the DGX SuperPOD generations. This recipe sizes the tray a fabric takes per
+per switch tier across the DGX SuperPOD generations. This recipe sizes the tray a fabric takes per
 route class with [`planning.trays`](../reference/planning/trays.md), checks the routed lengths
 against reach once a layout exists, and rolls the tray up with power and cooling in a
 [module](modules.md). It builds on
@@ -30,34 +30,36 @@ whole SUs). It counts the fabric with [`network.rail`](../reference/network/rail
 >>> plan.sus, plan.mw, plan.racks, plan.gpus
 (4, 4.8, 32, 2304)
 >>> for r in plan.routes:
-...     print(r.name, r.per, r.cables, f"{r.width_in} in x {r.levels}", r.fill_pct, r.usable_m)
-row SU 864 12 in x 1 19.7 45.0
-mda fabric 2864 36 in x 1 21.8 45.0
+...     print(r.name, r.per, r.cables, f"{r.width_in} in x {r.tray_tiers}", r.fill_pct, r.usable_m)
+row SU 864 12 in x 1 19.7 450.0
+mda fabric 2864 36 in x 1 21.8 450.0
 >>> plan.cables_per_mw_per_tier, plan.mm2_per_mw("row"), plan.mw_per_tray("row")
 (480.0, 20358, 1.52)
 ```
 
 The `row` route is one SU's node cables where they reach the SU's network rack: the compute
 fabric and each compute tray's two Ethernet ports. The `mda` route is every leaf's spine links
-and the Ethernet leaves' uplinks, where they reach the spines. A three-tier fabric (DGX GB200)
+and the Ethernet leaves' uplinks, where they reach the spines. A fabric with three switch tiers (DGX GB200)
 adds a `core` route; `oob="row"` puts each rack's Cat6 management cords on the row route
 instead of a switch in the rack. Each route gives its media's reach, 90 % of it as NVIDIA asks,
 and the horizontal route left after the rise and drop at both ends and the slack.
 
-The MDA route is where trunks pay. Rollable ribbon carries 144 links of 12 fibers in one
-20 mm cable, so the same fabric's spine links, in 16 trunks, and the Ethernet uplinks, in 4, fit a
-12 in tray instead of a 36 in one:
+The MDA route is where trunks pay. Rollable ribbon carries 216 links of 8 lit fibers in one
+20 mm cable, so the same fabric's spine links, one trunk for each of the 16 pairs of network
+rack and spine rack, and the Ethernet uplinks, in 3, fit a 12 in tray instead of a 36 in one.
+The plan's notes say what that asks of the hall: this cable is listed for outdoor use, so a
+hall needs its indoor-listed sibling, and its bend radius has to clear the tray's fittings:
 
 ```pycon
 >>> trunks = tray_capacity("dgx-gb300", sus=4, mda="corning-rocketribbon-xd-1728")
 >>> m = trunks.route("mda")
->>> [n for _, n, _ in m.kinds], m.width_in, m.levels
-([16, 4], 12, 1)
+>>> [n for _, n, _ in m.kinds], m.width_in, m.tray_tiers
+([16, 3], 12, 1)
 ```
 
 ## Compare the generations
 
-The cables per MW per tier hold from 1 SU to 8 within a generation and stay close across
+The cables per MW per switch tier hold from 1 SU to 8 within a generation and stay close across
 them; one 12 × 4 in ladder carries about 1.5 to 2 MW of IT on either route:
 
 ```pycon
@@ -104,12 +106,13 @@ one SU of GB300 stands in a row of ten cabinets under one ladder, its spines at 
 >>> racks |= {"SU1-NET": "rack:R008", "SPINE": "rack:R009"}
 >>> for c in route_loads(superpod("dgx-gb300", 1), hall(1, 10), racks=racks):
 ...     print(c.name, c.cables, c.longest_mm, c.usable_mm, c.within_reach, c.fullest, c.fill_pct)
-row 576 10692 45000 True Row 0 27.1
-mda 576 5792 45000 True Row 0 27.1
+row 576 10692 450000 True Row 0 27.1
+mda 576 5792 450000 True Row 0 27.1
 ```
 
-Move the spines 71 cabinets away and the multimode spine links no longer reach: the
-check says so, with the length the cheapest route would have needed.
+GB300's XDR links are single-mode DR4, 500 m, so reach rarely binds in a hall. On NDR's 50 m
+multimode (DGX GB200 and earlier), spines 71 cabinets away would no longer reach, and the check
+says so, with the length the cheapest route would have needed.
 
 ## Roll it up with power and cooling
 

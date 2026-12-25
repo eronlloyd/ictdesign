@@ -13,36 +13,37 @@ bonded edge to edge in flat ribbons, stacked) or rollable-ribbon (fibers bonded 
 so a ribbon rolls up into a bundle; makers' names: Flow Ribbon, SpiderWeb Ribbon, FlexRibbon).
 units is the buffer tubes or subunits (positions for loose tube, including fillers), with
 fibers_per_unit and unit_mm (the tube's outside diameter); fiber_um is the coated fiber's
-diameter and ribbon_fibers the fibers in one ribbon. A field the source doesn't give is left
-out. Values vary by maker: check the current data sheet.
+diameter and ribbon_fibers the fibers in one ribbon; listing is where it may be installed
+(outdoor for outside plant, or an NEC listing such as OFNR) and min_bend_radius_mm its
+installed bend radius. A field the source doesn't give is left out. Values vary by maker: check the current data sheet.
 ```
 
 ## `[[cable]]`
 
 20 rows.
 
-| `slug` | `maker` | `family` | `construction` | `fibers` | `od_mm` | `weight_kg_per_km` | `units` | `fibers_per_unit` | `unit_mm` | `fiber_um` | `ribbon_fibers` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| corning-altos-72 | Corning | ALTOS loose tube, gel-free | loose-tube | 72 | 10.5 | 73 | 6 | 12 | 2.5 | 250 |  | [1] |
-| corning-altos-96 | Corning | ALTOS loose tube, gel-free | loose-tube | 96 | 12.2 | 98 | 8 | 12 | 2.5 | 250 |  | [1] |
-| corning-altos-144 | Corning | ALTOS loose tube, gel-free | loose-tube | 144 | 15.8 | 162 | 12 | 12 | 2.5 | 250 |  | [1] |
-| corning-altos-216 | Corning | ALTOS loose tube, gel-free | loose-tube | 216 | 16 | 147 | 18 | 12 | 2.5 | 250 |  | [1] |
-| corning-altos-288 | Corning | ALTOS loose tube, gel-free | loose-tube | 288 | 18.2 | 196 | 24 | 12 | 2.5 | 250 |  | [1] |
-| corning-altos-432 | Corning | ALTOS loose tube, gel-free | loose-tube | 432 | 21.2 | 241 | 36 | 12 | 2.5 | 250 |  | [1] |
-| corning-sst-ultraribbon-288 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 288 | 20.3 | 265 | 1 | 288 |  | 250 | 24 | [2] |
-| corning-sst-ultraribbon-432 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 432 | 21.1 | 274 | 1 | 432 |  | 250 | 24 | [2] |
-| corning-sst-ultraribbon-576 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 576 | 23.4 | 330 | 1 | 576 |  | 250 | 24 | [2] |
-| corning-sst-ultraribbon-864 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 864 | 23.4 | 353 | 1 | 864 | 18 | 250 | 24 | [2] |
-| corning-rocketribbon-xd-1728 | Corning | RocketRibbon XD, Flow Ribbon | rollable-ribbon | 1728 | 20.1 | 240 | 6 | 288 |  | 190 |  | [3] |
-| corning-rocketribbon-xd-3456 | Corning | RocketRibbon XD, Flow Ribbon | rollable-ribbon | 3456 | 26 | 428 | 12 | 288 |  | 190 |  | [3] |
-| afl-wtc-swr-864 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 864 | 15 |  |  |  |  | 200 | 12 | [4] |
-| afl-wtc-swr-1728 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 1728 | 19 |  |  |  |  | 200 | 12 | [4] |
-| afl-wtc-swr-3456 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 3456 | 25.5 |  |  |  |  | 200 | 12 | [4] |
-| afl-wtc-swr-6912 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 6912 | 29.8 |  |  |  |  | 200 | 12 | [4] |
-| prysmian-masslink-flexribbon-864 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 864 | 17 | 199 | 6 | 144 |  | 200 | 12 | [5] |
-| prysmian-masslink-flexribbon-1728 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 1728 | 22.5 | 312 | 6 | 288 |  | 200 | 12 | [5] |
-| prysmian-masslink-flexribbon-3456 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 3456 | 30.9 | 628 | 24 | 144 |  | 200 | 12 | [5] |
-| prysmian-masslink-flexribbon-6912 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 6912 | 38.9 | 943 | 24 | 288 |  | 200 | 12 | [5] |
+| `slug` | `maker` | `family` | `construction` | `fibers` | `od_mm` | `weight_kg_per_km` | `units` | `fibers_per_unit` | `unit_mm` | `fiber_um` | `listing` | `ribbon_fibers` | `min_bend_radius_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| corning-altos-72 | Corning | ALTOS loose tube, gel-free | loose-tube | 72 | 10.5 | 73 | 6 | 12 | 2.5 | 250 | outdoor |  |  | [1] |
+| corning-altos-96 | Corning | ALTOS loose tube, gel-free | loose-tube | 96 | 12.2 | 98 | 8 | 12 | 2.5 | 250 | outdoor |  |  | [1] |
+| corning-altos-144 | Corning | ALTOS loose tube, gel-free | loose-tube | 144 | 15.8 | 162 | 12 | 12 | 2.5 | 250 | outdoor |  |  | [1] |
+| corning-altos-216 | Corning | ALTOS loose tube, gel-free | loose-tube | 216 | 16 | 147 | 18 | 12 | 2.5 | 250 | outdoor |  |  | [1] |
+| corning-altos-288 | Corning | ALTOS loose tube, gel-free | loose-tube | 288 | 18.2 | 196 | 24 | 12 | 2.5 | 250 | outdoor |  |  | [1] |
+| corning-altos-432 | Corning | ALTOS loose tube, gel-free | loose-tube | 432 | 21.2 | 241 | 36 | 12 | 2.5 | 250 | outdoor |  |  | [1] |
+| corning-sst-ultraribbon-288 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 288 | 20.3 | 265 | 1 | 288 |  | 250 |  | 24 |  | [2] |
+| corning-sst-ultraribbon-432 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 432 | 21.1 | 274 | 1 | 432 |  | 250 |  | 24 |  | [2] |
+| corning-sst-ultraribbon-576 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 576 | 23.4 | 330 | 1 | 576 |  | 250 |  | 24 |  | [2] |
+| corning-sst-ultraribbon-864 | Corning | SST-UltraRibbon, single tube | flat-ribbon | 864 | 23.4 | 353 | 1 | 864 | 18 | 250 |  | 24 |  | [2] |
+| corning-rocketribbon-xd-1728 | Corning | RocketRibbon XD, Flow Ribbon | rollable-ribbon | 1728 | 20.1 | 240 | 6 | 288 |  | 190 | outdoor |  | 302 | [3] |
+| corning-rocketribbon-xd-3456 | Corning | RocketRibbon XD, Flow Ribbon | rollable-ribbon | 3456 | 26 | 428 | 12 | 288 |  | 190 | outdoor |  | 390 | [3] |
+| afl-wtc-swr-864 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 864 | 15 |  |  |  |  | 200 |  | 12 |  | [4] |
+| afl-wtc-swr-1728 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 1728 | 19 |  |  |  |  | 200 |  | 12 |  | [4] |
+| afl-wtc-swr-3456 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 3456 | 25.5 |  |  |  |  | 200 |  | 12 |  | [4] |
+| afl-wtc-swr-6912 | AFL | Wrapping Tube Cable, SpiderWeb Ribbon | rollable-ribbon | 6912 | 29.8 |  |  |  |  | 200 |  | 12 |  | [4] |
+| prysmian-masslink-flexribbon-864 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 864 | 17 | 199 | 6 | 144 |  | 200 |  | 12 |  | [5] |
+| prysmian-masslink-flexribbon-1728 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 1728 | 22.5 | 312 | 6 | 288 |  | 200 |  | 12 |  | [5] |
+| prysmian-masslink-flexribbon-3456 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 3456 | 30.9 | 628 | 24 | 144 |  | 200 |  | 12 |  | [5] |
+| prysmian-masslink-flexribbon-6912 | Prysmian | MassLink FlexRibbon, multi-tube | rollable-ribbon | 6912 | 38.9 | 943 | 24 | 288 |  | 200 |  | 12 |  | [5] |
 
 **Sources**
 

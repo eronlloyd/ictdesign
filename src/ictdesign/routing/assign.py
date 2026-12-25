@@ -52,7 +52,6 @@ dropping rules one at a time, so it is irreducible but not always the smallest s
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -200,6 +199,14 @@ class _Capacity:
         return [f for f in self.base.check(route) if f.rule not in self.off]
 
 
+def _count(lines: Sequence[CableLine]) -> tuple:
+    """``lines``' cables by (label, diameter), in order."""
+    got: dict[tuple[str, float], int] = {}
+    for x in lines:
+        got[x.label, x.od_mm] = got.get((x.label, x.od_mm), 0) + x.count
+    return tuple(sorted(got.items()))
+
+
 class _State:
     """The cables in each run so far, and how full that leaves it."""
 
@@ -208,6 +215,7 @@ class _State:
         self.layout, self.standard, self.limit = layout, standard, fill_limit_pct
         self.conduits, self.congestion_factor = conduits, congestion_factor
         self.lines: dict[str, list[CableLine]] = {}
+        self.mixes: dict[str, dict[tuple[str, float], int]] = {}  # each run's cables by kind
         self.classes: dict[str, set[str]] = {}  # the segregation classes in each run
         self.pathway: dict[str, str] = {}
         row = rule_rows()["stacking-depth"]
@@ -221,14 +229,24 @@ class _State:
     def _way(self, name: str):
         return self._ways.get(name)
 
-    def measure(self, pathway: str, lines: list[CableLine]):
+    def measure(self, pathway: str, lines: list[CableLine], mix: tuple | None = None):
         """(fill %, limit %, stacking depth or None) of ``lines`` in ``pathway``; None for a
-        carrier with no fill rule here (J-hooks, free air)."""
-        mix = tuple(sorted(Counter((x.label, x.od_mm) for x in lines for _ in range(x.count))
-                           .items()))  # fmt: skip
+        carrier with no fill rule here (J-hooks, free air). ``mix`` is the lines' cables by
+        (label, diameter) when the caller has it (``_mix``), so it isn't counted again."""
+        if mix is None:
+            mix = _count(lines)
         if (pathway, mix) not in self._measured:
             self._measured[pathway, mix] = self._measure(pathway, lines)
         return self._measured[pathway, mix]
+
+    def _mix(self, key: str, line: CableLine | None = None) -> tuple:
+        """The cables in run ``key`` by (label, diameter), with ``line`` added: kept as the
+        cables go in, so a check costs the kinds of cable, not every cable in the run."""
+        got = dict(self.mixes.get(key, {}))
+        if line is not None:
+            k = (line.label, line.od_mm)
+            got[k] = got.get(k, 0) + line.count
+        return tuple(sorted(got.items()))
 
     def _measure(self, pathway: str, lines: list[CableLine]):
         w = self._way(pathway)
@@ -256,7 +274,11 @@ class _State:
                     f"{e.key} carries {', '.join(sorted(others))} cables and "
                     f"no divider, so no {segregation} cable may join them."
                 )
-        got = self.measure(e.pathway, [*self.lines.get(e.key, []), line])
+        mix = self._mix(e.key, line)
+        if (e.pathway, mix) in self._measured:
+            got = self._measured[e.pathway, mix]
+        else:
+            got = self.measure(e.pathway, [*self.lines.get(e.key, []), line], mix)
         if got is None:
             return "", ""
         fill, limit, depth = got
@@ -269,12 +291,14 @@ class _State:
         return "", ""
 
     def fraction(self, key: str) -> float:
-        got = self.measure(self.pathway.get(key, ""), self.lines.get(key, []))
+        got = self.measure(self.pathway.get(key, ""), self.lines.get(key, []), self._mix(key))
         return 0.0 if got is None else got[0] / 100
 
     def add(self, route: Route, line: CableLine, segregation: str = "") -> None:
         for k in dict.fromkeys(e.key for e in route.edges if e.kind == "run"):
             self.lines.setdefault(k, []).append(line)
+            mix = self.mixes.setdefault(k, {})
+            mix[line.label, line.od_mm] = mix.get((line.label, line.od_mm), 0) + line.count
             if segregation:
                 self.classes.setdefault(k, set()).add(segregation)
             self.pathway[k] = next(e.pathway for e in route.edges if e.key == k)
@@ -408,7 +432,7 @@ def _negotiate(graph: Graph, order: Sequence[Request], rules: Rules, setup: tupl
         last = ways
         over = []
         for key in sorted(state.lines):
-            got = state.measure(state.pathway[key], state.lines[key])
+            got = state.measure(state.pathway[key], state.lines[key], state._mix(key))
             if got is None:
                 continue
             fill, limit, depth = got
@@ -416,7 +440,10 @@ def _negotiate(graph: Graph, order: Sequence[Request], rules: Rules, setup: tupl
                 over.append(key)
         if not over:
             return history, k
-        length = {e.key: e.length_mm for e in graph.edges if e.kind == "run"}
+        length: dict[str, int] = {}  # each run's whole length: drops split it into pieces
+        for e in graph.edges:
+            if e.kind == "run":
+                length[e.key] = length.get(e.key, 0) + e.length_mm
         for key in over:
             history[key] = history.get(key, 0) + length[key]
     return history, iterations
@@ -426,7 +453,7 @@ def _fills(state: _State, placed: Sequence[Placed]) -> list[Fill]:
     """Each run's fill once every placed cable is in, in key order."""
     fills = []
     for key in sorted(state.lines):
-        got = state.measure(state.pathway[key], state.lines[key])
+        got = state.measure(state.pathway[key], state.lines[key], state._mix(key))
         if got is None:
             continue
         who = tuple(p.request.name for p in placed if p.route and key in p.route.keys)

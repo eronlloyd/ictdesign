@@ -8,8 +8,9 @@
 # so a ribbon rolls up into a bundle; makers' names: Flow Ribbon, SpiderWeb Ribbon, FlexRibbon).
 # units is the buffer tubes or subunits (positions for loose tube, including fillers), with
 # fibers_per_unit and unit_mm (the tube's outside diameter); fiber_um is the coated fiber's
-# diameter and ribbon_fibers the fibers in one ribbon. A field the source doesn't give is left
-# out. Values vary by maker: check the current data sheet.
+# diameter and ribbon_fibers the fibers in one ribbon; listing is where it may be installed
+# (outdoor for outside plant, or an NEC listing such as OFNR) and min_bend_radius_mm its
+# installed bend radius. A field the source doesn't give is left out. Values vary by maker: check the current data sheet.
 
 [[cable]]
 slug = "corning-altos-72"
@@ -23,6 +24,7 @@ units = 6
 fibers_per_unit = 12
 unit_mm = 2.5
 fiber_um = 250
+listing = "outdoor"
 source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
 
 [[cable]]
@@ -37,6 +39,7 @@ units = 8
 fibers_per_unit = 12
 unit_mm = 2.5
 fiber_um = 250
+listing = "outdoor"
 source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
 
 [[cable]]
@@ -51,6 +54,7 @@ units = 12
 fibers_per_unit = 12
 unit_mm = 2.5
 fiber_um = 250
+listing = "outdoor"
 source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
 
 [[cable]]
@@ -65,6 +69,7 @@ units = 18
 fibers_per_unit = 12
 unit_mm = 2.5
 fiber_um = 250
+listing = "outdoor"
 source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
 
 [[cable]]
@@ -79,6 +84,7 @@ units = 24
 fibers_per_unit = 12
 unit_mm = 2.5
 fiber_um = 250
+listing = "outdoor"
 source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
 
 [[cable]]
@@ -93,6 +99,7 @@ units = 36
 fibers_per_unit = 12
 unit_mm = 2.5
 fiber_um = 250
+listing = "outdoor"
 source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
 
 [[cable]]
@@ -163,6 +170,8 @@ weight_kg_per_km = 240
 units = 6
 fibers_per_unit = 288
 fiber_um = 190
+listing = "outdoor"
+min_bend_radius_mm = 302
 source = "Corning, RocketRibbon XD Cable-200 Flow family spec sheet (NAFTA, rev. 2026-10-11): nominal OD, subunits of 288 fibers, 190 um fiber, Flow Ribbon"
 
 [[cable]]
@@ -176,6 +185,8 @@ weight_kg_per_km = 428
 units = 12
 fibers_per_unit = 288
 fiber_um = 190
+listing = "outdoor"
+min_bend_radius_mm = 390
 source = "Corning, RocketRibbon XD Cable-200 Flow family spec sheet (NAFTA, rev. 2026-10-11): nominal OD, subunits of 288 fibers, 190 um fiber, Flow Ribbon"
 
 [[cable]]

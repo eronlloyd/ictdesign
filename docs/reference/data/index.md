@@ -26,6 +26,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_transport.toml`](av_transport.md) | transport, label | 13 | provisional |
 | [`av_verify.toml`](av_verify.md) | phase, item | 11 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
+| [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
@@ -39,7 +40,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 11 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 26 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 35 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -55,7 +56,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd, code | 31 |  |
-| [`fabric_cords.toml`](fabric_cords.md) | cord | 3 |  |
+| [`fabric_cords.toml`](fabric_cords.md) | cord | 5 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
@@ -85,7 +86,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
-| [`planning.toml`](planning.md) | availability_class, system, default | 32 |  |
+| [`planning.toml`](planning.md) | availability_class, system, default | 34 |  |
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
@@ -96,7 +97,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
-| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 45 |  |
+| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |

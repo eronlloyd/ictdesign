@@ -476,10 +476,10 @@ connectors = 1
 fibers_per_connector = 12
 lit_fibers = 8
 optic = "xdr-800g-sr4"
-port_name = "800G InfiniBand XDR, multimode (one port of a twin-port OSFP), 200G lanes"
+port_name = "800G InfiniBand XDR, multimode (not offered by NVIDIA; for comparison only)"
 fiber = "mmf"
 reach_m = 50
-port_source = "Assumed: 4 lanes of 200G on MPO-12/APC; NVIDIA DGX SuperPOD B300 XDR reference architecture names OSFP twin-port multimode transceivers with MMF passive fiber; needs validation (#189)"
+port_source = "Assumed, for comparison: 4 lanes of 200G on MPO-12/APC multimode at 50 m. NVIDIA, 800Gb/s XDR transceivers, copper cables and fiber parts list: multimode transceivers and AOCs are listed as not used for XDR"
 source = "OSFP MSA module specification for the module; the port as port_source gives it"
 
 [[transceiver]]
@@ -500,5 +500,5 @@ optic = "xdr-800g-dr4"
 port_name = "800G InfiniBand XDR, DR4 singlemode (one port of a twin-port OSFP), 200G lanes"
 fiber = "smf"
 reach_m = 500
-port_source = "NVIDIA MMS4A00, 1.6 Tb/s twin-port OSFP 2x800Gb/s singlemode 2xDR4, 500 m: two 4-channel MPO-12/APC connectors; https://networking-docs.nvidia.com/9iahx00xmosfptcvr1600/"
+port_source = "NVIDIA, 800Gb/s XDR transceivers, copper cables and fiber parts list: 980-9IAH1-00XM00 and 980-9IAH0-00XM00 twin-port 2xDR4 OSFP, single-mode, 500 m, two MPO-12/APC; 980-9IAT0-00XM00 single-port DR4 OSFP for ConnectX-8, one MPO-12/APC; single-mode MPO-12/APC cords MFP7E30, 3 to 150 m"
 source = "OSFP MSA module specification for the module; the port as port_source gives it"

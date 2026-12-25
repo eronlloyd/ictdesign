@@ -59,7 +59,7 @@ def test_an_option_that_cannot_be_composed_or_fails_its_checks_is_infeasible():
     o = evaluate(NEED, {"utility_kw": 1000})
     assert not o.feasible
     assert "power" in [p.kind for p in o.problems]
-    bad = evaluate(Requirement("x", system="dgx-rubin-nvl8", gpus=72), {})
+    bad = evaluate(Requirement("x", system="amd-helios", gpus=72), {})
     assert not bad.feasible and "it_kw" in bad.error and bad.plan is None
     assert not evaluate(NEED, {"floor_area_m2": 100}).feasible  # spaces over the floor
 
