@@ -1,5 +1,6 @@
 """The column grid estimate against hand calculations and layouts with known answers."""
 
+import doctest
 import math
 
 import pytest
@@ -211,3 +212,9 @@ def test_the_plan_marks_hits_in_red():
     svg = to_svg(column_plan(fit, cabinets=ROW, title="Fitted"))
     assert "#c53030" not in svg
     assert "Fitted" in svg
+
+
+def test_module_doctests():
+    from ictdesign.spaces import structural
+
+    assert doctest.testmod(structural).failed == 0

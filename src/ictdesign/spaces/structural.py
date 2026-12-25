@@ -28,7 +28,7 @@ line, and the fit steps the line off it:
 >>> fit = fit_columns(36000, 24000, cabinets=row, span_x_mm=(9000, 15000),
 ...                   span_y_mm=(9000, 15000))
 >>> fit.grid.ys_mm, fit.cabinets_hit
-((10800.0,), ())
+((11100.0,), ())
 
 ``estimate`` then puts loads on the busiest column and sizes it, with the depth of the
 members over it:
@@ -36,7 +36,7 @@ members over it:
 >>> roof = Level("Roof", dead_kn_m2=1.5, roof_live_kn_m2=0.96)
 >>> e = estimate(fit.grid, [roof], height_mm=6000)
 >>> e.combination, e.load_kn
-('1.2D + 1.6Lr + 1.0L', 508.3)
+('1.2D + 1.6Lr + 1.0L', 480.4)
 >>> e.column.label, e.finished_mm, e.girder_depth_mm
 ('HSS 152 x 152 x 6.4 mm', 252.4, 1000.0)
 """
