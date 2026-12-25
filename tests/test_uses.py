@@ -146,6 +146,19 @@ def test_every_floor_with_rooms_is_read_from_the_lowest_up(market):
     assert unknown(market) == []
 
 
+@pytest.mark.parametrize(("names", "levels"), [
+    (["Basement", "Ground", "Level 1"], [0, 1, 2]), (["Level 3"], [3]),
+    (["Level 02", "Mezzanine", "Roof deck"], [2, 3, 4]), (["Lower", "Upper"], [1, 2]),
+])  # fmt: skip
+def test_floors_are_numbered_from_the_ground_even_when_it_is_missing(names, levels):
+    from ictdesign.ifc.site import _numbered
+
+    floors = [Layout(Floor(n, rect(0, 0, 9000, 9000), elevation_mm=4000 * i))
+              for i, n in enumerate(names)]  # fmt: skip
+    _numbered(floors)
+    assert [f.floor.level for f in floors] == levels
+
+
 @needs_ifc
 def test_zones_are_tenants_and_long_names_are_uses(market):
     rooms = {s.name: s for lay in market for s in lay.spaces}

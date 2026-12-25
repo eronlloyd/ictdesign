@@ -91,6 +91,10 @@ RACK_CLASSES = ("IfcFurniture", "IfcFurnishingElement", "IfcSystemFurnitureEleme
 """The IFC classes tools write a cabinet or a rack as."""
 RACK_WORDS = r"\b(racks?|cabinets?|enclosures?)\b|\b\d\dR?U\b"
 """What says that one of ``RACK_CLASSES`` is a rack, in its name, type or description."""
+_NOT_RACKS = re.compile(r"\b(filing|(lateral|vertical) files?|files? (cabinets?|racks?)|kitchen|"
+                        r"base cabinets?|medicine|coats?|bikes?|bicycles?|wine|shoes?|pallets?|"
+                        r"extinguishers?|fire hoses?)\b", re.IGNORECASE)  # fmt: skip
+"""Furniture and fittings also called cabinets or racks, left out unless a pattern asks for them."""
 _RACK_MM = ((400.0, 1300.0), (300.0, 1500.0), (1000.0, 3000.0))  # width, depth, height of one
 _LONG_MM = 1200.0  # longer than any tray is wide, so this side of a section is its length
 _LISTED = 20  # as many spaces as an error names
@@ -216,9 +220,10 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     name
         The layout's name; the project's when empty.
     racks
-        Whether to read the cabinets and racks too: those ``RACK_WORDS`` finds, or a pattern
-        (a regular expression) of your own for their names or types. A rack's front is taken as
-        its shape's own -y side, the front of a Revit family.
+        Whether to read the cabinets and racks too: those ``RACK_WORDS`` finds, but not
+        filing cabinets, coat racks and the like, or a pattern (a regular expression) of your own
+        for their names or types. A rack's front is taken as its shape's own -y side, the front of
+        a Revit family.
     uses
         A space's name or long name to its use (a slug of ``data/room_uses.toml``), where its
         name says something else or nothing.
@@ -293,7 +298,8 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         if racks and cls in RACK_CLASSES:
             t = types.get(e.type_key)
             said = f"{e.name} {e.object_type} {e.description} {t.name if t else ''}"
-            if pattern.search(said.replace("_", " ")):
+            words = said.replace("_", " ")
+            if pattern.search(words) and (isinstance(racks, str) or not _NOT_RACKS.search(words)):
                 r = _rack(e, shape(e), t.name if t else e.object_type or e.name, said)
                 if r is not None:
                     placed.append(r)
@@ -597,11 +603,14 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
 
 def _numbered(floors: list[Layout]) -> None:
     """Gives a building's floors, lowest first, their levels: 1 for the ground floor, as its name
-    says, else the one nearest the project's zero."""
+    says. When no name does, as in a file with only upper floors, a floor's own number counts, and
+    without one the floor nearest the project's zero is the ground floor."""
     names = [lay.floor.name for lay in floors]
     at_zero = min(range(len(floors)), key=lambda i: abs(floors[i].floor.elevation_mm))
     named = (i for p in _GROUND for i, n in enumerate(names) if re.search(p, n, re.I))
-    ground = next(named, at_zero)
+    numbered = (i + 1 - int(m[2]) for i, n in enumerate(names)
+                if (m := re.search(r"\b(level|floor|l) ?0*([1-9]\d?)\b", n, re.I)))  # fmt: skip
+    ground = next(named, next(numbered, at_zero))
     for i, lay in enumerate(floors):
         lay.floor.level = i - ground + 1
 

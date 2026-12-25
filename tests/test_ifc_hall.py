@@ -146,6 +146,28 @@ def test_cabinets_are_read_only_when_asked_for():
 
 
 @needs_ifc
+@pytest.mark.parametrize(("name", "read"), [
+    ("Lateral file cabinet", 0), ("Cabinet_Filing-4 Drawer", 0), ("Coat Rack", 0),
+    ("Bicycle rack", 0), ("Fire Extinguisher Cabinet", 0),
+    ("Wall cabinet 12U", 1), ("File server rack", 1), ("Storage enclosure", 1),
+])  # fmt: skip
+def test_furniture_called_a_cabinet_or_a_rack_is_not_read_as_one(name, read):
+    from ictdesign.ifc.read import from_ifc
+    from ictdesign.ifc.site import RACK_CLASSES, site_layout
+
+    from .ifc_hall import hall
+
+    model = from_ifc(hall())
+    i = next(i for i, e in enumerate(model.elements) if e.ifc_class in RACK_CLASSES)
+    one = replace(model.elements[i], name=name, object_type="", description="", type_key="",
+                  geometry=model.elements[i].geometry)  # fmt: skip
+    shape = next(t for t in model.types if t.key == model.elements[i].type_key).geometry
+    model.elements[:] = [replace(one, geometry=one.geometry or shape)]
+    assert len(site_layout(model, racks=True).racks) == read
+    assert len(site_layout(model, racks="cabinet|rack|enclosure").racks) == 1
+
+
+@needs_ifc
 def test_a_tray_modeled_across_its_own_axis_lies_where_it_is():
     from ictdesign.ifc.model import Element, Geometry, IfcModel
     from ictdesign.ifc.site import site_layout

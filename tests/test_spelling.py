@@ -227,6 +227,8 @@ ALLOWED = [
     ("tests/ifc_architect.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/ifc_hall.py", 'METRE")', "an IFC schema name"),
     ("tests/ifc_hall.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("examples/floor/mixed_use_building.py", '"METRE"', "an IFC schema name"),
+    ("examples/floor/mixed_use_building.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("docs/howto/ifc.md", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/markups/read.py", "Rejected, Cancelled, Completed", "a PDF review state name"),
     ("src/ictdesign/markups/read.py", '"cancelled"', "a PDF review state name, as files write it"),
