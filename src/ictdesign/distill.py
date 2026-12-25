@@ -17,14 +17,24 @@ sub-clauses:
 >>> src = read_source('''
 ... ## 4.2 Aisles
 ... 4.2.1 An aisle shall be at least 1.2 m (4 ft) wide.
-... 4.2.2 An aisle should be no longer than 16 m (53 ft) between exits.
+... 4.2.2 An aisle should be no longer than 14 m (46 ft) between exits.
 ... Table 4-1 Depth by condition
 ... A 0.9 m (3 ft) B 1.0 m (3.5 ft)
 ... ''')
 >>> src.clauses()
 ['4.2', '4.2.1', '4.2.2', 'Table 4-1']
->>> "16 m" in src.text("4.2")
+>>> "14 m" in src.text("4.2")
 True
+
+A number printed twice, such as a table continued on the next page or one the document reuses,
+is kept apart: the second is ``4.2.1#2``, and a row cites the one it means (``4.2.1#1`` says
+the first on purpose; ``page`` helps a person find it):
+
+>>> twice = read_source("4.2.1 Aisles: 1.2 m.\\n4.2.2 Doors.\\n4.2.1 Lifts: 2.5 m.")
+>>> twice.clauses(), twice.repeated()
+(['4.2.1', '4.2.2', '4.2.1#2'], ['4.2.1'])
+>>> twice.text("4.2.1#2")
+'4.2.1 Lifts: 2.5 m.'
 
 **Checking by machine.** ``verify`` reports, as ``Problem``s: a clause the text doesn't have;
 a ``stated`` value its clause doesn't hold (or holds only glued to a footnote marker, as
@@ -59,20 +69,20 @@ words, which would quote it:
 ... point = "aisle-length"
 ... clause = "4.2.2"
 ... kind = "recommendation"
-... summary = "an aisle should be no longer than 16 m"
+... summary = "an aisle should be no longer than 14 m"
 ... source = "Sample 4.2.2"
 ...
 ... [[provision.value]]
 ... name = "length_mm"
 ... op = "<="
-... value = 1600
+... value = 1400
 ... clause = "4.2.2"
-... stated = "16 m (53 ft)"
+... stated = "14 m (46 ft)"
 ... ''')
 >>> for p in verify(doc, src, quote_words=6):
 ...     print(p.kind, "|", p.message.split(": ", 1)[1])
 quote | the summary repeats 9 words of 4.2.2 in a row; say it in your own words.
-conversion | “16 m (53 ft)” is 16000 mm, but the value is 1600.
+conversion | “14 m (46 ft)” is 14000 mm, but the value is 1400.
 
 **Review.** ``review_csv`` gives one line per value for a person to check against the
 document: ``ok``, or ``wrong`` with what kind of error (``value``, ``unit``, ``condition``,
@@ -82,14 +92,14 @@ records a value the draft left out. ``apply_review`` marks the rows found right
 
 >>> sheet = review_csv(doc)
 >>> sheet.splitlines()[0]
-'id,name,op,value,when,clause,stated,extracted_by,verdict,error,correct_value,note'
+'id,name,op,value,when,clause,page,stated,extracted_by,verdict,error,correct_value,note'
 >>> filled = (sheet.replace("1.2 m (4 ft),,", "1.2 m (4 ft),,ok")
-...           .replace("16 m (53 ft),,", "16 m (53 ft),,wrong,value,16000"))
+...           .replace("14 m (46 ft),,", "14 m (46 ft),,wrong,value,14000"))
 >>> r = apply_review(doc, filled, reviewer="A reviewer")
 >>> print(r)
 2 values reviewed: 1 right, 1 wrong (value 1), 0 missing; error rate 50%
 >>> r.document["aisle-length"].values[0].value, r.document["aisle-length"].values[0].status
-(16000.0, 'validated')
+(14000.0, 'validated')
 """
 
 import csv
@@ -151,7 +161,8 @@ def _norm(text: str) -> str:
 @dataclass(frozen=True, slots=True)
 class Source:
     """A section's text, split at its clause designations: ``parts`` in reading order, each
-    a designation and the text up to the next one."""
+    a designation and the text up to the next one. The second time a designation appears it is
+    kept apart as ``4.2.1#2``."""
 
     parts: tuple[tuple[str, str], ...]
 
@@ -159,26 +170,47 @@ class Source:
         """The designations found, in reading order."""
         return [c for c, _ in self.parts]
 
+    def repeated(self) -> list[str]:
+        """The designations the text gives more than once, in reading order."""
+        return [c.removesuffix("#2") for c, _ in self.parts if c.endswith("#2")]
+
     def has(self, clause: str) -> bool:
-        """Whether the text has a clause."""
-        return any(c == clause for c, _ in self.parts)
+        """Whether the text has a clause (``4.2.1``, ``4.2.1#2``)."""
+        return any(c == clause.removesuffix("#1") for c, _ in self.parts)
 
     def text(self, clause: str) -> str:
         """A clause's text with its sub-clauses' (``6.6.4`` holds ``6.6.4.1``; ``(g)(1)``
-        holds ``(g)(1)(i)``), or ``""`` when the text has no such clause.
+        holds ``(g)(1)(i)``), or ``""`` when the text has no such clause. When the text gives
+        the designation twice, each holds the sub-clauses up to the next one.
 
         Parameters
         ----------
         clause
-            The designation.
+            The designation; ``4.2.1#2`` for the second of two, ``4.2.1`` or ``4.2.1#1`` for
+            the first.
 
         Returns
         -------
         str
             The text.
         """
-        return "\n".join(t for c, t in self.parts
-                         if c == clause or c.startswith((clause + ".", clause + "(")))  # fmt: skip
+        clause = clause.removesuffix("#1")
+        base = _base_clause(clause)
+        own = [i for i, (c, _) in enumerate(self.parts) if _base_clause(c) == base]
+        start, stop = 0, len(self.parts)
+        if len(own) > 1:
+            at = [i for i in own if self.parts[i][0] == clause]
+            if not at:
+                return ""
+            start = at[0]
+            stop = min((i for i in own if i > start), default=stop)
+        return "\n".join(t for c, t in self.parts[start:stop]
+                         if c == clause or c.startswith((base + ".", base + "(")))  # fmt: skip
+
+
+def _base_clause(clause: str) -> str:
+    """The designation as printed, without the ``#2`` that keeps a repeated one apart."""
+    return clause.partition("#")[0]
 
 
 def read_source(text: str) -> Source:
@@ -192,14 +224,18 @@ def read_source(text: str) -> Source:
     Returns
     -------
     Source
-        The clauses. Text before the first designation is kept under ``""``.
+        The clauses. Text before the first designation is kept under ``""``; a designation
+        given again is kept apart, as ``4.2.1#2``.
     """
     parts: list[list[str]] = [["", ""]]
+    seen: Counter = Counter()
     for line in text.splitlines():
         body = _LEAD.sub("", line)
         m = DESIGNATION.match(body)
         if m:
-            parts.append([m.group(1), line])
+            seen[m.group(1)] += 1
+            n = seen[m.group(1)]
+            parts.append([m.group(1) if n == 1 else f"{m.group(1)}#{n}", line])
         else:
             parts[-1][1] += "\n" + line
     return Source(tuple((c, t) for c, t in parts if c or t.strip()))
@@ -260,6 +296,11 @@ def _cited(clause: str) -> list[str]:
     return [c.strip() for c in clause.split(",") if c.strip() and c.strip() != "pending"]
 
 
+def _clauses(clause: str) -> list[str]:
+    """The clauses cited, each as ``Source.parts`` names it."""
+    return [c.removesuffix("#1") for c in _cited(clause)]
+
+
 def verify(doc: Document, source: Source, *, quote_words: int = 8,
            tolerance: float = 0.03) -> list[Problem]:  # fmt: skip
     """Check a drafted document against the section's text, by machine.
@@ -285,6 +326,7 @@ def verify(doc: Document, source: Source, *, quote_words: int = 8,
     """
     out: list[Problem] = []
     norm = {c: _norm(t) for c, t in source.parts}
+    repeated = source.repeated()
 
     def text_of(cites: list[str]) -> str:
         return " ".join(_norm(source.text(c)) for c in cites)
@@ -295,8 +337,15 @@ def verify(doc: Document, source: Source, *, quote_words: int = 8,
         if missing and len(missing) == len(cites):
             out.append(Problem("clause", f"{p.id}: the text has no clause {', '.join(missing)}.",
                                (p.id,), "error", p.id))  # fmt: skip
+        cited = dict.fromkeys(cites + [c for v in p.values for c in _cited(v.clause)])
+        for c in cited:
+            if c in repeated:
+                out.append(Problem("repeated", f"{p.id}: the text gives {c} more than once; cite "
+                                   f"{c}#1 or {c}#2 to say which.", (p.id,), "warning",
+                                   p.id))  # fmt: skip
         own = text_of(cites) or " ".join(norm.values())
-        exact = " ".join(_norm(t) for c, t in source.parts if c in cites)
+        exact = " ".join(_norm(t) for c, t in source.parts
+                         if c in [x.removesuffix("#1") for x in cites])  # fmt: skip
         if exact:
             out += _kind_cue(p, exact)
         for label, said in (("summary", p.summary), ("note", p.note)):
@@ -316,17 +365,19 @@ def _unclaimed(doc: Document, source: Source) -> list[Problem]:
     the draft may have left out, or a definition a person should look at."""
     claimed: dict[str, set[tuple[float, str]]] = {}
     for p in doc.provisions:
-        for c in _cited(p.clause):
+        for c in _clauses(p.clause):
             claimed.setdefault(c, set())
         for v in p.values:
             got = {(round(q[0], 6), q[1]) for q in stated_mm(v.stated)}
-            for c in _cited(v.clause) or _cited(p.clause):
+            for c in _clauses(v.clause) or _clauses(p.clause):
                 claimed.setdefault(c, set()).update(got)
     out = []
     for clause, have in claimed.items():
         own = " ".join(t for c, t in source.parts if c == clause)
         body = own.split(None, 1)[1] if " " in own.strip() else ""
-        body = re.sub(r"\([^()]*\)", " ", body.removeprefix(clause))  # (4 ft) restates
+        body = re.sub(
+            r"\([^()]*\)", " ", body.removeprefix(_base_clause(clause))
+        )  # (4 ft) restates
         for number, dim, unit in stated_mm(body):
             if (round(number, 6), dim) in have or dim in ("ratio",):
                 continue
@@ -456,7 +507,7 @@ def _fmt(x: float) -> str:
     return f"{x:g}"
 
 
-_COLUMNS = ("id", "name", "op", "value", "when", "clause", "stated", "extracted_by",
+_COLUMNS = ("id", "name", "op", "value", "when", "clause", "page", "stated", "extracted_by",
             "verdict", "error", "correct_value", "note")  # fmt: skip
 VERDICTS = ("ok", "wrong", "missing")
 
@@ -476,7 +527,7 @@ def review_rows(doc: Document) -> list[dict[str, str]]:
         The rows, by column.
     """
     return [{"id": p.id, "name": v.name, "op": v.op, "value": _cell(v.value), "when": v.when,
-             "clause": v.clause or p.clause, "stated": v.stated,
+             "clause": v.clause or p.clause, "page": v.page or p.page, "stated": v.stated,
              "extracted_by": v.extracted_by or p.extracted_by, "verdict": "", "error": "",
              "correct_value": "", "note": ""}
             for p in doc.walk() for v in p.values]  # fmt: skip

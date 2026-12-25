@@ -19,7 +19,11 @@ from ictdesign.provisions import (
     covering,
     document,
     documents,
+    dumps,
+    editions,
+    from_dict,
     load,
+    load_all,
     loads,
     provision,
     resolves,
@@ -293,7 +297,7 @@ def test_check_names_resolve_to_the_library():
 
 def test_provisions_by_id():
     assert provision("tia-569:e/pathways/firestop").coverage == "partial"
-    with pytest.raises(DataError, match="edition nfpa-70:2023"):
+    with pytest.raises(DataError, match="the library has nfpa-70:2023"):
         provision("nfpa-70:2020/working-space")
     with pytest.raises(DataError):
         provision("nfpa-70:2023/nope")
@@ -416,3 +420,89 @@ def test_not_applicable_points_and_their_children_skip_the_assessment():
     a = assess(doc, {"working-space/depth": False}, not_applicable=["working-space"])
     assert a.outcome("working-space") == "not-applicable"
     assert a.outcome("working-space/depth") == "not-applicable"
+
+
+# Editions, releases and fingerprints
+
+
+@pytest.fixture
+def shelf(tmp_path, monkeypatch):
+    """The library's provisions folder, replaced by an invented standard in two editions."""
+    from ictdesign import provisions
+
+    def write(name, slug, edition, release=0):
+        head = (f'[document]\nslug = "{slug}"\nname = "Invented"\nedition = "{edition}"\n'
+                f'release = {release}\nsource = "test"\n')  # fmt: skip
+        (tmp_path / name).write_text(head + row("aisle", check="manual"), encoding="utf-8")
+
+    monkeypatch.setattr(provisions, "_folder", lambda: tmp_path)
+    provisions._read.cache_clear()
+    yield write
+    provisions._read.cache_clear()
+
+
+def test_a_document_has_several_editions(shelf):
+    shelf("inv-100.2019.toml", "inv-100", "2019")
+    shelf("inv-100.2024.toml", "inv-100", "2024")
+    assert documents() == ["inv-100"]
+    assert editions("inv-100") == ["2019", "2024"]
+    assert document("inv-100", "2019").edition == "2019"
+    assert provision("inv-100:2024/aisle").edition == "2024"
+    assert provision("inv-100:2019/aisle").edition == "2019"
+    with pytest.raises(DataError, match="there are 2019, 2024"):
+        document("inv-100", "2014")
+    with pytest.raises(DataError, match="name one"):  # no list says which is current
+        document("inv-100")
+
+
+def test_the_current_edition_is_the_default(shelf):
+    shelf("nfpa-70.2023.toml", "nfpa-70", "2023")
+    shelf("nfpa-70.2026.toml", "nfpa-70", "2026")
+    assert document("nfpa-70").edition == "2026"  # data/references.toml says so
+    assert [p.edition for p in covering("manual")] == ["2026"]
+
+
+def test_library_files_are_named_for_their_document():
+    from ictdesign.provisions import _files
+
+    for slug, names in _files().items():
+        for name, edition in zip(names, editions(slug), strict=True):
+            assert document(slug, edition).slug == slug
+            assert name in (f"{slug}.toml", f"{slug}.{edition.lower()}.toml")
+
+
+def test_load_all_reads_a_folder(shelf, tmp_path):
+    shelf("b.toml", "inv-100", "2024", 2)
+    shelf("a.toml", "inv-100", "2024", 1)
+    shelf("c.toml", "inv-100", "2019", 4)
+    assert [(d.edition, d.release) for d in load_all(tmp_path)] == [
+        ("2019", 4), ("2024", 1), ("2024", 2)]  # fmt: skip
+    shelf("d.toml", "inv-100", "2024", 2)
+    with pytest.raises(DataError, match=r"b\.toml and d\.toml both hold inv-100:2024 release 2"):
+        load_all(tmp_path)
+    with pytest.raises(DataError, match="no folder"):
+        load_all(tmp_path / "nowhere")
+
+
+def test_the_fingerprint_follows_the_rows_not_the_layout():
+    text = HEAD + row("aisle") + (
+        '\n[[provision.value]]\nname = "width_mm"\nop = ">="\nvalue = 1300\n')  # fmt: skip
+    a = loads(text)
+    assert loads("# a comment\n" + text).fingerprint == a.fingerprint
+    assert loads(text.replace("1300", "1300.0")).fingerprint == a.fingerprint
+    assert loads(dumps(a)).fingerprint == a.fingerprint
+    assert loads(text.replace("1300", "1301")).fingerprint != a.fingerprint
+    assert loads(text.replace('edition = "B"', 'edition = "B"\nrelease = 1')).fingerprint != (
+        a.fingerprint)  # fmt: skip
+
+
+def test_release_and_page_round_trip_and_are_checked():
+    text = HEAD.replace('edition = "B"', 'edition = "B"\nrelease = 3') + row("a", page="88")
+    d = loads(text)
+    assert (d.release, d["a"].page) == (3, "88")
+    assert loads(dumps(d)) == d and from_dict(d.to_dict()) == d
+    assert "release" not in doc(row("a")).to_dict()["document"]
+    with pytest.raises(DataError, match="release is a whole number"):
+        loads(text.replace("release = 3", "release = -1"))
+    with pytest.raises(DataError, match="page is text"):
+        loads(text.replace('"88"', "88"))

@@ -142,6 +142,9 @@ package covers.
 - [Distill a standard's section into provisions](distill.md): one section of a code or standard
   turned into provisions with value rows, checked against its text by machine and reviewed value by
   value.
+- [Pin a design to an edition of a standard](editions.md): each edition of a standard kept as its
+  own file, a design held to the edition its owner or authority names, and a warning when a newer
+  one is out.
 - [Size a data hall from a compute requirement](planning.md): a GPU count, an availability class and
   the site's limits composed by ICT, electrical, mechanical and architectural modules into a
   capacity plan, with every number traced to its source.

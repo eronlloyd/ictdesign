@@ -24,17 +24,26 @@ U38 FP-A2, fiber-enclosure-1u
 FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
 
 Each edit (``add_space``, ``add_rack``, ``place``, ``move``, ``connect``, ``disconnect``,
-``remove_space``, ``remove_rack``, ``remove_device``) returns a new design one ``revision``
-on, and leaves the old one as it was; an edit that can't apply (a rack that isn't there, a
-name taken twice) raises ``DesignError``. ``check`` reads the design as the cross-connect
-text ``to_text`` writes, with ``racks.check`` and the plant's checks, and returns each problem
-at its ``path`` in the document, so a fix can go straight to the field:
+``remove_space``, ``remove_rack``, ``remove_device``, ``add_basis``, ``remove_basis``) returns
+a new design one ``revision`` on, and leaves the old one as it was; an edit that can't apply
+(a rack that isn't there, a name taken twice) raises ``DesignError``. ``check`` reads the
+design as the cross-connect text ``to_text`` writes, with ``racks.check`` and the plant's
+checks, and returns each problem at its ``path`` in the document, so a fix can go straight to
+the field:
 
 >>> [p] = check(connect(d, "FP-A2 3 to FP-A1 3, lc-lc-duplex-om4-2m"))
 >>> p.path, p.message
 ('cables[1]', 'The cable has 2 plugs on end A but lands on 1 port.')
 >>> p.hint
 'Land it on 2 ports, as 3-4.'
+
+``add_basis`` pins the design to the edition of a code or standard it is held to, with the
+release of the rows it was checked against (``ictdesign.references``), so a newer edition
+never changes what an older design has to meet; ``check`` warns about a pin that needs a look:
+
+>>> d = add_basis(d, "nfpa-70", edition="2023", reason="The edition the state has adopted")
+>>> d.basis[0].id, d.basis[0].reason, check(d)
+('nfpa-70:2023', 'The edition the state has adopted', [])
 
 ``from_text`` reads a cross-connect's text into a design, and ``cross_connect`` gives the
 ``patching.CrossConnect`` to draw.
@@ -47,11 +56,12 @@ from typing import Literal
 from .errors import ICTDesignError
 from .lines import LineError
 from .problems import Problem as BaseProblem
+from .references import Basis
 
 __all__ = [
-    "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space", "add_rack",
-    "add_space", "check", "connect", "cross_connect", "disconnect", "from_text", "move",
-    "place", "remove_device", "remove_rack", "remove_space", "to_text",
+    "Basis", "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space", "add_basis",
+    "add_rack", "add_space", "check", "connect", "cross_connect", "disconnect", "from_text",
+    "move", "place", "remove_basis", "remove_device", "remove_rack", "remove_space", "to_text",
 ]  # fmt: skip
 
 
@@ -95,13 +105,15 @@ class RackRef:
 @dataclass(frozen=True, slots=True)
 class Design:
     """A design: its ``name``, its ``revision`` (one more after every edit), its spaces, its
-    racks and its cables, each a ``cabling.patching`` cable line."""
+    racks and its cables, each a ``cabling.patching`` cable line; and its ``basis``, the
+    editions of the codes and standards it is held to."""
 
     name: str = ""
     revision: int = 1
     spaces: tuple[Space, ...] = ()
     racks: tuple[RackRef, ...] = ()
     cables: tuple[str, ...] = ()
+    basis: tuple[Basis, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -429,6 +441,75 @@ def remove_device(design: Design, name: str) -> Design:
     return _next(design, racks=(*design.racks[:i], r, *design.racks[i + 1 :]))
 
 
+def add_basis(design: Design, reference: str | Basis, *, edition: str = "",
+              reason: str = "") -> Design:  # fmt: skip
+    """The design pinned to an edition of a code or standard.
+
+    Parameters
+    ----------
+    design
+        The design.
+    reference
+        The document's slug (``nfpa-70``), pinned with the library's list of editions and its
+        provisions; or a pin already made, such as ``references.pin`` gives for a project's
+        own documents.
+    edition
+        The edition; the current one by default.
+    reason
+        Why that edition, such as who adopted it.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The design has a pin to that document already, or the edition isn't known.
+    """
+    from .data import DataError
+    from .references import pin
+
+    if isinstance(reference, Basis):
+        if edition or reason:
+            raise DesignError("A pin already made has its own edition and reason.")
+        new = reference
+    else:
+        try:
+            new = pin(reference, edition, reason=reason)
+        except DataError as e:
+            raise DesignError(str(e)) from None
+    if held := next((b for b in design.basis if b.reference == new.reference), None):
+        raise DesignError(f"The design is already pinned to {held.id}; remove that first.")
+    return _next(design, basis=(*design.basis, new))
+
+
+def remove_basis(design: Design, reference: str) -> Design:
+    """The design without its pin to a document.
+
+    Parameters
+    ----------
+    design
+        The design.
+    reference
+        The document's slug.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The design has no pin to it.
+    """
+    if not any(b.reference == reference for b in design.basis):
+        raise DesignError(f"The design has no pin to “{reference}”.")
+    return _next(design, basis=tuple(b for b in design.basis if b.reference != reference))
+
+
 # --- text --------------------------------------------------------------------------------------
 
 
@@ -604,11 +685,23 @@ def _from_line(e: LineError, paths: list[str]) -> Problem:
     )
 
 
+def _basis(design: Design) -> list[Problem]:
+    from .references import check as check_basis
+
+    out = []
+    for p in check_basis(design.basis):
+        path = str(p.refs[0])  # basis[0]
+        out.append(Problem(p.kind, p.message, (path,), p.severity, p.source, path))
+    return out
+
+
 def check(design: Design) -> list[Problem]:
     """Every problem with a design, errors then warnings, each at its ``path`` in the document:
     names and spaces first; then, when those are sound, each line of its text as
     ``cabling.patching`` reads it (unknown types, devices off the rails or overlapping, a
-    port cabled twice, plugs that don't fit); then ``racks.check``'s airflow warnings.
+    port cabled twice, plugs that don't fit); then ``racks.check``'s airflow warnings. Its
+    pins to editions are checked against the library's list and provisions
+    (``references.check``); check pins to a project's own documents with that function.
 
     Parameters
     ----------
@@ -620,6 +713,11 @@ def check(design: Design) -> list[Problem]:
     list[Problem]
         The problems, errors first.
     """
+    return sorted(_contents(design) + _basis(design), key=lambda p: p.severity != "error")
+
+
+def _contents(design: Design) -> list[Problem]:
+    """The problems of the spaces, racks and cables."""
     out = _structure(design)
     if out:
         return out

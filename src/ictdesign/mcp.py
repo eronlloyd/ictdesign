@@ -63,7 +63,9 @@ Cross-connect (check_cross_connect, render "cross-connect"): racks, then a cable
 Design (design_edit, design_check): a JSON document of spaces, racks, devices and cables.
 Start with design_edit(design=null, edits=[...]); pass the design it returns to the next
 call. Ops: add-space, add-rack, place, move, connect, disconnect, remove-space,
-remove-rack, remove-device. Problems carry the path of the field they are about.
+remove-rack, remove-device, add-basis, remove-basis. add-basis pins the edition of a code or
+standard the design is held to (reference "nfpa-70", edition "2023", reason). Problems carry
+the path of the field they are about.
 
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
