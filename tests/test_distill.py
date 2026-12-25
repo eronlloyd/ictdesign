@@ -460,6 +460,14 @@ def test_verify_without_the_text_checks_the_rows_themselves():
     assert [p.kind for p in verify(_ramp("5.1.1", "1.9 kg"))] == ["unit"]
     assert [p.kind for p in verify(_ramp("5.1.1", "1.9 m (9 ft)"))] == ["dual"]
     assert [p.kind for p in verify(_ramp("5.1.1", ""))] == ["stated"]
+    assert verify(_ramp("5.1.1", "1.9 m (6 ft 3 in)")) == []
+
+
+def test_feet_and_inches_together_are_one_length():
+    assert distill.stated_value("width_mm", "4 ft 3 in") == 1295.4
+    assert distill.stated_value("width_mm", "4 feet, 3 in") == 1219.2  # a list, not one length
+    assert [round(n) for n, _, _ in distill.stated_mm("1.3 m (4 ft 3 in)")] == [1300, 1295]
+    assert len(distill.stated_mm("3 ft (36 in)")) == 2
 
 
 @pytest.mark.parametrize(

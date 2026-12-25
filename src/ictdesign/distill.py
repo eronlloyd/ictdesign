@@ -164,6 +164,7 @@ _STATED: dict[str, tuple[str, float | None]] = {
     "foot": ("length", 304.8), "inch": ("length", 25.4), "inches": ("length", 25.4),
     "degree": ("angle", 1.0), "degrees": ("angle", 1.0),
 }  # fmt: skip
+_FEET, _INCHES = ("ft", "feet", "foot"), ("in", "inch", "inches")
 _QUANTITY = re.compile(r"(-?\d+(?:[.,]\d+)*)(?:-|\s*)(°\s*[cf]|%|[a-z]+2?\b)?", re.IGNORECASE)
 
 
@@ -261,7 +262,8 @@ def read_source(text: str) -> Source:
 
 def stated_mm(stated: str) -> list[tuple[float, str, str]]:
     """The quantities a stated value writes, each as ``(number in the base unit, dimension,
-    unit as written)``: ``1.2 m (4 ft)`` gives two lengths in mm.
+    unit as written)``: ``1.2 m (4 ft)`` gives two lengths in mm. Feet and inches written
+    together (``4 ft 3 in``) are one length.
 
     Parameters
     ----------
@@ -276,14 +278,22 @@ def stated_mm(stated: str) -> list[tuple[float, str, str]]:
     >>> [round(v) for v, _, _ in stated_mm("0.9 m (3 ft)")]
     [900, 914]
     """
-    out = []
-    for m in _QUANTITY.finditer(_norm(stated)):
+    out: list[tuple[float, str, str]] = []
+    text = _norm(stated)
+    end = 0  # where the last quantity kept ends
+    for m in _QUANTITY.finditer(text):
         unit = (m.group(2) or "").replace(" ", "")
         if unit not in _STATED:
             continue
         dim, factor = _STATED[unit]
         number = float(m.group(1).replace(",", ""))
-        out.append((number * factor if factor else number, dim, unit))
+        together = out and not text[end : m.start()].strip(" -")
+        if together and unit in _INCHES and out[-1][2] in _FEET and number < 12:
+            feet = out.pop()
+            out.append((feet[0] + number * 25.4, dim, feet[2]))
+        else:
+            out.append((number * factor if factor else number, dim, unit))
+        end = m.end()
     return out
 
 
