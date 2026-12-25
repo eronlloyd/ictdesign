@@ -72,6 +72,9 @@ change: what moved, what got tighter, and which problems are new.
 Coordinates are mm in plan, as in ``spaces.floor``: x to the east from the west wall and y to the
 south from the north wall. ``left`` and ``right`` are as seen from an item's front.
 
+``spaces.placing_layout`` starts a plan from a room of a ``Layout``, such as one read from an
+architect's IFC model, with its columns locked where they are.
+
 A plan saves as a record of its own (``ictdesign.serialize``, format ``ictdesign.room-plan``),
 which programs read without knowing the text's grammar, and in a ``*.ict`` file with the rest of
 its design (``ictdesign.package``).
