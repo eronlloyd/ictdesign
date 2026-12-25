@@ -42,6 +42,24 @@ a cluster of sixteen units](gb300-cluster/images/cluster-levels.svg)](gb300-clus
 - [Optics, cords and their catalog](gb300-cluster/cabling.md), with a PDF to download.
 - [From one SU to sixteen](gb300-cluster/scaling.md).
 
+### [Designing a telecommunications room](telecom-room/index.md)
+
+The room that connects an office floor of 84 outlets: its cables, trays, rack, power and addresses,
+then repeated up a building of five levels.
+
+[![How the cabling is nested: a desk with two jacks, a row of nine desks, a floor of 84 outlets on
+one room, and a building of four such floors](telecom-room/images/building-levels.svg)](telecom-room/index.md)
+
+- [Telecommunications room fundamentals](telecom-room/fundamentals.md): why every floor has a room,
+  [what each key component does](telecom-room/components.md) and [the floor as a building
+  block](telecom-room/building-block.md).
+- [The floor and its outlets](telecom-room/floor.md), [pathways and
+  firestop](telecom-room/pathways.md) and [the room](telecom-room/room.md).
+- [The rack and its power](telecom-room/rack.md), [the switches and the
+  addresses](telecom-room/network.md) and [testing](telecom-room/testing.md).
+- [Cables, cords and their catalog](telecom-room/cabling.md), with a PDF to download.
+- [From one floor to a building](telecom-room/scaling.md).
+
 ## Which page do you need?
 
 | You want to | Read |
