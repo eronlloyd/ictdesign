@@ -540,6 +540,7 @@ nav = [
         { "Racks, power and cooling" = "resources/design-guides/h100-cluster/racks.md" },
         { "The hall and its cable routes" = "resources/design-guides/h100-cluster/hall.md" },
         { "Optics and cabling" = "resources/design-guides/h100-cluster/cabling.md" },
+        { "The cable assembly catalog" = "resources/design-guides/h100-cluster/cable-catalog.md" },
         { "From one SU to four" = "resources/design-guides/h100-cluster/scaling.md" },
       ] },
     ] },

@@ -70,23 +70,25 @@ flat-topped module and the switch a finned one, and they aren't interchangeable.
 
 ## Order the cords
 
-Factory-made cords come in set lengths. This example rounds each route up to the next 5 m. The
-lengths are those the [hall](hall.md) page's routes give, and 3 m is allowed for cords within a
-network rack:
+Factory-made cords come in set lengths. This example stocks 3 m cords for links within a network
+rack, and 5, 10 and 15 m for the rest. Each route of the [hall](hall.md) page, in centimeters so
+that none is rounded down, goes up to the next of those:
 
 ```pycon
 >>> from collections import Counter
->>> from math import ceil
->>> routes_m = [(7.6, 34), (8.4, 64), (9.2, 156), (10.0, 34), (10.8, 64), (11.6, 28)]
+>>> routes_m = [(7.63, 34), (8.43, 64), (9.23, 156), (10.03, 34), (10.83, 64), (11.63, 28)]
 >>> within_a_rack = [(3.0, 128)]
 >>> order = Counter()
 >>> for length_m, count in routes_m + within_a_rack:
-...     order[5 * ceil(length_m / 5)] += count
+...     order[next(stock for stock in (3, 5, 10, 15) if stock >= length_m)] += count
 >>> sorted(order.items()), order.total()
-([(5, 128), (10, 288), (15, 92)], 508)
+([(3, 128), (10, 254), (15, 126)], 508)
 ```
 
-Add spares, a few of each length. A cord that arrives damaged shouldn't hold up a 10 kW node.
+The 34 cords of 10.03 m show why the second decimal matters: rounded to 10.0 m, they would have been
+ordered a little short. Add spares, a few of each length. [The cable assembly
+catalog](cable-catalog.md) does all of this for the four networks together, with a specification
+sheet for each cord.
 
 Direct cords suit one SU, where every rack is a few meters from the next. From the second SU on,
 many designs put **trunks** between the network racks and the spines instead: cables of 96 or 144

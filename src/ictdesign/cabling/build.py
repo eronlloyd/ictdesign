@@ -32,10 +32,10 @@ has a part number. ``describe`` writes the line back:
 A line it can't use raises ``BuildError``, which points at the words it is about and says how
 to fix them; ``diagnose`` lists every problem instead of raising:
 
->>> print(diagnose("MPO-12/APC/pinned → MPO-12/APC/pinned, OM4, 15 m")[0])
+>>> print(diagnose("2 × LC/APC → 2 × LC/APC, OM4, 15 m")[0])
 End A: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
-  MPO-12/APC/pinned → MPO-12/APC/pinned, OM4, 15 m
-  ^^^^^^^^^^^^^^^^^
+  2 × LC/APC → 2 × LC/APC, OM4, 15 m
+  ^^^^^^^^^^
 
 ``Build`` makes the same assembly the way a ``Schematic`` makes a diagram: add end A, the
 cable, a fanout for a breakout, and end B, in the order they are drawn, left to right:
