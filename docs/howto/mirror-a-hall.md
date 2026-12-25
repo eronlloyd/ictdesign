@@ -133,3 +133,6 @@ True
 
 A mirrored layout doesn't mirror the cabinets themselves. Fronts face the mirrored way, but door
 hinges, power inlets and ports stay on the side where the maker put them.
+
+[Pods, MDAs and trays](pods-and-trays.md) dealt onto the two plans are mirror images too, with the
+same names, as long as the halls' columns take the same positions.

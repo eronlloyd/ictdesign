@@ -1,0 +1,141 @@
+---
+index: 107
+summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, and all of it as a layout to draw, check and route cables in."
+---
+
+# Deal pods, MDAs and trays onto the rows
+
+Once [the rows fit around the room's columns](rows-around-columns.md), they are only empty
+positions. This recipe fills them with
+[`planning.floor.pods`](../reference/planning/floor/pods.md): whole pods, the main distribution areas
+(MDAs) that serve them, and the cable trays that join it all.
+
+The words have one meaning each here. A **pod** is the scalable units (SUs) that share one compute
+fabric. A **row** runs from one corridor to the next, and a **main corridor** has a pod's rows on both
+sides. A **row tray** runs over a row, a **backbone tray** over a main corridor, and a **cross tray**
+joins the backbone trays.
+
+## Say what a pod is made of
+
+`PodRacks` names the cabinets of one SU in the order they stand, from the main corridor outward, how
+many SUs make a pod, and the network racks they share. This pod is a small one: eight SUs, each a
+network cabinet and four of GPUs, and four spine racks. Two MDAs of eight racks serve the hall:
+
+```pycon
+>>> from ictdesign.planning.floor.pods import PodRacks
+>>> racks = PodRacks(
+...     su=("NET", "GPU1", "GPU2", "GPU3", "GPU4"), sus=8, network=(("SPINE", 4),), mda=8, mdas=2
+... )
+>>> racks.racks
+44
+```
+
+## Fit rows that suit the pods
+
+The hall is 50 by 26 m, with three columns down its middle, a way in and an exit. Pods stand in pairs
+of rows, so ask for `pairs`. `racks.worth` counts the whole SUs a row holds, and gives a little for
+each position left over, because the network racks need somewhere to stand too:
+
+```pycon
+>>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
+>>> from ictdesign.spaces.floor import Floor, Keepout, Layout, floor_plan, rect
+>>> from ictdesign.spaces.structural import ColumnGrid
+>>> grid = ColumnGrid.even(50000, 26000, max_span_x_mm=13000, max_span_y_mm=13500, column_mm=400)
+>>> doors = [
+...     Keepout("Way in", rect(0, 800, 100, 1800), "door"),
+...     Keepout("Exit", rect(49900, 23400, 100, 1200), "door"),
+... ]
+>>> floor = Floor("Hall 1", rect(0, 0, 50000, 26000), grid.keepouts() + doors, ceiling_mm=4000)
+>>> hall = Layout(floor)
+>>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
+>>> rows = row_plans(Room.of(hall), sizes, pairs=True, worth=racks.worth)
+>>> for r in rows:
+...     print(len(r.lines), "lines,", [q.cabinets for q in r.rows], "a line,", r.lost, "lost")
+7 lines, [10, 20, 25, 15] a line, 4 lost
+6 lines, [10, 10, 25, 25] a line, 0 lost
+```
+
+## Deal the pods
+
+`pod_plans` tries every line the MDAs can stand on, and puts the plans with the most pods first:
+
+```pycon
+>>> from ictdesign.planning.floor.pods import pod_plans
+>>> plan = max((pod_plans(r, racks)[0] for r in rows), key=lambda p: len(p.pods))
+>>> len(plan.pods), plan.sus, plan.open
+(6, 48, 206)
+>>> for m in plan.mdas:
+...     print("MDA", m.letter, "beside main corridor", m.corridor + 1, "on line", m.lines[0] + 1)
+MDA A beside main corridor 1 on line 3
+MDA B beside main corridor 2 on line 3
+```
+
+A pod takes both rows beside one main corridor, on as many lines as it needs. Its network racks stand
+nearest the corridor, spread over its rows, and each SU stands side by side in one row. The MDAs take
+the middle main corridors, and their lines hold nothing else. `open` counts the positions left empty.
+
+## See it on the floor
+
+`place` puts the cabinets, the trays and an area for each pod and MDA on the hall's layout:
+
+```pycon
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> placed = plan.place(hall, Rack(rack_type("generic-cabinet-42u-600x1070")))
+>>> placed.racks[0].rack.name, placed.racks[-1].rack.name
+('MDA-A-01', 'P06-SU08-GPU4')
+>>> d = floor_plan(placed, clearances=False, problems=False)
+```
+
+<!-- output: d as pods-and-trays.svg -->
+![The hall in plan: six pods in green and amber on either side of two main corridors, the two MDAs in blue on the third line, a tray over every row, a backbone tray along each main corridor and two cross trays between them, over the aisles beside the MDAs](images/pods-and-trays.svg)
+
+Every tray keeps clear of the columns. The two cross trays hang over the aisles either side of the
+MDAs, so a cut or a full tray on one side leaves the other. A cross tray needs room for its fittings:
+where it meets a backbone tray, it stays far enough from the nearest row tray for both fittings and a
+short straight piece between them.
+
+```pycon
+>>> from ictdesign.pathways.components import check_fittings
+>>> check_fittings(placed)
+[]
+>>> [p.message for p in placed.check() if p.kind in ("floor", "keepout", "overlap", "pathway")]
+[]
+```
+
+`PodTrays` sets the trays' sizes, height and kind, and whether one cross tray is enough.
+
+No cable has been routed yet, so a tray in this plan can still be too full. The layout is an ordinary
+one, so the [tray study](tray-study-file.md) and the
+[routing engine](tray-routing.md) read it like any other, and
+[a rule file](layout-rules.md) can judge what they find.
+
+## Give a pod a second way between its rows
+
+Cables between a pod's rows all pass over the main corridor. A **row crossing** is a tray across the
+rows between their ends, and takes some of them off the backbone tray. It goes as near the middle of
+the rows as the columns and the backbone tray's fittings allow:
+
+```pycon
+>>> crossed = plan.with_row_crossing(pod=1, side=0)
+>>> crossed.crossings[0].x_mm
+4200.0
+>>> [w.name for w in crossed.pathways()][-1]
+'Pod 1 row crossing A'
+```
+
+## When nothing fits
+
+The error says what stands in the way:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.planning.floor.rules import RuleError
+>>> try:
+...     pod_plans(rows[0], replace(racks, mda=200))
+... except RuleError as e:
+...     print(e)
+No 1 or 2 lines beside the middle corridors have 200 positions for an MDA.
+```
+
+When the building has a second hall, [mirror the rows into it](mirror-a-hall.md) and deal the same pods
+there: they come out as the mirror image, with the same names.

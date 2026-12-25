@@ -62,18 +62,21 @@ package covers.
 - [Mirror a hall's layout into another hall](mirror-a-hall.md): a data hall's rows mirrored into the
   building's other hall, what that hall's own doors and columns have against them, and one layout
   fitted to both halls at once.
+- [Deal pods, MDAs and trays onto the rows](pods-and-trays.md): whole pods and the MDAs dealt onto
+  the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the
+  columns, and all of it as a layout to draw, check and route cables in.
 - [Judge a hall's designs by a rule file](layout-rules.md): keep what a hall must meet and what
   makes it better in one TOML file: limits with their basis and who can change them, goals in order,
   and several designs of the trays judged and ranked by them.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.
-- [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
-  IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
-  tenant, an area schedule, and the telecom rooms checked against the floors they serve.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, field-made or prefabricated turns, and one bill of
   materials drawn as a schedule.
+- [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
+  IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
+  tenant, an area schedule, and the telecom rooms checked against the floors they serve.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against

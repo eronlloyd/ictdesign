@@ -100,7 +100,7 @@ a line, and no line stands in front of a door. Each doorway is a gap in the
 wall with its name, or its number when the IFC model has one.
 
 Under these sizes the search is exact. It places to the millimeter and leaves out nothing, so a
-line it doesn't find doesn't fit. Pods, trays and cables are not looked at yet.
+line it doesn't find doesn't fit. Next, [deal pods, MDAs and trays onto the rows](pods-and-trays.md).
 
 When the building has a second hall like this one, [mirror the rows into it](mirror-a-hall.md).
 
@@ -115,7 +115,8 @@ counts for, and `pairs` keeps an even number of rows, so that each has a main co
 [10, 10, 10, 20]
 ```
 
-That is five units a line, where the first plan's rows hold four.
+That is five units a line, where the first plan's rows hold four. For pods, `PodRacks.worth` in
+[the next recipe](pods-and-trays.md) counts their units and leaves room for their network racks.
 
 ## Keep the sizes in a rule file
 

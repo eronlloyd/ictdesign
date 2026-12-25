@@ -1022,13 +1022,16 @@ def floor_plan(
     busy = [*avoid, *(p.box_mm for p in layout.racks)] if spaces_by != "kind" else []
     if busy:  # and the doors' numbers
         busy += [grow_box(bounding_box(k.outline), 420.0) for k in fl.keepouts if k.kind == "door"]
+    named: list[Box] = []  # where the spaces' names are written
     for s, (_, _, said) in zip(layout.spaces, looks, strict=True):
         if spaces_by != "kind":
             _room_label(d, s, said, busy)
             continue
         bx = bounding_box(s.outline)
-        d.add(Text(bx[0] + 150, bx[1] + 220, f"{s.abbreviation} · {s.name}", 200, anchor="start",
+        name = f"{s.abbreviation} · {s.name}"
+        d.add(Text(bx[0] + 150, bx[1] + 220, name, 200, anchor="start",
                    style="space-label"))  # fmt: skip
+        named.append((bx[0] + 150, bx[1] + 120, bx[0] + 150 + text_width(name, 200), bx[1] + 620))
         d.add(Text(bx[0] + 150, bx[1] + 470, f"{s.area_m2:g} m²", 160, anchor="start",
                    style="note"))  # fmt: skip
     racks = layout.racks if show is None else show
@@ -1124,6 +1127,16 @@ def floor_plan(
                        style="rack-label"))  # fmt: skip
     runs, fittings = _swept_outlines(layout)
     drawn: set[str] = set()
+    groups: dict[str, list[PlacedRack]] = {}
+    for p in racks:
+        if p.group:
+            groups.setdefault(p.group.name, []).append(p)
+    for name, ps in groups.items():
+        bx = (min(p.box_mm[0] for p in ps), min(p.box_mm[1] for p in ps),
+              max(p.box_mm[2] for p in ps), max(p.box_mm[3] for p in ps))  # fmt: skip
+        if bx[2] - bx[0] >= bx[3] - bx[1]:  # its name goes before it, at the end of this function
+            mid = (bx[1] + bx[3]) / 2
+            named.append((bx[0] - 120 - text_width(name, 170), mid - 85, bx[0] - 120, mid + 85))
     for w in layout.pathways:  # overhead ones over the racks, outlined; every one labeled
         if w.kind == "overhead":
             style = "power" if w.service == "power" else "overhead"
@@ -1140,6 +1153,12 @@ def floor_plan(
         tw, th = text_width(text, 120) + 120, 220
         if ay == by_:  # along x: a tag over the band, at its end
             tx = bx_ - tw if bx_ >= ax else bx_
+            # else the nearest place along the run clear of the spaces' and rows' names
+            shut = [q for q in named if q[1] < by_ + th / 2 and q[3] > by_ - th / 2]
+            places = [tx, *(v for q in shut for v in (q[2] + 60, q[0] - 60 - tw))]
+            clear = [v for v in places if min(ax, bx_) <= v <= max(ax, bx_) - tw
+                     and not any(q[0] < v + tw and q[2] > v for q in shut)]  # fmt: skip
+            tx = min(clear, key=lambda v: abs(v - tx), default=tx)
             d.add(Rect(tx, by_ - th / 2, tw, th, rx=40, style="pathway-tag"))
             d.add(Text(tx + 60, by_, text, 120, anchor="start", style="pathway-label"))
         else:  # along y: a tag over the band, at its end, read upward
@@ -1265,10 +1284,6 @@ def floor_plan(
         d.add(Text((box[0] + box[2]) / 2, (box[1] + box[3]) / 2,
                    f"{kind.upper()} AISLE · {width / 1000:g} m", 170,
                    style=f"{kind}-aisle-label"))  # fmt: skip
-    groups: dict[str, list[PlacedRack]] = {}
-    for p in racks:
-        if p.group:
-            groups.setdefault(p.group.name, []).append(p)
     for name, ps in groups.items():
         bx = (min(p.box_mm[0] for p in ps), min(p.box_mm[1] for p in ps),
               max(p.box_mm[2] for p in ps), max(p.box_mm[3] for p in ps))  # fmt: skip
