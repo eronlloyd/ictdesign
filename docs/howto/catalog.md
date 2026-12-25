@@ -85,14 +85,14 @@ raising the first:
 
 ```pycon
 >>> from ictdesign.cabling.build import diagnose
->>> for problem in diagnose("MPO-12/APC → MPO-12/PC/unpinned, OM4, 15 m"):
+>>> for problem in diagnose("MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m"):
 ...     print(problem)
-End A: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
-  MPO-12/APC → MPO-12/PC/unpinned, OM4, 15 m
-  ^^^^^^^^^^
 End A: an MPO-12 plug is pinned or unpinned. Add /pinned or /unpinned.
-  MPO-12/APC → MPO-12/PC/unpinned, OM4, 15 m
-  ^^^^^^^^^^
+  MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m
+  ^^^^^^^^^
+End B: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
+  MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m
+              ^^^^^^^^^^^
 ```
 
 The same assembly can be built the way a [schematic](../blog/posts/2026-12-08-schematics.md)
@@ -151,8 +151,7 @@ fields that make one, and the part number is worked out for you:
 ## Catch impossible SKUs
 
 A row that can't be built is reported with its table (`sku` or `kit`) and row number and left
-out, never guessed. An APC
-end on multimode fiber, or an MPO without pins:
+out, never guessed. An LC/APC end on multimode fiber, or an MPO without pins:
 
 ```pycon
 >>> bad = catalog.read("""

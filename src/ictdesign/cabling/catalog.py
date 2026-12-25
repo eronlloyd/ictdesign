@@ -3,7 +3,7 @@
 A catalog starts as a list of SKUs, one row each, in TOML or CSV. A row is either a part
 number or the fields that make one: the connectors on each end, their polish and pins, the cable
 type, the fiber count, the length, the polarity and, for a breakout, the legs. ``read`` builds
-an ``Assembly`` from each row and checks it (``check``): an APC end on multimode fiber, a polish
+an ``Assembly`` from each row and checks it (``check``): an LC/APC end on multimode fiber, a polish
 on a copper plug or an MPO without pins is refused with the row it came from, never guessed.
 Channel kits (``[[kit]]``) list their items by part number or join slug and get a loss budget.
 A row whose line or part number joins power conductors to its cable type with ``+`` is a
@@ -72,7 +72,7 @@ from typing import cast
 from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
 from ..draw.svg import svg_file
-from ..draw.text import truncate, wrap
+from ..draw.text import text_width, truncate, wrap
 from ..errors import ICTDesignError
 from ..optical import components, media
 from ..optical.transceivers import Transceiver, transceiver_drawing, transceivers
@@ -418,8 +418,9 @@ def _number(text: str) -> float | int:
 
 def check(asm: Assembly) -> list[BaseProblem]:
     """What is wrong with an assembly that its own checks let through: a fiber cable with a
-    copper plug or no polish, an APC end on multimode, a copper plug with a polish, an MPO or
-    MMC without pins (or pins on any other plug), and twisted pair past the 100 m channel.
+    copper plug or no polish, an APC end on multimode (unless it is an MPO or MMC, which the
+    400 Gb/s SR4 optics of ``data/transceivers.toml`` take angled), a copper plug with a polish,
+    an MPO or MMC without pins (or pins on any other plug), and twisted pair past the 100 m channel.
 
     Parameters
     ----------
@@ -455,7 +456,8 @@ def check(asm: Assembly) -> list[BaseProblem]:
             bad("polish", side, f"{at}a fiber end needs a polish (PC, UPC or APC).")
         if not fiber and end.polish:
             bad("polish", side, f"{at}a copper plug has no polish.")
-        if end.polish == "apc" and asm.type.startswith("mmf"):
+        # an MT plug may be angled on multimode: NVIDIA's NDR SR4 optics (transceivers.toml)
+        if end.polish == "apc" and asm.type.startswith("mmf") and not _is_mt(end.connector):
             bad("polish", side, f"{at}APC is for single-mode fiber, not {asm.type}.")
         if _is_mt(end.connector) and not end.pins:
             bad("pins", side, f"{at}an {c.name.split()[0]} plug is pinned or unpinned.")
@@ -616,7 +618,8 @@ def _transceiver(r: dict) -> Transceiver:
 class Catalog:
     """A catalog of assemblies and channel kits, with its title block (title, company,
     revision, date) and the problems found while it was built. ``read`` makes one from TOML
-    or CSV."""
+    or CSV. A ``notice`` (copyright and license) is shown in each sheet's footer and kept as
+    the PDF's Subject."""
 
     title: str = "Cable assembly catalog"
     company: str = ""
@@ -628,6 +631,7 @@ class Catalog:
     transceivers: list[Transceiver] = field(default_factory=list)
     passives: list[Passive] = field(default_factory=list)
     vendors: dict[str, Vendor] = field(default_factory=dict)
+    notice: str = ""
 
     @property
     def hybrids(self) -> list:
@@ -711,8 +715,8 @@ def _rows(text: str, fmt: str) -> tuple[dict, dict[str, list[dict]]]:
 
 @keywords("catalog")
 def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> Catalog:
-    """A catalog from TOML (``[catalog]`` with title, company, revision, date; ``[[sku]]``
-    rows; ``[[kit]]`` rows) or CSV (SKU rows, one per line, the fields as columns).
+    """A catalog from TOML (``[catalog]`` with title, company, revision, date and notice;
+    ``[[sku]]`` rows; ``[[kit]]`` rows) or CSV (SKU rows, one per line, the fields as columns).
 
     A SKU row is a ``text`` line (``cabling.build``: ``"2 × LC/UPC → 2 × LC/UPC, OS2, 3 m"``),
     a ``part_number``, or the fields: ``a`` and ``b`` (connector slugs),
@@ -754,7 +758,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
     """
     head, tables = _rows(text, format)
     cat = catalog or Catalog()
-    for k in ("title", "company", "revision", "date"):
+    for k in ("title", "company", "revision", "date", "notice"):
         if k in head:
             setattr(cat, k, str(head[k]))
     seen = {a.part_number for a in cat.assemblies}
@@ -872,9 +876,9 @@ def _family(cable_type: str) -> str:
 def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[tuple[str, str]]:
     """Performance and identification rows for a spec sheet: insertion and return loss by
     connector grade (IEC 61753-1; by default C for single-mode, Cm for multimode, and return
-    loss grade 1 for APC, 2 for single-mode PC and UPC, 2m for multimode), the cabled fiber
-    attenuation it is budgeted with (TIA-568.3), the TIA-598 jacket and TIA-568 housing
-    colors, and the cable's diameter and bend radius when ``cable`` names one.
+    loss grade 1 for single-mode APC, 2 for single-mode PC and UPC, 2m for multimode),
+    the cabled fiber attenuation it is budgeted with (TIA-568.3), the TIA-598 jacket and
+    TIA-568 housing colors, and the cable's diameter and bend radius when ``cable`` names one.
 
     Parameters
     ----------
@@ -901,7 +905,7 @@ def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[t
             )
         )
         for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
-            rg = rl_grade or ("1" if end.polish == "apc" else "2" if sm else "2m")
+            rg = rl_grade or ("2m" if not sm else "1" if end.polish == "apc" else "2")
             out.append(
                 (
                     f"Return loss, end {side}",
@@ -968,7 +972,10 @@ def _place(page: Drawing, d: Drawing, x: float, y: float, w: float, h: float) ->
 
 def _table(page: Drawing, x: float, y: float, w: float, title: str,
            rows: list[tuple[str, str]]) -> float:  # fmt: skip
-    """A two-column table under a heading; returns the y under it."""
+    """A two-column table under a heading; returns the y under it. A label too long for its
+    column is drawn smaller, not cut; a table with no rows is not drawn."""
+    if not rows:
+        return y
     page.add(Rect(x, y, w, ROW + 1, style="sheet-head"))
     # Text is placed by its middle, so the middle of the box centers it.
     page.add(Text(x + 2, y + (ROW + 1) / 2, title, 3.0, anchor="start", style="sheet-title"))
@@ -976,8 +983,8 @@ def _table(page: Drawing, x: float, y: float, w: float, title: str,
     key_w = w * 0.42
     for k, v in rows:
         y += ROW
-        page.add(Text(x + 2, y - ROW / 2, truncate(k, 2.5, key_w - 3), 2.5, anchor="start",
-                      style="sheet-quiet"))  # fmt: skip
+        size = min(2.5, 2.5 * (key_w - 3) / max(text_width(k, 2.5), 1.0))
+        page.add(Text(x + 2, y - ROW / 2, k, size, anchor="start", style="sheet-quiet"))
         page.add(Text(x + key_w, y - ROW / 2, truncate(v, 2.5, w - key_w - 2), 2.5, anchor="start",
                       style="sheet-text"))  # fmt: skip
         page.add(Line(x, y, x + w, y, style="sheet-rule"))
@@ -1012,8 +1019,8 @@ def _title_block(page: Drawing, w: float, h: float, cat: Catalog, title: str, pn
         page.add(Text(cx + 2, y + 34.2, k, 2.2, anchor="start", style="sheet-quiet"))
         page.add(Text(cx + 2, y + 39.6, truncate(v, 3.0, cw - 4), 3.0, anchor="start",
                       style="sheet-text"))  # fmt: skip
-    page.add(Text(MARGIN + 2, h - MARGIN - 2, "Not to scale. Generated with ictdesign.",
-                  2.2, anchor="start", style="sheet-quiet"))  # fmt: skip
+    foot = " ".join(filter(None, ["Not to scale. Generated with ictdesign.dev.", cat.notice]))
+    page.add(Text(MARGIN + 2, h - MARGIN - 2, foot, 2.2, anchor="start", style="sheet-quiet"))
 
 
 @keywords("sheet", "page", "grade", "rl_grade")
@@ -1484,7 +1491,7 @@ def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
         from ..draw.pdf import pdf_pages
 
         p = folder / "catalog.pdf"
-        p.write_bytes(pdf_pages(pages, title=cat.title))
+        p.write_bytes(pdf_pages(pages, title=cat.title, subject=cat.notice))
         out.append(p)
     return out
 

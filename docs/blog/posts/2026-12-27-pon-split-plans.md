@@ -16,7 +16,7 @@ tags:
 
 A passive optical network shares one OLT port among 32 or 64 homes through splitters, and its
 optics' loss class sets how much loss the path to the farthest home may have. Two sheets on
-the [Resources](../../resources/index.md#pon-and-fttx) page cover that: PON at a glance, with
+the [Reference sheets](../../resources/reference-sheets.md#pon-and-fttx) page cover that: PON at a glance, with
 the wavelengths and the loss classes, and a new one on split plans, both computed by
 [`network.pon`](../../reference/network/pon/tree.md).
 
@@ -89,5 +89,5 @@ the plans to 32 and 64 against GPON B+, C+ and XGS-PON N1, and charts each one's
 
 ## Learn more
 
-- [Resources](../../resources/index.md#pon-and-fttx): the PON sheets, to print or download
+- [Reference sheets](../../resources/reference-sheets.md#pon-and-fttx): the PON sheets, to print or download
 - [`network.pon.tree`](../../reference/network/pon/tree.md): split trees, ONT losses and margins

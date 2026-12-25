@@ -1,0 +1,5 @@
+# Every crawler and agent is welcome. Agents: /llms.txt lists the pages as Markdown.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.ictdesign.dev/sitemap.xml
