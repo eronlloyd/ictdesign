@@ -413,6 +413,14 @@ uv run zensical serve
   shows drafts and future posts. A merged draft is public in the repository, so keep anything
   private out of it.
 
+### What goes on this site
+
+This site is for a reader who wants to look something up or get a task done: reference sheets,
+how-to guides, design guides and posts. A separate training site is for a reader who wants to
+build a skill: lessons in order, exercises, grading and progress. If the reader has to answer
+something, it belongs there. Each fact lives once, on this site, and lessons link to it, so a
+correction is made in one place.
+
 ## Milestone posts
 
 Every milestone ends with a post on the [blog](blog/index.md), so people who might use the
