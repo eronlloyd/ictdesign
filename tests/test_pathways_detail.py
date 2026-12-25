@@ -320,10 +320,110 @@ def test_a_drop_onto_a_run_is_a_vertical_tee():
 def test_levels_too_close_for_the_bends_are_flagged():
     from ictdesign.pathways.components import check_fittings, components
 
-    lay = _levels(lower_mm=2700)
+    lay = _levels(lower_mm=2950)
     assert not any(c.kind == "riser" for c in components(lay))
     probs = check_fittings(lay)
     assert [p.refs[0] for p in probs] == ["riser:Lower:v0+Upper:v1"]
+
+
+@pytest.mark.parametrize(("lower", "angle"), [(2500, 60), (2700, 45), (2850, 30)])
+def test_levels_too_close_for_square_bends_get_an_offset(lower, angle):
+    from ictdesign.pathways.components import check_fittings, components
+
+    lay = _levels(lower_mm=lower)
+    assert check_fittings(lay) == []
+    parts = {c.key: c for c in components(lay)}
+    top = parts["fitting:Lower:v0+Upper:v1:top"]
+    bottom = parts["fitting:Lower:v0+Upper:v1:bottom"]
+    riser = parts["riser:Lower:v0+Upper:v1"]
+    assert top.angle_deg == bottom.angle_deg == riser.angle_deg == angle
+    # the riser slopes at that angle, down from the upper bend and away from its run
+    (x0, _, z0), (x1, _, z1) = riser.points
+    assert x0 > 3000 > x1 and z0 < z1
+    assert math.degrees(math.atan2(z1 - z0, x0 - x1)) == pytest.approx(angle, abs=0.05)
+    # each level run stops where its bend begins, and the whole change is centered
+    assert parts["pathway:Upper:1"].points[1][0] == pytest.approx(
+        top.points[0][0] - top.reach_mm, abs=0.2)  # fmt: skip
+    assert top.points[0][0] + bottom.points[0][0] == pytest.approx(6000)
+
+
+def test_an_offset_by_hand():
+    from ictdesign.pathways.components import components, vertical_outline
+
+    # 12 in inside radius on a 100 mm deep tray: 354.8 mm to the centerline. At 45 degrees each
+    # bend reaches 354.8 x tan(22.5) = 147.0 mm and the two take 2 x 354.8 x (1 - cos 45) =
+    # 207.8 mm of the 300 mm, leaving (300 - 207.8) / sin 45 = 130.3 mm of straight slope.
+    parts = {c.key: c for c in components(_levels(lower_mm=2700))}
+    top = parts["fitting:Lower:v0+Upper:v1:top"]
+    assert top.reach_mm == pytest.approx(147.0, abs=0.1)
+    assert parts["riser:Lower:v0+Upper:v1"].length_mm == pytest.approx(130.3, abs=0.2)
+    for key in ("top", "bottom"):  # the side view ends square to the slope, at the mouth
+        c = parts[f"fitting:Lower:v0+Upper:v1:{key}"]
+        ring = vertical_outline(c)[0]
+        n = len(ring) // 2
+        mid = [(a + b) / 2 for a, b in zip(ring[n - 1], ring[n], strict=True)]
+        (x, _, z), (mx, _, mz) = c.points[0], c.mouth
+        assert mid == pytest.approx([(mx - x) * c.arms[0][0], mz - z], abs=0.2)
+
+
+def test_a_tall_riser_is_supported_along_its_height():
+    from ictdesign.pathways.components import check_supports, components
+    from ictdesign.spaces.floor import Floor, Layout, rect
+
+    assert not [c for c in components(_levels()) if ":support:" in c.key and "riser" in c.key]
+    lay = Layout(Floor("Atrium", rect(0, 0, 6000, 3000), ceiling_mm=11000))
+    lay.pathways += [replace(w, elevation_mm=z) for w, z in
+                     zip(_levels().pathways, (10000, 2000), strict=True)]  # fmt: skip
+    parts = components(lay)
+    riser = next(c for c in parts if c.kind == "riser")
+    held = [c for c in parts if c.key.startswith("riser:") and c.kind == "support"]
+    span = riser.product.span_m * 1000
+    assert len(held) == math.ceil(riser.length_mm / span) - 1 > 0
+    heights = [riser.points[0][2], *(c.points[1][2] for c in held), riser.points[1][2]]
+    assert max(b - a for a, b in pairwise(heights)) <= span
+    assert {c.points[0][2] for c in held} == {11000}
+    assert not [p for p in check_supports(lay) if "riser" in p.message]
+
+
+def test_only_runs_in_line_get_an_offset():
+    from ictdesign.pathways.components import check_fittings, components
+    from ictdesign.spaces.floor import Pathway
+
+    lay = _levels(lower_mm=2700)
+    lay.pathways[1] = Pathway("Lower", ((3000, 1000), (3000, 2800)), 304.8, 2700)
+    assert {c.angle_deg for c in components(lay) if c.vertical} == {90.0}
+    assert [p.kind for p in check_fittings(lay)] == ["fitting-overlap"]
+
+
+def test_an_offset_is_routed_drawn_and_written():
+    from ictdesign.cabling.cables import CableLine
+    from ictdesign.ifc.model import ifc_model
+    from ictdesign.pathways.assemblies import bom
+    from ictdesign.pathways.detail import counts, pathway_plan
+    from ictdesign.pathways.routing import Cable, route_cables
+    from ictdesign.routing import build
+    from ictdesign.spaces.racks import Rack, rack_type
+
+    lay = _levels(lower_mm=2700)
+    c = counts(pathway_plan(lay))
+    assert (c["riser"], c["vertical-outside-bend"], c["vertical-inside-bend"]) == (1, 1, 1)
+    pieces = {r[2] for r in bom(lay)}
+    assert {"pathway:Upper-vertical-outside-bend-45",
+            "pathway:Lower-vertical-inside-bend-45"} <= pieces  # fmt: skip
+    base = "fitting:Lower:v0+Upper:v1"
+    m = ifc_model(lay)
+    joined = {frozenset(k.rsplit(":port:", 1)[0] for k in pair) for pair in m.connections}
+    riser = "riser:Lower:v0+Upper:v1"
+    for end in (f"{base}:top", f"{base}:bottom"):
+        assert frozenset({end, riser}) in joined
+    turns = {e.key: e.turn_deg for e in build(lay).edges if e.plane == "vertical"}
+    assert turns == {f"{base}:top": 45, f"{base}:bottom": 45}
+    cab = rack_type("generic-cabinet-42u-600x1070")
+    lay.place(Rack(cab, name="A"), 1000, 465)
+    lay.place(Rack(cab, name="B"), 4500, 465)
+    osp = CableLine("Feeder", 40.0, 1, 1.5, 2700, "fiber-osp")
+    assert route_cables(lay, [Cable("Feed", "A", "B", osp)]).cables[0].bends == (
+        f"{base}:top", f"{base}:bottom")  # fmt: skip
 
 
 def test_vertical_pieces_in_plan_and_routes():

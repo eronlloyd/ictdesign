@@ -567,12 +567,20 @@ def _turns(runs, fits) -> tuple[str, ...]:
     """The fittings where a route turns from one straight leg to the next, a change of level's
     two vertical bends among them, in the order the route meets them."""
     out = []
+    centers: dict[str, tuple[float, float]] = {}  # each change of level: its bends' middle
+    for c in fits:
+        if c.kind in VERTICAL_KINDS:
+            base, (x, y) = c.key.rpartition(":")[0], c.points[0][:2]
+            u, v = centers.get(base, (x, y))
+            centers[base] = ((x + u) / 2, (y + v) / 2)
     for a, b in itertools.pairwise(runs):
         vertical = []
         if a.pathway != b.pathway:  # a riser between levels: both its vertical fittings
             for c in fits:
-                q = c.points[0][:2]
-                if (c.kind in VERTICAL_KINDS and {a.pathway, b.pathway} <= set(c.pathways)
+                if c.kind not in VERTICAL_KINDS:
+                    continue
+                q = centers[c.key.rpartition(":")[0]]
+                if ({a.pathway, b.pathway} <= set(c.pathways)
                         and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= SNAP_MM):  # fmt: skip
                     vertical.append(c)
         if vertical:
