@@ -77,7 +77,7 @@ product you buy.
 
 ## `[[device_type]]`
 
-31 rows.
+33 rows.
 
 | `slug` | `model` | `u_height` | `depth_mm` | `is_full_depth` | `weight_kg` | `airflow` | `exclude_from_utilization` | `role` | `front_ports` | `rear_ports` | `maximum_draw` | `allocated_draw` | `power_ports` | `power_outlets` | `manufacturer` | `interfaces` | `part_number` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -103,15 +103,17 @@ product you buy.
 | nvidia-dgx-b300-ndr | NVIDIA DGX B300 (NDR) | 10 |  |  |  | front-to-rear |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 16, name = ib{n}, cage = osfp{n}, per_cage … |  | [14] |
 | nvidia-gb200-compute-tray | NVIDIA GB200 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 2… |  | [15] |
 | nvidia-gb300-compute-tray | NVIDIA GB300 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [16] |
-| nvidia-vera-rubin-compute-tray | NVIDIA Vera Rubin NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [17] |
-| nvidia-dgx-rubin-nvl8 | NVIDIA DGX Rubin NVL8 | 10 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [18] |
-| amd-helios-compute-tray | AMD Helios compute tray (provisional) | 1 |  |  |  |  |  | server |  |  |  |  |  |  | AMD | [{type = 800gbase-x-osfp, count = 12, name = ib{n}, cage = osfp{n}}, {type = … |  | [19] |
-| nvidia-qm9700 | NVIDIA Quantum-2 QM9700 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 64, name = p{n}, cage = osfp{n}, per_cage =… | MQM9700-NS2F | [20] |
-| nvidia-q3400 | NVIDIA Quantum-X800 Q3400-RA | 4 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 144, name = p{n}, cage = osfp{n}, per_cage … |  | [21] |
-| nvidia-sn5600 | NVIDIA Spectrum-4 SN5600 | 2 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  | [22] |
-| nvidia-sn2201 | NVIDIA Spectrum SN2201 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 1000base-t, count = 48, name = p{n}}, {type = 100gbase-x-qsfp28, cou… |  | [23] |
-| nvidia-ufm-appliance | NVIDIA UFM Enterprise appliance | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 1… |  | [24] |
-| generic-switch-128x800g | Ethernet switch, 128 x 800G (provisional) | 4 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  |  | [{type = 800gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  | [25] |
+| nvidia-nvlink5-switch-tray | NVIDIA NVLink 5 switch tray | 1 |  |  | 17 |  |  | network |  |  |  |  |  |  | NVIDIA | [{type = 1000base-t, name = bmc, mgmt_only = true}, {type = 1000base-t, count… |  | [17] |
+| nvidia-nvl72-power-shelf | NVIDIA NVL72 power shelf, 33 kW | 1 |  |  |  |  |  | power |  |  |  |  |  |  | NVIDIA | [{type = 1000base-t, name = bmc, mgmt_only = true}] |  | [18] |
+| nvidia-vera-rubin-compute-tray | NVIDIA Vera Rubin NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [19] |
+| nvidia-dgx-rubin-nvl8 | NVIDIA DGX Rubin NVL8 | 10 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [20] |
+| amd-helios-compute-tray | AMD Helios compute tray (provisional) | 1 |  |  |  |  |  | server |  |  |  |  |  |  | AMD | [{type = 800gbase-x-osfp, count = 12, name = ib{n}, cage = osfp{n}}, {type = … |  | [21] |
+| nvidia-qm9700 | NVIDIA Quantum-2 QM9700 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 64, name = p{n}, cage = osfp{n}, per_cage =… | MQM9700-NS2F | [22] |
+| nvidia-q3400 | NVIDIA Quantum-X800 Q3400-RA | 4 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 144, name = p{n}, cage = osfp{n}, per_cage … |  | [23] |
+| nvidia-sn5600 | NVIDIA Spectrum-4 SN5600 | 2 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  | [24] |
+| nvidia-sn2201 | NVIDIA Spectrum SN2201 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 1000base-t, count = 48, name = p{n}}, {type = 100gbase-x-qsfp28, cou… |  | [25] |
+| nvidia-ufm-appliance | NVIDIA UFM Enterprise appliance | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 1… |  | [26] |
+| generic-switch-128x800g | Ethernet switch, 128 x 800G (provisional) | 4 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  |  | [{type = 800gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  | [27] |
 
 **Sources**
 
@@ -131,12 +133,14 @@ product you buy.
 14. NVIDIA DGX B300 user guide, introduction: 10U; eight OSFP cages, ports P1 and P2 in each, used at NDR as two 400G ports a cage; two dual-port BlueField-3 at 400G; 1 GbE BMC
 15. NVIDIA DGX SuperPOD reference architecture, DGX GB200: four ConnectX-7 400G compute ports per tray; 4x200GbE on its BlueField-3 DPUs, two for storage; 1 GbE BMC
 16. NVIDIA DGX SuperPOD reference architecture, DGX GB300: four ConnectX-8 800G compute ports per tray; one BlueField-3 with 2x400G for storage and in-band; 1 GbE BMC
-17. NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: a compute port per GPU in each of two planes at 800G (eight a tray); one BlueField-4 with 2x400G for storage and in-band; 1 GbE BMC
-18. NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8: eight OSFP ports on ConnectX-9 at XDR; BlueField-4 for storage and in-band, two 400G ports assumed; 1 GbE BMC. Height assumed as DGX B300's
-19. Provisional: AMD Helios, one EPYC and four MI455X a tray with up to three 800G scale-out ports per GPU; port form factor assumed (#191)
-20. NVIDIA Quantum-2 QM9700 data sheet: 1U, 32 OSFP cages for 64 NDR 400G ports; RJ45 management port
-21. NVIDIA Q32xx and Q34xx XDR switch systems user manual: Q3400-RA 4U, 72 OSFP cages for 144 800G ports; MGT ports
-22. NVIDIA Spectrum-4 SN5600 data sheet: 2U, 64 OSFP 800GbE ports, each split as two 400GbE (as the DGX SuperPOD Ethernet fabrics use them); RJ45 management port
-23. NVIDIA Spectrum SN2201 data sheet: 1U, 48 1GbE RJ45 and 4 100GbE QSFP28 ports; RJ45 management port
-24. NVIDIA DGX SuperPOD reference architectures: the UFM takes a fabric port on four rails (Table 4 cable counts); port form factor assumed
-25. Provisional: a 102.4 Tb/s Ethernet switch of 128 800G ports in 64 twin-port OSFP cages, as assumed for AMD Helios (#191)
+17. NVIDIA DGX GB Rack Scale Systems User Guide: 1U, nine to a GB200 or GB300 NVL72 rack, one BMC and two management RJ45 ports; the NVLink ports are blind-mate at the rear. Weight: Lenovo NVIDIA GB300 NVL72 Product Guide (LP2357), 17 kg; https://lenovopress.lenovo.com/lp2357-lenovo-nvidia-gb300-nvl72-rack-scale-ai
+18. NVIDIA DGX GB Rack Scale Systems User Guide: eight shelves of six 5.5 kW supplies, 33 kW each, N+N, to a 50 V busbar; one BMC port on the front (DGX SuperPOD reference architecture, DGX GB300). 1U: Lenovo NVIDIA GB300 NVL72 Product Guide (LP2357)
+19. NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: a compute port per GPU in each of two planes at 800G (eight a tray); one BlueField-4 with 2x400G for storage and in-band; 1 GbE BMC
+20. NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8: eight OSFP ports on ConnectX-9 at XDR; BlueField-4 for storage and in-band, two 400G ports assumed; 1 GbE BMC. Height assumed as DGX B300's
+21. Provisional: AMD Helios, one EPYC and four MI455X a tray with up to three 800G scale-out ports per GPU; port form factor assumed (#191)
+22. NVIDIA Quantum-2 QM9700 data sheet: 1U, 32 OSFP cages for 64 NDR 400G ports; RJ45 management port
+23. NVIDIA Q32xx and Q34xx XDR switch systems user manual: Q3400-RA 4U, 72 OSFP cages for 144 800G ports; MGT ports
+24. NVIDIA Spectrum-4 SN5600 data sheet: 2U, 64 OSFP 800GbE ports, each split as two 400GbE (as the DGX SuperPOD Ethernet fabrics use them); RJ45 management port
+25. NVIDIA Spectrum SN2201 data sheet: 1U, 48 1GbE RJ45 and 4 100GbE QSFP28 ports; RJ45 management port
+26. NVIDIA DGX SuperPOD reference architectures: the UFM takes a fabric port on four rails (Table 4 cable counts); port form factor assumed
+27. Provisional: a 102.4 Tb/s Ethernet switch of 128 800G ports in 64 twin-port OSFP cages, as assumed for AMD Helios (#191)

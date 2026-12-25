@@ -81,7 +81,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
-| [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
+| [`racks.toml`](racks.md) | role, rack_type, device_type | 45 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |

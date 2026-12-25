@@ -24,6 +24,24 @@ spines](h100-cluster/images/scalable-unit.svg)](h100-cluster/index.md)
   part number and a PDF to download.
 - [From one SU to four](h100-cluster/scaling.md).
 
+### [Designing a GB300 NVL72 cluster](gb300-cluster/index.md)
+
+A scalable unit of eight liquid-cooled racks and 576 GPUs, where the whole rack is the computer:
+its weight, power, water and fiber, then grown to sixteen units and 9,216 GPUs.
+
+[![How a rack-scale cluster is nested: a tray, a rack of 72 GPUs, a scalable unit of eight racks and
+a cluster of sixteen units](gb300-cluster/images/cluster-levels.svg)](gb300-cluster/index.md)
+
+- [Cluster fundamentals](gb300-cluster/fundamentals.md): scale-up, scale-out and why the rack became
+  the computer, [what each key component does](gb300-cluster/components.md) and [the scalable
+  unit](gb300-cluster/scalable-unit.md).
+- [The compute fabric](gb300-cluster/compute-fabric.md) and [the other
+  networks](gb300-cluster/other-networks.md).
+- [The rack and its power](gb300-cluster/rack.md), [liquid cooling](gb300-cluster/cooling.md), and
+  [the hall, its pipes and its cable routes](gb300-cluster/hall.md).
+- [Optics, cords and their catalog](gb300-cluster/cabling.md), with a PDF to download.
+- [From one SU to sixteen](gb300-cluster/scaling.md).
+
 ## Which page do you need?
 
 | You want to | Read |

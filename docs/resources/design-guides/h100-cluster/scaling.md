@@ -182,6 +182,9 @@ tables go on to 8 SUs with more spines, then to 16 with a third layer of *core* 
 Every switch layer adds cords, delay and transceivers, so it is worth asking then whether one larger
 cluster is better than two.
 
+The generations after this one put 72 GPUs in a rack and cool them with water. [Designing a GB300
+NVL72 cluster](../gb300-cluster/index.md) takes one through the same steps.
+
 ## Sources
 
 NVIDIA's DGX H100 [network

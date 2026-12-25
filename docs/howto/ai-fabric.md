@@ -13,7 +13,8 @@ NVIDIA's published tables, and adds up the fiber it lights between tiers and bet
 [`network.topology`](../reference/network/topology.md). The whole script is
 [`examples/schematic/ai_fabric.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/ai_fabric.py).
 It builds on [drawing a logical network diagram](network.md). If GPU clusters are new to you, start
-with [Cluster fundamentals](../resources/design-guides/h100-cluster/fundamentals.md).
+with [Cluster fundamentals](../resources/design-guides/h100-cluster/fundamentals.md), or with
+[those of a rack-scale system](../resources/design-guides/gb300-cluster/fundamentals.md).
 
 ![The compute fabric of 127 DGX B200 in four scalable units: sixteen spines, eight leaves per unit and the nodes under them, each link labeled with its count, speed and the fibers it lights, and the fiber between tiers below](images/b200-fabric.svg)
 

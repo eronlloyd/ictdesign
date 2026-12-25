@@ -152,6 +152,7 @@ def test_docs_images_are_up_to_date():
         "schematic/crossconnect.py",
         "schematic/ai_fabric.py",
         "guides/h100_cluster.py",
+        "guides/gb300_cluster.py",
         "capacity/plan.py",
         "charts/charts.py",
         "blog/visual_diff.py",
