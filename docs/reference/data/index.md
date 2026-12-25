@@ -40,7 +40,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 11 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 34 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 35 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -73,6 +73,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`legibility.toml`](legibility.md) | clearance | 2 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
+| [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |
@@ -116,6 +117,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`standards.toml`](standards.md) | topic | 24 |  |
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
+| [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |

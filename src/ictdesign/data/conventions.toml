@@ -540,6 +540,22 @@ data = ["vault_hardware"]
 captured = "2026-12-17"
 source = "ictdesign design convention"
 
+[[convention]]
+slug = "column-grid-starts-a-1"
+area = "drawings"
+rule = "A column grid's first lines are A and 1: letters and numbers start at the first line of columns, not at a wall."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "A grid read from a room model keeps the model's own names."
+enforced_by = [
+  "tests/test_structural.py::test_the_first_column_lines_are_a_and_1",
+]
+data = []
+captured = "2026-12-25"
+source = "ictdesign design convention"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"
