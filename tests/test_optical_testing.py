@@ -80,3 +80,8 @@ def test_acceptance_gathers_everything():
     assert acceptance(structured(), (850, 1300)).inspection.slug == "mm-pc-apc"
     with pytest.raises(AcceptanceError):
         acceptance(spliced_link(), ())
+
+
+def test_an_inspection_needs_a_criteria_table():
+    with pytest.raises(testing.AcceptanceError, match="not an inspection table"):
+        testing.inspect("")
