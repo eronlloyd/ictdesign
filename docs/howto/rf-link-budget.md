@@ -12,11 +12,11 @@ distance and predicts it over a whole floor. Each step uses one module of
 [`network.wireless`](../reference/network/wireless.md); the same steps serve a public safety
 DAS at 800 MHz ([Design a public safety DAS on one floor](public-safety-das.md)).
 
-!!! note "Wi-Fi access points as models"
+!!! note "A whole floor of access points"
 
-    Access points with radios and bands of their own come with the horizontal cabling work
-    (`network.wireless.wifi`, #571). Until then, this recipe treats one radio as a source
-    feeding one antenna, the way a DAS tree is written.
+    This recipe treats one radio as a source feeding one antenna, the way a DAS tree is written.
+    To count, channel and power a floor's access points, see
+    [Count, channel and power a floor's Wi-Fi access points](wifi-floor.md).
 
 The [RF basics](../resources/index.md#rf-basics-decibels-eirp-path-loss-and-the-noise-floor)
 and [Wi-Fi bands and wall loss](../resources/index.md#wi-fi-bands-and-wall-loss-24-5-and-6-ghz)

@@ -590,6 +590,8 @@ class RackReport:
 
 def _slots(device: Device, start: int) -> range:
     """The half-unit slots a racked device covers, counted from the rack's first unit."""
+    if device.position is None:
+        raise RackError(f"{device.label} has no position in the rack.")
     lo = round((device.position - start) * 2)
     return range(lo, lo + round(device.device_type.u_height * 2))
 
@@ -631,7 +633,7 @@ def check(rack: Rack) -> RackReport:
                 elif not any(p.kind in ("overlap", "depth") and p.refs == (j, i)
                              for p in problems):  # fmt: skip
                     other = rack.devices[j]
-                    kind = "overlap" if d.face == other.face else "depth"
+                    kind: RackProblemKind = "overlap" if d.face == other.face else "depth"
                     why = (f"{d.label} overlaps {other.label} on the {face}." if kind == "overlap"
                            else f"{d.label} and {other.label} both need the {face} at "
                            f"U{rt.starting_unit + s / 2:g}; a full-depth device takes both "
@@ -639,8 +641,9 @@ def check(rack: Rack) -> RackReport:
                     problems.append(Problem(kind, why, (j, i)))
             if not dt.exclude_from_utilization:
                 used[s] = True
-        if d.rack_airflow in _OPPOSITE:
-            flows.setdefault(d.rack_airflow, []).append(i)
+        flow = d.rack_airflow
+        if flow is not None and flow in _OPPOSITE:
+            flows.setdefault(flow, []).append(i)
 
     if len(flows) > 1:
         minority = min(flows, key=lambda f: len(flows[f]))
@@ -985,8 +988,8 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
                 continue
             y, h = unit_top(dev.position, dt.u_height), dt.u_height * RACK_UNIT_MM
             seen_from_behind = face != dev.face
-            role = f"role-{_key(dt.role.slug)}" if dt.role else "device"
-            style = "behind" if seen_from_behind else role
+            own_style = f"role-{_key(dt.role.slug)}" if dt.role else "device"
+            style = "behind" if seen_from_behind else own_style
             label = f"Behind: {dev.label}" if seen_from_behind else dev.label
             meta = Meta.of(id=f"device-{i}", kind="device", name=dev.label,
                            position=f"{dev.position:g}", face=dev.face,

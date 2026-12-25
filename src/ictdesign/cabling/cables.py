@@ -48,9 +48,9 @@ def _cable_types() -> dict[str, CableType]:
     for row in data.rows("cables", "cable"):
         types[row["slug"]] = CableType(
             row["label"],
-            data.value(row, "od", data.LENGTH_MM),
-            data.value(row, "weight", data.WEIGHT_KG_PER_M),
-            data.value(row, "max_tension", data.FORCE_N),
+            data.required(row, "od", data.LENGTH_MM),
+            data.required(row, "weight", data.WEIGHT_KG_PER_M),
+            data.required(row, "max_tension", data.FORCE_N),
             data.value(row, "min_bend_radius", data.LENGTH_MM),
             data.value(row, "max_swbp", data.PRESSURE_N_PER_M),
         )  # fmt: skip

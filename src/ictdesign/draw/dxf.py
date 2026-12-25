@@ -296,7 +296,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             own hatch."""
             closed = isinstance(it, (Rect, Circle, Polygon))
             points = shape_points(it)
-            for sym, moved in symbol_parts(s.symbol, points, closed, type(it).__name__):
+            for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
                 look = layer_style(sym)
                 if isinstance(moved, Pieces):
                     for run, shut in moved.runs:
@@ -306,7 +306,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                           closed)  # fmt: skip
             if isinstance(it, Line) and it.arrow:
                 width = s.width if s.width is not None else drawing.stroke
-                tip = next((lay.stroke for lay in reversed(s.symbol) if lay.stroke), s.stroke)
+                tip = next((lay.stroke for lay in reversed(s.symbol or ()) if lay.stroke), s.stroke)
                 for head in arrowheads(it, max(width * 6, font * 0.6)):
                     e = space.add_hatch(dxfattribs=attrs(it, None, tip))
                     e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)

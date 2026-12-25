@@ -28,6 +28,7 @@ class FrozenMap[V](Mapping[str, V]):
     worker process."""
 
     __slots__ = ("_items",)
+    _items: dict[str, V]
 
     def __init__(self, items: Mapping[str, V] | None = None) -> None:
         object.__setattr__(self, "_items", dict(items or {}))

@@ -1107,3 +1107,12 @@ def test_iec_drawout_width():
 
     for look, width in (("ieee", 8.0), ("iec", 10.0)):
         assert Breaker(drawout=True).symbol_width(Schematic(symbols=look).ctx) == width
+
+
+def test_an_element_says_when_no_schematic_has_placed_it():
+    box = sch.Box("SW-1")
+    with pytest.raises(sch.SchematicError, match="This Box is not in a schematic yet"):
+        _ = box.placement
+    d = sch.Schematic()
+    d += box
+    assert box.placement is box.placed

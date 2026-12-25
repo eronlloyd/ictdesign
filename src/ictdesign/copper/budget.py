@@ -172,6 +172,12 @@ def _docsis(name: str | Interface) -> Interface:
     return i
 
 
+def _level[T](i: Interface, level: T | None, what: str) -> T:
+    if level is None:
+        raise BudgetError(f"{i.name} has no {what}.")
+    return level
+
+
 @dataclass(frozen=True, slots=True)
 class Downstream:
     """The levels at the outlet across the band, against a device's receive window."""
@@ -187,7 +193,7 @@ class Downstream:
 
     @property
     def failures(self) -> tuple[str, ...]:
-        lo, hi = self.interface.rx_dbmv
+        lo, hi = _level(self.interface, self.interface.rx_dbmv, "receive window")
         return tuple(
             f"At {v.mhz:g} MHz the outlet gets {v.level_dbmv:g} dBmV; {self.interface.name} "
             f"accepts {lo:g} to {hi:g} dBmV."
@@ -257,7 +263,8 @@ class Upstream:
 
     @property
     def headroom_db(self) -> float:
-        return round(self.interface.tx_max_dbmv - self.transmit_dbmv, 2)
+        most = _level(self.interface, self.interface.tx_max_dbmv, "transmit limit")
+        return round(most - self.transmit_dbmv, 2)
 
     @property
     def failures(self) -> tuple[str, ...]:
@@ -300,7 +307,7 @@ def upstream(target_dbmv: float, chain, *, mhz: float = 40, device: str = "docsi
         The frequency is outside the device's upstream band.
     """
     i = _docsis(device)
-    lo, hi = i.upstream_mhz
+    lo, hi = _level(i, i.upstream_mhz, "upstream band")
     if not lo <= mhz <= hi:
         raise BudgetError(f"{i.name}'s upstream is {lo:g} to {hi:g} MHz.")
     return Upstream(i, target_dbmv, chain_loss(chain, mhz))

@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..geometry.plan import inside
-from ..precision import PARALLEL
+from ..precision import PARALLEL, fmt
 from .components import (
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
@@ -391,7 +391,7 @@ def _slope(c: Component, mat: str, n: tuple[float, float]) -> list:
     a, b = c.points[0][:2], c.points[1][:2]
     h = c.width_mm / 2
     closed = c.carrier in ("solid", "channel", "wireway")
-    tip = f"{c.key}: riser sloping {c.angle_deg:g} degrees, {c.length_mm:.0f} mm"
+    tip = f"{c.key}: riser sloping {c.angle_deg:g} degrees, {fmt(round(c.length_mm), 'length_mm')}"
     out: list = [Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else "tray-open",
                          title=tip, layer="pathways/carriers", meta=_kind("riser"))]  # fmt: skip
     pitch = RUNG_PITCH_MM.get(c.carrier)
