@@ -132,6 +132,7 @@ nav = [
       { "pathways.drops" = "reference/pathways/drops.md" },
       { "pathways.ductbank" = "reference/pathways/ductbank.md" },
       { "pathways.ductbank_views" = "reference/pathways/ductbank_views.md" },
+      { "pathways.elevation" = "reference/pathways/elevation.md" },
       { "pathways.firestop" = "reference/pathways/firestop.md" },
       { "pathways.marking" = "reference/pathways/marking.md" },
       { "pathways.microtrench" = "reference/pathways/microtrench.md" },
