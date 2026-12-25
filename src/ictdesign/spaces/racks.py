@@ -48,7 +48,7 @@ from ..draw import (
     truncate,
 )
 from ..errors import ICTDesignError
-from ..precision import snap
+from ..precision import fmt, snap
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -655,12 +655,12 @@ def check(rack: Rack) -> RackReport:
 
     weight = sum(d.device_type.weight_kg or 0.0 for d in rack.devices)
     if rt.max_weight_kg is not None and weight > rt.max_weight_kg:
-        problems.append(Problem("weight", f"Equipment weighs {weight:.0f} kg, over the rack's "
+        problems.append(Problem("weight", f"Equipment weighs {fmt(weight, 'kg')}, over the rack's "
                                 f"rating of {rt.max_weight_kg:g} kg."))  # fmt: skip
     allocated = sum(d.device_type.draw_w for d in rack.devices)
     maximum = sum(d.device_type.maximum_draw or d.device_type.draw_w for d in rack.devices)
     if rack.power_budget_w is not None and allocated > rack.power_budget_w:
-        problems.append(Problem("power", f"Planned draw {allocated:.0f} W is over the power "
+        problems.append(Problem("power", f"Planned draw {fmt(allocated, 'w')} is over the power "
                                 f"budget of {rack.power_budget_w:g} W."))  # fmt: skip
 
     def longest_free(face: str) -> float:

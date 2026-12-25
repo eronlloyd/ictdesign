@@ -58,6 +58,7 @@ from ..draw import Line as DrawLine
 from ..draw.route import least_radius_mm, s_bend, s_bend_run_mm
 from ..errors import ICTDesignError
 from ..parts.assembly import Line, PartType
+from ..precision import fmt
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from .connectors import connector, connector_component
@@ -996,7 +997,7 @@ def bend_problems(d: Drawing, *, tolerance: float = 0.01) -> list[str]:
         drawn = least_radius_mm(item.points) - float(data["od-mm"]) / 2
         if drawn < need * (1 - tolerance):
             what = item.title or f"A {item.meta.kind or 'run'}"
-            out.append(f"{what} bends to R {drawn:.1f} mm, under its least bend radius of "
+            out.append(f"{what} bends to R {fmt(drawn, 'mm')}, under its least bend radius of "
                        f"R {need:g} mm.")  # fmt: skip
     return out
 

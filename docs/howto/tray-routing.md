@@ -89,9 +89,9 @@ pathway:Row B:1 288 42.4% dense
 pathway:Spine:1 288 28.3% dense
 >>> for p in plan.problems:
 ...     print(p)
-warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row A (pathway:Row A:1) is 42.4 % full from 3.9 to 8.84 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row B (pathway:Row B:1) is 42.4 % full from 3.9 to 8.84 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Spine (pathway:Spine:1) is 28.3 % full from 0 to 1.09 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 ```
 
 A stretch over its fill limit is a `fill` error. One over the share kept for the initial
@@ -151,7 +151,7 @@ fiber, and every cabinet adds two outside plant fiber cables:
 >>> [(ln.name, round(ln.width_mm, 1), ln.count, f"{ln.fill_pct:.1f}%", ln.status) for ln in full.lanes]
 [('fiber', 150, 12, '6.8%', 'ok'), ('copper', 459.6, 288, '28.1%', 'dense')]
 >>> print(plan.problems[0])
-warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.2 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
+warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1 % full from 3.9 to 8.16 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
 >>> d = fill_plan(wide, plan, title="Hall 1: fiber and copper lanes")
 ```
 
@@ -236,7 +236,7 @@ the 12 in bend where Row A turns onto the spine, and a bend radius kit fixes it:
 >>> big = Cable("Feeder", "A1", "MDA", CableLine.custom(40, 1, min_bend_radius_mm=600))
 >>> plan = route_cables(wide, [big])
 >>> print(plan.problems[0])
-error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 305 mm inside radius (usual for ladder), tighter than the 600 mm Feeder needs: fit a bend radius kit or a fitting of a larger radius.
+error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 304.8 mm inside radius (usual for ladder), tighter than the 600 mm Feeder needs: fit a bend radius kit or a fitting of a larger radius.
 >>> kits = {"fitting:Row A:v1+Spine:v0": 610}
 >>> route_cables(wide, [big], radius_kits=kits).problems
 ()
@@ -286,7 +286,7 @@ its cables across the 360 from the five before it:
 ...     ],
 ... )
 >>> print(next(p for p in plan.problems if p.kind == "cable-dam"))
-warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
+warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 53.9 mm deep, over 50 % of the 101.6 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
 ```
 
 The fill plan marks each problem found at one place, such as a cable dam, a bend tighter than
@@ -368,7 +368,7 @@ face or out over the aisle (`FRONT_TOLERANCE_MM`), with how far to move the tray
 >>> len(found)
 12
 >>> print(found[0])
-warning (waterfall-front): waterfall:A1:Row A: the waterfall's lip is 130 mm behind the front of A1: move the tray 130 mm forward, so the waterfall's lip meets the cabinet face.
+warning (waterfall-front): waterfall:A1:Row A: the waterfall's lip is 130.2 mm behind the front of A1: move the tray 130.2 mm forward, so the waterfall's lip meets the cabinet face.
 ```
 
 The cabinets face south with their faces at 2400 and 6400 mm, so each row's centerline goes

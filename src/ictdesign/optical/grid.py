@@ -36,6 +36,7 @@ from itertools import combinations
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import round_down, round_up
 
 LIGHT = 299_792_458.0  # m/s
 ANCHOR_THZ = 193.1
@@ -226,8 +227,8 @@ def fixed_grid(spacing_ghz: float = 100.0, band_name: str = "C",
     lo = lo if lower_thz is None else lower_thz
     hi = hi if upper_thz is None else upper_thz
     half = spacing_ghz / 2000
-    first = math.ceil((lo + half - ANCHOR_THZ) * 1000 / spacing_ghz - 1e-9)
-    last = math.floor((hi - half - ANCHOR_THZ) * 1000 / spacing_ghz + 1e-9)
+    first = round_up((lo + half - ANCHOR_THZ) * 1000 / spacing_ghz)
+    last = round_down((hi - half - ANCHOR_THZ) * 1000 / spacing_ghz)
     return tuple(frequency_thz(n, spacing_ghz) for n in range(first, last + 1))
 
 

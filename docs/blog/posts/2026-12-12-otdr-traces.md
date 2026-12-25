@@ -147,7 +147,7 @@ length in the fiber, and checks it against its limit. The clean shot passes:
 >>> print("\n".join(result.lines()))
 OTDR acceptance at 1310 nm: PASS (fiber 2,700.0 m, design 2,700.0 m)
   connection at 150 m (LC adapter): 0.38 dB, limit 0.75 dB
-  splice at 1350 m (Fusion splice, 40 mm sleeve): 0.15 dB, limit 0.30 dB
+  splice at 1350 m (Fusion splice, 40 mm sleeve): 0.15 dB, limit 0.3 dB
   connection at 2550 m (LC adapter): 0.38 dB, limit 0.75 dB
 
 ```
@@ -171,9 +171,9 @@ return loss grade for a reflectance limit:
 False
 >>> for p in result.problems:
 ...     print(p.kind, "|", p.message)
-bend | a bend at 900.0 m: 0.60 dB at the longer wavelength against 0.12 dB
-loss | connection at 2550 m (LC adapter): loses 1.10 dB, over its 0.75 dB limit
-reflectance | connection at 2550 m (LC adapter): reflects -35.0 dB, over its -45 dB limit
+bend | a bend at 900.0 m: 0.6 dB at the longer wavelength against 0.12 dB
+loss | connection at 2550 m (LC adapter): loses 1.1 dB, over its 0.75 dB limit
+reflectance | connection at 2550 m (LC adapter): reflects -35 dB, over its -45 dB limit
 
 ```
 
@@ -209,7 +209,7 @@ the two. Here the splice reads 0.42 dB from building 1, over its 0.3 dB limit, a
 ...     link, 1310, 30, seed=5, omit=[1], extra=[otdr.SyntheticEvent(1350.0, -0.12)]
 ... )
 >>> [p.message for p in otdr.compare(a_to_b, link).problems]
-['splice at 1350 m (Fusion splice, 40 mm sleeve): loses 0.42 dB, over its 0.30 dB limit']
+['splice at 1350 m (Fusion splice, 40 mm sleeve): loses 0.42 dB, over its 0.3 dB limit']
 >>> result = otdr.compare(a_to_b, link, b_to_a=b_to_a)
 >>> result.passes, [(m.expected.position_m, m.loss_db) for m in result.matches]
 (True, [(150.0, 0.375), (1350.0, 0.15), (2550.0, 0.375)])

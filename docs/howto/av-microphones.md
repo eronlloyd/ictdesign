@@ -72,7 +72,7 @@ the open microphones costs 3 dB. A lavalier at 0.6 m with four open microphones 
 ```pycon
 >>> for p in check_gain("Lectern", d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.6, ead_m=2, nom=4):
 ...     print(p)
-error (feedback): Lectern: 13.0 dB of potential acoustic gain with 4 open microphones, under the 15.6 dB needed. Move the microphone closer to the talker, the loudspeakers farther from the microphone, or open fewer microphones.
+error (feedback): Lectern: 12.98 dB of potential acoustic gain with 4 open microphones, under the 15.56 dB needed. Move the microphone closer to the talker, the loudspeakers farther from the microphone, or open fewer microphones.
 
 ```
 

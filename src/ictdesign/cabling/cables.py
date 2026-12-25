@@ -15,6 +15,7 @@ from typing import Literal
 
 from .. import data
 from ..errors import ICTDesignError
+from ..precision import at_least, fmt, within
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n
 
 MAX_COUNT = 100_000  # a whole AI fabric's cords fit in one line
@@ -78,17 +79,22 @@ class CableLine:
     def __post_init__(self):
         if not 1 <= self.count <= MAX_COUNT:
             raise FillError(f"Cable count must be between 1 and {MAX_COUNT:,}.")
-        if not (math.isfinite(self.od_mm) and MIN_OD_MM - 1e-9 <= self.od_mm <= MAX_OD_MM + 1e-9):
+        if not (
+            math.isfinite(self.od_mm)
+            and at_least(self.od_mm, MIN_OD_MM)
+            and within(self.od_mm, MAX_OD_MM)
+        ):
             raise FillError(f"Outside diameter must be between {MIN_OD_MM:g} and {MAX_OD_MM:g} mm.")
         w = self.weight_kg_per_m
-        if w is not None and not (math.isfinite(w) and 0 < w <= MAX_WEIGHT_KG_PER_M + 1e-9):
+        if w is not None and not (math.isfinite(w) and 0 < w and within(w, MAX_WEIGHT_KG_PER_M)):
             raise FillError(
                 f"Cable weight must be more than 0 and at most {MAX_WEIGHT_KG_PER_M:.3g} kg/m."
             )
         t = self.max_tension_n
-        if t is not None and not (math.isfinite(t) and 0 < t <= MAX_TENSION_N + 1e-6):
+        if t is not None and not (math.isfinite(t) and 0 < t and within(t, MAX_TENSION_N)):
             raise FillError(
-                f"A cable’s pulling limit must be more than 0 and at most {MAX_TENSION_N:.0f} N."
+                f"A cable’s pulling limit must be more than 0 and at most "
+                f"{fmt(MAX_TENSION_N, 'n')}."
             )
         r = self.min_bend_radius_mm
         if r is not None and not (math.isfinite(r) and 0 < r <= MAX_BEND_RADIUS_MM):

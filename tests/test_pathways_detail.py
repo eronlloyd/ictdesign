@@ -10,6 +10,7 @@ from ictdesign.draw import to_svg
 from ictdesign.pathways import components, detail
 from ictdesign.pathways.components import MATERIALS, material_of, product
 from ictdesign.pathways.detail import add_pathways, counts, pathway_plan
+from ictdesign.precision import fmt
 from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, floor_plan, rect
 from ictdesign.spaces.racks import Rack, rack_type
 
@@ -244,7 +245,7 @@ def test_check_fittings_finds_runs_too_short():
                                 304.8, 2400))  # fmt: skip
     [p] = components.check_fittings(lay)
     assert p.kind == "fitting-overlap" and p.refs == ("pathway:Z:2", "Z")
-    assert "500 mm long but its fittings take 914 mm" in p.message
+    assert "500 mm long but its fittings take 914.4 mm" in p.message
     lay.pathways[0] = replace(lay.pathways[0], bend_radius_mm=50.0)
     assert components.check_fittings(lay) == []
 
@@ -504,7 +505,7 @@ def test_waterfalls_drop_at_the_cabinet_front():
     half, lip = product("generic:ladder-12x4").outer_mm / 2, components.WATERFALL_LIP_MM
     (problem,) = components.check_waterfalls(lay)
     assert problem.kind == "waterfall-front"
-    assert f"lip is {535 - half - lip:.0f} mm behind the front of R1" in problem.message
+    assert f"lip is {fmt(535 - half - lip, 'mm')} behind the front of R1" in problem.message
     assert "forward" in problem.message
     for y, ok in ((1370 - half - lip, True), (1370 - half, False)):  # lip on the face, or past
         lay = room()

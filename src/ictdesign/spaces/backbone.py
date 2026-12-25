@@ -35,6 +35,7 @@ from ..cabling.cables import CableLine
 from ..identifiers import IdentifierError
 from ..identifiers import Panel as PanelId
 from ..pathways import conduit
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 
 __all__ = ["BackboneSpace", "RiserPathway", "BackboneCable", "BuildingBackbone", "Problem",
@@ -242,8 +243,8 @@ def check(building: BuildingBackbone) -> BackboneReport:
         fill = conduit.calculate(p.conduit, p.size, lines)
         fills[p.name] = fill
         if not fill.passes:
-            message = (f"{p.name} is {fill.fill_pct:.0f}% full; NEC Chapter 9 allows "
-                       f"{fill.limit_pct:.0f}%.")  # fmt: skip
+            message = (f"{p.name} is {fmt(fill.fill_pct, 'pct')} full; NEC Chapter 9 allows "
+                       f"{fmt(fill.limit_pct, 'pct')}.")  # fmt: skip
             problems.append(_problem("fill", message, p.name))
 
     main = building.main_space
@@ -365,8 +366,8 @@ def plan_check(layouts) -> list[Problem]:
                 below_floor, below = last[r.pathway]
                 gap = hypot(r.x_mm - below.x_mm, r.y_mm - below.y_mm)
                 if gap > ALIGN_MM:
-                    out.append(Problem("align", f"{r.tag} on {lay.floor.name} is {gap:.0f} mm off "
-                                       f"{below.tag} on {below_floor}, below it on "
+                    out.append(Problem("align", f"{r.tag} on {lay.floor.name} is {fmt(gap, 'mm')} "
+                                       f"off {below.tag} on {below_floor}, below it on "
                                        f"{r.pathway}.", (r.tag, below.tag)))  # fmt: skip
             last[r.pathway] = (lay.floor.name, r)
             pt = (r.x_mm, r.y_mm, r.x_mm, r.y_mm)

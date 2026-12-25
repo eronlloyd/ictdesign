@@ -16,7 +16,7 @@ event's index in the design, or the measured event's index in its trace) and a `
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from ...precision import within
+from ...precision import fmt, within
 from ...problems import Problem as BaseProblem
 from ...problems import Severity
 from .. import testing
@@ -82,15 +82,16 @@ class Comparison:
                f"(fiber {length}, design {self.design_length_m:,.1f} m)"]  # fmt: skip
         for m in self.matches:
             e = m.expected
-            got = f"{m.loss_db:.2f} dB" if m.loss_db is not None else (
+            got = fmt(m.loss_db, 'db') if m.loss_db is not None else (
                 "not seen" if m.measured is None and m.measured_b_to_a is None
                 else "seen, loss not measured")  # fmt: skip
             out.append(f"  {e.kind} at {e.position_m:g} m ({e.name}): {got}, "
-                       f"limit {e.loss_db:.2f} dB")  # fmt: skip
+                       f"limit {fmt(e.loss_db, 'db')}")  # fmt: skip
         if self.span is not None and self.span_limit_db is not None:
             s = self.span
-            out.append(f"  span {s.start_m:,.1f} m to {s.stop_m:,.1f} m: {s.loss_db:.2f} dB "
-                       f"({s.db_per_km:.3f} dB/km), limit {self.span_limit_db:.2f} dB")  # fmt: skip
+            out.append(f"  span {s.start_m:,.1f} m to {s.stop_m:,.1f} m: "
+                       f"{fmt(s.loss_db, 'db')} ({s.db_per_km:.3f} dB/km), "
+                       f"limit {fmt(self.span_limit_db, 'db')}")  # fmt: skip
         out += [f"  {p.severity}: {p.message}" for p in self.problems]
         return out
 
@@ -234,7 +235,8 @@ def compare(
     elif end_m < design_m - length_tol:
         problems.append(_problem("short-fiber", f"the fiber ends at {end_m:,.1f} m, "
                                 f"{design_m - end_m:,.1f} m short of the design's "
-                                f"{design_m:,.1f} m: a break or a short cable", end_m))  # fmt: skip
+                                f"{design_m:,.1f} m: "
+                                f"a break or a short cable", end_m))  # fmt: skip
     elif end_m > design_m + length_tol:
         problems.append(_problem("long-fiber", f"the fiber ends at {end_m:,.1f} m, "
                                 f"{end_m - design_m:,.1f} m past the design's "
@@ -274,8 +276,9 @@ def compare(
                                         (i,), sev))  # fmt: skip
             continue
         if not within(loss, e.loss_db):
-            problems.append(_problem("loss", f"{where}: loses {loss:.2f} dB, over its "
-                                    f"{e.loss_db:.2f} dB limit", e.position_m, (i,)))  # fmt: skip
+            problems.append(_problem("loss", f"{where}: loses {fmt(loss, 'db')}, over its "
+                                    f"{fmt(e.loss_db, 'db')} limit", e.position_m,
+                                     (i,)))  # fmt: skip
         refl = max(
             (
                 x.reflectance_db
@@ -288,7 +291,7 @@ def compare(
             problems.append(
                 _problem(
                     "reflectance",
-                    f"{where}: reflects {refl:.1f} dB, over its {e.reflectance_db:g} dB limit",
+                    f"{where}: reflects {fmt(refl, 'db')}, over its {e.reflectance_db:g} dB limit",
                     e.position_m,
                     (i,),
                 )
@@ -325,8 +328,8 @@ def compare(
         )
         if not within(measured_span.loss_db, span_limit):
             problems.append(_problem("span-loss", f"the span from {lo:,.1f} m to {hi:,.1f} m "
-                                    f"loses {measured_span.loss_db:.2f} dB, over the "
-                                    f"{span_limit:.2f} dB its design allows", lo))  # fmt: skip
+                                    f"loses {fmt(measured_span.loss_db, 'db')}, over the "
+                                    f"{fmt(span_limit, 'db')} its design allows", lo))  # fmt: skip
 
     problems.sort(key=lambda p: (p.position_m is None, p.position_m or 0.0))
     return Comparison(nm, tuple(matches), tuple(extra), tuple(problems), end_m, design_m,
@@ -384,7 +387,7 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
     loss = e.loss_db or 0.0
     if e.is_reflective:
         return _problem("extra-reflection", f"a reflective event at {x:,.1f} m the design does "
-                       f"not have ({loss:.2f} dB){note}", x, (e.index,))  # fmt: skip
+                       f"not have ({fmt(loss, 'db')}){note}", x, (e.index,))  # fmt: skip
     if other is not None:
         near = [o for o in other.events
                 if o.position_m is not None and abs(o.position_m - x) <= tol]  # fmt: skip
@@ -396,15 +399,15 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
         if long_db - short_db > margin:
             return _problem(
                 "bend",
-                f"a bend at {x:,.1f} m: {long_db:.2f} dB at the longer "
-                f"wavelength against {short_db:.2f} dB{note}",
+                f"a bend at {x:,.1f} m: {fmt(long_db, 'db')} at the longer "
+                f"wavelength against {fmt(short_db, 'db')}{note}",
                 x,
                 (e.index,),
             )
         return _problem("extra-splice", f"a splice at {x:,.1f} m the design does not have "
-                       f"({loss:.2f} dB){note}", x, (e.index,))  # fmt: skip
+                       f"({fmt(loss, 'db')}){note}", x, (e.index,))  # fmt: skip
     return _problem("extra-event", f"a non-reflective event at {x:,.1f} m the design does not "
-                   f"have ({loss:.2f} dB): a splice, or a bend if it loses more at 1550 nm"
+                   f"have ({fmt(loss, 'db')}): a splice, or a bend if it loses more at 1550 nm"
                    f"{note}", x, (e.index,))  # fmt: skip
 
 

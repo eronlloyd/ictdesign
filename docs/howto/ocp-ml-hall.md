@@ -141,16 +141,16 @@ Here is the same hall with a mistake for each: a 1,200 mm hot aisle, row D at 1 
 >>> bad = hall(ceiling_mm=4500, kw=(50, 50, 50, 1000), hot_mm=1200, floor_kn_m2=35)
 >>> for problem in bad.check():
 ...     print(problem)
-error (aisle): The hot aisle between row-b and row-c is 1,200 mm wide; the OCP Open Data Center ML hall profile keeps at least 1,372 mm.
-warning (pitch): Rows row-b and row-d repeat at 7,093 mm, not the OCP Open Data Center ML hall aisle pitch of 7,315 mm.
-warning (pitch): Rows row-a and row-c repeat at 7,093 mm, not the OCP Open Data Center ML hall aisle pitch of 7,315 mm.
+error (aisle): The hot aisle between row-b and row-c is 1200 mm wide; the OCP Open Data Center ML hall profile keeps at least 1371.6 mm.
+warning (pitch): Rows row-b and row-d repeat at 7092.8 mm, not the OCP Open Data Center ML hall aisle pitch of 7315.2 mm.
+warning (pitch): Rows row-a and row-c repeat at 7092.8 mm, not the OCP Open Data Center ML hall aisle pitch of 7315.2 mm.
 error (density): Row row-d is 428.6 kW/ft (1,406.1 kW/m), over the OCP Open Data Center ML hall peak of 350 kW/ft.
 warning (density): The hall's rows average 123.2 kW/ft, over the 25 kW/ft blended density the OCP Open Data Center ML hall profile is built for.
-error (ceiling): Row row-a has 2 busways over it under a 4,500 mm ceiling; the OCP Open Data Center ML hall profile needs 5,486 mm for 2.
-error (ceiling): Row row-b has 2 busways over it under a 4,500 mm ceiling; the OCP Open Data Center ML hall profile needs 5,486 mm for 2.
-error (ceiling): Row row-c has 2 busways over it under a 4,500 mm ceiling; the OCP Open Data Center ML hall profile needs 5,486 mm for 2.
-error (ceiling): Row row-d has 2 busways over it under a 4,500 mm ceiling; the OCP Open Data Center ML hall profile needs 5,486 mm for 2.
-error (load): The floor's 35 kN/m² rating is less than the 41.0 kN/m² an OCP ML rack (3,629 kg on 711 × 1,219 mm) puts on its footprint.
+error (ceiling): Row row-a has 2 busways over it under a 4500 mm ceiling; the OCP Open Data Center ML hall profile needs 5486.4 mm for 2.
+error (ceiling): Row row-b has 2 busways over it under a 4500 mm ceiling; the OCP Open Data Center ML hall profile needs 5486.4 mm for 2.
+error (ceiling): Row row-c has 2 busways over it under a 4500 mm ceiling; the OCP Open Data Center ML hall profile needs 5486.4 mm for 2.
+error (ceiling): Row row-d has 2 busways over it under a 4500 mm ceiling; the OCP Open Data Center ML hall profile needs 5486.4 mm for 2.
+error (load): The floor's 35 kN/m² rating is less than the 41.0 kN/m² an OCP ML rack (3628.7 kg on 711.2 × 1219.2 mm) puts on its footprint.
 >>> d = floor_plan(bad, title="ML hall 1 with mistakes")
 ```
 
