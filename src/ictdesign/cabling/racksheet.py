@@ -39,7 +39,7 @@ track pitch (V-2).
 
 >>> from ictdesign.cabling import trace
 >>> doc = trace.loads('''{
-...   "trace": "1.0", "admin_class": 1, "planes": [{"name": "storage"}],
+...   "trace": "0.1", "admin_class": 1, "planes": [{"name": "storage"}],
 ...   "device_types": {"leaf": {"model": "Leaf", "front_ports": [
 ...     {"type": "lc", "count": 8, "name": "Eth{n}", "positions": 2}]}},
 ...   "racks": [{"id": "AD02", "rack_type": "generic-cabinet-42u-600x1070", "devices": [

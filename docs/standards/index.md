@@ -9,7 +9,7 @@ together.
 - [The ictdesign format 1.0](format.md) (draft): the file a design is kept in, `*.ict`. What a
   package and a record are, what each part of a design holds, field by field, and the rules for
   the programs that write and read them.
-- [TRACE 1.0](trace.md) (draft): how to document rack connections so that people can read
+- [TRACE 0.1](trace.md) (draft, also as a [PDF](trace-0.1.pdf)): how to document rack connections so that people can read
   them on a sheet and programs can read them as data. Rack sheets, row bedsheets, detail
   sheets, path traces and the patching schedule, all made from one record.
 - [TRACE records](trace-format.md): the record itself, in TOML or JSON, and how
