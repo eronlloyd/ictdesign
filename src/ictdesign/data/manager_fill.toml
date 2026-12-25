@@ -1,0 +1,64 @@
+# How full a cable manager may be filled, for ictdesign.pathways.managers. No standard sets a
+# fill for cable managers; makers publish their own, borrowed from tray practice. One row per
+# maker's value: the face of the cabinet it is for (front: patch cords; rear: horizontal and
+# backbone cable; any: both), the stage it applies to (initial: at installation, leaving room
+# to grow; practical: the most the maker recommends; absolute: the most that fits, impractical
+# to work in), and the fill as a fraction of the manager's inside width times depth, with the
+# cords counted by the circle of their outside diameter. A project's own figure, or its
+# manager's maker, wins.
+
+[[fill]]
+slug = "leviton-front-initial"
+maker = "Leviton"
+face = "front"
+stage = "initial"
+fill_fraction = 0.25
+source = "Leviton, application note Maximum Cable Fill Ratios in Cable Managers: front managers (patch cords), 25 % suggested at installation; no industry standard sets manager fill; https://leviton.com/content/dam/leviton/network-solutions/product_documents/application_note/Leviton_AppNote_MaxCableFillRatiosinCableManagers.pdf"
+
+[[fill]]
+slug = "leviton-front-practical"
+maker = "Leviton"
+face = "front"
+stage = "practical"
+fill_fraction = 0.30
+source = "Leviton, application note Maximum Cable Fill Ratios in Cable Managers: front managers (patch cords), 30 % maximum practical fill; https://leviton.com/content/dam/leviton/network-solutions/product_documents/application_note/Leviton_AppNote_MaxCableFillRatiosinCableManagers.pdf"
+
+[[fill]]
+slug = "leviton-front-absolute"
+maker = "Leviton"
+face = "front"
+stage = "absolute"
+fill_fraction = 0.50
+source = "Leviton, application note Maximum Cable Fill Ratios in Cable Managers: front managers, 50 % absolute maximum, impractical for most applications; https://leviton.com/content/dam/leviton/network-solutions/product_documents/application_note/Leviton_AppNote_MaxCableFillRatiosinCableManagers.pdf"
+
+[[fill]]
+slug = "leviton-rear-initial"
+maker = "Leviton"
+face = "rear"
+stage = "initial"
+fill_fraction = 0.25
+source = "Leviton, application note Maximum Cable Fill Ratios in Cable Managers: rear managers (horizontal or backbone cable), 25 % suggested at installation; https://leviton.com/content/dam/leviton/network-solutions/product_documents/application_note/Leviton_AppNote_MaxCableFillRatiosinCableManagers.pdf"
+
+[[fill]]
+slug = "leviton-rear-practical"
+maker = "Leviton"
+face = "rear"
+stage = "practical"
+fill_fraction = 0.35
+source = "Leviton, application note Maximum Cable Fill Ratios in Cable Managers: rear managers (horizontal or backbone cable), 35 % maximum practical fill; https://leviton.com/content/dam/leviton/network-solutions/product_documents/application_note/Leviton_AppNote_MaxCableFillRatiosinCableManagers.pdf"
+
+[[fill]]
+slug = "cpi-initial"
+maker = "Chatsworth Products (CPI)"
+face = "any"
+stage = "initial"
+fill_fraction = 0.25
+source = "Chatsworth Products, Cable Fill Table blog: 25 % recommended fill for its cable management and pathway products, based on TIA-569 recommendations; https://www.chatsworth.com/blog/cable-fill-table-gives-values-for-cable-management-pathway-products/"
+
+[[fill]]
+slug = "cpi-absolute"
+maker = "Chatsworth Products (CPI)"
+face = "any"
+stage = "absolute"
+fill_fraction = 0.50
+source = "Chatsworth Products, Cable Fill Table blog: 50 % maximum fill for its cable management and pathway products, based on TIA-569 recommendations; https://www.chatsworth.com/blog/cable-fill-table-gives-values-for-cable-management-pathway-products/"

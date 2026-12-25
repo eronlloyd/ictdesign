@@ -72,6 +72,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`legibility.toml`](legibility.md) | clearance | 2 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
+| [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |
