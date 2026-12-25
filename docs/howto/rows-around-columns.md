@@ -1,5 +1,5 @@
 ---
-index: 104
+index: 105
 summary: "a room's columns and doors from its IFC file or a column grid, the aisles, corridors and row lengths to keep, and the lines and rows that hold the most cabinets around them, drawn as a floor plan."
 ---
 
@@ -12,7 +12,8 @@ finds the aisles, corridors and rows that hold the most cabinets.
 ## Start from the room
 
 [`site_from_ifc`](../reference/ifc/site.md) reads a room's walls, columns and doors from the model
-the architect and engineer keep. With no model yet, a
+the architect and engineer keep, and can take
+[one hall out of a whole building](one-hall.md). With no model yet, a
 [column grid](column-grid.md) stands in for it. This room is 38 by 20 m, with columns every 12.5 by
 10 m, a way in on the west wall and an emergency exit on the east:
 

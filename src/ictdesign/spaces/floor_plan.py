@@ -664,10 +664,13 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
     return runs, fittings
 
 
+_DOOR_NUMBER = 8  # the longest name taken for a door's number, such as 1-104A
+
+
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
-    it also gets a mark pointing in and a tag with its name or number. Which way it swings is
-    not known."""
+    it also gets a mark pointing in and a tag with its name or number; between two rooms, a tag
+    alone, when its name is as short as a door number. Which way it swings is not known."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -685,12 +688,14 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
         d.add(Line(*at(near, v), *at(far, v), style="door-jamb"))
     mid = (a + b) / 2
     d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
-    if wall is None:
+    if wall is None and len(k.name) > _DOOR_NUMBER:
         return
-    way = 1 if wall == walls[0] else -1
-    tip = (far if way > 0 else near) + way * 420
-    d.add(Polygon((at(tip, mid), at(tip - way * 300, mid - 200), at(tip - way * 300, mid + 200)),
-                  style="door-mark"))  # fmt: skip
+    way = 1 if wall in (None, walls[0]) else -1
+    tip = far if way > 0 else near
+    if wall is not None:
+        tip += way * 420
+        d.add(Polygon((at(tip, mid), at(tip - way * 300, mid - 200),
+                       at(tip - way * 300, mid + 200)), style="door-mark"))  # fmt: skip
     half, deep = text_width(k.name, 200) / 2 + 80, 320
     lo = min(tip + way * 80, tip + way * (80 + deep))
     x, y = at(lo, mid - half)
