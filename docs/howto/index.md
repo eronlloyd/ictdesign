@@ -109,6 +109,9 @@ package covers.
 - [Put a design in its PDF or SVG and open it again](smart-drawings.md): a design embedded in the
   sheet drawn from it, read back, edited and redrawn, checked against the drawing, and stripped or
   masked before the file is shared.
+- [Keep versions of a design in its file](design-versions.md): named versions kept in a design's own
+  file: save a checkpoint, record an issue, see what changed in words, and go back without losing
+  anything.
 - [Draw a single line diagram](schematics.md): a feeder from the utility to rack PDUs, with
   branches, a symbol of your own and a routed link.
 - [Design a building's telecom bonding](bonding.md): TIA-607 busbars, backbones and bonds floor by

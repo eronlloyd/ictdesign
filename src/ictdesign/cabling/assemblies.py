@@ -1423,7 +1423,6 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     y += 4.5 * len(note)
     if asm.head:
         y = _draw_head(d, asm, 0, y, width)
-    draw_lane_map(d, asm, 0, y, width)
     draw_lane_map(d, asm, 0, y + 2, width)
     return d
 

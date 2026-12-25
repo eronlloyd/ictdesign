@@ -35,7 +35,7 @@ POSTS_DIR = ROOT / "docs/blog/posts"
 SITE_DIR = ROOT / "site"
 PREVIEW = "preview"
 QUOTES = "\"'"
-SUFFIXES = {".html", ".xml", ".json", ".txt"}
+SUFFIXES = {".html", ".md", ".xml", ".json", ".txt"}
 
 
 def front_matter(text: str) -> str:

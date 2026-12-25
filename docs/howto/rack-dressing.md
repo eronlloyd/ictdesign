@@ -110,7 +110,7 @@ half of the space beside the rails.
 ## Learn more
 
 - [Check an installed fabric against its design](cable-validation.md) once the cables are in.
-- [AI interconnects](../resources/index.md#connectors-and-pluggables), a sheet of the reach,
+- [AI interconnects](../resources/reference-sheets.md#connectors-and-pluggables), a sheet of the reach,
   power and bend of each cable type.
 - NVIDIA's [Cabling Data Centers Design Guide](https://docs.nvidia.com/dgx-superpod/design-guide-cabling-data-centers/latest/),
   where the numbers for ties, slack and clear units come from. ictdesign is independent of

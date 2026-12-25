@@ -17,7 +17,7 @@ tags:
 A 400G link won't come up. Swapping the cable can take an hour, a lift and a
 second person. Checking
 whether the far port is turned on takes a minute. The new
-[link fault guide](../../resources/index.md#testing-and-otdr) puts the checks in that order, on one
+[link fault guide](../../resources/reference-sheets.md#testing-and-otdr) puts the checks in that order, on one
 page, and [`network.linkhealth`](../../reference/network/linkhealth.md) works through them in code.
 
 <!-- more -->
@@ -75,5 +75,5 @@ changing one thing at a time proves it.
 
 ## Learn more
 
-- [Resources](../../resources/index.md#testing-and-otdr): the sheet, to print or download
+- [Resources](../../resources/reference-sheets.md#testing-and-otdr): the sheet, to print or download
 - [`network.linkhealth`](../../reference/network/linkhealth.md): the reference

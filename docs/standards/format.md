@@ -17,7 +17,7 @@ says what was taken from it and what was not.
 !!! note "Status"
 
     This is a draft, and the library's own standard. It claims no conformance to OpenDocument,
-    ANSI/TIA or any other standard. Every rule in sections 2 to 7 is one the library follows
+    ANSI/TIA or any other standard. Every rule in sections 2 to 8 is one the library follows
     today; what is agreed and not built yet is in
     [Annex B](#annex-b-informative-planned). Names may change until the format is declared
     stable. Comments and corrections are welcome on
@@ -26,7 +26,8 @@ says what was taken from it and what was not.
 ## 1. Scope
 
 The format holds what people decided: what the design is made of, where each thing is, what
-connects to what, the rules it has to keep, and why.
+connects to what, the rules it has to keep, and why. It can also hold earlier versions of the
+design ([section 6](#6-versions)).
 
 It does **not** hold:
 
@@ -36,7 +37,6 @@ It does **not** hold:
 - **catalogs**: a rack or a device is named by its type's slug, and the type's size and ports
   are in the library's reference data;
 - **how a program looked**: zoom, open panels, undo history, who was signed in;
-- **a history** of earlier versions (planned, Annex B);
 - **meshes and building models**: those stay in IFC. The library makes an IFC model
   [from a design](../howto/ifc.md).
 
@@ -53,7 +53,7 @@ Four things can conform:
 - **A writer** conforms when everything it writes conforms, and the same design always gives
   the same bytes.
 - **A reader** conforms when it opens every conforming package of the schemas it knows, and
-  follows the rules for readers in sections 3, 4 and 7. It MAY use only some of the records,
+  follows the rules for readers in sections 3, 4, 6 and 8. It MAY use only some of the records,
   as long as it keeps the others.
 
 ### Terms
@@ -186,6 +186,7 @@ Schema of each model.
 | Network | `topology` | switches, links between them, VLANs |
 | Planning | `graph` | any network of sources, paths and loads, such as power |
 | Types of your own | `rack-type`, `device-type`, `port-template`, `module-type`, `assembly-type` | a rack, device or cable that the library's catalog doesn't have |
+| Its history | [`version`](#6-versions) | a name, a date, a purpose, and what every file held then |
 | One of a thing | `rack`, `cable`, `assembly` | a rack with its types written out, one installed cable, one cable assembly |
 
 A design needs none of these in particular. A telecommunications room usually has the first
@@ -340,7 +341,72 @@ the markup by the difference before it shows it.
 Markups that came back on a PDF are not this record. The library
 [reads those from the PDF](../howto/markups.md).
 
-## 6. An example
+## 6. Versions
+
+A package holds the design as it is now, and MAY hold earlier **versions** of it, so that people
+can name a state, compare it with another and go back to it without git or a second copy of the
+file. A version is a **checkpoint**, which is a save someone may want to come back to, or an
+**issue**, which is what was sent to someone and why.
+
+```text
+TR-1.ict
+├── room-plan.ict.json                the design as it is now
+└── versions/
+    ├── 0001.ict.json                 one record for each version
+    ├── 0002.ict.json
+    └── objects/
+        ├── 1f0c…a9.json              a record, as a version had it
+        └── 77be…02                   any other file, as a version had it
+```
+
+A version is a `version` record:
+
+| Field | Holds | |
+| --- | --- | --- |
+| `name` | its name, such as `C01`, one line of 80 characters at most | required |
+| `purpose` | for an issue, one of `For review`, `For approval`, `For bid`, `For construction`, `For record` and `As requested`; a checkpoint has none | |
+| `date` | when, as an ISO 8601 date, with a time or without | |
+| `by` | who saved it, in the words they gave | |
+| `note` | what it is, or what changed | |
+| `parent` | the id of the version before it; the first has none | |
+| `files` | the hash of each file of the design, by its path | |
+
+**V-1. What a version covers.** `files` MUST name every file of the package but `mimetype`, the
+manifest and those in `versions/`, and MUST NOT name one of those. `versions/` MUST NOT be used
+for anything else.
+
+**V-2. Hashes.** A hash is `sha256:` and 64 lower-case hexadecimal digits: the SHA-256 of a file's
+bytes or, for a file whose name ends in `.ict.json`, of its canonical JSON (RFC 8785) in UTF-8, so
+that a record laid out another way still has the same hash.
+
+**V-3. Copies.** What a version's file held is kept in `versions/objects/`, named with the 64
+digits of its hash, and `.json` after them for a record. A copy is kept once, however many versions
+have it.
+
+**V-4. The id.** The id of a version is the hash of its record. Each version MUST name the id of the
+one before it as its `parent`, so that a change to any of them shows. An id is not a signature: it
+shows that something changed, not who made it.
+
+**V-5. Order.** The versions of a package are in the order of their files' names. A writer MUST
+number them with four digits from `0001`. Two versions MUST NOT have the same name, whatever the
+case of its letters.
+
+**V-6. A version never changes.** A program MUST NOT change or delete a version. A mistake in an
+issue is put right by another issue. Saving a version MUST NOT change the files of the design.
+
+**V-7. Opening one.** A program MUST check the hash of every file of a version it opens, and MUST
+refuse the version when a copy is missing or its hash is another.
+
+**V-8. Going back.** A program that puts an earlier version back MUST save what isn't in a version
+yet first, and then MUST save the restored state as a new version.
+
+**V-9. Dates and people.** A date and a name are what the person saving the version gives. A
+program that fills them in for that person MUST let them change both.
+
+[Keep versions of a design in its file](../howto/design-versions.md) shows how the library and
+`ictutils` do this.
+
+## 7. An example
 
 A room, its racks and one comment, made into a package and read back:
 
@@ -401,7 +467,7 @@ assert plan["items"][0]["at"][1] == {
 `ictutils unpack TR-1.ict` turns the file into a folder, and `ictutils pack TR-1` turns the folder
 back into the file. [`package`](../reference/package.md) is the module behind both.
 
-## 7. Security
+## 8. Security
 
 A package comes from someone else, so a reader treats it as untrusted.
 
@@ -436,6 +502,7 @@ division between the package and what is in it.
 | XML and RELAX NG | JSON and JSON Schema | What the library, its API and agents already read |
 | Producers and consumers conform, not only files | writers and readers (section 2) | |
 | Settings such as the zoom are in the file | left out | They are the program's, and would change the file when the design hasn't |
+| Versions are left to the programs, which each keep whole copies | versions in the standard, each file kept once (section 6) | Any program can open them |
 | Encryption and signatures in the package | left out | |
 | No rule for the same bytes | the same design gives the same file (P-8) | Files can be compared by their bytes |
 
@@ -446,9 +513,7 @@ These are agreed or proposed, and not part of the format yet. A program must not
 
 | What | When |
 | --- | --- |
-| Versions: named checkpoints and locked issues, kept in the package, that can be compared and restored without git | 0.7 |
 | The layout record: a whole floor with pathways, outlets and devices ([#622](https://github.com/eronlloyd/ictdesign/issues/622)) | 0.7 |
-| One canonical form of a record for hashes: sorted keys, rounded numbers | 0.7 |
 | Fields starting with `x-` for other programs' own data, kept by every reader | 0.7 |
 | Which program and version wrote a record | 0.7 |
 | Keys that name an element for good, the same as its IFC GlobalId is made from | 0.7 |

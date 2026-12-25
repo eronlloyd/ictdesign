@@ -16,6 +16,7 @@ from ictdesign.cabling.assemblies import (
     bom,
     spec,
 )  # fmt: skip
+from ictdesign.cabling.build import parse
 from ictdesign.draw import Polyline, Text, to_svg
 from ictdesign.draw.dxf import to_dxf
 from ictdesign.draw.pdf import to_reportlab
@@ -335,3 +336,14 @@ def test_the_rule_follows_the_fiber_count(line, rule):
     from ictdesign.cabling.build import parse
 
     assert bend_rule_for(parse(line)) == rule
+
+
+@pytest.mark.parametrize("line", [
+    "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 20 m",
+    "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 20 m, head A 41 mm",
+])  # fmt: skip
+def test_the_drawing_writes_its_lane_map_once(line):
+    texts = [i.text for i in assembly_drawing(parse(line)).items if isinstance(i, Text)]
+    lanes = [t for t in texts if "→ B1." in t]
+    assert len(lanes) == len(set(lanes)) == 12
+    assert sum(t.startswith("A: ") for t in texts) == 1

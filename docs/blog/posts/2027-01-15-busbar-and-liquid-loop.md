@@ -17,7 +17,7 @@ tags:
 
 A rack that draws 120 kW is a different machine from the one beside it that draws 10. Its power
 comes down a copper bar and its heat leaves in water. People who have cabled racks for twenty years
-now work next to both. A new [one-page sheet](../../resources/index.md#power) gives the numbers.
+now work next to both. A new [one-page sheet](../../resources/reference-sheets.md#power) gives the numbers.
 
 <!-- more -->
 

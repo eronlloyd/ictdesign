@@ -50,6 +50,7 @@ never changes what an older design has to meet; ``check`` warns about a pin that
 """
 
 import re
+from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -59,9 +60,10 @@ from .problems import Problem as BaseProblem
 from .references import Basis
 
 __all__ = [
-    "Basis", "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space", "add_basis",
-    "add_rack", "add_space", "check", "connect", "cross_connect", "disconnect", "from_text",
-    "move", "place", "remove_basis", "remove_device", "remove_rack", "remove_space", "to_text",
+    "Basis", "Change", "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space",
+    "add_basis", "add_rack", "add_space", "check", "compare", "connect", "cross_connect",
+    "disconnect", "from_text", "move", "place", "remove_basis", "remove_device",
+    "remove_rack", "remove_space", "to_text",
 ]  # fmt: skip
 
 
@@ -735,4 +737,112 @@ def _contents(design: Design) -> list[Problem]:
             if p.severity == "warning":
                 path = f"racks[{i}].devices[{p.refs[-1]}]" if p.refs else f"racks[{i}]"
                 out.append(Problem(p.kind, p.message, (path,), "warning", p.source, path))
+    return out
+
+
+# --- comparing two designs ---------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    """One difference between two designs, said in ``message``. ``kind`` is ``added``,
+    ``removed``, ``moved`` or ``changed``, and ``item`` the space, rack or device it is about,
+    or the cable's line."""
+
+    kind: Literal["added", "removed", "moved", "changed"]
+    item: str
+    message: str
+
+
+def _unit(dev: DeviceRef) -> str:
+    side = " at the rear" if dev.face == "rear" else ""
+    return ("off the rails" if dev.position is None else f"U{dev.position:g}") + side
+
+
+def _devices(design: Design) -> dict[tuple, tuple[str, DeviceRef]]:
+    """Each device and its rack, by its name; one without a name, by its type and place."""
+    out: dict[tuple, tuple[str, DeviceRef]] = {}
+    for r in design.racks:
+        for dev in r.devices:
+            key: tuple = (dev.name,) if dev.name else (r.name, dev.device_type, _unit(dev))
+            while key in out:
+                key = (*key, "again")
+            out[key] = r.name, dev
+    return out
+
+
+def compare(before: Design, after: Design) -> list[Change]:
+    """What is different in ``after``: spaces, racks and devices by name, then cables. A device
+    without a name that moves reads as removed and added.
+
+    Parameters
+    ----------
+    before
+        The design as it was.
+    after
+        The design as it is.
+
+    Returns
+    -------
+    list[Change]
+        The differences; empty when there are none. A different ``revision`` is not one.
+
+    Examples
+    --------
+    >>> d = place(add_rack(Design(), "R1", "generic-4-post-42u"), "R1", "server-2u", 10, name="S1")
+    >>> for c in compare(d, move(add_rack(d, "R2", "generic-4-post-42u"), "S1", 20)):
+    ...     print(c.message)
+    Rack R2 is added: generic-4-post-42u.
+    S1 moves from U10 to U20 in rack R1.
+    """
+    out: list[Change] = []
+    if before.name != after.name:
+        out.append(Change("changed", after.name, f"The design is now named {after.name}."))
+    old_s, new_s = ({s.name: s for s in d.spaces} for d in (before, after))
+    out += [Change("removed", n, f"Space {n} is removed.") for n in old_s if n not in new_s]
+    for n, space in new_s.items():
+        if n not in old_s:
+            out.append(Change("added", n, f"Space {n} is added."))
+        elif space != old_s[n]:
+            out.append(Change("changed", n, f"Space {n} is now a {space.kind}."))
+    old_r, new_r = ({r.name: r for r in d.racks} for d in (before, after))
+    out += [Change("removed", n, f"Rack {n} is removed.") for n in old_r if n not in new_r]
+    for n, rack in new_r.items():
+        if n not in old_r:
+            out.append(Change("added", n, f"Rack {n} is added: {rack.rack_type}."))
+            continue
+        was = old_r[n]
+        if was.rack_type != rack.rack_type:
+            out.append(Change("changed", n, f"Rack {n} becomes a {rack.rack_type}."))
+        if was.space != rack.space:
+            out.append(Change("moved", n, f"Rack {n} is now in {rack.space or 'no space'}."))
+        if was.power_budget_w != rack.power_budget_w:
+            power = "no limit" if rack.power_budget_w is None else f"{rack.power_budget_w:g} W"
+            out.append(Change("changed", n, f"Rack {n}'s power budget is now {power}."))
+    old_d, new_d = _devices(before), _devices(after)
+    for k, (rack_name, dev) in old_d.items():
+        if k not in new_d:
+            what = dev.name or f"A {dev.device_type}"
+            out.append(Change("removed", dev.name, f"{what} is removed from rack {rack_name}."))
+    for k, (rack_name, dev) in new_d.items():
+        what = dev.name or f"A {dev.device_type}"
+        if k not in old_d:
+            out.append(Change("added", dev.name, f"{what} ({dev.device_type}) is added to rack "
+                              f"{rack_name}, {_unit(dev)}."))  # fmt: skip
+            continue
+        was_in, old = old_d[k]
+        if was_in != rack_name:
+            out.append(Change("moved", dev.name, f"{what} moves from rack {was_in} to rack "
+                              f"{rack_name}, {_unit(dev)}."))  # fmt: skip
+        elif _unit(old) != _unit(dev):
+            out.append(Change("moved", dev.name, f"{what} moves from {_unit(old)} to {_unit(dev)} "
+                              f"in rack {rack_name}."))  # fmt: skip
+        if old.device_type != dev.device_type:
+            out.append(Change("changed", dev.name, f"{what} becomes a {dev.device_type}."))
+    old_c, new_c = Counter(before.cables), Counter(after.cables)
+    out += [Change("removed", c, f"Cable {c} is removed.") for c in (old_c - new_c).elements()]
+    out += [Change("added", c, f"Cable {c} is added.") for c in (new_c - old_c).elements()]
+    if before.basis != after.basis:
+        out.append(Change("changed", "", "The editions of the codes and standards it is held to "
+                          "are different."))  # fmt: skip
     return out

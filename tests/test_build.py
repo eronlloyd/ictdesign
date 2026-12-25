@@ -153,8 +153,8 @@ def test_media_names():
          "legs 0.5 m"),
         ("2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, legs 1 m", "Only a breakout", "legs 1 m", ""),
         ('RJ45 → RJ45, Cat6A, 3 m, label "open', "not closed", '"open', ""),
-        ("MPO-12/APC/pinned → MPO-12/APC/unpinned, OM4, 15 m", "APC is for single-mode",
-         "MPO-12/APC/pinned", "Use PC or UPC"),
+        ("2 × LC/APC → 2 × LC/APC, OM4, 15 m", "APC is for single-mode",
+         "2 × LC/APC", "Use PC or UPC"),
         ("MPO-12/PC → MPO-12/PC/pinned, OM4, 15 m", "pinned or unpinned", "MPO-12/PC",
          "Add /pinned"),
         ("LC → LC, OS2, 3 m", "needs a polish", "LC", "Add /UPC"),
@@ -189,8 +189,8 @@ def test_an_error_prints_a_caret_under_its_words():
 
 
 def test_diagnose_lists_every_design_problem():
-    found = diagnose("MPO-12/APC → MPO-12/APC, OM4, 15 m")
-    assert [e.message[:5] for e in found] == ["End A", "End A", "End B", "End B"]
+    found = diagnose("MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m")
+    assert [e.message[:5] for e in found] == ["End A", "End B"]
     assert diagnose("2 × LC/UPC → 2 × LC/UPC, OS2, 3 m") == []
 
 
@@ -265,7 +265,7 @@ def test_catalog_rows_take_a_line():
 [[sku]]
 text = "2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B"
 [[sku]]
-text = "MPO-12/APC/pinned → MPO-12/APC/pinned, OM4, 15 m"
+text = "2 × LC/APC → 2 × LC/APC, OM4, 15 m"
 [[sku]]
 text = "RJ45 -> RJ45, Cat6A, 2 m"
 label = "PP-1"
@@ -327,7 +327,7 @@ def test_trace_connections_name_an_assembly_by_line_or_part_number():
         assert doc.problems() == []
         assert doc.schedule()[0]["polarity"] == "Type-B"
         assert [str(h) for h in doc.path("PP-A front 1")][-1] == "AD03-42:12"
-    bad = record("MPO-12/APC/unpinned → MPO-12/PC/unpinned, OM4, 15 m").problems()
+    bad = record("2 × LC/APC → 2 × LC/UPC, OM4, 15 m").problems()
     assert [p.kind for p in bad] == ["R-2"]
     assert "End A: APC is for single-mode fiber" in bad[0].message
     assert "Use PC or UPC" in bad[0].message

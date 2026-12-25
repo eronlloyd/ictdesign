@@ -392,6 +392,16 @@ uv run zensical serve
   `summary` (what it covers, after its title) in its front matter, then run
   `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
   CI checks that the list is up to date.
+- The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
+  copy of each page outside the blog (`index.md` at the page's address). After a build,
+  `uv run python scripts/docs_descriptions.py` gives each page its description, in `llms.txt`
+  and in the page's meta tags: the `description` or `summary` in its front matter, or else its
+  first paragraph, so open a page by saying what it covers. Then
+  `uv run python scripts/check_docs_weight.py` checks that every page is listed and described
+  and that no page or menu is too heavy. If a page reaches the limit, split it.
+- `uv run python scripts/check_docs_links.py` follows every link inside the built site. The strict
+  build misses links in text that a page includes from another file, such as the changelog: write
+  those in full (`https://www.ictdesign.dev/howto/ifc/`), so they work on GitHub too.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
   only from `ictdesign` and its dependencies, never from `examples/` or through
@@ -405,8 +415,8 @@ uv run zensical serve
 - Images in the docs are drawn by the scripts in `examples/`. After a change that alters a
   drawing, run `uv run python scripts/docs_images.py` to redraw them. The tests fail while any
   image is out of date, and they also run every example script.
-- In a blog post or a how-to guide, a code block whose result is a drawing shows it, right
-  after the block. Put an output marker after the block, naming the variable (or an item,
+- In a blog post, a how-to guide or a design guide, a code block whose result is a drawing
+  shows it, right after the block. Put an output marker after the block, naming the variable (or an item,
   `pages[2]`) and the image file, then the image:
 
   ```text
@@ -421,6 +431,16 @@ uv run zensical serve
   leaves a new drawing (a `Drawing`, a schematic, a chart or SVG text) in a variable with no
   marker after it. When a block's drawing is shown elsewhere, or is a step that shows nothing
   yet, say so instead: `<!-- output: none (the SVG of the drawing above) -->`.
+- A design guide is a folder of pages in `docs/resources/design-guides/`, listed on its
+  `index.md` and in the navigation in `zensical.toml`. It takes one system from its concepts to a
+  finished design. Each guide has its own page or section of fundamentals that a reader new to the
+  topic can follow, written around its own system, even where another guide covers the same ideas:
+  nobody should have to leave a guide to follow it. Keep a passage that is word for word the same in
+  one snippet file that each guide includes. Say why each choice is made and which choices are the
+  guide's own. Where the design has cords, end with a catalog of their assemblies. Close each page
+  with its sources and the notice. Figures that explain an idea come from a script in
+  `examples/guides/`; everything else is drawn by the page's code. A guide on a vendor's system
+  cites its documents without copying them and says that it is independent.
 - The README follows the same rules, so PyPI shows what the code draws: its examples run as
   tests, and `scripts/docs_outputs.py` writes its images to `docs/images/readme`, on white so
   they read in dark mode, with its gallery's copies of drawings from other pages. Link them by
@@ -734,12 +754,11 @@ housekeeping), and a milestone that is the milestone of that issue.
 
 ## Parallel work
 
-Many pull requests are open at once, from people and from Claude threads, so work is cut to
-stay out of each other's files.
+Many pull requests are open at once, so work is cut to stay out of each other's files.
 
 - **Claim before you start.** Assign the issue to yourself and add the `claimed` label. A
-  claimed issue is someone's, whether a person or a thread holds it; ask in the issue before
-  working on it too. Drop the label when you stop, and say in the issue what is done.
+  claimed issue is someone's; ask in the issue before working on it too. Drop the label when
+  you stop, and say in the issue what is done.
 - **One area, one pull request at a time.** The areas are the top-level packages under
   `src/ictdesign/` (`routing`, `ifc`, `spaces`, `draw`, `network`, `cabling`, `av`, `security`
   and so on) and the docs site. Two pull requests in the same area wait for each other, or the
@@ -753,9 +772,8 @@ stay out of each other's files.
 - **Stacks.** Build at most three pull requests on each other. When the bottom one merges,
   GitHub retargets the next to the base; its owner merges the base into it once and checks it
   is green before asking for a merge ("Merging a wave of pull requests", below).
-- **Outside pull requests first.** When a pull request from a contributor and one from a
-  Claude thread touch the same files, the contributor's merges first and the thread's follows
-  it.
+- **Outside pull requests first.** When a pull request from a contributor and one from the
+  maintainer's agents touch the same files, the contributor's merges first.
 - **After 0.6.0** all work targets `main`, with unreleased packages marked provisional and
   their fragments in `changelog.d/x.y/`; `release/0.7` merges into `main` once, and from then
   a `release/x.y` branch is cut only when a release's freeze starts, so branches don't drift

@@ -122,5 +122,5 @@ A question with no answer is a problem as well, so a half-finished survey can't 
 
 ## Learn more
 
-The [busbar and liquid loop sheet](../resources/index.md#power) has the current and coolant flow
+The [busbar and liquid loop sheet](../resources/reference-sheets.md#power) has the current and coolant flow
 for racks from 15 to 140 kW on one page.

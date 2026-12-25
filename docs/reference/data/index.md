@@ -103,7 +103,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
-| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 45 |  |
+| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |

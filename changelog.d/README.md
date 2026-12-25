@@ -4,6 +4,9 @@ Each change adds one file here instead of editing `CHANGELOG.md`, so pull reques
 conflict over the changelog. The release pull request collects them into the version's section
 with `python scripts/changelog.py build X.Y.Z`, which deletes them.
 
+Write a link to the docs in full (`https://www.ictdesign.dev/howto/ifc/`): the entry is read on
+GitHub as well as on the docs site.
+
 ## What goes in the changelog
 
 The changelog is for people who use the package. An entry describes a change to what

@@ -50,7 +50,7 @@ did, apart from the GPON fixes below.
 - **A connector types sheet.** [`refsheets`](../../reference/refsheets.md) draws every plug the
   library knows on one page, grouped by family, with its standard and the least mated return
   loss of each polish, and the connector field guide shows the new plugs too. Every sheet is
-  on the [Resources](../../resources/index.md) page, to print as a PDF or download as a PNG
+  on the [Reference sheets](../../resources/reference-sheets.md) page, to print as a PDF or download as a PNG
   or SVG.
 - **Pluggable form factors.** [`parts.formfactors`](../../reference/parts/formfactors.md) has
   SFP to OSFP-XD with their module sizes, electrical lanes, management interfaces, power
@@ -127,7 +127,7 @@ See the [roadmap](../../roadmap.md).
 
 ## Learn more
 
-- [Resources](../../resources/index.md): every reference sheet, to print or download
+- [Reference sheets](../../resources/reference-sheets.md): every reference sheet, to print or download
 - [*Make a reference sheet*](../../howto/reference-sheets.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 - [0.5.1: OTDR traces, power and reference sheets](2026-12-13-0-5-1-traces-power-sheets.md)
