@@ -33,11 +33,16 @@ listing are not yet part of a ``Layout``, so they are given here.
 import itertools
 import math
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..geometry.plan import inside
 from ..spaces.floor import Layout
 from .graph import Edge, Graph
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .search import Cost, Route
+
 
 _LENGTH = {"mm": 1.0, "in": 25.4, "ft": 304.8}
 
@@ -169,7 +174,7 @@ class Rules:
         """Whether a route may take edge ``e``: no hard rule takes it out."""
         return not any(f.action == "pruned" for f in self.judge(e))
 
-    def extra(self, e: Edge):
+    def extra(self, e: Edge) -> "Cost":
         """What the soft rules add to edge ``e``'s cost."""
         from .search import Cost
 
@@ -183,7 +188,7 @@ class Rules:
         """Every edge of ``graph`` a hard rule takes out, in edge order."""
         return [f for e in graph.edges for f in self.judge(e) if f.action == "pruned"]
 
-    def check(self, route) -> list[Finding]:
+    def check(self, route: "Route") -> list[Finding]:
         """The problems on ``route``: its edges' checks, then the route's own."""
         out = [f for e in route.edges for f in self.judge(e) if f.action == "problem"]
         row = self.rows["entrance-length"]

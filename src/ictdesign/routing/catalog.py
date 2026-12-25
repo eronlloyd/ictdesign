@@ -15,11 +15,17 @@ draw them for review. Fixtures from later phases join as each phase lands.
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..spaces.floor import Floor, Keepout, Layout, PlacedRack, rect
 from ..spaces.floor import Pathway as Way
 from ..spaces.racks import Rack, rack_type
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .horizontal import Horizontal
+    from .rules import Rules
+
 
 CABINET = "generic-cabinet-42u-600x1070"
 LADDER = "generic:ladder-12x4"
@@ -44,14 +50,14 @@ class Fixture:
     zones: tuple = ()  # routing.horizontal.CeilingZone, for H fixtures
     hook_runs: tuple = ()  # routing.horizontal.HookRun, for H fixtures
 
-    def horizontal(self, **kw):
+    def horizontal(self, **kw: Any) -> "Horizontal":
         """The fixture's ``routing.horizontal.route`` result, its arguments updated by ``kw``."""
         from .horizontal import route
 
         return route(self.layout, kw.pop("zones", self.zones), kw.pop("runs", self.hook_runs),
                      **kw)  # fmt: skip
 
-    def make_rules(self, **kw):
+    def make_rules(self, **kw: Any) -> "Rules":
         """The fixture's ``routing.rules.Rules``, its arguments updated by ``kw``."""
         from .rules import Rules
 

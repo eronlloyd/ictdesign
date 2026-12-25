@@ -3,6 +3,8 @@
 nearest metric size; conduit trade sizes and metric designators; decibel arithmetic; and the
 conversions a designer reaches for most."""
 
+from typing import TYPE_CHECKING
+
 from .. import units
 from ..draw.sheets import Column, Table
 from ..network.wireless import rf
@@ -12,6 +14,10 @@ from ..power.ups import W_TO_BTU_PER_H
 from .blocks import GAP_MM, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 GAUGES = ("26", "24", "23", "22", "18", "16", "14", "12", "10", "8", "6", "4", "2", "1/0")
@@ -118,7 +124,7 @@ def conversion_rows() -> list[tuple[str, str]]:
             ("1 W", f"{W_TO_BTU_PER_H:.3f} BTU/h")]  # fmt: skip
 
 
-def units_drawing():
+def units_drawing() -> "Drawing":
     """The four tables and the dB rules."""
     awg = Table("AWG sizes", [Column("Gauge", 22), Column("Area", 24, "end"),
                               Column("Solid dia.", 22, "end"), Column("Copper", 26, "end"),

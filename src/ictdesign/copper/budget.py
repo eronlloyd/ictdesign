@@ -31,6 +31,7 @@ through the same chain backwards:
 (29.39, True)
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from .._compat import keywords
@@ -141,7 +142,9 @@ class Level:
 
 
 @keywords("source_dbmv")
-def chain_loss(chain, mhz: float, *, source_dbmv: float = 0.0) -> Level:
+def chain_loss(
+    chain: Iterable[Run | Split | Loss | Gain], mhz: float, *, source_dbmv: float = 0.0
+) -> Level:
     """Each part's loss at ``mhz``, and the level ``source_dbmv`` leaves after them all.
 
     Parameters
@@ -206,8 +209,14 @@ class Downstream:
 
 
 @keywords("mhz", "device", "source_tilt_db")
-def downstream(source_dbmv: float, chain, *, mhz=(54, 1000), device: str = "docsis-3.0",
-               source_tilt_db: float = 0.0) -> Downstream:  # fmt: skip
+def downstream(
+    source_dbmv: float,
+    chain: Sequence[Run | Split | Loss | Gain],
+    *,
+    mhz: Sequence[float] = (54, 1000),
+    device: str = "docsis-3.0",
+    source_tilt_db: float = 0.0,
+) -> Downstream:
     """The level at the outlet at each frequency in ``mhz`` (by default the band's ends, as far
     as the drop cables' data sheets go: 54 and 1000 MHz), from
     ``source_dbmv`` at the lowest frequency. ``source_tilt_db`` is how much higher the source
@@ -280,7 +289,13 @@ class Upstream:
 
 
 @keywords("mhz", "device")
-def upstream(target_dbmv: float, chain, *, mhz: float = 40, device: str = "docsis-3.0") -> Upstream:
+def upstream(
+    target_dbmv: float,
+    chain: Iterable[Run | Split | Loss | Gain],
+    *,
+    mhz: float = 40,
+    device: str = "docsis-3.0",
+) -> Upstream:
     """What the modem must transmit at ``mhz`` for its signal to reach the head of ``chain`` at
     ``target_dbmv``: the target plus the chain's loss there (gains are taken as passive
     upstream only if the amplifier passes the return band; give them as ``Loss`` otherwise).

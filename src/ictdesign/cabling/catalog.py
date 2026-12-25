@@ -65,9 +65,10 @@ import io
 import re
 import tomllib
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
@@ -354,7 +355,7 @@ def _name(asm: Assembly) -> str:
     return f"{ends} {kind}, {media_code(asm.type)}, {_num(asm.length)} {asm.length_unit}"
 
 
-def from_part_number(pn: str, **extra) -> Assembly:
+def from_part_number(pn: str, **extra: Any) -> Assembly:
     """The assembly a part number describes. ``extra`` sets the fields a part number does not
     carry: ``name`` (generated when left out), ``label``, ``color``, ``cable``.
 
@@ -807,7 +808,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
 
 
 @keywords("catalog")
-def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel:
+def channel(items: Iterable[str], name: str = "", *, catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug or a join slug (``lc-adapter``). A hybrid
     cable goes in by its own part number; ``unit fiber, PART NUMBER`` is deprecated and

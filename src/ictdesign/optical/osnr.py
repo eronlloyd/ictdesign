@@ -23,7 +23,9 @@ amplifier's gain makes up that loss, so the channel power returns to the launch 
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -150,10 +152,15 @@ def _add(osnr_dbs) -> float:
 
 
 @keywords("wavelength_nm", "bandwidth_ghz", "transmitter_osnr_db", "channels")
-def link_osnr(launch_dbm: float, stages, *, wavelength_nm: float = 1550.0,
-              bandwidth_ghz: float = REFERENCE_BANDWIDTH_GHZ,
-              transmitter_osnr_db: float | None = None,
-              channels: int = 1) -> OsnrResult:  # fmt: skip
+def link_osnr(
+    launch_dbm: float,
+    stages: Sequence[Stage],
+    *,
+    wavelength_nm: float = 1550.0,
+    bandwidth_ghz: float = REFERENCE_BANDWIDTH_GHZ,
+    transmitter_osnr_db: float | None = None,
+    channels: int = 1,
+) -> OsnrResult:
     """The OSNR after a chain of ``stages``, launching ``launch_dbm`` per channel. With
     ``channels``, an amplifier's ``max_output_dbm`` is checked against their total.
 
@@ -202,8 +209,14 @@ def link_osnr(launch_dbm: float, stages, *, wavelength_nm: float = 1550.0,
 
 
 @keywords("margin_db")
-def check(iface: str | Interface, launch_dbm: float, stages, *, margin_db: float = 0.0,
-          **kwargs) -> OsnrCheck:  # fmt: skip
+def check(
+    iface: str | Interface,
+    launch_dbm: float,
+    stages: Sequence[Stage],
+    *,
+    margin_db: float = 0.0,
+    **kwargs: Any,
+) -> OsnrCheck:
     """Whether the chain's OSNR meets an amplified interface's requirement plus ``margin_db``
     (for aging, nonlinear effects and filtering, which this does not model).
 

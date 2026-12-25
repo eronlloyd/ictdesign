@@ -66,11 +66,11 @@ class Graph:
     directed: bool = False
     multigraph: bool = False
 
-    def add_node(self, n: Hashable, **attrs) -> None:
+    def add_node(self, n: Hashable, **attrs: Any) -> None:
         self.nodes.setdefault(n, {}).update(attrs)
 
     @keywords("key")
-    def add_edge(self, u: Hashable, v: Hashable, *, key: Hashable = None, **attrs) -> None:
+    def add_edge(self, u: Hashable, v: Hashable, *, key: Hashable = None, **attrs: Any) -> None:
         self.add_node(u)
         self.add_node(v)
         self.edges.append(Edge(u, v, key, dict(attrs)))
@@ -82,7 +82,7 @@ class Graph:
             out[e.v].add(e.u)
         return out
 
-    def to_networkx(self):
+    def to_networkx(self) -> Any:
         """A networkx graph of the same kind (needs networkx)."""
         import networkx as nx
 
@@ -98,7 +98,7 @@ class Graph:
         return g
 
 
-def from_networkx(G) -> Graph:
+def from_networkx(G: Any) -> Graph:
     """A ``Graph`` from anything shaped like a networkx graph (``nodes(data=True)``,
     ``edges(data=True)``, ``is_directed()``, ``is_multigraph()``).
 
@@ -188,7 +188,7 @@ def to_node_link(g: Graph) -> dict[str, Any]:
             "nodes": [{"id": n, **a} for n, a in g.nodes.items()], "edges": links}  # fmt: skip
 
 
-def as_graph(obj) -> Graph:
+def as_graph(obj: Any) -> Graph:
     """A ``Graph`` from a ``Graph``, node-link data or a networkx-shaped graph.
 
     Parameters
@@ -239,8 +239,15 @@ def _sort_layers(values: Iterable[Any], order: Sequence[Any] | None) -> list[Any
 
 
 @keywords("order", "sweeps")
-def layered(g: Graph, key="tier", *, order: Sequence[Any] | None = None,
-            sweeps: int = 8) -> dict[Hashable, tuple[float, float]]:  # fmt: skip
+def layered(
+    g: Graph,
+    key: str
+    | Mapping[Any, Sequence[Hashable]]
+    | Callable[[Hashable, Mapping[str, Any]], Any] = "tier",
+    *,
+    order: Sequence[Any] | None = None,
+    sweeps: int = 8,
+) -> dict[Hashable, tuple[float, float]]:
     """Rows by the attribute ``key`` (or a dict of layer → nodes, or a function of node and
     attributes), in ``order`` or sorted; each row ordered to reduce crossings by alternating
     barycenter sweeps, and centered on the widest row.
@@ -300,7 +307,11 @@ def layered(g: Graph, key="tier", *, order: Sequence[Any] | None = None,
             for k, n in enumerate(row)}  # fmt: skip
 
 
-def crossings(rows, nbrs, row_of) -> int:
+def crossings(
+    rows: Sequence[Sequence[Hashable]],
+    nbrs: Mapping[Hashable, Iterable[Hashable]],
+    row_of: Mapping[Hashable, int],
+) -> int:
     """Edge crossings between adjacent rows (edges that skip rows are not counted).
 
     Parameters
@@ -420,7 +431,7 @@ class _Blank(dict):
         return ""
 
 
-def label(template: str | Callable | None, n_or_e, attrs: Mapping[str, Any]) -> str:
+def label(template: str | Callable | None, n_or_e: Any, attrs: Mapping[str, Any]) -> str:
     """A label from a template such as ``"{name} · {speed}"`` (missing fields come out empty)
     or a function of the node (or edge) and its attributes.
 
@@ -496,15 +507,33 @@ _META_KEYS = ("id", "kind", "node")  # a node attribute so named is kept as node
 _EDGE_META_KEYS = ("id", "kind", "source", "target", "count")
 
 
-def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *,
-             layout: str | Callable = "layered", layer_key="tier", layer_order=None,
-             root=None, direction: str = "down",
-             node_size: tuple[float, float] = (36.0, 12.0), gap: tuple[float, float] = (8.0, 26.0),
-             node_label="{id}", node_style=None, node_shape: Mapping[str, str] | None = None,
-             edge_label=None, edge_style=None, edge_width: Callable | None = None,
-             routing: str = "auto", merge_parallel: bool = True,
-             routes: Sequence[Route] = (), styles: Mapping[str, Style] | None = None,
-             legend: bool = True, title: str = "", flip_y: bool = True) -> Drawing:  # fmt: skip
+def topology(
+    graph: Any,
+    pos: Mapping[Hashable, tuple[float, float]] | None = None,
+    *,
+    layout: str | Callable = "layered",
+    layer_key: str
+    | Mapping[Any, Sequence[Hashable]]
+    | Callable[[Hashable, Mapping[str, Any]], Any] = "tier",
+    layer_order: Sequence[Any] | None = None,
+    root: Hashable | None = None,
+    direction: str = "down",
+    node_size: tuple[float, float] = (36.0, 12.0),
+    gap: tuple[float, float] = (8.0, 26.0),
+    node_label: str | Callable | None = "{id}",
+    node_style: str | Callable | None = None,
+    node_shape: Mapping[str, str] | None = None,
+    edge_label: str | Callable | None = None,
+    edge_style: str | Callable | None = None,
+    edge_width: Callable | None = None,
+    routing: str = "auto",
+    merge_parallel: bool = True,
+    routes: Sequence[Route] = (),
+    styles: Mapping[str, Style] | None = None,
+    legend: bool = True,
+    title: str = "",
+    flip_y: bool = True,
+) -> Drawing:
     """A drawing of a graph in millimeters.
 
     Placement: ``pos`` from any networkx layout (y up, flipped unless ``flip_y`` is False), else

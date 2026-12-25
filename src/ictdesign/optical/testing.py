@@ -30,6 +30,7 @@
 False
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache
 from typing import Literal
@@ -308,7 +309,12 @@ def _table(slug: str) -> Criteria:
 
 
 @keywords("scratches")
-def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
+def inspect(
+    slug: str,
+    defects: Iterable[tuple[str, float]] = (),
+    *,
+    scratches: Iterable[tuple[str, float]] = (),
+) -> Inspection:
     """An end face against criteria table ``slug``. ``defects`` and ``scratches`` are
     (zone, size in µm) pairs, as an inspection probe reports them.
 
@@ -370,9 +376,15 @@ class Acceptance:
 
 
 @keywords("method", "grade", "rl_grade", "inspection")
-def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-cord",
-               grade: str = "", rl_grade: str = "",
-               inspection: str = "") -> Acceptance:  # fmt: skip
+def acceptance(
+    ch: chn.Channel,
+    wavelengths: Sequence[int] = (1310, 1550),
+    *,
+    method: str = "one-cord",
+    grade: str = "",
+    rl_grade: str = "",
+    inspection: str = "",
+) -> Acceptance:
     """Everything a channel must meet when it is tested: a loss limit per wavelength, the
     OTDR events at the first wavelength, and the end-face criteria (``inspection``, by default
     multimode or single-mode PC at 35 dB as the channel's fiber suggests).

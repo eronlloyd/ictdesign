@@ -33,10 +33,15 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import round_down, round_up
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 LIGHT = 299_792_458.0  # m/s
 ANCHOR_THZ = 193.1
@@ -348,9 +353,13 @@ def cwdm_channel(wavelength_nm_: float) -> int:
 
 
 @keywords("lower_thz", "upper_thz")
-def check_plan(slots, band_name: str | None = "C",
-               *, lower_thz: float | None = None,
-               upper_thz: float | None = None) -> list[str]:  # fmt: skip
+def check_plan(
+    slots: Sequence[Slot],
+    band_name: str | None = "C",
+    *,
+    lower_thz: float | None = None,
+    upper_thz: float | None = None,
+) -> list[str]:
     """Problems with a DWDM channel plan: slots that overlap, or that fall outside the band
     (or the ``lower_thz``/``upper_thz`` limits). An empty list means the plan fits.
 
@@ -393,8 +402,15 @@ def check_plan(slots, band_name: str | None = "C",
 # --- drawing --------------------------------------------------------------------------------
 
 
-def plan_drawing(slots, *, lower_thz: float | None = None, upper_thz: float | None = None,
-                 names: Sequence[str] = (), width_mm: float = 180.0, title: str = ""):  # fmt: skip
+def plan_drawing(
+    slots: Sequence[Slot],
+    *,
+    lower_thz: float | None = None,
+    upper_thz: float | None = None,
+    names: Sequence[str] = (),
+    width_mm: float = 180.0,
+    title: str = "",
+) -> Drawing:
     """A DWDM channel plan as a spectrum chart, in mm: each slot as a block across the
     frequencies it takes, over the flexible grid's 6.25 GHz center steps and 12.5 GHz width
     steps, with frequency (THz) above and wavelength (nm) below. Where two slots overlap, the

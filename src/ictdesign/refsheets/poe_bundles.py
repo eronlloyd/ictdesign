@@ -2,6 +2,8 @@
 each PSE type and gauge, in air or tray and in conduit, and how much a hot bundle shortens a
 link."""
 
+from typing import TYPE_CHECKING
+
 from ..copper import poe as cpoe
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
@@ -9,6 +11,10 @@ from ..power import poe
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 TYPES = ("Type 1", "Type 2", "Type 3", "Type 4")
@@ -84,7 +90,7 @@ def worked() -> str:
             f"link shortens to {poe.derated_horizontal_m(hot.conductor_c):.1f} m.")  # fmt: skip
 
 
-def bundles_drawing():
+def bundles_drawing() -> "Drawing":
     """The limits table beside the chart and the worked example."""
     tbl = Table(f"Most cables per bundle at {AMBIENT_C:g} °C",
                 [Column("PSE type", 22), Column("In", 20),

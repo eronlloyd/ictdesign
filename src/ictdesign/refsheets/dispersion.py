@@ -3,6 +3,8 @@
 tolerance carries it over worst-case G.652.D fiber, how much each fiber category disperses, and
 how PMD grows with length."""
 
+from typing import TYPE_CHECKING
+
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..optical import interfaces as oi
@@ -11,6 +13,10 @@ from ..optical.dispersion import Span, pmd_ps
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 FIBER = "G.652.D"
@@ -109,7 +115,7 @@ def pmd_rows() -> list[tuple[str, str]]:
     return [(f"{km} km", f"{pmd_ps([Span(FIBER, km)]):.1f} ps") for km in PMD_KM]
 
 
-def dispersion_drawing():
+def dispersion_drawing() -> "Drawing":
     """The reach chart and the three tables."""
     reach = Table("CD tolerance and reach",
                   [Column("Interface", 28), Column("Wavelength", 32), Column("CD tolerance", 30,

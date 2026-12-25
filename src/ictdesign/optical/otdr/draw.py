@@ -31,6 +31,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from statistics import median
+from typing import Any
 
 from ...draw import (
     INK,
@@ -719,11 +720,19 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     return d.fit(4)
 
 
-def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay: bool = False,
-         labels: tuple[str, str] | None = None, limits: Limits | None = None,
-         expected: Sequence[testing.Event] | None = None,
-         window_m: tuple[float, float] | None = None, descending: bool | None = None,
-         end_event: bool = True):  # fmt: skip
+def plot(
+    trace: Trace,
+    ax: Any = None,
+    *,
+    overlay: Trace | None = None,
+    reverse_overlay: bool = False,
+    labels: tuple[str, str] | None = None,
+    limits: Limits | None = None,
+    expected: Sequence[testing.Event] | None = None,
+    window_m: tuple[float, float] | None = None,
+    descending: bool | None = None,
+    end_event: bool = True,
+) -> Any:
     """Draw the trace on a matplotlib ``Axes``: the same curves, events, expected events and
     pass or fail as ``trace_drawing()``, without the event table.
 

@@ -3,6 +3,8 @@
 100 m, and the APWA uniform colors buried utilities are marked in (``pathways.marking``).
 """
 
+from typing import TYPE_CHECKING
+
 from ..draw import Rect, Text
 from ..draw.drawing import INK, MUTED
 from ..draw.sheets import Column, Table
@@ -20,6 +22,10 @@ from .blocks import GAP_MM, Block, column, compose, drawing, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 SCALE = 0.2  # the section's scale on the sheet
@@ -95,7 +101,7 @@ def color_key(width: float) -> Block:
     return Block(width, height, parts)
 
 
-def banks_drawing():
+def banks_drawing() -> "Drawing":
     """The section on the left; the colors, quantities and depths on the right."""
     d = section(bank(), uses=USES, soil_mm=SOIL_MM, title="Duct bank section")
     qty = Table(f"Per {LENGTH_M:g} m of this bank", [Column("Item", 40),

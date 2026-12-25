@@ -58,6 +58,9 @@ from .components import fill as component_fill
 from .components import runs as joined_runs
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.trace import Trace
+    from ..draw import Drawing
+    from ..spaces.floor import Layout
     from ..spaces.routes import Route
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
@@ -320,11 +323,16 @@ def _passes(legs, segs, fits):
 
 
 @keywords("standard", "dense_pct", "lanes", "radius_kits", "dam_pct")
-def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
-                 dense_pct: float | None = None,
-                 lanes: Mapping[str, Sequence[Lane]] | None = None,
-                 radius_kits: Mapping[str, float] | None = None,
-                 dam_pct: float = DAM_PCT) -> CablePlan:  # fmt: skip
+def route_cables(
+    layout: Layout,
+    cables: Sequence[Cable],
+    *,
+    standard: str = "tia",
+    dense_pct: float | None = None,
+    lanes: Mapping[str, Sequence[Lane]] | None = None,
+    radius_kits: Mapping[str, float] | None = None,
+    dam_pct: float = DAM_PCT,
+) -> CablePlan:
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
 
@@ -427,8 +435,13 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
 TRACE_LINES = {"copper": "cat6a"}
 
 
-def cables_from_trace(doc, layout, *, lines: Mapping[str, CableLine] | None = None,
-                      slack_m: float = 0.0) -> list[Cable]:  # fmt: skip
+def cables_from_trace(
+    doc: Trace,
+    layout: Layout,
+    *,
+    lines: Mapping[str, CableLine] | None = None,
+    slack_m: float = 0.0,
+) -> list[Cable]:
     """The ``Cable``s to route for a TRACE record's connections between two racks of a layout.
 
     Each data connection (``cabling.trace.Trace``; the power plane is left out) whose ends are
@@ -605,7 +618,7 @@ def _unit2(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
-def fit_bends(layout, cables: Sequence[Cable]):
+def fit_bends(layout: Layout, cables: Sequence[Cable]) -> Layout:
     """The layout with each pathway's ``bend_radius_mm`` raised, where the cables routed
     through its bends, tees and crosses need more, to the largest least bend radius among them
     (``bend_radius``), as a conduit run is bent to suit its cables. Pathways no cable turns in,
@@ -931,8 +944,14 @@ def _swept_routes(layout, plan: CablePlan) -> list:
 
 
 @keywords("routes", "title")
-def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None = None,
-              markers: bool = True):  # fmt: skip
+def fill_plan(
+    layout: Layout,
+    plan: CablePlan,
+    *,
+    routes: bool = True,
+    title: str | None = None,
+    markers: bool = True,
+) -> Drawing:
     """The floor plan (``spaces.floor.floor_plan``) with every stretch of tray that carries
     cables shaded by its fill (within the target, dense, over the limit, or not sized), each
     segment's fullest stretch tagged with its fill in percent, the routed cables drawn when

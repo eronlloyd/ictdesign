@@ -67,7 +67,7 @@ def split_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def leaf_spine_drawing():
+def leaf_spine_drawing() -> Drawing:
     """The fabric drawn, the splits and the sizing rules."""
     g = leaf_spine(spines=4, leaves=6, uplink_gbps=400, downlinks=48, downlink_gbps=100)
     d = topology(g, title="Leaf-spine fabric: 4 spines, 6 leaves", legend=False)  # fmt: skip
@@ -200,7 +200,7 @@ def generation_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def rail_drawing():
+def rail_drawing() -> Drawing:
     """The SU drawing, the generations and how to read them."""
     t = Table("Generations (switches: leaves / spines / cores)",
               [Column("Generation", 48), Column("Nodes per SU", 24, "end"),
@@ -305,7 +305,7 @@ def fiber_chart() -> BarChart:
                     across=True)  # fmt: skip
 
 
-def fiber_drawing():
+def fiber_drawing() -> Drawing:
     """The chart, the table and how to read them."""
     t = Table(f"Compute fabric at {SUS} SUs",
               [Column("Generation", 46), Column("GPUs", 18, "end"), Column("Cables", 22, "end"),

@@ -47,6 +47,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from math import acos, atan2, cos, degrees, hypot, radians, sin, tan
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
@@ -55,6 +56,10 @@ from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
 from .seating import Seat, SeatingPlan
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 __all__ = [
     "Camera",
@@ -270,7 +275,7 @@ MISSED = "#f18a59"
 GLASS = "#56a3d9"
 
 
-def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan):
+def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) -> "Drawing":
     """The cameras' views in plan, as a fitted ``draw.Drawing`` in mm: the room's walls,
     windows and doors swinging (``spaces.walls.plan_shapes``), each camera's widest view out
     to its framing reach (stopped by the walls), each seat filled by whether a camera frames

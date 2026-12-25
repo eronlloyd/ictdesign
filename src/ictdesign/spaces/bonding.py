@@ -37,11 +37,17 @@ and bonds, and ``spaces.floor.floor_plan`` draws them.
 
 import itertools
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from .._compat import alias
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..units import m_to_ft
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from .floor import Layout, Pathway, Space
+
 
 __all__ = [
     "BondedRoom", "Backbone", "Building", "Problem", "BondingReport",
@@ -459,7 +465,7 @@ class Bond:
             self.size = conductor_size(self.size)
 
 
-def busbars(layout) -> list[Busbar]:
+def busbars(layout: "Layout") -> list[Busbar]:
     """The layout's busbars (``layout.bonding``).
 
     Parameters
@@ -475,7 +481,7 @@ def busbars(layout) -> list[Busbar]:
     return [b for b in layout.bonding if isinstance(b, Busbar)]
 
 
-def bonds(layout) -> list[Bond]:
+def bonds(layout: "Layout") -> list[Bond]:
     """The layout's bonding conductors (``layout.bonding``).
 
     Parameters
@@ -491,7 +497,7 @@ def bonds(layout) -> list[Bond]:
     return [b for b in layout.bonding if isinstance(b, Bond)]
 
 
-def busbar_space(layout, bar: Busbar):
+def busbar_space(layout: "Layout", bar: Busbar) -> "Space | None":
     """The space a busbar serves: the one named by its ``space``, else the bonded space (one of
     ``BONDED_SPACES``) that holds its point; None when there is none.
 
@@ -529,7 +535,7 @@ def _pathway_in(w, space) -> bool:
     return False
 
 
-def needs_bond(w) -> bool:
+def needs_bond(w: "Pathway") -> bool:
     """Whether TIA-607 has a pathway bonded to the busbar of a room it is in: a metallic cable
     tray, runway, wireway or conduit for telecom; not J-hooks, nonmetallic conduit or a power
     pathway.
@@ -592,7 +598,7 @@ def _bar_point(layout, bond: Bond) -> tuple[float, float] | None:
     return None
 
 
-def bond_path(layout, bond: Bond) -> tuple[tuple[float, float], ...]:
+def bond_path(layout: "Layout", bond: Bond) -> tuple[tuple[float, float], ...]:
     """A bond's path on the plan: from its busbar, through its ``points``, to its target where
     the layout has one.
 
@@ -616,7 +622,7 @@ def bond_path(layout, bond: Bond) -> tuple[tuple[float, float], ...]:
     return tuple(pts)
 
 
-def bond_length_m(layout, bond: Bond) -> float:
+def bond_length_m(layout: "Layout", bond: Bond) -> float:
     """A bond's length: its path on the plan plus its ``rise_m``, to 0.1 m.
 
     Parameters
@@ -638,7 +644,7 @@ def bond_length_m(layout, bond: Bond) -> float:
     return round(plan / 1000 + bond.rise_m, 1)
 
 
-def rooms(layout) -> list[BondedRoom]:
+def rooms(layout: "Layout") -> list[BondedRoom]:
     """The layout's bonded rooms, for ``check`` on a ``Building``: one for each busbar, named
     for its space, on the floor's ``level`` (1 if it has none), with the racks in the space and
     those with an RBC, its panelboard and steel and whether a bond reaches each, and whether
@@ -673,7 +679,7 @@ def rooms(layout) -> list[BondedRoom]:
     return out
 
 
-def plan_check(layout) -> list[Problem]:
+def plan_check(layout: "Layout") -> list[Problem]:
     """What is wrong with the bonding on a floor plan: a busbar in no bonded space (``busbar``),
     a bonded space with racks but no busbar (``busbar``), a bond from no busbar of the layout or
     to a rack or pathway it doesn't have (``target``), a rack with no RBC (``rack``), a pathway
@@ -747,7 +753,7 @@ KIND_NAMES = {"tbb": "TBB", "tbc": "TBC", "bbc": "BBC", "rbc": "Rack bonding con
               "grid": "Bonding grid", "equipment": "Equipment bond"}  # fmt: skip
 
 
-def schedule(layout) -> list[tuple]:
+def schedule(layout: "Layout") -> list[tuple]:
     """The bonding schedule: a row for each busbar, then each bond, with the columns of
     ``SCHEDULE_HEADER``. A bond with no ``size`` shows the least it may be.
 
@@ -777,7 +783,7 @@ def schedule(layout) -> list[tuple]:
     return out
 
 
-def schedule_csv(layout) -> str:
+def schedule_csv(layout: "Layout") -> str:
     """The bonding schedule as CSV text: a header row, then ``schedule``'s rows.
 
     Parameters
@@ -800,7 +806,9 @@ def schedule_csv(layout) -> str:
     return buffer.getvalue()
 
 
-def schedule_table(layout, *, text_mm: float = 2.0, title: str = "Bonding schedule"):
+def schedule_table(
+    layout: "Layout", *, text_mm: float = 2.0, title: str = "Bonding schedule"
+) -> "Table":
     """The bonding schedule as a ``draw.sheets.Table``, to place on a sheet.
 
     Parameters

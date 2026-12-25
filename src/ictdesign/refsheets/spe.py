@@ -1,6 +1,8 @@
 """Reference sheet: single-pair Ethernet and PoDL, from ``power.podl``: the sixteen PoDL power
 classes, the loop resistance each works to, and how far each reaches over single-pair cable."""
 
+from typing import TYPE_CHECKING
+
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..power import podl
@@ -8,6 +10,10 @@ from ..power.conductors import conductor
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 WIRES = ("18 AWG Cu", "24 AWG Cu")
@@ -82,7 +88,7 @@ def worked() -> str:
             f"draws {r.current_a:.2f} A and sees {r.pd_v:.1f} V.")  # fmt: skip
 
 
-def spe_drawing():
+def spe_drawing() -> "Drawing":
     """The class table beside the reach chart and the worked example."""
     tbl = Table("PoDL power classes",
                 [Column("Class", 16, "end"), Column("Std", 18), Column("PSE", 25, "end"),

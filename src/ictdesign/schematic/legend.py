@@ -22,6 +22,7 @@ none, and two elements with the same description share a row.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
 from ..draw.text import text_width, wrap
@@ -45,7 +46,7 @@ class Frame(Box):
     moves = False
 
 
-def legend_entries(elements) -> list[tuple[str, Element]]:
+def legend_entries(elements: Iterable[Element]) -> list[tuple[str, Element]]:
     """Each distinct ``(description, sample)`` among ``elements``, in the order they first
     appear. Elements on the *notes* layer (a legend's own samples) are left out.
 
@@ -69,7 +70,7 @@ def legend_entries(elements) -> list[tuple[str, Element]]:
     return list(seen.items())
 
 
-def device_entries(elements) -> list[tuple[str, str]]:
+def device_entries(elements: Iterable[Element]) -> list[tuple[str, str]]:
     """Each IEEE C37.2 device function among ``elements``, by number, with its name.
 
     Parameters
@@ -201,8 +202,14 @@ def legend(d: Schematic, at: Point | None = None, *, title: str = "Legend") -> F
     return _framed(d, at, build)
 
 
-def notes(d: Schematic, texts, at: Point | None = None, *, title: str = "General notes",
-          width_mm: float = 90.0) -> Frame:  # fmt: skip
+def notes(
+    d: Schematic,
+    texts: Sequence[str],
+    at: Point | None = None,
+    *,
+    title: str = "General notes",
+    width_mm: float = 90.0,
+) -> Frame:
     """Add numbered general notes, framed and wrapped to ``width_mm``, with their top left at
     ``at`` (by default under the legend if there is one, else 10 mm right of the drawing).
     Return the frame.

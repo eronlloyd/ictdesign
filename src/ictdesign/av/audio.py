@@ -50,7 +50,7 @@ pending validation (#411).
 from dataclasses import dataclass
 from functools import cache
 from math import atan, ceil, degrees, hypot, log10, radians, sqrt, tan
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from ..errors import ICTDesignError
@@ -60,6 +60,10 @@ from .display import viewing
 from .problems import Problem
 from .rooms import Room
 from .seating import SeatingPlan
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 __all__ = [
     "AudioError",
@@ -448,8 +452,9 @@ BAND_COLORS = ("#0e3d7e", "#1b64be", "#338ced", "#84b9f3")
 UNDER_COLOR = "#f18a59"  # under the use's least level, or past the last band
 
 
-def coverage_plot(cov: Coverage, placed: list[PlacedSpeaker], *, use: str = "speech",
-                  step_db: float = 2.0):  # fmt: skip
+def coverage_plot(
+    cov: Coverage, placed: list[PlacedSpeaker], *, use: str = "speech", step_db: float = 2.0
+) -> "Drawing":
     """The coverage drawn in plan, as a fitted ``draw.Drawing`` in mm: each listening cell
     (or seat) filled by how far its level is under the loudest point, in ``step_db`` bands,
     cells under the use's least level marked, the room's walls with its doors swinging, each

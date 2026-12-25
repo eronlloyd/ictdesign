@@ -101,6 +101,7 @@ from .problems import Problem
 
 if TYPE_CHECKING:
     from ...draw.chart import LineChart
+    from .das import Amp, Element
 from .rf import (
     BOLTZMANN_J_PER_K,
     REFERENCE_TEMPERATURE_K,
@@ -461,7 +462,7 @@ class Link:
         return Stage(name, self.intrinsic_gain_db, self.intrinsic_noise_figure_db,
                      self.transmitter.input_iip3_dbm)  # fmt: skip
 
-    def as_amp(self, next_element, *, max_output_dbm: float | None = None):
+    def as_amp(self, next_element: Element, *, max_output_dbm: float | None = None) -> Amp:
         """The whole link, amplifiers included, as the ``das.Amp`` two-port of a DAS tree,
         feeding ``next_element``."""
         from .das import Amp

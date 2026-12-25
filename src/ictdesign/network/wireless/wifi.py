@@ -28,8 +28,10 @@ from its data sheet, as a type of your own.
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ...cabling.devices import Device, DeviceError, DeviceType, services
 from ...data import rows
@@ -37,6 +39,12 @@ from ...draw.sheets import Column, Table
 from ...spaces.floor import Layout
 from .antennas import AntennaType
 from .bands import Band, band
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .coverage import Coverage
+    from .materials import Wall
+    from .propagation import PathModel
+
 
 __all__ = ["GENERATIONS", "ENVIRONMENTS", "Radio", "AccessPointType", "access_point_types",
            "access_point_type", "AccessPoint", "access_points", "coverage", "SCHEDULE_HEADER",
@@ -355,9 +363,18 @@ def schedule_table(
     return Table(title, cols, rows_, text_mm, notes=[note])
 
 
-def coverage(layout: Layout, band_name: str = "5 GHz", *, mhz: float | None = None, walls=(),
-             model=None, cell_mm: float = 1000.0, rx_height_m: float = 1.0,
-             rx_gain_dbi: float = 0.0, critical=()):  # fmt: skip
+def coverage(
+    layout: Layout,
+    band_name: str = "5 GHz",
+    *,
+    mhz: float | None = None,
+    walls: "Sequence[Wall]" = (),
+    model: "PathModel | None" = None,
+    cell_mm: float = 1000.0,
+    rx_height_m: float = 1.0,
+    rx_gain_dbi: float = 0.0,
+    critical: Sequence[Sequence[tuple[float, float]]] = (),
+) -> "Coverage":
     """The predicted coverage of the layout's access points in one band: every access point
     with a radio in ``band_name`` radiates its planned ``tx_dbm`` (per chain) through its
     integrated antenna (``Radio.antenna``) from where it stands on the plan, at its height (the

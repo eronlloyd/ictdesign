@@ -97,7 +97,7 @@ def substitute_rows() -> list[tuple[str, str]]:
             for x in listings()]  # fmt: skip
 
 
-def listings_drawing():
+def listings_drawing() -> Drawing:
     """The grid, and beside it what may replace each listing."""
     rows = substitute_rows()
     half = (len(rows) + 1) // 2

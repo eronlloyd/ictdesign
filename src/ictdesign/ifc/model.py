@@ -39,7 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -715,7 +715,7 @@ def _num(v: float) -> str:
     return f"{_r(v):.3f}".rstrip("0").rstrip(".")
 
 
-def route_text(points) -> str:
+def route_text(points: Iterable[tuple[float, float]]) -> str:
     """Plan points (y south, as a layout has them) as ``ICT_PathwayDesign.Route`` text: each
     point's x and y in the story's frame (y north), in mm.
 
@@ -1257,6 +1257,7 @@ def _fill_psets(layout: Layout, cables: list[Element]) -> dict[str, tuple[str, t
     support span. A wireway or J-hooks get the count alone."""
     from ..cabling.cables import CABLE_TYPES, CableLine
     from ..pathways.components import components, fill
+    from ..pathways.tray import TrayFillResult
 
     by_segment: dict[str, list[Element]] = {}
     for c in cables:
@@ -1284,7 +1285,7 @@ def _fill_psets(layout: Layout, cables: list[Element]) -> dict[str, tuple[str, t
             props += [("Fill", ("IfcRatioMeasure", round(r.fill_pct / 100, 4))),
                       ("FillLimit", ("IfcRatioMeasure", round(r.limit_pct / 100, 4))),
                       ("Basis", _label(basis)), ("Passes", ("IfcBoolean", r.passes))]  # fmt: skip
-            if hasattr(r, "load_rating_kg_per_m"):
+            if isinstance(r, TrayFillResult):
                 props += [("CableLoad", ("IfcMassPerLengthMeasure",
                                          round(r.cable_weight_kg_per_m, 3))),
                           ("WorkingLoad", ("IfcMassPerLengthMeasure",

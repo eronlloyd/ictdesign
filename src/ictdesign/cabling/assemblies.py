@@ -33,7 +33,7 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from functools import cache
 from math import ceil, cos, pi, sin
-from typing import Literal, get_args
+from typing import TYPE_CHECKING, Literal, get_args
 
 from .._compat import keywords
 from ..data import rows
@@ -62,6 +62,10 @@ from ..precision import fmt
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from .connectors import connector, connector_component
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..power.conductors import Conductor
+    from .bends import BendRadii
 
 
 class AssemblyError(ICTDesignError):
@@ -311,7 +315,7 @@ class Conductors:
         self.spec  # noqa: B018 (a known conductor, or a ConductorError)
 
     @property
-    def spec(self):
+    def spec(self) -> Conductor:
         """The ``power.conductors.Conductor``: size, material, stranding and resistance."""
         from ..power.conductors import conductor
 
@@ -1042,7 +1046,7 @@ def bend_rule_for(asm: Assembly, *, cord: bool = False) -> str:
     return "utp-4pair"  # twisted pair, and USB, which bends as a patch cord does
 
 
-def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = False):
+def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = False) -> BendRadii:
     """An assembly's least bend radius at rest and while pulled (``bends.BendRadii``), by its
     cable's rule (``bend_rule_for``) and outside diameter: the diameter of its ``cable`` type
     where it names one, else ``od_mm`` (as a drawing draws the cord), else the rule's typical
@@ -1081,7 +1085,7 @@ def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = Fal
     return bend_radii(bend_rule_for(asm, cord=cord), od)
 
 
-def bend_note(asm: Assembly, cable, cords=None) -> str:
+def bend_note(asm: Assembly, cable: BendRadii, cords: BendRadii | None = None) -> str:
     """The note an assembly drawing carries of its least bend radii: the cable's at rest and
     while pulled, and its legs' or cords' where they differ.
 

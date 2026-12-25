@@ -31,7 +31,7 @@ north up. Racks face north, south, east or west.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .._compat import alias, keywords, renamed, renamed_args
 from ..errors import ICTDesignError
@@ -523,7 +523,7 @@ class Layout:
             return space.ceiling_mm
         return self.floor.ceiling_mm
 
-    def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
+    def place(self, rack: Rack, x: float, y: float, **kw: Any) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
         self.racks.append(p)
         return p
@@ -538,7 +538,7 @@ class Layout:
         facing: str = "south",
         group: RackGroup | None = None,
         gap_mm: float = 0.0,
-        **kw,
+        **kw: Any,
     ) -> list[PlacedRack]:
         """Racks side by side from ``start`` (the north-west corner of the row's footprint),
         eastward for a row facing north or south and southward for one facing east or west,

@@ -40,7 +40,9 @@ model found are written on the *checks* layer, in red, beside what they concern.
 """
 
 import itertools
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..cabling.channels import Bulk, Channel, Equipment, Part
 from ..cabling.connections import Plant
@@ -417,9 +419,16 @@ def _load_name(item, i: int) -> str:
     return f"Load {i}"
 
 
-def from_ups(ups: Ups, loads, *, result: UpsResult | None = None, names: tuple[str, ...] = (),
-             maintenance_bypass: bool = True, panel: str = "",
-             pitch_mm: float = 34.0) -> Schematic:  # fmt: skip
+def from_ups(
+    ups: Ups,
+    loads: Sequence[float | Rack | BudgetResult | CircuitResult],
+    *,
+    result: UpsResult | None = None,
+    names: tuple[str, ...] = (),
+    maintenance_bypass: bool = True,
+    panel: str = "",
+    pitch_mm: float = 34.0,
+) -> Schematic:
     """A UPS one-line: the utility and input breaker, the UPS with its battery, the static
     bypass around it (in a mode that has one) and the maintenance bypass around both, the
     output breaker and panel, and each load with its draw; under it the load against the
@@ -1110,7 +1119,9 @@ def _fiber_table(d: Schematic, runs, y: float, head: str, trunk_fibers: int = 14
     return y
 
 
-def from_fiber_runs(runs, name: str = "Fiber runs", *, trunk_fibers: int = 144) -> Schematic:
+def from_fiber_runs(
+    runs: Sequence[FiberRun], name: str = "Fiber runs", *, trunk_fibers: int = 144
+) -> Schematic:
     """A fiber schedule, from ``network.topology.fiber_runs``: each run between two places
     (racks, rows or rooms) with its links, the connectors at each end, the fibers lit, the
     strands they take, and the trunks of ``trunk_fibers`` that carry them; and the totals.
@@ -1328,8 +1339,13 @@ def _ends(terms) -> str:
     return "; ".join(f"{dev} {_ports(ts)}" for dev, ts in by_device.items())
 
 
-def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
-               circuits=(), name: str = "Cross-connect map") -> Schematic:  # fmt: skip
+def from_plant(
+    plant: Plant,
+    rooms: dict[str, list[Rack]] | None = None,
+    *,
+    circuits: "Sequence[tuple[Termination, Termination]]" = (),
+    name: str = "Cross-connect map",
+) -> Schematic:
     """A cross-connect map, from ``cabling.connections``: each room as a column of its
     racks' devices, and every cable of the plant between them, drawn by its media, numbered
     and labeled at each end with the ports it lands on; below, a schedule of the cables
@@ -1562,3 +1578,6 @@ class _Note:
 
 
 from .av import from_av_signal  # noqa: E402 (schematic.av imports this module's _Marks lazily)
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.connections import Termination

@@ -523,7 +523,7 @@ class Arrow(Element2Term):
 
     kind = "arrow"
 
-    def __init__(self, label: str = "", *, double: bool = False, **kw):
+    def __init__(self, label: str = "", *, double: bool = False, **kw: Any):
         super().__init__(label, **kw)
         self.arrow = "both" if double else "end"
 
@@ -611,7 +611,7 @@ class Dot(Element):
     rotates = False
     moves = False
 
-    def __init__(self, label: str = "", *, open: bool = False, r_mm: float = 0.6, **kw):
+    def __init__(self, label: str = "", *, open: bool = False, r_mm: float = 0.6, **kw: Any):
         super().__init__(label, **kw)
         self.open, self.r_mm = open, r_mm
 
@@ -638,8 +638,15 @@ class Label(Element):
     rotates = False
     moves = False
 
-    def __init__(self, text: str, *, align: str = "middle", size_mm: float | None = None,
-                 style: str = "label", **kw):  # fmt: skip
+    def __init__(
+        self,
+        text: str,
+        *,
+        align: str = "middle",
+        size_mm: float | None = None,
+        style: str = "label",
+        **kw: Any,
+    ):
         if align not in ("start", "middle", "end"):
             raise SchematicError(f"align must be start, middle or end, not {align!r}.")
         super().__init__("", **kw)

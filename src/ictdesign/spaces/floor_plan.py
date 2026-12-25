@@ -691,7 +691,7 @@ def floor_plan(
     title: str | None = None,
     sections: list | None = None,
     elevations: list | None = None,
-    coverage=None,
+    coverage: Group | None = None,
     outlets: bool = True,
     links: bool = False,
     devices: bool = True,

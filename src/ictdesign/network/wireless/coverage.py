@@ -41,6 +41,7 @@ Two points move the prediction but are too few to set its spread; from ten on, t
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from statistics import NormalDist, fmean
 
@@ -235,10 +236,20 @@ class Source:
     path_gain_db: float = 0.0
 
 
-def predict(sources, *, mhz: float, outline, walls=(), model: PathModel | None = None,
-            cell_mm: float = 1000.0, rx_height_m: float = 1.2, rx_gain_dbi: float = 0.0,
-            critical=(), portable_dbm: float | None = None,
-            uplink_mhz: float | None = None) -> list[Cell]:  # fmt: skip
+def predict(
+    sources: Sequence[Source],
+    *,
+    mhz: float,
+    outline: Sequence[Point],
+    walls: Sequence[Wall] = (),
+    model: PathModel | None = None,
+    cell_mm: float = 1000.0,
+    rx_height_m: float = 1.2,
+    rx_gain_dbi: float = 0.0,
+    critical: Sequence[Sequence[Point]] = (),
+    portable_dbm: float | None = None,
+    uplink_mhz: float | None = None,
+) -> list[Cell]:
     r"""The grid of cells over ``outline`` from any radiating ``Source``\s: a DAS tree's
     antennas (``coverage``) or Wi-Fi access points (``wifi.coverage``). Each cell gets its best
     server's level and, with ``portable_dbm`` and ``uplink_mhz``, the best uplink back through a
@@ -336,11 +347,22 @@ def predict(sources, *, mhz: float, outline, walls=(), model: PathModel | None =
     return cells
 
 
-def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
-             model: PathModel | None = None, cell_mm: float = 1000.0,
-             rx_height_m: float = 1.2, rx_gain_dbi: float = 0.0, critical=(),
-             portable_dbm: float | None = None, uplink_mhz: float | None = None,
-             bda_noise_figure_db: float = 5.0) -> Coverage:  # fmt: skip
+def coverage(
+    tree: Tree,
+    placement: Placement,
+    *,
+    mhz: float,
+    outline: Sequence[Point],
+    walls: Sequence[Wall] = (),
+    model: PathModel | None = None,
+    cell_mm: float = 1000.0,
+    rx_height_m: float = 1.2,
+    rx_gain_dbi: float = 0.0,
+    critical: Sequence[Sequence[Point]] = (),
+    portable_dbm: float | None = None,
+    uplink_mhz: float | None = None,
+    bda_noise_figure_db: float = 5.0,
+) -> Coverage:
     """The coverage of ``tree``, placed by ``placement``, on the floor ``outline`` (a polygon in
     plan mm) at ``mhz``, in cells ``cell_mm`` on a side, received ``rx_height_m`` above the
     floor (1.2 m, the height AHJ test procedures commonly use; to be validated, and a field of
@@ -431,7 +453,7 @@ class Calibration:
     points: int
 
 
-def calibrate(cov: Coverage, measured) -> Calibration:
+def calibrate(cov: Coverage, measured: Iterable[tuple[float, float, float]]) -> Calibration:
     """The offset that best fits the prediction to measured ``(x_mm, y_mm, dbm)`` points, each
     compared with the cell it falls in (the nearest).
 

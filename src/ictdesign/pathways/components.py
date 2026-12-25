@@ -89,6 +89,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
     from ..cabling.cables import CableLine
     from ..spaces.floor import Layout, Pathway
+    from .conduit import ConduitFillResult
+    from .routing import CablePlan
+    from .tray import TrayFillResult
 
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
@@ -455,7 +458,9 @@ def _unit(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
-def along(a, b, p, *, bounded: bool = True) -> float | None:
+def along(
+    a: tuple[float, float], b: tuple[float, float], p: tuple[float, float], *, bounded: bool = True
+) -> float | None:
     """How far, in mm, plan point ``p`` lies along the straight run ``a`` to ``b``.
 
     None when ``p`` is off the run (more than ``SNAP_MM`` from its line, or, when ``bounded``,
@@ -1621,8 +1626,9 @@ class SupportLoad:
 LOAD_SOURCE = "NEMA VE 1 working load at the support span (needs validation, pending)"
 
 
-def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
-                  ) -> tuple[list[SupportLoad], list]:  # fmt: skip
+def support_loads(
+    layout: Layout, plan: CablePlan, parts: Sequence[Component] | None = None
+) -> tuple[list[SupportLoad], list]:
     """The cable load on every support of the trays a cable plan uses, and the supports loaded
     past their rating.
 
@@ -1841,7 +1847,9 @@ def _compass(x: float, y: float) -> str:
 
 
 @keywords("standard")
-def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
+def fill(
+    c: Component, lines: Sequence[CableLine], *, standard: str = "tia"
+) -> TrayFillResult | ConduitFillResult | None:
     """A segment's fill and load for the cables through it: a ``pathways.tray``
     ``TrayFillResult`` for open trays and runway, a ``pathways.conduit`` result for conduit,
     and None for a wireway or J-hooks, which these modules do not size.

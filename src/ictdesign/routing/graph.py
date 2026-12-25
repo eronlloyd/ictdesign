@@ -54,6 +54,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
@@ -159,7 +160,7 @@ class Graph:
         return digest({"version": ALGORITHM_VERSION, "inputs": self.inputs, "graph": self.data()})
 
 
-def digest(data) -> str:
+def digest(data: Any) -> str:
     """The SHA-256 of ``data`` written as canonical JSON."""
     text = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(text.encode()).hexdigest()

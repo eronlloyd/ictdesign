@@ -2,6 +2,8 @@
 ``data/components.toml``: what a budget allows per mated pair and per splice, the IEC 61753-1
 grades a connector may be bought to, and the return loss each grade promises."""
 
+from typing import TYPE_CHECKING
+
 from ..data import rows as data_rows
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
@@ -9,6 +11,10 @@ from ..optical import components as oc
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 CHART_W_MM, CHART_H_MM = 170.0, 95.0
@@ -107,7 +113,7 @@ def loss_chart() -> BarChart:
                     font_mm=FONT_MM)  # fmt: skip
 
 
-def joins_loss_drawing():
+def joins_loss_drawing() -> "Drawing":
     """The chart, beside the three tables and a worked count."""
     allow = Table("What a budget allows",
                   [Column("Allowance", 52), Column("Mated pair", 26, "end"),

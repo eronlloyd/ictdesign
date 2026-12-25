@@ -67,7 +67,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -446,7 +446,7 @@ class Selection(Sequence[Section]):
                     if v is not None}  # fmt: skip
         return self.isolate()._whole(lambda w: replace(w, **kw))
 
-    def set(self, **fields) -> Selection:
+    def set(self, **fields: Any) -> Selection:
         """Set any of the pathways' own fields on the sections (``service``, ``divider``,
         ``bend_radius_mm``, ``section_mm``...)."""
         return self.isolate()._whole(lambda w: replace(w, **fields))
@@ -713,7 +713,7 @@ class System(Sequence[Section]):
         rec.pathways[:] = [p for p in rec.pathways if p not in pathways]
         return self
 
-    def update(self, **fields) -> System:
+    def update(self, **fields: Any) -> System:
         """Set the system's ``service``, ``description`` or ``style``."""
         rec = self.record
         for k, v in fields.items():

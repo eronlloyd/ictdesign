@@ -57,6 +57,7 @@ import functools
 import itertools
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..geometry.plan import (
@@ -71,6 +72,10 @@ from ..geometry.plan import (
 from ..precision import round_down, round_up
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from . import Drawing
+
 
 __all__ = ["GENERATORS", "ArrowLine", "CrossOut", "DropShadow", "Generator", "GradientFill",
            "HashLine", "LinePatternFill", "MarkerLine", "OuterGlow", "Pieces", "PointPatternFill",
@@ -912,7 +917,7 @@ def _arrow(layer: ArrowLine, path: Points) -> Pieces:
     return Pieces(((tuple((round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in pts), True),))
 
 
-def shape_points(it) -> list[tuple[float, float]]:
+def shape_points(it: Any) -> list[tuple[float, float]]:
     """The points a symbol layer is drawn on for a shape: a line's in order (curves and arcs
     as many short steps), or a closed shape's outline (a circle as 72 corners, a rounded
     rectangle with its corners rounded).
@@ -1042,7 +1047,7 @@ def layer_style(layer: SymbolLayer) -> Style:
                  linetype=layer.linetype or None)  # fmt: skip
 
 
-def symbol_levels(drawing):
+def symbol_levels(drawing: Drawing) -> Drawing:
     """A copy of ``drawing`` drawn in symbol levels, as QGIS's symbol levels draw it: where
     shapes in a row (the items of the drawing, or of one group) have symbols, every shape's
     first layer is drawn, then every shape's second, and so on, so crossing trays join (both

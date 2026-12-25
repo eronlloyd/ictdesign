@@ -47,7 +47,7 @@ from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import Literal
+from typing import Any, Literal
 
 from .. import data
 from ..errors import ICTDesignError
@@ -192,7 +192,7 @@ class SignalGraph:
         rule = _label_rule()
         return f"{rule['prefix']}{index + 1:0{rule['digits']}d}"
 
-    def relink(self, index: int, **changes) -> SignalGraph:
+    def relink(self, index: int, **changes: Any) -> SignalGraph:
         """A copy with the link at ``index`` changed, such as its ``transport`` or
         ``length_m``."""
         links = list(self.links)

@@ -42,11 +42,17 @@ Every value is pending validation (#411).
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from ..errors import ICTDesignError
 from .problems import Problem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from .rooms import Room
+    from .seating import SeatingPlan
+
 
 __all__ = ["Checklist", "Item", "VerifyError", "phases", "room_checklist"]
 
@@ -149,7 +155,7 @@ class Checklist:
             out[i.result] += 1
         return out
 
-    def table(self, *, title: str = ""):
+    def table(self, *, title: str = "") -> "Table":
         """The checklist as a ``draw.sheets.Table``: each item's id, phase, category, text,
         whether the design or the site decides it, its result and note."""
         from ..draw.sheets import Column, Table
@@ -163,7 +169,12 @@ class Checklist:
         return Table(title or f"{self.name}: verification checklist", cols, rows, size=3.2)
 
 
-def room_checklist(room, seating=None, displays: Sequence = (), devices: Sequence = ()):
+def room_checklist(
+    room: "Room",
+    seating: "SeatingPlan | None" = None,
+    displays: Sequence = (),
+    devices: Sequence = (),
+) -> Checklist:
     """A room's checklist: an item for each design check that applies (``av.rooms``,
     ``av.seating``, ``av.display`` for each display, ``av.devices``), and the on-site items of
     ``data/av_verify.toml`` for the room, its seating, each display and each device."""

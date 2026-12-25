@@ -51,16 +51,22 @@ Every value is pending validation (#411). Air absorption, room shape and where t
 is placed are not modeled; for halls and critical rooms, use a dedicated acoustic tool.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from math import log, log10, pi, sqrt
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from ..errors import ICTDesignError
 from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+    from ..draw.sheets import Table
+
 
 __all__ = [
     "BANDS_HZ",
@@ -211,7 +217,7 @@ def mid_rt60_s(room: Room, *, people: int = 0, method: Method = "sabine") -> flo
     return round(sum(t[k] for k in MID) / len(MID), 2)
 
 
-def sti(rt60_by_band_s, *, snr_db: float = 15.0) -> float:
+def sti(rt60_by_band_s: Iterable[float], *, snr_db: float = 15.0) -> float:
     """An estimate of the speech transmission index from the reverberation time in each band
     and the speech level over the background noise (``snr_db``): the modulation transfer of an
     exponential decay with noise (Houtgast and Steeneken) at the 14 modulation frequencies,
@@ -292,7 +298,7 @@ def check(
     return out
 
 
-def rt60_table(room: Room, *, people: int = 0):
+def rt60_table(room: Room, *, people: int = 0) -> "Table":
     """The room's acoustic summary as a ``draw.sheets.Table``: each surface with its material
     and area, its absorption in each band, the totals, and the reverberation time by Sabine
     and Eyring in each band."""
@@ -323,7 +329,7 @@ def summary_sheet(
     nc_value: float | None = None,
     snr_db: float = 15.0,
     gain_db: tuple[float, float] | None = None,
-):
+) -> "Drawing":
     """The room's acoustic summary sheet, as a ``draw.Drawing`` in mm: the reverberation time
     by octave band (Sabine and Eyring) against the room type's target range, a results table
     (mid-frequency reverberation, background noise, speech transmission index and, with

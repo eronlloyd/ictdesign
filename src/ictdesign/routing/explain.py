@@ -23,6 +23,7 @@ Route from rack:A01 to rack:A02: 10.90 m, 10 hops, 0 violations.
 
 import dataclasses
 from dataclasses import dataclass, fields
+from typing import Any
 
 from .graph import Graph, RoutingError
 from .search import Cost, Route, edge_cost, shortest
@@ -104,7 +105,7 @@ def _lost_on(win: Route, alt: Route) -> tuple[str, int]:
     return "node_ids", 0
 
 
-def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw) -> Narrative:
+def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw: Any) -> Narrative:
     """Route from rack ``a`` to rack ``b`` as ``shortest`` does (``kw`` goes to it) and say
     why: the rules, what they pruned, and up to ``alternatives`` routes it beat.
 

@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import cmath
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -313,7 +314,7 @@ def _cross(o: Point, a: Point, b: Point) -> float:
     return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
 
 
-def crossed(walls, start: Point, end: Point) -> list[tuple[Wall, float]]:
+def crossed(walls: Iterable[Wall], start: Point, end: Point) -> list[tuple[Wall, float]]:
     """The walls the straight path from ``start`` to ``end`` crosses, nearest first, each with
     the angle (degrees from the wall's normal) the path crosses it at. A path that only touches
     a wall's end, or runs along it, doesn't cross it.

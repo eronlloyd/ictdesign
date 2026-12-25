@@ -690,8 +690,19 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
 
 
 @keywords("attrs", "valign", "line_spacing")
-def svg_text(x, y, text, size, color, anchor, rotate, *, attrs: str = "", valign: str = "middle",
-             line_spacing: float = LINE_SPACING) -> str:  # fmt: skip
+def svg_text(
+    x: float,
+    y: float,
+    text: str,
+    size: float,
+    color: str,
+    anchor: str,
+    rotate: float,
+    *,
+    attrs: str = "",
+    valign: str = "middle",
+    line_spacing: float = LINE_SPACING,
+) -> str:
     """A ``<text>`` element set on its baselines (``draw.text.baselines``), so it lines up
     with the PDF and PNG; one ``<tspan>`` a line when there are more than one.
 

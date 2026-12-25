@@ -68,6 +68,7 @@ and TSB-184-A values. Conductor resistance is from the NBS copper wire tables.
 """
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -319,7 +320,7 @@ class BudgetResult:
 
 
 @keywords("method")
-def budget(switch: Switch, ports, *, method: str = "class") -> BudgetResult:
+def budget(switch: Switch, ports: Iterable[Port], *, method: str = "class") -> BudgetResult:
     """A switch's ports against its PoE budget. ``method`` is ``"class"`` (each port reserves
     its class's PSE power, as most switches do without LLDP) or ``"draw"`` (each port takes
     what its device draws over its own cable, as LLDP or measured power allows). When the

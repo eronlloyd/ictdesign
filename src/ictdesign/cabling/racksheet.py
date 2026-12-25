@@ -60,8 +60,10 @@ track pitch (V-2).
 import csv
 import io
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
+from typing import Any
 
 from ..draw import (
     INK,
@@ -158,7 +160,7 @@ class RackSheet:
         return Table("Patching schedule", cols, rows, size)
 
 
-def turns(points) -> int:
+def turns(points: Iterable[Point]) -> int:
     """The turns a route makes (G-1): its changes of direction in quarter turns, so a
     chamfered corner (two eighth turns) counts as one turn.
 
@@ -184,7 +186,9 @@ def turns(points) -> int:
     return round(total / (math.pi / 2))
 
 
-def over_equipment(points, boxes) -> list[int]:
+def over_equipment(
+    points: Sequence[Point], boxes: Iterable[tuple[float, float, float, float]]
+) -> list[int]:
     """The indexes of the ``boxes`` (x, y, width, height) whose inside a route's runs cross.
 
     Parameters
@@ -1095,9 +1099,16 @@ def _notes(doc: Trace, s: Scale, pitch_mm: float, bus: str, details, entries, ty
 SET_SCALES = tuple(x for x in METRIC if 5 <= x.ratio <= 100)  # the rack sheet's, largest first
 
 
-def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Project | None = None,
-             paper: str = "ARCH D", scale: str | Scale | None = None, paths: bool = True,
-             **options) -> SheetSet:  # fmt: skip
+def rack_set(
+    doc: Trace,
+    racks: str | list[str] | None = None,
+    *,
+    project: Project | None = None,
+    paper: str = "ARCH D",
+    scale: str | Scale | None = None,
+    paths: bool = True,
+    **options: Any,
+) -> SheetSet:
     """The TRACE drawing set of ``racks`` as a ``draw.sheets.SheetSet``, to write as one PDF
     with ``.pdf()``: a cover sheet and sheet index; the rack sheet on T-201, at ``scale`` or
     else the largest standard scale from 1:5 to 1:100 at which it fits ``paper``, with what it

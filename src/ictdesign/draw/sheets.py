@@ -53,8 +53,9 @@ import contextlib
 import itertools
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
@@ -651,7 +652,7 @@ class Column:
         """The heading with its unit."""
         return f"{self.heading} ({self.unit})" if self.unit else self.heading
 
-    def cell(self, value) -> str:
+    def cell(self, value: object) -> str:
         """A record's value as this column prints it: blank for None, numbers in ``format``,
         booleans as yes or blank."""
         if value is None:
@@ -696,7 +697,13 @@ class Table:
 
     @classmethod
     def from_records(
-        cls, title: str, columns: list[Column], records, *, size: float = 2.0, notes=()
+        cls,
+        title: str,
+        columns: list[Column],
+        records: Iterable[Mapping[str, Any] | Heading],
+        *,
+        size: float = 2.0,
+        notes: Iterable[str] = (),
     ) -> Table:
         """A table of ``records``: dicts read by each column's ``key``, and ``Heading`` rows."""
         for c in columns:
@@ -1117,7 +1124,7 @@ def _at_y(a, b, y):
     return (a[0] + t * (b[0] - a[0]), y)
 
 
-def clip(it, box: Box) -> list:
+def clip(it: Any, box: Box) -> list:
     """A placed shape cut to ``box`` (x, y, width, height): lines and outlines are cut at its
     edges, and anything else is kept whole when its anchor is inside and left out when not.
     What a cropped view shows.

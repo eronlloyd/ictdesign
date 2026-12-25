@@ -25,6 +25,7 @@ True
 """
 
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from .._compat import keywords
@@ -110,7 +111,7 @@ class Check:
         return self.cd_passes is not False and self.pmd_passes is not False
 
 
-def chromatic_dispersion(spans, wavelength_nm: float) -> Dispersion:
+def chromatic_dispersion(spans: Iterable[Span], wavelength_nm: float) -> Dispersion:
     """The link's accumulated CD range at ``wavelength_nm``, from each span's category limits
     and its compensation. Raises ``DispersionError`` when a category sets no limit there.
 
@@ -146,7 +147,7 @@ def chromatic_dispersion(spans, wavelength_nm: float) -> Dispersion:
     return Dispersion(wavelength_nm, lo, hi)
 
 
-def pmd_ps(spans) -> float:
+def pmd_ps(spans: Iterable[Span]) -> float:
     """The link's PMD design value, ps: the spans' values added in quadrature.
 
     Parameters
@@ -163,8 +164,13 @@ def pmd_ps(spans) -> float:
 
 
 @keywords("cd_tolerance_ps_per_nm", "pmd_tolerance_ps")
-def check(spans, wavelength_nm: float, *, cd_tolerance_ps_per_nm=None,
-          pmd_tolerance_ps: float | None = None) -> Check:  # fmt: skip
+def check(
+    spans: Sequence[Span],
+    wavelength_nm: float,
+    *,
+    cd_tolerance_ps_per_nm: float | tuple[float, float] | None = None,
+    pmd_tolerance_ps: float | None = None,
+) -> Check:
     """The link's CD and PMD against a receiver's tolerances. ``cd_tolerance_ps_per_nm`` is a
     (lowest, highest) pair, or one number for ±that; ``pmd_tolerance_ps`` the largest PMD
     (mean DGD) the receiver accepts. Either may be None to skip it.

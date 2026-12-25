@@ -49,8 +49,10 @@ from __future__ import annotations
 import itertools
 import json
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
 from .._compat import keywords
 from ..data import rows as data_rows
@@ -405,7 +407,7 @@ class CapacityPlan:
     def floor(self, level: int | None) -> Floor | None:
         return next((f for f in self.floors if f.level == level), None)
 
-    def parameters(self):
+    def parameters(self) -> Iterator[tuple[str, Any]]:
         """Every parameter, by its path: ``basis.pue``, ``profiles.ai.it_kw``,
         ``floors.1.area_m2``, ``spaces.DH-1.power_kw``, ``spaces.DH-1.rows.A.racks``."""
         for name, p in self.basis.parameters():

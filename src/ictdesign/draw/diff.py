@@ -47,7 +47,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, fields, replace
 from pathlib import Path, PurePath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -81,6 +81,10 @@ from .shapes import (
     Use,
 )
 from .transform import IDENTITY, Transform
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from PIL.Image import Image
+
 
 OLD, NEW, SAME = "#1f5fd1", "#d7263d", "#b9b7b0"  # blue, red and a light gray
 CHANGED = "#7d3cb5"  # purple: the cloud around a change with both an old and a new side
@@ -332,8 +336,15 @@ class DrawingDiff:
                        moves=bool(show_moves), title=title)  # fmt: skip
 
 
-def compare(old, new, *, tolerance: float = DIFF_TOLERANCE, gap: float | None = None,
-            ignore_layers: Iterable[str] = (), moves: bool = False) -> DrawingDiff:  # fmt: skip
+def compare(
+    old: Any,
+    new: Any,
+    *,
+    tolerance: float = DIFF_TOLERANCE,
+    gap: float | None = None,
+    ignore_layers: Iterable[str] = (),
+    moves: bool = False,
+) -> DrawingDiff:
     """The differences between two versions of a drawing, shape by shape.
 
     Parameters
@@ -419,7 +430,7 @@ def compare(old, new, *, tolerance: float = DIFF_TOLERANCE, gap: float | None = 
     return DrawingDiff(old, new, tuple(same), found, layout=moves)
 
 
-def overlay(old, new, **kw) -> Drawing:
+def overlay(old: Any, new: Any, **kw: Any) -> Drawing:
     """The comparison of ``old`` and ``new`` drawn at once: ``compare(old, new).drawing()``.
     Keywords go to ``compare``.
 
@@ -1470,8 +1481,15 @@ def _key(diff: DrawingDiff, x: float, y: float, font: float, moves: bool) -> lis
 # --- comparing pictures -----------------------------------------------------------------------
 
 
-def raster_overlay(old, new, *, threshold: int = 200, same: str = SAME, old_color: str = OLD,
-                   new_color: str = NEW):  # fmt: skip
+def raster_overlay(
+    old: "Image",
+    new: "Image",
+    *,
+    threshold: int = 200,
+    same: str = SAME,
+    old_color: str = OLD,
+    new_color: str = NEW,
+) -> "Image":
     """Two images of a drawing laid over each other as an overlay tool does, pixel by pixel:
     ink in both in ``same`` (light gray), ink only in ``old`` in blue and only in ``new`` in
     red, on white. For drawings this library didn't make, such as a scanned or exported PDF

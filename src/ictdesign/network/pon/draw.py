@@ -34,6 +34,7 @@ Upstream at 1310 nm, at the OLT
 import itertools
 import re
 from collections.abc import Hashable
+from typing import Any
 
 from ...draw import Drawing
 from ...draw.chart import Axis, LineChart, Series
@@ -133,9 +134,14 @@ def _length(g: Graph, path) -> float:
     return sum(edges[a, b] for a, b in itertools.pairwise(path))
 
 
-def split_plan(odn: Odn | Graph, root: Hashable | None = None, *,
-               pon_class: str = "gpon-b-plus", direction: Direction = "downstream",
-               **options) -> Drawing:  # fmt: skip
+def split_plan(
+    odn: Odn | Graph,
+    root: Hashable | None = None,
+    *,
+    pon_class: str = "gpon-b-plus",
+    direction: Direction = "downstream",
+    **options: Any,
+) -> Drawing:
     """The split plan of one OLT port, left to right: each leg's length, each splitter's
     ratio (or tap ratios) and site with the most loss at its outputs, each ONT's most loss,
     and the worst ONT in red. ``options`` are those of ``stage_losses``.
@@ -197,9 +203,14 @@ def split_plan(odn: Odn | Graph, root: Hashable | None = None, *,
                     styles=styles, title=title)  # fmt: skip
 
 
-def budget_charts(odn: Odn | Graph, root: Hashable | None = None, *,
-                  pon_class: str = "gpon-b-plus", min_fiber_db_per_km: float = 0.0,
-                  **options) -> tuple[LineChart, LineChart, LineChart]:  # fmt: skip
+def budget_charts(
+    odn: Odn | Graph,
+    root: Hashable | None = None,
+    *,
+    pon_class: str = "gpon-b-plus",
+    min_fiber_db_per_km: float = 0.0,
+    **options: Any,
+) -> tuple[LineChart, LineChart, LineChart]:
     """Three charts over every ONT, in order of most loss: its most and least loss against
     the class's attenuation range; the lowest and highest power at the ONU downstream against
     its sensitivity with the path penalty and its overload; and the same at the OLT upstream.
@@ -271,9 +282,14 @@ def budget_charts(odn: Odn | Graph, root: Hashable | None = None, *,
     return loss, power("downstream", "ONU"), power("upstream", "OLT")
 
 
-def budget_drawing(odn: Odn | Graph, root: Hashable | None = None, *,
-                   pon_class: str = "gpon-b-plus", min_fiber_db_per_km: float = 0.0,
-                   **options) -> Drawing:  # fmt: skip
+def budget_drawing(
+    odn: Odn | Graph,
+    root: Hashable | None = None,
+    *,
+    pon_class: str = "gpon-b-plus",
+    min_fiber_db_per_km: float = 0.0,
+    **options: Any,
+) -> Drawing:
     """The three ``budget_charts`` one under another on one drawing.
 
     Parameters
