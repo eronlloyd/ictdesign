@@ -46,6 +46,10 @@ package covers.
   Sankey diagram, and what another tray tier or a moved quantity does to the congestion.
 - [Report on cable trays from one JSON file](tray-study-file.md): the data a tray study needs, the
   JSON file that holds it, and the command that turns the file into a PDF report.
+- [Estimate where a data hall's columns stand](column-grid.md): where a data hall's columns could
+  stand when there is no structural model yet: a column grid fitted around the cabinets and
+  corridors, the spans and column size as parameters to adjust, and first sizes for the columns and
+  the members over them.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.
