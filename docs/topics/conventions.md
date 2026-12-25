@@ -60,6 +60,35 @@ A legend sits in an open corner (bottom right preferred) with whitespace round i
 - **Data:** `data/legibility.toml`
 - **Source:** ictdesign design convention
 
+### hall-template
+
+A hall study's room, rows, corridor, aisles, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Enforced by:** `ictdesign.planning.floor.HallTemplate`, `tests/test_planning_floor.py::test_a_template_round_trips_through_toml`, `tests/test_planning_floor.py::test_changing_a_field_changes_the_hall`
+- **Source:** ictdesign design convention
+
+### su-annotation
+
+A hall plan leaves unused rack positions blank and outlines, numbers and dimensions every SU, with the pod's overall width and depth, so a designer can scale the study to another footprint.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Enforced by:** `ictdesign.planning.floor.annotate`, `tests/test_planning_floor.py::test_unused_positions_stay_blank`, `tests/test_planning_floor.py::test_every_su_is_numbered_and_dimensioned`
+- **Source:** ictdesign design convention
+
+### row-aisle
+
+The aisles between a hall's rows are at least 6 ft wide (row pitch = rack depth + 6 ft).
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A hall with containment or deeper racks sets its own row pitch and says why.
+- **Problem kinds:** `row-aisle`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_narrower_aisles_between_rows_than_six_feet_warn`
+- **Source:** ictdesign design convention
+
 ### column-grid-starts-a-1
 
 A column grid's first lines are A and 1: letters and numbers start at the first line of columns, not at a wall.
@@ -130,6 +159,71 @@ Tray is supported at its ends, near every fitting and splice and within the span
 - **Enforced by:** `ictdesign.pathways.components.check_supports`, `tests/test_pathways_detail.py::test_supports_at_both_ends_and_near_every_splice`, `tests/test_pathways_detail.py::test_check_supports_finds_gaps_free_ends_and_splices`
 - **Data:** `data/support_rules.toml`
 - **Source:** ictdesign design convention; spans and distances as cited in support_rules.toml
+
+### hall-fill
+
+Tray in a hall study is filled to 25 % at first and never past 50 %; cords past the limit are left out and counted, not squeezed in.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A code or owner rule may set a lower limit.
+- **Problem kinds:** `hall-fill`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_fill_past_the_limit_warns`
+- **Source:** ictdesign design convention
+
+### corridor-tray
+
+A hall's corridor (the circulation route across the rows) is at least 6 ft wide with one 30 in backbone tray down its middle; each half-row has its own 24 in tray, and both halves meet the backbone.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A hall can put a backbone along each edge instead (corridor_trays = 2), each half-row teeing into its side, if the corridor is wide enough for both trays' fittings.
+- **Problem kinds:** `corridor`
+- **Enforced by:** `ictdesign.planning.floor.check`, `ictdesign.planning.floor.deal`, `tests/test_planning_floor.py::test_one_30_in_tray_down_the_corridor_meets_both_half_rows`, `tests/test_planning_floor.py::test_a_narrower_corridor_than_six_feet_warns`
+- **Source:** ictdesign design convention
+
+### fitting-clearance
+
+The corridor is wide enough for its fittings: two trays, their row tees and the tie between them (2 x (tray width + sweep radius + edge clearance)), or about 900 mm each side of a single tray's swept crosses.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A smaller tray with a tighter sweep needs less.
+- **Problem kinds:** `fitting-clearance`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_narrow_corridor_warns_about_fitting_clearance`
+- **Source:** ictdesign design convention
+
+### tray-tiers
+
+A row tray needs one tray tier and a backbone one or two; past that add a path or a wider tray, and past three tray tiers split the route.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** The last meters at a converged spine zone may take a third tray tier for trunks.
+- **Problem kinds:** `tray-tiers`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_too_many_tray_tiers_warn`
+- **Source:** ictdesign design convention
+
+### basket-tray
+
+Fabric cords in a data hall run in wire basket tray.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** An owner's standard may call for ladder or solid bottom.
+- **Problem kinds:** `tray-carrier`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_ladder_tray_warns`
+- **Source:** ictdesign design convention
+
+### cluster-lane
+
+Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 every other cable, each lane as wide as its cables' share of the cord area, so neither fills first.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** lane1_fraction fixes a split instead (0.8 for 80/20).
+- **Enforced by:** `ictdesign.planning.floor.lane_share`, `tests/test_planning_floor.py::test_lanes_are_sized_by_cord_area`
+- **Source:** ictdesign design convention
 
 ## Routing
 

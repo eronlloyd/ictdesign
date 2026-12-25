@@ -1,0 +1,1 @@
+Routing no longer loses racks whose sweep starts at, or a few mm from, a joint between two straight tray sections; negotiation charges an overfull run its whole length; and fill checks count a run's cables by kind instead of one by one, about ten times faster on large halls. `ALGORITHM_VERSION` is 7. (#757)

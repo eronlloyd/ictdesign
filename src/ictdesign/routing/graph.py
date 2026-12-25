@@ -65,7 +65,7 @@ from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 7  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 8  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -239,6 +239,7 @@ class _Builder:
         self.cells: dict[Point3i, list[tuple[tuple[float, float, float], str]]] = {}
         self.edges: dict[int, Edge] = {}
         self.runs: dict[str, dict[int, Edge]] = {}  # pathway -> its run edges
+        self.dropped: set[str] = set()  # the nodes a drop edge starts or ends at
         self._serial = 0
 
     def runs_of(self, pathway: str) -> list[tuple[int, Edge]]:
@@ -281,6 +282,8 @@ class _Builder:
         self.edges[self._serial] = e
         if kind == "run":
             self.runs.setdefault(e.pathway, {})[self._serial] = e
+        elif kind == "drop":
+            self.dropped.update((a, b))
 
 
 def _directions(c: Component) -> list[tuple[str, tuple[float, float, float]]]:
@@ -591,6 +594,7 @@ def _drops(
     """Add each rack's node and its drop edges from the pathways over (or under) it, each over
     its waterfall where it has one, one for each way a cable can come along the pathway."""
     falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
+    fitted = frozenset(n for e in b.edges.values() if e.kind == "fitting" for n in (e.a, e.b))
     fall_radius = fitting_radius("waterfall")[0] or 0.0
     found = sorted(((rack_key(layout, layout.racks[d.rack]), d) for d in drops(layout)),
                    key=lambda kd: (kd[0], kd[1].pathway))  # fmt: skip
@@ -612,7 +616,7 @@ def _drops(
         if fall is None and here is None:  # under a fitting: over the rack's waterfall there
             fall = next((c for (m, _), c in sorted(falls.items()) if m == key), None)
         for here in heres:
-            for heading, run in _headings(b, here, w.name):
+            for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
                           w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
 
@@ -664,18 +668,43 @@ def _run_node(b: _Builder, pathway: str, point, id_: str) -> str | None:
     return None
 
 
-def _headings(b: _Builder, here: str, pathway: str) -> list[tuple[tuple[float, float], float]]:
+STRAIGHT_REACH_MM = 1000.0  # how far _headings follows a straight run on through joints
+
+
+def _headings(
+    b: _Builder, here: str, pathway: str, fitted: frozenset = frozenset()
+) -> list[tuple[tuple[float, float], float]]:
     """The plan ways a cable can come along ``pathway``'s runs into node ``here``, as unit
-    vectors, each with the length of the run it comes along, in order."""
+    vectors, each with the length of straight run it comes along, in order: on through the
+    joints between straight sections (nodes of kind ``joint`` that no fitting in ``fitted``
+    and no drop starts at), up to ``STRAIGHT_REACH_MM``, so a joint a few mm from a rack
+    doesn't cut its sweep short."""
+    runs = b.runs.get(pathway, {}).values()
     out: dict[tuple[float, float], float] = {}
-    for e in b.runs.get(pathway, {}).values():
+    for e in runs:
         if here not in (e.a, e.b):
             continue
-        far, at = b.nodes[e.other(here)].at, b.nodes[here].at
+        at = b.nodes[here].at
+        near, far_id = here, e.other(here)
+        far = b.nodes[far_id].at
         n = math.dist(far[:2], at[:2])
-        if n > 0:
-            way = (round((at[0] - far[0]) / n, 6), round((at[1] - far[1]) / n, 6))
-            out[way] = max(out.get(way, 0.0), n)
+        if n <= 0:
+            continue
+        way = (round((at[0] - far[0]) / n, 6), round((at[1] - far[1]) / n, 6))
+        while (n < STRAIGHT_REACH_MM and b.nodes[far_id].kind == "joint" and far_id not in fitted
+               and far_id not in b.dropped):  # fmt: skip
+            on = [e2 for e2 in runs if far_id in (e2.a, e2.b) and near not in (e2.a, e2.b)]
+            nxt = None
+            for e2 in on:
+                q = b.nodes[e2.other(far_id)].at
+                m = math.dist(q[:2], far[:2])
+                if m > 0 and (round((far[0] - q[0]) / m, 6), round((far[1] - q[1]) / m, 6)) == way:
+                    nxt = (e2.other(far_id), m)
+            if nxt is None:
+                break
+            near, far_id, n = far_id, nxt[0], n + nxt[1]
+            far = b.nodes[far_id].at
+        out[way] = max(out.get(way, 0.0), n)
     return sorted(out.items())
 
 
@@ -741,6 +770,12 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
             start = found
             nx, ny, sz = b.nodes[start].at
             px, py = nx + hx * ahead, ny + hy * ahead
+            want = (x + hx * (along - r), y + hy * (along - r))
+            if not ahead and math.dist((px, py), want) > SNAP_MM / 2:
+                # the sweep snapped to a node (a joint) up to SNAP_MM short of where it
+                # starts: start it there anyway, or it leaves a kink at the lip that no
+                # cable can turn, and reach it straight along the run
+                (px, py), ahead = want, math.dist((px, py), want)
             lead = [(px + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
                      py + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), sz)
                     for t in _quarter()]  # fmt: skip
