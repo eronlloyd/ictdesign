@@ -1,0 +1,5 @@
+id,device,conductors,awg,shielded,runs_to,points,source
+lock-power,Lock power,2,18,false,Lock power supply,1 output,Common access control practice; size it for the voltage at the lock (security.lock_power)
+reader-osdp,"Reader, OSDP",4,22,true,Access control panel,1 reader port,"SIA OSDP v2.2 over TIA-485-A: a twisted pair for data and a pair for power, shielded, by reference"
+door-position-switch,Door position switch,2,22,false,Access control panel,1 input,Common access control practice: a supervised two-wire contact
+request-to-exit,Request to exit,4,22,false,Access control panel,1 input,Common access control practice: power and a dry contact output

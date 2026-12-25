@@ -8,6 +8,15 @@
     "letter": "9f40b244b7322725b6cf82ab23defd2a97ca1d046245f9ffe5b0a7605c48b43c",
     "a4": "f43a008b59f7b62b1c64d7d8e9d54ad24fd6188a4375ef47984c1be91e69b5ee"
   },
+  "a-door-wired": {
+    "wide": "1e83d08b5f8990bc2074ba4f70c6d7f04e3e1d9aae619f940746ea42a2eef7ad",
+    "letter": "47c5329fdfbd1fe5a46a477660a9f8af6fcb51ae1039673f6d168b822ab525d8",
+    "a4": "c50c7660fb718ae11e04f23ce0fa3c4cdc046da18f635201ce465c4f013449a7"
+  },
+  "a-door-wired/lock-power": {
+    "letter": "b224ff1bfd1140b18cede6a8687d42b51d93f2c72a3144ed1e53fa117ded7daa",
+    "a4": "ba6d0bcd8e79efaaefe2c1695004e0f98d0dc16c0b96a3cfbbe93ebd5ae2ec3b"
+  },
   "ai-interconnects": {
     "wide": "c131a13bd5c98ed4c9f34243c8bbd9484406995dadc18df63e5fc004d6f66a62",
     "letter": "7bb9f17b3af79603dac902cb81b9b6c3e673ee26b220df1ced70a160244ba260",

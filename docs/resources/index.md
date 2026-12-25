@@ -906,6 +906,19 @@ On a constant-voltage line every loudspeaker has a transformer tapped at the pow
 - **Data:** [JSON](../howto/data/speaker-lines.json) · [Longest run for the line loss limit CSV](../howto/data/speaker-lines-runs.csv)
 - **To be verified:** the headroom and line loss rules in av_amplifiers (#411)
 
+#### A door, wired: devices, conductors and lock power
+
+r1 · 1 page
+
+[![A door in elevation, seen from the corridor, with its lock, door position switch, request to exit, power transfer and reader wired to a junction box above the head. Table of runs: Lock power, 2C 18 AWG, to the lock power supply, 1 output; Reader, OSDP, 2 pr 22 AWG shielded, to the access control panel, 1 reader port; Door position switch, 2C 22 AWG, to the access control panel, 1 input; Request to exit, 4C 22 AWG, to the access control panel, 1 input. Longest lock run: 18 AWG, 57 m at 24 V, 14 m at 12 V; 16 AWG, 91 m at 24 V, 23 m at 12 V; 14 AWG, 146 m at 24 V, 36 m at 12 V; 12 AWG, 232 m at 24 V, 58 m at 12 V.](sheets/a-door-wired.png){ loading=lazy }](sheets/a-door-wired-letter.pdf)
+
+What an access controlled door takes: a cable to each device, a few points on the panel, and lock wire heavy enough for its run.
+
+- **Print:** [PDF, US Letter](sheets/a-door-wired-letter.pdf) · [PDF, ISO A4](sheets/a-door-wired-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/a-door-wired.png) · [SVG](sheets/a-door-wired.svg)
+- **Data:** [JSON](../howto/data/a-door-wired.json) · [Runs at the door CSV](../howto/data/a-door-wired-runs.csv) · [Longest lock run CSV](../howto/data/a-door-wired-reach.csv)
+- **To be verified:** conductor counts, lock loads and voltage limits in security_access (#412)
+
 #### A/V signal transports and their reach
 
 r1 · 1 page
