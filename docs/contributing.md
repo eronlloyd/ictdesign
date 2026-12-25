@@ -394,8 +394,8 @@ uv run zensical serve
 - Images in the docs are drawn by the scripts in `examples/`. After a change that alters a
   drawing, run `uv run python scripts/docs_images.py` to redraw them. The tests fail while any
   image is out of date, and they also run every example script.
-- In a blog post or a how-to guide, a code block whose result is a drawing shows it, right
-  after the block. Put an output marker after the block, naming the variable (or an item,
+- In a blog post, a how-to guide or a design guide, a code block whose result is a drawing
+  shows it, right after the block. Put an output marker after the block, naming the variable (or an item,
   `pages[2]`) and the image file, then the image:
 
   ```text
@@ -410,6 +410,13 @@ uv run zensical serve
   leaves a new drawing (a `Drawing`, a schematic, a chart or SVG text) in a variable with no
   marker after it. When a block's drawing is shown elsewhere, or is a step that shows nothing
   yet, say so instead: `<!-- output: none (the SVG of the drawing above) -->`.
+- A design guide is a folder of pages in `docs/resources/design-guides/`, listed on its
+  `index.md` and in the navigation in `zensical.toml`. It takes one system from its concepts to a
+  finished design. Start with a page or section of fundamentals that a reader new to the topic can
+  follow, say why each choice is made and which choices are the guide's own, and end each page
+  with its sources and the notice. Figures that explain an idea come from a script in
+  `examples/guides/`; everything else is drawn by the page's code. A guide on a vendor's system
+  cites its documents without copying them and says that it is independent.
 - The README follows the same rules, so PyPI shows what the code draws: its examples run as
   tests, and `scripts/docs_outputs.py` writes its images to `docs/images/readme`, on white so
   they read in dark mode, with its gallery's copies of drawings from other pages. Link them by

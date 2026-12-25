@@ -170,6 +170,11 @@ The documentation has four kinds of page, each with its own job:
   from the code itself. It assumes you know the key concepts.
 - **[How-to guides](howto/index.md)** are recipes. They walk you through the steps of a
   particular task, such as checking a link or sizing a conduit.
+- **[Design guides](resources/design-guides/index.md)** teach a topic in depth over several pages,
+  from its concepts to a finished design. The first
+  [designs an NVIDIA H100 cluster](resources/design-guides/h100-cluster/index.md).
+- **[Reference sheets](resources/reference-sheets.md)** put one topic on one page, to print and
+  pin up.
 
 </div>
 
@@ -220,7 +225,7 @@ The documentation has four kinds of page, each with its own job:
 - **Command line:** [`ictutils`](reference/cli.md)
 - **Standards:** [TRACE 1.0](standards/trace.md), for documenting rack connections
 - **Drawings:** [the drawing engine](reference/draw/index.md) ·
-  [network topologies](reference/draw/graph.md) · [reference sheets](resources/index.md)
+  [network topologies](reference/draw/graph.md) · [reference sheets](resources/reference-sheets.md)
 - **Schematics:** [topic guide](topics/schematics.md) ·
   [the `schematic` package](reference/schematic/index.md) ·
   [power symbols](reference/schematic/power.md) · [telecom symbols](reference/schematic/telecom.md)

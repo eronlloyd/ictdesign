@@ -4,8 +4,8 @@ For each sheet of ``refsheets.SHEETS`` this writes:
 
 - ``docs/howto/data/<sheet>.json`` (every table, with fields, units, sources, the notice and
   what is still to be verified) and ``docs/howto/data/<sheet>-<table>.csv`` for each table;
-- ``docs/resources/index.md``, the Resources page that lists every sheet by its ``category``,
-  printable first, with its preview, its files and the version that drew them.
+- ``docs/resources/reference-sheets.md``, the Reference sheets page, which lists every sheet by
+  its ``category``, printable first, with its preview, its files and the version that drew them.
 
 Those are committed. The downloads are not: with ``--downloads`` it writes
 ``docs/resources/sheets/<sheet>-<format>.pdf`` for each paper format the sheet is made for
@@ -37,27 +37,15 @@ from ictdesign.refsheets.layout import ReferenceSheet
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 OUT = DOCS / "howto" / "data"
 RESOURCES = DOCS / "resources"
-FILES = RESOURCES / "sheets"
-# The Resources page's categories, in order; a sheet's ``category`` names one (others follow).
+PAGE = RESOURCES / "reference-sheets.md"
+FILES = RESOURCES / "sheets"  # beside the page, so the files keep their addresses
+# The page's categories, in order; a sheet's ``category`` names one (others follow).
 CATEGORIES = (
     "Fiber and optical", "Testing and OTDR", "Connectors and pluggables", "Copper",
     "Pathways and spaces", "Data center and AI fabric", "PON and FTTx", "Power",
     "Wireless and DAS", "Networking", "Standards and units", "Physical security and A/V",
 )  # fmt: skip
 STAMP = re.compile(r"^<!-- sheets: version (\S+), year (\d{4}), date (\S+) -->$", re.M)
-
-# What else a reader looks up, listed under the sheets: (title, link from the page, what it is).
-MORE = (
-    ("Data files", "../reference/data/index.md",
-     "every table of reference data in the library, each row with its source"),
-    ("Record schemas", "../standards/records.md#json-schemas",
-     "a JSON Schema for each model record, for checking them in any language"),
-    ("Press kit: overview", "../press/ictdesign-overview.pdf",
-     "PDF: what the library is for, its features and its roadmap"),
-    ("Press kit: product sheet", "../press/ictdesign-product-sheet.pdf", "PDF: one page"),
-    ("Press kit: feature catalog", "../press/ictdesign-feature-catalog.pdf",
-     "PDF: each feature with its code and drawing"),
-)  # fmt: skip
 
 
 def paper(s: ReferenceSheet) -> list[str]:
@@ -82,7 +70,7 @@ def _anchor(text: str) -> str:
 
 
 def page(version: str = __version__, year: str = YEAR, date: str = __release_date__) -> str:
-    """The Resources page: every sheet by category, with its files, for ``version``."""
+    """The Reference sheets page: every sheet by category, with its files, for ``version``."""
     sheets = [sheet(slug) for slug in SHEETS]
     used = {s.category or "Other" for s in sheets}
     categories = [c for c in CATEGORIES if c in used] + sorted(used - set(CATEGORIES))
@@ -91,9 +79,9 @@ def page(version: str = __version__, year: str = YEAR, date: str = __release_dat
         " or the script, not this page. -->",
         f"<!-- sheets: version {version}, year {year}, date {date} -->",
         "",
-        "# Resources",
+        "# Reference sheets",
         "",
-        "Reference sheets to look up, print and pin up, each one ICT topic on one page. The",
+        "Sheets to look up, print and pin up, each one ICT topic on one page. The",
         "library draws every sheet from its own models and data, the same way each time, and",
         "each lists the sources of its values and the standards they are still to be checked",
         "against ([how the sheets are made](../howto/reference-sheets.md)). Print the PDF, or",
@@ -102,13 +90,11 @@ def page(version: str = __version__, year: str = YEAR, date: str = __release_dat
         f"These files were drawn by ictdesign {version} ({date}). {notice(year)}: share and",
         f"adapt them under [{LICENSE}]({LICENSE_URL}), crediting ictdesign.dev.",
         "",
-        "## Reference sheets",
-        "",
         " · ".join(f"[{c}](#{_anchor(c)})" for c in categories),
         "",
     ]
     for c in categories:
-        lines += [f"### {c}", ""]
+        lines += [f"## {c}", ""]
         for s in sorted((s for s in sheets if (s.category or "Other") == c), key=lambda s: s.title):
             pdfs = paper(s)
             best = FORMATS[s.formats[0]]
@@ -118,7 +104,7 @@ def page(version: str = __version__, year: str = YEAR, date: str = __release_dat
                 f"[{t.title} CSV](../howto/data/{s.slug}-{t.name}.csv)" for t in s.data
             ]
             pages = f"{s.pages} page" + ("s" if s.pages > 1 else "")
-            lines += [f"#### {s.title}", "", f"r{s.revision} · {pages}", ""]
+            lines += [f"### {s.title}", "", f"r{s.revision} · {pages}", ""]
             lines += [f"[![{alt}](sheets/{s.slug}.png){{ loading=lazy }}]({first})", ""]
             if s.lede:
                 lines += [" ".join(s.lede.split()), ""]
@@ -131,33 +117,31 @@ def page(version: str = __version__, year: str = YEAR, date: str = __release_dat
             if s.verify:
                 lines += [f"- **To be verified:** {'; '.join(s.verify)}"]
             lines += [""]
-    lines += ["## More to look up", ""]
-    lines += [f"- [{title}]({link}): {what}." for title, link, what in MORE]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines[:-1]) + "\n"
 
 
 def stamp(text: str) -> tuple[str, str, str]:
-    """The version, year and date a Resources page was written for."""
+    """The version, year and date a Reference sheets page was written for."""
     m = STAMP.search(text)
     if not m:
-        raise ValueError("The Resources page has no sheets stamp.")
+        raise ValueError("The Reference sheets page has no sheets stamp.")
     return m.group(1), m.group(2), m.group(3)
 
 
 def files() -> dict[Path, bytes]:
-    """Each committed file to write and its bytes: the data files and the Resources page."""
+    """Each committed file to write and its bytes: the data files and the Reference sheets page."""
     out: dict[Path, bytes] = {}
     for slug in SHEETS:
         s = sheet(slug)
         out[OUT / f"{slug}.json"] = s.data_json()
         for t in s.data:
             out[OUT / f"{slug}-{t.name}.csv"] = t.csv()
-    out[RESOURCES / "index.md"] = page().encode()
+    out[PAGE] = page().encode()
     return out
 
 
 def downloads(version: str = __version__, year: str = YEAR) -> dict[Path, bytes]:
-    """Each download the Resources page links to and its bytes (not committed)."""
+    """Each download the Reference sheets page links to and its bytes (not committed)."""
     out: dict[Path, bytes] = {}
     for slug in SHEETS:
         for name, b in sheet_files(sheet(slug), version, year).items():

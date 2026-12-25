@@ -11,7 +11,7 @@ docs/roadmap.md
 docs/contributing.md
 docs/howto/index.md
 docs/reference/index.md
-docs/resources/index.md
+docs/resources/reference-sheets.md
 docs/blog/tags.md
 docs/reference/data/index.md
 src/ictdesign/__init__.py

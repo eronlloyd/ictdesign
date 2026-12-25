@@ -158,5 +158,5 @@ To check that every row sees over the heads in front of it, draw the hall in sec
 room's whole set of drawings, the seating chart and the room schedule, see
 [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md).
 The farthest viewer of every generic flat panel, by each method, is on the
-[*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance)
+[*Display size from viewing distance*](../resources/reference-sheets.md#display-size-from-viewing-distance-discas-at-a-glance)
 reference sheet, ready to print.

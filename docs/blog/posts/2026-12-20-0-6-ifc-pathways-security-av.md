@@ -116,7 +116,7 @@ and A/V, beside PON design and the power package.
   failure graphs, with power feeds and cables in NetBox and on a TRACE power plane. See
   [*Size a −48 V feed and its battery*](../../howto/dc-power.md).
 - **Reference sheets.** [`refsheets`](../../reference/refsheets.md) draws 45 more sheets,
-  66 in all, on the [Resources](../../resources/index.md) page: plugs from RF to OSFP and
+  66 in all, on the [Reference sheets](../../resources/reference-sheets.md) page: plugs from RF to OSFP and
   transceiver names decoded, radio bands and a worked DAS link budget, power side by side,
   PON split plans, fiber testing and OTDR event signatures, rack anatomy, bonding risers, duct banks,
   AI fabrics, display size and more. Every sheet's downloads are drawn by the docs build.

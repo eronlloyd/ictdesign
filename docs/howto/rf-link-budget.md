@@ -18,8 +18,8 @@ DAS at 800 MHz ([Design a public safety DAS on one floor](public-safety-das.md))
     (`network.wireless.wifi`, #571). Until then, this recipe treats one radio as a source
     feeding one antenna, the way a DAS tree is written.
 
-The [RF basics](../resources/index.md#rf-basics-decibels-eirp-path-loss-and-the-noise-floor)
-and [Wi-Fi bands and wall loss](../resources/index.md#wi-fi-bands-and-wall-loss-24-5-and-6-ghz)
+The [RF basics](../resources/reference-sheets.md#rf-basics-decibels-eirp-path-loss-and-the-noise-floor)
+and [Wi-Fi bands and wall loss](../resources/reference-sheets.md#wi-fi-bands-and-wall-loss-24-5-and-6-ghz)
 reference sheets put the numbers below on one page each.
 
 ## Decibels and power
@@ -195,8 +195,8 @@ north of the core, closes the gap; place it and run `coverage()` again.
 - [`network.wireless`](../reference/network/wireless.md): the package
 - [Design a public safety DAS on one floor](public-safety-das.md): the same steps for a
   booster, coax, splitters and several antennas, graded against the fire code
-- [RF basics](../resources/index.md#rf-basics-decibels-eirp-path-loss-and-the-noise-floor),
-  [Wi-Fi bands and wall loss](../resources/index.md#wi-fi-bands-and-wall-loss-24-5-and-6-ghz),
-  [DAS passives](../resources/index.md#das-passives-coax-splitters-and-couplers) and
-  [ERCES at a glance](../resources/index.md#erces-at-a-glance-public-safety-bands-and-what-the-codes-ask):
+- [RF basics](../resources/reference-sheets.md#rf-basics-decibels-eirp-path-loss-and-the-noise-floor),
+  [Wi-Fi bands and wall loss](../resources/reference-sheets.md#wi-fi-bands-and-wall-loss-24-5-and-6-ghz),
+  [DAS passives](../resources/reference-sheets.md#das-passives-coax-splitters-and-couplers) and
+  [ERCES at a glance](../resources/reference-sheets.md#erces-at-a-glance-public-safety-bands-and-what-the-codes-ask):
   the reference sheets

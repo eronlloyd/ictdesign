@@ -524,7 +524,27 @@ nav = [
     ] },
   ] },
   # reference: end
-  { "Resources" = ["resources/index.md"] },
+  { "Resources" = [
+    "resources/index.md",
+    { "Design guides" = [
+      "resources/design-guides/index.md",
+      { "NVIDIA H100 cluster" = [
+        "resources/design-guides/h100-cluster/index.md",
+        { "Cluster fundamentals" = [
+          "resources/design-guides/h100-cluster/fundamentals.md",
+          { "The key components" = "resources/design-guides/h100-cluster/components.md" },
+          { "The scalable unit" = "resources/design-guides/h100-cluster/scalable-unit.md" },
+        ] },
+        { "The compute fabric" = "resources/design-guides/h100-cluster/compute-fabric.md" },
+        { "The other three networks" = "resources/design-guides/h100-cluster/other-networks.md" },
+        { "Racks, power and cooling" = "resources/design-guides/h100-cluster/racks.md" },
+        { "The hall and its cable routes" = "resources/design-guides/h100-cluster/hall.md" },
+        { "Optics and cabling" = "resources/design-guides/h100-cluster/cabling.md" },
+        { "From one SU to four" = "resources/design-guides/h100-cluster/scaling.md" },
+      ] },
+    ] },
+    { "Reference sheets" = "resources/reference-sheets.md" },
+  ] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
   { "Release notes" = [
@@ -643,7 +663,8 @@ page for people."""
 "How-to guides" = ["howto/*.md"]
 "Standards" = ["standards/*.md"]
 "API reference" = ["reference/*.md"]
-"Reference sheets" = ["resources/*.md"]
+"Design guides" = ["resources/design-guides/*.md"]
+"Reference sheets" = ["resources/index.md", "resources/reference-sheets.md"]
 "Project" = ["roadmap.md", "contributing.md"]
 "Release notes" = ["releases/*.md"]
 

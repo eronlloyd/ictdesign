@@ -16,7 +16,7 @@ tags:
 
 The question every room design starts with has a computed answer: size the image from the
 farthest viewer and what they need to do with it. The display size sheet on the
-[Resources](../../resources/index.md#physical-security-and-av) page tables it for every
+[Reference sheets](../../resources/reference-sheets.md#physical-security-and-av) page tables it for every
 generic flat panel, from [`av.display`](../../reference/av/display.md).
 
 <!-- more -->
@@ -64,6 +64,6 @@ Inspecting a 4K image on the same panel is a closer job: the viewer must sit wit
 
 ## Learn more
 
-- [Resources](../../resources/index.md#physical-security-and-av): the A/V and security sheets,
+- [Reference sheets](../../resources/reference-sheets.md#physical-security-and-av): the A/V and security sheets,
   to print or download
 - [`av.display`](../../reference/av/display.md): image size, viewing distance and contrast

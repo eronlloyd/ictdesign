@@ -1,4 +1,5 @@
-"""Draw the output of every code example in the blog and the how-to guides, by running them.
+"""Draw the output of every code example in the blog, the how-to guides and the design guides,
+by running them.
 
 A code block whose result is a drawing shows it: right after the block, an output marker
 names the variable and the image file, and the image follows it::
@@ -44,6 +45,7 @@ from ictdesign.draw import Drawing, Rect, svg_file
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = ("docs/blog/posts", "docs/howto")
+DESIGN_GUIDES = ROOT / "docs/resources/design-guides"  # a folder of pages for each guide
 DOWNLOADS = ROOT / "docs" / "blog" / "files"
 README = ROOT / "README.md"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
@@ -84,9 +86,10 @@ def blocks(page: Path) -> list[Block]:
 
 
 def pages() -> list[Path]:
-    """The blog posts and how-to guides, and the README (its images, in
+    """The blog posts, how-to guides and design guides, and the README (its images, in
     ``docs/images/readme``, are linked by absolute URL so they show on PyPI too)."""
-    return sorted(p for folder in FOLDERS for p in (ROOT / folder).glob("*.md")) + [README]
+    found = [p for folder in FOLDERS for p in (ROOT / folder).glob("*.md")]
+    return sorted([*found, *DESIGN_GUIDES.rglob("*.md")]) + [README]
 
 
 def image_folder(page: Path) -> Path:
@@ -107,7 +110,8 @@ def framed(d: Drawing) -> Drawing:
 
 def on_white(d: Drawing) -> Drawing:
     """The drawing on a white sheet the size of its view, so that it reads where the page
-    around it is dark (GitHub and PyPI in dark mode), as the docs' gallery shows it."""
+    around it is dark (GitHub, PyPI and a design guide in dark mode), as the docs' gallery
+    shows it."""
     shown = copy.copy(d)
     shown.items = [Rect(*d.view, fill="#ffffff"), *d.items]
     return shown
@@ -213,7 +217,7 @@ def run(page: Path, drawings: dict[Path, Drawing] | None = None
                     except NameError, LookupError:
                         unshown.append(f"{where}: no “{name}” to show")
                         continue
-                    data = graphic(value, white=page == README)
+                    data = graphic(value, white=page == README or DESIGN_GUIDES in page.parents)
                     if data is None:
                         unshown.append(f"{where}: “{name}” is not a drawing")
                         continue

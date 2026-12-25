@@ -44,7 +44,7 @@ list into the release pull request's description:
    and from the version's heading in the changelog). The release date's year is the year in
    the notice on reference sheets (© year ictdesign.dev · CC BY 4.0).
 5. **Outputs that carry the version.** Run `scripts/refsheet_data.py` (the sheets on the
-   Resources page and their data), `scripts/docs_outputs.py` (the README's images too) and
+   Reference sheets page and their data), `scripts/docs_outputs.py` (the README's images too) and
    `scripts/docs_images.py`.
 6. **Release card.** In the release post's front matter, list two to four `highlights` (a
    label and a drawing each, the headline features first) for the picture the post shows when

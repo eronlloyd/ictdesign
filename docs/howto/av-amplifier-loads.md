@@ -110,6 +110,6 @@ long runs go on a 70.7 or 100 V line.
 
 Cable sizes and the circuit class of a loudspeaker line follow NFPA 70 (NEC) Article 640 and
 the amplifier's listing. The reference sheet
-[*70 V and 100 V speaker lines*](../resources/index.md#70-v-and-100-v-speaker-lines) tabulates
+[*70 V and 100 V speaker lines*](../resources/reference-sheets.md#70-v-and-100-v-speaker-lines) tabulates
 tap impedances, the longest run on each cable and channel loading, and the
 [A/V topic guide](../topics/av.md) shows where loads fit with the rest of the room.

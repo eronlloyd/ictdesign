@@ -60,7 +60,8 @@ Each milestone lists its open and closed issues on GitHub. The order is open for
 - **IFC:** adding a design to an architect's model without losing any of the building (#945).
 - **Drawings:** long assembly drawings spread over pages (#918).
 - **Validation:** the ERCES clauses against IFC 510, NFPA 1225 and BICSI 006 (#565).
-- **Docs:** the how-to guides grouped by discipline (#920), when the library raises an error and
+- **Docs:** [design guides](resources/design-guides/index.md) of several pages, the first on an
+  NVIDIA H100 cluster (#976), the how-to guides grouped by discipline (#920), when the library raises an error and
   when a check reports a problem (#919), and the posts, how-tos and reference sheets of the
   content plans (#417, #420 to #424, #426 to #428).
 
@@ -210,7 +211,7 @@ come (#190, #194).
 
 **Outside plant data.** More MicroDuct and bundle makers (#24).
 
-**Reference sheets.** ICT topics on one page, drawn from the models and data with their sources, the same every time, for the docs, social posts and print, as a test bed for drawing ICT data rigorously ([guide](howto/reference-sheets.md), #328). They are on the [Resources](resources/index.md) page to download; the catalog of what comes next is in #417.
+**Reference sheets.** ICT topics on one page, drawn from the models and data with their sources, the same every time, for the docs, social posts and print, as a test bed for drawing ICT data rigorously ([guide](howto/reference-sheets.md), #328). They are on the [Reference sheets](resources/reference-sheets.md) page to download; the catalog of what comes next is in #417.
 
 **Documentation.** Next: tutorials on MPO trunks, testing and acceptance, outside plant splicing, WDM
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and

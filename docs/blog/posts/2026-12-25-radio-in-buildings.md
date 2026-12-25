@@ -16,7 +16,7 @@ tags:
 
 An in-building radio system is a chain of decibels: a booster's output, less the coax, the
 couplers and the splitters, plus the antenna's gain, less the path to a radio at the edge of
-the floor. Four new sheets on the [Resources](../../resources/index.md#wireless-and-das) page
+the floor. Four new sheets on the [Reference sheets](../../resources/reference-sheets.md#wireless-and-das) page
 put that chain on paper, each computed by
 [`network.wireless`](../../reference/network/wireless/rf.md) from the same data a design uses.
 
@@ -109,7 +109,7 @@ grades the level there against the fire code's least signal.
 
 ## Learn more
 
-- [Resources](../../resources/index.md#wireless-and-das): the wireless and DAS sheets, to
+- [Reference sheets](../../resources/reference-sheets.md#wireless-and-das): the wireless and DAS sheets, to
   print or download
 - [`network.wireless.das`](../../reference/network/wireless/das.md): DAS trees, downlink and
   uplink
