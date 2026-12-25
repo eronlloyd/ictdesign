@@ -16,12 +16,13 @@ LITERAL = re.compile(r"(?<![\w.])\d+(?:\.\d+)?e-\d+\b")
 # this as modules move onto within, at_least, close and coincident; never raise it.
 BASELINE = 123
 # Quantities formatted by hand, "{loss:.2f} dB", instead of by precision.fmt (step 3): 340 before
-# the problem messages moved, 222 after, mostly labels on drawings and planning reports.
-# Lower this too; never raise it.
+# the problem messages moved, 222 after, 81 once drawing labels and planning reports moved. What
+# is left is mostly reference sheets, whose tables line up on fixed decimals, and routing's
+# problem messages, which its stamps hash. Lower this too; never raise it.
 BY_HAND = re.compile(
     r":,?\.\d+f\} ?(?:mm²|mm|km|nm|m|GHz|THz|dBm|dB|%|kW|W|A|V|kg|N|°)(?![A-Za-z/²³])"
 )
-BY_HAND_BASELINE = 222
+BY_HAND_BASELINE = 81
 
 
 def test_limit_checks_forgive_float_noise_only():

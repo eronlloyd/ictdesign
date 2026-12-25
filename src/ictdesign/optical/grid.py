@@ -36,7 +36,7 @@ from itertools import combinations
 
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import round_down, round_up
+from ..precision import fmt, round_down, round_up
 
 LIGHT = 299_792_458.0  # m/s
 ANCHOR_THZ = 193.1
@@ -381,12 +381,15 @@ def check_plan(slots, band_name: str | None = "C",
     ordered = sorted(slots, key=lambda s: s.lower_thz)
     for a, b in combinations(ordered, 2):
         if a.overlaps(b):
-            problems.append(f"Slots at {a.center_thz:.5f} and {b.center_thz:.5f} THz overlap.")
+            problems.append(
+                f"Slots at {fmt(a.center_thz, 'center_thz', unit=False)} and "
+                f"{fmt(b.center_thz, 'center_thz')} overlap."
+            )
     for s in ordered:
         below = lo is not None and s.lower_thz < lo - _TOL
         above = hi is not None and s.upper_thz > hi + _TOL
         if below or above:
-            problems.append(f"The slot at {s.center_thz:.5f} THz falls outside {where}.")
+            problems.append(f"The slot at {fmt(s.center_thz, 'center_thz')} falls outside {where}.")
     return problems
 
 
@@ -504,7 +507,7 @@ def plan_drawing(slots, *, lower_thz: float | None = None, upper_thz: float | No
         h = band_h - 3 if not any(s.overlaps(t) for t in slots if t is not s) else (
             band_h - 3) / 2  # fmt: skip
         name = names[i] if i < len(names) else f"{s.center_thz:.5f}".rstrip("0") + " THz"
-        tip = f"{name}: n={s.n}, m={s.m}, {s.width_ghz:g} GHz, {s.center_nm:.2f} nm"
+        tip = f"{name}: n={s.n}, m={s.m}, {s.width_ghz:g} GHz, {fmt(s.center_nm, 'center_nm')}"
         d.add(Rect(x0, y0, x1 - x0, h, style="slot:fault" if outside else "slot", title=tip))
         if lo <= s.center_thz <= hi:  # the center, ticked at both edges of the block
             xc = x_at(s.center_thz)

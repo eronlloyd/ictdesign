@@ -21,7 +21,7 @@ from ...problems import Problem as BaseProblem
 from ...problems import Severity
 from .. import testing
 from ._decode import SPEED_OF_LIGHT_M_PER_S
-from ._model import Event, OtdrError, Trace
+from ._model import Event, OtdrError, Trace, _at_m
 from ._span import Span
 from ._span import span as measure_span
 
@@ -77,9 +77,9 @@ class Comparison:
     def lines(self) -> list[str]:
         """The result as lines for a test report or a drawing note."""
         head = "PASS" if self.passes else "FAIL"
-        length = "no end of fiber" if self.length_m is None else f"{self.length_m:,.1f} m"
+        length = "no end of fiber" if self.length_m is None else _at_m(self.length_m)
         out = [f"OTDR acceptance at {self.wavelength_nm:g} nm: {head} "
-               f"(fiber {length}, design {self.design_length_m:,.1f} m)"]  # fmt: skip
+               f"(fiber {length}, design {_at_m(self.design_length_m)})"]  # fmt: skip
         for m in self.matches:
             e = m.expected
             got = fmt(m.loss_db, 'db') if m.loss_db is not None else (
@@ -89,7 +89,7 @@ class Comparison:
                        f"limit {fmt(e.loss_db, 'db')}")  # fmt: skip
         if self.span is not None and self.span_limit_db is not None:
             s = self.span
-            out.append(f"  span {s.start_m:,.1f} m to {s.stop_m:,.1f} m: "
+            out.append(f"  span {_at_m(s.start_m)} to {_at_m(s.stop_m)}: "
                        f"{fmt(s.loss_db, 'db')} ({s.db_per_km:.3f} dB/km), "
                        f"limit {fmt(self.span_limit_db, 'db')}")  # fmt: skip
         out += [f"  {p.severity}: {p.message}" for p in self.problems]
@@ -233,14 +233,14 @@ def compare(
                                 "be accepted from it: shoot it again with more range, a "
                                 "longer pulse or more averaging"))  # fmt: skip
     elif end_m < design_m - length_tol:
-        problems.append(_problem("short-fiber", f"the fiber ends at {end_m:,.1f} m, "
-                                f"{design_m - end_m:,.1f} m short of the design's "
-                                f"{design_m:,.1f} m: "
+        problems.append(_problem("short-fiber", f"the fiber ends at {_at_m(end_m)}, "
+                                f"{_at_m(design_m - end_m)} short of the design's "
+                                f"{_at_m(design_m)}: "
                                 f"a break or a short cable", end_m))  # fmt: skip
     elif end_m > design_m + length_tol:
-        problems.append(_problem("long-fiber", f"the fiber ends at {end_m:,.1f} m, "
-                                f"{end_m - design_m:,.1f} m past the design's "
-                                f"{design_m:,.1f} m", end_m))  # fmt: skip
+        problems.append(_problem("long-fiber", f"the fiber ends at {_at_m(end_m)}, "
+                                f"{_at_m(end_m - design_m)} past the design's "
+                                f"{_at_m(design_m)}", end_m))  # fmt: skip
     seen_to = end_m if end_m is not None else float("inf")
 
     a_events = _candidates(trace, tol)
@@ -314,7 +314,7 @@ def compare(
             continue
         limit = _design_db_per_km(sections, ev.position_m)
         if ev.slope_db_per_km and limit is not None and not within(ev.slope_db_per_km, limit):
-            problems.append(_problem("attenuation", f"the fiber before {ev.position_m:,.1f} m "
+            problems.append(_problem("attenuation", f"the fiber before {_at_m(ev.position_m)} "
                                     f"loses {ev.slope_db_per_km:.3f} dB/km, over its "
                                     f"{limit:.3f} dB/km", ev.position_m, (ev.index,)))  # fmt: skip
 
@@ -327,7 +327,7 @@ def compare(
             e.loss_db for e in expected if lo + tol < e.position_m < hi - tol
         )
         if not within(measured_span.loss_db, span_limit):
-            problems.append(_problem("span-loss", f"the span from {lo:,.1f} m to {hi:,.1f} m "
+            problems.append(_problem("span-loss", f"the span from {_at_m(lo)} to {_at_m(hi)} "
                                     f"loses {fmt(measured_span.loss_db, 'db')}, over the "
                                     f"{fmt(span_limit, 'db')} its design allows", lo))  # fmt: skip
 
@@ -386,7 +386,7 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
     the longer of two wavelengths), a splice (it doesn't), or, at one wavelength, either."""
     loss = e.loss_db or 0.0
     if e.is_reflective:
-        return _problem("extra-reflection", f"a reflective event at {x:,.1f} m the design does "
+        return _problem("extra-reflection", f"a reflective event at {_at_m(x)} the design does "
                        f"not have ({fmt(loss, 'db')}){note}", x, (e.index,))  # fmt: skip
     if other is not None:
         near = [o for o in other.events
@@ -399,14 +399,14 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
         if long_db - short_db > margin:
             return _problem(
                 "bend",
-                f"a bend at {x:,.1f} m: {fmt(long_db, 'db')} at the longer "
+                f"a bend at {_at_m(x)}: {fmt(long_db, 'db')} at the longer "
                 f"wavelength against {fmt(short_db, 'db')}{note}",
                 x,
                 (e.index,),
             )
-        return _problem("extra-splice", f"a splice at {x:,.1f} m the design does not have "
+        return _problem("extra-splice", f"a splice at {_at_m(x)} the design does not have "
                        f"({fmt(loss, 'db')}){note}", x, (e.index,))  # fmt: skip
-    return _problem("extra-event", f"a non-reflective event at {x:,.1f} m the design does not "
+    return _problem("extra-event", f"a non-reflective event at {_at_m(x)} the design does not "
                    f"have ({fmt(loss, 'db')}): a splice, or a bend if it loses more at 1550 nm"
                    f"{note}", x, (e.index,))  # fmt: skip
 

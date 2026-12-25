@@ -59,7 +59,7 @@ from ..spaces.capacity import (
 )
 from ..spaces.capacity import modules as count_modules
 from ..spaces.clearances import clearance
-from .reference import AvailabilityClass, PlanningError, availability_class, default, system
+from .reference import AvailabilityClass, PlanningError, _kw, availability_class, default, system
 
 __all__ = ["Requirement", "Draft", "Module", "Compute", "Network", "Hall", "Power", "Cooling",
            "Support", "DEFAULT_MODULES", "compose"]  # fmt: skip
@@ -392,11 +392,11 @@ class Power(Module):
             total += it
             if s.kind == "computer-room":
                 s.power_kw = _assumed(_blocks(it, block), "electrical",
-                                      f"Power: {it:,.0f} kW of IT at full build in blocks of "
+                                      f"Power: {_kw(it)} of IT at full build in blocks of "
                                       f"{block:g} kW, {block_src}")  # fmt: skip
             else:
                 s.power_kw = _assumed(_blocks(it, 50), "electrical",
-                                      f"Power: {it:,.0f} kW of IT at full build, to the next "
+                                      f"Power: {_kw(it)} of IT at full build, to the next "
                                       "50 kW")  # fmt: skip
 
         rate, rate_src = _pick(self.room_m2_per_mw, "electrical-room-m2-per-mw")

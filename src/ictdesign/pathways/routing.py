@@ -974,16 +974,20 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
                 continue
             ax, ay = x0 + ux * t.start_mm, y0 + uy * t.start_mm
             bx, by = x0 + ux * t.end_mm, y0 + uy * t.end_mm
-            title_ = (f"{s.key}, {t.start_mm / 1000:.1f} to {t.end_mm / 1000:.1f} m: {t.count} "
-                      "cables" + (f", {t.fill_pct:.1f}% full of {t.limit_pct:g}%"
-                                  if t.fill_pct is not None else ", not sized"))  # fmt: skip
+            full = ", not sized"
+            if t.fill_pct is not None:
+                limit = fmt(t.limit_pct or 0.0, "limit_pct")
+                full = f", {fmt(t.fill_pct, 'fill_pct')} full of {limit}"
+            title_ = (f"{s.key}, {fmt(t.start_mm / 1000, 'length_m', unit=False, places=1)} to "
+                      f"{fmt(t.end_mm / 1000, 'length_m', places=1)}: "
+                      f"{t.count} cables{full}")  # fmt: skip
             bands = [(h, -h, t.status, title_)]
             if t.lanes:
                 bands, off = [], h
                 for ln in t.lanes:
                     bands.append((off, off - ln.width_mm, ln.status,
                                   f"{title_}; lane {ln.name}: {ln.count} cables, "
-                                  f"{ln.fill_pct:.1f}%"))  # fmt: skip
+                                  f"{fmt(ln.fill_pct, 'fill_pct')}"))  # fmt: skip
                     off -= ln.width_mm
             for o0, o1, status, tip in bands:
                 xs = [ax + nx * o0, ax + nx * o1, bx + nx * o0, bx + nx * o1]
@@ -1006,7 +1010,7 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
         if worst is None:
             continue
         t, a, b, title_ = worst
-        text = f"{t.fill_pct:.0f}%" if t.fill_pct is not None else "n/a"
+        text = fmt(t.fill_pct, "fill_pct", places=0) if t.fill_pct is not None else "n/a"
         if t.lanes:  # name the fullest lane
             text = f"{max(t.lanes, key=lambda ln: ln.fill_pct).name} {text}"
         tw, th = text_width(text, 130) + 80, 220

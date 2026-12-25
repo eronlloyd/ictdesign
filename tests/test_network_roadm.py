@@ -124,7 +124,7 @@ def test_levels_and_drawing():
     assert [lv.km for lv in p.levels if lv.event.endswith("input")] == [80, 150]
     d = path_drawing(p)
     texts = [t.text for t in d.items if isinstance(t, Text)]
-    assert any("OSNR" in t for t in texts) and "-10.0 dBm" in texts
+    assert any("OSNR" in t for t in texts) and "-10 dBm" in texts
     assert sum(isinstance(it, Polygon) and it.style == "amp" for it in d.items) == 4
     assert to_svg(d).startswith("<svg")
     plain = path_drawing(ring().path("A", "B"))

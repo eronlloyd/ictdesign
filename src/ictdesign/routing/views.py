@@ -7,6 +7,7 @@ import math
 
 from ..draw import Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.text import text_width
+from ..precision import fmt
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import ROUTE_COLORS, floor_plan
 from .bends import BendPoint, bends
@@ -160,11 +161,14 @@ def _bend_tag(b: BendPoint) -> str:
 def _bend_text(b: BendPoint) -> str:
     r = "free air" if b.radius_mm is None else f"{b.radius_mm} mm inside radius"
     return (f"{b.name}: {b.turn_deg} degrees in {b.key}, {r}, {b.risk}, "
-            f"{b.distance_mm / 1000:.2f} m along")  # fmt: skip
+            f"{fmt(b.distance_mm / 1000, 'length_m')} along")  # fmt: skip
 
 
 def _label(r: Route) -> str:
-    return f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: {r.length_mm / 1000:.2f} m"
+    return (
+        f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: "
+        f"{fmt(r.length_mm / 1000, 'length_m')}"
+    )
 
 
 def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
@@ -378,13 +382,14 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
         n = next((k for k, (top, _) in enumerate(FILL_COLORS) if share <= top), 2)
         pts = tuple(p[:2] for p in e.points)
         d.add(Polyline(pts, stroke=FILL_COLORS[n][1], width=40 + 200 * min(share, 1.0),
-                       style=f"fill-{n}", title=f"{f.key}: {f.fill_pct:.1f}% of "
-                       f"{f.limit_pct:g}%, {len(f.cables)} cables"))  # fmt: skip
+                       style=f"fill-{n}", title=f"{f.key}: {fmt(f.fill_pct, 'fill_pct')} of "
+                       f"{fmt(f.limit_pct, 'limit_pct')}, {len(f.cables)} cables"))  # fmt: skip
         if e.key in taken:
             continue
         taken.append(e.key)
         (xa, ya), (xb, yb) = pts[0], pts[-1]
-        d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220, f"{f.fill_pct:.0f}% · {len(f.cables)}",
+        d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220, f"{fmt(f.fill_pct, 'fill_pct', places=0)} "
+                                                       f"· {len(f.cables)}",
                    150, style=f"fill-{n}-label"))  # fmt: skip
     x0 = min(p[0] for p in layout.floor.outline)
     y0 = min(p[1] for p in layout.floor.outline)
@@ -459,7 +464,15 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
     for lk in result.links:
         x, y = lk.points[-1][:2]
         style = "problem-label" if lk.outlet in flagged else "link-label"
-        d.add(Text(x, y + 520, f"{lk.served_from} · {lk.length_m:.1f} m", 130, style=style))
+        d.add(
+            Text(
+                x,
+                y + 520,
+                f"{lk.served_from} · {fmt(lk.length_m, 'length_m', places=1)}",
+                130,
+                style=style,
+            )
+        )
     x0 = min(p[0] for p in layout.floor.outline)
     y0 = min(p[1] for p in layout.floor.outline)
     lines = [str(p) for p in result.problems] or ["No problems."]

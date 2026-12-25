@@ -463,7 +463,8 @@ class BundleResult:
 
 
 def _lp(amps: float) -> str:
-    return f"{round_up(amps * 10) / 10:.1f}A"
+    """The rated current in a cable's LP marking, ``LP-0.5A``: a mark, not a quantity to round."""
+    return f"{round_up(amps * 10) / 10:.1f}" + "A"
 
 
 @cache

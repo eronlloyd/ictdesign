@@ -59,7 +59,7 @@ from .._compat import keywords
 from ..spaces.capacity import report, view
 from .graphs import Failure, n_minus_1, power_graph
 from .modules import DEFAULT_MODULES, Module, Requirement
-from .reference import PlanningError
+from .reference import PlanningError, _kw
 from .sweep import OBJECTIVES, Option, csv, evaluate, pareto, rank, sweep
 
 __all__ = ["Case", "Study", "case", "loads", "load", "run", "write", "summary"]
@@ -245,8 +245,8 @@ def summary(study: Study) -> str:
               "| Measure | Value |", "| --- | --- |"]  # fmt: skip
     for k, v in o.scores.items():
         lines.append(f"| {k} | {v:,.1f} |")
-    facility = "" if r.facility_kw is None else f", {r.facility_kw:,.0f} kW facility"
-    lines += ["", f"{r.racks} racks, {r.it_kw:,.0f} kW IT{facility}.", ""]
+    facility = "" if r.facility_kw is None else f", {_kw(r.facility_kw)} facility"
+    lines += ["", f"{r.racks} racks, {_kw(r.it_kw)} IT{facility}.", ""]
     lines.append("## Problems")
     lines += [f"- {p.severity}: {p.message}" for p in o.problems] or ["- none"]
     lines += ["", "## N−1 power failures not carried"]

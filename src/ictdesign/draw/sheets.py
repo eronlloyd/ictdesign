@@ -58,7 +58,7 @@ from dataclasses import dataclass, field, replace
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM, at_least, within
+from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
 from ..units import MM_PER_IN, ft_to_m
 from .diff import cloud
@@ -2133,9 +2133,11 @@ class SheetSet:
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
-                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} "
-                                       f"is {sc.paper(fw):.0f} × {sc.paper(fh):.0f} mm, more "
-                                       f"than its {w:.0f} × {room:.0f} mm box."))  # fmt: skip
+                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} is "
+                                       f"{fmt(sc.paper(fw), 'length_mm', unit=False, places=0)} × "
+                                       f"{fmt(sc.paper(fh), 'length_mm', places=0)}, more "
+                                       f"than its {fmt(w, 'length_mm', unit=False, places=0)} × "
+                                       f"{fmt(room, 'length_mm', places=0)} box."))  # fmt: skip
         if pages is None:
             try:
                 pages = self.pages()
@@ -2165,7 +2167,7 @@ class SheetSet:
             if small:
                 out.append(_on(number, "text", f"{small} texts smaller than "
                                    f"{self.min_text_mm:g} mm at print size, the smallest "
-                                   f"{smallest:.2f} mm."))  # fmt: skip
+                                   f"{fmt(smallest, 'length_mm', places=2)}."))  # fmt: skip
             if off and self.pens is not None:
                 out.append(_on(number, "pens", f"{off} lines print at widths on no pen of "
                                    f"the pen table ({', '.join(f'{w:g}' for w in self.pens.widths)}"
@@ -2173,7 +2175,7 @@ class SheetSet:
             if thin:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
-                                   f"{thinnest:.3f} mm."))  # fmt: skip
+                                   f"{fmt(thinnest, 'length_mm', places=3)}."))  # fmt: skip
         return out
 
     def _check_references(self) -> list[Problem]:

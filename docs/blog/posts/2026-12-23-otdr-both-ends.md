@@ -40,8 +40,8 @@ A end, lines up the events the two traces share, and gives each pair its mean:
 >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
 >>> for line in otdr.bidirectional(a, b).lines():
 ...     print(line)
-Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
-  700.0 m: A 0.6 dB, B -0.2 dB, mean 0.2 dB (gainer)
+Bidirectional at 1310 nm: fiber 2,000 m from A, 2,000 m from B
+  700 m: A 0.6 dB, B -0.2 dB, mean 0.2 dB (gainer)
 
 ```
 

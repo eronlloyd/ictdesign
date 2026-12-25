@@ -108,8 +108,8 @@
     "digest": "b62a8d6e24452b23446547495641cb16a9d7c518148631ecd8758eda25676302"
   },
   "dwdm-grids": {
-    "revision": 1,
-    "digest": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b"
+    "revision": 2,
+    "digest": "a41dd9bad20c19a5d1a486026e0759660773ee2291f02dadf321cf6115a5b456"
   },
   "end-face-zones": {
     "revision": 1,
@@ -172,8 +172,8 @@
     "digest": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f"
   },
   "otdr-event-signatures": {
-    "revision": 1,
-    "digest": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2"
+    "revision": 2,
+    "digest": "2650f8d689af601be0685e271d63bc16290434638a909c9494efa7d1bd82fd81"
   },
   "plug-id-card": {
     "revision": 1,
@@ -216,8 +216,8 @@
     "digest": "a92958c7f1f5839aa7467593e43168d2b2756736fcd722441402f0d348211414"
   },
   "reading-an-otdr-trace": {
-    "revision": 2,
-    "digest": "452dc42911c61bb4a57e36338d3df1faf0594e892677ec5e200e198fc7ef5010"
+    "revision": 3,
+    "digest": "191a48877efdce2502edd269cb829429f7d6798937c51e75105f22ad3af1e214"
   },
   "rf-basics": {
     "revision": 2,
@@ -260,8 +260,8 @@
     "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"
   },
   "tier1-testing": {
-    "revision": 1,
-    "digest": "b0bb84b1d527038b45fbf8c03d743d44d02a983606047b690aa374dd2b4c0700"
+    "revision": 2,
+    "digest": "06487dbe90d70dceebed5a6e5f307d96b909a291069b40d89e22345770f62166"
   },
   "transceiver-names": {
     "revision": 3,

@@ -145,7 +145,7 @@ length in the fiber, and checks it against its limit. The clean shot passes:
 ```pycon
 >>> result = otdr.compare(trace, link)
 >>> print("\n".join(result.lines()))
-OTDR acceptance at 1310 nm: PASS (fiber 2,700.0 m, design 2,700.0 m)
+OTDR acceptance at 1310 nm: PASS (fiber 2,700 m, design 2,700 m)
   connection at 150 m (LC adapter): 0.38 dB, limit 0.75 dB
   splice at 1350 m (Fusion splice, 40 mm sleeve): 0.15 dB, limit 0.3 dB
   connection at 2550 m (LC adapter): 0.38 dB, limit 0.75 dB
@@ -171,7 +171,7 @@ return loss grade for a reflectance limit:
 False
 >>> for p in result.problems:
 ...     print(p.kind, "|", p.message)
-bend | a bend at 900.0 m: 0.6 dB at the longer wavelength against 0.12 dB
+bend | a bend at 900 m: 0.6 dB at the longer wavelength against 0.12 dB
 loss | connection at 2550 m (LC adapter): loses 1.1 dB, over its 0.75 dB limit
 reflectance | connection at 2550 m (LC adapter): reflects -35 dB, over its -45 dB limit
 

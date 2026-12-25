@@ -155,7 +155,7 @@ def test_fill_plan_draws_every_stretch():
     bands = [it for it, _, _ in d.walk()
              if getattr(it, "style", "") in ("fill-ok", "fill-dense", "fill-over")]  # fmt: skip
     assert len(bands) == shaded + len(routing.STATUSES) - 1  # and the legend's swatches
-    assert "42%" in svg and "28%" in svg and "Tray fill" in svg
+    assert "42 %" in svg and "28 %" in svg and "Tray fill" in svg
     assert d.title == "Hall 1: tray fill"
     assert "Over the limit" in svg  # the legend always lists every status
     bare = fill_plan(lay, plan, routes=False, title="Fill")
@@ -232,7 +232,7 @@ def test_fill_plan_draws_lanes():
     items = [it for it, _, _ in d.walk()]
     assert sum(getattr(it, "style", "") == "lane-divider" for it in items) == 2
     assert sum(getattr(it, "style", "") == "lane-label" for it in items) == 4
-    assert "copper 28%" in to_svg(d)
+    assert "copper 28 %" in to_svg(d)
 
 
 def test_bend_radius_rules():

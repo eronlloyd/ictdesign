@@ -60,7 +60,7 @@ loss at a frequency, cable, cords and connections:
 >>> [p.message for p in cu.problems()]
 ['Item 5 is Category 6, below the Category 6A cable: a channel performs at its weakest part.']
 >>> for r in cu.loss(mhz=250):
-...     print(f"{r.what}: {r.db:.2f} dB")
+...     print(f"{r.what}: {fmt(r.db, 'loss_db')}")
 Cords, Category 6A, 6 m: 2.24 dB
 Cable, Category 6A, 85 m: 26.41 dB
 Connections, 2 × 0.32 dB: 0.63 dB
@@ -97,6 +97,7 @@ from ..errors import ICTDesignError
 from ..optical import components, media
 from ..parts.joins import JOIN_STYLES, Join, join, join_side
 from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from . import polarity as pol
 from .assemblies import Assembly, End
@@ -588,7 +589,7 @@ class Channel:
             low = tx.weakest(s.category for s in spans)
             each = tx.connection_loss_db(low.slug, mhz)
             items = tuple(i for i, it in enumerate(self.items) if _copper_part(it))
-            out.append(LossRow(f"Connections, {n} × {each:.2f} dB", n * each, items))
+            out.append(LossRow(f"Connections, {n} × {fmt(each, 'loss_db')}", n * each, items))
         return out
 
     def _cable_end(self, i: int, step: int) -> tuple[str, End | None] | None:
@@ -1064,11 +1065,11 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             d.add(
                 Text(x_first, y, r.what, 2.6, anchor="start", style="quiet", layer="cabling/notes")
             )
-            d.add(Text(x_first + 90, y, f"{r.db:.2f} dB", 2.6, anchor="end", style="quiet",
+            d.add(Text(x_first + 90, y, fmt(r.db, 'loss_db'), 2.6, anchor="end", style="quiet",
                        layer="cabling/notes"))  # fmt: skip
         y += 5
         d.add(Text(x_first, y, "Total", 2.6, anchor="start", style="label", layer="cabling/notes"))
-        d.add(Text(x_first + 90, y, f"{sum(r.db for r in budget):.2f} dB", 2.6,
+        d.add(Text(x_first + 90, y, fmt(sum(r.db for r in budget), 'loss_db'), 2.6,
                    anchor="end", style="label", layer="cabling/notes"))  # fmt: skip
         y += 6
     if (title or ch.name) and runs is None:

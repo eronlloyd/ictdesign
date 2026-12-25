@@ -14,7 +14,7 @@ must be some six pulse lengths long: shorter ones raise rather than guess.
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ._model import Event, OtdrError, Trace
+from ._model import Event, OtdrError, Trace, _at_m
 
 __all__ = ["Span", "span"]
 
@@ -87,7 +87,7 @@ def span(trace: Trace, start: float | Event, stop: float | Event) -> Span:
     a, b = _at(start), _at(stop)
     end = (len(y) - 1) * dx
     if not 0.0 <= a < b <= end:
-        raise OtdrError(f"a span runs from 0 m to {end:,.1f} m, nearer end first: "
+        raise OtdrError(f"a span runs from 0 m to {_at_m(end)}, nearer end first: "
                         f"not {a:g} m to {b:g} m")  # fmt: skip
     pulse_m = trace.pulse_length_m or 0.0
     gap = 2 * pulse_m + 2 * dx
@@ -95,7 +95,7 @@ def span(trace: Trace, start: float | Event, stop: float | Event) -> Span:
     fit = min(FIT_M, (b - a - 2 * gap) / 2)
     if fit < least:
         raise OtdrError(f"{b - a:g} m is too short a span at this pulse: give it at least "
-                        f"{2 * gap + 2 * least:,.1f} m")  # fmt: skip
+                        f"{_at_m(2 * gap + 2 * least)}")  # fmt: skip
     first = _line(y, dx, a + gap, a + gap + fit)
     last = _line(y, dx, b - gap - fit, b - gap)
     return Span(a, b, _level(first, a) - _level(last, b))
