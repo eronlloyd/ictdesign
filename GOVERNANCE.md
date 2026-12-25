@@ -48,7 +48,7 @@ and checks as anyone else's.
 | [`ictdesignappkit`](https://github.com/eronlloyd/ictdesignappkit) (web app kit) | Yes |
 | `ictdesigntools` (the tools site) | Not yet: private until it is opened |
 | `ictdesigntraining` (course content) | No: private |
-| `netbox-optical`, `netbox-facilities`, `plantbox-qgis`, `plantbox-gpkg` | Not for now |
+| `netbox-optical`, `netbox-facilities`, `qgis-ictdesign`, `plantbox-gpkg` | Not for now |
 
 ## Licenses
 
