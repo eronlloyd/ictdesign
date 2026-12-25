@@ -260,7 +260,8 @@ SPACE_KINDS = {
 class Space:
     """A functional area: ``kind`` one of ``SPACE_KINDS``, an ``outline`` on the floor, and
     the volume from ``floor_mm`` to ``ceiling_mm`` above the finished floor (``None``: the
-    floor's ceiling). ``parent`` nests it (an MDA inside a computer room)."""
+    floor's ceiling). ``parent`` nests it (an MDA inside a computer room). ``use`` says what the
+    room is for (``spaces.uses``) and ``tenant`` whose it is."""
 
     kind: str
     name: str
@@ -271,6 +272,8 @@ class Space:
     served_by: Space | None = None  # the space its cabling comes from (an HDA's MDA)
     min_area_m2: float | None = None  # a size the design or a standard sets for it
     source_id: str = ""  # its id in the model it came from (spaces.keys)
+    use: str = ""  # what the room is for (spaces.uses), such as office or retail
+    tenant: str = ""  # the suite, shop or apartment it is part of
 
     def __post_init__(self):
         if self.kind not in SPACE_KINDS:

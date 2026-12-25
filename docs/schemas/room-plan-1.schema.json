@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/room-plan-1.schema.json",
   "title": "ictdesign room-plan, schema 1",
-  "description": "A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they are not checked. Every edit gives a new plan, one ``revision`` on, and can't change what ``locks`` hold.",
+  "description": "A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they are not checked. ``fire_ratings`` flags the walls that are fire rated. Every edit gives a new plan, one ``revision`` on, and can't change what ``locks`` hold.",
   "type": "object",
   "properties": {
     "format": {
@@ -61,6 +61,12 @@
     },
     "revision": {
       "type": "integer"
+    },
+    "fire_ratings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FireRating"
+      }
     }
   },
   "required": [
@@ -128,6 +134,33 @@
         "width_mm",
         "offset_mm",
         "from_wall"
+      ],
+      "additionalProperties": false
+    },
+    "FireRating": {
+      "type": "object",
+      "title": "FireRating",
+      "description": "A wall of the room that is fire rated, for how many hours, and why or by what.",
+      "properties": {
+        "wall": {
+          "type": "string",
+          "enum": [
+            "north",
+            "south",
+            "west",
+            "east"
+          ]
+        },
+        "rating_h": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "wall",
+        "rating_h"
       ],
       "additionalProperties": false
     },

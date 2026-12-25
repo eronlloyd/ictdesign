@@ -1,0 +1,334 @@
+# What the rooms of a commercial or mixed-use building are for, and the words that say so in an
+# architect's model. Read by ictdesign.spaces.uses.
+#
+# [[group]]: a family of uses, with the color it has on a plan.
+# [[use]]: a use: its group, the space kind (spaces.floor.SPACE_KINDS) a room of that use is,
+# the kinds that mean it when a room gives no use, and the words that name it.
+#
+# A word matches whole words, in any case, and also with a plural s or a number after it (TR2); one
+# that ends in * matches the start of a longer word (telecom*). A room can match several uses.
+# The lowest order wins, so a Telecom Storage is still a telecom room. After that the word
+# nearest the end wins, since that is where English names the thing (an Elevator Lobby is a
+# lobby, a Retail Storage is storage), then the longest.
+#
+# These are common names, not a classification anyone publishes. A project's own table of uses
+# (OmniClass Table 13, or the owner's) can be mapped to them with uses= when a model is read.
+
+[[group]]
+slug = "ict"
+name = "Telecom and IT"
+color = "#dbe9f8"
+source = "Convention: the library's color for a telecommunications room"
+
+[[group]]
+slug = "services"
+name = "Building services"
+color = "#f8e3d4"
+source = "Convention: the library's color for an electrical room"
+
+[[group]]
+slug = "workplace"
+name = "Workplace"
+color = "#dcefe0"
+source = "Convention: ictdesign.dev"
+
+[[group]]
+slug = "retail"
+name = "Retail and food"
+color = "#fbe3a6"
+source = "Convention: ictdesign.dev"
+
+[[group]]
+slug = "residential"
+name = "Residential and hotel"
+color = "#e6dcf5"
+source = "Convention: ictdesign.dev"
+
+[[group]]
+slug = "education"
+name = "Education"
+color = "#cfe8e8"
+source = "Convention: ictdesign.dev"
+
+[[group]]
+slug = "shared"
+name = "Shared"
+color = "#f7d9e3"
+source = "Convention: ictdesign.dev"
+
+[[group]]
+slug = "circulation"
+name = "Circulation"
+color = "#f4f4f0"
+source = "Convention: ictdesign.dev"
+
+[[group]]
+slug = "support"
+name = "Support"
+color = "#dededa"
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "entrance-room"
+name = "Telecom entrance room"
+group = "ict"
+kind = "entrance-room"
+kinds = ["entrance-room"]
+words = ["entrance room", "entrance facility", "telecom entrance", "telecommunications entrance", "service entrance", "demarc*"]
+order = 0
+source = "Space kind after ANSI/TIA-569; words by convention, ictdesign.dev"
+
+[[use]]
+slug = "meet-me-room"
+name = "Meet-me room"
+group = "ict"
+kind = "meet-me-room"
+kinds = ["meet-me-room"]
+words = ["meet-me", "meet me", "MMR"]
+order = 0
+source = "Space kind after ANSI/TIA-942; words by convention, ictdesign.dev"
+
+[[use]]
+slug = "equipment-room"
+name = "Equipment room"
+group = "ict"
+kind = "equipment-room"
+kinds = ["equipment-room"]
+words = ["equipment room", "equipment rm", "MDF", "main telecom", "main telecommunications"]
+order = 0
+source = "Space kind after ANSI/TIA-569; words by convention, ictdesign.dev"
+
+[[use]]
+slug = "telecom-room"
+name = "Telecom room"
+group = "ict"
+kind = "telecommunications-room"
+kinds = ["telecommunications-room", "telecommunications-enclosure"]
+words = ["telecom*", "TR", "IDF", "comms room", "communications room", "data closet", "network closet"]
+order = 0
+source = "Space kind after ANSI/TIA-569; words by convention, ictdesign.dev"
+
+[[use]]
+slug = "mda"
+name = "Main distribution area"
+group = "ict"
+kind = "mda"
+kinds = ["mda"]
+words = ["MDA", "main distribution area"]
+order = 0
+source = "Space kind after ANSI/TIA-942; words by convention, ictdesign.dev"
+
+[[use]]
+slug = "data-hall"
+name = "Computer room"
+group = "ict"
+kind = "computer-room"
+kinds = ["computer-room", "ida", "hda", "zda", "eda"]
+words = ["data hall", "data center", "computer room", "computer rm", "server", "server room"]
+order = 0
+source = "Space kind after ANSI/TIA-942; words by convention, ictdesign.dev"
+
+[[use]]
+slug = "electrical"
+name = "Electrical room"
+group = "services"
+kind = "electrical-room"
+kinds = ["electrical-room"]
+words = ["electrical", "electric", "elec", "switchgear", "switch room", "transformer", "generator", "UPS", "battery"]
+order = 1
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "mechanical"
+name = "Mechanical room"
+group = "services"
+kind = "mechanical-room"
+kinds = ["mechanical-room"]
+words = ["mechanical", "mech", "plant room", "boiler", "chiller", "air handling", "AHU", "pump room", "water heater", "water meter"]
+order = 1
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "security-room"
+name = "Security or fire command room"
+group = "services"
+kind = "other"
+kinds = []
+words = ["security", "fire command", "fire control", "control room", "command center"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "office"
+name = "Office"
+group = "workplace"
+kind = "work-area"
+kinds = []
+words = ["office", "study room", "workroom", "work room", "copy room", "print room"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "open-office"
+name = "Open office"
+group = "workplace"
+kind = "work-area"
+kinds = []
+words = ["open office", "open plan", "workspace", "workstation", "coworking", "co-working", "bullpen", "call center"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "meeting"
+name = "Meeting room"
+group = "workplace"
+kind = "work-area"
+kinds = []
+words = ["conference", "meeting", "huddle", "boardroom", "board room", "focus room", "phone room", "phone booth", "training"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "retail"
+name = "Shop"
+group = "retail"
+kind = "work-area"
+kinds = []
+words = ["retail", "shop", "store", "showroom", "sales floor", "sales area", "boutique", "pharmacy", "salon", "market", "grocery", "bank"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "restaurant"
+name = "Restaurant or café"
+group = "retail"
+kind = "work-area"
+kinds = []
+words = ["restaurant", "cafe", "café", "cafeteria", "coffee", "bar", "food hall", "food court", "dining hall", "dining room", "servery", "commercial kitchen"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "dwelling"
+name = "Apartment"
+group = "residential"
+kind = "other"
+kinds = []
+words = ["apartment", "apt", "dwelling", "residence", "condo", "condominium", "studio", "townhouse", "penthouse"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "dwelling-room"
+name = "Room in an apartment"
+group = "residential"
+kind = "other"
+kinds = []
+words = ["bedroom", "living", "living room", "family room", "den", "kitchen", "dining", "balcony"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "guest-room"
+name = "Hotel room"
+group = "residential"
+kind = "other"
+kinds = []
+words = ["guest room", "guestroom", "guest suite", "hotel room"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "classroom"
+name = "Classroom"
+group = "education"
+kind = "work-area"
+kinds = []
+words = ["classroom", "class room", "lecture", "lecture hall", "seminar", "library", "lab", "laboratory", "daycare"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "lobby"
+name = "Lobby or reception"
+group = "shared"
+kind = "other"
+kinds = []
+words = ["lobby", "reception", "vestibule", "foyer", "atrium", "entry", "entrance", "waiting"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "amenity"
+name = "Shared amenity"
+group = "shared"
+kind = "other"
+kinds = []
+words = ["amenity", "lounge", "fitness", "gym", "club room", "game room", "party room", "pool", "break room", "breakroom", "pantry", "kitchenette", "wellness"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "corridor"
+name = "Corridor"
+group = "circulation"
+kind = "other"
+kinds = []
+words = ["corridor", "hall", "hallway", "passage", "concourse", "circulation"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "stair"
+name = "Stair or elevator"
+group = "circulation"
+kind = "other"
+kinds = []
+words = ["stair", "stairway", "stairwell", "elevator", "elev", "lift", "escalator"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "restroom"
+name = "Restroom"
+group = "support"
+kind = "other"
+kinds = []
+words = ["restroom", "rest room", "toilet", "bathroom", "bath", "washroom", "WC", "powder room", "locker room", "shower", "men", "women"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "storage"
+name = "Storage"
+group = "support"
+kind = "other"
+kinds = []
+words = ["storage", "store room", "storeroom", "stock room", "stockroom", "closet", "bike room", "bicycle"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "back-of-house"
+name = "Back of house"
+group = "support"
+kind = "other"
+kinds = []
+words = ["back of house", "BOH", "janitor", "custodial", "housekeeping", "laundry", "trash", "refuse", "recycling", "loading", "loading dock", "receiving", "mail", "mail room", "package room"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+[[use]]
+slug = "parking"
+name = "Parking"
+group = "circulation"
+kind = "other"
+kinds = []
+words = ["parking", "garage"]
+order = 2
+source = "Convention: ictdesign.dev"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { order = "0 is the first order a use is looked for in" }

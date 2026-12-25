@@ -201,7 +201,8 @@ class System:
 class Group:
     """A group (``IfcGroup``) of elements and other groups, by key: a logical collection that
     is not a physical whole, such as a module copy that is not built as one piece. It carries
-    its own property sets; a member may be another group."""
+    its own property sets; a member may be another group. A group of rooms, such as an
+    apartment's or a tenant's, is an ``IfcZone`` (``ifc_class``)."""
 
     key: str
     name: str
@@ -209,6 +210,7 @@ class Group:
     object_type: str = ""
     description: str = ""
     psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
+    ifc_class: str = "IfcGroup"
 
     @property
     def global_id(self) -> str:
@@ -1326,7 +1328,7 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
         out.append(Element(space_key(s), "IfcSpace", p, o, s.name, (0.0, 0.0, 0.0),
                            description=long, tag=code,
                            geometry=(prism(s.outline, s.floor_mm, top),), style="space",
-                           psets=_space_psets(s.name, s.kind, code),
+                           psets=_space_psets(s.name, s.kind, code, s.use, s.tenant),
                            quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
                            parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
     kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE",
@@ -1386,8 +1388,10 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
     ]
 
 
-def _space_psets(name: str, kind: str, code: str = ""):
-    return (_pset("ICT_Space", ("Kind", _label(kind or "room")), ("Code", _label(code))),)
+def _space_psets(name: str, kind: str, code: str = "", use: str = "", tenant: str = ""):
+    return (_pset("ICT_Space", ("Kind", _label(kind or "room")), ("Code", _label(code)),
+                  ("Use", _label(use) if use else None),
+                  ("Tenant", _label(tenant) if tenant else None)),)  # fmt: skip
 
 
 def _space_qto(area_mm2: float, height: float):

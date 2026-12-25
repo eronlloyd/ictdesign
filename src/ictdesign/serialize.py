@@ -632,6 +632,7 @@ def _choices() -> dict[tuple[str, str], tuple]:
         ("Door", "wall"): sides,
         ("Door", "from_wall"): sides,
         ("Door", "hinge"): ("", *sides),
+        ("FireRating", "wall"): sides,
         ("Statement", "edge"): ("", *EDGES, *sides),
         ("Statement", "to_edge"): ("", *EDGES),
     }

@@ -4,7 +4,18 @@ import pytest
 
 from ictdesign.draw.svg import to_svg
 from ictdesign.spaces import placing
-from ictdesign.spaces.placing import PlanError, check, edit, from_text, infer, positions, to_text
+from ictdesign.spaces.placing import (
+    PlanError,
+    check,
+    compare,
+    drawing,
+    edit,
+    from_text,
+    infer,
+    positions,
+    rate,
+    to_text,
+)
 
 IN = 25.4
 PLAN = """\
@@ -256,6 +267,12 @@ def test_a_problem_that_stays_is_neither_new_nor_fixed(plan):
     tighter = placing.place(tight, "R1", ["rear 12 in from north wall"])
     c = placing.compare(tight, tighter)
     assert (c.new, c.fixed, len(c.remain)) == ((), (), 2)
+
+
+def test_the_drawing_gives_the_size_of_each_item_and_door(plan):
+    texts = {getattr(i, "text", "") for i in placing.drawing(plan).items}
+    # A generic 2-post rack is 520 x 380 mm.
+    assert {"D1, 36 in", "20 1/2 x 14 15/16 in", "20 x 6 in"} <= texts
 
 
 def test_the_drawing_shows_where_things_were(plan):
@@ -542,3 +559,36 @@ rack R2, generic-2-post-45u, facing south
     assert not check(placing.from_text(text.format(33)))
     # 11 in up it is 35.7 in away, and the leaf reaches it.
     assert "swing of D1" in check(placing.from_text(text.format(11)))[0].message
+
+
+def test_a_rated_wall_is_flagged_kept_as_text_and_compared():
+    plan = from_text("room TR-1, 12 ft x 10 ft\ndoor D1, south wall, 36 in, 6 in from west wall")
+    rated = rate(plan, "south", 1, reason="corridor")
+    assert "fire-rated south wall, 1 h, because corridor" in to_text(rated)
+    assert from_text(to_text(rated)).fire_ratings == rated.fire_ratings
+    assert [c.message for c in compare(plan, rated).changes] == [
+        "The south wall is fire rated for 1 h."
+    ]
+    two = edit(rated, [{"op": "rate", "wall": "south", "hours": 2}])
+    assert [(c.kind, c.message) for c in compare(two, rated).changes] == [
+        ("relaxed", "The south wall is fire rated for 1 h, not 2 h.")
+    ]
+    assert compare(rated, rate(rated, "south", 0)).changes[0].kind == "relaxed"
+    band = [i for i in drawing(rated).items if getattr(i, "layer", "") == "spaces/fire-rated"]
+    assert [round(i.x2 - i.x1) for i in band] == [152, 2591]  # each side of the door
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["fire-rated up wall, 1 h", "fire-rated north wall, 9 h", "fire-rated north wall",
+     "fire-rated north wall, 1.2.3 h",
+     "fire-rated north wall, 1 h\nfire-rated north wall, 2 h"],
+)  # fmt: skip
+def test_a_fire_rating_that_makes_no_sense_is_refused(line):
+    with pytest.raises(PlanError):
+        from_text(f"room TR-1, 12 ft x 10 ft\n{line}")
+
+
+def test_a_rating_that_is_not_there_cant_be_taken_away():
+    with pytest.raises(PlanError, match="no fire rating"):
+        rate(from_text("room TR-1, 12 ft x 10 ft"), "north", 0)

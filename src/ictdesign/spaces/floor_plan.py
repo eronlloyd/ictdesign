@@ -2,7 +2,8 @@
 marks. The names are re-exported from ``spaces.floor``.
 """
 
-from itertools import pairwise
+from collections.abc import Iterable
+from itertools import combinations, pairwise
 from math import hypot
 
 from .._compat import keywords
@@ -25,8 +26,16 @@ from ..draw import (
     text_width,
 )
 from ..errors import ICTDesignError
-from ..geometry.plan import Box, Point, bounding_box, line_spans
-from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack
+from ..geometry.plan import (
+    Box,
+    Point,
+    bounding_box,
+    box_inside,
+    boxes_overlap,
+    grow_box,
+    line_spans,
+)
+from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
 PLAN_STYLES = {
@@ -164,6 +173,12 @@ _STATUS_COLORS = {
     "active": "#1baf7a",
     "deprecated": "#e34948",
 }
+
+
+_PLAIN = "#ffffff"
+_TENANT_COLORS = ("#cfe3f7", "#fbe3a6", "#d5ecd4", "#f7d3dc", "#dfd6f3", "#fbd9bd", "#c9e9e6",
+                  "#e5e1cf", "#e9c9b8", "#b9d3c0", "#e6b8d2", "#b8c6e0")  # fmt: skip
+"""Tints for tenants, in turn; the labels tell apart two that share one."""
 
 
 def _zone_label(kind: str) -> str:
@@ -729,6 +744,111 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     "sizing",
     "risers",
 )
+def _space_looks(layout: Layout, spaces_by: str) -> list[tuple[str, str, str]]:
+    """Each space's style name, color and what is said of it: its use's name, or its tenant."""
+    from .uses import groups, use_of
+
+    if spaces_by == "kind":
+        return [(f"space-{s.kind}", SPACE_KINDS[s.kind][2], "") for s in layout.spaces]
+    if spaces_by == "tenant":
+        tenants = sorted({s.tenant for s in layout.spaces if s.tenant})
+        color = {t: _TENANT_COLORS[i % len(_TENANT_COLORS)] for i, t in enumerate(tenants)}
+        return [(f"space-tenant-{tenants.index(s.tenant) + 1}", color[s.tenant], s.tenant)
+                if s.tenant else ("space-tenant-none", _PLAIN, "")
+                for s in layout.spaces]  # fmt: skip
+    found = [use_of(s) for s in layout.spaces]
+    return [(f"space-use-{u.group}", groups()[u.group].color, u.name) if u else
+            ("space-use-unknown", _PLAIN, "Use not known") for u in found]  # fmt: skip
+
+
+def _legend(layout: Layout, looks, spaces_by: str):
+    """The looks as the legend names them: a use by its group, no tenant as such."""
+    from .uses import groups, use_of
+
+    for s, (key, color, said) in zip(layout.spaces, looks, strict=True):
+        u = use_of(s) if spaces_by == "use" else None
+        yield key, color, groups()[u.group].name if u else said or "No tenant"
+
+
+def _room_label(d: Drawing, s: Space, said: str, busy: Iterable[Box] = ()) -> None:
+    """A room's name, what is said of it and its area, in its middle, as large as it takes up to
+    350 mm, or smaller beside what is in the room. A small room keeps its name alone, and one too
+    small for that keeps its tooltip."""
+    area = f"{s.area_m2:.1f} m²"
+    around = bounding_box(s.outline)
+    there = [b for b in busy if boxes_overlap(b, around)]
+    if there:
+        lines = [t for t in dict.fromkeys([s.name, said, area]) if t]
+        if spot := _clear_spot(s.outline, lines, there):
+            _write_label(d, lines, *spot)
+            return
+    x0, y0, x1, y1 = _open_box(s.outline)
+    w, h = x1 - x0, y1 - y0
+    upright = h > 1.5 * w
+    along, across = (h, w) if upright else (w, h)
+    x, y = (x0 + x1) / 2, (y0 + y1) / 2
+    for lines in ([s.name, said, area], [s.name, area], [s.name]):
+        lines = [t for t in dict.fromkeys(lines) if t]
+        size = min((fit_size(t, 350, along * 0.9, smallest=110) or 0) for t in lines)
+        size = min(size, across * 0.9 / (1.3 * len(lines)))
+        if size >= 110:
+            break
+    else:
+        return
+    _write_label(d, lines, x, y, size, upright)
+
+
+def _clear_spot(outline, lines: list[str], busy: list[Box]
+                ) -> tuple[float, float, float, bool] | None:  # fmt: skip
+    """Where in a room a label fits clear of ``busy``: its middle, its size and whether it is
+    upright. The largest size that fits somewhere wins, then lying before upright, then the place
+    nearest the middle of the room."""
+    x0, y0, x1, y1 = bounding_box(outline)
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    for size in (300.0, 240.0, 190.0, 150.0, 120.0):
+        long = max(text_width(t, size) for t in lines) + 100.0
+        deep = 1.3 * size * len(lines) + 60.0
+        for upright in (False, True):
+            w, h = (deep, long) if upright else (long, deep)
+            if w > x1 - x0 or h > y1 - y0:
+                continue
+            across = [x0 + w / 2 + (x1 - x0 - w) * i / 24 for i in range(25)]
+            down = [y0 + h / 2 + (y1 - y0 - h) * i / 24 for i in range(25)]
+            for x, y in sorted(((x, y) for x in across for y in down),
+                               key=lambda p: hypot(p[0] - mx, p[1] - my)):  # fmt: skip
+                box = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+                if not any(boxes_overlap(box, b) for b in busy) and box_inside(box, outline):
+                    return x, y, size, upright
+    return None
+
+
+def _write_label(d: Drawing, lines: list[str], x: float, y: float, size: float,
+                 upright: bool) -> None:  # fmt: skip
+    """Lines of text about a point, the first as a room's name."""
+    for i, t in enumerate(lines):
+        off = (i - (len(lines) - 1) / 2) * size * 1.3
+        d.add(Text(x + (off if upright else 0), y + (0 if upright else off), t, size,
+                   rotate=90.0 if upright else 0.0, style="space-label" if i == 0 else "note",
+                   layer="spaces/labels"))  # fmt: skip
+
+
+def _open_box(outline) -> Box:
+    """The largest box in a room between the lines its corners are on, where a label has the
+    most space; the box around it for a room no such box fits in."""
+    around = bounding_box(outline)
+
+    def some(values) -> list[float]:
+        v = sorted(set(values))
+        return v if len(v) <= 9 else [v[round(i * (len(v) - 1) / 8)] for i in range(9)]
+
+    xs, ys = some(p[0] for p in outline), some(p[1] for p in outline)
+    if len(xs) == len(ys) == 2:
+        return around
+    boxes = [(a, c, b, d) for a, b in combinations(xs, 2) for c, d in combinations(ys, 2)
+             if box_inside((a, c, b, d), outline)]  # fmt: skip
+    return max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), default=around)
+
+
 def floor_plan(
     layout: Layout,
     color_by: str = "role",
@@ -756,6 +876,8 @@ def floor_plan(
     enclosures: bool = True,
     sizing: bool = False,
     risers: bool = True,
+    spaces_by: str = "kind",
+    avoid: Iterable[Box] = (),
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -796,7 +918,9 @@ def floor_plan(
     With ``sizing``, each telecommunications room, TE, equipment or entrance room that
     ``spaces.sizing.check`` finds too small, or serving too much, is outlined in red with what
     it needs. With ``risers``, the backbone risers (``spaces.backbone.Riser``) are drawn with
-    their pathways.
+    their pathways. ``spaces_by`` ``"use"`` colors the spaces by what they are for
+    (``spaces.uses``) and ``"tenant"`` by whose they are, each labeled in its middle, with the
+    colors in the legend.
 
     Parameters
     ----------
@@ -850,12 +974,19 @@ def floor_plan(
         Whether to outline the telecommunications spaces too small for what they serve.
     risers
         Whether to draw the backbone risers.
+    spaces_by
+        ``kind``, ``use`` or ``tenant``.
+    avoid
+        Boxes, such as furniture, that a room's label stays clear of where it can. By use or by
+        tenant only.
 
     Returns
     -------
     Drawing
         The floor plan, in mm.
     """
+    if spaces_by not in ("kind", "use", "tenant"):
+        raise LayoutError(f"Spaces are colored by kind, use or tenant, not “{spaces_by}”.")
     fl = layout.floor
     x0, y0, x1, y1 = fl.bounds
     font = 180.0
@@ -866,11 +997,12 @@ def floor_plan(
     from .keys import keepout_key, rack_key, run_key, space_key
 
     ids = _IfcIds(layout)
-    for s in layout.spaces:
-        key = f"space-{s.kind}"
-        d.styles[key] = Style(fill=SPACE_KINDS[s.kind][2], stroke="#9b9a93", width=10.0,
-                              dash=True, layer="spaces")  # fmt: skip
-        d.add(Polygon(s.outline, style=key, title=f"{s.abbreviation} {s.name}",
+    looks = _space_looks(layout, spaces_by)
+    for s, (key, fill, said) in zip(layout.spaces, looks, strict=True):
+        d.styles[key] = Style(fill=fill, stroke="#9b9a93", width=10.0,
+                              dash=spaces_by == "kind", layer="spaces")  # fmt: skip
+        d.add(Polygon(s.outline, style=key,
+                      title=f"{s.abbreviation if spaces_by == 'kind' else said} {s.name}",
                       meta=ids.meta(space_key(s), "space")))  # fmt: skip
     if coverage is not None:
         d.add(coverage)
@@ -887,7 +1019,13 @@ def floor_plan(
                 d.add(Text(x + g.pitch_mm / 2, y0 - 250, g.x_label(i), 140, style="tile-label"))
             for j, y in ys[:-1]:
                 d.add(Text(x0 - 250, y + g.py / 2, g.y_label(j), 140, style="tile-label"))
-    for s in layout.spaces:
+    busy = [*avoid, *(p.box_mm for p in layout.racks)] if spaces_by != "kind" else []
+    if busy:  # and the doors' numbers
+        busy += [grow_box(bounding_box(k.outline), 420.0) for k in fl.keepouts if k.kind == "door"]
+    for s, (_, _, said) in zip(layout.spaces, looks, strict=True):
+        if spaces_by != "kind":
+            _room_label(d, s, said, busy)
+            continue
         bx = bounding_box(s.outline)
         d.add(Text(bx[0] + 150, bx[1] + 220, f"{s.abbreviation} · {s.name}", 200, anchor="start",
                    style="space-label"))  # fmt: skip
@@ -1157,6 +1295,9 @@ def floor_plan(
         elif color_by == "status" and p.status not in seen:
             seen.add(p.status)
             keys.append((f"rack-{_STATUS_COLORS[p.status].lstrip('#')}", p.status.capitalize()))
+    if spaces_by != "kind":
+        keys += sorted({(key, said) for key, _, said in _legend(layout, looks, spaces_by)},
+                       key=lambda k: k[1])  # fmt: skip
     if clearances and any(p.clearance for p in racks):
         keys.append(("clearance", "Clearance"))
     kinds = {w.kind for w in layout.pathways}

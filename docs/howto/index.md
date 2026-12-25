@@ -65,6 +65,9 @@ package covers.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.
+- [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
+  IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
+  tenant, an area schedule, and the telecom rooms checked against the floors they serve.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, field-made or prefabricated turns, and one bill of
   materials drawn as a schedule.
