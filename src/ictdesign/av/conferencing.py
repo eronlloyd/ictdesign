@@ -271,11 +271,13 @@ GLASS = "#56a3d9"
 
 
 def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan):
-    """The cameras' views in plan, as a fitted ``draw.Drawing`` in mm: the room's walls and
-    windows, each camera's widest view out to its framing reach (stopped by the walls), each
-    seat filled by whether a camera frames it, and a legend."""
+    """The cameras' views in plan, as a fitted ``draw.Drawing`` in mm: the room's walls,
+    windows and doors swinging (``spaces.walls.plan_shapes``), each camera's widest view out
+    to its framing reach (stopped by the walls), each seat filled by whether a camera frames
+    it, and a legend."""
     from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
     from ..geometry.plan import fan_polygon, visibility
+    from ..spaces.walls import plan_shapes
 
     d = Drawing(units="mm", stroke=20, font=250, title=f"{room.name}: camera views")
     walls = [(w.start, w.end) for w in room.walls]
@@ -292,7 +294,7 @@ def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan):
                    fill=FRAMED if hits[s.label] else MISSED, stroke="#0b0b0b",
                    width=10))  # fmt: skip
         d.add(Text(*s.position, s.label, 130, color="#ffffff", valign="middle"))
-    d.add(Polygon(tuple(room.outline), stroke="#0b0b0b", width=60, fill="none", layer="walls"))
+    d.add(*plan_shapes(room.walls, room.openings))
     for o in room.openings:
         if o.kind in GLAZING:
             a, b = o.jambs(room.wall(o.wall))
@@ -311,6 +313,10 @@ def camera_plan(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan):
         lx = x0 + k * 4200
         d.add(Rect(lx, y + 350, 300, 300, fill=fill, stroke="#0b0b0b", width=10))
         d.add(Text(lx + 400, y + 600, text, 180, anchor="start"))
-    d.add(Text(x0, y + 1150, "Dashed: each camera's widest view, out to where a face is still "
-               "readable. Blue wall: window.", 180, anchor="start"))  # fmt: skip
+    note = "Dashed: each camera's widest view, out to where a face is still readable."
+    if any(o.kind in GLAZING for o in room.openings):
+        note += " Blue wall: window."
+    if any(o.kind == "door" for o in room.openings):
+        note += " Arc: door swing."
+    d.add(Text(x0, y + 1150, note, 180, anchor="start"))
     return d.fit(400)

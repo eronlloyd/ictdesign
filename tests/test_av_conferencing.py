@@ -19,6 +19,7 @@ from ictdesign.av.conferencing import (
 )
 from ictdesign.av.rooms import Opening, Room
 from ictdesign.av.seating import arrange
+from ictdesign.draw import to_svg
 from ictdesign.spaces.floor import rect
 
 
@@ -98,3 +99,12 @@ def test_plan_draws_every_seat_and_the_count():
     texts = [getattr(it, "text", "") for it in d.items]
     assert "CAM-1" in texts
     assert any("5 of 13 seats unframed" in t for t in texts)
+
+
+def test_the_camera_plan_swings_the_door():
+    door = Opening(3, 915, 2135, offset_mm=800, hinge="start", swing="in")
+    room = _room(openings=(door,))
+    d = camera_plan(room, [PlacedCamera("CAM-1", (3000, 150), camera("ptz-12x"))], arrange(room))
+    layers = [layer for _, _, layer in d.walk()]
+    assert "spaces/doors" in layers
+    assert "Arc: door swing." in to_svg(d)
