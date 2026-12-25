@@ -19,10 +19,15 @@ schedule here.
 >>> ap.kind, ap.device_type.slug, ap.bands_ghz()
 ('ap', 'wifi6-2x2', '2.4/5')
 
+``channels`` lists a band's channels at a width, with the ones that need radar detection (DFS)
+marked, and ``assign_channels`` gives each access point one, keeping those that share a channel
+as far apart as it can.
+
 Every type here is a generic planning row: take a maker's figures, and its antenna patterns,
 from its data sheet, as a type of your own.
 """
 
+import math
 from dataclasses import dataclass
 from functools import cache
 
@@ -35,11 +40,13 @@ from .bands import Band, band
 
 __all__ = ["GENERATIONS", "ENVIRONMENTS", "Radio", "AccessPointType", "access_point_types",
            "access_point_type", "AccessPoint", "access_points", "coverage", "SCHEDULE_HEADER",
-           "schedule", "schedule_csv", "schedule_table"]  # fmt: skip
+           "schedule", "schedule_csv", "schedule_table", "WIDTHS_MHZ", "Channel", "channels",
+           "ChannelPlan", "assign_channels"]  # fmt: skip
 
 GENERATIONS = {"wifi5": "IEEE 802.11ac", "wifi6": "IEEE 802.11ax", "wifi6e": "IEEE 802.11ax",
                "wifi7": "IEEE 802.11be"}  # fmt: skip
 ENVIRONMENTS = ("indoor", "outdoor")
+WIDTHS_MHZ = (20, 40, 80, 160, 320)
 
 
 @dataclass(frozen=True, slots=True)
@@ -425,3 +432,173 @@ def coverage(layout: Layout, band_name: str = "5 GHz", *, mhz: float | None = No
                     cell_mm=cell_mm, rx_height_m=rx_height_m, rx_gain_dbi=rx_gain_dbi,
                     critical=critical)  # fmt: skip
     return Coverage(f, cell_mm, model.loss(distance_m=1, mhz=f).model, tuple(cells))
+
+
+@dataclass(frozen=True, slots=True)
+class Channel:
+    """A Wi-Fi channel: its ``number``, the ``band`` (a slug of ``bands``) it is in, its
+    ``width_mhz`` and ``center_mhz``, whether any of it needs radar detection (``dfs``), and the
+    ``segments`` of the band it touches."""
+
+    number: int
+    band: str
+    width_mhz: int
+    center_mhz: float
+    dfs: bool = False
+    segments: tuple[str, ...] = ()
+
+    @property
+    def edges_mhz(self) -> tuple[float, float]:
+        """Its lowest and highest frequency."""
+        half = self.width_mhz / 2
+        return self.center_mhz - half, self.center_mhz + half
+
+
+def channels(band_name: str = "5 GHz", width_mhz: int = 20, *, dfs: bool = True,
+             exclude: tuple[str, ...] = ("U-NII-4",)) -> tuple[Channel, ...]:  # fmt: skip
+    """The channels of a Wi-Fi band that don't overlap one another, at one width, from the
+    ``wifi_channels`` of ``data/rf_bands.toml`` (United States).
+
+    Parameters
+    ----------
+    band_name
+        A Wi-Fi band, by slug, name or alias (``"2.4 GHz"``, ``"5 GHz"``, ``"6 GHz"``).
+    width_mhz
+        The channel width: one of ``WIDTHS_MHZ``. 320 MHz is the first of the band's two
+        overlapping sets.
+    dfs
+        False to leave out the channels that need radar detection.
+    exclude
+        Segments of the band to keep out of; U-NII-4 by default, which is indoor only and which
+        many clients can't use.
+
+    Returns
+    -------
+    tuple[Channel, ...]
+        The channels, lowest first; empty where the band has none that wide.
+
+    Raises
+    ------
+    DeviceError
+        Not a Wi-Fi band, or not a channel width.
+
+    >>> [c.number for c in channels("5 GHz", 40, dfs=False)]
+    [38, 46, 151, 159]
+    >>> len(channels("5 GHz", 40)), len(channels("6 GHz", 80)), len(channels("2.4 GHz"))
+    (12, 14, 3)
+    """
+    if width_mhz not in WIDTHS_MHZ:
+        raise DeviceError(f"A Wi-Fi channel is {', '.join(map(str, WIDTHS_MHZ))} MHz wide.")
+    b = band(band_name)
+    if b.service != "wifi":
+        raise DeviceError(f"{b.name} is not a Wi-Fi band.")
+    bonded = width_mhz // 20
+    out = []
+    for r in rows("rf_bands", "wifi_channels"):
+        if r["band"] != b.slug or width_mhz > r["max_width_mhz"]:
+            continue
+        for i in range(r["count"] // bonded):
+            low = r["first"] + r["step"] * bonded * i
+            number = low + r["step"] * (bonded - 1) // 2
+            center = float(r["base_mhz"] + 5 * number)
+            lo, hi = center - width_mhz / 2, center + width_mhz / 2
+            touched = [s for s in b.segments if s.mhz and s.mhz[0] < hi and s.mhz[1] > lo]
+            names = tuple(s.name for s in touched)
+            radar = any(s.dfs for s in touched)
+            if (radar and not dfs) or set(names) & set(exclude):
+                continue
+            out.append(Channel(number, b.slug, width_mhz, center, radar, names))
+    return tuple(out)
+
+
+@dataclass(frozen=True, slots=True)
+class ChannelPlan:
+    """The ``channels`` given to the access points, by tag, and for each access point that has
+    to share its channel, the distance to the nearest other one on it (``reuse_m``)."""
+
+    channels: dict[str, Channel]
+    reuse_m: dict[str, float]
+
+    @property
+    def used(self) -> tuple[int, ...]:
+        """The channel numbers in use, lowest first."""
+        return tuple(sorted({c.number for c in self.channels.values()}))
+
+    @property
+    def closest_m(self) -> float | None:
+        """The shortest distance between two access points on one channel, or None where no
+        channel is shared."""
+        return min(self.reuse_m.values(), default=None)
+
+
+def assign_channels(
+    layout: Layout,
+    band_name: str = "5 GHz",
+    width_mhz: int = 20,
+    *,
+    dfs: bool = True,
+    exclude: tuple[str, ...] = ("U-NII-4",),
+) -> ChannelPlan:
+    """A channel for every access point with a radio in ``band_name``. They are taken in the
+    order that puts each next one nearest those already done, and each gets the channel whose
+    nearest user is farthest away (an unused one first, the lowest number on a tie). It is a
+    first plan by distance on one floor: walls, the floors above and below and the neighbors'
+    networks still need a survey.
+
+    Parameters
+    ----------
+    layout
+        The floor layout, with its access points in ``layout.devices``.
+    band_name
+        A Wi-Fi band, by slug, name or alias.
+    width_mhz
+        The channel width, one of ``WIDTHS_MHZ``.
+    dfs
+        False to leave out the channels that need radar detection.
+    exclude
+        Segments of the band to keep out of.
+
+    Returns
+    -------
+    ChannelPlan
+        The channels and the distances at which they are used again.
+
+    Raises
+    ------
+    DeviceError
+        No access point has a radio in the band, or the band has no channel that wide.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> lay = Layout(Floor("Level 2", rect(0, 0, 60000, 15000)))
+    >>> lay.devices += [AccessPoint(f"AP-{i}", 7500 + 15000 * i, 7500) for i in range(4)]
+    >>> plan = assign_channels(lay, "2.4 GHz")
+    >>> {tag: c.number for tag, c in plan.channels.items()}, plan.closest_m
+    ({'AP-0': 1, 'AP-1': 6, 'AP-2': 11, 'AP-3': 1}, 45.0)
+    """
+    b = band(band_name)
+    pool = channels(band_name, width_mhz, dfs=dfs, exclude=exclude)
+    if not pool:
+        raise DeviceError(f"{b.name} has no {width_mhz} MHz channels to use.")
+    left = sorted((ap for ap in access_points(layout) if any(r.band == b.slug for r in ap.radios)),
+                  key=lambda ap: ap.tag)  # fmt: skip
+    if not left:
+        raise DeviceError(f"No access point on {layout.floor.name} has a {b.name} radio.")
+
+    def apart_m(a: AccessPoint, c: AccessPoint) -> float:
+        return math.hypot(a.x_mm - c.x_mm, a.y_mm - c.y_mm) / 1000
+
+    done: list[tuple[AccessPoint, Channel]] = []
+    while left:
+        ap = left[0] if not done else min(
+            left, key=lambda a: (min(apart_m(a, d) for d, _ in done), a.tag))  # fmt: skip
+        left.remove(ap)
+        nearest = {c.number: min((apart_m(ap, d) for d, u in done if u.number == c.number),
+                                 default=math.inf) for c in pool}  # fmt: skip
+        done.append((ap, max(pool, key=lambda c: (nearest[c.number], -c.number))))
+    done.sort(key=lambda item: item[0].tag)
+    reuse = {}
+    for ap, ch in done:
+        others = [apart_m(ap, d) for d, u in done if d is not ap and u.number == ch.number]
+        if others:
+            reuse[ap.tag] = round(min(others), 1)
+    return ChannelPlan({ap.tag: ch for ap, ch in done}, reuse)

@@ -143,12 +143,9 @@ Code blocks in Markdown are formatted too, so keep `pycon` examples formatter-cl
 
 The package ships `py.typed`, so its annotations are a promise to anyone who type-checks
 against it. CI runs mypy, configured in `pyproject.toml`, through `scripts/typecheck.py`, which
-compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counts the errors
-in code written before the check, and it may only shrink:
-
-- A new type error fails CI. Fix it; don't add it to the baseline.
-- A fixed one fails too, until you lower the baseline in the same pull request with
-  `uv run python scripts/typecheck.py --update`.
+compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counted the errors
+in code written before the check; it has been empty since 0.6.1 and may not grow, so a type error
+fails CI. Fix it; don't add it to the baseline.
 
 `uv run mypy` lists the errors themselves. Annotate every public function's parameters and
 return value.

@@ -384,8 +384,7 @@ def _all() -> dict[str, Cable]:
             awg=tuple(r.pop("awg")),
             il_db_per_100m=tuple(il) if il else None,
             delay_ns_per_100m=tuple(delay) if delay else None,
-            **{k: _pieces(r.pop(k, ())) for k in _CURVES},
-            **r,
+            **({k: _pieces(r.pop(k, ())) for k in _CURVES} | r),
         )
     for row in rows("copper_cables", "coax"):
         r = dict(row)
