@@ -62,6 +62,7 @@ from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, number, report
 from .fit import Fit
+from .reference import _kw
 
 __all__ = ["Graph", "space_graph", "power_graph", "cooling_graph", "network_graph",
            "ups_graph", "dc_graph", "fmp_graph", "single_points_of_failure", "disjoint_paths",
@@ -688,8 +689,8 @@ def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None
     problems = [Problem("failure", f"{', '.join(sorted(gone))} out: {s} has no power path.",
                         (f"spaces.{s}",)) for s in lost]  # fmt: skip
     if not at_least(available, load):
-        problems.append(Problem("failure", f"{', '.join(sorted(gone))} out: {available:,.0f} kW "
-                                f"of UPS left for {load:,.0f} kW of IT load.",
+        problems.append(Problem("failure", f"{', '.join(sorted(gone))} out: {_kw(available)} "
+                                f"of UPS left for {_kw(load)} of IT load.",
                                 ("basis.ups_module_kw", "basis.power_redundancy")))  # fmt: skip
     return Failure(tuple(sorted(gone)), available, load, not problems, lost, tuple(problems))
 

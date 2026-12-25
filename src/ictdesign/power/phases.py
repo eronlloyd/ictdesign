@@ -40,7 +40,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ..precision import within
+from ..precision import fmt, within
 from ..problems import Problem
 from .circuits import CircuitError, Feed
 
@@ -189,14 +189,16 @@ def balance(feed: Feed, outlets: Sequence[Outlet], *,
     imbalance = off / mean * 100 if mean else 0.0
 
     problems = [Problem("phase over",
-                        f"{feed.name} phase {k} carries {a:.1f} A, over the {limit:g} A it may "
+                        f"{feed.name} phase {k} carries {fmt(a, 'current_a', places=1)}, over "
+                        f"the {limit:g} A it may "
                         f"({feed.max_utilization_pct:g} % of {feed.amperage_a:g} A).",
                         (feed.name, k))
                 for k, a in line.items() if not within(a, limit)]  # fmt: skip
     if not within(imbalance, max_imbalance_pct):
         most, least = max(line, key=line.__getitem__), min(line, key=line.__getitem__)
         problems.append(Problem("imbalance",
-                                f"{feed.name} is {imbalance:.0f} % out of balance: move load "
+                                f"{feed.name} is {fmt(imbalance, 'share_pct', places=0)} out of "
+                                f"balance: move load "
                                 f"from phase {most} to phase {least}.",
                                 (feed.name, most, least), "warning"))  # fmt: skip
     return PhaseResult(feed, {k: round(w, 1) for k, w in leg_w.items()},
@@ -247,7 +249,8 @@ def check_banks(feed: Feed, outlets: Sequence[Outlet], bank_a: float) -> list[Pr
         leg_v = feed.voltage_v if legs <= set(DELTA) else feed.voltage_v / math.sqrt(3)
         amps = sum(o.draw_w for o in here) / (leg_v * feed.power_factor)
         if not within(amps, limit):
-            out.append(Problem("bank over", f"{feed.name} bank {name} carries {amps:.1f} A, over "
+            out.append(Problem("bank over", f"{feed.name} bank {name} carries "
+                                            f"{fmt(amps, 'current_a', places=1)}, over "
                                f"the {limit:g} A it may ({feed.max_utilization_pct:g} % of "
                                f"{bank_a:g} A).", (feed.name, name)))  # fmt: skip
     return out

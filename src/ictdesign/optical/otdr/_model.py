@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ...errors import ICTDesignError
+from ...precision import fmt
 
 # The version of the shape to_dict() gives; it changes when a key is renamed or removed.
 SCHEMA = "ictdesign.optical.otdr.Trace/1"
@@ -293,3 +294,8 @@ def _json(value: Value) -> Any:
     if isinstance(value, tuple):
         return [_json(v) for v in value]
     return value
+
+
+def _at_m(x_m: float) -> str:
+    """A distance along the fiber, to 0.1 m with its thousands grouped, as an OTDR shows it."""
+    return fmt(x_m, "position_m", places=1, commas=True)

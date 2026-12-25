@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING
 
 from .. import data
 from ..geometry.plan import inside
+from ..precision import fmt
 from ..spaces.floor import Layout
 from .graph import Edge, Graph
 
@@ -197,8 +198,10 @@ class Rules:
             if route.length_mm > limit:
                 out.append(Finding("entrance-length", "problem", route.a,
                                    "An unlisted outside plant cable runs "
-                                   f"{route.length_mm / 1000:.1f} m inside; it may run "
-                                   f"{limit / 1000:.2f} m from its entrance, so it needs a "
+                                   f"{fmt(route.length_mm / 1000, 'length_m', places=1)} inside; "
+                                   f"it may run "
+                                   f"{fmt(limit / 1000, 'length_m')} from its entrance, so it "
+                                   f"needs a "
                                    "listed cable or a transition there.",
                                    row["source"]))  # fmt: skip
         return out
@@ -245,7 +248,8 @@ class Rules:
                 if gap < sep:
                     pen = round(e.length_mm * row["penalty"])
                     yield Finding("power-separation", "penalty", e.key,
-                                  f"{e.key} runs {gap:.0f} mm from {p.name}, closer than "
+                                  f"{e.key} runs {fmt(gap, 'length_mm', places=0)} from "
+                                  f"{p.name}, closer than "
                                   f"{sep:g} mm: its {e.length_mm} mm costs {pen} mm more.",
                                   row["source"], pen)  # fmt: skip
                     break

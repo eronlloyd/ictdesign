@@ -46,6 +46,7 @@ from ..draw import Dim, Drawing, Line, Polygon, Rect, Style, Text
 from ..draw.drawing import INK, standard_layers
 from ..draw.elevations import BAND, band, height, mounted, wall
 from ..draw.section import Section
+from ..precision import fmt
 from .doors import DoorError, HardwareSet, Opening, category
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -342,15 +343,17 @@ def camera_section(
           Text(cx - 50, cy - 160, camera.name, 120, color=INK, valign="bottom",
                layer="labels"))  # fmt: skip
     d.add(height(e, 0, hmm, offset=-350, text="{:g} mm lens height"))
-    tilt = Text(cx + 300, cy - 200, f"tilted {mount.tilt_deg:g}° down, {camera.vfov_deg:.1f}° "
+    tilt = Text(cx + 300, cy - 200, f"tilted {mount.tilt_deg:g}° down, "
+                                    f"{fmt(camera.vfov_deg, 'vfov_deg')} "
                 f"vertical view", 110, color=INK, anchor="start", layer="labels")  # fmt: skip
     d.add(tilt)
     below = 450.0
     d.add(Dim(fx0, fy, e.page(blind, 0)[0], fy,
-              f"blind {blind / 1000:.2f} m" if v.near_m < inf else "blind", -below,
+              f"blind {fmt(blind / 1000, 'length_m')}" if v.near_m < inf else "blind", -below,
               layer="dimensions"))  # fmt: skip
     if r:
         a, b = e.page(r[0] * 1000, 0)[0], e.page(min(r[1] * 1000, length), 0)[0]
-        d.add(Dim(a, fy, b, fy, f"{need} {r[0]:.2f} to {r[1]:.2f} m", -below * 2,
+        d.add(Dim(a, fy, b, fy, f"{need} {fmt(r[0], 'length_m', unit=False)} to "
+                                f"{fmt(r[1], 'length_m')}", -below * 2,
                   layer="dimensions"))  # fmt: skip
     return d.fit(300)

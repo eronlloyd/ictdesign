@@ -14,6 +14,7 @@ of ``marking``.
 from ..draw import Circle, Drawing, Line, Polyline, Rect, Text
 from ..draw.drawing import INK, MUTED
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..units import mm_to_in
 from .ductbank import DuctBankResult
 from .marking import color_for
@@ -25,7 +26,7 @@ EARTH = "#f3ede2"  # soil between grade and the envelope
 
 
 def _len(mm: float) -> str:
-    return f"{mm:,.0f} mm ({mm_to_in(mm):.3g} in)"
+    return f"{fmt(mm, 'length_mm', places=0, commas=True)} ({mm_to_in(mm):.3g} in)"
 
 
 def section(result: DuctBankResult, *, uses: dict[str, str] | None = None,
@@ -129,12 +130,14 @@ def section(result: DuctBankResult, *, uses: dict[str, str] | None = None,
     items.append(Line(0, yc, first.cx_mm - first.outer_mm / 2, yc, stroke=INK,
                       width=sz * 0.04, arrow="both"))  # fmt: skip
     items.append(Text((first.cx_mm - first.outer_mm / 2) / 2, yc - sz * 0.7,
-                      f"{result.inp.cover_mm:,.0f} mm", sz * 0.8, color=INK))  # fmt: skip
+                      fmt(result.inp.cover_mm, "cover_mm", places=0, commas=True), sz * 0.8,
+                      color=INK))  # fmt: skip
     if len(row) > 1:
         a, b = row[0], row[1]
         x0, x1 = a.cx_mm + a.outer_mm / 2, b.cx_mm - b.outer_mm / 2
         items.append(Line(x0, yc, x1, yc, stroke=INK, width=sz * 0.04, arrow="both"))
-        items.append(Text((x0 + x1) / 2, yc - sz * 0.7, f"{result.inp.spacing_mm:,.0f} mm",
+        items.append(Text((x0 + x1) / 2, yc - sz * 0.7,
+                          fmt(result.inp.spacing_mm, "spacing_mm", places=0, commas=True),
                           sz * 0.8, color=INK))  # fmt: skip
     left = -sz * 4
     right = xr + sz * 2.4

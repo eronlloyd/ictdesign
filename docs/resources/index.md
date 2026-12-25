@@ -46,7 +46,7 @@ Structured cabling budgets each mated pair at 0.75 dB and each splice at 0.3 dB,
 
 #### DWDM grids and ROADM passbands
 
-r1 · 1 page
+r2 · 1 page
 
 [![Table of fixed DWDM grids: 12.5 GHz (0.10 nm), 349 channels in C, 565 in L; 25 GHz (0.20 nm), 175 channels in C, 281 in L; 50 GHz (0.40 nm), 87 channels in C, 140 in L; 100 GHz (0.80 nm), 42 channels in C, 70 in L. A spectrum chart of a flexible-grid plan of two 100G 50 GHz, two 400G 75 GHz and one 800G 112.5 GHz slots edge to edge. A passband chart of eight passes through a 75 GHz WSS, 53.0 GHz wide at 3 dB against a 60 GHz signal. Table of the passband after N passes: 1 passes 75.0 GHz; 2 passes 66.8 GHz; 4 passes 59.5 GHz; 6 passes 55.6 GHz; 8 passes 53.0 GHz; 12 passes 49.6 GHz; 16 passes 47.2 GHz.](sheets/dwdm-grids.png){ loading=lazy }](sheets/dwdm-grids-letter.pdf)
 
@@ -204,7 +204,7 @@ Most bad links are a port turned off, a setting that differs between the ends, o
 
 #### OTDR event signatures: reflective, non-reflective, gainer, ghost
 
-r1 · 1 page
+r2 · 1 page
 
 [![Six panels, each zoomed in on one event of a synthetic trace: 1. Reflective: a connection: A spike (light reflected at the glass-air-glass gap) and a step down (its loss). The spike's height gives the reflectance; the dead zone after it hides the next few meters.; 2. Non-reflective: a fusion splice: A step down with no spike. A bend looks the same but loses more at 1550 nm than at 1310 nm.; 3. Gainer: a splice to a fiber with a smaller mode field: A step up: the fiber after the splice scatters more light back, so the trace rises. It is not gain; the splice still loses light, shown from the other end.; 4. Ghost: an echo of the connection: A small spike with no loss after it, at twice the distance of the strong reflection at 800 m. Nothing is there: check that the distance matches an echo before hunting for it.; 5. End of the fiber: A large reflection (an open, cleaved end) or none (a break at an angle), then noise. Distance to the event is the fiber's length.. 6. A table of a gainer read from both ends: A to B reading -0.06 dB; B to A reading +0.18 dB; Average: the splice loss 0.06 dB.](sheets/otdr-event-signatures.png){ loading=lazy }](sheets/otdr-event-signatures-letter.pdf)
 
@@ -217,7 +217,7 @@ An OTDR reads the light a fiber scatters back. Each kind of event leaves its own
 
 #### Reading an OTDR trace: what each event looks like
 
-r2 · 1 page
+r3 · 1 page
 
 [![An OTDR trace of a 2.70 km campus link at 1310 nm: the backscatter falls slowly along the fiber, with markers at each event and the designed events above. Four panels zoom in: Connection at 150 m: A spike, its reflection at -55 dB, then a step down of 0.38 dB. For about 3 m after the spike the trace can't resolve another event: the dead zone.; Splice at 1,350 m: A step down of 0.15 dB with no spike: a fusion splice doesn't reflect.; Bend at 1,950 m: A step with no spike, like a splice, but 0.60 dB at 1550 nm against 0.10 dB at 1310 nm: a bend loses more at the longer wavelength. Shoot both to tell them apart.; End of the fiber at 2,700 m: A tall spike, the glass-to-air reflection at -14.7 dB, then the trace drops into the noise floor..](sheets/reading-an-otdr-trace.png){ loading=lazy }](sheets/reading-an-otdr-trace-letter.pdf)
 
@@ -230,7 +230,7 @@ An OTDR sends pulses into the fiber and plots the light scattered back against d
 
 #### Tier 1 loss testing: one-, two- and three-cord references
 
-r1 · 1 page
+r2 · 1 page
 
 [![Three diagrams of a light source and power meter zeroed through one, two or three cords: 1 cord: Zero the meter through the launch cord alone. The reading holds the link and both end connections: the method ANSI/TIA-568.3 prefers.; 2 cords: Zero through the launch and receive cords mated. One end connection is left out of the reading.; 3 cords: Zero through launch, a reference cord and receive cord. The reading holds neither end connection; use it when the ports don't match the cords.. A table of the limits for a 500 m OS2 link with two splices: 1 cord, 2 end connections, 2.60 dB at 1310 nm, 2.60 dB at 1550 nm; 2 cords, 1 end connections, 1.85 dB at 1310 nm, 1.85 dB at 1550 nm; 3 cords, 0 end connections, 1.10 dB at 1310 nm, 1.10 dB at 1550 nm.](sheets/tier1-testing.png){ loading=lazy }](sheets/tier1-testing-letter.pdf)
 

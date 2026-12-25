@@ -151,8 +151,8 @@ def test_the_result_reads_as_lines_and_as_json():
     case = _case("short-fiber", 1550)
     result = otdr.compare(case.trace(), case.channel)
     lines = result.lines()
-    assert lines[0].startswith("OTDR acceptance at 1550 nm: FAIL (fiber 1,505.0 m")
-    assert any("error: the fiber ends at 1,505.0 m" in line for line in lines)
+    assert lines[0].startswith("OTDR acceptance at 1550 nm: FAIL (fiber 1,505 m")
+    assert any("error: the fiber ends at 1,505 m" in line for line in lines)
     data = json.loads(json.dumps(result.to_dict()))
     assert data["passes"] is False
     assert data["problems"][0]["kind"] == "short-fiber"

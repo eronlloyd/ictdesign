@@ -746,7 +746,7 @@ def from_channel(ch: Channel, *, wavelength_nm: int = 1310, link_mm: float = 34.
     try:
         rows = ch.loss(wavelength_nm)
         if rows:
-            notes.append(f"Loss at {wavelength_nm} nm: {sum(r.db for r in rows):.2f} dB")
+            notes.append(f"Loss at {wavelength_nm} nm: {fmt(sum(r.db for r in rows), 'loss_db')}")
     except (ValueError, KeyError):
         pass
     x = d.elements[0].anchors["west"][0] if d.elements else 0.0
@@ -1041,7 +1041,9 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
             fill = report.fills.get(name)
             d += Label(name, size_mm=2.2).at((x + w / 2, top - 5.5))
             if fill:
-                d += Label(f"{fill.fill_pct:.0f}%", size_mm=2.0).at((x + w / 2, top - 2.5))
+                d += Label(fmt(fill.fill_pct, "fill_pct", places=0), size_mm=2.0).at(
+                    (x + w / 2, top - 2.5)
+                )
             marks.add((x + w / 2, top - 9), report.about(name), "middle")
 
     for c in building.cables:
@@ -1076,7 +1078,10 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
         fill = report.fills.get(p.name)
         text = f"{p.name}: {p.conduit.upper()} {p.size}"
         if fill:
-            text += f", {fill.fill_pct:.0f}% full of {fill.limit_pct:.0f}% allowed"
+            text += (
+                f", {fmt(fill.fill_pct, 'fill_pct', places=0)} full of "
+                f"{fmt(fill.limit_pct, 'limit_pct', places=0)} allowed"
+            )
         d += Label(text, align="start", size_mm=2.2).at((0.0, y))
         y += 3.8
     marks.add((0.0, y), report.about(building.name), "start")

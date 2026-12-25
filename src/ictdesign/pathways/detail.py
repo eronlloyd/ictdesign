@@ -183,7 +183,9 @@ def _fitting(c: Component, mat: str) -> list:
     edges = fitting_outline(_rail_line(c))[1] if c.carrier != "basket" else fitting_outline(c)[1]
     closed = c.carrier in ("solid", "channel", "wireway")
     out: list = [Polygon(outline, style=f"bottom-{mat}" if closed else "tray-open",
-                         title=f"{c.key}: {c.kind}" + (f", {c.radius_mm:.0f} mm inside radius"
+                         title=f"{c.key}: "
+                               f"{c.kind}" + (f", {fmt(c.radius_mm, 'radius_mm', places=0)} "
+                                              f"inside radius"
                                                        if c.radius_mm else ""),
                          layer="pathways/carriers", meta=_kind(c.kind))]  # fmt: skip
     pitch = RUNG_PITCH_MM.get(c.carrier)
@@ -341,7 +343,10 @@ def _vertical_fitting(c: Component, mat: str) -> list:
     d = c.depth_mm
     radius = c.radius_mm or 0.0
     out: list = []
-    tip = f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, {radius:.0f} mm inside radius"
+    tip = (
+        f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, "
+        f"{fmt(radius, 'length_mm', places=0)} inside radius"
+    )
     turn = 90.0
     if c.sloped:
         turn = c.angle_deg or 0.0
@@ -424,7 +429,7 @@ def _riser(c: Component, mat: str) -> list:
     h, d = c.width_mm / 2, c.depth_mm / 2
     a, b = (p[0] - u[0] * d, p[1] - u[1] * d), (p[0] + u[0] * d, p[1] + u[1] * d)
     box = _quad(a, b, n, -h, h)
-    tip = f"{c.key}: riser, {c.length_mm:.0f} mm"
+    tip = f"{c.key}: riser, {fmt(c.length_mm, 'length_mm', places=0)}"
     return [Polygon(box, style=f"riser-{mat}", title=tip, layer="pathways/carriers",
                     meta=_kind("riser")),
             Line(*box[0], *box[2], style="riser-x"),
@@ -448,7 +453,8 @@ def _radius(c: Component, r: float, style: str) -> list:
     s0, s1 = page(-bx, by), page(-ax, ay)  # toward the tangent points, -b and -a
     if (s1 - s0) % 360 > 180:
         s0, s1 = s1, s0
-    return [Arc(cx, cy, r, s0, s1, style=style, title=f"{c.key}: {r:.0f} mm inside radius",
+    return [Arc(cx, cy, r, s0, s1, style=style, title=f"{c.key}: {fmt(r, 'length_mm', places=0)} "
+                                                      f"inside radius",
                 meta=_kind("radius"))]  # fmt: skip
 
 

@@ -34,6 +34,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from ..pathways.components import SNAP_MM
+from ..precision import fmt
 from ..spaces.floor import Layout
 from ..spaces.keys import rack_key
 
@@ -102,7 +103,8 @@ def verify(route: "Route", layout: Layout, *, rules: "Rules | None" = None) -> l
     traced = _traced(route)
     for (e1, p1), (e2, p2) in itertools.pairwise(traced):
         if math.dist(p1[-1], p2[0]) > _GAP_MM:
-            out.append(f"A gap of {math.dist(p1[-1], p2[0]):.0f} mm between {e1.key} and "
+            out.append(f"A gap of {fmt(math.dist(p1[-1], p2[0]), 'length_mm', places=0)} between "
+                       f"{e1.key} and "
                        f"{e2.key}.")  # fmt: skip
     racks = {rack_key(layout, p): p for p in layout.racks}
     for key, end in ((route.a, traced[0][1][0] if traced else None),
@@ -122,10 +124,14 @@ def verify(route: "Route", layout: Layout, *, rules: "Rules | None" = None) -> l
         key = e.key
         chord = math.dist(pts[0], pts[-1])
         if e.length_mm < chord - _GAP_MM:
-            out.append(f"{key} is {e.length_mm} mm long, shorter than the {chord:.0f} mm "
+            out.append(f"{key} is {e.length_mm} mm long, shorter than the "
+                       f"{fmt(chord, 'length_mm', places=0)} "
                        "between its ends.")  # fmt: skip
         if len(pts) == 2 and abs(e.length_mm - chord) > _GAP_MM:
-            out.append(f"{key} is straight but {e.length_mm} mm long, not {chord:.0f} mm.")
+            out.append(
+                f"{key} is straight but {e.length_mm} mm long, not "
+                f"{fmt(chord, 'length_mm', places=0)}."
+            )
     path = [p for _, pts in traced for p in pts]
     ways = [d for p, q in itertools.pairwise(path) if (d := _direction(p, q))]
     for u, v in itertools.pairwise(ways):

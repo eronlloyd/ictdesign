@@ -23,7 +23,7 @@ from ...precision import fmt
 from ..testing import bidirectional_loss_db
 from ._compare import _candidates, _end_m, _tolerance
 from ._decode import SPEED_OF_LIGHT_M_PER_S
-from ._model import Event, OtdrError, Trace
+from ._model import Event, OtdrError, Trace, _at_m
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,14 +76,14 @@ class Bidirectional:
     def lines(self) -> list[str]:
         """The pairs as lines for a test report."""
         nm = f" at {self.wavelength_nm:g} nm" if self.wavelength_nm else ""
-        out = [f"Bidirectional{nm}: fiber {self.length_m:,.1f} m from A, "
-               f"{self.b_length_m:,.1f} m from B"]  # fmt: skip
+        out = [f"Bidirectional{nm}: fiber {_at_m(self.length_m)} from A, "
+               f"{_at_m(self.b_length_m)} from B"]  # fmt: skip
         for p in self.pairs:
             a = _loss(p.a_to_b)
             b = _loss(p.b_to_a)
             mean = "–" if p.loss_db is None else fmt(p.loss_db, "db")
             note = " (gainer)" if p.gainer else ("" if p.both else " (one end only)")
-            out.append(f"  {p.position_m:,.1f} m: A {a}, B {b}, mean {mean}{note}")
+            out.append(f"  {_at_m(p.position_m)}: A {a}, B {b}, mean {mean}{note}")
         return out
 
     def to_dict(self) -> dict:
@@ -156,8 +156,8 @@ def bidirectional(
                                                                 _tolerance(b_to_a))  # fmt: skip
     reach = max_offset_m if max_offset_m is not None else max(3 * tol, 0.01 * a_end)
     if abs(a_end - b_end) > reach:
-        raise OtdrError(f"the ends disagree on the fiber's length: {a_end:,.1f} m from A and "
-                        f"{b_end:,.1f} m from B, more than {reach:,.1f} m apart; they are "
+        raise OtdrError(f"the ends disagree on the fiber's length: {_at_m(a_end)} from A and "
+                        f"{_at_m(b_end)} from B, more than {_at_m(reach)} apart; they are "
                         "not the same fiber, or one trace's end is wrong")  # fmt: skip
     a_events = _candidates(a_to_b, tol)
     b_events = [(b_end - x, e) for x, e in _candidates(b_to_a, tol)]

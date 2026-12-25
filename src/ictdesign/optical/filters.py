@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import at_least
+from ..precision import at_least, fmt
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
@@ -293,11 +293,11 @@ def passband_drawing(
         "verdict": Style(color=color),
     }
     passes = len(shaped)
-    summary = f"{passes} pass{'es' if passes != 1 else ''}: {width:.1f} GHz wide at 3 dB"
+    summary = f"{passes} pass{'es' if passes != 1 else ''}: {fmt(width, 'width_ghz')} wide at 3 dB"
     if fit is not None:
         gap = abs(fit.margin_ghz)
         side = "wider" if fit.passes else "narrower"
-        summary += f", {gap:.1f} GHz {side} than the {signal_ghz:g} GHz signal"
+        summary += f", {fmt(gap, 'width_ghz')} {side} than the {signal_ghz:g} GHz signal"
     head = title or f"Passband of {passes} filter pass{'es' if passes != 1 else ''}"
     d = Drawing(units="mm", stroke=0.3, font=2.4, title=head, desc=summary + ".",
                 styles=styles)  # fmt: skip
@@ -349,7 +349,7 @@ def passband_drawing(
     w0, w1 = x_at(-width / 2), x_at(width / 2)
     d.add(Line(w0, y3, w0, top - 1.0, style="mark"), Line(w1, y3, w1, top - 1.0, style="mark"))
     d.add(Line(w0, top + 1.0, w1, top + 1.0, style="mark", arrow="both"))
-    d.add(Text((w0 + w1) / 2, top + 3.2, f"{width:.1f} GHz", 2.4, style="verdict"))
+    d.add(Text((w0 + w1) / 2, top + 3.2, fmt(width, "width_ghz"), 2.4, style="verdict"))
     # The legend, above the chart at the right, clear of the curves.
     one_name = f"one pass, {narrowest.passband_ghz:g} GHz"
     lx = left + width_mm - text_width(one_name, 2.2) - 10.0

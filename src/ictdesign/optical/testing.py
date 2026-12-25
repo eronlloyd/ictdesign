@@ -39,6 +39,7 @@ from .._compat import keywords
 from ..cabling import channels as chn
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 from . import components
 
 # How many end connections to the test cords each reference method leaves in the reading.
@@ -69,8 +70,9 @@ class LossLimit:
 
     @property
     def line(self) -> str:
-        return (f"{self.wavelength_nm} nm, {self.method} reference: ≤ {self.limit_db:.2f} dB "
-                f"({self.channel_db:.2f} dB channel + {self.end_connections} × "
+        return (f"{self.wavelength_nm} nm, {self.method} reference: ≤ "
+                f"{fmt(self.limit_db, 'limit_db')} "
+                f"({fmt(self.channel_db, 'channel_db')} channel + {self.end_connections} × "
                 f"{self.end_connection_db:g} dB end connections)")  # fmt: skip
 
 
@@ -370,7 +372,7 @@ class Acceptance:
         for e in self.events:
             r = "" if e.reflectance_db is None else f", reflectance ≤ {e.reflectance_db:g} dB"
             out.append(f"  OTDR: {e.kind} at {e.position_m:g} m ({e.name}): "
-                       f"≤ {e.loss_db:.2f} dB{r}")  # fmt: skip
+                       f"≤ {fmt(e.loss_db, 'loss_db')}{r}")  # fmt: skip
         out.append(f"  End faces: {self.inspection.name} ({self.inspection.source})")
         return out
 

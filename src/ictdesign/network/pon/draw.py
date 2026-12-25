@@ -41,6 +41,7 @@ from ...draw.chart import Axis, LineChart, Series
 from ...draw.drawing import Style
 from ...draw.graph import Graph, topology
 from ...optical.budget import DEFAULT_MARGIN_DB, POWER_PRESETS, LossInput, calculate_loss
+from ...precision import fmt
 from .budget import OntBudget, ont_budgets
 from .classes import Direction, PathClass, path_class
 from .odn import Odn
@@ -182,7 +183,11 @@ def split_plan(
         site = a.get("site") or ""
         head = f"{name} {site}".strip() if role == "splitter" else name
         meters = f"{lengths.get(n, 0):g} m"
-        return f"{head} · {meters} · {losses[n]:.1f} dB" if n in losses else f"{head} · {meters}"
+        return (
+            f"{head} · {meters} · {fmt(losses[n], 'loss_db', places=1)}"
+            if n in losses
+            else f"{head} · {meters}"
+        )
 
     def node_style(n, a) -> str | None:
         if n == worst:
@@ -197,7 +202,7 @@ def split_plan(
     }
     title = f"Split plan, {_full(cls)}"
     if worst is not None:
-        title += f": worst ONT {worst}, {losses[worst]:.1f} dB"
+        title += f": worst ONT {worst}, {fmt(losses[worst], 'loss_db', places=1)}"
     return topology(g, layout="tree", root=root, direction="right", node_size=(56.0, 7.0),
                     gap=(3.0, 14.0), node_label=node_label, node_style=node_style,
                     styles=styles, title=title)  # fmt: skip
