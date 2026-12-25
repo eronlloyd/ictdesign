@@ -3,7 +3,7 @@
 import pytest
 
 from ictdesign.cabling.cables import CableLine
-from ictdesign.planning import rules as R
+from ictdesign.planning.floor import rules as R
 from ictdesign.routing.catalog import hall
 from ictdesign.routing.tray_study import Load, TrayAssembly, TrayRoute, tray_study
 from ictdesign.spaces.keys import rack_name
@@ -16,6 +16,7 @@ name = "Narrowest aisle"
 value = 1829
 unit = "mm"
 basis = "owner"
+tied_to = "ADA 403.5.1, 36 in clear width: twice"
 why = "6 ft between rows"
 ask = "owner"
 try = [1524, 1676]
@@ -53,7 +54,7 @@ def study(near=100, far=100):
 def limit(measure, side, args="{}"):
     return R.loads(
         f'{HEAD}[[limit]]\nid = "x"\nname = "X"\nmeasure = "{measure}"\n{side}\nargs = {args}\n'
-        'basis = "owner"\nwhy = "A test"\nask = "owner"\n'
+        'basis = "owner"\ntied_to = "A code"\nwhy = "A test"\nask = "owner"\n'
     )
 
 
@@ -69,7 +70,7 @@ def test_a_file_gives_its_rules():
 
 
 def test_everything_wrong_is_listed_at_once():
-    text = (AISLE.replace('"owner"\nwhy', '"hearsay"\nwhy') + FILL.replace("at_most", "atmost")
+    text = (AISLE.replace('basis = "owner"', 'basis = "rumor"') + FILL.replace("at_most", "atmost")
             + CORD.replace("cable_length_m", "beauty"))  # fmt: skip
     with pytest.raises(R.RuleError) as e:
         R.loads(text)
@@ -89,6 +90,8 @@ def test_everything_wrong_is_listed_at_once():
         ("at_most = 50", "at_most = true", "give one number"),
         ("at_most = 50", "at_most = 50\nargs = {tier = 1}", "takes no tier"),
         ('"tray_fill_pct"', '"gap_m"\nargs = {a = "R0*"}', "gap_m needs b"),
+        ('basis = "standard"', 'basis = "owner"', "say what it is tied_to"),
+        ('basis = "standard"', 'basis = "assumed"\ntied_to = " "', "say what it is tied_to"),
         ('id = "fill"', "", "limit 1: has no id"),
         ('why = "Room to add cables"', "", "has no why"),
     ],
@@ -191,6 +194,12 @@ def test_a_broken_limit_names_the_rule_its_source_and_who_can_change_it():
     assert (p.kind, p.severity, p.source) == ("fill", "error", "TIA-569")
     assert p.message == "Fullest tray is 60.8 %; the limit is at most 50 %. It is fixed."
     assert R.loads(HEAD + FILL).judge(study(0, 300)).ok
+
+
+def test_a_rule_of_ours_says_what_it_is_tied_to():
+    ours = FILL.replace('"standard"\nsource = ', '"owner"\ntied_to = ')
+    p = R.loads(HEAD + ours).judge(study(0, 400)).problems[0]
+    assert p.source == "owner, tied to TIA-569"
 
 
 def test_cable_length_counts_each_cable_once():

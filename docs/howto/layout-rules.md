@@ -7,7 +7,7 @@ summary: "keep what a hall must meet and what makes it better in one TOML file: 
 
 Several designs for the same trays could work. Which ones meet every limit, and which of those is
 best? A rule file answers the same way each time, whoever asks: a person, a script or an agent. It
-is read by [`planning.rules`](../reference/planning/rules.md).
+is read by [`planning.floor.rules`](../reference/planning/floor/rules.md).
 
 ## Write the rules
 
@@ -37,6 +37,7 @@ where it comes from, why it is there and who has to agree before it changes:
 ... measure = "cable_length_m"
 ... at_most = 30
 ... basis = "owner"
+... tied_to = "ANSI/TIA-568, 100 m channel: stricter"
 ... why = "The longest length in stock"
 ... ask = "owner"
 ...
@@ -52,6 +53,8 @@ where it comes from, why it is there and who has to agree before it changes:
 
 - `basis` is `code`, `standard`, `owner`, `engineering` or `assumed`. A code or a standard also
   needs a `source`: the document and the clause.
+- Any other rule is your own, and it can't stand alone. `tied_to` names the standard or code value
+  it goes by, and how: the same, stricter, or a multiple of it.
 - `ask = "nobody"` fixes a rule. Nothing can change it, not even a file that extends this one.
 - The first goal decides. The next ones only break ties.
 
@@ -64,7 +67,7 @@ each route. This one is the hall of
 [the tray report guide](tray-study-file.md):
 
 ```pycon
->>> from ictdesign.planning.rules import load
+>>> from ictdesign.planning.floor.rules import load
 >>> from ictdesign.routing.tray_records import example, run
 >>> rules = load("rules.toml")
 >>> drawn = run(example()).study
@@ -80,7 +83,7 @@ sends a pair of the trunks the other way around the hall. Another puts all six i
 `rank` puts the designs that meet every limit first, then sorts by the goals:
 
 ```pycon
->>> from ictdesign.planning.rules import rank
+>>> from ictdesign.planning.floor.rules import rank
 >>> def trunks_up(study):
 ...     for route in ("MDA to B6", "MDA to C6", "A6 by the west"):
 ...         study = study.add_tier(route).move("144F trunk", 2, route=route, phase=3, to_tier=2)
@@ -109,7 +112,7 @@ fills up, draw the study's [bottleneck map](tray-study-file.md#the-report).
 `changed` gives new rules and leaves the old ones as they are. A fixed rule refuses, whoever asks:
 
 ```pycon
->>> from ictdesign.planning.rules import RuleError
+>>> from ictdesign.planning.floor.rules import RuleError
 >>> rules.changed("reach", 15).value("reach")
 15
 >>> try:
@@ -124,27 +127,28 @@ Write `rules.digest` beside a result. Two results with the same digest were judg
 ## Keep a project's rules apart
 
 A project's file `extends` another and holds only what differs. A rule with the same `id` changes
-the fields it gives; a new `id` adds a rule. This one adds a gap between two racks, with no code:
+the fields it gives; a new `id` adds a rule. This one keeps more room in the trays over the rows, with no code:
 
 ```pycon
 >>> project = """
 ... extends = "rules.toml"
-... name = "Hall trays, racks apart"
+... name = "Hall trays, rows kept light"
 ...
 ... [[limit]]
-... id = "apart"
-... name = "Gap between the MDA and the HDA"
-... measure = "gap_m"
-... args = {a = "MDA", b = "HDA"}
-... at_least = 5
-... basis = "assumed"
-... why = "One local event should not reach both"
+... id = "rows"
+... name = "Fullest row tray"
+... measure = "tray_fill_pct"
+... args = {pathway = "Row *"}
+... at_most = 15
+... basis = "owner"
+... tied_to = "ANSI/TIA-569, 50 % maximum fill: stricter"
+... why = "The cabinets will be cabled again in a few years"
 ... ask = "owner"
 ... """
 >>> _ = Path("project.toml").write_text(project)
 >>> for p in load("project.toml").judge(trunks_up(drawn)).problems:
 ...     print(p.message)
-Gap between the MDA and the HDA is 3.1904 m; the limit is at least 5 m. To change it, ask: owner.
+Fullest row tray is 17.83 %; the limit is at most 15 %. To change it, ask: owner.
 ```
 
 ## Measure something new
@@ -164,7 +168,7 @@ write a function of the study and give its unit. The rest of its arguments are t
 in `args`:
 
 ```pycon
->>> from ictdesign.planning.rules import loads, measure
+>>> from ictdesign.planning.floor.rules import loads, measure
 >>> @measure("tiers")
 ... def most_tray_tiers(study):
 ...     """The most trays stacked on any route."""

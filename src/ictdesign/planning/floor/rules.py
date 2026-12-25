@@ -9,10 +9,12 @@ A rule file is TOML with three kinds of rule:
 * ``[[goal]]``: a ``measure`` to have the ``most`` or the ``least`` of. The first goal decides;
   the next one only breaks a tie.
 
-Every setting and limit says where it comes from (``basis``, one of ``BASES``, with a ``source``
-for a code or a standard), ``why`` it is there, and who has to agree before it changes
-(``ask``). ``ask = "nobody"`` fixes it: ``RuleSet.changed`` refuses to touch it, whoever asks.
-A project's file ``extends`` another and holds only what differs.
+Every setting and limit says where it comes from (``basis``, one of ``BASES``), ``why`` it is
+there, and who has to agree before it changes (``ask``). A code or a standard has a ``source``,
+the document and clause. Any other rule is ours, and is never left standing alone: ``tied_to``
+names the standard or code value it goes by, and how (the same, stricter, a multiple of it).
+``ask = "nobody"`` fixes it: ``RuleSet.changed`` refuses to touch it, whoever asks. A project's
+file ``extends`` another and holds only what differs.
 
 A limit or a goal names a **measure**: a function of what is judged, with its arguments in the
 file, so most new rules need no code. ``measures()`` lists them, and ``@measure(unit)`` adds one.
@@ -33,6 +35,7 @@ measures one study, and ``rank`` puts several in order, the same order each time
 ... measure = "tray_fill_pct"
 ... at_most = 50
 ... basis = "owner"
+... tied_to = "ANSI/TIA-569, 50 % maximum fill: the same"
 ... why = "Room to add cables later"
 ... ask = "owner"
 ...
@@ -64,13 +67,13 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from ..precision import at_least, within
-from ..problems import Problem
-from ..spaces.keys import rack_name
-from .reference import PlanningError
+from ...precision import at_least, within
+from ...problems import Problem
+from ...spaces.keys import rack_name
+from ..reference import PlanningError
 
 if TYPE_CHECKING:
-    from ..routing.tray_study import TrayStudy
+    from ...routing.tray_study import TrayStudy
 
 __all__ = ["BASES", "FIXED", "FORMAT", "SCHEMA", "Goal", "Judgment", "Limit", "Measure",
            "RuleError", "RuleSet", "Setting", "load", "loads", "measure", "measures",
@@ -284,7 +287,8 @@ def _boxes(study: TrayStudy, name: str) -> list[tuple[float, float, float, float
 @dataclass(frozen=True, slots=True)
 class Setting:
     """A size a search works within: its ``value`` in ``unit``, and the other values it may
-    ``try``. See the module for ``basis``, ``source``, ``why`` and ``ask``."""
+    ``try``. See the module for ``basis``, ``source``,
+    ``tied_to``, ``why`` and ``ask``."""
 
     id: str
     name: str
@@ -294,6 +298,7 @@ class Setting:
     why: str
     ask: str
     source: str = ""
+    tied_to: str = ""
     tries: tuple[Value, ...] = ()
 
 
@@ -312,6 +317,7 @@ class Limit:
     at_least: float | None = None
     args: Mapping[str, Any] = field(default_factory=dict)
     source: str = ""
+    tied_to: str = ""
 
     def met(self, value: float) -> bool:
         """True where ``value`` is within the limit, or at it."""
@@ -449,7 +455,8 @@ class RuleSet:
                 who = "It is fixed." if x.ask == FIXED else f"To change it, ask: {x.ask}."
                 problems.append(Problem(
                     x.id, f"{x.name} is {got:.5g} {unit}; the limit is {side} {kept:g} {unit}. "
-                    f"{who}", (x.id,), "error", x.source or x.basis))  # fmt: skip
+                    f"{who}", (x.id,), "error",
+                    x.source or f"{x.basis}, tied to {x.tied_to}"))  # fmt: skip
         return Judgment(subject, limits, {g.id: _take(g, subject) for g in self.goals},
                         tuple(problems))  # fmt: skip
 
@@ -576,6 +583,10 @@ def _tables(d: dict, kind: str) -> list[dict]:
     return rows
 
 
+def _is_text(v: object) -> bool:
+    return isinstance(v, str) and bool(v.strip())
+
+
 def _is_number(v: object) -> bool:
     return isinstance(v, int | float) and not isinstance(v, bool) and v == v
 
@@ -591,7 +602,8 @@ def _fixed(v: Any) -> Any:
 _TEXT = {"setting": ("name", "unit", "basis", "why", "ask"),
          "limit": ("name", "measure", "basis", "why", "ask"),
          "goal": ("name", "measure", "want")}  # fmt: skip
-_MORE = {"setting": ("value", "try", "source"), "limit": ("at_most", "at_least", "args", "source"),
+_MORE = {"setting": ("value", "try", "source", "tied_to"),
+         "limit": ("at_most", "at_least", "args", "source", "tied_to"),
          "goal": ("args",)}  # fmt: skip
 
 
@@ -629,14 +641,17 @@ def _rules(d: dict) -> RuleSet:
 
 def _wrong(kind: str, r: dict) -> list[str]:
     """What is wrong with one rule."""
-    bad = [f"has no {k}" for k in _TEXT[kind] if not isinstance(r.get(k), str) or not r[k]]
+    bad = [f"has no {k}" for k in _TEXT[kind] if not _is_text(r.get(k))]
     bad += [f"{k} is not a field of a {kind}"
             for k in sorted(r.keys() - {"id", *_TEXT[kind], *_MORE[kind]})]  # fmt: skip
     if kind != "goal" and r.get("basis"):
         if r["basis"] not in BASES:
             bad.append(f"basis is one of {', '.join(BASES)}")
-        elif r["basis"] in ("code", "standard") and not r.get("source"):
-            bad.append(f"a {r['basis']} needs a source: the document and clause")
+        elif r["basis"] in ("code", "standard"):
+            if not _is_text(r.get("source")):
+                bad.append(f"a {r['basis']} needs a source: the document and clause")
+        elif not _is_text(r.get("tied_to")):
+            bad.append("say what it is tied_to: the standard or code value it goes by, and how")
     if kind == "setting":
         if not _is_value(r.get("value")):
             bad.append("value is a number, or a list of them")
