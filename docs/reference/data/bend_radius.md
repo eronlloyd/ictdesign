@@ -49,7 +49,7 @@ project should confirm against the product it buys.
 
 ## `[[rule]]`
 
-9 rows.
+10 rows.
 
 | `slug` | `label` | `family` | `example_od_mm` | `installed_od_multiple` | `pulling_od_multiple` | `installed_radius_mm` | `pulling_radius_mm` | `installed_bands` | Source |
 |---|---|---|---|---|---|---|---|---|---|
@@ -59,9 +59,10 @@ project should confirm against the product it buys.
 | fiber-indoor | Indoor fiber, more than 4 fibers | fiber | 6.2 | 10 | 20 |  |  |  | [4] |
 | fiber-osp | Outside plant fiber (loose tube) | fiber | 10.5 | 10 | 20 |  |  |  | [5] |
 | coax-drop | Coax drop (RG-59, RG-6, RG-11) | coax | 6.9 | 10 |  |  |  |  | [6] |
-| power-mc | Power, MC cable with interlocked armor | power | 12.7 | 7 |  |  |  |  | [7] |
-| power-tc | Power, tray cable (TC) without metal shield | power | 20 |  |  |  |  | [{up_to_od_in = 1, od_multiple = 4}, {up_to_od_in = 2, od_multiple = 5}, {od_… | [8] |
-| power-mv | Power, shielded medium voltage (over 1000 V) | power | 35 | 12 |  |  |  |  | [9] |
+| twinax-dac | Twinax direct attach cable (DAC) | copper | 4.5 | 10 |  |  |  |  | [7] |
+| power-mc | Power, MC cable with interlocked armor | power | 12.7 | 7 |  |  |  |  | [8] |
+| power-tc | Power, tray cable (TC) without metal shield | power | 20 |  |  |  |  | [{up_to_od_in = 1, od_multiple = 4}, {up_to_od_in = 2, od_multiple = 5}, {od_… | [9] |
+| power-mv | Power, shielded medium voltage (over 1000 V) | power | 35 | 12 |  |  |  |  | [10] |
 
 **Sources**
 
@@ -71,6 +72,7 @@ project should confirm against the product it buys.
 4. ANSI/TIA-568.3-D, inside plant and indoor-outdoor cable: 10 × OD with no load and 20 × OD under tensile load unless the maker gives other values (needs validation, pending)
 5. ANSI/TIA-568.3-D, outside plant cable: 10 × OD with no load, 20 × OD under tensile load (needs validation, pending)
 6. Typical of makers' data sheets for series 59, 6 and 11 drop cable (about 7 to 10 × OD; 10 × OD taken); no value while pulling: the maker's (needs validation, pending)
-7. NFPA 70 (NEC) 330.24(B), Type MC cable with interlocked or corrugated sheath (7 × OD); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)
-8. NFPA 70 (NEC) 336.24, Type TC cable without metal shielding: 4 × OD up to 1 in, 5 × OD over 1 in up to 2 in, 6 × OD over 2 in; while pulling, the maker's (needs validation, pending)
-9. NFPA 70 (NEC) 300.34, conductors over 1000 V: 12 × OD shielded or lead-covered (8 × OD nonshielded); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)
+7. Typical of makers' data sheets for passive and active twinax direct attach cables (about 5 to 10 × OD, larger for thicker gauges; 10 × OD taken); no value while pulling: the maker's (needs validation, pending)
+8. NFPA 70 (NEC) 330.24(B), Type MC cable with interlocked or corrugated sheath (7 × OD); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)
+9. NFPA 70 (NEC) 336.24, Type TC cable without metal shielding: 4 × OD up to 1 in, 5 × OD over 1 in up to 2 in, 6 × OD over 2 in; while pulling, the maker's (needs validation, pending)
+10. NFPA 70 (NEC) 300.34, conductors over 1000 V: 12 × OD shielded or lead-covered (8 × OD nonshielded); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)

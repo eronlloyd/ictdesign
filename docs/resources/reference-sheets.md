@@ -18,9 +18,9 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ### Bend radius and G.657 fiber classes
 
-r1 · 1 page
+r2 · 1 page
 
-[![Table of least bend radius by cable family, installed and while pulling: 4-pair twisted pair (Cat 5e, 6, 6A), example 7.6 mm: installed 4 × OD (30.4 mm), pulling 8 × OD (60.8 mm); Multipair backbone copper (25 pair and up), example 13 mm: installed 10 × OD (130 mm), pulling maker's; Indoor fiber, 2 or 4 fibers, example 4.8 mm: installed 25 mm, pulling 50 mm; Indoor fiber, more than 4 fibers, example 6.2 mm: installed 10 × OD (62 mm), pulling 20 × OD (124 mm); Outside plant fiber (loose tube), example 10.5 mm: installed 10 × OD (105 mm), pulling 20 × OD (210 mm); Coax drop (RG-59, RG-6, RG-11), example 6.9 mm: installed 10 × OD (69 mm), pulling maker's; Power, MC cable with interlocked armor, example 12.7 mm: installed 7 × OD (88.9 mm), pulling maker's; Power, tray cable (TC) without metal shield, example 20 mm: installed 4 × OD (80 mm), pulling maker's; Power, shielded medium voltage (over 1000 V), example 35 mm: installed 12 × OD (420 mm), pulling maker's. A to-scale drawing of a 4.8 mm indoor fiber cable bent at 25 mm installed and 50 mm while pulling. Table of the tightest macrobend radius of each fiber class: G.652.D 30 mm, 100 turns, — at 1550 nm, 0.1 dB at 1625 nm; G.657.A1 10 mm, 1 turns, 0.75 dB at 1550 nm, 1.5 dB at 1625 nm; G.657.A2 7.5 mm, 1 turns, 0.5 dB at 1550 nm, 1 dB at 1625 nm; G.657.B3 5 mm, 1 turns, 0.15 dB at 1550 nm, 0.45 dB at 1625 nm.](sheets/bend-radius.png){ loading=lazy }](sheets/bend-radius-letter.pdf)
+[![Table of least bend radius by cable family, installed and while pulling: 4-pair twisted pair (Cat 5e, 6, 6A), example 7.6 mm: installed 4 × OD (30.4 mm), pulling 8 × OD (60.8 mm); Multipair backbone copper (25 pair and up), example 13 mm: installed 10 × OD (130 mm), pulling maker's; Indoor fiber, 2 or 4 fibers, example 4.8 mm: installed 25 mm, pulling 50 mm; Indoor fiber, more than 4 fibers, example 6.2 mm: installed 10 × OD (62 mm), pulling 20 × OD (124 mm); Outside plant fiber (loose tube), example 10.5 mm: installed 10 × OD (105 mm), pulling 20 × OD (210 mm); Coax drop (RG-59, RG-6, RG-11), example 6.9 mm: installed 10 × OD (69 mm), pulling maker's; Twinax direct attach cable (DAC), example 4.5 mm: installed 10 × OD (45 mm), pulling maker's; Power, MC cable with interlocked armor, example 12.7 mm: installed 7 × OD (88.9 mm), pulling maker's; Power, tray cable (TC) without metal shield, example 20 mm: installed 4 × OD (80 mm), pulling maker's; Power, shielded medium voltage (over 1000 V), example 35 mm: installed 12 × OD (420 mm), pulling maker's. A to-scale drawing of a 4.8 mm indoor fiber cable bent at 25 mm installed and 50 mm while pulling. Table of the tightest macrobend radius of each fiber class: G.652.D 30 mm, 100 turns, — at 1550 nm, 0.1 dB at 1625 nm; G.657.A1 10 mm, 1 turns, 0.75 dB at 1550 nm, 1.5 dB at 1625 nm; G.657.A2 7.5 mm, 1 turns, 0.5 dB at 1550 nm, 1 dB at 1625 nm; G.657.B3 5 mm, 1 turns, 0.15 dB at 1550 nm, 0.45 dB at 1625 nm.](sheets/bend-radius.png){ loading=lazy }](sheets/bend-radius-letter.pdf)
 
 A bend radius is measured to the inside of the bend. A cable is pulled at a larger radius than it rests at, because tension presses it into the bend: twice as large for fiber.
 
@@ -187,6 +187,19 @@ A connector's end face is read in zones from the core out. The core may hold alm
 - **Data:** [JSON](../howto/data/end-face-zones.json) · [End-face inspection zones CSV](../howto/data/end-face-zones-zones.csv)
 - **To be verified:** IEC 61300-3-35 inspection criteria
 
+### Link down or high error rate: what to check, in order
+
+r1 · 1 page
+
+[![Two numbered lists. The link is down: 1 The port is turned off: Turn both ends' ports on.; 2 A module isn't seated or isn't seen: Reseat it until it latches. Check the switch lists it.; 3 The two ends run at different speeds or lane counts: Set the same speed, and the same split, at both ends.; 4 The two ends use different FEC: Set the same FEC at both ends.; 5 This end sends no light: Turn the port on. If it is on, swap the module.; 6 No light arrives: Check the far end sends, then the polarity, then the fiber. The link is up with errors: 1 A dirty end face: Inspect and clean both plugs and both receptacles.; 2 A cable bent too tight or pulled: Open the bend past its least radius. Take the strain off the plug.; 3 A module too hot: Clear the airflow. Fill the empty slots with blanks.; 4 A bad module or cable: Swap one part at a time, and see whether the errors move with it. Table of readings: Transmit 0.0001 mW: This end sends no light; Receive 0.0001 mW: No light arrives; Receive under 0.05 mW: A dirty end face; Case over 70 °C: A module too hot. Table of error correction codes: RS-FEC (528,514) fixes 7 of 528 symbols, 25G lanes (NRZ): 25G and 100G; RS-FEC (544,514) fixes 15 of 544 symbols, 50G and 100G lanes (PAM4): 200G, 400G and 800G. Table of the clean test time that proves each rate: InfiniBand limit 1e-12, 30.0 s, 15.0 s, 7.5 s, 3.7 s; Factory test 1e-15, 8.3 h, 4.2 h, 2.1 h, 62 min.](sheets/link-fault-guide.png){ loading=lazy }](sheets/link-fault-guide-letter.pdf)
+
+Most bad links are a port turned off, a setting that differs between the ends, or a dirty plug. Check those before you swap a cable.
+
+- **Print:** [PDF, US Letter](sheets/link-fault-guide-letter.pdf) · [PDF, ISO A4](sheets/link-fault-guide-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/link-fault-guide.png) · [SVG](sheets/link-fault-guide.svg)
+- **Data:** [JSON](../howto/data/link-fault-guide.json) · [Link faults, cheapest check first CSV](../howto/data/link-fault-guide-causes.csv)
+- **To be verified:** IEEE 802.3 Clauses 91, 108 and 119 (RS-FEC)
+
 ### OTDR event signatures: reflective, non-reflective, gainer, ghost
 
 r1 · 1 page
@@ -227,6 +240,19 @@ A light source and power meter read a link's loss against the meter's zero. How 
 - **To be verified:** ANSI/TIA-568.3-E Annex E and ANSI/TIA-526-7-A / -14-C reference methods (#77)
 
 ## Connectors and pluggables
+
+### AI interconnects: reach, power and bend by cable type
+
+r1 · 1 page
+
+[![Table of 400G and 800G twin-port OSFP cables and modules: Passive copper (DAC) 400G, 2 m, 0.1 W at each end, 8.9 mm across, bend 89 mm at the plug and 44.5 mm elsewhere; Active copper (ACC) 400G, 3 m, 1.5 W at each end, maker's across, bend 70 mm at the plug and 34.5 mm elsewhere; Multimode fiber, SR4 400G, 50 m, 17 W at each end, 3 mm across, bend 30 mm at the plug and 30 mm elsewhere; Singlemode fiber, DR4 400G, 500 m, 17 W at each end, 3 mm across, bend 30 mm at the plug and 30 mm elsewhere; Active copper splitter (LACC) 800G, 2.5 m, 4.3 W at each end, maker's across, bend maker's at the plug and maker's elsewhere; Active electrical (AEC) 800G, 3 m, 27 W at each end, maker's across, bend maker's at the plug and maker's elsewhere; Singlemode fiber, DR4 800G, 500 m, 33.5 W at each end, 3 mm across, bend 30 mm at the plug and 30 mm elsewhere; Singlemode fiber, FR4 800G, 2 km, 33.5 W at each end, maker's across, bend 30 mm at the plug and 30 mm elsewhere. Table of what reaches: 1 m: DAC, ACC, SR4, DR4 at 400G, LACC, AEC, DR4, FR4 at 800G; 2 m: ACC, SR4, DR4 at 400G, LACC, AEC, DR4, FR4 at 800G; 2.5 m: ACC, SR4, DR4 at 400G, AEC, DR4, FR4 at 800G; 10 m: SR4, DR4 at 400G, DR4, FR4 at 800G; 40 m: SR4, DR4 at 400G, DR4, FR4 at 800G; 100 m: DR4 at 400G, DR4, FR4 at 800G; 400 m: DR4 at 400G, DR4, FR4 at 800G; 1,000 m: none at 400G, FR4 at 800G. Bar chart of the most power at each end.](sheets/ai-interconnects.png){ loading=lazy }](sheets/ai-interconnects-letter.pdf)
+
+Copper draws almost nothing and reaches the next rack. Fiber reaches the hall, and each module takes 17 W or more. Pick the shortest reach that still leaves a tenth in hand.
+
+- **Print:** [PDF, US Letter](sheets/ai-interconnects-letter.pdf) · [PDF, ISO A4](sheets/ai-interconnects-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/ai-interconnects.png) · [SVG](sheets/ai-interconnects.svg)
+- **Data:** [JSON](../howto/data/ai-interconnects.json) · [AI interconnects by kind CSV](../howto/data/ai-interconnects-kinds.csv)
+- **To be verified:** the maker's current data sheets
 
 ### Breakouts: one parallel port as several
 
@@ -653,6 +679,19 @@ Telecom equipment runs on -48 V DC from rectifiers and a battery string. Every f
 - **Share:** [PNG, 1920 × 1080](sheets/dc-plants.png) · [SVG](sheets/dc-plants.svg)
 - **Data:** [JSON](../howto/data/dc-plants.json) · [Feed reach from a -48 V plant at end of discharge CSV](../howto/data/dc-plants-reach.csv)
 - **To be verified:** ETSI EN 300 132-2 voltage window (#324)
+
+### Busbar and liquid loop: current and coolant for a high-power rack
+
+r1 · 1 page
+
+[![Drawing of a rack from behind with a busbar down its middle, a cool supply manifold and a warm return manifold, and a coolant distribution unit between them and the building's water. Table of current: 15 kW: 42 A at 208 V, 21 A at 415 V, 326 A on a 51 V busbar, 288 A on a 54 V one; 40 kW: 111 A at 208 V, 56 A at 415 V, 870 A on a 51 V busbar, 769 A on a 54 V one; 80 kW: 222 A at 208 V, 111 A at 415 V, 1,739 A on a 51 V busbar, 1,538 A on a 54 V one; 120 kW: 333 A at 208 V, 167 A at 415 V, 2,609 A on a 51 V busbar, 2,308 A on a 54 V one; 140 kW: 389 A at 208 V, 195 A at 415 V, 3,043 A on a 51 V busbar, 2,692 A on a 54 V one. Table and chart of water flow in liters per minute at a rise of 5 °C, 8 °C, 10 °C, 15 °C: 15 kW 43, 27, 22, 14; 40 kW 115, 72, 58, 38; 80 kW 230, 144, 115, 77; 120 kW 346, 216, 173, 115; 140 kW 403, 252, 202, 134. Table of what a 120 kW rack leaves to the air: cold plates take 70 %, 36 kW left, 8,946 m³/h; cold plates take 85 %, 18 kW left, 4,473 m³/h; cold plates take 95 %, 6 kW left, 1,491 m³/h.](sheets/busbar-and-liquid-loop.png){ loading=lazy }](sheets/busbar-and-liquid-loop-letter.pdf)
+
+A 120 kW rack takes over 2,000 A on a 48 V class busbar and some 170 liters of water a minute. What the cold plates miss still has to leave by air.
+
+- **Print:** [PDF, US Letter](sheets/busbar-and-liquid-loop-letter.pdf) · [PDF, ISO A4](sheets/busbar-and-liquid-loop-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/busbar-and-liquid-loop.png) · [SVG](sheets/busbar-and-liquid-loop.svg)
+- **Data:** [JSON](../howto/data/busbar-and-liquid-loop.json) · [Busbar current and water flow by rack power CSV](../howto/data/busbar-and-liquid-loop-racks.csv)
+- **To be verified:** the rack maker's busbar rating, flow and share of heat to liquid
 
 ### Fault managed power: NEC Class 4 rules and reach
 

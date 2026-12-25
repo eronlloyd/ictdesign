@@ -26,6 +26,9 @@ package covers.
 - [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed and while
   pulling, drawn to scale beside a credit card, and a gauge printed at full size to check a bend in
   the field.
+- [Spread a long cable drawing over pages](long-drawings.md): a long cable channel or assembly drawn
+  at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with
+  matching continuation marks and a numbered key.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study, rows of
   cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports and
@@ -67,9 +70,15 @@ package covers.
 - [Size an IDF UPS from the closet's PoE budget](idf-ups.md): each switch's PoE budget by class,
   what it draws from the wall, a rack UPS sized from the budgets with its runtime and heat, and its
   one-line.
+- [Power a rack the way NetBox records it](rack-power-netbox.md): panels, A and B feeds, PDUs and
+  each server's power supplies as NetBox power cables, the two-feed check, what each feed carries
+  with one lost, and the objects NetBox imports.
 - [Size a −48 V feed and its battery](dc-power.md): rectifiers, a conductor and fuse for each feed
   checked against the voltage window, battery strings for a runtime, the plant's single line, and
   what a failure leaves.
+- [Balance a rack PDU and check its failover](pdu-phases.md): the servers of a rack spread over a
+  three-phase PDU's legs, each line's current against the breaker, and what each PDU carries when
+  the other fails.
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and drawn as
   a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's
   ERCES profile, and a coverage heat map.
@@ -143,6 +152,14 @@ package covers.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
+- [Check an installed fabric against its design](cable-validation.md): a GPU cluster's named cables
+  written as the workbook NVIDIA's Cable Validation Tool checks the installed fabric against.
+- [Follow a fabric's cable weight to the hanger](cable-weight.md): a GPU cluster fabric's cables as
+  weight: counted from the design, laid in a tray, and followed to the load on each hanger, in fiber
+  and in copper.
+- [Dress the cables of an AI switch rack](rack-dressing.md): a GPU cluster's switch rack split left
+  and right into numbered bundles, with their ties, labels, install order and a drawing of the
+  rack's front.
 - [Keep a building's capacity plan in one file](capacity-plan.md): IT load, power, cooling, floor
   loading and telecom rooms from one set of parameters, each with its owner and source, checked,
   viewed per discipline and compared between revisions.
@@ -155,6 +172,8 @@ package covers.
 - [Pin a design to an edition of a standard](editions.md): each edition of a standard kept as its
   own file, a design held to the edition its owner or authority names, and a warning when a newer
   one is out.
+- [Survey a hall for 120 kW racks](hall-survey.md): a site survey for a 120 kW liquid cooled rack:
+  what to measure, the limit for each answer worked out from the rack, and what stands in the way.
 - [Size a data hall from a compute requirement](planning.md): a GPU count, an availability class and
   the site's limits composed by ICT, electrical, mechanical and architectural modules into a
   capacity plan, with every number traced to its source.

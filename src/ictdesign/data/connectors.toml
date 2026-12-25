@@ -123,3 +123,23 @@ width_mm = 9.53
 height_mm = 9.53
 positions = 1
 source = "F connector 3/8-32 UNEF bulkhead thread, 3/8 in (9.53 mm) hole (ANSI/SCTE 02)"
+
+[[connector]]
+slug = "st"
+name = "ST bulkhead adapter, D-hole"
+netbox_type = "st"
+shape = "round"
+width_mm = 9.9
+height_mm = 9.9
+positions = 1
+source = "ST bulkhead adapter, double-D panel cutout 9.9 mm across, 8 mm between the flats, drawn round at 9.9 mm (Amphenol Fiber Optic Products 953-120-5000 data sheet, physical characteristics)"
+
+[[connector]]
+slug = "fc"
+name = "FC bulkhead adapter, D-hole"
+netbox_type = "fc"
+shape = "round"
+width_mm = 8.0
+height_mm = 8.0
+positions = 1
+source = "FC D-hole adapter, M8 × 0.75 thread through the panel, 13 mm flange, so an 8 mm hole drawn round (Amphenol Fiber Optic Products 944-125-6003 data sheet, FC D-hole adapter drawing)"

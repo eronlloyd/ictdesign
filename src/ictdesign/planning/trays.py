@@ -50,9 +50,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .. import data
 from ..cabling.cables import CableLine
 from ..cabling.constructions import cable as fiber_cable
+from ..cabling.interconnects import Cord, cords
 from ..network.frontend import ethernet_counts, superpod_ethernet
 from ..network.rail import RailError, fabric_counts, superpod, superpods
 from ..network.topology import optic as optic_row
@@ -69,34 +69,6 @@ __all__ = ["ROUTES", "Cord", "Derating", "FiberScaling", "RouteCheck", "RouteLoa
 
 ROUTES = ("row", "mda", "core", "oob")
 REACH_SHARE = 0.9  # NVIDIA: keep every run under 90 % of the media's maximum
-
-
-@dataclass(frozen=True, slots=True)
-class Cord:
-    """A cord or trunk assembly of ``data/fabric_cords.toml``: a trunk gives its ``fibers``."""
-
-    slug: str
-    name: str
-    media: str
-    od_mm: float
-    source: str
-    weight_kg_per_m: float | None = None
-    min_bend_radius_mm: float | None = None
-    reach_m: float | None = None
-    fibers: int | None = None
-    listing: str | None = None
-
-    @property
-    def area_mm2(self) -> float:
-        """The cord's cross-section."""
-        return math.pi / 4 * self.od_mm**2
-
-
-def cords() -> dict[str, Cord]:
-    """Every cord of ``data/fabric_cords.toml``, by slug."""
-    keys = set(Cord.__dataclass_fields__)
-    return {r["slug"]: Cord(**{k: v for k, v in r.items() if k in keys})
-            for r in data.rows("fabric_cords", "cord")}  # fmt: skip
 
 
 def cord(slug: str) -> Cord:

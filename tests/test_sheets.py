@@ -514,3 +514,15 @@ class TestSpecSections:
         ss = self._set()
         assert ss.specs_used() == {"27 05 53": ""}
         assert [p for p in ss.check() if p.kind == "specs"] == []
+
+
+def test_a_curve_is_placed_on_a_sheet_with_its_look():
+    from ictdesign.draw import Curve, Drawing, Transform
+    from ictdesign.draw.sheets import fold
+
+    src = Drawing(stroke=2.0)
+    src.add(Curve(((0, 0), (10, 0), (20, 10), (20, 20)), stroke="#123456", width=4.0, title="cord"))
+    [c] = fold(src, Transform.scale(0.5, 0.5), {})
+    assert isinstance(c, Curve)
+    assert c.points == ((0, 0), (5, 0), (10, 5), (10, 10))
+    assert (c.stroke, c.width, c.title) == ("#123456", 2.0, "cord")

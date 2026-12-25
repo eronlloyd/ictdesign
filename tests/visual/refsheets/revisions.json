@@ -7,13 +7,17 @@
     "revision": 1,
     "digest": "090ca9470b06d11320d76fb276c54bf25f89784aec43e809e7b25eaa5548fd58"
   },
+  "ai-interconnects": {
+    "revision": 1,
+    "digest": "c131a13bd5c98ed4c9f34243c8bbd9484406995dadc18df63e5fc004d6f66a62"
+  },
   "av-transports": {
     "revision": 1,
     "digest": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4"
   },
   "bend-radius": {
-    "revision": 1,
-    "digest": "c69ed76d51370ace952dcbed9128f7de6e06a6e1d981dd236c13bb8624d3d5b6"
+    "revision": 2,
+    "digest": "549bda3cead7863b0c4d77b3aab1ed2d0f6bc5dedaa49a0079ed075e7d655765"
   },
   "bonding-riser": {
     "revision": 2,
@@ -22,6 +26,10 @@
   "breakouts": {
     "revision": 1,
     "digest": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488"
+  },
+  "busbar-and-liquid-loop": {
+    "revision": 1,
+    "digest": "25cdd6e01fa691c9601411d42a77077801176c69af9e3c0cfc2700f24698f1ce"
   },
   "cable-categories": {
     "revision": 1,
@@ -154,6 +162,10 @@
   "leaf-spine-fabrics": {
     "revision": 2,
     "digest": "a89f2da6ca92296153261bcf87bc6f7a4a80943e2ce833185ba45e7514985f13"
+  },
+  "link-fault-guide": {
+    "revision": 1,
+    "digest": "4636aacf12f818b1850e665324cf1c76cd05ea5d80883b0eefa69f9ca52fccd0"
   },
   "messenger-strand": {
     "revision": 1,
