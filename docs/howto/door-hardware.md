@@ -220,6 +220,6 @@ Set 01: 104A,1,Wall or floor stop,,,626 (US26D),,
 The sheets carry the tables as they are. To lay them out in a construction set, see
 [Put drawings on sheets as a construction set](drawing-sets.md).
 
-The [Door hardware at a glance](../resources/index.md) reference sheet draws the four hands of
+The [Door hardware at a glance](../resources/reference-sheets.md) reference sheet draws the four hands of
 a door, with the same swing model the door plan uses, beside the lock functions and what each
 does outside and inside.

@@ -586,22 +586,22 @@ def _refsheet_data():
 def test_every_sheet_has_a_category():
     for slug in SHEETS:
         s = sheet(slug)
-        assert s.category, f"{slug} needs a category for the Resources page"
+        assert s.category, f"{slug} needs a category for the Reference sheets page"
         assert s.item_sheet(s.items()[0]).category == s.category
 
 
-def test_the_resources_page_is_the_library_s():
-    """docs/resources/index.md lists every sheet at the version it names
+def test_the_reference_sheets_page_is_the_library_s():
+    """docs/resources/reference-sheets.md lists every sheet at the version it names
     (``scripts/refsheet_data.py`` rewrites it)."""
     rd = _refsheet_data()
-    index = rd.RESOURCES / "index.md"
+    index = rd.PAGE
     version, year, date = rd.stamp(index.read_text())
     assert index.read_text() == rd.page(version, year, date), (
-        "docs/resources/index.md is stale: run scripts/refsheet_data.py"
+        "docs/resources/reference-sheets.md is stale: run scripts/refsheet_data.py"
     )
     for slug in SHEETS:
         s = sheet(slug)
-        assert f"#### {s.title}\n\nr{s.revision} · {s.pages} page" in index.read_text()
+        assert f"### {s.title}\n\nr{s.revision} · {s.pages} page" in index.read_text()
 
 
 def test_the_downloads_are_drawn_in_the_docs_build_not_committed():
@@ -623,7 +623,7 @@ def test_each_sheet_s_downloads_are_named_on_the_page():
     from PIL import Image
 
     rd = _refsheet_data()
-    text = (rd.RESOURCES / "index.md").read_text()
+    text = rd.PAGE.read_text()
     s = sheet("poe-at-a-glance")
     files = rd.sheet_files(s, VERSION, YEAR)
     assert sorted(files) == ["poe-at-a-glance-a4.pdf", "poe-at-a-glance-letter.pdf",
@@ -650,14 +650,14 @@ def test_the_release_zip_holds_every_sheet_s_pdfs(tmp_path, monkeypatch):
                                                                 year="2031")  # fmt: skip
 
 
-def test_the_resources_page_carries_the_notice_for_its_year():
+def test_the_reference_sheets_page_carries_the_notice_for_its_year():
     rd = _refsheet_data()
     text = rd.page("1.2.3", "2031", "2031-01-02")
     assert "© 2031 ictdesign.dev · CC BY 4.0" in text
     assert "drawn by ictdesign 1.2.3 (2031-01-02)" in text
     assert rd.stamp(text) == ("1.2.3", "2031", "2031-01-02")
     with pytest.raises(ValueError):
-        rd.stamp("# Resources\n")
+        rd.stamp("# Reference sheets\n")
 
 
 def test_sheet_data_is_the_model_s():

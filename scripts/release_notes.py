@@ -17,9 +17,11 @@ def notes(version: str, text: str | None = None) -> str:
     version = version.removeprefix("v")
     text = CHANGELOG.read_text(encoding="utf-8") if text is None else text
     found = re.search(rf"^## {re.escape(version)}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-    if not found or not found.group(1).strip():
+    # Without the markers by which the docs page includes the section.
+    body = re.sub(r"^<!-- --8<-- .*-->\n?", "", found.group(1), flags=re.M) if found else ""
+    if not body.strip():
         raise SystemExit(f"CHANGELOG.md has no notes for {version}.")
-    return found.group(1).strip() + "\n"
+    return body.strip() + "\n"
 
 
 if __name__ == "__main__":

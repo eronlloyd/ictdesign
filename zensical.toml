@@ -640,10 +640,79 @@ nav = [
     ] },
   ] },
   # reference: end
-  { "Resources" = ["resources/index.md"] },
+  { "Resources" = [
+    "resources/index.md",
+    { "Design guides" = [
+      "resources/design-guides/index.md",
+      { "NVIDIA H100 cluster" = [
+        "resources/design-guides/h100-cluster/index.md",
+        { "Cluster fundamentals" = [
+          "resources/design-guides/h100-cluster/fundamentals.md",
+          { "The key components" = "resources/design-guides/h100-cluster/components.md" },
+          { "The scalable unit" = "resources/design-guides/h100-cluster/scalable-unit.md" },
+        ] },
+        { "The compute fabric" = "resources/design-guides/h100-cluster/compute-fabric.md" },
+        { "The other three networks" = "resources/design-guides/h100-cluster/other-networks.md" },
+        { "Racks, power and cooling" = "resources/design-guides/h100-cluster/racks.md" },
+        { "The hall and its cable routes" = "resources/design-guides/h100-cluster/hall.md" },
+        { "Optics and cabling" = "resources/design-guides/h100-cluster/cabling.md" },
+        { "The cable assembly catalog" = "resources/design-guides/h100-cluster/cable-catalog.md" },
+        { "From one SU to four" = "resources/design-guides/h100-cluster/scaling.md" },
+      ] },
+      { "GB300 NVL72 cluster" = [
+        "resources/design-guides/gb300-cluster/index.md",
+        { "Cluster fundamentals" = [
+          "resources/design-guides/gb300-cluster/fundamentals.md",
+          { "The key components" = "resources/design-guides/gb300-cluster/components.md" },
+          { "The scalable unit" = "resources/design-guides/gb300-cluster/scalable-unit.md" },
+        ] },
+        { "The compute fabric" = "resources/design-guides/gb300-cluster/compute-fabric.md" },
+        { "The other networks" = "resources/design-guides/gb300-cluster/other-networks.md" },
+        { "The rack and its power" = "resources/design-guides/gb300-cluster/rack.md" },
+        { "Liquid cooling" = "resources/design-guides/gb300-cluster/cooling.md" },
+        { "The hall, its pipes and its cable routes" = "resources/design-guides/gb300-cluster/hall.md" },
+        { "Optics, cords and their catalog" = "resources/design-guides/gb300-cluster/cabling.md" },
+        { "From one SU to sixteen" = "resources/design-guides/gb300-cluster/scaling.md" },
+      ] },
+      { "Telecommunications room" = [
+        "resources/design-guides/telecom-room/index.md",
+        { "Telecommunications room fundamentals" = [
+          "resources/design-guides/telecom-room/fundamentals.md",
+          { "The key components" = "resources/design-guides/telecom-room/components.md" },
+          { "The floor as a building block" = "resources/design-guides/telecom-room/building-block.md" },
+        ] },
+        { "The floor and its outlets" = "resources/design-guides/telecom-room/floor.md" },
+        { "Pathways and firestop" = "resources/design-guides/telecom-room/pathways.md" },
+        { "The room" = "resources/design-guides/telecom-room/room.md" },
+        { "The rack and its power" = "resources/design-guides/telecom-room/rack.md" },
+        { "The switches and the addresses" = "resources/design-guides/telecom-room/network.md" },
+        { "Testing" = "resources/design-guides/telecom-room/testing.md" },
+        { "Cables, cords and their catalog" = "resources/design-guides/telecom-room/cabling.md" },
+        { "From one floor to a building" = "resources/design-guides/telecom-room/scaling.md" },
+      ] },
+    ] },
+    { "Reference sheets" = "resources/reference-sheets.md" },
+  ] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
-  { "Release notes" = "releases/index.md" },
+  { "Release notes" = [
+    "releases/index.md",
+  # releases: start (written by scripts/changelog.py)
+    { "0.6.0" = "releases/0.6.0.md" },
+    { "0.5.3" = "releases/0.5.3.md" },
+    { "0.5.2" = "releases/0.5.2.md" },
+    { "0.5.1" = "releases/0.5.1.md" },
+    { "0.5.0" = "releases/0.5.0.md" },
+    { "0.4.1" = "releases/0.4.1.md" },
+    { "0.4.0" = "releases/0.4.0.md" },
+    { "0.3.2" = "releases/0.3.2.md" },
+    { "0.3.1" = "releases/0.3.1.md" },
+    { "0.3.0" = "releases/0.3.0.md" },
+    { "0.2.0" = "releases/0.2.0.md" },
+    { "0.1.0" = "releases/0.1.0.md" },
+    { "0.0.1" = "releases/0.0.1.md" },
+  # releases: end
+  ] },
   { "Contributing" = "contributing.md" },
 ]
 
@@ -660,7 +729,7 @@ features = [
   "navigation.instant",
   "navigation.instant.prefetch",
   "navigation.path",
-  "navigation.sections",
+  "navigation.prune",
   "navigation.tabs",
   "navigation.top",
   "navigation.tracking",
@@ -712,8 +781,9 @@ inventories = ["https://docs.python.org/3/objects.inv"]
 
 [project.plugins.mkdocstrings.handlers.python.options]
 docstring_style = "numpy"
-extensions = ["scripts/griffe_doctest.py:DoctestFences"]
-show_source = true
+extensions = ["scripts/griffe_doctest.py:DoctestFences", "scripts/griffe_source.py:SourceLinks"]
+# The code made reference pages up to 1.8 MB; each page links to its source on GitHub instead.
+show_source = false
 show_root_heading = false
 show_root_toc_entry = false
 show_signature_annotations = true
@@ -724,6 +794,27 @@ merge_init_into_class = true
 show_if_no_docstring = false
 filters = ["!^_"]
 heading_level = 2
+
+# For agents: /llms.txt lists these pages, and each is also published as Markdown, index.md beside
+# its index.html (a twentieth of the size). In a pattern, * matches folders too. The preview
+# leaves this out (scripts/docs_preview.py). scripts/check_docs_weight.py checks the result.
+[project.plugins.llmstxt]
+markdown_description = """
+Python library (`pip install ictdesign`) for ICT infrastructure design: cabling, pathways, optical \
+and copper links, power, spaces, networks, security and A/V. Lengths are metric and every quantity \
+names its unit. Each link below is a page as Markdown; the same address without `index.md` is the \
+page for people."""
+
+[project.plugins.llmstxt.sections]
+"Start here" = ["index.md", "intro/*.md"]
+"Topic guides" = ["topics/*.md"]
+"How-to guides" = ["howto/*.md"]
+"Standards" = ["standards/*.md"]
+"API reference" = ["reference/*.md"]
+"Design guides" = ["resources/design-guides/*.md"]
+"Reference sheets" = ["resources/index.md", "resources/reference-sheets.md"]
+"Project" = ["roadmap.md", "contributing.md"]
+"Release notes" = ["releases/*.md"]
 
 # A post for each milestone and for key new features, in docs/blog/posts/ (see the contributing guide). Authors are in
 # docs/blog/.authors.yml.

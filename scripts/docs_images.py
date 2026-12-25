@@ -127,6 +127,15 @@ def files() -> dict[Path, bytes]:
         # the home page's hero, for the light and the dark theme, with its credit in the metadata
         for name, data in example("home/hero.py").files().items():
             out[ROOT / "docs/images" / name] = data
+        # the design guides' explanatory figures, with their credit in the metadata
+        for folder, script in (
+            ("h100-cluster", "h100_cluster"),
+            ("gb300-cluster", "gb300_cluster"),
+            ("telecom-room", "telecom_room"),
+        ):
+            guide = ROOT / "docs/resources/design-guides" / folder / "images"
+            for name, data in example(f"guides/{script}.py").files().items():
+                out[guide / name] = data
         # a thumbnail for each area of the API reference, with its credit in the metadata
         for name, data in example("reference/thumbnails.py").files().items():
             out[ROOT / "docs/reference/images" / name] = data

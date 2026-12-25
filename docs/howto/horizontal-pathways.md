@@ -11,7 +11,7 @@ the smallest size that does, the fill across every trade size, and the hooks a r
 uses [`pathways.conduit`](../reference/pathways/conduit.md) for the fill and
 [`pathways.components`](../reference/pathways/components.md) for the J-hooks.
 
-The [horizontal pathways](../resources/index.md#horizontal-pathways-how-many-cables-fit-in-a-conduit)
+The [horizontal pathways](../resources/reference-sheets.md#horizontal-pathways-how-many-cables-fit-in-a-conduit)
 reference sheet tabulates the same counts for each cable and trade size.
 
 !!! warning "Code values need validation"
@@ -115,7 +115,7 @@ floor's layout: `pathways.components.components(layout)` lists each hook with it
 
 - [`pathways.conduit`](../reference/pathways/conduit.md), with the pulling tension of a run
   through `pathways.pull`
-- [Horizontal pathways](../resources/index.md#horizontal-pathways-how-many-cables-fit-in-a-conduit)
-  and [Horizontal cabling at a glance](../resources/index.md#horizontal-cabling-at-a-glance-outlets-cps-and-mutoas):
+- [Horizontal pathways](../resources/reference-sheets.md#horizontal-pathways-how-many-cables-fit-in-a-conduit)
+  and [Horizontal cabling at a glance](../resources/reference-sheets.md#horizontal-cabling-at-a-glance-outlets-cps-and-mutoas):
   the reference sheets
 - [Lay out a data hall](floor-plan.md): pathways and cable routes on a floor

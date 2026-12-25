@@ -241,7 +241,7 @@ swings on the data hall plan, and sliding and double-egress doors.
   follows, and [*Lock an egress door within the code*](../../howto/egress-locks.md)
 - [*Physical security in ICT designs*](../../topics/security.md), the topic guide: what the
   package covers and how its code values are validated
-- The [door hardware reference sheet](../../resources/index.md#physical-security-and-av): a
+- The [door hardware reference sheet](../../resources/reference-sheets.md#physical-security-and-av): a
   door's four hands and what each lock function does from each side
 - [`security`](../../reference/security/index.md) in the API reference, with
   [`doors`](../../reference/security/doors.md),

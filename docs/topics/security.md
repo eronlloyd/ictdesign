@@ -64,7 +64,7 @@ not modeled yet.
 - [Cover a lobby with cameras](../howto/camera-coverage.md): cameras chosen, mounted and
   placed, coverage checked and drawn, the light and the recorder checked, and the camera
   schedule.
-- The [door hardware](../resources/index.md#physical-security-and-av) and DORI reference
+- The [door hardware](../resources/reference-sheets.md#physical-security-and-av) and DORI reference
   sheets, on one page each.
 - The [API reference](../reference/security/index.md), module by module.
 

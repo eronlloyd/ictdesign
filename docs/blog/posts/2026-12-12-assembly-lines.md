@@ -79,9 +79,8 @@ design alike. `diagnose` lists every problem instead of stopping at the first:
 
 ```pycon
 >>> from ictdesign.cabling.build import diagnose
->>> for problem in diagnose("MPO-12/APC → MPO-12/APC/pinned, OM4, 15 m"):
+>>> for problem in diagnose("MPO-12/PC → 12 × LC/APC, OM4, 15 m, legs 0.5 m"):
 ...     print(problem.message, problem.hint)
-End A: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
 End A: an MPO-12 plug is pinned or unpinned. Add /pinned or /unpinned.
 End B: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
 ```

@@ -397,6 +397,11 @@ polish = "apc"
 fibers_per_connector = 12
 lit_fibers = 8
 breakout = "4x100gbase-dr"
+optic = "400gbase-dr4"
+port_name = "400GBASE-DR4 (one port of a twin-port OSFP)"
+fiber = "smf"
+reach_m = 500
+port_source = "IEEE 802.3bs clause 124, 400GBASE-DR4: four lanes each way over parallel single-mode fiber, 500 m"
 source = "OSFP MSA module specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
 
 [[transceiver]]
