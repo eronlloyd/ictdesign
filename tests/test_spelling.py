@@ -219,6 +219,7 @@ ALLOWED = [
     ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/ifc/site.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/ifc_building.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("tests/ifc_building.py", '"METRE"', "an IFC schema name"),
     ("tests/test_ifc_read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_write.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", 'METRE")', "an IFC schema name"),
