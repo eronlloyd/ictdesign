@@ -124,5 +124,8 @@ model and with the other hall:
 True
 ```
 
+When the second hall is the first one's mirror image,
+[mirror the layout into it](mirror-a-hall.md) instead.
+
 Crop the building before adding outlets, devices or containment. A crop can't tell which room those
 belong to, so it stops and says so instead of leaving them out.
