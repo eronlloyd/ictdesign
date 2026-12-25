@@ -1,6 +1,6 @@
-# TRACE 0.1: documenting rack connections
+# Telecom Rack And Cabling Exchange (TRACE) 0.1
 
-**Telecom Rack And Cabling Exchange** · Draft 0.1 · December 2026 ·
+**Documenting rack connections** · Draft 0.1 · December 2026 ·
 [PDF](trace-0.1.pdf) · [Discuss on GitHub](https://github.com/eronlloyd/ictdesign/issues/49)
 
 TRACE is a way to document the connections in and between racks that people can read on a
