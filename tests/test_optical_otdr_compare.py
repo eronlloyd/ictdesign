@@ -65,7 +65,7 @@ def test_a_second_wavelength_tells_a_bend_from_a_splice(feeder_m):
         other = _case("bend", other_nm, feeder_m).trace()
         result = otdr.compare(bend.trace(), bend.channel, other=other)
         assert [p.kind for p in _errors(result)] == ["bend"]
-        assert "0.80 dB at the longer wavelength against 0.15 dB" in _errors(result)[0].message
+        assert "0.8 dB at the longer wavelength against 0.15 dB" in _errors(result)[0].message
         splice = _case("extra-splice", main_nm, feeder_m)
         other = _case("extra-splice", other_nm, feeder_m).trace()
         result = otdr.compare(splice.trace(), splice.channel, other=other)

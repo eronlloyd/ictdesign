@@ -55,6 +55,7 @@ from ..power.fmp import LinkResult
 from ..power.fmp import Transmitter as FmpTransmitter
 from ..power.ups import Ups
 from ..power.ups import mode as ups_mode
+from ..precision import at_least
 from ..serialize import SerializationError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -685,7 +686,7 @@ def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None
                         if n.split(":", 1)[1] not in lost)  # fmt: skip
     problems = [Problem("failure", f"{', '.join(sorted(gone))} out: {s} has no power path.",
                         (f"spaces.{s}",)) for s in lost]  # fmt: skip
-    if available + 1e-9 < load:
+    if not at_least(available, load):
         problems.append(Problem("failure", f"{', '.join(sorted(gone))} out: {available:,.0f} kW "
                                 f"of UPS left for {load:,.0f} kW of IT load.",
                                 ("basis.ups_module_kw", "basis.power_redundancy")))  # fmt: skip
@@ -788,7 +789,7 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None
     without_inverters = gone | set(inverters)
     if "line" in g.nodes and "line" not in gone and g.reaches(["input"], "line", without=gone):
         return Failure(failed_t, available, load_kw, True, (), ())  # on its line path
-    if live and available + 1e-9 >= load_kw:
+    if live and at_least(available, load_kw):
         if not any(g.reaches(["input"], n, without=gone) for n in live):
             return Failure(failed_t, available, load_kw, True, (), (
                 Problem("failure", f"{out} out: {u.name} is on battery, for its runtime "
@@ -884,7 +885,7 @@ def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str]
     kw = plant.min_v / 1000
     problems = [Problem("failure", f"{out} out: {name} has no power path.", (f"loads.{name}",))
                 for name in lost]  # fmt: skip
-    if available_a + 1e-9 < load_a:
+    if not at_least(available_a, load_a):
         short = f"{out} out: {available_a:g} A of rectifiers left for {round(load_a, 2):g} A"
         if g.reaches(["battery"], "bus", without=gone):
             problems.append(Problem("failure", f"{short}; {plant.name} is on battery, for its "

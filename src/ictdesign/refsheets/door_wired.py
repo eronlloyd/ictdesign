@@ -3,6 +3,7 @@ conductors (``security.wiring``), the points it takes on its controller (``secur
 and how far its lock circuit reaches on each wire size (``security.lock_power``)."""
 
 from ..draw.sheets import Column, Table
+from ..precision import fmt
 from ..security.access import Door, Points, Reader, link, points
 from ..security.doors import Hardware, HardwareSet, Opening
 from ..security.lock_power import Circuit, Supply, check, door_loads, rule
@@ -209,6 +210,7 @@ def a_door_wired() -> ReferenceSheet:
         + "; ".join(f"{r[0]}, {r[1]} at 24 V, {r[2]} at 12 V" for r in reach_rows())
         + "."
     )  # fmt: skip
+    osdp = fmt(round(link("osdp").max_length_m), "max_length_m", commas=True)
     return ReferenceSheet(
         slug="a-door-wired",
         title="A door, wired: devices, conductors and lock power",
@@ -219,7 +221,7 @@ def a_door_wired() -> ReferenceSheet:
         body=door_wired_drawing(),
         alt=alt,
         notes=(
-            f"An example door with an OSDP reader (to {link('osdp').max_length_m:,.0f} m from "
+            f"An example door with an OSDP reader (to {osdp} from "
             f"its panel; a Wiegand reader to {link('wiegand').max_length_m:g} m). Counts, gauges "
             "and currents are planning values: take the device maker's. One lock per circuit, "
             "copper at 20 °C. A door on the means of egress must also open freely from inside.",

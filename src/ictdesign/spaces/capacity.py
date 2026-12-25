@@ -48,7 +48,6 @@ from __future__ import annotations
 
 import itertools
 import json
-import math
 import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -56,7 +55,7 @@ from pathlib import Path
 from .._compat import keywords
 from ..data import rows as data_rows
 from ..errors import ICTDesignError
-from ..precision import within
+from ..precision import round_up, within
 from ..problems import Problem as BaseProblem
 from ..units import ft_to_m
 from .floor import SPACE_KINDS, G
@@ -548,7 +547,7 @@ def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     """
     if redundancy not in REDUNDANCY:
         raise CapacityError(f"Redundancy must be one of {', '.join(REDUNDANCY)}.")
-    n = math.ceil(load_kw / module_kw - 1e-9) if load_kw > 0 else 0
+    n = round_up(load_kw / module_kw) if load_kw > 0 else 0
     return {"N": n, "N+1": n + 1, "N+2": n + 2, "2N": 2 * n, "2N+1": 2 * n + 1}[redundancy]
 
 
@@ -790,7 +789,7 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
         has = sum(1 for s in on_floor if s.kind in SERVING_KINDS)
         rooms_m2 = sum(_v(s.area_m2) or 0.0 for s in on_floor if s.kind == "computer-room")
         served = max(0.0, number(f.area_m2) - rooms_m2)
-        needs = max(1, math.ceil(served / per_room - 1e-9))
+        needs = max(1, round_up(served / per_room))
         rooms[f.level] = (has, needs)
         if has < needs:
             problems.append(Problem("telecom", f"Floor {f.level} has {has} telecommunications "

@@ -52,6 +52,7 @@ from ..draw import (
     wrap,
 )
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..problems import Problem
 from .constructions import bundle_mm
 from .interconnects import cord
@@ -263,8 +264,8 @@ def check(r: RackDressing, *, side_space_mm: float | None = None,
         need = r.area_mm2(side)
         # Bundles lie in the space as round things in a box: they fill about half of it.
         if need > space * depth_mm / 2:
-            out.append(Problem("side space", f"{r.rack}'s {side} side carries {need:.0f} mm² of "
-                               f"bundles, over half of its {space:g} × {depth_mm:g} mm.",
+            out.append(Problem("side space", f"{r.rack}'s {side} side carries {fmt(need, 'mm2')} "
+                               f"of bundles, over half of its {space:g} × {depth_mm:g} mm.",
                                (r.rack, side), "warning"))  # fmt: skip
     return out
 

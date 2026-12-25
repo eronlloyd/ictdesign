@@ -3,6 +3,7 @@ import pytest
 from ictdesign.network import pon
 from ictdesign.network.pon import Odn, PonError, check
 from ictdesign.network.pon.checks import KINDS, Problem
+from ictdesign.precision import fmt
 from ictdesign.problems import Problem as BaseProblem
 from ictdesign.problems import as_dict, errors, warnings
 
@@ -34,7 +35,7 @@ def test_loss_matches_the_budget_by_hand():
     b = pon.ont_budgets(odn.graph, pon_class="gpon-b-plus", write=False)["ont-1"]
     [p] = [p for p in check(odn, pon_class="gpon-b-plus") if p.kind == "loss" and
            p.refs == ("ont-1",)]  # fmt: skip
-    assert f"{b.max_loss_db:.1f} dB" in p.message
+    assert fmt(b.max_loss_db, "loss_db") in p.message
     assert p.source == pon.path_class("gpon-b-plus").source
 
 

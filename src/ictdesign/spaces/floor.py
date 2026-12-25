@@ -31,13 +31,12 @@ north up. Racks face north, south, east or west.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from math import floor as _floor
 from typing import TYPE_CHECKING
 
 from .._compat import alias, keywords, renamed, renamed_args
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap, polygon_area, rect
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, round_down
 from ..problems import Problem as BaseProblem
 from .clearances import Clearance, zones
 from .rack_views import frame
@@ -103,8 +102,8 @@ class Grid:
 
     def cell(self, x: float, y: float) -> tuple[int, int]:
         """The cell (column, row) holding a point, from 0."""
-        return (_floor((x - self.origin_mm[0]) / self.pitch_mm + 1e-9),
-                _floor((y - self.origin_mm[1]) / self.py + 1e-9))  # fmt: skip
+        return (round_down((x - self.origin_mm[0]) / self.pitch_mm),
+                round_down((y - self.origin_mm[1]) / self.py))  # fmt: skip
 
     def x_label(self, i: int) -> str:
         return _letters(self.first + i) if self.kind == "tiles" else str(i + 1)

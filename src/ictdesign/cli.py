@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .precision import fmt
 
 PASS, FAIL, USAGE = 0, 1, 2
 
@@ -169,11 +170,17 @@ def _power_text(r, wavelength_nm: int | None = None) -> str:
     at = f" at {wavelength_nm} nm" if wavelength_nm else ""
     rows = [
         ("Equipment", r.preset.label),
-        ("Path attenuation", f"{r.inp.attenuation_max_db:.2f} dB{at}"),
-        ("Supported attenuation", f"{r.min_attenuation_db:.2f} to {r.max_attenuation_db:.2f} dB"),
-        ("Received power", f"{r.rx_power_min_dbm:.2f} to {r.rx_power_max_dbm:.2f} dBm"),
-        ("Sensitivity margin", f"{r.sensitivity_margin_db:.2f} dB"),
-        ("Budget used", f"{r.used_pct:.0f} %"),
+        ("Path attenuation", f"{fmt(r.inp.attenuation_max_db, 'db')}{at}"),
+        (
+            "Supported attenuation",
+            f"{fmt(r.min_attenuation_db, 'db', unit=False)} to {fmt(r.max_attenuation_db, 'db')}",
+        ),
+        (
+            "Received power",
+            f"{fmt(r.rx_power_min_dbm, 'dbm', unit=False)} to {fmt(r.rx_power_max_dbm, 'dbm')}",
+        ),
+        ("Sensitivity margin", fmt(r.sensitivity_margin_db, "db")),
+        ("Budget used", fmt(r.used_pct, "pct")),
         ("Result", "pass" if r.passes else f"FAIL: {r.problem}"),
     ]
     w = max(len(k) for k, _ in rows)
@@ -237,8 +244,8 @@ def cmd_channel(args, out, err, stdin) -> int:
             }
         )
         lines += ["", f"Loss at {nm} nm (TIA-568.3 maxima)"]
-        lines += [f"  {r.what}: {r.db:.2f} dB" for r in rows]
-        lines.append(f"  Total: {total:.2f} dB")
+        lines += [f"  {r.what}: {fmt(r.db, 'db')}" for r in rows]
+        lines.append(f"  Total: {fmt(total, 'db')}")
     ok = not problems
     preset = args.preset or spec.get("preset")
     if preset and not problems:
