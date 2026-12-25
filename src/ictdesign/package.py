@@ -24,6 +24,9 @@ The same design always gives the same bytes. The rules are the
 >>> back == p, back.only("room-plan") == room
 (True, True)
 
+``ictdesign.versions`` keeps earlier versions of the design in the same package, to list, compare
+and go back to.
+
 What a package holds that this version of the library can't read, it keeps as it is, so a design
 made with a newer version loses nothing by being opened and saved here. ``unknown`` names those.
 
@@ -35,12 +38,13 @@ This module is provisional: names may change before it is released.
 
 import io
 import json
+import os
 import re
 import tomllib
 import zipfile
 import zlib
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -49,12 +53,14 @@ from .errors import ICTDesignError
 from .problems import Problem
 
 __all__ = ["MANIFEST", "MAX_BYTES", "MEDIA_TYPE", "Package", "PackageError", "check", "contents",
-           "dumps", "from_contents", "load", "loads", "package", "save", "save_folder"]  # fmt: skip
+           "dumps", "from_contents", "load", "loads", "package", "save", "save_folder",
+           "update"]  # fmt: skip
 
 MEDIA_TYPE = "application/vnd.ictdesign.package+zip"
 MANIFEST = "ictdesign.toml"
 FORMAT = "ictdesign.package"
 SCHEMA = 1
+VERSIONS = "versions/"  # where ictdesign.versions keeps its records and copies
 RECORD = ".ict.json"  # how the name of a record's file ends
 MAX_BYTES = 64 * 1024 * 1024
 MAX_FILES = 10_000
@@ -110,6 +116,30 @@ class Package:
         if len(found) > 1:
             raise PackageError(f"There is more than one {model} here: {', '.join(found)}.")
         return self.records[found[0]] if found else None
+
+    def replace(self, model: Any) -> "Package":
+        """The package with a model in place of its one of the same kind, or added to it.
+
+        Parameters
+        ----------
+        model
+            The model.
+
+        Returns
+        -------
+        Package
+            The new package.
+
+        Raises
+        ------
+        PackageError
+            The package has more than one of that kind.
+        """
+        kind = serialize.model_name(model)
+        self.only(kind)
+        where = next((p for p, r in self.records.items() if serialize.model_name(r) == kind),
+                     kind + RECORD)  # fmt: skip
+        return replace(self, records={**self.records, where: model})
 
     @property
     def unknown(self) -> tuple[str, ...]:
@@ -193,8 +223,9 @@ def _check_paths(paths: list[str]) -> None:
         ):
             raise PackageError(f"“{path}” can't be the name of a file in a package.")
         # Some systems take A.json and a.json for one file, and no folder is also a file.
-        if (other := seen.setdefault(path.casefold(), path)) != path or paths.count(path) > 1:
-            raise PackageError(f"Two files in the package are named {other}.")
+        if (folded := path.casefold()) in seen:
+            raise PackageError(f"Two files in the package are named {seen[folded]}.")
+        seen[folded] = path
     for path in paths:
         above = path.casefold()
         while "/" in above:
@@ -473,3 +504,57 @@ def load(path: str | Path, *, max_bytes: int = MAX_BYTES) -> Package:
                 raise PackageError(f"{path} holds more than a package may.")
             found[file.relative_to(path).as_posix()] = file.read_bytes()
     return from_contents(found)
+
+
+def update(p: Package, path: str | Path) -> None:
+    """Save a package over the ``*.ict`` file or the folder it was loaded from. In a folder, only
+    what is different is written, versions before anything is changed or deleted, and names that
+    start with a dot are left alone.
+
+    Parameters
+    ----------
+    p
+        The package.
+    path
+        The file or folder.
+
+    Raises
+    ------
+    PackageError
+        What is there now is not a package.
+    """
+    path = Path(path)
+    if not path.is_dir():
+        path = path.resolve()  # a link stays a link
+        new = path.with_name(f".{path.name}.new")
+        new.write_bytes(dumps(p))
+        if path.exists():
+            new.chmod(path.stat().st_mode & 0o777)
+        os.replace(new, path)
+        return
+    was = load(path)
+    old, now = {**was.records, **was.files}, {**p.records, **p.files}
+    data = contents(p)
+    write = [name for name in now if name not in old or old[name] != now[name]]
+    write += [MANIFEST] if was.name != p.name else []
+    write.sort(key=lambda name: not name.startswith(VERSIONS))
+    gone = old.keys() - now.keys()
+    for name in write:
+        if gone and not name.startswith(VERSIONS):
+            _delete(path, gone)
+            gone = set()
+        file = path / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(data[name])
+    _delete(path, gone)
+
+
+def _delete(folder: Path, names: set[str]) -> None:
+    """Delete files of a folder, and the folders that leaves empty."""
+    for name in names:
+        file = folder / name
+        file.unlink()
+        for above in file.relative_to(folder).parents:
+            if above == Path() or any((folder / above).iterdir()):
+                break
+            (folder / above).rmdir()

@@ -17,7 +17,8 @@
     "room-plan",
     "splice-plan",
     "topology",
-    "tray-study"
+    "tray-study",
+    "version"
   ],
   "prompts": {
     "plan_channel": [
