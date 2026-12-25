@@ -1,0 +1,1 @@
+The PON tree of an FTTH design ([`ftth_views.pon_tree`](https://www.ictdesign.dev/reference/network/pon/ftth_views/)) draws its labels over the boxes they name: the OLTs, splice cases, hubs and splitters had lost theirs (#978).

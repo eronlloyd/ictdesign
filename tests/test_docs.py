@@ -155,6 +155,7 @@ def test_docs_images_are_up_to_date():
         "guides/h100_cluster.py",
         "guides/gb300_cluster.py",
         "guides/telecom_room.py",
+        "guides/pon_neighborhood.py",
         "capacity/plan.py",
         "floor/sample_floors.py",
         "charts/charts.py",

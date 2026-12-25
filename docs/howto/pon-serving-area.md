@@ -204,6 +204,8 @@ to the budget as `other_loss_db`, or move the cabinet closer.
 
 ## Learn more
 
+- [Designing a PON for a neighborhood](../resources/design-guides/pon-neighborhood/index.md): the
+  design guide, from what a PON is to what to order.
 - [`network.pon`](../reference/network/pon.md): every module used here.
 - [PON at a glance](../resources/reference-sheets.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked): the wavelengths and class
   windows on one page.

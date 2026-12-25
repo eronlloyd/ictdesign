@@ -378,6 +378,10 @@ def _near(it, box) -> bool:
     return max(xs) >= x0 and min(xs) <= x1 and max(ys) >= y0 and min(ys) <= y1
 
 
+# The PON tree's layers, bottom to top: its labels go over the boxes they name.
+TREE_LAYERS = ("fibers", "attenuators", "splitters", "outputs", "sites", "legend", "labels")
+
+
 def _margin_color(margin_db: float) -> str:
     if margin_db >= 3:
         return MARGIN_COLORS[0][1]
@@ -519,7 +523,8 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
                          f"splitters, {d.olts} OLTs", 3.2, color=INK, anchor="start",
                          valign="top", layer="labels"))  # fmt: skip
     dr = Drawing(title=f"PON tree: {len(d.splitters)} splitters on {d.olts} "
-                       f"OLT{'s' if d.olts != 1 else ''}", stroke=0.25)  # fmt: skip
+                       f"OLT{'s' if d.olts != 1 else ''}", stroke=0.25,
+                 layers={name: Layer() for name in TREE_LAYERS})  # fmt: skip
     dr.add(*items)
     return dr.fit(4)
 

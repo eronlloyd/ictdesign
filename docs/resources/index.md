@@ -19,6 +19,9 @@ design, with the reasons for each decision and code that makes every number and 
   9,216.
 - [Designing a telecommunications room](design-guides/telecom-room/index.md): the room behind an
   office floor, from the outlets to the rack and its addresses, and how it repeats up a building.
+- [Designing a PON for a neighborhood](design-guides/pon-neighborhood/index.md): fiber to 500 homes
+  over glass that takes no power, from the central office to the front door, with its streets, light,
+  poles or ducts, addresses and tests.
 
 ## Reference sheets
 

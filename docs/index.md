@@ -173,8 +173,9 @@ The documentation has four kinds of page, each with its own job:
 - **[Design guides](resources/design-guides/index.md)** teach a topic in depth over several pages,
   from its concepts to a finished design, such as [an NVIDIA H100
   cluster](resources/design-guides/h100-cluster/index.md), [a liquid-cooled GB300 NVL72
-  cluster](resources/design-guides/gb300-cluster/index.md) or [an office floor's telecom
-  room](resources/design-guides/telecom-room/index.md).
+  cluster](resources/design-guides/gb300-cluster/index.md), [an office floor's telecom
+  room](resources/design-guides/telecom-room/index.md) or [a fiber network for a
+  neighborhood](resources/design-guides/pon-neighborhood/index.md).
 - **[Reference sheets](resources/reference-sheets.md)** put one topic on one page, to print and
   pin up.
 

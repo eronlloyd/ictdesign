@@ -739,3 +739,9 @@ def test_bad_aerial_designs_are_refused(mapped):
         design(mapped, guide="buried")
     with pytest.raises(PonError, match="no pole lines"):
         design(mapped, guide="aerial")
+
+
+def test_the_tree_draws_its_labels_over_the_boxes_they_name():
+    tree = pon_tree(design(neighborhood(60, seed=2)))
+    order = [node.name for node in tree.layer_tree()]
+    assert order[-1] == "labels"
