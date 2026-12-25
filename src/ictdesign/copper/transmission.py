@@ -48,6 +48,7 @@ from functools import cache
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import at_least
 from .media import CableError, TwistedPair, cable
 
 LINKS = ("channel", "permanent-link")
@@ -287,7 +288,7 @@ class Item:
     def passes(self) -> bool:
         """Within the limit, or within half its published step (0.1 dB, 1 ns) of it, since
         the limits are published rounded."""
-        return self.margin >= -_HALF_STEP.get(self.unit, 0.0) - 1e-9
+        return at_least(self.margin, -_HALF_STEP.get(self.unit, 0.0))
 
 
 _HALF_STEP = {"dB": 0.05, "ns": 0.5}

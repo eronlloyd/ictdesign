@@ -44,6 +44,7 @@ from .._compat import keywords
 from ..data import rows as data_rows
 from ..network.rail import fabric_counts, superpod, superpods
 from ..network.topology import fiber_runs
+from ..precision import round_up
 from ..spaces.capacity import (
     SERVING_KINDS,
     Basis,
@@ -87,7 +88,7 @@ def _pick(given, slug: str) -> tuple[float, str]:
 
 def _blocks(load: float, block: float) -> float:
     """``load`` rounded up to whole blocks."""
-    return math.ceil(load / block - 1e-9) * block if load > 0 else 0.0
+    return round_up(load / block) * block if load > 0 else 0.0
 
 
 def _row_names(n: int) -> str:
@@ -533,7 +534,7 @@ class Support(Module):
             rooms = sum(number(s.area_m2) for s in plan.spaces
                         if s.kind == "computer-room" and s.area_m2 is not None)  # fmt: skip
             served = max(0.0, number(floor_area()) - rooms)
-            needs = max(1, math.ceil(served / per_room - 1e-9))
+            needs = max(1, round_up(served / per_room))
             has = sum(s.kind in SERVING_KINDS for s in plan.spaces)
             for _ in range(has, needs):
                 n = sum(s.kind == "telecommunications-room" for s in plan.spaces) + 1

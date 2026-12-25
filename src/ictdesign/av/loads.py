@@ -40,7 +40,7 @@ from math import log10
 from .. import data
 from ..errors import ICTDesignError
 from ..power.conductors import Conductor, conductor, loop_ohm
-from ..precision import EPS
+from ..precision import EPS, fmt
 from .problems import Problem
 
 __all__ = [
@@ -276,7 +276,7 @@ def check(zones: Sequence[Zone], amplifiers: Sequence[Amplifier]) -> list[Proble
             out.append(
                 Problem(
                     "line-loss",
-                    f"{z.name}: its cable loses {loss:.2f} dB over {z.length_m:g} m, over the "
+                    f"{z.name}: its cable loses {fmt(loss, 'db')} over {z.length_m:g} m, over the "
                     f"{rule['max_line_loss_db']:g} dB the design allows. Use a larger conductor.",
                     refs=(z.name,),
                     severity="warning",

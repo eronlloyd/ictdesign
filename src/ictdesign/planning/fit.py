@@ -39,6 +39,7 @@ import math
 from dataclasses import dataclass
 
 from .._compat import keywords
+from ..precision import round_up, within
 from ..problems import Severity
 from ..spaces.capacity import CapacityPlan, Parameter, Problem, known_profile, number
 from ..spaces.capacity import Space as PlanSpace
@@ -56,7 +57,7 @@ CEILING_MM = 4500.0
 
 def _up(v: float, step: float = TILE_MM) -> float:
     """``v`` rounded up to the next tile line."""
-    return math.ceil(v / step - 1e-9) * step
+    return round_up(v / step) * step
 
 
 @dataclass
@@ -307,7 +308,7 @@ def drift(plan: CapacityPlan, layout: Layout, *, rooms: dict[str, Space] | None 
         if f.area_m2 is None:
             continue
         fitted = layout.floor.area_m2
-        if fitted > number(f.area_m2) * (1 + 1e-9):
+        if not within(fitted, number(f.area_m2)):
             sev: Severity = "warning" if _assumed(f.area_m2) else "error"
             out.append(Problem("area", f"The test fit takes {fitted:,.0f} m² of floor, more than "
                                f"the {number(f.area_m2):,.0f} m² of floor {f.level}.",

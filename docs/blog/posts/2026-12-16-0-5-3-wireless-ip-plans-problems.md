@@ -188,7 +188,7 @@ the splice's real loss:
 >>> for line in otdr.bidirectional(a, b).lines():
 ...     print(line)
 Bidirectional at 1310 nm: fiber 20,000.0 m from A, 20,000.0 m from B
-  8,000.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
+  8,000.0 m: A 0.6 dB, B -0.2 dB, mean 0.2 dB (gainer)
 >>> from ictdesign.optical.otdr.draw import bidirectional_sheet
 >>> d = bidirectional_sheet(a, b)
 

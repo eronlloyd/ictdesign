@@ -50,7 +50,7 @@ from itertools import pairwise
 from .._compat import keywords
 from ..data import by_slug
 from ..errors import ICTDesignError
-from ..precision import fmt
+from ..precision import fmt, round_up
 
 __all__ = ["BatteryError", "DischargeTable", "Battery", "temperature_factor", "aging_factor",
            "design_margin", "runtime_min", "strings_for", "energy_runtime_min"]  # fmt: skip
@@ -240,7 +240,7 @@ def strings_for(load_w: float, runtime_min: float, cells: int, table: DischargeT
     """
     need = _per_cell_w(load_w, cells, 1, efficiency) * temperature_factor(temperature_c)
     need *= (aging_factor() if aging else 1.0) * (design_margin() if margin else 1.0)
-    return math.ceil(need / table.watts_at(runtime_min) - 1e-9)
+    return round_up(need / table.watts_at(runtime_min))
 
 
 @keywords("efficiency", "usable_fraction")

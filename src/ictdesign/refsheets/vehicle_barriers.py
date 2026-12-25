@@ -9,6 +9,7 @@ from ..draw import Line, Rect, Text
 from ..draw.chart import Axis, LineChart, Series
 from ..draw.drawing import INK, MUTED
 from ..draw.sheets import Column, Table
+from ..precision import fmt
 from ..security.perimeter import rating
 from .blocks import GAP_MM, Block, chart, column, compose, paragraph, table
 from .data import DataTable, Field
@@ -49,7 +50,7 @@ def vehicle_rows() -> list[tuple[str, ...]]:
     >>> vehicle_rows()[2]
     ('M', 'Medium-duty truck', '6,800 kg', '612 kJ', '1,699 kJ')
     """
-    return [(v["slug"], v["name"], f"{v['mass_kg']:,.0f} kg",
+    return [(v["slug"], v["name"], fmt(v["mass_kg"], "mass_kg", commas=True),
              *(f"{energy_kj(v['mass_kg'], s):,.0f} kJ" for s in (30, 50)))
             for v in vehicles()]  # fmt: skip
 
@@ -142,8 +143,9 @@ def barriers_drawing():
                [Column("K rating", 24), Column("F2656", 24), Column("M truck's speed", 44)],
                legacy_rows(), size=FONT_MM)  # fmt: skip
     r = rating("M50-P1")
+    mass = fmt(r.mass_kg, "mass_kg", commas=True)
     how = paragraph(
-        f"{r} is the {r.vehicle} vehicle ({r.mass_kg:,.0f} kg) at {r.speed_mph} mph, stopped "
+        f"{r} is the {r.vehicle} vehicle ({mass}) at {r.speed_mph} mph, stopped "
         f"within {r.penetration_m:g} m. Energy grows with the square of speed, so 50 mph brings "
         f"{(50 / 30) ** 2:.1f} times what 30 mph does. One rating meets "
         "another only when its vehicle is as heavy, its speed as high and its penetration no "

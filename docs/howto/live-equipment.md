@@ -237,7 +237,7 @@ that is too short for its route, or that bends tighter than it may, says so:
 ```pycon
 >>> short = cord(a, b, manager, length_mm=300, bend_radius_mm=bend_mm)
 >>> [p.message for p in short.problems]
-['The route takes 392 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
+['The route takes 391.7 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
 
 ```
 

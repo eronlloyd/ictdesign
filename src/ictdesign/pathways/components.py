@@ -81,7 +81,7 @@ from typing import TYPE_CHECKING
 from .. import data
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import PARALLEL, at_least, close, coincident
+from ..precision import PARALLEL, at_least, close, coincident, fmt, round_up
 from ..units import ft_to_m, in_to_mm
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -917,7 +917,7 @@ def _jhooks(w: Pathway, prod: Product, top_z: float) -> list[Component]:
     pts = w.points
     for r, (a, b) in enumerate(pairwise(pts), 1):
         length = math.hypot(b[0] - a[0], b[1] - a[1])
-        n = max(1, math.ceil(length / spacing - 1e-9))
+        n = max(1, round_up(length / spacing))
         first = 0 if r == 1 else 1
         for i in range(first, n + 1):
             f = i / n
@@ -1562,7 +1562,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                 bare.append(_compass(ax, ay))
         if bare:
             out.append(Problem("support-fitting", f"{c.key} ({c.kind}) has no support within "
-                               f"{FITTING_SUPPORT_MM:.0f} mm on its {', '.join(bare)} run"
+                               f"{fmt(FITTING_SUPPORT_MM, 'mm')} on its {', '.join(bare)} run"
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
                                (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
     out += _check_stands(layout, parts)
@@ -1682,9 +1682,9 @@ def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
                               rated_kg, len(unweighted))  # fmt: skip
             loads.append(rec)
             if rec.rated_kg and rec.cable_kg > rec.rated_kg + _EPS:
-                out.append(Problem("support-load", f"{key} carries {rec.cable_kg:.0f} kg of "
-                                   f"cable over {rec.tributary_m:.2f} m of {c.pathway}, over "
-                                   f"the {rec.rated_kg:.0f} kg its tray is rated for at its "
+                out.append(Problem("support-load", f"{key} carries {fmt(rec.cable_kg, 'kg')} of "
+                                   f"cable over {fmt(rec.tributary_m, 'm')} of {c.pathway}, over "
+                                   f"the {fmt(rec.rated_kg, 'kg')} its tray is rated for at its "
                                    "span: add supports or use a heavier load class.",
                                    (key, c.pathway), "warning", LOAD_SOURCE))  # fmt: skip
     return sorted(loads, key=lambda r: r.key), out
@@ -1715,8 +1715,8 @@ def _check_runs(parts: Sequence[Component]) -> list:
         gaps = [q - p for p, q in pairwise([0.0, *at, length])]
         inner = gaps[1:-1] if len(gaps) > 2 else []
         if any(g > span + _EPS for g in inner):
-            out.append(Problem("support-span", f"{run.key} has supports {max(inner):.0f} mm "
-                               f"apart, more than its {span:.0f} mm span: add one between.",
+            out.append(Problem("support-span", f"{run.key} has supports {fmt(max(inner), 'mm')} "
+                               f"apart, more than its {fmt(span, 'mm')} span: add one between.",
                                (run.key,), "warning", rules["span"]["source"]))  # fmt: skip
         for end, gap in ((a, gaps[0]), (b, gaps[-1])):
             at_fitting = any(
@@ -1728,7 +1728,7 @@ def _check_runs(parts: Sequence[Component]) -> list:
             if not at_fitting and gap > reach + _EPS:
                 slug = "conduit-end" if run.carrier == "conduit" else "free-end"
                 out.append(Problem("support-end", f"{run.key}'s free end has no support within "
-                                   f"{reach:.0f} mm ({gap:.0f} mm to the nearest): add one "
+                                   f"{fmt(reach, 'mm')} ({fmt(gap, 'mm')} to the nearest): add one "
                                    "near the end.", (run.key,), "warning",
                                    rules[slug]["source"]))  # fmt: skip
         if run.carrier not in rules["splice"]["carriers"] or not at:
@@ -1744,8 +1744,8 @@ def _check_runs(parts: Sequence[Component]) -> list:
             off = min(abs(t - q) for q in at)
             if off > quarter + _EPS:
                 out.append(Problem("support-splice", f"The splice at the start of {c.key} is "
-                                   f"{off:.0f} mm from the nearest support, past a quarter span "
-                                   f"({quarter:.0f} mm): move a support or the splice.",
+                                   f"{fmt(off, 'mm')} from the nearest support, past a quarter "
+                                   f"span ({fmt(quarter, 'mm')}): move a support or the splice.",
                                    (c.key,), "warning", rules["splice"]["source"]))  # fmt: skip
     return out
 
@@ -1792,22 +1792,22 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
             off = (mx - lip[0]) * -fy + (my - lip[1]) * fx  # the cabinet off the centerline
             if abs(move) > FRONT_TOLERANCE_MM + _EPS:
                 out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
-                                   f"{abs(move):.0f} mm {'short of' if move < 0 else 'past'} "
+                                   f"{fmt(abs(move), 'mm')} {'short of' if move < 0 else 'past'} "
                                    f"the front of {name}: "
                                    f"{'extend' if move < 0 else 'shorten'} the tray "
-                                   f"{abs(move):.0f} mm so the lip meets the cabinet face.",
+                                   f"{fmt(abs(move), 'mm')} so the lip meets the cabinet face.",
                                    (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
             if abs(off) > FRONT_TOLERANCE_MM + _EPS:
-                out.append(Problem("waterfall-front", f"{c.key}: {name} is {abs(off):.0f} mm "
+                out.append(Problem("waterfall-front", f"{c.key}: {name} is {fmt(abs(off), 'mm')} "
                                    "off the tray's centerline: center the cabinet on the tray "
                                    "end.", (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
             continue
         if abs(move) > FRONT_TOLERANCE_MM + _EPS:
             way = "forward" if move > 0 else "back"
             out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
-                               f"{abs(move):.0f} mm {'behind' if move > 0 else 'in front of'} "
+                               f"{fmt(abs(move), 'mm')} {'behind' if move > 0 else 'in front of'} "
                                f"the front of {c.mount.removeprefix('rack:')}: move the tray "
-                               f"{abs(move):.0f} mm {way}, so the waterfall's lip meets the "
+                               f"{fmt(abs(move), 'mm')} {way}, so the waterfall's lip meets the "
                                "cabinet face.", (c.key, c.mount),
                                "warning", FRONT_SOURCE))  # fmt: skip
     return out
@@ -1823,8 +1823,8 @@ def check_fittings(layout: Layout) -> list:
     return [
         Problem(
             "fitting-overlap",
-            f"{key} is {length:.0f} mm long but its fittings take "
-            f"{need:.0f} mm at their radius: move a turn apart or use a tighter "
+            f"{key} is {fmt(length, 'mm')} long but its fittings take "
+            f"{fmt(need, 'mm')} at their radius: move a turn apart or use a tighter "
             "radius.",
             (key, name),
             "warning",

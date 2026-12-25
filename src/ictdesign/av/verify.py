@@ -24,7 +24,7 @@ decides: it passes when the check finds no error, and its warnings go in the not
 ...     if i.result == "fail":
 ...         print(i.id, i.category, "|", i.note[:72])
 PRE-4 Seating | Conference 2.104: the boardroom (one table) layout seats 13, not the 14
-PRE-5 Video | Conference 2.104: seat E1 is 6.89 m from D-1; an image 1071 mm high at 3
+PRE-5 Video | Conference 2.104: seat E1 is 6.89 m from D-1; an image 1070.9 mm high at
 
 Any other check adds its own item, such as a signal graph's from ``av.signal.check``. An
 item someone verifies on site gets its result with ``record``:
