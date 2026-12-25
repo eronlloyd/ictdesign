@@ -119,8 +119,8 @@ package covers.
   text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after
   signing, each found with its place on the sheet.
 - [Put a design in its PDF or SVG and open it again](smart-drawings.md): a design embedded in the
-  sheet drawn from it, read back, edited and redrawn, checked against the drawing, and stripped or
-  masked before the file is shared.
+  sheet drawn from it, read back, edited and redrawn, checked against the drawing, stamped with a QR
+  link for printing, and stripped or masked before the file is shared.
 - [Keep versions of a design in its file](design-versions.md): named versions kept in a design's own
   file: save a checkpoint, record an issue, see what changed in words, and go back without losing
   anything.

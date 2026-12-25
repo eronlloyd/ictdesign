@@ -179,6 +179,8 @@ Schema of each model.
 | The room | [`room-plan`](#51-the-room-room-plan) | size, doors, the racks, panels and boxes on the floor, where each stands and from what, clearances, rules to keep, guides, locks, fire-rated walls, reasons |
 | The racks | [`design`](#52-the-racks-and-cables-design) | spaces, racks, the devices in them, power budgets, patching, the editions of standards it is held to |
 | The review | [`markups`](#53-the-review-markups) | clouds, callouts, dimensions and comments, what each is about, replies |
+| A whole floor | [`layout`](#54-a-whole-floor-layout) | a data hall, an office or any floor: its grids and keepouts, spaces, placed racks and what is in them, pathways, outlets, devices, drops and sleeves, fire-rated barriers, bonding, the entrance, enclosures, risers, containment and coordination zones |
+| Repeatable infrastructure | [`module`](#54-a-whole-floor-layout) | a row, pod or prefab block, defined once and stamped many times |
 | Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
 | Outside plant | `osp-records` | closures, their splice plans and the cables between them |
 | Passive optical network | `odn` | feeder, splitters or taps, drops |
@@ -342,6 +344,54 @@ the markup by the difference before it shows it.
 
 Markups that came back on a PDF are not this record. The library
 [reads those from the PDF](../howto/markups.md).
+
+### 5.4 A whole floor: `layout`
+
+A floor of any kind, from a telecommunications room to a data hall or an office, with everything
+the library places on it: the fields of
+[`spaces.floor.Layout`](../reference/spaces/floor.md), each as its
+[schema](https://ictdesign.dev/schemas/layout-1.schema.json) describes it. A `module` record (a
+row, pod or block of [`ictdesign.modules`](../reference/modules/stamps.md)) is written by the
+same rules. Three things are written differently from the objects in memory, so that the
+record says each thing once:
+
+**L-1. Spaces by name.** A space MUST be written once, in `spaces`, and everything that stands
+in it, nests in it or is fed from it MUST give its `name` (`"space": "TR-2"`). The names of a
+layout's spaces MUST be unique. A space may name one listed after it.
+
+**L-2. Types by slug.** A rack type, device type or module type, and a module used in another,
+MUST be written as its slug. One that the library's catalog has, unchanged, is the slug alone.
+Any other MUST be written once in `types`, under `rack-type`, `device-type`, `module-type` or
+`module` and its slug (its model when it has none), and a reader MUST look there before the
+catalog. Two different types MUST NOT share a slug. A published clearance MAY be written as its
+slug; any other is written out where it is used.
+
+**L-3. What an entry is.** Where a list or field can hold more than one kind of thing, such as
+`pathway_items` (a drop, sleeve, surface raceway or pull box) or `devices` (which can hold Wi-Fi
+access points), each entry MUST say what it is in `is`, such as `"is": "sleeve"`. A reader MUST
+refuse an entry that doesn't, or that names a kind that can't stand there.
+
+A splice plan in an enclosure is a whole record, with its own header (R-2). A pathway system's
+style is written as a [style file](../reference/draw/styles.md) writes it. A number is written as it was
+given, so `2700` and `2700.0` both read back as they were.
+
+```json
+{
+  "format": "ictdesign.layout",
+  "schema": 1,
+  "floor": {"name": "Level 2", "outline": [[0, 0], [36000, 0], [36000, 20000], [0, 20000]]},
+  "spaces": [
+    {"kind": "telecommunications-room", "name": "TR-2", "outline": [[30000, 14000], [36000, 14000], [36000, 20000], [30000, 20000]]},
+    {"kind": "work-area", "name": "Open office", "outline": [[0, 0], [24000, 0], [24000, 14000], [0, 14000]], "served_by": "TR-2"}
+  ],
+  "racks": [
+    {"rack": {"rack_type": "generic-cabinet-42u-600x1070", "name": "A01"}, "x_mm": 33000, "y_mm": 15500, "space": "TR-2", "clearance": "tia-569-equipment-room"}
+  ],
+  "devices": [
+    {"is": "access-point", "tag": "AP-1", "x_mm": 6000, "y_mm": 7600, "type": "wifi6e-tri-band"}
+  ]
+}
+```
 
 ## 6. Versions
 
@@ -515,7 +565,6 @@ These are agreed or proposed, and not part of the format yet. A program must not
 
 | What | When |
 | --- | --- |
-| The layout record: a whole floor with pathways, outlets and devices ([#622](https://github.com/eronlloyd/ictdesign/issues/622)) | 0.7 |
 | Fields starting with `x-` for other programs' own data, kept by every reader | 0.7 |
 | Which program and version wrote a record | 0.7 |
 | Keys that name an element for good, the same as its IFC GlobalId is made from | 0.7 |

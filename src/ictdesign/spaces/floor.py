@@ -665,6 +665,25 @@ class Layout:
                     for a, b, kind, w, box in _aisles(_transposed(self))]  # fmt: skip
         return out
 
+    # A layout's record (``ictdesign.layout``) names its spaces and types rather than copying
+    # them: ``spaces.layout_record`` writes and reads it, for ``ictdesign.serialize``.
+    def _to_data(self) -> dict:
+        from .layout_record import to_data
+
+        return to_data(self)
+
+    @classmethod
+    def _from_data(cls, data: dict, path: str) -> Layout:
+        from .layout_record import from_data
+
+        return from_data(data, path)
+
+    @classmethod
+    def _json_schema(cls) -> dict:
+        from .layout_record import json_schema
+
+        return json_schema()
+
 
 # The checks, the analysis before placing and the drawing live in their own modules; their
 # names stay importable from here.
