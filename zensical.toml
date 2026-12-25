@@ -212,6 +212,7 @@ nav = [
       { "cabling.splices" = "reference/cabling/splices.md" },
       { "cabling.splicing" = "reference/cabling/splicing.md" },
       { "cabling.trace" = "reference/cabling/trace.md" },
+      { "cabling.work_areas" = "reference/cabling/work_areas.md" },
     ] },
     { "Optical links" = [
       "reference/optical/index.md",
@@ -497,6 +498,8 @@ nav = [
     ] },
     { "IFC models" = [
       "reference/ifc/index.md",
+      { "ifc.fire" = "reference/ifc/fire.md" },
+      { "ifc.furniture" = "reference/ifc/furniture.md" },
       { "ifc.guid" = "reference/ifc/guid.md" },
       { "ifc.mapping" = "reference/ifc/mapping.md" },
       { "ifc.model" = "reference/ifc/model.md" },
@@ -593,6 +596,7 @@ nav = [
       { "firestop.toml" = "reference/data/firestop.md" },
       { "fmp.toml" = "reference/data/fmp.md" },
       { "form_factors.toml" = "reference/data/form_factors.md" },
+      { "furniture.toml" = "reference/data/furniture.md" },
       { "glossary.toml" = "reference/data/glossary.md" },
       { "hall_survey.toml" = "reference/data/hall_survey.md" },
       { "hatches.toml" = "reference/data/hatches.md" },

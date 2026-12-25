@@ -31,16 +31,31 @@ building too:
 >>> start.origin_mm
 (6000, 2000)
 
+A wall of the room that is one of the layout's rated ``barriers`` (``ifc.fire`` reads them from
+the model) is flagged with its rating.
+
 A plan is a rectangle with north up, so a room of another shape, or one that stands at an angle,
 is refused.
 """
 
 import re
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, polygon_area
 from .floor import Keepout, Layout, Space
-from .placing import EPS_MM, MAX_ITEMS, Door, Item, PlanError, RoomPlan, Statement, lock
+from .placing import (
+    EPS_MM,
+    MAX_ITEMS,
+    Door,
+    Item,
+    PlanError,
+    RoomPlan,
+    Statement,
+    fmt,
+    lock,
+    rate,
+)
 
 __all__ = ["RoomStart", "from_layout"]
 
@@ -136,6 +151,11 @@ def from_layout(layout: Layout, space: str) -> RoomStart:
     plan = RoomPlan(_named(room.name, set()), width, depth, tuple(doors), tuple(items))
     for name, reason in why.items():
         plan = lock(plan, name, reason)
+    for wall, (hours, name, along, whole) in _ratings(layout, box).items():
+        plan = rate(plan, wall, hours, f"{_line(name)} in the building's model")
+        if along < whole - _WALL_MM:
+            to_verify.append(f"The {wall} wall is flagged {hours:g} h, but {name} is only "
+                             f"{fmt(along)} of its {fmt(whole)}.")  # fmt: skip
     return RoomStart(replace(plan, revision=1), (box[0], box[1]), room.source_id,
                      tuple(left_out), tuple(to_verify))  # fmt: skip
 
@@ -149,6 +169,33 @@ def _space(layout: Layout, name: str) -> Space:
         raise PlanError(f"There are {len(found)} spaces named “{name}”. Give the id of one: {ids}.")
     names = ", ".join(s.name for s in layout.spaces) or "none"
     raise PlanError(f"There is no space “{name}” in the layout; it has {names}.")
+
+
+def _ratings(layout: Layout, room: Box) -> dict[str, tuple[float, str, float, float]]:
+    """Each wall of the room that has a rated barrier along it: the longest rating there, the
+    barrier's name, how much of the wall it is along, and the wall's length."""
+    out: dict[str, tuple[float, str, float, float]] = {}
+    for b in layout.barriers:
+        if b.kind != "wall":
+            continue
+        for p, q in pairwise(b.points):
+            for wall, axis, at in _SIDES:
+                run = 1 - axis
+                off = [v[axis] - room[at] for v in (p, q)]
+                off = [-v for v in off] if at < 2 else off  # outward
+                along = min(max(p[run], q[run]), room[run + 2]) - max(
+                    min(p[run], q[run]), room[run]
+                )
+                if (-EPS_MM <= min(off) and max(off) <= _WALL_MM and along > _WALL_MM
+                        and abs(off[0] - off[1]) <= 1.0):  # fmt: skip
+                    new = (float(b.rating_h), b.name, along, room[run + 2] - room[run])
+                    out[wall] = max(out.get(wall, new), new, key=lambda r: (r[0], r[2]))
+    return out
+
+
+def _line(text: str) -> str:
+    """On one line, and without what would start a comment in a plan's text."""
+    return " ".join(text.replace("#", " ").split())
 
 
 def _mm(v: float) -> float:

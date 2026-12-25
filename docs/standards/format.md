@@ -176,7 +176,7 @@ Schema of each model.
 
 | Part of the design | Record | What it holds |
 | --- | --- | --- |
-| The room | [`room-plan`](#51-the-room-room-plan) | size, doors, the racks, panels and boxes on the floor, where each stands and from what, clearances, rules to keep, guides, locks, reasons |
+| The room | [`room-plan`](#51-the-room-room-plan) | size, doors, the racks, panels and boxes on the floor, where each stands and from what, clearances, rules to keep, guides, locks, fire-rated walls, reasons |
 | The racks | [`design`](#52-the-racks-and-cables-design) | spaces, racks, the devices in them, power budgets, patching, the editions of standards it is held to |
 | The review | [`markups`](#53-the-review-markups) | clouds, callouts, dimensions and comments, what each is about, replies |
 | Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
@@ -213,6 +213,7 @@ those. So the record says why a thing is where it is, and moving R1 moves what s
 | `dropped` | rules the designer dropped, kept with the reason; they are not checked | |
 | `guides` | lines to place things from, like chalk lines, each a **guide** | |
 | `locks` | what may not be moved, each a **lock** | |
+| `fire_ratings` | the walls that are fire rated, each a **fire rating** | |
 | `revision` | counts the edits, from 1 | |
 
 A **door**:
@@ -251,6 +252,7 @@ A **statement**, which says where an edge is:
 
 A **rule** has the `item` and a `statement` with the least distance to keep. A **guide** has a
 `name` and a statement, `at`. A **lock** has the `name` of an item or guide and a `reason`.
+A **fire rating** has the `wall` it is about, `rating_h` in hours and a `reason`.
 
 **D-2. A plan always works out.** Names of items, doors and guides MUST be unique in the room, and
 use only letters, digits, dots, dashes and underscores, 40 at most. An item or guide MUST NOT be

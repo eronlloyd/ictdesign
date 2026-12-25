@@ -1,0 +1,81 @@
+# The furniture an architect's model shows, and which of it is where people work and so needs
+# telecommunications outlets. Read by ictdesign.cabling.work_areas.
+#
+# [[furniture]]: a kind of furniture: the predefined types it has in IFC (ifc), the words that
+# name it where a model gives no type (words; the rows are tried in this order), and, for what
+# makes a work area, the least outlet ports it needs (ports). Furniture with no ports makes no
+# work area of its own. joins = true is a piece that belongs to the desk it touches; seat = true
+# is one that belongs to the nearest desk or table. of = "table" is a kind of table that a model
+# only tells by its name, whatever its predefined type.
+#
+# The ports are planning values to edit for the project: what is at a desk is the owner's to say.
+
+[[furniture]]
+slug = "chair"
+name = "Chair"
+ifc = ["CHAIR"]
+words = ["chair", "stool", "seat", "seating"]
+seat = true
+source = "Class per IfcFurnitureTypeEnum (ISO 16739-1); words are ours"
+
+[[furniture]]
+slug = "panel"
+name = "Furniture panel"
+ifc = ["PANEL"]
+words = ["panel", "screen", "modesty"]
+source = "Class per IfcSystemFurnitureElementTypeEnum (ISO 16739-1); words are ours"
+
+[[furniture]]
+slug = "return"
+name = "Desk return"
+ifc = []
+words = ["return", "pedestal", "desk extension"]
+of = "desk"
+joins = true
+source = "Ours: a return is one desk with the desk it touches"
+
+[[furniture]]
+slug = "low-table"
+name = "Coffee or side table"
+ifc = []
+words = ["coffee table", "side table", "end table", "occasional table", "table coffee", "table side", "table end", "nightstand", "bedside table"]
+of = "table"
+source = "Ours: nobody works at it"
+
+[[furniture]]
+slug = "dining-table"
+name = "Dining table"
+ifc = []
+words = ["dining", "dining table", "kitchen table"]
+of = "table"
+source = "Ours: a dwelling's outlets go by its rooms (ANSI/TIA-570), not by its table"
+
+[[furniture]]
+slug = "desk"
+name = "Desk"
+ifc = ["DESK", "WORKSURFACE"]
+words = ["desk", "workstation", "work station", "cubicle", "benching"]
+ports = 2
+source = "ANSI/TIA-568.1 work area clause, as in outlets.toml (commercial); needs validation"
+
+[[furniture]]
+slug = "table"
+name = "Meeting table"
+ifc = ["TABLE"]
+words = ["table"]
+ports = 2
+source = "Ours: one work area for each table, with ports for a display or a conference system and one spare; needs validation"
+
+[[furniture]]
+slug = "storage"
+name = "Storage"
+ifc = ["FILECABINET", "SHELF"]
+words = ["file cabinet", "filing", "shelf", "shelving", "bookcase", "credenza", "dresser", "console", "counter", "locker", "wardrobe"]
+source = "Class per IfcFurnitureTypeEnum (ISO 16739-1); words are ours"
+
+[[furniture]]
+slug = "lounge"
+name = "Sofa or bed"
+ifc = ["SOFA", "BED"]
+words = ["sofa", "couch", "loveseat", "bed"]
+source = "Class per IfcFurnitureTypeEnum (ISO 16739-1); words are ours"
