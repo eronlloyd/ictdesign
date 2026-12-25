@@ -60,7 +60,7 @@ from .._compat import alias, keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
-from ..units import LENGTH_TEXT_UNITS, MM_PER_IN, ft_to_m
+from ..units import MM_PER_IN, ft_to_m
 from .diff import cloud
 from .drawing import (
     INK,
@@ -87,7 +87,7 @@ from .keynotes import (
     refs_in,
 )
 from .labels import scale_label
-from .lengths import column_in_feet, dim_text, unitless
+from .lengths import SHEET_UNITS, column_in_feet, dim_rows, dim_text, unitless
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -464,7 +464,7 @@ def _shown_at(src: Drawing, it, k: float) -> bool:
 
 
 def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0,
-         units: str = "") -> list:  # fmt: skip
+         units: str = "", min_text: float = 0.0) -> list:  # fmt: skip
     """The shapes of ``src`` placed on a sheet by ``t`` (a similarity: move, scale, turn),
     each with its coordinates, sizes and line widths in sheet units and the look ``src``
     gives it set on the shape. Dimensions become their lines and text at ``src``'s dimension
@@ -485,8 +485,11 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
     min_width
         The thinnest line the sheet prints.
     units
-        The units dimensions are shown in, ``ft-in`` or ``mm`` (``draw.lengths``); as drawn
-        when empty.
+        The units dimensions are shown in, one of ``draw.lengths.SHEET_UNITS``; as drawn when
+        empty. With both, the second goes on the other side of a dimension line too short for
+        the two in a row.
+    min_text
+        The size the caller sets smaller text to, for judging what fits a dimension line.
 
     Returns
     -------
@@ -525,13 +528,31 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             run, linked = [], link
         if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
             continue
+        rows = None
         if units and isinstance(it, Dim):
+            rows = dim_rows(it, units, src.units) if "+" in units else None
             it = replace(it, text=dim_text(it, units, src.units) or it.text)
         shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
+        if rows:
+            shapes = _two_rows(shapes, rows, min_text)
         (run if link is not None else out).extend(shapes)
     if run and linked is not None:
         out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
     return out
+
+
+def _two_rows(shapes: list, rows: tuple[str, str], min_text: float) -> list:
+    """A folded dimension with its two units on either side of its line, the first one above as
+    the text reads, when they don't fit along it."""
+    line, text = shapes[0], shapes[-1]
+    size = max(text.size, min_text)
+    if text_width(text.text, size) <= math.hypot(line.x2 - line.x1, line.y2 - line.y1) - size:
+        return shapes
+    x, y = (line.x1 + line.x2) / 2, (line.y1 + line.y2) / 2
+    a = math.radians(text.rotate)
+    dx, dy = math.sin(a) * size * 0.75, math.cos(a) * size * 0.75  # down, as the text reads
+    return [*shapes[:-1], replace(text, x=x - dx, y=y - dy, text=rows[0]),
+            replace(text, x=x + dx, y=y + dy, text=rows[1])]  # fmt: skip
 
 
 def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
@@ -738,26 +759,34 @@ class Table:
 
     def in_units(self, units: str) -> Table:
         """This table with its lengths in feet and inches (``"ft-in"``): each column whose
-        ``unit``, or whose heading's (``Length (m)``), is mm, m or m². Any other ``units``, or a
-        column with a cell that isn't a number, a size (``600 × 1200``) or a range, is left as
-        it is. See ``draw.lengths.column_in_feet`` for how each is rounded."""
-        if units != "ft-in":
+        ``unit``, or whose heading's (``Length (m)``), is mm, m or m². ``"ft-in+mm"`` and
+        ``"mm+ft-in"`` show both, in two columns side by side, which makes the table wider. Any
+        other ``units``, or a column with a cell that isn't a number, a size (``600 × 1200``) or
+        a range, is left as it is. See ``draw.lengths.column_in_feet`` for how each is rounded.
+        """
+        if units not in SHEET_UNITS or units == "mm":
             return self
-        columns = list(self.columns)
-        rows = [r if isinstance(r, Heading) else list(r) for r in self.rows]
-        body = [r for r in rows if isinstance(r, list)]
+        columns: list[Column] = []
+        body = [r for r in self.rows if not isinstance(r, Heading)]
+        shown: list[list[str]] = [[] for _ in body]  # the new rows
         for i, c in enumerate(self.columns):
             head = re.fullmatch(r"(.+) \((mm|m|m²)\)", c.heading) if not c.unit else None
             unit = head[2] if head else c.unit
             new = column_in_feet([str(r[i]) for r in body], unit)
-            if new is None:
-                continue
-            cells, shown = new
-            columns[i] = replace(c, heading=head[1] if head else c.heading, unit=shown)
-            for r, cell in zip(body, cells, strict=True):
-                r[i] = cell
+            both = [(c, [r[i] for r in body])]
+            if new is not None:
+                feet = replace(c, heading=head[1] if head else c.heading, unit=new[1])
+                both.append((feet, new[0]))
+                order = {"ft-in": (1,), "ft-in+mm": (1, 0), "mm+ft-in": (0, 1)}[units]
+                both = [both[j] for j in order]
+            for column, cells in both:
+                columns.append(column)
+                for row, cell in zip(shown, cells, strict=True):
+                    row.append(cell)
+        new_rows = iter(shown)
         return replace(self, columns=columns,
-                       rows=[r if isinstance(r, Heading) else tuple(r) for r in rows])  # fmt: skip
+                       rows=[r if isinstance(r, Heading) else tuple(next(new_rows))
+                             for r in self.rows])  # fmt: skip
 
     @property
     def width(self) -> float:
@@ -1100,11 +1129,12 @@ class View:
         self, system: str, styles: dict[str, Style], *, min_width: float = 0.0, units: str = ""
     ) -> tuple[list, Scale, Box]:
         """The view's shapes on the sheet, its scale, and the box the drawing takes, with its
-        dimensions in ``units`` (``ft-in`` or ``mm``; as drawn when empty). A cropped
+        dimensions in ``units`` (``draw.lengths.SHEET_UNITS``; as drawn when empty). A cropped
         view's shapes reach past its box: draw them in a ``Group`` with ``clip=box`` (``clip``
         cuts them to it where there is no clip)."""
         t, s, placed = self.transform(system)
-        items = fold(self.drawing, t, styles, min_width=min_width, units=units)
+        items = fold(self.drawing, t, styles, min_width=min_width, units=units,
+                     min_text=self.min_text_mm)  # fmt: skip
         if self.min_text_mm:
             items = [replace(it, size=self.min_text_mm)
                      if isinstance(it, Text) and it.size < self.min_text_mm else it
@@ -1272,7 +1302,8 @@ def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale
     s
         The view's scale.
     units
-        ``mm`` for a graphic scale in meters, ``in`` or ``ft-in`` for one in feet.
+        ``mm`` for a graphic scale in meters, ``in`` or ``ft-in`` for one in feet, and
+        ``ft-in+mm`` or ``mm+ft-in`` for one of each.
     graphic
         Whether to add a graphic scale.
 
@@ -1296,7 +1327,10 @@ def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale
             Text(tx, y + 8.2, f"SCALE: {s.label}", 2.2, color=INK, anchor="start",
                  layer="notes")]  # fmt: skip
     if graphic and not s.nts:
-        out += scale_bar(s, tx + max(w, 40) + 6, y + 2.0, units=units, length_mm=40.0)
+        each = units.split("+")
+        for i, unit in enumerate(each):
+            top = y + (2.0 if len(each) == 1 else 0.6 + 4.8 * i)
+            out += scale_bar(s, tx + max(w, 40) + 6, top, units=unit, length_mm=40.0)
     return out
 
 
@@ -1580,8 +1614,9 @@ class SheetSet:
     gets the index added).
 
     ``units`` shows the set's lengths in feet and inches (``"ft-in"``) or in millimeters
-    (``"mm"``), whatever its drawings and tables were made in: every dimension that states the
-    length it is drawn at, the graphic scales, and, for ``ft-in``, a table's columns in mm, m
+    (``"mm"``), or in both, the first one first (``"ft-in+mm"``, ``"mm+ft-in"``),
+    whatever its drawings and tables were made in: every dimension that states the
+    length it is drawn at, the graphic scales, and, with ``ft-in``, a table's columns in mm, m
     and m² (``Table.in_units``). The drawings themselves are not changed. ``check`` names the
     dimensions left as they were."""
 
@@ -1604,7 +1639,7 @@ class SheetSet:
     general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
     abbreviations: dict[str, str] = field(default_factory=dict)  # the project's, all of them
     specs: dict[str, str] = field(default_factory=dict)  # spec sections: number -> title
-    units: str = ""  # lengths shown as "ft-in" or "mm"; as each drawing has them when empty
+    units: str = ""  # one of lengths.SHEET_UNITS; lengths as drawn when empty
 
     GENERAL_TITLE = "General notes, symbols and abbreviations"
 
@@ -1612,8 +1647,8 @@ class SheetSet:
         self.paper = paper(self.paper)
         self.system = self.system or self.paper.system
         self.specs = {spec_number(n): t for n, t in self.specs.items()}
-        if self.units not in ("", *LENGTH_TEXT_UNITS):
-            raise SheetError(f"units must be one of {', '.join(LENGTH_TEXT_UNITS)}, or empty for "
+        if self.units not in ("", *SHEET_UNITS):
+            raise SheetError(f"units must be one of {', '.join(SHEET_UNITS)}, or empty for "
                              f"lengths as drawn, not {self.units!r}.")  # fmt: skip
         from .tags import SHAPES
 
@@ -2174,7 +2209,7 @@ class SheetSet:
         pen table (``pens``), lines that print at a width on no pen; and keynotes whose spec
         section is no MasterFormat number, and sections cited that the project's ``specs``
         don't list (``specs_used``); and, with ``units``, dimensions that name no unit and
-        can't be shown in it."""
+        can't be shown in it, and tables that a second unit makes too wide for their place."""
         out: list[Problem] = (self._check_references() + self._check_keynotes()
                               + self._check_specs())  # fmt: skip
         for s in self.sheets:
@@ -2192,6 +2227,9 @@ class SheetSet:
                 out.append(_on(s.number, "numbering", f"Sheet {s.number} is in the set "
                                    "twice."))  # fmt: skip
             seen.add(s.number)
+            out += [_on(s.number, "units", f"{title}: with its lengths in {self.units} it is "
+                        f"{width:.0f} mm wide and runs into what is to its right.")
+                    for title, width in self._too_wide(s)]  # fmt: skip
             try:
                 parse_number(s.number)
             except SheetError as e:
@@ -2254,6 +2292,21 @@ class SheetSet:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
                                    f"{thinnest:.3f} mm."))  # fmt: skip
+        return out
+
+    def _too_wide(self, sheet: Sheet) -> list[tuple[str, float]]:
+        """The tables, with their widths, that ``units`` widens past the drawing area or into a
+        view or another table."""
+        ax, _, aw, _ = self.area
+        shown = [(t.in_units(self.units), x, y) for t, x, y in sheet.tables]
+        boxes = [v.box for v in sheet.views] + [(x, y, t.width, t.height()) for t, x, y in shown]
+        out = []
+        for (was, x, y), (now, _, _) in zip(sheet.tables, shown, strict=True):
+            old, new = x + was.width, x + now.width
+            hits = any(old <= bx < new and by < y + now.height() and y < by + bh
+                       for bx, by, _, bh in boxes)  # fmt: skip
+            if hits or old <= ax + aw < new:
+                out.append((now.title or "A table", now.width))
         return out
 
     def _left_as_drawn(self, view: View) -> list[str]:

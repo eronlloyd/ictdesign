@@ -1,9 +1,11 @@
 """Showing a sheet set's lengths in another unit (``draw.lengths``, ``SheetSet.units``)."""
 
+import math
+
 import pytest
 
 from ictdesign.draw import Dim, Drawing, Rect, Text
-from ictdesign.draw.lengths import column_in_feet, dim_text, unitless
+from ictdesign.draw.lengths import column_in_feet, dim_rows, dim_text, unitless
 from ictdesign.draw.sheets import (
     Column,
     Heading,
@@ -138,3 +140,91 @@ def test_check_names_the_dimensions_left_as_drawn():
 def test_a_unit_it_does_not_know_is_an_error():
     with pytest.raises(SheetError, match="ft-in, mm"):
         _set(_room("mm"), "cubits")
+
+
+@pytest.mark.parametrize(
+    ("span", "text", "feet_first", "mm_first"),
+    [(1066.8, "3'-6\"", "3'-6\" (1067 mm)", "1067 mm (3'-6\")"),
+     (1066.8, "1066.8", "3'-6\" (1066.8 mm)", "1066.8 mm (3'-6\")"),
+     (1200, "1200 mm", "3'-11 1/4\" (1200 mm)", "1200 mm (3'-11 1/4\")"),
+     (12.7, "1/2 in", "1/2\" (12.7 mm)", "12.7 mm (1/2\")"),
+     (12000, "Pod: 12,000", "Pod: 39'-4 7/16\" (12,000 mm)", "Pod: 12,000 mm (39'-4 7/16\")"),
+     (1800, "3 × 600 = 1800 mm", "3 × 1'-11 5/8\" = 5'-10 7/8\" (3 × 600 = 1800 mm)",
+      "3 × 600 = 1800 mm (3 × 1'-11 5/8\" = 5'-10 7/8\")")],
+)  # fmt: skip
+def test_a_dimension_in_both_units(span, text, feet_first, mm_first):
+    assert dim_text(_dim(span, text), "ft-in+mm") == feet_first
+    assert dim_text(_dim(span, text, vertical=True), "mm+ft-in") == mm_first
+    assert " ".join(dim_rows(_dim(span, text), "ft-in+mm")) == feet_first
+
+
+def test_both_units_from_an_inch_drawing_or_not_at_all():
+    assert dim_text(_dim(42, "3'-6\""), "ft-in+mm", "in") == "3'-6\" (1067 mm)"
+    assert dim_text(_dim(100, "18 m of cable"), "ft-in+mm") is None
+
+
+def _dual(d, units="ft-in+mm", scale="1:50"):
+    v = View(d, (0, 0, 300, 300), scale)
+    return [it for it in v.place("metric", {}, units=units)[0] if isinstance(it, Text)]
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+def test_a_short_dimension_puts_the_second_unit_across_its_line(vertical):
+    d = Drawing(view=(0, 0, 4000, 4000), font=100)
+    d.add(_dim(600, "600", vertical))
+    first, second = _dual(d)
+    assert (first.text, second.text) == ("1'-11 5/8\"", "(600 mm)")
+    dx, dy = second.x - first.x, second.y - first.y
+    assert (dx, dy) == pytest.approx((3.0, 0) if vertical else (0, 3.0))  # 1.5 × a 2 mm text
+    assert first.rotate == second.rotate == (90 if vertical else 0)
+
+
+def test_a_long_dimension_keeps_both_in_a_row():
+    d = Drawing(view=(0, 0, 4000, 4000), font=100)
+    d.add(_dim(3000, "3000"))
+    assert [t.text for t in _dual(d)] == ["9'-10 1/8\" (3000 mm)"]
+
+
+def test_annotative_text_is_judged_at_the_size_it_prints():
+    d = Drawing(view=(0, 0, 4000, 4000), font=20)
+    d.add(_dim(1200, "1200"))
+    assert len(_dual(d)) == 1
+    v = View(d, (0, 0, 300, 300), "1:50", min_text_mm=3)
+    texts = [it for it in v.place("metric", {}, units="ft-in+mm")[0] if isinstance(it, Text)]
+    assert len(texts) == 2
+    assert math.dist((texts[0].x, texts[0].y), (texts[1].x, texts[1].y)) == pytest.approx(4.5)
+
+
+def test_a_table_in_both_units():
+    t = Table("Doors", [Column("Door", 20), Column("Width", 20, unit="mm"), Column("Run (m)", 20)],
+              [Heading("Level 1"), ("101", "914.4", "30.0"), ("102", "", "3")])  # fmt: skip
+    out = t.in_units("ft-in+mm")
+    assert [c.label for c in out.columns] == [
+        "Door", "Width (ft-in)", "Width (mm)", "Run (ft)", "Run (m)"]  # fmt: skip
+    assert out.rows == [Heading("Level 1"), ("101", "3'-0\"", "914.4", "98.4", "30.0"),
+                        ("102", "", "", "10", "3")]  # fmt: skip
+    assert out.width == 100
+    metric = t.in_units("mm+ft-in")
+    assert [c.label for c in metric.columns][1:3] == ["Width (mm)", "Width (ft-in)"]
+
+
+def test_a_view_has_a_scale_bar_in_each_unit():
+    for units, words in (("ft-in+mm", ["ft", "m"]), ("mm+ft-in", ["m", "ft"]), ("mm", ["m"])):
+        page = _set(_room("mm"), units).pages()[0]
+        bars = [t for t, _, _ in page.walk() if isinstance(t, Text) and t.text in ("ft", "m")]
+        assert [t.text for t in sorted(bars, key=lambda t: t.y)] == words
+
+
+def test_check_names_a_table_the_second_unit_makes_too_wide():
+    ss = _set(_room("mm"), "ft-in+mm")
+    assert not [p for p in ss.check() if p.kind == "units"]
+    table = ss.sheets[0].tables[0][0]
+    ss.sheets[0].tables = [(table, 300, 60), (table, 325, 60)]
+    found = [p.message for p in ss.check() if p.kind == "units"]
+    assert found == ["Racks: with its lengths in ft-in+mm it is 40 mm wide and runs into what is "
+                     "to its right."]  # fmt: skip
+    ax, _, aw, _ = ss.area
+    ss.sheets[0].tables = [(table, ax + aw - 30, 60)]
+    assert len([p for p in ss.check() if p.kind == "units"]) == 1
+    ss.units = "ft-in"
+    assert not [p for p in ss.check() if p.kind == "units"]
