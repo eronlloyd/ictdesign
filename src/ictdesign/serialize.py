@@ -2,8 +2,8 @@
 
 Racks, rack and device types, port templates, splice plans, cable assemblies, assembly
 types, cables, network topologies, planning graphs, PON distribution networks
-(``network.pon.Odn``) and whole designs (``ictdesign.design``) all save, travel through an
-API and load back the same way. Each model has ``to_dict()`` and
+(``network.pon.Odn``), room plans (``spaces.placing``) and whole designs (``ictdesign.design``)
+all save, travel through an API and load back the same way. Each model has ``to_dict()`` and
 ``from_dict()``, and the functions here do the same for any of them:
 
 * ``to_dict(obj)`` gives plain data, ready for ``json.dumps``: a header naming the model and
@@ -29,7 +29,11 @@ can leave it out.
 A model whose data does not follow its fields (a planning ``Graph``, whose nodes and edges
 carry free attributes) defines three hooks that this module calls in place of its fields:
 ``_to_data(self)`` gives its data, ``_from_data(cls, data, path)`` builds it and raises
-``SerializationError`` naming ``path``, and ``_json_schema(cls)`` gives its schema.
+``SerializationError`` naming ``path``, and ``_json_schema(cls)`` gives its schema. One whose
+fields can each be right and still not make a whole (a room plan) defines ``_check_read(self)``,
+which raises ValueError.
+
+``ictdesign.package`` keeps several records together in one ``*.ict`` file.
 
 TRACE records (``cabling.trace``), stored drawings (``draw.store``) and OTDR traces keep their
 own formats.
@@ -89,6 +93,8 @@ MODELS: dict[str, tuple[str, int]] = {
     "design": ("ictdesign.design:Design", 1),
     "osp-records": ("ictdesign.cabling.osp_records:OspRecords", 1),
     "tray-study": ("ictdesign.routing.tray_records:TrayRecords", 1),
+    "room-plan": ("ictdesign.spaces.placing:RoomPlan", 1),
+    "markups": ("ictdesign.markups.design:DesignMarkups", 1),
 }
 
 # Migrations of each model's data from one schema to the next, keyed (model, old schema).
@@ -369,7 +375,10 @@ def _object(data: Any, cls: type, path: str) -> Any:
             continue
         kwargs[f.name] = _decode(data[f.name], hints[f.name], where)
     try:
-        return cls(**kwargs)
+        made = cls(**kwargs)
+        if hasattr(made, "_check_read"):
+            made._check_read()
+        return made
     except SerializationError:
         raise
     except (ValueError, TypeError, KeyError) as exc:
@@ -481,13 +490,22 @@ def _choices() -> dict[tuple[str, str], tuple]:
     """Closed sets of values that come from data rather than a ``Literal`` type, by (class,
     field): JSON Schema enums. A field typed with a ``Literal`` gets its enum from the type."""
     from .cabling import assemblies as asm
+    from .spaces.placing import COMPASS, EDGES, KINDS
 
     cable_types = asm.NETBOX_CABLE_TYPES
+    sides = tuple(COMPASS)
     return {
         ("Assembly", "type"): cable_types,
         ("Assembly", "length_unit"): tuple(asm.LENGTH_UNITS),
         ("Cable", "type"): ("", *cable_types),
         ("Cable", "length_unit"): tuple(asm.LENGTH_UNITS),
+        ("Item", "kind"): KINDS,
+        ("Item", "facing"): sides,
+        ("Door", "wall"): sides,
+        ("Door", "from_wall"): sides,
+        ("Door", "hinge"): ("", *sides),
+        ("Statement", "edge"): ("", *EDGES, *sides),
+        ("Statement", "to_edge"): ("", *EDGES),
     }
 
 

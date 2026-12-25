@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/markups-1.schema.json",
+  "title": "ictdesign markups, schema 1",
+  "description": "The markups on one design, open and closed, each with a number of its own. ``last`` is the highest number given so far, so that the number of a deleted one is not used again; it is worked out when left at 0.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.markups",
+        "ictdesigntools.markups"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "markups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DesignMarkup"
+      }
+    },
+    "last": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "format",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Anchor": {
+      "type": "object",
+      "title": "Anchor",
+      "description": "What a point of a markup moves with. ``part`` is the part's kind, then what names it: the name of an item, rack, device or guide; the device, side and number of a port. ``x_mm`` and ``y_mm`` are the top left corner of the part's box in the drawing when the points were right.",
+      "properties": {
+        "part": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "part",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "DesignMarkup": {
+      "type": "object",
+      "title": "DesignMarkup",
+      "description": "One markup, by its ``number`` in the design.",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "dot",
+            "cloud",
+            "rectangle",
+            "highlight",
+            "callout",
+            "arrow",
+            "dimension",
+            "pen"
+          ]
+        },
+        "points_mm": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "comment": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "rack": {
+          "type": "string"
+        },
+        "face": {
+          "type": "string",
+          "enum": [
+            "front",
+            "rear"
+          ]
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Anchor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "replies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MarkupReply"
+          }
+        },
+        "open": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "number",
+        "kind",
+        "points_mm"
+      ],
+      "additionalProperties": false
+    },
+    "MarkupReply": {
+      "type": "object",
+      "title": "MarkupReply",
+      "description": "An answer to a markup: who it is ``by`` and its ``text``.",
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "by",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

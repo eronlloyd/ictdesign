@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/room-plan-1.schema.json",
+  "title": "ictdesign room-plan, schema 1",
+  "description": "A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they are not checked. Every edit gives a new plan, one ``revision`` on, and can't change what ``locks`` hold.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.room-plan",
+        "ictdesigntools.room-plan"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "width_mm": {
+      "type": "number"
+    },
+    "depth_mm": {
+      "type": "number"
+    },
+    "doors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Door"
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Item"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "dropped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Rule"
+      }
+    },
+    "guides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Guide"
+      }
+    },
+    "locks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Lock"
+      }
+    },
+    "revision": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name",
+    "width_mm",
+    "depth_mm"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Door": {
+      "type": "object",
+      "title": "Door",
+      "description": "A door in a wall: its ``wall``, its width, how far it is from the adjoining wall ``from_wall``, the side its hinges are on and whether it swings ``in`` or ``out``.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "wall": {
+          "type": "string",
+          "enum": [
+            "north",
+            "south",
+            "west",
+            "east"
+          ]
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "offset_mm": {
+          "type": "number"
+        },
+        "from_wall": {
+          "type": "string",
+          "enum": [
+            "north",
+            "south",
+            "west",
+            "east"
+          ]
+        },
+        "swing": {
+          "type": "string",
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "hinge": {
+          "type": "string",
+          "enum": [
+            "",
+            "north",
+            "south",
+            "west",
+            "east"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "wall",
+        "width_mm",
+        "offset_mm",
+        "from_wall"
+      ],
+      "additionalProperties": false
+    },
+    "Guide": {
+      "type": "object",
+      "title": "Guide",
+      "description": "A line across the room to place things from. ``at`` says where, as a ``Statement`` with no ``edge``: a distance from a wall or an item's edge, or in line with that edge. From another guide, ``edge`` is the way to go: ``south`` for ``24 in south of G1``.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/$defs/Statement"
+        }
+      },
+      "required": [
+        "name",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "Item": {
+      "type": "object",
+      "title": "Item",
+      "description": "Something standing on the floor: a ``rack`` of a ``rack_type``, an electrical ``panel`` or any other ``box``, the last two with their own width and depth. ``clearance`` is a slug of ``clearances.toml`` or sides, such as ``front 36 in, rear 24 in``, and ``reason`` says why it is that.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "rack",
+            "panel",
+            "box"
+          ]
+        },
+        "rack_type": {
+          "type": "string"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "facing": {
+          "type": "string",
+          "enum": [
+            "north",
+            "south",
+            "west",
+            "east"
+          ]
+        },
+        "clearance": {
+          "type": "string"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Statement"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Lock": {
+      "type": "object",
+      "title": "Lock",
+      "description": "An item or guide that edits may not move or change, and why.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Rule": {
+      "type": "object",
+      "title": "Rule",
+      "description": "A least distance to keep between an item's edge and something it faces. Why is the ``reason`` of its statement.",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "statement": {
+          "$ref": "#/$defs/Statement"
+        }
+      },
+      "required": [
+        "item",
+        "statement"
+      ],
+      "additionalProperties": false
+    },
+    "Statement": {
+      "type": "object",
+      "title": "Statement",
+      "description": "Where one of an item's edges is: ``distance_mm`` from an edge of the room or of another item, or in line with it when ``distance_mm`` is None.",
+      "properties": {
+        "edge": {
+          "type": "string",
+          "enum": [
+            "",
+            "front",
+            "rear",
+            "left",
+            "right",
+            "center",
+            "middle",
+            "north",
+            "south",
+            "west",
+            "east"
+          ]
+        },
+        "to": {
+          "type": "string"
+        },
+        "to_edge": {
+          "type": "string",
+          "enum": [
+            "",
+            "front",
+            "rear",
+            "left",
+            "right",
+            "center",
+            "middle"
+          ]
+        },
+        "distance_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "edge",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
