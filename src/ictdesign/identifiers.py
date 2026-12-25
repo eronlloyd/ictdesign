@@ -20,8 +20,10 @@ module inside it. ``p`` is the port, and ``-p2`` closes a range of ports. A cabl
 the end where the label is read: the near end first.
 
 Only ASCII letters, digits and the delimiters ``-``, ``.``, ``:``, ``_``, ``/`` and ``\\`` are
-used, so the names pass through CSV and DCIM imports intact. Where a panel unit uses letters,
-I, O and Q are left out as the standard asks.
+used, so a name needs no quoting in a CSV file. JSON, shells, regular expressions and some CSV
+importers read the ``\\`` in a patch cord's name as an escape: write it with a JSON or CSV library
+and check that it comes back unchanged. Where a panel unit uses letters, I, O and Q are left out
+as the standard asks.
 
 >>> port = Port(Panel(Rack("AD", "02", Space("1DC")), "35"), "01")
 >>> str(port)

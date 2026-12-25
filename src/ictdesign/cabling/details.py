@@ -21,7 +21,7 @@ on the T-5xx sheets ahead of the path traces.
 
 >>> from ictdesign.cabling import details, trace
 >>> doc = trace.loads('''{
-...   "trace": "1.0", "racks": [{"id": "AD02", "rack_type": "generic-cabinet-42u-600x1070",
+...   "trace": "0.1", "racks": [{"id": "AD02", "rack_type": "generic-cabinet-42u-600x1070",
 ...     "devices": [{"name": "PP-A", "device_type": "fiber-enclosure-1u", "position": 42},
 ...                 {"name": "PP-B", "device_type": "fiber-enclosure-1u", "position": 41}]}],
 ...   "connections": [{"a": ["PP-A rear MPO 1"], "b": ["PP-B rear MPO 1"],

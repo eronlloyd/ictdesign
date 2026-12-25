@@ -99,7 +99,7 @@ nav = [
   ] },
   { "Standards" = [
     "standards/index.md",
-    { "TRACE 1.0 (draft)" = "standards/trace.md" },
+    { "TRACE 0.1 (draft)" = "standards/trace.md" },
     { "TRACE records" = "standards/trace-format.md" },
     { "Model records" = "standards/records.md" },
   ] },

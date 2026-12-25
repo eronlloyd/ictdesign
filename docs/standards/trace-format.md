@@ -2,7 +2,7 @@
 
 A TRACE record is the file every view of a [TRACE](trace.md) set is drawn from. It is the
 half of TRACE that programs read: one JSON file, `*.trace.json`, that people review in a diff
-and programs exchange, checked by a [JSON Schema](trace-1.0.schema.json). It is the only
+and programs exchange, checked by a [JSON Schema](trace-0.1.schema.json). It is the only
 canonical form, so there is no second copy to drift, and it loads and saves without loss
 (rule R-7). Author records however suits you, in a spreadsheet, a script or NetBox, and
 exchange them as JSON.
@@ -22,7 +22,7 @@ The record has five parts:
 
 | Key | Holds | Rules |
 | --- | --- | --- |
-| `trace` | The TRACE version, `"1.0"`. Required. | R-7 |
+| `trace` | The TRACE version, `"0.1"`. Required. | R-7 |
 | `title`, `admin_class`, `gutters` | The record's title, its TIA-606 administration class (1 to 4) and its gutter rule (`destination`, the default, or `plane`) | ID-2, C-5 |
 | `planes` | The planes connections belong to, each with a name and an optional color | R-4, K-1 |
 | `device_types` | Device types the record defines itself, by slug, with NetBox's field names and port templates | R-3 |
@@ -76,7 +76,7 @@ server's power supplies reach two feeds, and `power_plan` gives the plane as a
 
 ```pycon
 >>> doc = trace.loads("""{
-...   "trace": "1.0", "planes": [{"name": "power"}],
+...   "trace": "0.1", "planes": [{"name": "power"}],
 ...   "feeds": [{"name": "A-1", "power_panel": "PP-A", "voltage_v": 208, "amperage_a": 20},
 ...             {"name": "B-1", "power_panel": "PP-B", "voltage_v": 208, "amperage_a": 20}],
 ...   "racks": [{"id": "AD02", "rack_type": "generic-cabinet-42u-600x1070", "devices": [
@@ -205,9 +205,13 @@ True
 >>> trace.dumps(doc) == open("row-a.trace.json").read()
 True
 >>> trace.schema()["title"]
-'TRACE 1.0 record'
+'TRACE 0.1 record'
 
 ```
+
+The draft was numbered 1.0 until December 25, 2026, and ictdesign 0.6.0 and earlier write that
+number. Later versions read a record marked `"1.0"` as 0.1 and save it as `"0.1"`; the
+[1.0 schema](trace-1.0.schema.json) stays published for the files that name it.
 
 `rack_list` and `plant` give the record as the library's own models, a list of
 [`spaces.racks`](../reference/spaces/racks.md) racks and a
