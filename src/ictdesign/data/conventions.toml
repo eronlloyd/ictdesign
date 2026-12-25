@@ -338,7 +338,7 @@ source = "The current code term (NFPA 1225 and IFC section 510, editions to conf
 [[convention]]
 slug = "hall-template"
 area = "drawings"
-rule = "A hall study's room, rows, aisle, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint."
+rule = "A hall study's room, rows, corridor, aisles, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint."
 basis = "convention"
 severity = "warning"
 kinds = []
@@ -389,19 +389,19 @@ captured = "2026-12-16"
 source = "ictdesign design convention"
 
 [[convention]]
-slug = "avenue-tray"
+slug = "corridor-tray"
 area = "pathways"
-rule = "A hall's avenue (main cross aisle) is at least 6 ft wide with one 30 in backbone tray down its middle; each half-row has its own 24 in tray, and both halves meet the backbone."
+rule = "A hall's corridor (the circulation route across the rows) is at least 6 ft wide with one 30 in backbone tray down its middle; each half-row has its own 24 in tray, and both halves meet the backbone."
 basis = "convention"
 severity = "warning"
-kinds = ["avenue"]
+kinds = ["corridor"]
 applies_to = ["data-hall"]
-exceptions = "A hall can put a backbone along each edge instead (avenue_trays = 2), each half-row teeing into its side, if the avenue is wide enough for both trays' fittings."
+exceptions = "A hall can put a backbone along each edge instead (corridor_trays = 2), each half-row teeing into its side, if the corridor is wide enough for both trays' fittings."
 enforced_by = [
   "ictdesign.planning.floor.check",
   "ictdesign.planning.floor.deal",
-  "tests/test_planning_floor.py::test_one_30_in_tray_down_the_avenue_meets_both_half_rows",
-  "tests/test_planning_floor.py::test_a_narrower_avenue_than_six_feet_warns",
+  "tests/test_planning_floor.py::test_one_30_in_tray_down_the_corridor_meets_both_half_rows",
+  "tests/test_planning_floor.py::test_a_narrower_corridor_than_six_feet_warns",
 ]
 data = []
 captured = "2026-12-22"
@@ -427,7 +427,7 @@ source = "ictdesign design convention"
 [[convention]]
 slug = "fitting-clearance"
 area = "pathways"
-rule = "The avenue is wide enough for its fittings: two trays, their row tees and the tie between them (2 x (tray width + sweep radius + edge clearance)), or about 900 mm each side of a single tray's swept crosses."
+rule = "The corridor is wide enough for its fittings: two trays, their row tees and the tie between them (2 x (tray width + sweep radius + edge clearance)), or about 900 mm each side of a single tray's swept crosses."
 basis = "convention"
 severity = "warning"
 kinds = ["fitting-clearance"]
@@ -435,7 +435,7 @@ applies_to = ["data-hall"]
 exceptions = "A smaller tray with a tighter sweep needs less."
 enforced_by = [
   "ictdesign.planning.floor.check",
-  "tests/test_planning_floor.py::test_a_narrow_aisle_warns_about_fitting_clearance",
+  "tests/test_planning_floor.py::test_a_narrow_corridor_warns_about_fitting_clearance",
 ]
 data = []
 captured = "2026-12-18"

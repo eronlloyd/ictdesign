@@ -12,7 +12,7 @@ def gb300():
 
 
 def test_a_template_round_trips_through_toml(tmp_path):
-    t = HallTemplate(name="Hall B", rows=7, network_row=3, aisle_mm=2400, row_tray_in=(30, 6))
+    t = HallTemplate(name="Hall B", rows=7, network_row=3, corridor_mm=2400, row_tray_in=(30, 6))
     lines = []
     for k, v in t.to_record().items():
         lines.append(f"{k} = {v!r}".replace("'", '"').replace("(", "[").replace(")", "]"))
@@ -25,7 +25,7 @@ def test_a_template_round_trips_through_toml(tmp_path):
 
 def test_changing_a_field_changes_the_hall():
     base = HallTemplate()
-    wider = HallTemplate(aisle_mm=2400)
+    wider = HallTemplate(corridor_mm=2400)
     assert wider.width_mm - base.width_mm == pytest.approx(2400 - 1828.8)
     assert HallTemplate(rows=7, network_row=3).compute_rows == [2, 4, 1, 5, 0, 6]
     with pytest.raises(ValueError, match="network_row"):
@@ -44,7 +44,7 @@ def test_unused_positions_stay_blank(gb300):
 def test_sus_fill_nearest_the_network_row_first(gb300):
     rows = [b.row for b in gb300.blocks]
     assert rows[:4] == [1, 1, 1, 1] and rows[4:8] == [3, 3, 3, 3]
-    assert gb300.blocks[0].first == 0  # its network racks at the aisle
+    assert gb300.blocks[0].first == 0  # its network racks at the corridor
 
 
 def test_too_many_sus_are_refused():
@@ -90,11 +90,11 @@ def test_fill_past_the_limit_warns():
     assert "convention" in p.source
 
 
-def test_a_narrow_aisle_warns_about_fitting_clearance():
-    fit, avenue = check(HallTemplate(aisle_mm=1200))
+def test_a_narrow_corridor_warns_about_fitting_clearance():
+    fit, corridor = check(HallTemplate(corridor_mm=1200))
     assert fit.kind == "fitting-clearance" and "1,800" in fit.message
-    assert avenue.kind == "avenue" and "1,829" in avenue.message
-    [p] = check(HallTemplate(aisle_mm=1200, avenue_trays=2))[:1]
+    assert corridor.kind == "corridor" and "1,829" in corridor.message
+    [p] = check(HallTemplate(corridor_mm=1200, corridor_trays=2))[:1]
     assert p.kind == "fitting-clearance" and "2,029" in p.message  # two 30 in trays
 
 
@@ -111,7 +111,7 @@ def test_a_ladder_tray_warns():
     assert p.kind == "tray-carrier"
 
 
-def test_one_30_in_tray_down_the_avenue_meets_both_half_rows(gb300):
+def test_one_30_in_tray_down_the_corridor_meets_both_half_rows(gb300):
     from collections import Counter
 
     from ictdesign.pathways.components import components
@@ -122,25 +122,25 @@ def test_one_30_in_tray_down_the_avenue_meets_both_half_rows(gb300):
     assert trays["Backbone 1"] == pytest.approx(30 * 25.4)
     assert trays["Row 1W"] == trays["Row 1E"] == pytest.approx(24 * 25.4)
     t = gb300.template
-    assert t.aisle_mm == pytest.approx(1828.8) and t.row_pitch_mm - t.rack_depth_mm == 1829
+    assert t.corridor_mm == pytest.approx(1828.8) and t.row_pitch_mm - t.rack_depth_mm == 1829
 
 
-def test_two_avenue_trays_tee_each_half_row_into_its_side():
+def test_two_corridor_trays_tee_each_half_row_into_its_side():
     from collections import Counter
 
     from ictdesign.pathways.components import components
 
-    hall = deal(HallTemplate(avenue_trays=2, backbone_tray_in=(24, 6)), "dgx-gb300", 16)
+    hall = deal(HallTemplate(corridor_trays=2, backbone_tray_in=(24, 6)), "dgx-gb300", 16)
     kinds = Counter(c.kind for c in components(hall.layout))
     assert (kinds["tee"], kinds["cross"]) == (2 * 5 + 2, 0)  # each half-row, and the tie
-    assert "Avenue tie" in {p.name for p in hall.layout.pathways}
-    with pytest.raises(ValueError, match="avenue_trays is 1 or 2"):
-        deal(HallTemplate(avenue_trays=3), "dgx-gb300", 16)
+    assert "Corridor tie" in {p.name for p in hall.layout.pathways}
+    with pytest.raises(ValueError, match="corridor_trays is 1 or 2"):
+        deal(HallTemplate(corridor_trays=3), "dgx-gb300", 16)
 
 
-def test_a_narrower_avenue_than_six_feet_warns():
-    [p] = check(HallTemplate(aisle_mm=1800))
-    assert p.kind == "avenue" and "6 ft" in p.message
+def test_a_narrower_corridor_than_six_feet_warns():
+    [p] = check(HallTemplate(corridor_mm=1800))
+    assert p.kind == "corridor" and "6 ft" in p.message
 
 
 def test_narrower_aisles_between_rows_than_six_feet_warn():
