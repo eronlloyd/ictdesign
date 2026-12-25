@@ -14,6 +14,9 @@ design, with the reasons for each decision and code that makes every number and 
 - [Designing an NVIDIA H100 cluster](design-guides/h100-cluster/index.md): what a cluster is, what
   its components do and what a scalable unit is, then the fabric, racks, power, hall and cabling of
   248 GPUs, and how it grows to 1,016.
+- [Designing a GB300 NVL72 cluster](design-guides/gb300-cluster/index.md): a cluster whose building
+  block is a whole liquid-cooled rack, with its weight, power, water and fiber, from 576 GPUs to
+  9,216.
 
 ## Reference sheets
 

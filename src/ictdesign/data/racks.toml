@@ -432,6 +432,30 @@ interfaces = [
 source = "NVIDIA DGX SuperPOD reference architecture, DGX GB300: four ConnectX-8 800G compute ports per tray; one BlueField-3 with 2x400G for storage and in-band; 1 GbE BMC"
 
 [[device_type]]
+slug = "nvidia-nvlink5-switch-tray"
+model = "NVIDIA NVLink 5 switch tray"
+manufacturer = "NVIDIA"
+u_height = 1
+weight_kg = 17
+role = "network"
+interfaces = [
+    { type = "1000base-t", name = "bmc", mgmt_only = true },
+    { type = "1000base-t", count = 2, name = "mgmt{n}", mgmt_only = true },
+]
+source = "NVIDIA DGX GB Rack Scale Systems User Guide: 1U, nine to a GB200 or GB300 NVL72 rack, one BMC and two management RJ45 ports; the NVLink ports are blind-mate at the rear. Weight: Lenovo NVIDIA GB300 NVL72 Product Guide (LP2357), 17 kg; https://lenovopress.lenovo.com/lp2357-lenovo-nvidia-gb300-nvl72-rack-scale-ai"
+
+[[device_type]]
+slug = "nvidia-nvl72-power-shelf"
+model = "NVIDIA NVL72 power shelf, 33 kW"
+manufacturer = "NVIDIA"
+u_height = 1
+role = "power"
+interfaces = [
+    { type = "1000base-t", name = "bmc", mgmt_only = true },
+]
+source = "NVIDIA DGX GB Rack Scale Systems User Guide: eight shelves of six 5.5 kW supplies, 33 kW each, N+N, to a 50 V busbar; one BMC port on the front (DGX SuperPOD reference architecture, DGX GB300). 1U: Lenovo NVIDIA GB300 NVL72 Product Guide (LP2357)"
+
+[[device_type]]
 slug = "nvidia-vera-rubin-compute-tray"
 model = "NVIDIA Vera Rubin NVL72 compute tray"
 manufacturer = "NVIDIA"
