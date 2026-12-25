@@ -29,6 +29,7 @@ from the same plan:
 """
 
 from collections.abc import Iterable, Sequence
+from typing import Any
 
 from .._compat import keywords
 from ..draw import Drawing
@@ -46,7 +47,7 @@ from ..schematic import (
     Transformer,
     Utility,
 )
-from ..spaces.capacity import CapacityPlan, CapacityReport, report
+from ..spaces.capacity import CapacityPlan, CapacityReport, Space, choice, number, report
 from ..spaces.floor import floor_plan
 from ..spaces.hall import ElevationMark, SectionLine, row_elevation, section
 from .fit import Fit, fit_layout
@@ -163,7 +164,7 @@ def power_single_line(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
     loads = {s.name: s for s in r.spaces}
     fed = [s for s in plan.spaces if s.rows]
     d = Schematic(f"{plan.name}: power single line")
-    rating = {"kw": f"{b.utility_kw.value:,.0f}"} if b.utility_kw else {}
+    rating: dict[str, Any] = {"kw": f"{number(b.utility_kw):,.0f}"} if b.utility_kw else {}
     d += Utility("Utility", **rating).down().at((0, 0))
     d += Transformer("T-1").length(16).main()
     d += Breaker("MB").length(12).main()
@@ -174,7 +175,7 @@ def power_single_line(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
     ups_text = "UPS"
     if b.ups_module_kw is not None and r.ups_modules is not None:
         per = -(-r.ups_modules // len(paths))
-        ups_text = f"{per} × {b.ups_module_kw.value:,.0f} kW, {b.power_redundancy.value}"
+        ups_text = f"{per} × {number(b.ups_module_kw):,.0f} kW, {choice(b.power_redundancy)}"
     for i, side in enumerate(paths):
         tap = sw.anchors[f"tap{i + 1}"]
         d += Breaker().down().at(tap).length(14).main()
@@ -194,7 +195,7 @@ def power_single_line(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
             ld = loads.get(s.name)
             text = f"{s.name}\n{ld.it_kw:,.0f} kW IT" if ld else s.name
             if s.power_kw is not None:
-                text += f"\n{s.power_kw.value:,.0f} kW provided"
+                text += f"\n{number(s.power_kw):,.0f} kW provided"
             d += Breaker().down().at(pb.anchors[f"tap{j + 1}"]).length(10)
             d += Box(text)
     return d
@@ -222,13 +223,13 @@ def cooling_schematic(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
     d += (rej := Box(f"Heat rejection\n{r.it_kw:,.0f} kW").at((0, 0)))
     blocks = []
     if r.liquid_kw:
-        cdus = (f"{r.cdu_modules} CDUs × {b.cdu_module_kw.value:,.0f} kW, "
-                f"{b.cooling_redundancy.value}" if r.cdu_modules else "CDUs")  # fmt: skip
+        cdus = (f"{r.cdu_modules} CDUs × {number(b.cdu_module_kw):,.0f} kW, "
+                f"{choice(b.cooling_redundancy)}" if r.cdu_modules else "CDUs")  # fmt: skip
         flow = f"\n{r.liquid_l_min:,.0f} L/min" if r.liquid_l_min else ""
         blocks.append((f"Liquid: {r.liquid_kw:,.0f} kW\n{cdus}{flow}", "liquid_kw"))
     if r.air_kw:
         flow = f"\n{r.airflow_m3_s:,.1f} m³/s" if r.airflow_m3_s else ""
-        blocks.append((f"Air: {r.air_kw:,.0f} kW, {b.cooling_redundancy.value}{flow}", "air_kw"))
+        blocks.append((f"Air: {r.air_kw:,.0f} kW, {choice(b.cooling_redundancy)}{flow}", "air_kw"))
     spaces = [s for s in r.spaces if s.racks]
     for i, (text, key) in enumerate(blocks):
         x = (i - (len(blocks) - 1) / 2) * 90
@@ -270,9 +271,10 @@ def network_schematic(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
         d += (eb := Box(er.name).at((x0 + i * 60, 0)).anchor("south"))
         boxes.append(eb)
     top = 24.0
-    for mda in mdas or [None]:
+    mains: list[Space | None] = [*mdas] or [None]
+    for mda in mains:
         ld = loads.get(mda.name) if mda else None
-        text = f"{mda.name}\n{ld.racks} fabric racks" if ld else "MDA"
+        text = f"{mda.name}\n{ld.racks} fabric racks" if mda and ld else "MDA"
         d += (m := Box(text).at((0, top)).anchor("north"))
         for eb in boxes:
             d += Line().at(eb.south).to(m.north)

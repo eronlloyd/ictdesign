@@ -81,6 +81,9 @@ package covers.
 - [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and an
   antenna, free-space and wall loss from common building elements, the received level against the
   noise floor, charted over distance and predicted over a floor.
+- [Count, channel and power a floor's Wi-Fi access points](wifi-floor.md): access point count from
+  people and from predicted coverage, a channel plan at 40 and 80 MHz with and without DFS, two
+  cables and a PoE class per access point, the switch's budget, and the schedule.
 - [Plan and check an XGS-PON serving area](pon-serving-area.md): the split ratio from homes, take
   rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the
   attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with
@@ -88,6 +91,12 @@ package covers.
 - [Plan an RF over fiber link](rf-over-fiber.md): an active DAS remote on campus fiber, the link's
   gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the
   link in the DAS tree and block diagram, and a level diagram.
+- [Draw an FDH and schedule a PON](pon-schedules.md): fill a fiber distribution hub from an ODN,
+  check that its splitters and fibers fit, draw its elevation, then write the splitter, ONT and port
+  schedules, a bill of materials and a NetBox export.
+- [Test an installed PON](pon-testing.md): the events an OTDR should show through splitters from
+  each end, telling the software about the splitters, power meter limits per ONT, and acceptance of
+  the readings.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included.
@@ -109,6 +118,11 @@ package covers.
 - [Lock an egress door within the code](egress-locks.md): a magnetic lock released by a sensor,
   delayed egress, panic hardware and a stair door that unlocks for re-entry, each written as a
   hardware set and checked against the clause it rests on.
+- [Draw a perimeter security plan](perimeter-plan.md): a fence split into detection zones, gates and
+  crash-rated barriers, clear zones and standoff on one site plan, with every gap reported.
+- [Put security devices on their own VLANs](security-vlans.md): access controllers and cameras
+  counted floor by floor, given their own VLANs and subnets in the site's address plan, and written
+  to NetBox.
 - [Cover a lobby with cameras](camera-coverage.md): cameras chosen by their DORI distances, mounted
   and placed on the plan, coverage checked past a screen and drawn in bands, the light and the
   recorder's storage checked, and the camera schedule.

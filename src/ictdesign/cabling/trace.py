@@ -54,7 +54,7 @@ import json
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from .. import identifiers as ids
 from .._compat import alias, keywords
@@ -253,7 +253,9 @@ class Trace:
         cables = []
         for c in self._data():
             asm = resolve(c.assembly) if c.assembly else None
-            length = {"length": c.length_m, "length_unit": "m"} if c.length_m else {}
+            length: dict[str, Any] = (
+                {"length": c.length_m, "length_unit": "m"} if c.length_m else {}
+            )
             cables.append(Cable(tuple(port(t) for t in c.a), tuple(port(t) for t in c.b), asm,
                                 type=c.type, status=c.status, label=c.label, **length))  # fmt: skip
         return Plant(devices, cables)
@@ -414,8 +416,8 @@ class Trace:
                     out.append(Problem("R-3", f"{p.name}: face is front or rear."))
         if out:
             return out
-        for rack in self.rack_list():
-            out += [Problem("R-3", f"Rack {rack.name}: {p.message}") for p in check(rack).problems
+        for built in self.rack_list():
+            out += [Problem("R-3", f"Rack {built.name}: {p.message}") for p in check(built).problems
                     if p.kind in ("range", "overlap", "depth")]  # fmt: skip
         return out
 

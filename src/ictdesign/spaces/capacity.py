@@ -156,9 +156,52 @@ class _Params:
                 yield name, p
 
 
-def _v(p: Parameter | None, default: float | None = None) -> float | None:
-    """A parameter's number, or ``default`` when it is not set."""
-    return default if p is None else p.value
+def number(p: Parameter | float | None) -> float:
+    """The number a parameter that is set holds; a bare number is itself.
+
+    Parameters
+    ----------
+    p
+        The parameter, or a number.
+
+    Returns
+    -------
+    float
+        The number.
+
+    Raises
+    ------
+    CapacityError
+        It is not set, or holds a choice such as a fluid.
+
+    >>> number(Parameter(1.25)), number(3)
+    (1.25, 3)
+    """
+    v = p.value if isinstance(p, Parameter) else p
+    if v is None or isinstance(v, str):
+        raise CapacityError(f"A number is needed here, not {v!r}.")
+    return v
+
+
+def choice(p: Parameter | str) -> str:
+    """The choice a parameter holds, such as a fluid or a redundancy.
+
+    Parameters
+    ----------
+    p
+        The parameter, or the choice itself.
+
+    Returns
+    -------
+    str
+        The choice.
+    """
+    return str(p.value if isinstance(p, Parameter) else p)
+
+
+def _v(p: Parameter | float | None) -> float | None:
+    """A parameter's number, or None when it is not set."""
+    return None if p is None else number(p)
 
 
 @dataclass
@@ -210,7 +253,7 @@ class RackProfile(_Params):
 
     def __post_init__(self):
         super().__post_init__()
-        if not 0 <= self.liquid_fraction.value <= 1:
+        if not 0 <= number(self.liquid_fraction) <= 1:
             raise CapacityError(f"{self.slug}: liquid_fraction is between 0 and 1.")
 
 
@@ -443,6 +486,33 @@ def _rule(slug: str) -> float:
     return next(r["value"] for r in data_rows("capacity", "rule") if r["slug"] == slug)
 
 
+def known_profile(plan: CapacityPlan, slug: str) -> RackProfile:
+    """The plan's rack profile ``slug``, where ``CapacityPlan.profile`` gives None for one it
+    lacks.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    slug
+        The profile's slug.
+
+    Returns
+    -------
+    RackProfile
+        The profile.
+
+    Raises
+    ------
+    CapacityError
+        The plan has no such profile.
+    """
+    found = plan.profile(slug)
+    if found is None:
+        raise CapacityError(f"The plan has no rack profile “{slug}”.")
+    return found
+
+
 def _flow_m3_s(heat_kw: float, medium: str, delta_t_k: float | None) -> float | None:
     """The volume flow that carries ``heat_kw`` away at a temperature rise of ``delta_t_k``."""
     if not delta_t_k:
@@ -577,15 +647,15 @@ class CapacityReport:
 
 
 def _row_load(space: Space, row: Row, prof: RackProfile) -> RowLoad:
-    n = int(row.racks.value)
-    it = float(prof.it_kw.value * n)
-    liquid = it * prof.liquid_fraction.value
-    w, d = prof.width_mm.value, prof.depth_mm.value
+    n = int(number(row.racks))
+    it = float(number(prof.it_kw) * n)
+    liquid = it * number(prof.liquid_fraction)
+    w, d = number(prof.width_mm), number(prof.depth_mm)
     weight = _v(prof.weight_kg)
     load = weight * G / 1000 / (w * d / 1e6) if weight is not None else None
     return RowLoad(space.name, row.name, prof.slug, row.phase, n, it, it - liquid, liquid,
                    n * w / 1000, n * w * d / 1e6, None if weight is None else weight * n, load,
-                   int(prof.fibers.value) * n, int(prof.feeds.value) * n)  # fmt: skip
+                   int(number(prof.fibers)) * n, int(number(prof.feeds)) * n)  # fmt: skip
 
 
 def _over(kind, load, cap, what, refs, unit="kW") -> list[Problem]:
@@ -640,7 +710,7 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
         loads = [r.rack_load_kn_m2 for r in mine if r.rack_load_kn_m2 is not None]
         footprint = sum(r.footprint_m2 for r in mine)
         air_flow = _flow_m3_s(air, "air", _v(b.air_delta_t_k))
-        liq_flow = _flow_m3_s(liquid, b.liquid_fluid.value, _v(b.liquid_delta_t_k))
+        liq_flow = _flow_m3_s(liquid, choice(b.liquid_fluid), _v(b.liquid_delta_t_k))
         spaces.append(
             SpaceLoad(
                 s.name,
@@ -671,39 +741,43 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
         floor = plan.floor(s.floor)
         rating = _v(s.load_kn_m2) or _v(floor.load_kn_m2 if floor else None)
         where = f"{here}.load_kn_m2" if s.load_kn_m2 else f"floors.{s.floor}.load_kn_m2"
-        for r in mine:
-            ref = f"{here}.rows.{r.row}"
-            if rating is not None and r.rack_load_kn_m2 is not None and r.rack_load_kn_m2 > rating:
-                problems.append(Problem("structure", f"A {r.profile} rack in row {r.row} of "
-                                        f"{s.name} puts {r.rack_load_kn_m2:.1f} kN/m² on its "
+        for rl in mine:
+            ref = f"{here}.rows.{rl.row}"
+            if (
+                rating is not None
+                and rl.rack_load_kn_m2 is not None
+                and rl.rack_load_kn_m2 > rating
+            ):
+                problems.append(Problem("structure", f"A {rl.profile} rack in row {rl.row} of "
+                                        f"{s.name} puts {rl.rack_load_kn_m2:.1f} kN/m² on its "
                                         f"footprint; the floor carries {rating:g} kN/m².",
                                         (ref, where)))  # fmt: skip
             limit = _v(b.max_row_kw_per_m)
-            if limit is not None and not within(r.kw_per_m, limit):
-                problems.append(Problem("density", f"Row {r.row} of {s.name} is {r.kw_per_m:.1f} "
-                                        f"kW/m ({r.kw_per_ft:.1f} kW/ft), over the "
+            if limit is not None and not within(rl.kw_per_m, limit):
+                problems.append(Problem("density", f"Row {rl.row} of {s.name} is {rl.kw_per_m:.1f} "
+                                        f"kW/m ({rl.kw_per_ft:.1f} kW/ft), over the "
                                         f"{limit:g} kW/m limit.",
                                         (ref, "basis.max_row_kw_per_m")))  # fmt: skip
 
     it = sum(s.it_kw for s in spaces)
     air = sum(s.air_kw for s in spaces)
     liquid = sum(s.liquid_kw for s in spaces)
-    facility = it * b.pue.value if b.pue else None
+    facility = it * number(b.pue) if b.pue else None
     if facility is not None:
         problems += _over("power", facility, _v(b.utility_kw), f"Facility load at PUE {b.pue}",
                           ("basis.utility_kw", "basis.pue"))  # fmt: skip
-    ups = (modules(it, b.ups_module_kw.value, redundancy=b.power_redundancy.value)
+    ups = (modules(it, number(b.ups_module_kw), redundancy=choice(b.power_redundancy))
            if b.ups_module_kw else None)  # fmt: skip
-    cdus = (modules(liquid, b.cdu_module_kw.value, redundancy=b.cooling_redundancy.value)
+    cdus = (modules(liquid, number(b.cdu_module_kw), redundancy=choice(b.cooling_redundancy))
             if b.cdu_module_kw else None)  # fmt: skip
     air_flow = _flow_m3_s(air, "air", _v(b.air_delta_t_k))
-    liq_flow = _flow_m3_s(liquid, b.liquid_fluid.value, _v(b.liquid_delta_t_k))
+    liq_flow = _flow_m3_s(liquid, choice(b.liquid_fluid), _v(b.liquid_delta_t_k))
 
     for f in plan.floors:
         if f.area_m2 is None:
             continue
         on = [s for s in plan.spaces if s.floor == f.level and s.area_m2 is not None]
-        problems += _over("area", sum(s.area_m2.value for s in on), f.area_m2.value,
+        problems += _over("area", sum(number(s.area_m2) for s in on), number(f.area_m2),
                           f"Floor {f.level} spaces", (f"floors.{f.level}.area_m2",),
                           "m²")  # fmt: skip
 
@@ -712,10 +786,10 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
     for f in plan.floors:
         if f.area_m2 is None:
             continue
-        here = [s for s in plan.spaces if s.floor == f.level]
-        has = sum(1 for s in here if s.kind in SERVING_KINDS)
-        rooms_m2 = sum(_v(s.area_m2, 0) for s in here if s.kind == "computer-room")
-        served = max(0.0, f.area_m2.value - rooms_m2)
+        on_floor = [s for s in plan.spaces if s.floor == f.level]
+        has = sum(1 for s in on_floor if s.kind in SERVING_KINDS)
+        rooms_m2 = sum(_v(s.area_m2) or 0.0 for s in on_floor if s.kind == "computer-room")
+        served = max(0.0, number(f.area_m2) - rooms_m2)
         needs = max(1, math.ceil(served / per_room - 1e-9))
         rooms[f.level] = (has, needs)
         if has < needs:
@@ -755,8 +829,8 @@ class Line:
         return f"{self.quantity}: {v}{' ' + self.unit if self.unit else ''}"
 
 
-def _cap(p: Parameter | None) -> str:
-    return "" if p is None else f" of {p.value:,g}"
+def _cap(p: Parameter | float | None) -> str:
+    return "" if p is None else f" of {number(p):,g}"
 
 
 def view(r: CapacityReport, discipline: str) -> list[Line]:
@@ -797,7 +871,7 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
         if r.facility_kw is not None:
             add(Line(f"Facility load at PUE {b.pue}", r.facility_kw, "kW", (*loads, "basis.pue")))
         if b.utility_kw:
-            add(Line("Utility capacity", b.utility_kw.value, "kW", ("basis.utility_kw",)))
+            add(Line("Utility capacity", number(b.utility_kw), "kW", ("basis.utility_kw",)))
         if r.ups_modules is not None:
             add(Line(f"UPS modules of {b.ups_module_kw} kW ({b.power_redundancy})",
                      r.ups_modules, "", (*loads, "basis.ups_module_kw",
@@ -813,7 +887,7 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
         if mech:
             add(Line("Heat to air", r.air_kw, "kW", split))
             add(Line("Heat to liquid", r.liquid_kw, "kW", split))
-            if r.airflow_m3_s is not None:
+            if r.airflow_m3_s is not None and r.airflow_cfm is not None:
                 add(Line(f"Airflow at ΔT {b.air_delta_t_k} K", r.airflow_m3_s, "m³/s",
                          (*split, "basis.air_delta_t_k")))  # fmt: skip
                 add(Line(f"Airflow at ΔT {b.air_delta_t_k} K", r.airflow_cfm, "CFM",
@@ -921,13 +995,14 @@ class Change:
 
     @property
     def owner(self) -> str:
-        return (self.new or self.old).owner
+        p = self.new or self.old
+        return "" if p is None else p.owner
 
     def __str__(self) -> str:
-        if self.old is None:
-            return f"{self.path}: added, {self.new} ({self.new.status})"
         if self.new is None:
             return f"{self.path}: removed (was {self.old})"
+        if self.old is None:
+            return f"{self.path}: added, {self.new} ({self.new.status})"
         if self.old.value != self.new.value:
             return f"{self.path}: {self.old} → {self.new} ({self.new.status})"
         what = [k for k in ("owner", "status", "source", "note")

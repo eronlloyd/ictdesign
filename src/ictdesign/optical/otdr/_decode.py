@@ -248,7 +248,7 @@ def _block(span: _Span, start: int, layout: Layout, version: int, samples: bool,
         if group is not None:
             count = value + group.count_adjust if isinstance(value, int) else value
             if not isinstance(count, int) or count < 0:
-                raise span.fail(f"{f.key} should count records but holds {value}", pos)
+                raise span.fail(f"{f.key} should count records but holds {value!r}", pos)
             got, cursor = _records(span, group, count, cursor, layout, version, samples,
                                    positions)  # fmt: skip
             if group.maps_to is not None:
@@ -301,7 +301,7 @@ def _field(span: _Span, f: Field, pos: int, scope: dict[str, Value],
     # An array, as long as the count field before it says.
     count = scope.get(f.count or "")
     if not isinstance(count, int) or count < 0:
-        raise span.fail(f"{f.key} needs a count from {f.count} but it holds {count}", pos)
+        raise span.fail(f"{f.key} needs a count from {f.count} but it holds {count!r}", pos)
     size = count * array(code).itemsize
     span.need(pos, size, f.key)
     if not samples and f.maps_to == "samples":
@@ -610,19 +610,19 @@ def _trace(layout: Layout, version: int, values: dict, records: dict, blocks: li
 
     events = []
     for f_block, recs in records.items():
-        event_fields = [f for f in layout.fields_for(f_block, version, _events_group(
+        event_fields = [(f, f.maps_to) for f in layout.fields_for(f_block, version, _events_group(
             layout, f_block, version)) if f.maps_to and f.maps_to.startswith("event.")]  # fmt: skip
         if not event_fields:
             continue
-        units = {f.name: _unit(f, values, layout, warnings) for f in event_fields}
+        units = {f.name: _unit(f, values, layout, warnings) for f, _ in event_fields}
         as_written = written[1].get(f_block, ())
         for i, rec in enumerate(recs, 1):
             kw: dict[str, Any] = {}
-            for f in event_fields:
+            for f, maps_to in event_fields:
                 unit = units[f.name]
-                kw[f.maps_to.removeprefix("event.")] = (
+                kw[maps_to.removeprefix("event.")] = (
                     None if unit is None
-                    else _convert(rec.get(f.name), f, f.maps_to, group_index, warnings, unit)
+                    else _convert(rec.get(f.name), f, maps_to, group_index, warnings, unit)
                 )  # fmt: skip
             code = str(kw.pop("code", "") or "")
             kinds = _kinds(layout, code)
@@ -639,7 +639,11 @@ def _trace(layout: Layout, version: int, values: dict, records: dict, blocks: li
     if not isinstance(points, int | float) and isinstance(samples, array):
         points = len(samples)
     spacing = attrs.get("sample_spacing_m")
-    if attrs.get("span_m") is None and isinstance(points, int | float) and spacing:
+    if (
+        attrs.get("span_m") is None
+        and isinstance(points, int | float)
+        and (isinstance(spacing, int | float) and spacing)
+    ):
         attrs["span_m"] = points * spacing
     instrument = Instrument(*(str(attrs.pop(f"instrument.{k}", "") or "")
                               for k in ("maker", "model", "serial", "software")))  # fmt: skip

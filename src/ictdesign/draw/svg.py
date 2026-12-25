@@ -569,6 +569,8 @@ class _Renderer:
         """An Inkscape layer: hidden ones get ``display="none"`` (an attribute, not a style, for
         a strict Content-Security-Policy) and locked ones ``sodipodi:insensitive``."""
         node = op.node
+        if node is None:  # pragma: no cover - lowering gives every layer group its node
+            raise ICTDesignError("A layer group without its layer.")
         out.append(
             f'<g id="{self.layer_id(node.name)}" inkscape:groupmode="layer"'
             f" inkscape:label={quoteattr(node.label)} data-layer={quoteattr(node.name)}"

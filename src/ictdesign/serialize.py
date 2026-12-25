@@ -269,7 +269,7 @@ def _decode(data: Any, hint: Any, path: str) -> Any:
         if data is not None:
             raise SerializationError(path, f"expected null, got {_kind(data)}.")
         return None
-    if is_dataclass(hint):
+    if isinstance(hint, type) and is_dataclass(hint):
         return _object(data, hint, path)
     if origin is typing.Literal:
         # bool is an int, so 1 must not pass for True nor True for 1: compare types too.
@@ -497,7 +497,7 @@ def _schema_of(hint: Any, defs: dict, owner: tuple[str, str] | None = None) -> d
         return {"anyOf": options}
     if hint is type(None):
         return {"type": "null"}
-    if is_dataclass(hint):
+    if isinstance(hint, type) and is_dataclass(hint):
         _define(hint, defs)
         return {"$ref": f"#/$defs/{hint.__name__}"}
     if origin is typing.Literal:

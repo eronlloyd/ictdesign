@@ -1,0 +1,120 @@
+{
+  "sheet": "vehicle-barrier-ratings",
+  "title": "Vehicle barrier ratings: what M50-P1 means",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ASTM F2656-20",
+    "US Department of State SD-STD-02.01"
+  ],
+  "verify": [
+    "ASTM F2656 vehicles and penetration distances (#412)"
+  ],
+  "tables": [
+    {
+      "name": "vehicles",
+      "title": "Test vehicles",
+      "fields": [
+        {
+          "name": "vehicle",
+          "label": "Vehicle",
+          "unit": ""
+        },
+        {
+          "name": "letter",
+          "label": "Letter",
+          "unit": ""
+        },
+        {
+          "name": "mass_kg",
+          "label": "Mass",
+          "unit": "kg"
+        },
+        {
+          "name": "at_20_mph_kj",
+          "label": "At 20 mph",
+          "unit": "kJ"
+        },
+        {
+          "name": "at_30_mph_kj",
+          "label": "At 30 mph",
+          "unit": "kJ"
+        },
+        {
+          "name": "at_40_mph_kj",
+          "label": "At 40 mph",
+          "unit": "kJ"
+        },
+        {
+          "name": "at_50_mph_kj",
+          "label": "At 50 mph",
+          "unit": "kJ"
+        },
+        {
+          "name": "at_60_mph_kj",
+          "label": "At 60 mph",
+          "unit": "kJ"
+        }
+      ],
+      "items": [
+        {
+          "id": "c",
+          "path": "vehicle-barrier-ratings/c",
+          "vehicle": "Small passenger car",
+          "letter": "C",
+          "mass_kg": 1100.0,
+          "at_20_mph_kj": 44.0,
+          "at_30_mph_kj": 98.9,
+          "at_40_mph_kj": 175.9,
+          "at_50_mph_kj": 274.8,
+          "at_60_mph_kj": 395.7,
+          "source": "ASTM F2656-20, test vehicle designations"
+        },
+        {
+          "id": "p",
+          "path": "vehicle-barrier-ratings/p",
+          "vehicle": "Pickup truck",
+          "letter": "P",
+          "mass_kg": 2300.0,
+          "at_20_mph_kj": 91.9,
+          "at_30_mph_kj": 206.8,
+          "at_40_mph_kj": 367.7,
+          "at_50_mph_kj": 574.6,
+          "at_60_mph_kj": 827.4,
+          "source": "ASTM F2656-20, test vehicle designations"
+        },
+        {
+          "id": "m",
+          "path": "vehicle-barrier-ratings/m",
+          "vehicle": "Medium-duty truck",
+          "letter": "M",
+          "mass_kg": 6800.0,
+          "at_20_mph_kj": 271.8,
+          "at_30_mph_kj": 611.5,
+          "at_40_mph_kj": 1087.2,
+          "at_50_mph_kj": 1698.7,
+          "at_60_mph_kj": 2446.1,
+          "source": "ASTM F2656-20, test vehicle designations"
+        },
+        {
+          "id": "h",
+          "path": "vehicle-barrier-ratings/h",
+          "vehicle": "Heavy goods vehicle",
+          "letter": "H",
+          "mass_kg": 29500.0,
+          "at_20_mph_kj": 1179.1,
+          "at_30_mph_kj": 2652.9,
+          "at_40_mph_kj": 4716.3,
+          "at_50_mph_kj": 7369.3,
+          "at_60_mph_kj": 10611.8,
+          "source": "ASTM F2656-20, test vehicle designations"
+        }
+      ]
+    }
+  ]
+}

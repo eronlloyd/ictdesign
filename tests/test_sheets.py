@@ -504,3 +504,10 @@ def test_a_curve_is_placed_on_a_sheet_with_its_look():
     assert isinstance(c, Curve)
     assert c.points == ((0, 0), (5, 0), (10, 5), (10, 10))
     assert (c.stroke, c.width, c.title) == ("#123456", 2.0, "cord")
+
+
+def test_a_set_s_paper_can_be_changed_to_a_size_by_name():
+    ss = SheetSet(Project("P"), [], "ARCH D")
+    wide = ss.area
+    ss.paper = "ANSI B"
+    assert ss.area[2] < wide[2]

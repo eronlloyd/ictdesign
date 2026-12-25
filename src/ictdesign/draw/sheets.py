@@ -548,7 +548,7 @@ def _fold_one(
         stroke = (look and look.stroke) or MUTED
         if look is not None and look.width is not None:
             w = max(look.width * k, min_width)
-        parts = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
+        parts: list = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
                       dash=(look.dash if look else None), meta=it.meta, title=it.title)
                  for a, b, c, d in (line, *ext, *ticks)]  # fmt: skip
         x, y = t.apply(tx, ty)
@@ -561,7 +561,7 @@ def _fold_one(
     width = max(s.width * k, min_width) if s.width is not None else None
     common = {"layer": layer, "style": name} if hasattr(it, "style") else {"layer": layer}
     if isinstance(it, Line):
-        out = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
+        out: list = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
                     width=width, dash=s.dash, meta=it.meta, title=it.title, **common)]  # fmt: skip
         if it.arrow:
             size = max((s.width or src.stroke) * 6, src.font * 0.6)
@@ -1147,7 +1147,8 @@ def clip(it, box: Box) -> list:
                         it.title, it.style, it.meta)  # fmt: skip
         return clip(line, box)
     if isinstance(it, Polyline):
-        out, run = [], []
+        out: list = []
+        run: list = []
         for p, q in itertools.pairwise(it.points):
             seg = _segment(p, q, box)
             if seg and run and math.dist(run[-1], seg[0]) < COINCIDENT_MM:
@@ -1531,7 +1532,7 @@ class SheetSet:
 
     def __post_init__(self):
         self.paper = paper(self.paper)
-        self.system = self.system or self.paper.system
+        self.system = self.system or self._paper.system
         self.specs = {spec_number(n): t for n, t in self.specs.items()}
         from .tags import SHAPES
 
@@ -1541,13 +1542,18 @@ class SheetSet:
 
     # geometry of a page
     @property
+    def _paper(self) -> Paper:
+        """``paper`` as a ``Paper``, also after it was set to a size's name."""
+        return paper(self.paper)
+
+    @property
     def _tb(self) -> float:
-        return min(TITLE_BLOCK_MM, self.paper.width_mm * 0.16)
+        return min(TITLE_BLOCK_MM, self._paper.width_mm * 0.16)
 
     @property
     def area(self) -> Box:
         """The drawing area of a sheet: inside the border, left of the title block."""
-        x, y, w, h = self.paper.border
+        x, y, w, h = self._paper.border
         return (x + 6, y + 6, w - self._tb - 12, h - 12)
 
     @keywords("rows", "gap", "notes")
@@ -1575,9 +1581,7 @@ class SheetSet:
         if self.cover:
             out.append(given.pop(self.cover_number, Sheet(self.cover_number, "Cover sheet")))
         if self.index_number:
-            out.append(
-                given.pop(self.index_number, None) or Sheet(self.index_number, "Sheet index")
-            )
+            out.append(given.pop(self.index_number, Sheet(self.index_number, "Sheet index")))
         if self.general_number:
             n = self.general_number
             out.append(given.pop(n) if n in given else Sheet(n, self.GENERAL_TITLE))
@@ -1652,7 +1656,7 @@ class SheetSet:
         return out
 
     def index_rows(self) -> list[tuple[str, ...]]:
-        rows = []
+        rows: list[tuple[str, ...]] = []
         latest = self.revisions[-1].name if self.revisions else ""
         for s in self.ordered():
             revs = s.revisions or tuple(r.name for r in self.revisions)
@@ -1804,7 +1808,7 @@ class SheetSet:
 
     def _page(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None = None,
               specs: dict[str, str] | None = None) -> Drawing:  # fmt: skip
-        p = self.paper
+        p = self._paper
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
                     title=f"{sheet.number} {sheet.title}", styles=styles,
@@ -1884,7 +1888,7 @@ class SheetSet:
         return d
 
     def _border(self) -> list:
-        p = self.paper
+        p = self._paper
         x, y, w, h = p.border
         out: list = [Rect(x, y, w, h, stroke=INK, width=0.7, layer="frame")]
         # zone references along the border (ISO 5457): numbers across, letters down
@@ -1916,7 +1920,7 @@ class SheetSet:
         """The title block down the right edge, top to bottom: designer, stamps, project,
         revisions, management, sheet title and sheet number."""
         pr = self.project
-        bx, by, bw, bh = self.paper.border
+        bx, by, bw, bh = self._paper.border
         w = self._tb
         x = bx + bw - w
         y0, y1 = by, by + bh
@@ -2005,10 +2009,10 @@ class SheetSet:
         fields_ = [("Project no.", pr.number), ("Date", pr.date), ("Drawn", pr.drawn),
                    ("Checked", pr.checked), ("Approved", pr.approved)]  # fmt: skip
         half = w / 2
-        for i, (k, v) in enumerate(fields_):
+        for i, (name, v) in enumerate(fields_):
             cx = x + (i % 2) * half
             cy = y + (i // 2) * 7.0
-            out.append(Text(cx + pad, cy + 2.6, k.upper(), 1.8, color=MUTED, anchor="start",
+            out.append(Text(cx + pad, cy + 2.6, name.upper(), 1.8, color=MUTED, anchor="start",
                             layer=tb))  # fmt: skip
             out.append(Text(cx + pad, cy + 5.6, v, 2.0, color=INK, anchor="start", layer=tb))
         y += 7.0 * math.ceil(len(fields_) / 2) + 1
@@ -2143,10 +2147,10 @@ class SheetSet:
                         small += 1
                         smallest = min(smallest, size)
                 elif isinstance(it, (Line, Polyline, Curve, Rect, Polygon, Circle, Arc)):
-                    s = page.style(it)
-                    if s.stroke is None:
+                    look = page.style(it)
+                    if look.stroke is None:
                         continue
-                    wdt = (s.width if s.width is not None else page.stroke) * k
+                    wdt = (look.width if look.width is not None else page.stroke) * k
                     if 0 < wdt < self.min_line_mm - COINCIDENT_MM:
                         thin += 1
                         thinnest = min(thinnest, wdt)

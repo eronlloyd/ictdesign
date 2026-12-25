@@ -243,7 +243,7 @@ def _twisted_pair(cable_type: str) -> copper_media.TwistedPair | None:
     return found if isinstance(found, copper_media.TwistedPair) else None
 
 
-def _copper_part(it) -> bool:
+def _copper_part(it: Item) -> bool:
     return isinstance(it, Part) and bool({it.join.a, it.join.b} & set(COPPER_CONNECTORS))
 
 
@@ -288,11 +288,11 @@ class Channel:
             n = it.profile.a_connectors if side == "a" else it.profile.b_connectors
             return _Side("plug", end.connector, n, end.polish)
         if isinstance(it, Bulk):
-            end = it.a if side == "a" else it.b
-            if end is None:
+            fitted = it.a if side == "a" else it.b
+            if fitted is None:
                 bare = "wire" if _twisted_pair(it.type) else "fiber"
                 return _Side("bare", bare, 1)
-            return _Side("plug", end.connector, 1, end.polish)
+            return _Side("plug", fitted.connector, 1, fitted.polish)
         j, k = it.join, self.count(i)
         if self.flipped(i):
             side = "b" if side == "a" else "a"
@@ -391,8 +391,8 @@ class Channel:
         if not spans:
             return []
         out = []
-        cables = [i for i, it in enumerate(self.items) if isinstance(it, (Assembly, Bulk))]
-        others = [i for i in cables if not _twisted_pair(self.items[i].type)]
+        others = [i for i, it in enumerate(self.items)
+                  if isinstance(it, (Assembly, Bulk)) and not _twisted_pair(it.type)]  # fmt: skip
         if others:
             which = ", ".join(str(i + 1) for i in others)
             msg = f"Twisted pair and other cable in one channel: items {which}."
@@ -425,7 +425,8 @@ class Channel:
     def copper_connections(self) -> int:
         """The mated twisted-pair connections inside the channel: its jacks and couplers, not
         the equipment's own ports."""
-        return sum(it.join.connections for it in self.items if _copper_part(it))
+        return sum(it.join.connections for it in self.items
+                   if isinstance(it, Part) and _copper_part(it))  # fmt: skip
 
     def copper_check(self, link: str = "", target: str = "") -> tx.Check:
         """The twisted-pair channel against its category's limits (``copper.transmission``):
@@ -486,8 +487,9 @@ class Channel:
         """The array plug that enters cassette ``i`` from its rear: from the right when its
         duplex side faces left."""
         k = i + 1 if left else i - 1
-        if 0 <= k < len(self.items) and isinstance(self.items[k], Assembly):
-            return self.items[k].a if left else self.items[k].b
+        it = self.items[k] if 0 <= k < len(self.items) else None
+        if isinstance(it, Assembly):
+            return it.a if left else it.b
         return None
 
     @property
@@ -593,8 +595,8 @@ class Channel:
         """The cable next to item ``i`` on one side (``step`` -1 or 1): its type and the end
         that faces the item, or None when there is no cable there."""
         k = i + step
-        if 0 <= k < len(self.items) and isinstance(self.items[k], (Assembly, Bulk)):
-            it = self.items[k]
+        it = self.items[k] if 0 <= k < len(self.items) else None
+        if isinstance(it, (Assembly, Bulk)):
             return it.type, (it.b if step < 0 else it.a)
         return None
 
@@ -858,9 +860,10 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             ys_all += a_ys + b_ys
             tone = ""
             for nb in (i - 1, i + 1):
-                if 0 <= nb < len(items) and cable_type(items[nb]):
-                    end = items[nb].b if nb < i else items[nb].a
-                    tone = tone_for(cable_type(items[nb]), end.polish if end else "")
+                near = items[nb] if 0 <= nb < len(items) else None
+                if isinstance(near, (Assembly, Bulk)) and near.type:
+                    end = near.b if nb < i else near.a
+                    tone = tone_for(near.type, end.polish if end else "")
                     break
             if j.splice and it.tray:  # the tray holding the splice, behind it
                 lo, hi = min(a_ys + b_ys), max(a_ys + b_ys)
@@ -879,10 +882,10 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             if spares:  # this channel's port named; the others' fibers leave as short tails
                 face = x if spare_left else x + j.length_mm
                 way = -1 if spare_left else 1
-                end = face + way * SPARE_STUB_MM
+                tail = face + way * SPARE_STUB_MM
                 inside = face - way * 7.0  # where the fibers inside reach the ports
                 for _, y in spares:
-                    x0, x1 = face + way, end
+                    x0, x1 = face + way, tail
                     wire(lambda st, y=y, x0=x0, x1=x1: Line(x0, y, x1, y, style=st), "leg",
                          spare_type)  # fmt: skip
                 dark = j.kind == "cassette"  # a dark body: the label in light ink
@@ -926,12 +929,14 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             continue
         # A cable: an assembly or bulk cable, plug faces inside the parts either side.
         ctype = cable_type(it)
+        end_a: End | None = it.a
+        end_b: End | None = it.b
+        legs = None
         if isinstance(it, Assembly):
             na, nb = it.profile.a_connectors, it.profile.b_connectors
-            end_a, end_b, legs = it.a, it.b, it.legs
+            legs = it.legs
         else:
             na = nb = 1
-            end_a, end_b, legs = it.a, it.b, None
         ys_a, ys_b = rows(na), rows(nb)
         ys_all += ys_a + ys_b
         fa = x - depth(i - 1)

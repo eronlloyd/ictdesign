@@ -16,6 +16,9 @@
 #   allowed (6 GHz). A band with segments contains only the frequencies in them.
 # * needs_validation = true marks a row taken from a public summary of the rule, still to be
 #   checked against the rule's text (47 CFR or the 3GPP specification): tracked in #373.
+# * [[wifi_channels]] rows give the 20 MHz channels of a Wi-Fi band as blocks: channel n is
+#   centered base_mhz + 5 * n; a block runs from channel first, step apart, count of them. Wider
+#   channels bond 2, 4, 8 or 16 neighbors from the block's start, up to max_width_mhz.
 #
 # The rules are cited by part and section; nothing is quoted from them.
 
@@ -270,3 +273,60 @@ segments = [
   { name = "U-NII-8", mhz = [6875, 7125] },
 ]
 source = "47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"
+
+# --- Wi-Fi channels ---------------------------------------------------------------------------
+
+[[wifi_channels]]
+slug = "wifi-2g4"
+band = "wifi-2g4"
+base_mhz = 2407
+first = 1
+step = 5
+count = 3
+max_width_mhz = 20
+source = "IEEE 802.11-2020, clause 17.3.8.4 and annex E, table E-1 (operating classes in the United States)"
+needs_validation = true
+
+[[wifi_channels]]
+slug = "wifi-5g-low"
+band = "wifi-5g"
+base_mhz = 5000
+first = 36
+step = 4
+count = 8
+max_width_mhz = 160
+source = "IEEE 802.11-2020, clause 17.3.8.4 and annex E, table E-1 (operating classes in the United States)"
+needs_validation = true
+
+[[wifi_channels]]
+slug = "wifi-5g-mid"
+band = "wifi-5g"
+base_mhz = 5000
+first = 100
+step = 4
+count = 12
+max_width_mhz = 160
+source = "IEEE 802.11-2020, clause 17.3.8.4 and annex E, table E-1 (operating classes in the United States)"
+needs_validation = true
+
+[[wifi_channels]]
+slug = "wifi-5g-high"
+band = "wifi-5g"
+base_mhz = 5000
+first = 149
+step = 4
+count = 8
+max_width_mhz = 160
+source = "IEEE 802.11-2020, clause 17.3.8.4 and annex E, table E-1 (operating classes in the United States)"
+needs_validation = true
+
+[[wifi_channels]]
+slug = "wifi-6g"
+band = "wifi-6g"
+base_mhz = 5950
+first = 1
+step = 4
+count = 59
+max_width_mhz = 320
+source = "IEEE 802.11ax-2021, clause 27.3.23, and IEEE 802.11be (320 MHz); 47 CFR 15.407"
+needs_validation = true

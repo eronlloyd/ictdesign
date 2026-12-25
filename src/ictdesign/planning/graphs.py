@@ -58,7 +58,7 @@ from ..power.ups import mode as ups_mode
 from ..serialize import SerializationError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
-from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
+from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, number, report
 from .fit import Fit
 
 __all__ = ["Graph", "space_graph", "power_graph", "cooling_graph", "network_graph",
@@ -229,6 +229,8 @@ def space_graph(fit: Fit) -> Graph:
         g.link(root, node, relation="contains")
         boxes[node] = _box(sp.outline)
     for p in fit.layout.racks:
+        if p.space is None or p.group is None:  # a test fit gives every rack both
+            continue
         room = f"room:{p.space.name}"
         row = f"row:{p.group.slug}"
         if row not in g.nodes:
@@ -271,14 +273,14 @@ def power_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     r = r or report(plan)
     b = plan.basis
     g = Graph(f"{plan.name}: power")
-    g.add("utility", "utility", capacity_kw=b.utility_kw.value if b.utility_kw else None)
+    g.add("utility", "utility", capacity_kw=number(b.utility_kw) if b.utility_kw else None)
     g.add("transformer", "transformer")
     g.add("swgr", "switchgear")
     g.link("utility", "transformer")
     g.link("transformer", "swgr")
     paths = _paths(plan)
     modules = r.ups_modules or 0
-    module_kw = b.ups_module_kw.value if b.ups_module_kw else 0.0
+    module_kw = number(b.ups_module_kw) if b.ups_module_kw else 0.0
     loads = {s.name: s for s in r.spaces}
     for i, side in enumerate(paths):
         ats = g.add(f"ats:{side}", "transfer-switch", path=side)
@@ -298,7 +300,7 @@ def power_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
         if not s.rows:
             continue
         node = g.add(f"space:{s.name}", s.kind, load_kw=loads[s.name].it_kw,
-                     provided_kw=s.power_kw.value if s.power_kw else None)  # fmt: skip
+                     provided_kw=number(s.power_kw) if s.power_kw else None)  # fmt: skip
         for side in paths:
             g.link(f"dist:{side}", node)
     return g
@@ -327,7 +329,7 @@ def cooling_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     loads = {s.name: s for s in r.spaces}
     cdus = []
     for i in range(1, (r.cdu_modules or 0) + 1):
-        cdus.append(g.add(f"cdu:{i}", "cdu", capacity_kw=b.cdu_module_kw.value))
+        cdus.append(g.add(f"cdu:{i}", "cdu", capacity_kw=number(b.cdu_module_kw)))
         g.link("rejection", cdus[-1])
     if r.air_kw:
         g.add("air", "air-handling", load_kw=r.air_kw)
@@ -600,7 +602,7 @@ def disjoint_paths(g: Graph, source: str, sink: str) -> int:
         nbrs.setdefault(a, []).append(b)
     s, t, flow = f"{source}/out", f"{sink}/in", 0
     while True:
-        prev = {s: None}
+        prev: dict[str, str | None] = {s: None}
         todo = deque([s])
         while todo and t not in prev:
             u = todo.popleft()
@@ -611,8 +613,8 @@ def disjoint_paths(g: Graph, source: str, sink: str) -> int:
         if t not in prev:
             return flow
         v = t
-        while prev[v] is not None:
-            u = prev[v]
+        while (before := prev[v]) is not None:
+            u = before
             cap[(u, v)] -= 1
             cap[(v, u)] += 1
             v = u
@@ -932,8 +934,8 @@ def to_networkx(g: Graph):
     out = nx.DiGraph(name=g.name) if g.directed else nx.Graph(name=g.name)
     for n, a in g.nodes.items():
         out.add_node(n, **a)
-    for a, b, e in g.edges:
-        out.add_edge(a, b, **e)
+    for u, v, e in g.edges:
+        out.add_edge(u, v, **e)
     return out
 
 
