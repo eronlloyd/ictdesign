@@ -268,6 +268,7 @@ designer, not a damaged file.
 | `spaces` | rooms or areas that hold racks, each a **space** | |
 | `racks` | the racks, each a **rack reference** | |
 | `cables` | each cable as one line, `PP-A 1-12 > SW-A 1-12` | |
+| `basis` | the editions of codes and standards it is designed to, each a **pin** | |
 
 A **space** has a `name` (required) and a `kind`, such as `telecommunications-room`.
 
@@ -289,6 +290,17 @@ A **device reference**:
 | `position` | the rack unit its bottom is in, or null for one that isn't on the rails | required |
 | `face` | the side it is mounted on: `front` or `rear` | |
 | `name` | its name | |
+
+A **pin** holds the design to one edition of one document
+([`references`](../reference/references.md)):
+
+| Field | Holds | |
+| --- | --- | --- |
+| `reference` | the document's slug | required |
+| `edition` | the edition | required |
+| `release` | the release of its provisions the design was checked against; 0 for rows not issued yet, or none | |
+| `fingerprint` | the fingerprint of those provisions, to tell when they change | |
+| `reason` | why this edition: the one the authority having jurisdiction adopted, or the one the contract names | |
 
 A cable's line is written in the grammar of
 [`cabling.patching`](../reference/cabling/patching.md), which gives its ends, its media and its
