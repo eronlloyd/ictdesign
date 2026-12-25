@@ -55,6 +55,11 @@ to something it is placed from.
 ...     print(e)
 R2 is locked, and this would move it. Work around it, or unlock it first.
 
+``rate`` flags a wall as fire rated, so that nobody runs a cable through it without firestop:
+
+>>> print(to_text(rate(plan, "north", 2, reason="stair behind it")).splitlines()[1])
+fire-rated north wall, 2 h, because stair behind it
+
 ``infer`` works the other way, from a place to the statements that would put an item there, so a
 cursor can snap to them and an agent can pick one: standing beside a rack, in line with it,
 against a wall, at the clearance an item needs, or in the middle of the room.
@@ -71,6 +76,9 @@ change: what moved, what got tighter, and which problems are new.
 
 Coordinates are mm in plan, as in ``spaces.floor``: x to the east from the west wall and y to the
 south from the north wall. ``left`` and ``right`` are as seen from an item's front.
+
+``spaces.placing_layout`` starts a plan from a room of a ``Layout``, such as one read from an
+architect's IFC model, with its columns locked where they are.
 
 A plan saves as a record of its own (``ictdesign.serialize``, format ``ictdesign.room-plan``),
 which programs read without knowing the text's grammar, and in a ``*.ict`` file with the rest of
@@ -101,6 +109,7 @@ __all__ = [
     "Change",
     "Comparison",
     "Door",
+    "FireRating",
     "Guide",
     "Inference",
     "Item",
@@ -125,6 +134,7 @@ __all__ = [
     "place",
     "positions",
     "pull",
+    "rate",
     "remove",
     "rename",
     "repeat",
@@ -142,6 +152,8 @@ OPPOSITE = {"north": "south", "south": "north", "east": "west", "west": "east"}
 EDGES = ("front", "rear", "left", "right", "center", "middle")
 KINDS = ("rack", "panel", "box")
 MAX_ITEMS = 200
+FIRE = "#b42318"  # as on a floor plan
+MAX_RATING_H = 4  # the longest rating building codes ask of a wall
 NEC = "nec-110-26"
 
 
@@ -301,10 +313,20 @@ class Lock:
 
 
 @dataclass(frozen=True, slots=True)
+class FireRating:
+    """A wall of the room that is fire rated, for how many hours, and why or by what."""
+
+    wall: str
+    rating_h: float
+    reason: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class RoomPlan:
     """A room, the ``guides`` across it and what stands in it. ``width_mm`` is east to west and
     ``depth_mm`` north to south. ``dropped`` has the rules that were dropped for a reason: they
-    are not checked. Every edit gives a new plan, one ``revision`` on, and can't change what
+    are not checked. ``fire_ratings`` flags the walls that are
+    fire rated. Every edit gives a new plan, one ``revision`` on, and can't change what
     ``locks`` hold."""
 
     name: str
@@ -317,6 +339,7 @@ class RoomPlan:
     guides: tuple[Guide, ...] = ()
     locks: tuple[Lock, ...] = ()
     revision: int = 1
+    fire_ratings: tuple[FireRating, ...] = ()
 
     def item(self, name: str) -> Item:
         for i in self.items:
@@ -491,6 +514,15 @@ def _standing(plan: RoomPlan) -> set[str]:
     return {i.name for i in plan.items} | {g.name for g in plan.guides}
 
 
+def _fire_rating(text: str) -> FireRating:
+    said, reason = _split_reason(text)
+    m = re.fullmatch(r"(\w+) wall, ([0-9.]+) h", said.strip())
+    try:
+        return FireRating(m[1], float(m[2]), reason) if m else FireRating("", 0.0)
+    except ValueError:
+        return FireRating("", 0.0)
+
+
 def _names(plan: RoomPlan) -> list[str]:
     return ([i.name for i in plan.items] + [d.name for d in plan.doors]
             + [g.name for g in plan.guides])  # fmt: skip
@@ -518,6 +550,13 @@ def _valid(plan: RoomPlan) -> RoomPlan:
             raise PlanError(f"Guide {g.name} would be outside the room.")
     for r in plan.rules:
         _measure(plan, boxes, r)
+    rated = [f.wall for f in plan.fire_ratings]
+    for f in plan.fire_ratings:
+        if f.wall not in COMPASS or not 0 < f.rating_h <= MAX_RATING_H:
+            raise PlanError("A fire rating should read as “fire-rated north wall, 1 h”, with up to "
+                            f"{MAX_RATING_H} hours.")  # fmt: skip
+        if rated.count(f.wall) > 1:
+            raise PlanError(f"The {f.wall} wall has two fire ratings.")
     for k in plan.locks:
         if k.name not in _standing(plan):
             raise PlanError(f"There is no item or guide “{k.name}” to lock.")
@@ -555,11 +594,13 @@ def from_text(text: str) -> RoomPlan:
             elif word == "lock":
                 locked, why = _split_reason(rest)
                 plan = replace(plan, locks=(*plan.locks, Lock(locked.strip(), why)))
+            elif word == "fire-rated":
+                plan = replace(plan, fire_ratings=(*plan.fire_ratings, _fire_rating(rest)))
             elif word == "dropped":
                 plan = replace(plan, dropped=(*plan.dropped, _rule(rest)))
             else:
                 raise PlanError(f"“{word}” is not one of room, door, guide, rack, panel, box, "
-                                "keep, dropped or lock.")  # fmt: skip
+                                "keep, dropped, fire-rated or lock.")  # fmt: skip
         except PlanError as e:
             raise PlanError(f"Line {n}: {e}") from None
     if plan is None:
@@ -588,6 +629,8 @@ def to_text(plan: RoomPlan) -> str:
         f"hinge {o.hinge}"
         for o in plan.doors
     ]
+    out += [f"fire-rated {f.wall} wall, {f.rating_h:g} h{_because(f.reason)}"
+            for f in plan.fire_ratings]  # fmt: skip
     out += [f"guide {g.name}, {g}{_because(g.at.reason)}" for g in plan.guides]
     for i in plan.items:
         what = i.rack_type if i.kind == "rack" else (
@@ -830,6 +873,18 @@ def unlock(plan: RoomPlan, name: str) -> RoomPlan:
     if rest == plan.locks:
         raise PlanError(f"{name} is not locked.")
     return _next(plan, locks=rest)
+
+
+def rate(plan: RoomPlan, wall: str, hours: float, reason: str = "") -> RoomPlan:
+    """Flag a wall as fire rated for some ``hours``; 0 takes the flag away. ``reason`` is why, or
+    where the rating is from."""
+    wall = wall.removesuffix(" wall")
+    rest = tuple(f for f in plan.fire_ratings if f.wall != wall)
+    if not hours:
+        if rest == plan.fire_ratings:
+            raise PlanError(f"The {wall} wall has no fire rating.")
+        return _next(plan, fire_ratings=rest)
+    return _next(plan, fire_ratings=(*rest, FireRating(wall, float(hours), _reason(reason))))
 
 
 def remove(plan: RoomPlan, name: str) -> RoomPlan:
@@ -1286,6 +1341,20 @@ def _lock_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
     return out
 
 
+def _rating_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
+    was, now = ({f.wall: f for f in p.fire_ratings} for p in (before, after))
+    out = [Change("relaxed", "", f"The {w} wall is no longer flagged as fire rated.")
+           for w in was if w not in now]  # fmt: skip
+    for w, f in now.items():
+        old = was[w].rating_h if w in was else 0.0
+        if f.rating_h != old:
+            said = f", not {old:g} h" if old else ""
+            out.append(Change("relaxed" if f.rating_h < old else "rating", "",
+                              f"The {w} wall is fire rated for {f.rating_h:g} h{said}.",
+                              reason=f.reason))  # fmt: skip
+    return out
+
+
 def _rule_changes(before: RoomPlan, after: RoomPlan) -> list[Change]:
     was, now, gone = ({_about(r): r for r in rows}
                       for rows in (before.rules, after.rules, after.dropped))  # fmt: skip
@@ -1389,6 +1458,7 @@ def compare(before: RoomPlan, after: RoomPlan) -> Comparison:
             out.append(Change("moved", n, f"{n} moves {_shift(*shift[n])}{follows}."))
         out += _item_changes(old[n], it)
     out += _guide_changes(before, after)
+    out += _rating_changes(before, after)
     out += _lock_changes(before, after) + _rule_changes(before, after)
 
     tighter: list[tuple[float, Change]] = []
@@ -1575,8 +1645,9 @@ def _from_segment(p: tuple[float, float], o: float, w: float, d: float, side: st
 
 
 def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
-    """The plan at full size: walls, doors and their swings, each item with its front marked, the
-    clear space it needs (red where something is in it), and each statement as a dimension. With
+    """The plan at full size: walls, those that are fire rated dashed in red with their hours,
+    doors with their widths and swings, each item with its size and its front marked, the clear
+    space it needs (red where something is in it), and each statement as a dimension. With
     ``was``, an earlier plan, also what is different: a dashed outline where each moved item
     stood and an arrow from there, and what is new or removed. The reasons it keeps are listed
     under it."""
@@ -1606,6 +1677,21 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 out.add(Text(x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, text, 50, color=color,
                              layer="spaces/clearances/labels"))  # fmt: skip
     outline = walls(rect(0, 0, w, d))
+    for f in plan.fire_ratings:
+        dx, dy = COMPASS[f.wall]
+        far = dx + dy > 0
+        parts = _solid(plan, f.wall)
+        for lo, hi in parts:  # along the middle of the wall, but not across its doors
+            mid = ((d if dy else w) + t / 2) if far else -t / 2
+            ends = (lo, mid, hi, mid) if dy else (mid, lo, mid, hi)
+            out.add(Line(*ends, stroke=FIRE, width=40, dash=True, layer="spaces/fire-rated",
+                         title=f"{f.wall} wall · {f.rating_h:g} h fire rated"))  # fmt: skip
+        lo, hi = max(parts, key=lambda p: p[1] - p[0], default=(0.0, w if dy else d))
+        # A quarter along, clear of the dimensions in the middle.
+        run, off = lo + (hi - lo) / 4, (t + 50 + (d if dy else w)) if far else -t - 50
+        out.add(Text(run if dy else off, off if dy else run, f"{f.rating_h:g} HR", 70, color=FIRE,
+                     rotate=90.0 if dx else 0.0, halo="#ffffff",
+                     layer="spaces/fire-rated/labels"))  # fmt: skip
     fits = [o for _, o in _openings(plan) if o.fits(outline[o.wall - 1], 1e9)]
     for o in fits:
         wall = outline[o.wall - 1]
@@ -1615,7 +1701,7 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
         out.add(Rect(xs[0], ys[0], xs[1] - xs[0], ys[1] - ys[0], fill="#ffffff",
                      layer="spaces/walls"))  # fmt: skip
         x, y = o.tag_point(wall, inset_mm=-170)
-        out.add(Text(x, y, o.name, 70, color=INK, layer="spaces/labels"))
+        out.add(Text(x, y, f"{o.name}, {fmt(o.width_mm)}", 70, color=INK, layer="spaces/labels"))
     out.add(*(s for s in plan_shapes(outline, fits) if s.layer.endswith("doors")))
     held = {k.name for k in plan.locks}
     for g in plan.guides:
@@ -1654,9 +1740,14 @@ def drawing(plan: RoomPlan, *, was: RoomPlan | None = None) -> Drawing:
                 halo="#ffffff" if beside else None,
             )
         )
-        if it.name in held:
-            ly = cy + size * 0.95 if not beside else cy + 60
-            out.add(Text(cx, ly, "locked", 45, color=MUTED, layer="equipment/labels",
+        wide, deep = it.size_mm
+        small = [
+            f"{fmt(wide).removesuffix(' in')} x {fmt(deep)}",
+            *(["locked"] if it.name in held else []),
+        ]
+        ly = cy + 60 if beside else cy + size * 0.95
+        for n, text in enumerate(small):
+            out.add(Text(cx, ly + 50 * n, text, 40, color=MUTED, layer="equipment/labels",
                          halo="#ffffff" if beside else None))  # fmt: skip
     for it in plan.items:
         for s in it.at:
@@ -1702,6 +1793,24 @@ def _guide_marks(plan: RoomPlan, boxes: dict[str, Box], g: Guide, locked: bool) 
     ]  # fmt: skip
 
 
+def _solid(plan: RoomPlan, wall: str) -> list[tuple[float, float]]:
+    """The parts of a wall between its doors, along it from the west or the north."""
+    size = plan.width_mm if COMPASS[wall][1] else plan.depth_mm
+    out, at = [], 0.0
+    spans = []
+    for o in plan.doors:
+        if o.wall == wall:
+            start = o.offset_mm
+            if sum(COMPASS[o.from_wall]) > 0:  # measured from the east or the south
+                start = size - o.offset_mm - o.width_mm
+            spans.append((start, start + o.width_mm))
+    for lo, hi in [*sorted(spans), (size, size)]:
+        if lo - at > EPS_MM:
+            out.append((at, lo))
+        at = max(at, hi)
+    return out
+
+
 def _reasons(plan: RoomPlan) -> list[str]:
     """What the plan gives a reason for, and the reason."""
     out = []
@@ -1710,6 +1819,8 @@ def _reasons(plan: RoomPlan) -> list[str]:
             what = f"clearance {i.clearance}" if i.clearance else "no clearance"
             out.append(f"{i.name}, {what}: {i.reason}")
         out += [f"{i.name} {s}: {s.reason}" for s in i.at if s.reason]
+    out += [f"{f.wall.capitalize()} wall, {f.rating_h:g} h fire rated: {f.reason}"
+            for f in plan.fire_ratings if f.reason]  # fmt: skip
     out += [f"Guide {g.name}, {g}: {g.at.reason}" for g in plan.guides if g.at.reason]
     out += [f"{k.name} locked: {k.reason}" for k in plan.locks if k.reason]
     out += [f"Keep {r}: {r.statement.reason}" for r in plan.rules if r.statement.reason]
@@ -1806,6 +1917,7 @@ EDITS: dict[str, Callable[..., RoomPlan]] = {
     "guide": guide,
     "lock": lock,
     "unlock": unlock,
+    "rate": rate,
 }
 
 

@@ -222,3 +222,42 @@ def test_a_layout_written_to_ifc_keeps_use_and_tenant(ground, tmp_path):
     back, _ = layout_from_ifc(tmp_path / "ground.ifc")
     assert [(s.name, s.use, s.tenant) for s in back.spaces] == [
         (s.name, s.use, s.tenant) for s in ground.spaces]  # fmt: skip
+
+
+@needs_ifc
+def test_a_floor_comes_with_its_model_to_read_furniture_and_ratings_from(tmp_path):
+    from examples.floor.sample_floors import office_suite
+    from ictdesign.cabling.work_areas import plan, propose, work_areas
+    from ictdesign.ifc import floors_from_ifc
+    from ictdesign.ifc.fire import fire_ratings
+    from ictdesign.ifc.furniture import furniture
+
+    ((lay, model),) = floors_from_ifc(office_suite(tmp_path), racks=True)
+    pieces = furniture(model)
+    areas = work_areas(lay, pieces)
+    assert (lay.floor.level, len(areas), len(lay.racks)) == (3, 12, 2)
+    assert len(fire_ratings(model).barriers) == 5
+    lay.outlets += propose(lay, areas)
+    drawn = svg_file(plan(lay, areas, pieces, spaces_by="use")).decode()
+    assert "Conference table" in drawn
+    assert "Meeting room" in drawn
+
+
+def test_a_rooms_label_stays_clear_of_what_is_in_it():
+    from ictdesign.draw import Text
+    from ictdesign.geometry.plan import bounding_box, boxes_overlap
+
+    room = Space("work-area", "201", rect(0, 0, 5000, 4000), use="office", tenant="Acme")
+    lay = Layout(Floor("Level 2", rect(0, 0, 5000, 4000)), [room])
+    desk = bounding_box(rect(1000, 1000, 3000, 1600))
+
+    def names(**options):
+        return [i for i in floor_plan(lay, spaces_by="use", **options).items
+                if isinstance(i, Text) and i.text in ("201", "Office")]  # fmt: skip
+
+    def over(labels) -> bool:
+        return any(boxes_overlap((t.x - 1, t.y - 1, t.x + 1, t.y + 1), desk) for t in labels)
+
+    assert over(names())
+    clear = names(avoid=[desk])
+    assert len(clear) == 2 and not over(clear)

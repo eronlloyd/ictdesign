@@ -64,7 +64,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.floor import Layout, Pathway, PlacedRack
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
-           "site_from_ifc", "building_from_ifc"]  # fmt: skip
+           "site_from_ifc", "building_from_ifc", "floors_from_ifc"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -645,32 +645,62 @@ def building_from_ifc(path: str | Path, *, kinds: dict[str, str] | None = None,
     IfcReadError
         The file cannot be read, or no story in it has rooms.
     """
+    return [lay for lay, _ in floors_from_ifc(path, kinds=kinds, uses=uses, racks=racks)]
+
+
+def floors_from_ifc(path: str | Path, *, kinds: dict[str, str] | None = None,
+                    uses: dict[str, str] | None = None,
+                    racks: bool | str = False) -> list[tuple[Layout, IfcModel]]:  # fmt: skip
+    """The floors ``building_from_ifc`` gives, each with the model of its story, to read more of
+    it from: its furniture (``ifc.furniture``) or its walls' fire ratings (``ifc.fire``).
+
+    Parameters
+    ----------
+    path
+        The IFC file. It is only read, never written.
+    kinds
+        A space's name or long name to its kind (``spaces.floor.SPACE_KINDS``).
+    uses
+        A space's name or long name to its use (a slug of ``data/room_uses.toml``).
+    racks
+        Whether to read the cabinets and racks too, or a pattern for their names or types.
+
+    Returns
+    -------
+    list[tuple[Layout, IfcModel]]
+        Each floor and its model, in the order of ``building_from_ifc``.
+
+    Raises
+    ------
+    IfcReadError
+        The file cannot be read, or no story in it has rooms.
+    """
     import ifcopenshell.util.element as ue
 
     from .read import _open, from_ifc
 
     f = _open(path)
     held = {at.id() for s in f.by_type("IfcSpace") if (at := _story_of(s)) is not None}
-    buildings: dict[int, tuple[str, list[Layout]]] = {}
+    buildings: dict[int, tuple[str, list[tuple[Layout, IfcModel]]]] = {}
     for story in sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id()):
         if story.id() not in held:
             continue
-        lay = site_layout(from_ifc(f, story=story.GlobalId, kernel=True), kinds=kinds,
-                          racks=racks, uses=uses, name=story.Name or "")  # fmt: skip
+        model = from_ifc(f, story=story.GlobalId, kernel=True)
+        lay = site_layout(model, kinds=kinds, racks=racks, uses=uses, name=story.Name or "")
         if not lay.spaces:
             continue
         whole = ue.get_aggregate(story)
         key, name = (whole.id(), whole.Name or "") if whole is not None else (0, "")
-        buildings.setdefault(key, (name, []))[1].append(lay)
+        buildings.setdefault(key, (name, []))[1].append((lay, model))
     if not buildings:
         raise IfcReadError("No story in the file has rooms (IfcSpace). Ask for an export with "
                            "rooms, or read one story with site_from_ifc.")  # fmt: skip
-    out: list[Layout] = []
-    names = [lay.floor.name for _, floors in buildings.values() for lay in floors]
+    out: list[tuple[Layout, IfcModel]] = []
+    names = [lay.floor.name for _, floors in buildings.values() for lay, _ in floors]
     for name, floors in buildings.values():
-        floors.sort(key=lambda lay: lay.floor.elevation_mm)
-        _numbered(floors)
-        for lay in floors:
+        floors.sort(key=lambda f: f[0].floor.elevation_mm)
+        _numbered([lay for lay, _ in floors])
+        for lay, _ in floors:
             if name and names.count(lay.floor.name) > 1:
                 lay.floor.name = lay.name = f"{name}, {lay.floor.name}"
         out += floors

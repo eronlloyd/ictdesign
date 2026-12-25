@@ -66,6 +66,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
+| [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 7 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |

@@ -36,7 +36,8 @@ from .guid import ALPHABET, NAMESPACE, from_uuid, global_id, to_uuid
 
 __all__ = ["ALPHABET", "NAMESPACE", "from_uuid", "global_id", "require_ifcopenshell", "to_uuid",
            "ifc_model", "to_ifc", "write_ifc", "read_ifc", "layout_from_ifc",
-           "site_layout", "site_from_ifc", "building_from_ifc"]  # fmt: skip
+           "site_layout", "site_from_ifc", "building_from_ifc",
+           "floors_from_ifc"]  # fmt: skip
 
 
 def require_ifcopenshell():
@@ -56,5 +57,5 @@ def require_ifcopenshell():
 
 from .model import ifc_model  # noqa: E402 (after require_ifcopenshell, which write imports)
 from .read import layout_from_ifc, read_ifc  # noqa: E402 (as above)
-from .site import building_from_ifc, site_from_ifc, site_layout  # noqa: E402 (as above)
+from .site import building_from_ifc, floors_from_ifc, site_from_ifc, site_layout  # noqa: E402 (as above)
 from .write import to_ifc, write_ifc  # noqa: E402 (as above)

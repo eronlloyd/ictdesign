@@ -2,6 +2,7 @@
 marks. The names are re-exported from ``spaces.floor``.
 """
 
+from collections.abc import Iterable
 from itertools import combinations, pairwise
 from math import hypot
 
@@ -25,7 +26,15 @@ from ..draw import (
     text_width,
 )
 from ..errors import ICTDesignError
-from ..geometry.plan import Box, Point, bounding_box, box_inside, line_spans
+from ..geometry.plan import (
+    Box,
+    Point,
+    bounding_box,
+    box_inside,
+    boxes_overlap,
+    grow_box,
+    line_spans,
+)
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
@@ -761,15 +770,23 @@ def _legend(layout: Layout, looks, spaces_by: str):
         yield key, color, groups()[u.group].name if u else said or "No tenant"
 
 
-def _room_label(d: Drawing, s: Space, said: str) -> None:
+def _room_label(d: Drawing, s: Space, said: str, busy: Iterable[Box] = ()) -> None:
     """A room's name, what is said of it and its area, in its middle, as large as it takes up to
-    350 mm. A small room keeps its name alone, and one too small for that keeps its tooltip."""
+    350 mm, or smaller beside what is in the room. A small room keeps its name alone, and one too
+    small for that keeps its tooltip."""
+    area = f"{s.area_m2:.1f} m²"
+    around = bounding_box(s.outline)
+    there = [b for b in busy if boxes_overlap(b, around)]
+    if there:
+        lines = [t for t in dict.fromkeys([s.name, said, area]) if t]
+        if spot := _clear_spot(s.outline, lines, there):
+            _write_label(d, lines, *spot)
+            return
     x0, y0, x1, y1 = _open_box(s.outline)
     w, h = x1 - x0, y1 - y0
     upright = h > 1.5 * w
     along, across = (h, w) if upright else (w, h)
     x, y = (x0 + x1) / 2, (y0 + y1) / 2
-    area = f"{s.area_m2:.1f} m²"
     for lines in ([s.name, said, area], [s.name, area], [s.name]):
         lines = [t for t in dict.fromkeys(lines) if t]
         size = min((fit_size(t, 350, along * 0.9, smallest=110) or 0) for t in lines)
@@ -778,6 +795,36 @@ def _room_label(d: Drawing, s: Space, said: str) -> None:
             break
     else:
         return
+    _write_label(d, lines, x, y, size, upright)
+
+
+def _clear_spot(outline, lines: list[str], busy: list[Box]
+                ) -> tuple[float, float, float, bool] | None:  # fmt: skip
+    """Where in a room a label fits clear of ``busy``: its middle, its size and whether it is
+    upright. The largest size that fits somewhere wins, then lying before upright, then the place
+    nearest the middle of the room."""
+    x0, y0, x1, y1 = bounding_box(outline)
+    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+    for size in (300.0, 240.0, 190.0, 150.0, 120.0):
+        long = max(text_width(t, size) for t in lines) + 100.0
+        deep = 1.3 * size * len(lines) + 60.0
+        for upright in (False, True):
+            w, h = (deep, long) if upright else (long, deep)
+            if w > x1 - x0 or h > y1 - y0:
+                continue
+            across = [x0 + w / 2 + (x1 - x0 - w) * i / 24 for i in range(25)]
+            down = [y0 + h / 2 + (y1 - y0 - h) * i / 24 for i in range(25)]
+            for x, y in sorted(((x, y) for x in across for y in down),
+                               key=lambda p: hypot(p[0] - mx, p[1] - my)):  # fmt: skip
+                box = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+                if not any(boxes_overlap(box, b) for b in busy) and box_inside(box, outline):
+                    return x, y, size, upright
+    return None
+
+
+def _write_label(d: Drawing, lines: list[str], x: float, y: float, size: float,
+                 upright: bool) -> None:  # fmt: skip
+    """Lines of text about a point, the first as a room's name."""
     for i, t in enumerate(lines):
         off = (i - (len(lines) - 1) / 2) * size * 1.3
         d.add(Text(x + (off if upright else 0), y + (0 if upright else off), t, size,
@@ -830,6 +877,7 @@ def floor_plan(
     sizing: bool = False,
     risers: bool = True,
     spaces_by: str = "kind",
+    avoid: Iterable[Box] = (),
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -928,6 +976,9 @@ def floor_plan(
         Whether to draw the backbone risers.
     spaces_by
         ``kind``, ``use`` or ``tenant``.
+    avoid
+        Boxes, such as furniture, that a room's label stays clear of where it can. By use or by
+        tenant only.
 
     Returns
     -------
@@ -968,9 +1019,12 @@ def floor_plan(
                 d.add(Text(x + g.pitch_mm / 2, y0 - 250, g.x_label(i), 140, style="tile-label"))
             for j, y in ys[:-1]:
                 d.add(Text(x0 - 250, y + g.py / 2, g.y_label(j), 140, style="tile-label"))
+    busy = [*avoid, *(p.box_mm for p in layout.racks)] if spaces_by != "kind" else []
+    if busy:  # and the doors' numbers
+        busy += [grow_box(bounding_box(k.outline), 420.0) for k in fl.keepouts if k.kind == "door"]
     for s, (_, _, said) in zip(layout.spaces, looks, strict=True):
         if spaces_by != "kind":
-            _room_label(d, s, said)
+            _room_label(d, s, said, busy)
             continue
         bx = bounding_box(s.outline)
         d.add(Text(bx[0] + 150, bx[1] + 220, f"{s.abbreviation} · {s.name}", 200, anchor="start",
