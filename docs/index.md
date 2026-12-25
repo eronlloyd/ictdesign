@@ -170,6 +170,12 @@ The documentation has four kinds of page, each with its own job:
   from the code itself. It assumes you know the key concepts.
 - **[How-to guides](howto/index.md)** are recipes. They walk you through the steps of a
   particular task, such as checking a link or sizing a conduit.
+- **[Design guides](resources/design-guides/index.md)** teach a topic in depth over several pages,
+  from its concepts to a finished design, such as [an NVIDIA H100
+  cluster](resources/design-guides/h100-cluster/index.md) or [a liquid-cooled GB300 NVL72
+  cluster](resources/design-guides/gb300-cluster/index.md).
+- **[Reference sheets](resources/reference-sheets.md)** put one topic on one page, to print and
+  pin up.
 
 </div>
 
@@ -178,7 +184,7 @@ The documentation has four kinds of page, each with its own job:
 - **Pathways:** [conduit fill](reference/pathways/conduit.md) ·
   [cable tray](reference/pathways/tray.md) · [pulling tension](reference/pathways/pull.md) ·
   [duct banks](reference/pathways/ductbank.md) ·
-  [microtrenches](reference/pathways/microtrench.md)
+  [microtrenches](reference/pathways/microtrench.md) · [cable routing](reference/routing.md)
 - **Cabling:** [channels](reference/cabling/channels.md) ·
   [assemblies](reference/cabling/assemblies.md) · [polarity](reference/cabling/polarity.md) ·
   [splices](reference/cabling/splices.md) · [connectors](reference/cabling/connectors.md) ·
@@ -188,6 +194,13 @@ The documentation has four kinds of page, each with its own job:
   [transceivers](reference/optical/interfaces.md) · [OSNR](reference/optical/osnr.md) ·
   [WDM grids](reference/optical/grid.md) · [filters](reference/optical/filters.md) ·
   [testing](reference/optical/testing.md)
+- **Copper links:** [cable categories](reference/copper/media.md) ·
+  [channel budgets](reference/copper/budget.md) · [pinouts](reference/copper/pinouts.md) ·
+  [PoE](reference/copper/poe.md) · [testing](reference/copper/testing.md)
+- **Parts:** [connector plugs](reference/parts/plugs.md) ·
+  [form factors](reference/parts/formfactors.md) ·
+  [transceiver specifications](reference/parts/specifications.md) ·
+  [the parts catalog](howto/parts-catalog.md)
 - **Spaces:** [racks and cabinets](reference/spaces/racks.md) ·
   [floor layouts](reference/spaces/floor.md) · [data halls](reference/spaces/hall.md) ·
   [cable routes](reference/spaces/routes.md) · [bonding](reference/spaces/bonding.md) ·
@@ -216,7 +229,12 @@ The documentation has four kinds of page, each with its own job:
 - **Command line:** [`ictutils`](reference/cli.md)
 - **Standards:** [TRACE 1.0](standards/trace.md), for documenting rack connections
 - **Drawings:** [the drawing engine](reference/draw/index.md) ·
-  [network topologies](reference/draw/graph.md)
+  [network topologies](reference/draw/graph.md) · [reference sheets](resources/reference-sheets.md)
+- **Schematics:** [topic guide](topics/schematics.md) ·
+  [the `schematic` package](reference/schematic/index.md) ·
+  [power symbols](reference/schematic/power.md) · [telecom symbols](reference/schematic/telecom.md)
+- **IFC models:** [write a layout](reference/ifc/write.md) · [read a model](reference/ifc/read.md) ·
+  [3D views](reference/ifc/view.md) · [how-to](howto/ifc.md)
 
 ## Getting help
 

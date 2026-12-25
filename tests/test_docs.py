@@ -70,6 +70,37 @@ def test_drawings_in_the_posts_and_guides_are_shown():
     assert module.main(["--check"]) == 0
 
 
+GUIDES = ROOT / "docs/resources/design-guides"
+
+
+@pytest.mark.parametrize("page", sorted(GUIDES.rglob("*.md")), ids=lambda p: p.stem)
+def test_design_guide_pages_are_listed_and_carry_the_notice(page):
+    """A design guide's page is in the navigation, linked from its guide's index, checked by
+    ``scripts/docs_outputs.py`` and ends with the notice; a guide on a vendor's system says it
+    is independent."""
+    spec = importlib.util.spec_from_file_location("docs_outputs", ROOT / "scripts/docs_outputs.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert page in module.pages()
+    assert f'"{page.relative_to(ROOT / "docs")}"' in (ROOT / "zensical.toml").read_text()
+    last = page.read_text().rstrip().splitlines()[-1]
+    assert re.match(r"© \d{4} ictdesign\.dev · CC BY 4\.0", last)
+    if page.parent != GUIDES:
+        assert "not written, reviewed or endorsed by" in last
+    index = page.parent / "index.md"
+    if page != index:
+        assert f"({page.name})" in index.read_text()
+
+
+def test_old_links_to_a_reference_sheet_still_work():
+    """The sheets were listed on ``/resources/`` until 0.6.1: that page sends an anchor it does
+    not have to the Reference sheets page, and the sheet files keep their addresses."""
+    landing = (ROOT / "docs/resources/index.md").read_text()
+    assert 'location.replace("reference-sheets/" + location.hash)' in landing
+    sheets = (ROOT / "docs/resources/reference-sheets.md").read_text()
+    assert "](sheets/bend-radius-letter.pdf)" in sheets
+
+
 def test_api_reference_is_up_to_date():
     script = ROOT / "scripts" / "docs_reference.py"
     result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True,
@@ -120,6 +151,8 @@ def test_docs_images_are_up_to_date():
         "schematic/network.py",
         "schematic/crossconnect.py",
         "schematic/ai_fabric.py",
+        "guides/h100_cluster.py",
+        "guides/gb300_cluster.py",
         "capacity/plan.py",
         "charts/charts.py",
         "blog/visual_diff.py",

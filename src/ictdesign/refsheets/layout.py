@@ -229,7 +229,7 @@ class ReferenceSheet:
     kind
         What the footer calls the sheet: a reference sheet, or an item's data sheet.
     category
-        The topic the sheet is listed under in the docs' Resources section, such as
+        The topic the sheet is listed under on the docs' Reference sheets page, such as
         ``Fiber and optical`` (``scripts/refsheet_data.py`` lists the categories in order).
         It is not drawn on the sheet.
     revision
