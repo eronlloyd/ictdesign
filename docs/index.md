@@ -174,8 +174,10 @@ The documentation has four kinds of page, each with its own job:
 - **[How-to guides](howto/index.md)** are recipes. They walk you through the steps of a
   particular task, such as checking a link or sizing a conduit.
 - **[Design guides](resources/design-guides/index.md)** teach a topic in depth over several pages,
-  from its concepts to a finished design. The first
-  [designs an NVIDIA H100 cluster](resources/design-guides/h100-cluster/index.md).
+  from its concepts to a finished design, such as [an NVIDIA H100
+  cluster](resources/design-guides/h100-cluster/index.md), [a liquid-cooled GB300 NVL72
+  cluster](resources/design-guides/gb300-cluster/index.md) or [an office floor's telecom
+  room](resources/design-guides/telecom-room/index.md).
 - **[Reference sheets](resources/reference-sheets.md)** put one topic on one page, to print and
   pin up.
 

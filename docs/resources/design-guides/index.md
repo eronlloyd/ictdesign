@@ -24,6 +24,42 @@ spines](h100-cluster/images/scalable-unit.svg)](h100-cluster/index.md)
   part number and a PDF to download.
 - [From one SU to four](h100-cluster/scaling.md).
 
+### [Designing a GB300 NVL72 cluster](gb300-cluster/index.md)
+
+A scalable unit of eight liquid-cooled racks and 576 GPUs, where the whole rack is the computer:
+its weight, power, water and fiber, then grown to sixteen units and 9,216 GPUs.
+
+[![How a rack-scale cluster is nested: a tray, a rack of 72 GPUs, a scalable unit of eight racks and
+a cluster of sixteen units](gb300-cluster/images/cluster-levels.svg)](gb300-cluster/index.md)
+
+- [Cluster fundamentals](gb300-cluster/fundamentals.md): scale-up, scale-out and why the rack became
+  the computer, [what each key component does](gb300-cluster/components.md) and [the scalable
+  unit](gb300-cluster/scalable-unit.md).
+- [The compute fabric](gb300-cluster/compute-fabric.md) and [the other
+  networks](gb300-cluster/other-networks.md).
+- [The rack and its power](gb300-cluster/rack.md), [liquid cooling](gb300-cluster/cooling.md), and
+  [the hall, its pipes and its cable routes](gb300-cluster/hall.md).
+- [Optics, cords and their catalog](gb300-cluster/cabling.md), with a PDF to download.
+- [From one SU to sixteen](gb300-cluster/scaling.md).
+
+### [Designing a telecommunications room](telecom-room/index.md)
+
+The room that connects an office floor of 84 outlets: its cables, trays, rack, power and addresses,
+then repeated up a building of five levels.
+
+[![How the cabling is nested: a desk with two jacks, a row of nine desks, a floor of 84 outlets on
+one room, and a building of four such floors](telecom-room/images/building-levels.svg)](telecom-room/index.md)
+
+- [Telecommunications room fundamentals](telecom-room/fundamentals.md): why every floor has a room,
+  [what each key component does](telecom-room/components.md) and [the floor as a building
+  block](telecom-room/building-block.md).
+- [The floor and its outlets](telecom-room/floor.md), [pathways and
+  firestop](telecom-room/pathways.md) and [the room](telecom-room/room.md).
+- [The rack and its power](telecom-room/rack.md), [the switches and the
+  addresses](telecom-room/network.md) and [testing](telecom-room/testing.md).
+- [Cables, cords and their catalog](telecom-room/cabling.md), with a PDF to download.
+- [From one floor to a building](telecom-room/scaling.md).
+
 ## Which page do you need?
 
 | You want to | Read |

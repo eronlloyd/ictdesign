@@ -397,6 +397,11 @@ polish = "apc"
 fibers_per_connector = 12
 lit_fibers = 8
 breakout = "4x100gbase-dr"
+optic = "400gbase-dr4"
+port_name = "400GBASE-DR4 (one port of a twin-port OSFP)"
+fiber = "smf"
+reach_m = 500
+port_source = "IEEE 802.3bs clause 124, 400GBASE-DR4: four lanes each way over parallel single-mode fiber, 500 m"
 source = "OSFP MSA module specification for the module; the optical interface is its PMD row in ethernet_pmds.toml"
 
 [[transceiver]]
@@ -495,5 +500,5 @@ optic = "xdr-800g-dr4"
 port_name = "800G InfiniBand XDR, DR4 singlemode (one port of a twin-port OSFP), 200G lanes"
 fiber = "smf"
 reach_m = 500
-port_source = "Assumed: 4 lanes of 200G on MPO-12/APC, as 800G DR4; needs validation (#189)"
+port_source = "NVIDIA MMS4A00, 1.6 Tb/s twin-port OSFP 2x800Gb/s singlemode 2xDR4, 500 m: two 4-channel MPO-12/APC connectors; https://networking-docs.nvidia.com/9iahx00xmosfptcvr1600/"
 source = "OSFP MSA module specification for the module; the port as port_source gives it"

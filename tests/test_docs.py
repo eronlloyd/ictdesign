@@ -71,6 +71,7 @@ def test_drawings_in_the_posts_and_guides_are_shown():
 
 
 GUIDES = ROOT / "docs/resources/design-guides"
+VENDOR_GUIDES = ("gb300-cluster", "h100-cluster")
 
 
 @pytest.mark.parametrize("page", sorted(GUIDES.rglob("*.md")), ids=lambda p: p.stem)
@@ -85,7 +86,7 @@ def test_design_guide_pages_are_listed_and_carry_the_notice(page):
     assert f'"{page.relative_to(ROOT / "docs")}"' in (ROOT / "zensical.toml").read_text()
     last = page.read_text().rstrip().splitlines()[-1]
     assert re.match(r"© \d{4} ictdesign\.dev · CC BY 4\.0", last)
-    if page.parent != GUIDES:
+    if page.parent.name in VENDOR_GUIDES:
         assert "not written, reviewed or endorsed by" in last
     index = page.parent / "index.md"
     if page != index:
@@ -152,6 +153,8 @@ def test_docs_images_are_up_to_date():
         "schematic/crossconnect.py",
         "schematic/ai_fabric.py",
         "guides/h100_cluster.py",
+        "guides/gb300_cluster.py",
+        "guides/telecom_room.py",
         "capacity/plan.py",
         "charts/charts.py",
         "blog/visual_diff.py",
