@@ -8,9 +8,13 @@ placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, translucent
 ``Style.opacity`` under 1) are solid hatches with that transparency, dimensions are native
 DIMENSIONs and soil is a native EARTH hatch, so it stays editable in CAD.
 DXF has y up, so the drawing is flipped on the way out. Circles must not be scaled unevenly.
+
+With ``design=``, the file carries the design it was drawn from (``draw.embed``) and each entity
+names the part it draws, which ``read_parts`` gives back, also from a drawing it was copied into.
 """
 
 import io
+from dataclasses import dataclass
 from pathlib import Path
 
 from ..data import rows
@@ -36,6 +40,7 @@ from .shapes import (
     Earth,
     Group,
     Line,
+    Meta,
     Polygon,
     Polyline,
     Rect,
@@ -53,6 +58,8 @@ SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a sym
 
 FLIP = Transform.scale(1, -1)
 _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baseline
+APPID = "ICTDESIGN"  # the application name of the extended data on entities
+_LONGEST = 255  # bytes in one string of extended data
 _ATTACH = {"start": 1, "middle": 2, "end": 3}  # MTEXT top left, center and right
 
 
@@ -117,11 +124,81 @@ def block_name(c: Component) -> str:
     return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.name)
 
 
+@dataclass(frozen=True, slots=True)
+class PartTag:
+    """The part an entity draws: the ``id``, ``kind`` and ``data`` of its ``Meta`` (a device's
+    name, a cable's ends), the first 12 digits of its ``design``'s hash
+    (``draw.embed.Embedded.id``), and the entity's own ``handle``, ``type`` and ``layer`` in
+    the file. ``block`` names the block it is in, if any."""
+
+    id: str
+    kind: str = ""
+    design: str = ""
+    handle: str = ""
+    type: str = ""
+    layer: str = ""
+    block: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+
+
+def read_parts(source: bytes | str | Path) -> list[PartTag]:
+    """The parts named by a DXF's entities, when ``to_dxf`` wrote them with ``design=``. An
+    entity keeps its part when it is copied into another drawing by a program that keeps
+    extended data, so the parts can be known where the design itself was left behind.
+
+    Parameters
+    ----------
+    source
+        The file's bytes or path.
+
+    Returns
+    -------
+    list[PartTag]
+        One for each entity that names a part: those in the model, then those in blocks.
+
+    Raises
+    ------
+    draw.embed.EmbedError
+        The file is not a DXF that can be read.
+
+    Examples
+    --------
+    >>> from ictdesign.design import Design
+    >>> from ictdesign.draw import Drawing, Meta, Rect
+    >>> d = Drawing().add(Rect(0, 0, 60, 20, meta=Meta("FP-A1", "device")))
+    >>> [(p.id, p.kind, p.type) for p in read_parts(to_dxf(d, design=Design("Level 1")))]
+    [('FP-A1', 'device', 'LWPOLYLINE')]
+    """
+    from .embed import _source, load_dxf
+
+    doc = load_dxf(_source(source))
+    out = []
+    spaces = [("", doc.modelspace())]
+    spaces += [(b.name, b) for b in doc.blocks if not b.is_any_layout]
+    for block, space in spaces:
+        for e in space:
+            if not e.has_xdata(APPID):
+                continue
+            said = dict(str(t.value).partition("=")[::2] for t in e.get_xdata(APPID)
+                        if t.code == 1000)  # fmt: skip
+            if said.get("id"):
+                data = tuple((k[5:], v) for k, v in said.items() if k.startswith("data."))
+                out.append(PartTag(said["id"], said.get("kind", ""), said.get("design", ""),
+                                   e.dxf.handle, e.dxftype(), e.dxf.layer, block,
+                                   data))  # fmt: skip
+    return out
+
+
 def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-           layer_names=None) -> bytes:  # fmt: skip
+           layer_names=None, design=None) -> bytes:  # fmt: skip
     """The drawing as DXF text, encoded UTF-8. ``layer_names`` maps a layer to the name it
     takes in CAD (a dict, or a function returning ``None`` to keep the usual name), for a
     project's layer standard.
+
+    ``design`` embeds the design the drawing was made from, so ``draw.embed.read_design`` opens
+    the DXF as a design again, and names on each entity the part it draws (``read_parts``). It
+    says more than the drawing shows, so nothing is embedded unless given;
+    ``draw.embed.strip_design`` takes it out of a copy to share.
 
     Parameters
     ----------
@@ -131,6 +208,8 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         Named styles that override the drawing's.
     layer_names
         A dict of layer to CAD name, or a function of the layer returning a name or None.
+    design
+        The design to embed: a model ``ictdesign.serialize`` writes, or a list of them.
 
     Returns
     -------
@@ -197,8 +276,39 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         return patterns[pattern]
 
     font = drawing.font
+    stamp = ""  # the design's id, which every tagged entity names
+    if design is not None:
+        from .embed import record_id
 
-    def emit(space, items, t: Transform, inherited: str, in_block: bool, state: str = ""):
+        stamp = record_id(design)
+        doc.appids.add(APPID)
+
+    def tag(space, start: int, meta: Meta) -> None:
+        """Name the part on the entities added since ``start``, but for those that name one
+        already: a part inside this one. What extended data can't hold (over 255 bytes, or
+        with a line break) is left out, and the part with it when that is its id."""
+        said = [f"{k}={v}" for k, v in
+                (("design", stamp), ("id", meta.id), ("kind", meta.kind)) if v]  # fmt: skip
+        said += [f"data.{k}={v}" for k, v in meta.data]
+        said = [v for v in said if v.isprintable() and len(v.encode()) <= _LONGEST]
+        if f"id={meta.id}" not in said:
+            return
+        for i in range(start, len(space)):
+            if not space[i].has_xdata(APPID):
+                space[i].set_xdata(APPID, [(1000, v) for v in said])
+
+    def emit(space, items, *how) -> None:
+        if design is None:
+            draw(space, items, *how)
+            return
+        for it in items:
+            start = len(space)
+            draw(space, (it,), *how)
+            meta = getattr(it, "meta", None)
+            if meta is not None and meta.id:
+                tag(space, start, meta)
+
+    def draw(space, items, t: Transform, inherited: str, in_block: bool, state: str = ""):
         """Add items to a layout or block. ``t`` maps item coordinates to the space's (y down);
         the flip to DXF's y up is applied last. ``state`` is the state of the part the items
         are in (``Meta.state``): they take its looks, and a component placed in a state is
@@ -446,6 +556,10 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         block = doc.blocks.new(name=block_name(c))
         emit(block, c.items, Transform(), "0", True)
     emit(doc.modelspace(), drawing.items, Transform(), "0", False)
+    if design is not None:
+        from .embed import into_dxf
+
+        into_dxf(doc, design)
     stream = io.StringIO()
     doc.write(stream)
     return stream.getvalue().encode("utf-8")

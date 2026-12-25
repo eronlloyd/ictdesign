@@ -281,7 +281,8 @@ def to_image(drawing: Drawing, dpi: float = 200.0, *, theme: dict[str, Style] | 
 def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | None = None,
              background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
              width_px: int | None = None, *, compress_level: int = 6, optimize: bool = False,
-             palette: bool = False, text: dict[str, str] | None = None) -> bytes:  # fmt: skip
+             palette: bool = False, text: dict[str, str] | None = None,
+             design=None) -> bytes:  # fmt: skip
     """The drawing as the bytes of a PNG file. The first parameters are those of
     ``to_image``; the rest say how the file is compressed.
 
@@ -301,6 +302,11 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
         Text fields to write in the file, by keyword: ``Title``, ``Author``, ``Copyright``,
         ``Description``, ``Software`` and the rest of the PNG standard's (as ``iTXt``, so any
         character is kept).
+    design
+        The design the drawing was made from, to embed in the file: a model
+        ``ictdesign.serialize`` writes, or a list of them. ``draw.embed.read_design`` opens the
+        PNG as a design again. It says more than the picture shows, so nothing is embedded
+        unless given; ``draw.embed.strip_design`` takes it out of a copy to share.
 
     Raises
     ------
@@ -338,6 +344,10 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
     buffer = io.BytesIO()
     img.save(buffer, "PNG", dpi=(dpi, dpi), compress_level=compress_level, optimize=optimize,
              pnginfo=info)  # fmt: skip
+    if design is not None:
+        from .embed import into_png
+
+        return into_png(buffer.getvalue(), design)
     return buffer.getvalue()
 
 

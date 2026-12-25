@@ -101,7 +101,7 @@ def test_changed_or_damaged_design_is_refused():
     with pytest.raises(em.EmbedError, match="Not a PDF that can be read"):
         em.read_design(b"%PDF-1.7 cut short")
     for other in (b"plain text", b"\xff\xfe\x00"):
-        with pytest.raises(em.EmbedError, match="Not a PDF or an SVG"):
+        with pytest.raises(em.EmbedError, match="Not a PDF, an SVG, a DXF or a PNG"):
             em.read_design(other)
 
 

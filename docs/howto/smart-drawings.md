@@ -1,19 +1,20 @@
 ---
 index: 186
-summary: "a design embedded in the sheet drawn from it, read back, edited and redrawn, checked against the drawing, stamped with a QR link for printing, and stripped or masked before the file is shared."
+summary: "a design embedded in the sheet drawn from it, as a PDF, SVG, DXF or PNG, read back, edited and redrawn, checked against the drawing, stamped with a QR link for printing, and stripped or masked before the file is shared."
 ---
 
-# Put a design in its PDF or SVG and open it again
+# Put a design in its drawing file and open it again
 
 A sheet usually outlives the files it was made from. Someone finds the PDF two years later and
 has to redraw the rack to change one panel. This guide embeds the design in the drawing, so the
-PDF or SVG opens as a design again. [`draw.embed`](../reference/draw/embed.md) reads it back,
+PDF, SVG, DXF or PNG opens as a design again. [`draw.embed`](../reference/draw/embed.md) reads it back,
 says whether the drawing still matches it, and takes it out before the file leaves the project.
 
-You need the `pdf` extra to write a PDF and `markups` to read one. SVG needs neither:
+You need the `pdf` extra to write a PDF and `markups` to read one, `dxf` for a DXF and `png` for a
+PNG. SVG needs none of them:
 
 ```console
-$ pip install "ictdesign[pdf,markups]"
+$ pip install "ictdesign[pdf,markups,dxf,png]"
 ```
 
 ## Draw a design
@@ -73,6 +74,36 @@ page's content, as Ghostscript does, so False means "check before you rely on it
 changed this". It is a fingerprint, not a signature: anyone who can write the file can write a
 new one.
 
+## Send it to CAD, or as a picture
+
+[`to_dxf`](../reference/draw/dxf.md) and [`png_file`](../reference/draw/png.md) take the design the
+same way, and `read_design` opens them the same way:
+
+```pycon
+>>> from ictdesign.draw.dxf import read_parts, to_dxf
+>>> from ictdesign.draw.png import png_file
+>>> dxf = to_dxf(redrawn, design=new)
+>>> read_design(dxf).design == new, read_design(dxf).matches
+(True, True)
+>>> png = png_file(redrawn, dpi=100, design=new)
+>>> read_design(png).design == new, read_design(png).matches
+(True, True)
+```
+
+In the DXF, each entity also names the part it draws. A DXF has one place for the design, so
+entities copied into another drawing leave it behind, but they keep their part's details and the
+design's id:
+
+```pycon
+>>> parts = read_parts(dxf)
+>>> sorted({dict(p.data)["name"] for p in parts if p.kind == "device"})
+['FP-A1', 'FP-A2']
+>>> {p.design for p in parts} == {read_design(dxf).id}
+True
+```
+
+`read_design` reads an ASCII DXF. Save a DWG or a binary DXF as one first.
+
 ## What survives
 
 Every page points to the same copy of the design, so a page taken out of a set into a new file
@@ -80,7 +111,10 @@ usually still carries it, though the attachment is left behind. A file put toget
 sets carries several designs, and `read_designs` gives them all.
 
 Printing to a new PDF, or scanning, keeps only what is drawn: the design is gone. An SVG loses it
-too in a tool that strips metadata, as SVGO does by default. What each program keeps is listed in
+too in a tool that strips metadata, as SVGO does by default. A PNG keeps it through optipng, which
+doesn't touch the picture, and loses it when Pillow or ImageMagick saves it again or it becomes a
+JPEG. A DXF keeps it when ezdxf saves it again, from R2000 on; AutoCAD, BricsCAD and Revit are not
+tested yet. What each program keeps is listed in
 [#964](https://github.com/eronlloyd/ictdesign/issues/964).
 
 ## Stamp the sheet, for when it is printed
@@ -148,7 +182,7 @@ True
 `strip_design` takes the data out of the file, not only out of the list of attachments. A sheet
 set also carries a map that names its parts (see
 [Check a marked-up PDF](pdf-integrity.md#the-seal)); `strip_design(pdf, parts=True)` takes that
-out too. It leaves the drawing as it is, a stamp's link included, and since it writes the PDF again, a signature on it no
+out too, and the part details on a DXF's entities. It leaves the drawing as it is, a stamp's link included, and since it writes the PDF again, a signature on it no
 longer holds.
 
 To share the design without some of its names, mask them first, then draw and embed the masked
