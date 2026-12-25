@@ -929,6 +929,49 @@ def dim_geometry(d: Dim, font: float):
     return line, ext, ticks, text
 
 
+@keywords("size", "fit")
+def dim_texts(d: Dim, font: float, *, size: float | None = None,
+              fit: bool = False) -> list[tuple[str, float, float, float]]:  # fmt: skip
+    """A dimension's text, in one row or, with a second unit that doesn't fit along its line
+    (``Dim.stack``), in two: the first above the line as the text reads, the second below.
+
+    Parameters
+    ----------
+    d
+        The dimension.
+    font
+        The drawing's text size, unless the dimension gives its own.
+    size
+        The size the text prints at, to judge what fits and to space two rows; the dimension's
+        own when None.
+    fit
+        Whether any text in parentheses at the end may take the second row, not only the same
+        length in another unit.
+
+    Returns
+    -------
+    list[tuple[str, float, float, float]]
+        Each row's text and its (x, y, rotation).
+    """
+    from .lengths import both_units, second_part
+    from .text import text_width
+
+    line, _, _, (tx, ty, rot) = dim_geometry(d, font)
+    one = [(d.text, tx, ty, rot)]
+    if d.stack is False:
+        return one
+    rows = second_part(d.text) if d.stack or fit else both_units(d.text)
+    if rows is None:
+        return one
+    size = size or d.size or font
+    long = math.hypot(line[2] - line[0], line[3] - line[1])
+    if not d.stack and text_width(d.text, size) <= long - size:
+        return one
+    x, y = (line[0] + line[2]) / 2, (line[1] + line[3]) / 2
+    dx, dy = (size * 0.75, 0.0) if d.vertical else (0.0, size * 0.75)  # down, as it reads
+    return [(rows[0], x - dx, y - dy, rot), (rows[1], x + dx, y + dy, rot)]
+
+
 def rect_points(it: Rect, steps: int = 8) -> list[tuple[float, float]]:
     """The outline of a rectangle, its corners rounded to ``rx`` with ``steps`` per corner.
 
@@ -1015,11 +1058,13 @@ def outline(it, font: float) -> list[tuple[float, float]]:
     if isinstance(it, Text):
         return text_box(it)
     if isinstance(it, Dim):
-        line, ext, ticks, (tx, ty, _rot) = dim_geometry(it, font)
+        line, ext, ticks, _ = dim_geometry(it, font)
         pts = [(s[0], s[1]) for s in (line, *ext, *ticks)]
         pts += [(s[2], s[3]) for s in (line, *ext, *ticks)]
         half = font * 0.6
-        return pts + [(tx - half, ty - half), (tx + half, ty + half)]
+        for _, tx, ty, _ in dim_texts(it, font):
+            pts += [(tx - half, ty - half), (tx + half, ty + half)]
+        return pts
     if isinstance(it, Earth):
         return [(it.x, it.y), (it.x + it.w, it.y + it.h)]
     return []

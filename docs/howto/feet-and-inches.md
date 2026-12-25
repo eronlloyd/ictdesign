@@ -118,17 +118,17 @@ sheet = Sheet(
     "T-401",
     "Telecom room",
     [
-        View(placing.drawing(room), (30, 30, 160, 175), '1/2" = 1\'-0"', "Room TR-1", "1"),
+        View(placing.drawing(room), (25, 15, 200, 190), '1/2" = 1\'-0"', "Room TR-1", "1"),
         View(
             rack_plan(cabinet),
-            (205, 30, 120, 175),
+            (235, 15, 105, 190),
             '1/2" = 1\'-0"',
             "Cabinet R2",
             "2",
             min_text_mm=2.0,
         ),
     ],
-    tables=[(trays, 30, 215)],
+    tables=[(trays, 40, 215)],
 )
 ss = SheetSet(
     Project("Example office"), [sheet], "ANSI B", cover=False, index_number="", units="ft-in"
@@ -151,6 +151,77 @@ What changes is only what the sheet shows:
 
 `units="mm"` goes the other way for dimensions and graphic scales. Leave `units` out and each
 drawing and table keeps the units it was made in.
+
+## Show both units
+
+A job may need both: metric equipment in a building laid out in feet, say. `units="ft-in+mm"`
+shows feet and inches first with millimeters after, and `units="mm+ft-in"` puts metric first:
+
+```python
+from ictdesign.draw import Circle, Dim, Drawing, Rect
+from ictdesign.draw.sheets import Column, Project, Sheet, SheetSet, Table, View
+
+bracket = Drawing(font=30).add(
+    Rect(0, 0, 1200, 200, stroke="#000", width=8),
+    *[Circle(x, 100, 12, stroke="#000", width=5) for x in (150, 1050)],
+    Dim(0, 0, 150, 0, "150", 120),
+    Dim(150, 0, 1050, 0, "900", 120),
+    Dim(1050, 0, 1200, 0, "150", 120),
+    Dim(0, 200, 1200, 200, "1200", -120),
+)
+bolts = Table(
+    "Bracket schedule",
+    [Column("Mark", 20), Column("Length", 26, "end", unit="mm")],
+    [("B-1", "1200"), ("B-2", "900")],
+)
+view = View(bracket, (25, 25, 165, 85), '1" = 1\'-0"', "Wall bracket B-1", "1")
+detail = Sheet("T-502", "Details", [view], tables=[(bolts, 40, 130)])
+both = SheetSet(
+    Project("Example office"),
+    [detail],
+    "ANSI A",
+    cover=False,
+    index_number="",
+    units="ft-in+mm",
+)
+page = both.pages()[0]
+```
+
+<!-- output: page as sheet-both-units.svg -->
+![Sheet T-502 with a wall bracket dimensioned in feet and inches with millimeters in parentheses, the 150 mm end dimensions split above and below their lines, scale bars in feet and in meters, and a schedule with a length column in each unit](images/sheet-both-units.svg)
+
+- A dimension too short for both in a row puts the second unit on the other side of its line, as
+  the 150 mm ones do.
+- Each view has a graphic scale in feet and one in meters.
+- A length column in mm, m or m² gains a second column beside it, so the table gets wider. `check`
+  names a table that then runs into its neighbor or out of the drawing area.
+
+Millimeters keep the digits they were drawn with. A dimension drawn in feet or inches is given to
+the nearest millimeter, or a tenth below 100 mm.
+
+### Decide it for one label
+
+Any drawing's dimension that gives one length in two units splits the same way, on a sheet or not,
+even when you typed the text yourself. `stack` on a
+[`Dim`](../reference/draw/shapes.md) settles it for that one: `True` always splits it, `False`
+always keeps it in a row.
+
+```python
+from ictdesign.draw import Dim, Drawing, Rect
+
+shelf = Drawing(font=40).add(
+    Rect(0, 0, 1500, 120, stroke="#000", width=8),
+    Dim(0, 0, 300, 0, '11 13/16" (300 mm)', 120),
+    Dim(300, 0, 1500, 0, "3'-11 1/4\" (1200 mm)", 120),
+    Dim(0, 120, 1500, 120, "4'-11 1/16\" (1500 mm)", -120, stack=True),
+)
+```
+
+<!-- output: shelf as shelf-stacked-labels.svg -->
+![A shelf with three dimensions typed in both units: the 300 mm one is split above and below its line because it is short, the 1200 mm one is in a row, and the 1500 mm one is split because it asks to be](images/shelf-stacked-labels.svg)
+
+A text in parentheses that isn't the same length, such as `900 mm (typical)`, is split only with
+`stack=True`. In a DXF file a drawing's dimensions stay CAD dimensions, with their text in one row.
 
 ## Know what was left alone
 
