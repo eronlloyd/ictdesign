@@ -51,7 +51,7 @@ ports empty. It costs more now, and no cord in service ever moves.
 Every leaf has a link to every spine, so the farthest leaf decides the optics. With 500 m of reach,
 the single-mode optics of this guide serve sixteen units in one building, or in two next to each
 other. Multimode's 50 m would run short in a hall of several units. That is the reason to choose
-single-mode for the first unit, even though its own longest route is under 13 m.
+single-mode for the first unit, even though its own longest route is under 14 m.
 
 ## Power and cooling
 

@@ -7,9 +7,9 @@ summary: "the data a tray study needs, the JSON file that holds it, and the comm
 
 Which trays run out of room, which cables are too short, and which ports are used twice? Put the
 hall, its racks, its trays and its cables in one JSON file, and `ictutils tray-study` answers with
-a PDF report. The file is read by
-[`routing.tray_records`](../reference/routing/tray_records.md) and the report is drawn by
-[`routing.tray_report`](../reference/routing/tray_report.md). To set up the same study in Python
+a PDF report. An IFC model of the hall can stand in for the racks and trays. The file is read by
+[`routing.tray_records`](../reference/routing/tray_records.md), and the report is drawn by
+[`routing.density_report`](../reference/routing/density_report.md). To set up the same study in Python
 and edit it, see
 [following cables through every tray branch](tray-branches.md).
 
@@ -24,6 +24,9 @@ Without these there is no study:
 | Each tray: centerline and product, or width | `trays` | The graph cables run along, and the area they fill |
 | Each cable assembly, as a [builder line](../reference/cabling/build.md) | `assemblies` | Its cable's diameter, its length and its pulling head |
 | Each cable: its assembly and the rack at both ends | `cables` | What runs where, and how many |
+
+The first three can come from an [IFC model of the hall](#take-the-racks-and-trays-from-an-ifc-model)
+instead.
 
 These can come later. Each adds something to the report:
 
@@ -101,6 +104,39 @@ The [JSON Schema](../schemas/tray-study-1.schema.json) lists every field, for an
 complete or another program to check. It is a [model record](../standards/records.md) like the
 library's others.
 
+## Take the racks and trays from an IFC model
+
+Give the architect's or MEP engineer's model with `--ifc`, and leave `width_mm`, `depth_mm`,
+`racks` and `trays` out of the file:
+
+```console
+$ ictutils tray-study cables.json --ifc hall.ifc -o report.pdf
+Tray         Tray tier  Cables  Fill   Limit  Verdict
+...
+```
+
+Cables then name the model's cabinets, by their `Mark` where they have one. To see which names and
+trays were read, draw the model with its tray nodes; this needs no study file:
+
+```console
+$ ictutils tray-study --ifc hall.ifc --nodes nodes.svg
+47 tray nodes drawn in nodes.svg
+```
+
+Racks and trays in the file are added to the model's, so a tray that is not in the model yet can be
+tried out. With no `--ifc`, the file has to hold them all, and the command says so when they are
+missing. [`ifc.site`](../reference/ifc/site.md) says what is read from a model. In Python, `run`
+takes any [`Layout`](../reference/spaces/floor.md), so a hall drawn with the library works as well:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.routing.tray_records import example, layout_of, run
+>>> hall = layout_of(example())  # or ictdesign.ifc.site_from_ifc("hall.ifc", racks=True)
+>>> cables = replace(example(), width_mm=0, depth_mm=0, racks=(), trays=())
+>>> run(cables, hall).problems == run(example()).problems
+True
+```
+
 ## The report
 
 ```console
@@ -116,32 +152,78 @@ in a pipeline ([exit codes](../reference/commands.md)). `--json` prints every re
 instead. The same from Python:
 
 ```pycon
->>> from ictdesign.routing.tray_records import example, run
->>> from ictdesign.routing.tray_report import tray_report
+>>> from ictdesign.routing.density_report import density_pages
 >>> case = run(example())
 >>> for line in case.problems:
 ...     print(line)
 MDA feed, tray tier 1: 764 cables fill 30.2% and stack 50 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 Row A, tray tier 1: 362 cables fill 18.1% and stack 30 mm deep; the limit is 16.1%, so the grip on 144F trunk can pass.
 Coils in Row B, tray tier 1. It leaves 49 mm, too little for a 50.8 mm pulling grip to pass.
->>> report = tray_report(case)
->>> [sheet.title for sheet in report.ordered()]
-['Summary', 'Cables from MDA', 'Cables from MDA, by distance', 'Slack coils', 'Cable lengths', 'Tray nodes']
->>> pages = report.pages()
+>>> pages = density_pages(case)
 >>> d = pages[0]
 ```
 
-<!-- output: d as tray-study-summary.svg -->
-![The report's first sheet: three numbered problems, each tray's fill against its limit with a verdict in words, the assemblies, what was taken for granted, and the fill after each of three phases](images/tray-study-summary.svg)
+<!-- output: d as tray-density-limit.svg -->
+![The report's first page: a tray drawn to scale at 25%, 50% and 65% fill, and four reasons the limit matters](images/tray-density-limit.svg)
 
-The next sheets follow the cables from each rack in `starts` over the plan, then by distance:
+It opens with what the fill limit is, for readers who have never had to think about one, drawn with
+the study's own tray and cable. The next page is the answer:
 
 ```pycon
 >>> d = pages[1]
 ```
 
+<!-- output: d as tray-density-summary.svg -->
+![The report's second page: two of five trays are over their limit, with a bar for each tray by phase](images/tray-density-summary.svg)
+
+Every page measures the *share of the limit*: a tray's fill divided by its own limit. A tray whose
+limit is 50% and one held to 16% so a pulling grip can pass are both full at 100%.
+
+The map shows where the trouble is, with a plan for each tray tier:
+
+```pycon
+>>> d = pages[2]
+```
+
+<!-- output: d as tray-density-map.svg -->
+![The report's third page: the floor plan with each stretch of tray colored by the share of its limit in use, two of them red](images/tray-density-map.svg)
+
+The next page follows the cables out from each rack in `starts`, one chart to a row:
+
+```pycon
+>>> d = pages[3]
+```
+
+<!-- output: d as tray-density-profile.svg -->
+![The report's fourth page: three charts of fill along the way from the MDA to the end of rows A, B and C, all starting with the same overfull tray](images/tray-density-profile.svg)
+
+The last says whose cables fill the two fullest trays. When one is over, it tries changes that could
+clear it and runs the study again with each:
+
+```pycon
+>>> d = pages[4]
+```
+
+<!-- output: d as tray-density-who.svg -->
+![The report's fifth page: the two overfull trays divided by the cabinet each cable goes to, and a table of four changes that would clear the first](images/tray-density-who.svg)
+
+### The drawing set
+
+For the people who design and pull the cables, `--sheets drawings.pdf` also writes a set of numbered
+sheets ([`routing.tray_report`](../reference/routing/tray_report.md)): every problem and tray in
+tables, the cables over the plan with cross-sections, the coils, each cable's length against its
+route, and the tray nodes.
+
+```pycon
+>>> from ictdesign.routing.tray_report import tray_report
+>>> sheets = tray_report(case)
+>>> [sheet.title for sheet in sheets.ordered()]
+['Summary', 'Cables from MDA', 'Cables from MDA, by distance', 'Slack coils', 'Cable lengths', 'Tray nodes']
+>>> d = sheets.pages()[1]
+```
+
 <!-- output: d as tray-study-plan.svg -->
-![The report's second sheet: the hall in plan with the cables' flows along the trays, six numbered cross-sections, and a band of fill from rack to rack](images/tray-study-plan.svg)
+![The drawing set's second sheet: the hall in plan with the cables' flows along the trays, six numbered cross-sections, and a band of fill from rack to rack](images/tray-study-plan.svg)
 
 ## Say which way cables go
 

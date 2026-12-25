@@ -144,7 +144,7 @@ whether multimode optics still work:
 ... }
 >>> (leaf, spine), longest_m = max(lengths.items(), key=lambda item: item[1])
 >>> leaf, spine, longest_m
-('NR-11', 'SP-01', 16.828)
+('NR-11', 'SP-01', 17.026)
 ```
 
 It does, with room to spare, because the spines stand in the middle. Put them in a corner or in

@@ -12,7 +12,7 @@ share the PNG or SVG; the data behind each sheet is here to download as well.
 These files were drawn by ictdesign 0.6.0 (2026-12-20). © 2026 ictdesign.dev · CC BY 4.0: share and
 adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), crediting ictdesign.dev.
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Power](#power) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [Outside plant](#outside-plant) · [PON and FTTx](#pon-and-fttx) · [Power](#power) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
 
 ## Fiber and optical
 
@@ -135,7 +135,7 @@ Add up what the link loses, subtract it from what the transceivers allow, and ch
 
 ### Reading a splice diagram
 
-r1 · 1 page
+r2 · 1 page
 
 [![A splice diagram of closure SC-1: on the left the 24-fiber feeder F-101 and the 12-fiber cable D-202, on the right the 12-fiber cable D-201 and a 1 by 8 splitter SPL-1. Fibers 1 to 4 of F-101 splice to fibers 1 to 4 of D-201; fiber 5 feeds the splitter's input; its eight outputs splice to fibers 1 to 8 of D-202. A key explains A side, left: The feeder from the source, and here a distribution cable that the splitter's outputs feed. Each heading names the cable and its fiber count; under it, each buffer tube and each fiber in its color, with the tray and slot of its splice.; B side, right: The cables and equipment opposite, the same way. A splitter is drawn like a cable, its input pigtails first, then its outputs.; Lines between: One line per splice, joining an A fiber to a B fiber. Nothing else is drawn between the columns, so a line is always a splice.; Tray and slot: Each splice sits in a numbered tray and slot, filled in order; the schedule lists them that way for the splicer.; Spare fibers: Fibers with no line are spare, left uncut in the tube (express) or stored for later.. A schedule lists each splice by tray and slot.](sheets/reading-a-splice-diagram.png){ loading=lazy }](sheets/reading-a-splice-diagram-letter.pdf)
 
@@ -334,7 +334,7 @@ Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 an
 
 ### Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T
 
-r2 · 1 page
+r3 · 1 page
 
 [![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every IEEE 802.3 PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 10GBASE-ER: 10G, ER, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 40GBASE-LR4: 40G, LR, lanes 4 × 10G, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 100GBASE-ER4: 100G, ER, lanes 4 × 25G, fibers 2, LC duplex; 200GBASE-DR4: 200G, DR, lanes 4 × 50G, fibers 8, MPO-12; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
 
@@ -429,7 +429,7 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 
 ### Bonding and grounding riser: TIA-607 from rack to earth
 
-r1 · 1 page
+r2 · 1 page
 
 [![A telecommunications bonding riser for a three-story building: the PBB in ER-1 bonded to the main switchboard by the TBC, two TBBs rising through TR-2A, TR-3A and TR-2B, TR-3B to their SBBs, a BBC joining the SBBs on floor 3, and each room's panelboard, steel, racks and grid bonded to its busbar. Conductors: TBB-A 11 m 1 AWG; TBB-B 24 m 3/0 AWG; BBC Floor 3 3/0 AWG; TBC PBB to service 3/0 AWG. Parts: PBB Primary bonding busbar; TBC Telecom bonding conductor; SBB Secondary bonding busbar; TBB Telecom bonding backbone; BBC Backbone bonding conductor; RBC Rack bonding conductor; SBG Supplementary bonding grid.](sheets/bonding-riser.png){ loading=lazy }](sheets/bonding-riser-letter.pdf)
 
@@ -544,6 +544,73 @@ Leave 0.9 m in front of a rack and 0.6 m behind it at the least, and NEC working
 - **Data:** [JSON](../howto/data/working-clearances.json) · [Rack clearance presets CSV](../howto/data/working-clearances-clearances.csv)
 - **To be verified:** ANSI/TIA-569-E clearances and NFPA 70 110.26(A)
 
+## Outside plant
+
+### Aerial clearances: where they are measured and which rule sets them
+
+r1 · 1 page
+
+[![Two joint use poles with supply conductors and a neutral at the top and a communication strand and a second communication attachment below, the strand sagging between the poles over a road. Dimensions mark: Below supply conductors, at the pole, NESC Rule 235C; Below a grounded neutral, at the pole, NESC Rule 235C; From another communication attachment, the pole owner's specification; Over a road, at the lowest point of the sag, NESC Table 232-1; At the sag of the worse of 120 °F, no ice or 32 °F with the district's radial ice, no wind, NESC Rule 232A.](sheets/aerial-clearances.png){ loading=lazy }](sheets/aerial-clearances-letter.pdf)
+
+Communication plant rides in the communication space, below supply on a joint use pole. Its separations are measured at the pole; its clearance over the ground at the lowest point of the sag, in the worse of the hot and iced states.
+
+- **Print:** [PDF, US Letter](sheets/aerial-clearances-letter.pdf) · [PDF, ISO A4](sheets/aerial-clearances-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/aerial-clearances.png) · [SVG](sheets/aerial-clearances.svg)
+- **Data:** [JSON](../howto/data/aerial-clearances.json) · [Aerial clearances CSV](../howto/data/aerial-clearances-clearances.csv)
+- **To be verified:** the NESC edition the project is under, and the licensing check (#670); the pole owner's joint use specification
+
+### Hand holes and vaults: typical sizes, to scale
+
+r1 · 2 pages
+
+[![Two pages of outside plant structures, each drawn to scale in plan and in section along its length, with grade, its cover, its walls, a duct through each end wall and the soil round it, and dimensioned in inches and millimeters. Page 1, hand holes and a pull box at 1:25: Pull box 12 × 12 × 12 in, Tier 8: Cover 12 × 12 in (305 × 305 mm), one piece; SCTE 77 Tier 8, 8,000 lbf: up to sidewalk, occasional non-deliberate vehicle; Hand hole 11 × 18 × 12 in, Tier 8: Cover 18 × 11 in (457 × 279 mm), one piece; SCTE 77 Tier 8, 8,000 lbf: up to sidewalk, occasional non-deliberate vehicle; Hand hole 13 × 24 × 18 in, Tier 8: Cover 24 × 13 in (610 × 330 mm), one piece; SCTE 77 Tier 8, 8,000 lbf: up to sidewalk, occasional non-deliberate vehicle; Hand hole 17 × 30 × 24 in, Tier 15: Cover 30 × 17 in (762 × 432 mm), one piece; SCTE 77 Tier 15, 15,000 lbf: up to driveway or parking lot, occasional deliberate vehicle; Hand hole 24 × 36 × 24 in, Tier 15: Cover 36 × 24 in (914 × 610 mm), one piece; SCTE 77 Tier 15, 15,000 lbf: up to driveway or parking lot, occasional deliberate vehicle; Hand hole 30 × 48 × 36 in, Tier 22: Cover 48 × 30 in (1219 × 762 mm), 2 pieces; SCTE 77 Tier 22, 22,500 lbf: up to off roadway, deliberate heavy vehicles. Page 2, maintenance holes (precast vaults) at 1:50: Maintenance hole 3 × 5 × 4 ft, H-20: Cover 60 × 36 in (1524 × 914 mm), 2 pieces; AASHTO H-20, 16,000 lbf: up to roadway; Maintenance hole 4 × 6 × 7 ft, H-20: Frame and cover 30 in (762 mm) round, on 12 in (305 mm) of grade rings; AASHTO H-20, 16,000 lbf: up to roadway; Maintenance hole 6 × 10 × 7 ft, H-20: Frame and cover 36 in (914 mm) round, on 12 in (305 mm) of grade rings; AASHTO H-20, 16,000 lbf: up to roadway; Maintenance hole 6 × 12 × 7 ft, H-20: Frame and cover 36 in (914 mm) round, on 12 in (305 mm) of grade rings; AASHTO H-20, 16,000 lbf: up to roadway.](sheets/hand-holes-and-vaults.png){ loading=lazy }](sheets/hand-holes-and-vaults-letter.pdf)
+
+A hand hole is worked from grade; a maintenance hole (a precast vault) is big enough to climb into. Pick the size from the closure and slack it must hold, and the cover rating from where it sits: sidewalk, driveway, off roadway or roadway.
+
+- **Print:** [PDF, US Letter](sheets/hand-holes-and-vaults-letter.pdf) · [PDF, ISO A4](sheets/hand-holes-and-vaults-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/hand-holes-and-vaults.png) · [SVG](sheets/hand-holes-and-vaults.svg)
+- **Data:** [JSON](../howto/data/hand-holes-and-vaults.json) · [Hand holes and maintenance holes CSV](../howto/data/hand-holes-and-vaults-structures.csv)
+- **To be verified:** ANSI/SCTE 77 tier loads and application guidance (#670); AASHTO H-20 rating of precast maintenance holes (#670)
+
+### Messenger strand: sizes and loaded tension
+
+r1 · 1 page
+
+[![Grouped bar chart of the loaded tension of each strand size carrying one 144-fiber loose tube cable in the NESC heavy loading district, as a percentage of its breaking strength, on 45, 60, 75 m spans: 6M, 1/4 in 22.7 %, 27.5 %, 32 %; 10M, 5/16 in 15.7 %, 19.1 %, 22.2 %; 16M, 3/8 in 12.9 %, 15.7 %, 18.3 %; 25M, 7/16 in 10.3 %, 12.5 %, 14.6 %. Table of sizes: 6M, 1/4 in, 6.35 mm, 0.180 kg/m, breaking at 26.7 kN; 10M, 5/16 in, 7.94 mm, 0.305 kg/m, breaking at 49.8 kN; 16M, 3/8 in, 9.52 mm, 0.406 kg/m, breaking at 71.2 kN; 25M, 7/16 in, 11.11 mm, 0.594 kg/m, breaking at 111.2 kN.](sheets/messenger-strand.png){ loading=lazy }](sheets/messenger-strand-letter.pdf)
+
+Strand is named for its breaking strength in thousands of pounds: 25M breaks at 4.2 times the load of 6M. Ice and wind load it most: in the NESC heavy loading district a 60 m span of 6M carrying one 144-fiber loose tube cable pulls 27.5 % of its breaking strength, against a 60 % limit.
+
+- **Print:** [PDF, US Letter](sheets/messenger-strand-letter.pdf) · [PDF, ISO A4](sheets/messenger-strand-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/messenger-strand.png) · [SVG](sheets/messenger-strand.svg)
+- **Data:** [JSON](../howto/data/messenger-strand.json) · [Messenger strand CSV](../howto/data/messenger-strand-strand.csv)
+- **To be verified:** ASTM A475 and the maker's strand table; NESC Rules 250 and 261, the edition the project names, and the licensing check (#670)
+
+### Outside plant cables: constructions compared
+
+r1 · 1 page
+
+[![Bar chart of outside diameter by cable type: Loose tube, single jacket, all-dielectric, 72F 11 mm; Loose tube, single jacket, all-dielectric, 144F 13.5 mm; Loose tube, steel armored, 144F 16.5 mm; Loose tube, armored double jacket for direct burial, 96F 15.5 mm; Ribbon, central tube, all-dielectric, 288F 14 mm; Rollable ribbon, all-dielectric, 864F 20.5 mm; ADSS, all-dielectric self-supporting, 144F 15 mm; Figure-8, loose tube with integral steel messenger, 96F 21 mm; Micro cable for air blowing, 288F 9 mm; Flat drop, toneable, 1-12F 8 mm; Filled copper, 25 pair 24 AWG 14 mm; Filled copper, 100 pair 24 AWG 25 mm. Table of each type's count, weight, pulling tension, bend radius, longest self-supporting span and placements: Loose tube, single jacket, all-dielectric, 72F: 0.1 kg/m, placed duct, lashed; Loose tube, single jacket, all-dielectric, 144F: 0.15 kg/m, placed duct, lashed; Loose tube, steel armored, 144F: 0.27 kg/m, placed duct, lashed, buried; Loose tube, armored double jacket for direct burial, 96F: 0.3 kg/m, placed buried, duct; Ribbon, central tube, all-dielectric, 288F: 0.16 kg/m, placed duct, lashed; Rollable ribbon, all-dielectric, 864F: 0.33 kg/m, placed duct; ADSS, all-dielectric self-supporting, 144F: 0.18 kg/m, placed self-support, duct; Figure-8, loose tube with integral steel messenger, 96F: 0.23 kg/m, placed self-support; Micro cable for air blowing, 288F: 0.07 kg/m, placed microduct; Flat drop, toneable, 1-12F: 0.045 kg/m, placed duct, self-support, buried; Filled copper, 25 pair 24 AWG: 0.25 kg/m, placed duct, lashed, buried; Filled copper, 100 pair 24 AWG: 0.75 kg/m, placed duct, lashed, buried.](sheets/osp-cables.png){ loading=lazy }](sheets/osp-cables-letter.pdf)
+
+Armor costs size and weight: a 144-fiber loose tube cable grows from 13.5 to 16.5 mm and from 0.15 to 0.27 kg/m, and buys a cable that can be buried, and found again by its armor.
+
+- **Print:** [PDF, US Letter](sheets/osp-cables-letter.pdf) · [PDF, ISO A4](sheets/osp-cables-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/osp-cables.png) · [SVG](sheets/osp-cables.svg)
+- **Data:** [JSON](../howto/data/osp-cables.json) · [Outside plant cables CSV](../howto/data/osp-cables-cables.csv)
+- **To be verified:** each maker's current data sheet (#670)
+
+### Outside plant symbols and the maintenance hole butterfly
+
+r3 · 1 page
+
+[![A legend of the symbols on an outside plant plan, each drawn as the library draws it: Maintenance hole, hand hole or pedestal; Pole; Joint use pole (carries supply); Guy and anchor (strand map); Splice closure; Duct route; Aerial span: strand between poles; Electric power lines (red); Communication (orange); Natural gas (yellow); Potable water (blue); Reclaimed water (purple); Sewers and drain lines (green). Beside it, the butterfly of a maintenance hole: its floor with the four walls unfolded about it, D-1's four ducts on the west wall, D-2's two on the east wall and D-3's one on the north wall, each named by its wall letter and number, with cables F-1 and F-2 in them.](sheets/outside-plant-symbols.png){ loading=lazy }](sheets/outside-plant-symbols-letter.pdf)
+
+Underground plant is drawn in orange, the communication locate color; aerial strand dashed between its poles; other utilities dashed in their uniform locate colors. A butterfly shows each wall of a maintenance hole as the splicer inside sees it.
+
+- **Print:** [PDF, US Letter](sheets/outside-plant-symbols-letter.pdf) · [PDF, ISO A4](sheets/outside-plant-symbols-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/outside-plant-symbols.png) · [SVG](sheets/outside-plant-symbols.svg)
+- **Data:** [JSON](../howto/data/outside-plant-symbols.json) · [Outside plant symbols CSV](../howto/data/outside-plant-symbols-symbols.csv) · [Locate colors CSV](../howto/data/outside-plant-symbols-colors.csv)
+- **To be verified:** APWA uniform color code, current edition (#670)
+
 ## PON and FTTx
 
 ### PON at a glance: wavelengths, loss classes and a split worked
@@ -643,7 +710,7 @@ A UPS's mode decides how clean its output is, its redundancy how much of it you 
 
 ### DAS link budget, worked: from the BDA to a radio and back
 
-r1 · 1 page
+r2 · 1 page
 
 [![Block diagram of a passive DAS: BDA 27dBm/4 > coax:7/8:40 > tap:7(coax:1/2:15 > ant:ceiling-omni:A1 | coax:7/8:30 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | coax:1/2:30 > ant:ceiling-omni:A3)). Downlink at 869 MHz to the weakest antenna and a radio at the edge of its area, step by step: BDA composite output 27.0 dBm; Shared by 4 channels −6.0 dB 21.0 dBm; 40 m of 7/8 in coax −1.5 dB 19.5 dBm; 7 dB coupler, tap −7.1 dB 12.4 dBm; 15 m of 1/2 in coax −1.0 dB 11.4 dBm; Antenna gain (Ceiling omni, DAS) +3.0 dB 14.4 dBm EIRP; Office path, 40 m (n = 3.3) −84.1 dB −69.7 dBm; Body loss at the radio −3.0 dB −72.7 dBm; IFC 2021 least downlink −95.0 dBm; Margin over the IFC level +22.3 dB. Uplink at 824 MHz: Portable radio output 30.0 dBm; Body loss −3.0 dB 27.0 dBm; Office path, 40 m (n = 3.3) −83.6 dB −56.6 dBm; Antenna gain, at its port +3.0 dB −53.6 dBm; Path to the BDA input −9.5 dB −63.1 dBm; Noise, 12.5 kHz, NF 14.5 dB −118.5 dBm; C/N at the antenna port +64.9 dB.](sheets/das-link-budget.png){ loading=lazy }](sheets/das-link-budget-letter.pdf)
 
@@ -760,7 +827,7 @@ A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit in
 
 ### Leaf-spine fabrics: two tiers, every leaf to every spine
 
-r1 · 1 page
+r2 · 1 page
 
 [![Drawing of a leaf-spine fabric, 4 spines and 6 leaves, every leaf linked to every spine at 400G. Leaf port splits: 4 × 16, 48 × 100G down and 4 × 400G up, 3:1, 4 paths; 8 × 32, 32 × 100G down and 8 × 400G up, 1:1, 8 paths; 2 × 32, 32 × 100G down and 4 × 400G up, 2:1, 4 paths; 4 × 32, 48 × 25G down and 16 × 100G up, 0.75:1, 16 paths; 16 × 64, 32 × 800G down and 32 × 800G up, 1:1, 32 paths.](sheets/leaf-spine-fabrics.png){ loading=lazy }](sheets/leaf-spine-fabrics-letter.pdf)
 
@@ -893,7 +960,7 @@ A task needs a pixel density at the target; a camera spreads its horizontal pixe
 
 ### Display size from viewing distance: DISCAS at a glance
 
-r1 · 1 page
+r2 · 1 page
 
 [![Table of the farthest viewer in meters for each 16:9 flat panel, with its image height and width in mm, for BDM 3 %, BDM 4 %, ADM 1080, ADM 2160: 43 in (536 x 952 mm): 3.2, 4.3, 1.7, 0.9; 50 in (623 x 1107 mm): 3.7, 5.0, 2.0, 1.0; 55 in (685 x 1218 mm): 4.1, 5.5, 2.2, 1.1; 65 in (809 x 1439 mm): 4.9, 6.5, 2.6, 1.3; 75 in (934 x 1660 mm): 5.6, 7.5, 3.0, 1.5; 86 in (1071 x 1904 mm): 6.4, 8.6, 3.4, 1.7; 98 in (1220 x 2170 mm): 7.3, 9.8, 3.9, 1.9; 110 in (1370 x 2435 mm): 8.2, 11.0, 4.4, 2.2. Table of viewing categories, how each is sized and its least contrast: Passive viewing, not sized, 7:1; Basic decision making, 200 element heights, 15:1; Analytical decision making, 1 arcminute a pixel row, 50:1; Full motion video, not sized, 80:1. A ruler along the floor marks the farthest viewer of an 86 in panel by each method.](sheets/display-size.png){ loading=lazy }](sheets/display-size-letter.pdf)
 

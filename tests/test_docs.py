@@ -154,6 +154,7 @@ def test_docs_images_are_up_to_date():
         "schematic/ai_fabric.py",
         "guides/h100_cluster.py",
         "guides/gb300_cluster.py",
+        "guides/telecom_room.py",
         "guides/pon_neighborhood.py",
         "capacity/plan.py",
         "charts/charts.py",
@@ -355,7 +356,18 @@ def test_commands_in_the_takeoff_guide_print_what_they_show(tmp_path, monkeypatc
 
 
 def test_commands_in_the_tray_study_guide_print_what_they_show(tmp_path, monkeypatch):
+    """One example reads an IFC model of the hall and a file with only its cables, made here."""
+    pytest.importorskip("ifcopenshell")
+    from dataclasses import replace
+
+    from ictdesign.ifc import write_ifc
+    from ictdesign.routing.tray_records import example, layout_of
+    from ictdesign.serialize import dumps
+
     monkeypatch.chdir(tmp_path)
+    write_ifc(layout_of(example()), "hall.ifc")
+    bare = replace(example(), width_mm=0.0, depth_mm=0.0, racks=(), trays=())
+    Path("cables.json").write_text(dumps(bare), encoding="utf-8")
     page = ROOT / "docs" / "howto" / "tray-study-file.md"
     run_commands(CONSOLE.findall(page.read_text()))
 

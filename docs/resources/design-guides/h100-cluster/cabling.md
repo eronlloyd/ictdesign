@@ -28,7 +28,7 @@ These optics reach 50 m over OM4 multimode fiber. [The hall](hall.md) found each
 through the trays, with slack:
 
 ```pycon
->>> longest_m = 11.6
+>>> longest_m = 12.0
 >>> port["reach_m"] / longest_m > 4
 True
 ```
@@ -76,7 +76,15 @@ that none is rounded down, goes up to the next of those:
 
 ```pycon
 >>> from collections import Counter
->>> routes_m = [(7.63, 34), (8.43, 64), (9.23, 156), (10.03, 34), (10.83, 64), (11.63, 28)]
+>>> routes_m = [
+...     (8.13, 34),
+...     (8.89, 64),
+...     (9.69, 28),
+...     (9.94, 128),
+...     (10.40, 34),
+...     (11.15, 64),
+...     (11.96, 28),
+... ]
 >>> within_a_rack = [(3.0, 128)]
 >>> order = Counter()
 >>> for length_m, count in routes_m + within_a_rack:
@@ -85,8 +93,8 @@ that none is rounded down, goes up to the next of those:
 ([(3, 128), (10, 254), (15, 126)], 508)
 ```
 
-The 34 cords of 10.03 m show why the second decimal matters: rounded to 10.0 m, they would have been
-ordered a little short. Add spares, a few of each length. [The cable assembly
+The 128 cords of 9.94 m, between the two network racks, have only 6 cm to spare in a 10 m cord.
+Measure that route in the finished hall before you order them. Add spares, a few of each length. [The cable assembly
 catalog](cable-catalog.md) does all of this for the four networks together, with a specification
 sheet for each cord.
 

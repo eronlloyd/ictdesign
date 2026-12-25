@@ -69,7 +69,7 @@ from ..spaces.keys import find_rack
 from . import core
 from .assign import Assignment, Placed, Request, _fills, _State
 from .branches import Branches, _judge, _key, _rank, branches
-from .graph import Graph, Node, RoutingError, build, digest
+from .graph import Edge, Graph, Node, RoutingError, build, digest
 from .search import Cost, Route, _bends, _route, edge_cost, moves, start
 from .search import _key as _order
 
@@ -165,6 +165,15 @@ class TierFill:
     status: str
     at: str
     limited_by: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Stretch:
+    """One tray tier along one run of tray that the same cables follow: the ``edge`` of the
+    routing graph it runs on and its ``fill``."""
+
+    edge: Edge
+    fill: TierFill
 
 
 def tray_nodes(graph: Graph) -> dict[int, Node]:
@@ -443,40 +452,53 @@ class TrayStudy:
                         conduits=self.conduits, tier=lambda r: at[r.name].tier,
                         tiers=self.stacks, grip_od_mm=grip)  # fmt: skip
 
-    def fills(self, *, phase: int | None = None) -> tuple[TierFill, ...]:
-        """Every tray tier on a route, at its worst stretch, by pathway then tier: as ``phase``
+    def stretches(self, *, phase: int | None = None) -> tuple[Stretch, ...]:
+        """Every tray tier on a route, stretch by stretch: each run of tray from one drop, joint or
+        fitting to the next that carries cables, by pathway, tray tier and place, as ``phase``
         leaves it, or with everything in."""
         state = _State(self.layout, self.standard, self.fill_limit_pct, self.conduits, 0.0)
         goal = STANDARDS[self.standard].target
-        on: dict[tuple[str, int], dict[tuple, dict[str, int]]] = {}
+        on: dict[tuple[str, int, tuple], dict[str, int]] = {}
         pulled: dict[tuple[str, int, tuple], set[str]] = {}  # what needs room for a grip there
+        edges = {}
         for x in self._by(phase):
             for e in self.routes[x.route].edges:
                 if e.kind == "run":
-                    got = on.setdefault((e.pathway, x.tier), {}).setdefault(_key(e), {})
+                    k = (e.pathway, x.tier, _key(e))
+                    edges[_key(e)] = e
+                    got = on.setdefault(k, {})
                     got[x.assembly] = got.get(x.assembly, 0) + x.quantity
                     if phase in (None, x.phase):
-                        pulled.setdefault((e.pathway, x.tier, _key(e)), set()).add(x.assembly)
+                        pulled.setdefault(k, set()).add(x.assembly)
         out = []
-        for pathway, n in sorted(self.stacks.items()):
-            for v in range(1, n + 1):
-                best = TierFill(pathway, v, 0, (), 0.0, None, None, 0.0, "ok", "")
-                for at, mix in sorted(on.get((pathway, v), {}).items()):
-                    lines = [dataclasses.replace(self.assemblies[c].cable, count=k)
-                             for c, k in mix.items()]  # fmt: skip
-                    grip, who = max(((self.assemblies[c].grip_od_mm or 0.0, c)
-                                     for c in pulled.get((pathway, v, at), ())),
-                                    default=(0.0, ""))  # fmt: skip
-                    rule = _judge(state, pathway, lines, goal)[1]
-                    fill, limit, target, depth, status = _judge(state, pathway, lines, goal, grip)
-                    now = TierFill(pathway, v, sum(mix.values()), tuple(sorted(mix.items())),
-                                    round(fill, 2), round(limit, 2), target,
-                                    None if depth is None else round(depth, 1), status, at[2],
-                                    who if limit < rule else "")  # fmt: skip
-                    if not best.cables or _rank(now) > _rank(best):
-                        best = now
-                out.append(best)
+        for (pathway, v, at), mix in sorted(on.items()):
+            lines = [dataclasses.replace(self.assemblies[c].cable, count=k)
+                     for c, k in mix.items()]  # fmt: skip
+            grip, who = max(((self.assemblies[c].grip_od_mm or 0.0, c)
+                             for c in pulled.get((pathway, v, at), ())),
+                            default=(0.0, ""))  # fmt: skip
+            rule = _judge(state, pathway, lines, goal)[1]
+            fill, limit, target, depth, status = _judge(state, pathway, lines, goal, grip)
+            now = TierFill(pathway, v, sum(mix.values()), tuple(sorted(mix.items())),
+                           round(fill, 2), round(limit, 2), target,
+                           None if depth is None else round(depth, 1), status, at[2],
+                           who if limit < rule else "")  # fmt: skip
+            out.append(Stretch(edges[at], now))
         return tuple(out)
+
+    def fills(self, *, phase: int | None = None) -> tuple[TierFill, ...]:
+        """Every tray tier on a route, at its worst stretch, by pathway then tier: as ``phase``
+        leaves it, or with everything in."""
+        worst: dict[tuple[str, int], TierFill] = {}
+        for s in self.stretches(phase=phase):
+            k = (s.fill.pathway, s.fill.tier)
+            if k not in worst or _rank(s.fill) > _rank(worst[k]):
+                worst[k] = s.fill
+        return tuple(
+            worst.get((pathway, v)) or TierFill(pathway, v, 0, (), 0.0, None, None, 0.0, "ok", "")
+            for pathway, n in sorted(self.stacks.items())
+            for v in range(1, n + 1)
+        )
 
     def by_phase(self) -> list[dict]:
         """A row for each tray tier of each pathway as each phase leaves it: the ``cables`` at
@@ -634,5 +656,5 @@ def compare(before: TrayStudy, after: TrayStudy) -> list[dict]:
     return out
 
 
-__all__ = ["Load", "TierFill", "TrayAssembly", "TrayRoute", "TrayStudy", "compare", "tray_nodes",
-           "tray_study"]  # fmt: skip
+__all__ = ["Load", "Stretch", "TierFill", "TrayAssembly", "TrayRoute", "TrayStudy", "compare",
+           "tray_nodes", "tray_study"]  # fmt: skip

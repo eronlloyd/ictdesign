@@ -64,9 +64,9 @@ put them:
 ...         _ = hall.place(Rack(cabinet, name=name), x, y, facing=facing)
 ...         x += width_mm
 >>> hall.pathways = [
-...     Pathway("Tray A", ((2100, 2600), (9900, 2600)), 600),
-...     Pathway("Tray B", ((2100, 6400), (9900, 6400)), 600),
-...     Pathway("Cross", ((4700, 6400), (4700, 2600)), 600),
+...     Pathway("Tray A", ((2100, 2600), (9900, 2600)), 300),
+...     Pathway("Tray B", ((2100, 6400), (9900, 6400)), 300),
+...     Pathway("Cross", ((4700, 6400), (4700, 2600)), 300),
 ... ]
 ```
 
@@ -109,10 +109,10 @@ routed length, with 3 m of slack, goes up to the next one:
 ...     print(f"{kind:7} {length_m:2} m {count:4}")
 copper   3 m  598
 fiber    3 m  560
-fiber   10 m 1120
-fiber   15 m  208
-uplink  10 m   22
-uplink  15 m   16
+fiber   10 m 1072
+fiber   15 m  256
+uplink  10 m   18
+uplink  15 m   20
 ```
 
 ## Write the catalog

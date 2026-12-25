@@ -24,7 +24,7 @@ One scalable unit (SU), as the guide designs it:
 | Other networks | storage, in-band and out-of-band | [The other three networks](other-networks.md) |
 | Compute racks | 8, four nodes and 40.8 kW in each | [Racks, power and cooling](racks.md) |
 | All racks | 12, in two rows of six | [The hall and its cable routes](hall.md) |
-| Longest compute cord route | 11.6 m, against a reach of 50 m | [Optics and cabling](cabling.md) |
+| Longest compute cord route | 12.0 m, against a reach of 50 m | [Optics and cabling](cabling.md) |
 | Cable assemblies | 794 links on nine part numbers | [The cable assembly catalog](cable-catalog.md) |
 
 ## Contents

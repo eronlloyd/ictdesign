@@ -130,9 +130,9 @@ The cord is 3 mm thick, and 3 m of slack is allowed for its two ends:
 
 ```pycon
 >>> hall.pathways = [
-...     Pathway("Tray A", ((2100, 2600), (9900, 2600)), 600),
-...     Pathway("Tray B", ((2100, 6400), (9900, 6400)), 600),
-...     Pathway("Cross", ((4700, 6400), (4700, 2600)), 600),
+...     Pathway("Tray A", ((2100, 2600), (9900, 2600)), 300),
+...     Pathway("Tray B", ((2100, 6400), (9900, 6400)), 300),
+...     Pathway("Cross", ((4700, 6400), (4700, 2600)), 300),
 ... ]
 >>> cables = [
 ...     Cable(f"{net} {a} to {b}", a, b, CableLine("MPO cord", 3.0, count, 0.009), slack_m=3)
@@ -141,21 +141,25 @@ The cord is 3 mm thick, and 3 m of slack is allowed for its two ends:
 >>> plan = route_cables(hall, cables)
 >>> longest = max(plan.cables, key=lambda c: c.length_m)
 >>> longest.cable.name, round(longest.length_m, 1)
-('ethernet SR-02 to ER-01', 12.5)
+('ethernet SR-02 to ER-01', 13.5)
 >>> for s in plan.segments:
 ...     print(f"{s.key}: {s.count} cords, {s.fill_pct:.1f} %, {s.status}")
-pathway:Tray A:1:1: 216 cords, 2.5 %, ok
-pathway:Tray A:1:2: 280 cords, 3.3 %, ok
-pathway:Tray B:1:1: 216 cords, 2.5 %, ok
-pathway:Tray B:1:2: 280 cords, 3.3 %, ok
-pathway:Cross:1: 544 cords, 6.4 %, ok
+pathway:Tray A:1:1: 216 cords, 5.1 %, ok
+pathway:Tray A:1:2: 472 cords, 11.1 %, ok
+pathway:Tray B:1:1: 216 cords, 5.1 %, ok
+pathway:Tray B:1:2: 328 cords, 7.7 %, ok
+pathway:Cross:1: 544 cords, 12.8 %, ok
 >>> d = fill_plan(hall, plan, title="SU-1: tray fill, both fiber fabrics")
 ```
 
 <!-- output: d as tray-fill.svg -->
 ![The hall with its trays shaded by fill: a tray over the front of each row and a cross tray between the network racks, with the count of cords in each stretch](images/tray-fill.svg)
 
-A tray is usually filled to no more than a quarter when it is new.
+A tray is usually filled to no more than a quarter when it is new, and the fullest here is about half
+of that. The trays are 300 mm wide for a second reason. A wider tray needs a wider tee where it
+meets another, and the cross tray's tees are right over the network racks. With 600 mm trays, a tee
+would cover the place where the cords have to leave the tray, and no route would join NR-01 to
+NR-02.
 
 ## The section
 

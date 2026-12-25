@@ -155,8 +155,10 @@ Report how full cable trays get, from one JSON file of a hall.
 |---|---|
 | `--json` | print JSON instead of text |
 | `case` | the study file, JSON (- for standard input) |
-| `-o`, `--out` *OUT* | write the report |
-| `--paper` *PAPER* | the report's sheet size (default `ANSI C`) |
+| `--ifc` *IFC* | read the racks and trays from this IFC model, so the study file only has to list the assemblies and cables |
+| `-o`, `--out` *OUT* | write the density report |
+| `--sheets` *SHEETS* | also write the drawing set: plans, coils, cable lengths, tray nodes |
+| `--paper` *PAPER* | the drawing set's sheet size (default `ANSI C`) |
 | `--nodes` *NODES* | only draw the numbered tray nodes routes are written by, SVG or PDF; the cables and routes are not checked |
 | `--example` | print an example file to start from |
 

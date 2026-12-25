@@ -131,7 +131,7 @@ storage      15 m   32
 (12.4, 5.7)
 ```
 
-Nothing needs the 5 m length here: the shortest route between two racks is already 7.6 m. The
+Nothing needs the 5 m length here: the shortest route between two racks is already 8.1 m. The
 longest is 12.4 m, from the farthest compute rack to the storage or management rack. The last number
 is the fullest tray with all four networks in it, in percent. The cord thicknesses are this guide's
 allowances, so check them against the cable you buy.

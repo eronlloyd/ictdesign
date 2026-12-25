@@ -674,6 +674,22 @@ nav = [
         { "Optics, cords and their catalog" = "resources/design-guides/gb300-cluster/cabling.md" },
         { "From one SU to sixteen" = "resources/design-guides/gb300-cluster/scaling.md" },
       ] },
+      { "Telecommunications room" = [
+        "resources/design-guides/telecom-room/index.md",
+        { "Telecommunications room fundamentals" = [
+          "resources/design-guides/telecom-room/fundamentals.md",
+          { "The key components" = "resources/design-guides/telecom-room/components.md" },
+          { "The floor as a building block" = "resources/design-guides/telecom-room/building-block.md" },
+        ] },
+        { "The floor and its outlets" = "resources/design-guides/telecom-room/floor.md" },
+        { "Pathways and firestop" = "resources/design-guides/telecom-room/pathways.md" },
+        { "The room" = "resources/design-guides/telecom-room/room.md" },
+        { "The rack and its power" = "resources/design-guides/telecom-room/rack.md" },
+        { "The switches and the addresses" = "resources/design-guides/telecom-room/network.md" },
+        { "Testing" = "resources/design-guides/telecom-room/testing.md" },
+        { "Cables, cords and their catalog" = "resources/design-guides/telecom-room/cabling.md" },
+        { "From one floor to a building" = "resources/design-guides/telecom-room/scaling.md" },
+      ] },
       { "PON for a neighborhood" = [
         "resources/design-guides/pon-neighborhood/index.md",
         { "PON fundamentals" = [

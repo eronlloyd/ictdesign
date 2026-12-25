@@ -179,7 +179,7 @@ def test_the_command(tmp_path):
 
 @pytest.mark.parametrize(("text", "said"), [
     ("{", "JSON"),
-    ('{"name": "x"}', "width_mm"),
+    ('{"name": "x"}', "assemblies"),
     ('{"format": "ictdesign.rack", "schema": 1}', "rack"),
 ])  # fmt: skip
 def test_a_file_that_cannot_be_read_exits_2(text, said):

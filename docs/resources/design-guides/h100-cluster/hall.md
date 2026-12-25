@@ -122,8 +122,8 @@ ends:
 ...     print(
 ...         f"{name:6} longest {longest:.1f} m, all cords {total:,.0f} m, fullest tray {fullest:.1f} %"
 ...     )
-end    longest 12.4 m, all cords 3,713 m, fullest tray 3.0 %
-middle longest 11.6 m, all cords 3,598 m, fullest tray 3.0 %
+end    longest 12.8 m, all cords 3,906 m, fullest tray 3.0 %
+middle longest 12.0 m, all cords 3,791 m, fullest tray 3.0 %
 ```
 
 In the middle, the network racks take cords from both sides, so the cords are shorter. In a room
@@ -170,9 +170,9 @@ leaves and two spines, near the tray that their cords come from:
 >>> d = fill_plan(middle, plan, title="SU-1: tray fill, compute fabric")
 >>> for s in plan.segments:
 ...     print(f"{s.key}: {s.count} cords, {s.fill_pct:.1f} %, {s.status}")
-pathway:Tray A:1:1: 64 cords, 0.8 %, ok
-pathway:Tray A:1:2: 68 cords, 0.8 %, ok
-pathway:Tray B:1:1: 64 cords, 0.8 %, ok
+pathway:Tray A:1:1: 32 cords, 0.4 %, ok
+pathway:Tray A:1:2: 64 cords, 0.8 %, ok
+pathway:Tray B:1:1: 32 cords, 0.4 %, ok
 pathway:Tray B:1:2: 56 cords, 0.7 %, ok
 pathway:Cross:1:1: 254 cords, 3.0 %, ok
 ```
@@ -185,16 +185,18 @@ cords are thin. The 600 mm trays leave room for the storage and in-band cords, c
 of the SUs to come. For this SU alone, narrower ones would do. Both the row trays and the cross tray
 run on past the racks, east and north, to meet the trays of the hall around them.
 
-The plan numbers two warnings, both at the network racks, where the cross tray meets a row tray:
+The plan numbers five warnings, one for each rack that stands under or next to a place where the
+cross tray meets a row tray:
 
 ```pycon
->>> [(p.kind, p.severity) for p in plan.problems]
-[('drop', 'warning'), ('drop', 'warning')]
+>>> [(p.kind, p.severity) for p in plan.problems]  # doctest: +NORMALIZE_WHITESPACE
+[('drop', 'warning'), ('drop', 'warning'), ('drop', 'warning'), ('drop', 'warning'),
+ ('drop', 'warning')]
 ```
 
-The largest bundles drop out of the trays there, and nothing yet carries them over the tray's edge.
-Put a *waterfall*, a curved lip that keeps the cords from bending too sharply, over each network
-rack.
+Cords drop straight out of the cross tray there, and nothing yet carries them over the tray's edge.
+The largest bundles are at the two network racks. Put a *waterfall*, a curved lip that keeps the
+cords from bending too sharply, over each of the five.
 
 ## The section
 
