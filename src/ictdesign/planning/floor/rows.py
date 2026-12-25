@@ -17,7 +17,7 @@ cross every line at the same place. Two exact searches place them, under the siz
 skipped: when a plan is not found, there is none under these sizes. The searches take each line and
 row on its own terms; pods, trays and cables come after them. A how-to guide,
 [Fit rows of cabinets around a room's columns](https://docs.ictdesign.dev/howto/rows-around-columns/),
-goes with it.
+goes with it. ``planning.floor.mirror`` carries a plan into a second hall.
 
 >>> room = Room(20_000, 11_000, columns=((9_800, 5_000, 10_200, 5_400),))
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import heapq
 import math
+import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -555,16 +556,22 @@ def _value(steps: Sequence[Step], x: int) -> float | None:
 
 @dataclass(frozen=True, slots=True)
 class RowPlan:
-    """The ``lines`` and ``rows`` of cabinet positions in a ``room``, at one ``spacing``."""
+    """The ``lines`` and ``rows`` of cabinet positions in a ``room``, at one ``spacing``. Lines,
+    rows and places are numbered from the room's corner, or from the other side
+    (``lines_from_far``) or the other end (``rows_from_far``), as in a mirrored hall
+    (``planning.floor.mirror``)."""
 
     room: Room
     spacing: Spacing
     lines: tuple[Line, ...]
     rows: tuple[Row, ...]
+    lines_from_far: bool = False
+    rows_from_far: bool = False
 
     def positions(self) -> list[tuple[int, int, int, Box]]:
         """Every position a cabinet can stand in: its line, its row and its place in the row, each
-        from 0, and its footprint in the rows' frame."""
+        from 0 as the plan numbers them, and its footprint in the rows' frame. In the order of
+        those numbers."""
         s, (wide, depth) = self.spacing, self.spacing.cabinet_mm
         out = []
         for n, line in enumerate(self.lines):
@@ -575,7 +582,12 @@ class RowPlan:
                 taken = _taken(near, s, row.x_mm, row.cabinets)
                 out += [(n, m, i, (row.x_mm + i * wide, y0, row.x_mm + (i + 1) * wide, y1))
                         for i in range(row.cabinets) if i not in taken]  # fmt: skip
-        return out
+        if self.lines_from_far:
+            out = [(len(self.lines) - 1 - n, m, i, box) for n, m, i, box in out]
+        if self.rows_from_far:
+            out = [(n, len(self.rows) - 1 - m, self.rows[m].cabinets - 1 - i, box)
+                   for n, m, i, box in out]  # fmt: skip
+        return sorted(out)
 
     @property
     def cabinets(self) -> int:
@@ -587,7 +599,7 @@ class RowPlan:
         """How many positions columns take."""
         return len(self.lines) * sum(r.cabinets for r in self.rows) - self.cabinets
 
-    def place(self, layout: Layout, rack: Rack) -> Layout:
+    def place(self, layout: Layout, rack: Rack, *, prefix: str = "") -> Layout:
         """The layout with a rack in every position, each row a group of its own, numbered line
         by line, to draw or check with ``spaces.floor``.
 
@@ -597,6 +609,9 @@ class RowPlan:
             The layout the room came from. It is left as it is.
         rack
             The rack to stand in each position.
+        prefix
+            What goes before each row's name, such as ``"H2 "`` for *H2 Row 1*, to tell the rows of
+            two halls on one layout apart.
 
         Returns
         -------
@@ -606,7 +621,8 @@ class RowPlan:
         Raises
         ------
         RuleError
-            The rack is not the size the rows were fitted for.
+            The rack is not the size the rows were fitted for, or the layout already has rows of
+            these names.
         """
         f = frame(rack.rack_type)
         if (f.width_mm, f.depth_mm) != self.spacing.cabinet_mm:
@@ -614,13 +630,22 @@ class RowPlan:
             raise RuleError(f"The rows are for cabinets of {wide} by {depth} mm; {rack.label} is "
                             f"{f.width_mm:g} by {f.depth_mm:g} mm.")  # fmt: skip
         ways = ("west", "east") if self.room.turned else ("north", "south")
+        lines = self.lines[::-1] if self.lines_from_far else self.lines
+        there = {p.group.slug for p in layout.racks if p.group}
         racks = []
         for n, m, _, box in self.positions():
             row = n * len(self.rows) + m + 1
             x, y, *_ = self.room.in_building(box)
-            racks.append(PlacedRack(rack, x, y, ways[self.lines[n].front > 0],
-                                    RackGroup(f"row-{row}", f"Row {row}")))  # fmt: skip
+            name = f"{prefix}Row {row}"
+            if _slug(name) in there:
+                raise RuleError(f"The layout already has a {name}: pass a prefix for these rows.")
+            racks.append(PlacedRack(rack, x, y, ways[lines[n].front > 0],
+                                    RackGroup(_slug(name), name)))  # fmt: skip
         return replace(layout, racks=[*layout.racks, *racks])
+
+
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
 def row_plans(room: Room, spacing: Spacing, *, pairs: bool = False,

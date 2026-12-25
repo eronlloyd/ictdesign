@@ -102,6 +102,8 @@ wall with its name, or its number when the IFC model has one.
 Under these sizes the search is exact. It places to the millimeter and leaves out nothing, so a
 line it doesn't find doesn't fit. Pods, trays and cables are not looked at yet.
 
+When the building has a second hall like this one, [mirror the rows into it](mirror-a-hall.md).
+
 ## Count something other than cabinets
 
 A row may only be worth the whole units it holds. `worth` says what a row of so many cabinets

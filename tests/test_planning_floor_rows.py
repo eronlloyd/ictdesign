@@ -56,12 +56,19 @@ def broken(plan):
             out.append("aisle width")
         if beside(across, s.beside_column_mm, a, b):
             out.append("beside a column")
-    x = [0, *(v for q in plan.rows for v in (q.x_mm, q.x_mm + q.cabinets * WIDE)), r.length_mm]
+    wide, depth = s.cabinet_mm
+    x = [0, *(v for q in plan.rows for v in (q.x_mm, q.x_mm + q.cabinets * wide)), r.length_mm]
     corridors = list(zip(x[::2], x[1::2], strict=True))
     for i, (a, b) in enumerate(corridors):
         end = i in (0, len(corridors) - 1)
         if b - a < s.wall_mm if end else not s.corridor_mm[0] <= b - a <= s.corridor_mm[1]:
             out.append("corridor width")
+        # a way through it: a strip as wide as it has to be, from its own side or off a column's
+        need = s.wall_mm if end else s.corridor_mm[0]
+        if not any(a <= t and t + need <= b and not any(c[0] < t + need and c[2] > t
+                                                        for c in r.columns)
+                   for t in (a, *(c[2] for c in r.columns))):  # fmt: skip
+            out.append("corridor shut")
     if any(p.front == q.front for p, q in itertools.pairwise(plan.lines)):
         out.append("facing")
     for d in r.doors:
@@ -77,7 +84,7 @@ def broken(plan):
         for q in plan.lines:
             near, far = s.tray_mm
             t = ((q.y_mm + near, q.y_mm + far) if q.front < 0
-                 else (q.y_mm + DEPTH - far, q.y_mm + DEPTH - near))  # fmt: skip
+                 else (q.y_mm + depth - far, q.y_mm + depth - near))  # fmt: skip
             if t[0] - s.tray_gap_mm < y1 and t[1] + s.tray_gap_mm > y0:
                 out.append("column in a tray")
     return sorted(set(out))
