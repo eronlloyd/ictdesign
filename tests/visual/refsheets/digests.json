@@ -8,6 +8,15 @@
     "letter": "9f40b244b7322725b6cf82ab23defd2a97ca1d046245f9ffe5b0a7605c48b43c",
     "a4": "f43a008b59f7b62b1c64d7d8e9d54ad24fd6188a4375ef47984c1be91e69b5ee"
   },
+  "ai-interconnects": {
+    "wide": "c131a13bd5c98ed4c9f34243c8bbd9484406995dadc18df63e5fc004d6f66a62",
+    "letter": "7bb9f17b3af79603dac902cb81b9b6c3e673ee26b220df1ced70a160244ba260",
+    "a4": "a2385a0ee6eb72d70080c696e04b9b2a8d5cf3190192a2902b11477fcf79abc9"
+  },
+  "ai-interconnects/dac-400g": {
+    "letter": "292a48e28d8085e764842cc641d743c92b46df2b6fd9847a86571c986268e231",
+    "a4": "ba34c3ccce2779a35c5f348d69aa2d19aaa7ad2f9eee9fab4f8eaa032ab19eaf"
+  },
   "av-transports": {
     "wide": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4",
     "letter": "f7ed2ef57b66525117b404d8a8fce9f6fd3606d5f0a1fc0adbcaab4d11fa90cd",
@@ -42,6 +51,15 @@
   "breakouts/40gbase-sr4-to-4x-10gbase-sr": {
     "letter": "01ef7c4c25adb5e34f934988baf196c16d52de05449963bfce749cb7b4dc2249",
     "a4": "5aff7424ed54765aa71772eabccfcbc6aac5720196c3f8c1dbfe36a1d6fb2f2d"
+  },
+  "busbar-and-liquid-loop": {
+    "wide": "25cdd6e01fa691c9601411d42a77077801176c69af9e3c0cfc2700f24698f1ce",
+    "letter": "b2356654d7608ac47c952fcbcb40ceae9a058175ec9e3d95ebdf5e6dac04dbe9",
+    "a4": "9ce373858407636f9cff947fddac8ca6e4be4f2902277458e802b55bf89995d7"
+  },
+  "busbar-and-liquid-loop/rack-15kw": {
+    "letter": "e2bdc619e4398d93ddc97510df2bcf3e0679cd4ec3763f471607517ccb98e9c7",
+    "a4": "37e58591159af6cc1d3e73444bb76aa6851416aa67cb263806759b8d47b609e3"
   },
   "cable-categories": {
     "wide": "683dc25908e9d33fdc254ef1f2b9e5ad13019ad7c6bdbd41de21dd463b096f6d",
@@ -327,6 +345,15 @@
   "leaf-spine-fabrics/split-1": {
     "letter": "c916b4797fea7c3b0e1f6bc3027e86f129b54b58872f316f32fc507bc1ea6602",
     "a4": "34968b8a97d7110e7c79af5028b3bed22f75db98bf5269ddad8385454df27877"
+  },
+  "link-fault-guide": {
+    "wide": "4636aacf12f818b1850e665324cf1c76cd05ea5d80883b0eefa69f9ca52fccd0",
+    "letter": "75d1bec2a1b07ada5e3d5477a8599240e64f632fa8f89a6aae23ac6ce7109bfc",
+    "a4": "db3bd96d75b2423f5c1a2cd308d6d3d5fe4f64cb795dbfcd24e2c3c06e7101c5"
+  },
+  "link-fault-guide/admin-down": {
+    "letter": "8112a759624425f768caafea13c95432477a41b70509cf5c6d840a047b5eac1e",
+    "a4": "01a796a2149d2a5be8dca32eb3314b738d7ae426c9490cd651b64f1e8a297699"
   },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",

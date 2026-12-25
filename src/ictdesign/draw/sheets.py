@@ -440,7 +440,7 @@ def _axis_aligned(t: Transform) -> bool:
 
 def _look(src: Drawing, it) -> Style:
     s = src.style(it)
-    if isinstance(it, (Rect, Circle, Polygon, Polyline, Arc, Line)) and s.width is None:
+    if isinstance(it, (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)) and s.width is None:
         s = replace(s, width=src.stroke)
     return s
 
@@ -590,8 +590,8 @@ def _fold_one(
         return [Polygon(tuple(t.apply(*p) for p in it.points), fill=s.fill, stroke=s.stroke,
                         width=width, dash=s.dash, title=it.title, meta=it.meta,
                         **common)]  # fmt: skip
-    if isinstance(it, Polyline):
-        return [Polyline(tuple(t.apply(*p) for p in it.points), stroke=s.stroke, width=width,
+    if isinstance(it, (Polyline, Curve)):  # a curve moves with its control points
+        return [type(it)(tuple(t.apply(*p) for p in it.points), stroke=s.stroke, width=width,
                          dash=s.dash, title=it.title, meta=it.meta, **common)]  # fmt: skip
     if isinstance(it, Arc):
         if t.mirrored:
@@ -2142,7 +2142,7 @@ class SheetSet:
                     if size < self.min_text_mm - COINCIDENT_MM:
                         small += 1
                         smallest = min(smallest, size)
-                elif isinstance(it, (Line, Polyline, Rect, Polygon, Circle, Arc)):
+                elif isinstance(it, (Line, Polyline, Curve, Rect, Polygon, Circle, Arc)):
                     s = page.style(it)
                     if s.stroke is None:
                         continue

@@ -1,0 +1,141 @@
+# What to measure and ask in a hall before high-power racks go in. Read by
+# ictdesign.spaces.survey, which works out each limit from the rack.
+#
+# [[item]]: one thing to find out: the question, its kind (least: the answer must be at least
+# the limit; range: within two limits; yes: must be yes), its unit, and whether missing it is
+# an error or a warning. The questions are this library's; the source is what each rests on.
+
+[[item]]
+slug = "door-width"
+group = "Way in"
+question = "Narrowest clear opening from the dock to the hall"
+kind = "least"
+unit = "mm"
+severity = "error"
+source = "The rack's own size: it is moved on its casters, long side forward"
+
+[[item]]
+slug = "door-height"
+group = "Way in"
+question = "Lowest clear height from the dock to the hall"
+kind = "least"
+unit = "mm"
+severity = "error"
+source = "The rack's own height; a crated rack needs more"
+
+[[item]]
+slug = "path-load"
+group = "Way in"
+question = "Rated load of the lifts, ramps and floor on the way"
+kind = "least"
+unit = "kg"
+severity = "error"
+source = "The rack's shipped weight"
+
+[[item]]
+slug = "floor-load"
+group = "Floor"
+question = "Rated uniform load of the floor at the rack"
+kind = "least"
+unit = "kg/m²"
+severity = "error"
+source = "The rack's weight over its own footprint, the hardest case; a structural engineer decides"
+
+[[item]]
+slug = "feed-a"
+group = "Power"
+question = "Power to the rack from feed A, with feed B down"
+kind = "least"
+unit = "kW"
+severity = "error"
+source = "Each of two redundant feeds carries the whole rack when the other fails (power.circuits.rack_feeds)"
+
+[[item]]
+slug = "feed-b"
+group = "Power"
+question = "Power to the rack from feed B, with feed A down"
+kind = "least"
+unit = "kW"
+severity = "error"
+source = "Each of two redundant feeds carries the whole rack when the other fails (power.circuits.rack_feeds)"
+
+[[item]]
+slug = "lockout"
+group = "Power"
+question = "Is there a written lockout procedure for the rack's feeds?"
+kind = "yes"
+unit = ""
+severity = "error"
+source = "NFPA 70E, 120.6: establishing an electrically safe work condition"
+
+[[item]]
+slug = "coolant-flow"
+group = "Cooling"
+question = "Coolant flow at the rack's connections"
+kind = "least"
+unit = "L/min"
+severity = "error"
+source = "The heat its cold plates take at the loop's temperature rise (spaces.cooling)"
+
+[[item]]
+slug = "leak-detection"
+group = "Cooling"
+question = "Is there leak detection at the rack and under the pipes?"
+kind = "yes"
+unit = ""
+severity = "warning"
+source = "Good practice for liquid in a hall; ask the coolant distribution unit's maker"
+
+[[item]]
+slug = "air-cooling"
+group = "Cooling"
+question = "Heat the room's air can take from this rack"
+kind = "least"
+unit = "kW"
+severity = "error"
+source = "The heat the cold plates leave to the air (spaces.cooling)"
+
+[[item]]
+slug = "intake"
+group = "Cooling"
+question = "Air temperature at the rack's intake"
+kind = "range"
+unit = "°C"
+severity = "warning"
+source = "US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range"
+
+[[item]]
+slug = "front-clear"
+group = "Space"
+question = "Clear depth in front of the rack"
+kind = "least"
+unit = "mm"
+severity = "error"
+source = "ANSI/TIA-569 equipment room clearance in front of a rack (spaces.clearances)"
+
+[[item]]
+slug = "tray-headroom"
+group = "Pathways"
+question = "Clear height above the cable tray"
+kind = "least"
+unit = "mm"
+severity = "warning"
+source = "12 in above a tray: owner standards (data/clearances.toml), and NEC 2026 392.18(F), which has exceptions, information technology rooms under 645.5 among them (needs validation)"
+
+[[item]]
+slug = "tray-room"
+group = "Pathways"
+question = "Does the tray have room and load rating left for the fabric's cables?"
+kind = "yes"
+unit = ""
+severity = "error"
+source = "NEC 392.22(A) fill and NEMA VE 1 load classes (pathways.tray)"
+
+[[item]]
+slug = "bonding"
+group = "Grounding"
+question = "Is there a bonding conductor at the rack's position?"
+kind = "yes"
+unit = ""
+severity = "error"
+source = "ANSI/TIA-607 bonding of racks and cabinets"

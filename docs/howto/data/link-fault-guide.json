@@ -1,0 +1,124 @@
+{
+  "sheet": "link-fault-guide",
+  "title": "Link down or high error rate: what to check, in order",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NVIDIA Cumulus Linux, Troubleshoot Layer 1",
+    "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438)",
+    "Thresholds and codes: data/linkhealth.toml"
+  ],
+  "verify": [
+    "IEEE 802.3 Clauses 91, 108 and 119 (RS-FEC)"
+  ],
+  "tables": [
+    {
+      "name": "causes",
+      "title": "Link faults, cheapest check first",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Cause",
+          "unit": ""
+        },
+        {
+          "name": "state",
+          "label": "Link state",
+          "unit": ""
+        },
+        {
+          "name": "action",
+          "label": "What to do",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "admin-down",
+          "path": "link-fault-guide/admin-down",
+          "title": "The port is turned off",
+          "state": "down",
+          "action": "Turn both ends' ports on.",
+          "source": "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+        },
+        {
+          "id": "no-module",
+          "path": "link-fault-guide/no-module",
+          "title": "A module isn't seated or isn't seen",
+          "state": "down",
+          "action": "Reseat it until it latches. Check the switch lists it.",
+          "source": "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+        },
+        {
+          "id": "speed",
+          "path": "link-fault-guide/speed",
+          "title": "The two ends run at different speeds or lane counts",
+          "state": "down",
+          "action": "Set the same speed, and the same split, at both ends.",
+          "source": "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+        },
+        {
+          "id": "fec",
+          "path": "link-fault-guide/fec",
+          "title": "The two ends use different FEC",
+          "state": "down",
+          "action": "Set the same FEC at both ends.",
+          "source": "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+        },
+        {
+          "id": "laser-off",
+          "path": "link-fault-guide/laser-off",
+          "title": "This end sends no light",
+          "state": "down",
+          "action": "Turn the port on. If it is on, swap the module.",
+          "source": "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+        },
+        {
+          "id": "no-light",
+          "path": "link-fault-guide/no-light",
+          "title": "No light arrives",
+          "state": "down",
+          "action": "Check the far end sends, then the polarity, then the fiber.",
+          "source": "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+        },
+        {
+          "id": "dirty",
+          "path": "link-fault-guide/dirty",
+          "title": "A dirty end face",
+          "state": "errors",
+          "action": "Inspect and clean both plugs and both receptacles.",
+          "source": "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), cleaning"
+        },
+        {
+          "id": "bend",
+          "path": "link-fault-guide/bend",
+          "title": "A cable bent too tight or pulled",
+          "state": "errors",
+          "action": "Open the bend past its least radius. Take the strain off the plug.",
+          "source": "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bend radius"
+        },
+        {
+          "id": "hot",
+          "path": "link-fault-guide/hot",
+          "title": "A module too hot",
+          "state": "errors",
+          "action": "Clear the airflow. Fill the empty slots with blanks.",
+          "source": "Cisco transceiver installation notes"
+        },
+        {
+          "id": "worn",
+          "path": "link-fault-guide/worn",
+          "title": "A bad module or cable",
+          "state": "errors",
+          "action": "Swap one part at a time, and see whether the errors move with it.",
+          "source": "Usual field practice: change one thing at a time"
+        }
+      ]
+    }
+  ]
+}
