@@ -16,7 +16,8 @@ A ``Layout`` holds the floor, its spaces, its pathways and the placed racks. ``L
 places a row of racks side by side, facing one way, as one rack group; ``Layout.check`` finds
 racks off the floor, on a keepout, overlapping, in another's clearance, off the tile grid, out
 of line with their row, outside their space, over the floor's load rating or with no pathway
-over them; ``floor_plan`` draws it all.
+over them; ``floor_plan`` draws it all. ``Layout.crop`` takes one room out of a building's floor
+as a layout of its own.
 
 Plan coordinates are mm, x to the east and y to the south (down the page, as in SVG), with
 north up. Racks face north, south, east or west.
@@ -30,6 +31,7 @@ north up. Racks face north, south, east or west.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import floor as _floor
 from typing import TYPE_CHECKING
@@ -607,6 +609,26 @@ class Layout:
     def label(self, p: PlacedRack) -> str:
         return p.rack.name or self.location(p) or p.rack.label
 
+    def crop(self, space: str | Space | Sequence[Point], *, name: str = "") -> Layout:
+        """One room as a layout of its own, in this one's coordinates, with the walls, doors,
+        columns, racks and pathways that touch it (``spaces.floor_crop``).
+
+        Parameters
+        ----------
+        space
+            The room: a space's name or ``source_id``, the ``Space`` itself, or an outline.
+        name
+            The new layout's name; the room's own when empty.
+
+        Returns
+        -------
+        Layout
+            The room. This layout is not changed, so a room can be cropped once for each option.
+        """
+        from .floor_crop import crop_layout
+
+        return crop_layout(self, space, name=name)
+
     def perforate(self, per_rack: int = 1) -> list[Point]:
         """Perforated tiles in every cold aisle: the tiles in front of each rack, ``per_rack``
         rows deep, added to ``perforated`` and returned. Rows facing east or west get theirs
@@ -639,6 +661,25 @@ class Layout:
             out += [(a, b, kind, w, (box[1], box[0], box[3], box[2]))
                     for a, b, kind, w, box in _aisles(_transposed(self))]  # fmt: skip
         return out
+
+    # A layout's record (``ictdesign.layout``) names its spaces and types rather than copying
+    # them: ``spaces.layout_record`` writes and reads it, for ``ictdesign.serialize``.
+    def _to_data(self) -> dict:
+        from .layout_record import to_data
+
+        return to_data(self)
+
+    @classmethod
+    def _from_data(cls, data: dict, path: str) -> Layout:
+        from .layout_record import from_data
+
+        return from_data(data, path)
+
+    @classmethod
+    def _json_schema(cls) -> dict:
+        from .layout_record import json_schema
+
+        return json_schema()
 
 
 # The checks, the analysis before placing and the drawing live in their own modules; their

@@ -35,6 +35,11 @@ gives the hull of its points. An element whose shape is its type's (a mapped ite
 tools write a cabinet or a column family) takes its type's shape. ``site_from_ifc(path)``
 reads the file with the geometry kernel on, so shapes of other kinds are read too.
 
+A whole building may hold several data halls. ``site_from_ifc(path, space="Data hall 1")`` finds
+one room on any story and crops out the rest; ``Layout.crop`` does the same to a layout already
+read. Each hall, and each option for a hall, is then a layout of its own in the building's
+coordinates.
+
 What is not read: furniture, existing racks unless ``racks`` asks for them (a test fit plans its
 own), stories other than the one asked for, openings in walls, and carrier fittings that change
 level.
@@ -51,6 +56,7 @@ from typing import TYPE_CHECKING
 
 from ..precision import PARALLEL
 from .model import Element, Geometry, IfcModel
+from .read import IfcReadError
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.floor import Layout, Pathway, PlacedRack
@@ -85,6 +91,7 @@ RACK_WORDS = r"\b(racks?|cabinets?|enclosures?)\b|\b\d\dR?U\b"
 """What says that one of ``RACK_CLASSES`` is a rack, in its name, type or description."""
 _RACK_MM = ((400.0, 1300.0), (300.0, 1500.0), (1000.0, 3000.0))  # width, depth, height of one
 _LONG_MM = 1200.0  # longer than any tray is wide, so this side of a section is its length
+_LISTED = 20  # as many spaces as an error names
 _JOIN_MM = 25.0  # a tray's end this close to a fitting is in it
 
 _WORDS = (("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
@@ -473,11 +480,84 @@ def _in_line(a: tuple[str, Pathway], b: tuple[str, Pathway]) -> tuple[str, Pathw
     return None
 
 
-def site_from_ifc(path: str | Path, *, story: str | None = None,
+def _story_of(space):
+    """The story a space is on, through whatever holds it; None when it is on none."""
+    import ifcopenshell.util.element as ue
+
+    seen = 0
+    while space is not None and seen < 64 and not space.is_a("IfcBuildingStorey"):
+        space, seen = ue.get_container(space) or ue.get_aggregate(space), seen + 1
+    return space if space is not None and space.is_a("IfcBuildingStorey") else None
+
+
+def _find_space(f, space: str, story: str | None) -> tuple[str, str]:
+    """The GlobalIds of the one space with this name, long name or GlobalId, and of its story."""
+    found = [(s, _story_of(s)) for s in sorted(f.by_type("IfcSpace"), key=lambda s: s.id())]
+    if story is not None:
+        found = [(s, at) for s, at in found if at and story in (at.Name, at.GlobalId)]
+
+    def said(s, at) -> str:
+        text = " ".join(dict.fromkeys(v for v in (s.Name, s.LongName) if v)) or "no name"
+        return f"{text} (on {at.Name or 'a story with no name'})" if at else f"{text} (on no story)"
+
+    hits = [(s, at) for s, at in found if space in (s.Name, s.LongName, s.GlobalId)]
+    if len(hits) > 1:
+        each = "; ".join(f"{said(s, at)}: {s.GlobalId}" for s, at in hits[:_LISTED])
+        raise IfcReadError(f"{len(hits)} spaces are named “{space}”. Pass a story, or one "
+                           f"space's GlobalId. {each}.")  # fmt: skip
+    where = f" on story “{story}”" if story is not None else ""
+    if not hits:
+        names = "; ".join(sorted(said(s, at) for s, at in found)[:_LISTED])
+        more = f"; and {len(found) - _LISTED} more" if len(found) > _LISTED else ""
+        raise IfcReadError(f"No space is named “{space}”{where}. " + (
+            f"The model has {names}{more}." if names else
+            "The model has no spaces there: read the story, then crop it to an outline "
+            "(Layout.crop)."))  # fmt: skip
+    s, at = hits[0]
+    if at is None:
+        raise IfcReadError(f"Space “{space}” is on no story, so its floor can't be read.")
+    return s.GlobalId, at.GlobalId
+
+
+def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | None = None,
                   kinds: dict[str, str] | None = None,
                   racks: bool | str = False) -> Layout:  # fmt: skip
     """An architect's or MEP model on disk as a site ``Layout`` (``site_layout``), with
-    shapes of every kind read (``read_ifc(kernel=True)``) and, with ``racks``, its cabinets."""
-    from .read import read_ifc
+    shapes of every kind read (``read_ifc(kernel=True)``) and, with ``racks``, its cabinets.
 
-    return site_layout(read_ifc(path, story=story, kernel=True), kinds=kinds, racks=racks)
+    Parameters
+    ----------
+    path
+        The IFC file. It is only read, never written.
+    story
+        The story's name or GlobalId; the first by default, or the one ``space`` is on.
+    space
+        One room to read out of the building, by its name, long name or GlobalId, wherever it
+        is: the rest is cropped away (``Layout.crop``), and the room keeps its place in the
+        building.
+    kinds
+        A space's name or long name to its kind (``spaces.floor.SPACE_KINDS``).
+    racks
+        Whether to read the cabinets and racks too, or a pattern for their names or types.
+
+    Returns
+    -------
+    Layout
+        The story, or the one room.
+
+    Raises
+    ------
+    IfcReadError
+        The file cannot be read, or has no such story or space, or several spaces of that name.
+    """
+    from .read import _open, from_ifc
+
+    f = _open(path)
+    if space is None:
+        return site_layout(from_ifc(f, story=story, kernel=True), kinds=kinds, racks=racks)
+    key, level = _find_space(f, space, story)
+    site = site_layout(from_ifc(f, story=level, kernel=True), kinds=kinds, racks=racks)
+    room = next((s for s in site.spaces if s.source_id == f"ifc:{key}"), None)
+    if room is None:
+        raise IfcReadError(f"Space “{space}” has no shape to crop to, or is a shaft.")
+    return site.crop(room, name="" if space == key else space)

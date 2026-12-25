@@ -1,0 +1,2967 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/layout-1.schema.json",
+  "title": "ictdesign layout, schema 1",
+  "description": "A floor with its spaces, placed racks, pathways and perforated tiles, and (from ``spaces.hall``) its aisle containment, coordination zones and the heights its checks keep. ``check`` finds what does not fit; ``floor_plan`` draws it.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.layout",
+        "ictdesigntools.layout"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "floor": {
+      "$ref": "#/$defs/Floor"
+    },
+    "spaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Space"
+      }
+    },
+    "racks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PlacedRack"
+      }
+    },
+    "pathways": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Pathway"
+      }
+    },
+    "name": {
+      "type": "string"
+    },
+    "perforated": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "power_separation_mm": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "containment": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Containment"
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CoordinationZone"
+      }
+    },
+    "heights": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Heights"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outlets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Outlet"
+      }
+    },
+    "consolidation_points": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ConsolidationPoint"
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/devices.Device"
+          },
+          {
+            "$ref": "#/$defs/AccessPoint"
+          }
+        ]
+      }
+    },
+    "switches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AccessSwitch"
+      }
+    },
+    "pathway_items": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Drop"
+          },
+          {
+            "$ref": "#/$defs/Sleeve"
+          },
+          {
+            "$ref": "#/$defs/SurfaceRaceway"
+          },
+          {
+            "$ref": "#/$defs/PullBox"
+          }
+        ]
+      }
+    },
+    "barriers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RatedBarrier"
+      }
+    },
+    "plenums": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Plenum"
+      }
+    },
+    "systems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PathwaySystem"
+      }
+    },
+    "bonding": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Busbar"
+          },
+          {
+            "$ref": "#/$defs/Bond"
+          }
+        ]
+      }
+    },
+    "entrance": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntranceConduit"
+          },
+          {
+            "$ref": "#/$defs/EntranceCable"
+          },
+          {
+            "$ref": "#/$defs/Protector"
+          },
+          {
+            "$ref": "#/$defs/Demarc"
+          }
+        ]
+      }
+    },
+    "enclosures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Enclosure"
+      }
+    },
+    "risers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Riser"
+      }
+    },
+    "profile": {
+      "type": "string"
+    },
+    "types": {
+      "type": "object",
+      "description": "the rack, device and module types and the modules it uses that the catalog doesn't have, by slug",
+      "properties": {
+        "rack-type": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/RackType"
+          }
+        },
+        "device-type": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/DeviceType"
+          }
+        },
+        "module-type": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ModuleType"
+          }
+        },
+        "module": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Module"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "floor"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AccessPoint": {
+      "type": "object",
+      "title": "AccessPoint",
+      "description": "A Wi-Fi access point on the plan: a ``cabling.devices.Device`` whose ``type`` is an ``AccessPointType`` (a slug or one of your own), at the ceiling unless ``height_mm`` says otherwise.",
+      "properties": {
+        "is": {
+          "const": "access-point"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/devices.DeviceType"
+            },
+            {
+              "$ref": "#/$defs/AccessPointType"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "outlet": {
+          "type": "string"
+        },
+        "jacks": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space": {
+          "type": "string"
+        },
+        "switch": {
+          "type": "string"
+        },
+        "switch_port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draw_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "AccessPointType": {
+      "type": "object",
+      "title": "AccessPointType",
+      "description": "A Wi-Fi access point type: a ``DeviceType`` of kind ``ap`` with its ``generation`` (one of ``GENERATIONS``), ``environment`` (indoor or outdoor) and ``radios``.",
+      "properties": {
+        "is": {
+          "const": "access-point-type"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "integer"
+        },
+        "pd_class": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draw_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mounting": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "string"
+        },
+        "radios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Radio"
+          }
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "AccessSwitch": {
+      "type": "object",
+      "title": "AccessSwitch",
+      "description": "A PoE access switch in the floor's rack named ``rack`` (its name or grid location), with ``ports`` access ports, a PoE ``budget_w``, its ``pse`` type and its own draw without PoE (``base_w``).",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "rack": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "integer"
+        },
+        "budget_w": {
+          "type": "number"
+        },
+        "pse": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        },
+        "base_w": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tag",
+        "rack"
+      ],
+      "additionalProperties": false
+    },
+    "Bond": {
+      "type": "object",
+      "title": "Bond",
+      "description": "A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``) for the rest. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar, ending at its target when the layout has it; ``rise_m`` adds its vertical run.",
+      "properties": {
+        "is": {
+          "const": "bond"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "busbar": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "rise_m": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tag",
+        "kind",
+        "busbar"
+      ],
+      "additionalProperties": false
+    },
+    "Busbar": {
+      "type": "object",
+      "title": "Busbar",
+      "description": "A bonding busbar on the floor plan: its ``tag`` (``SBB-2``), where it is, its ``role`` (``\"PBB\"`` or ``\"SBB\"``), the ``space`` it serves (by name; empty: the bonded space that holds its point) and whether a panelboard (``panel``) or accessible building steel (``steel``) in that space is there to bond.",
+      "properties": {
+        "is": {
+          "const": "busbar"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "role": {
+          "type": "string"
+        },
+        "space": {
+          "type": "string"
+        },
+        "panel": {
+          "type": "boolean"
+        },
+        "steel": {
+          "type": "boolean"
+        },
+        "length_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "CableLine": {
+      "type": "object",
+      "title": "CableLine",
+      "description": "``count`` cables of one kind. Make one with ``CableLine.of`` (a typical type) or ``CableLine.custom``; ``label`` is free text for reports.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "od_mm": {
+          "type": "number"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "weight_kg_per_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_tension_n": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cable_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min_bend_radius_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_swbp_n_per_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "od_mm",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "Clearance": {
+      "type": "object",
+      "title": "Clearance",
+      "description": "Clear space in mm on each side of a rack: ``front`` is the side the equipment faces, and ``left`` and ``right`` are as seen from the front. ``width_mm`` and ``height_mm`` are the least width and height of the front space (NEC working space), when the source sets one.",
+      "properties": {
+        "front_mm": {
+          "type": "number"
+        },
+        "rear_mm": {
+          "type": "number"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "right_mm": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ConsolidationPoint": {
+      "type": "object",
+      "title": "ConsolidationPoint",
+      "description": "A consolidation point (CP): where horizontal cables from the room are joined, in a box at (``x_mm``, ``y_mm``), to the cables that run on to the outlets, so the outlets can move without recabling to the room. ``height_mm`` is above the finished floor (None: at the ceiling); ``ports`` is how many links it joins.",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "ports": {
+          "type": "integer"
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "served_from": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Containment": {
+      "type": "object",
+      "title": "Containment",
+      "description": "Hot or cold aisle containment over the aisle between rack groups ``a`` and ``b`` (as ``Layout.aisles()`` names them, north or west one first): doors at its ends and a roof at ``height_mm`` above the floor (the tallest rack's top when None).",
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roof": {
+          "type": "boolean"
+        },
+        "doors": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false
+    },
+    "CoordinationZone": {
+      "type": "object",
+      "title": "CoordinationZone",
+      "description": "A volume kept for one trade: ``kind`` one of ``ZONE_KINDS``, from ``z_min_mm`` to ``z_max_mm`` above the finished floor, over its own ``outline`` or over its ``parent`` space's, grown by ``offset_mm`` (shrunk when negative). A zone over a parent takes the parent's outline each time it is read, so it follows the space; a parent that is not a rectangle gives its bounding box.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "z_min_mm": {
+          "type": "number"
+        },
+        "z_max_mm": {
+          "type": "number"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "the name of a space in the layout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offset_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "z_min_mm",
+        "z_max_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Demarc": {
+      "type": "object",
+      "title": "Demarc",
+      "description": "The demarcation point of a ``provider``: where its network ends and the owner's begins.",
+      "properties": {
+        "is": {
+          "const": "demarc"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Device": {
+      "type": "object",
+      "title": "Device",
+      "description": "A device in a rack. ``position`` None leaves it unracked (a 0U PDU, a device on a shelf): it still counts towards weight and power.",
+      "properties": {
+        "device_type": {
+          "type": "string",
+          "description": "the slug of a device type, in the record's types or the catalog"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "face": {
+          "type": "string",
+          "enum": [
+            "front",
+            "rear"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstalledModule"
+          }
+        }
+      },
+      "required": [
+        "device_type",
+        "position"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceType": {
+      "type": "object",
+      "title": "DeviceType",
+      "description": "A rack-mounted device model with NetBox DCIM field names: height in units, depth, airflow, weight, power draw, role and port templates.",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "u_height": {
+          "type": "number"
+        },
+        "is_full_depth": {
+          "type": "boolean"
+        },
+        "airflow": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "front-to-rear",
+                "rear-to-front",
+                "left-to-right",
+                "right-to-left",
+                "side-to-rear",
+                "rear-to-side",
+                "bottom-to-top",
+                "top-to-bottom",
+                "passive",
+                "mixed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "depth_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maximum_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocated_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exclude_from_utilization": {
+          "type": "boolean"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Role"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "part_number": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "front_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "rear_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterfaceTemplate"
+          }
+        },
+        "power_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PowerPortTemplate"
+          }
+        },
+        "power_outlets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PowerOutletTemplate"
+          }
+        },
+        "module_bays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModuleBayTemplate"
+          }
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "additionalProperties": false
+    },
+    "Drop": {
+      "type": "object",
+      "title": "Drop",
+      "description": "A vertical run from the ceiling space down to the outlets it serves, at (``x_mm``, ``y_mm``): in a wall cavity (``in-wall``), a ``conduit`` stub of ``size`` (a metric designator, such as 21), ``surface`` raceway, a ``pole`` or from the ``ceiling`` itself. ``top_mm`` is where it leaves the ceiling pathway (None: the ceiling's height); ``pathway`` names the ``Pathway`` it drops from, where known.",
+      "properties": {
+        "is": {
+          "const": "drop"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "outlets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "top_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pathway": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Enclosure": {
+      "type": "object",
+      "title": "Enclosure",
+      "description": "A placed enclosure: its ``tag``, where it is, its ``type`` (a slug of ``enclosure_types``), the ``space`` it is in (by name; empty: the space that holds its point) and the space it is cabled from (``served_from``). A splice closure takes its splices from a ``plan`` (``cabling.splices.SplicePlan``) or as a number (``splices``), and the cables that enter it from the plan or as ``cables``.",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string"
+        },
+        "space": {
+          "type": "string"
+        },
+        "served_from": {
+          "type": "string"
+        },
+        "plan": {
+          "type": "object",
+          "required": [
+            "format",
+            "schema"
+          ],
+          "description": "a record of any model, with its header"
+        },
+        "splices": {
+          "type": "integer"
+        },
+        "cables": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "EntranceCable": {
+      "type": "object",
+      "title": "EntranceCable",
+      "description": "A cable entering the building: its ``tag``, ``provider``, ``media`` (a slug of ``media_kinds``), the entrance ``conduit`` it is in (a tag), its outside diameter, the protector or demarcation point it ends at (``end``, a tag), whether it is a ``listed`` premises cable, and its pair count (copper).",
+      "properties": {
+        "is": {
+          "const": "entrance-cable"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "media": {
+          "type": "string"
+        },
+        "conduit": {
+          "type": "string"
+        },
+        "od_mm": {
+          "type": "number"
+        },
+        "end": {
+          "type": "string"
+        },
+        "listed": {
+          "type": "boolean"
+        },
+        "pairs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tag",
+        "provider",
+        "media",
+        "conduit"
+      ],
+      "additionalProperties": false
+    },
+    "EntranceConduit": {
+      "type": "object",
+      "title": "EntranceConduit",
+      "description": "An entrance conduit: its ``tag``, its path on the plan from the point of entrance (the first point, at the building wall) to the entrance room, its trade ``size`` (metric designator) and ``conduit`` type (a ``pathways.conduit`` slug), the ``provider`` it is for (empty: shared or campus) and whether it is kept ``spare``.",
+      "properties": {
+        "is": {
+          "const": "entrance-conduit"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "size": {
+          "type": "integer"
+        },
+        "conduit": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "spare": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tag",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "Floor": {
+      "type": "object",
+      "title": "Floor",
+      "description": "A floor (a NetBox location): its ``outline``, ``keepouts``, ``structure``, the clear ``ceiling_mm`` above the finished floor, and its ``grids`` (the first is the tile grid). ``elevation_mm`` puts the finished floor above the project datum and ``level`` numbers it (1 for the ground floor, as ``spaces.capacity.Floor.level``), for 3D models such as IFC (``spaces.frame``).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "keepouts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Keepout"
+          }
+        },
+        "structure": {
+          "$ref": "#/$defs/Structure"
+        },
+        "ceiling_mm": {
+          "type": "number"
+        },
+        "grids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Grid"
+          }
+        },
+        "code": {
+          "type": "string"
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "Grid": {
+      "type": "object",
+      "title": "Grid",
+      "description": "A rectangular grid on the floor from ``origin_mm``, ``pitch_mm`` apart (``pitch_y_mm`` across, if different). ``kind`` ``\"tiles\"`` is a raised-floor or planning grid, lettered along x from ``first`` (``AA``) and numbered along y from 1, as TIA-606 locates a rack by the tile under its front right corner; ``\"columns\"`` is a building column grid, numbered along x and lettered A, B, C … along y.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "origin_mm": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "pitch_mm": {
+          "type": "number"
+        },
+        "pitch_y_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "first": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Heights": {
+      "type": "object",
+      "title": "Heights",
+      "description": "The vertical gaps the checks keep, in mm. ``above_pathway_mm``, ``below_sprinkler_mm`` and ``from_light_mm`` default to ``data/clearances.toml`` (see ``overhead()`` for their sources). No public source gives a gap between the top of a rack and a pathway over it, or between stacked tiers: set ``above_rack_mm`` and ``between_tiers_mm`` to the design's (None checks only that they do not clash).",
+      "properties": {
+        "above_pathway_mm": {
+          "type": "number"
+        },
+        "below_sprinkler_mm": {
+          "type": "number"
+        },
+        "from_light_mm": {
+          "type": "number"
+        },
+        "above_rack_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "between_tiers_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "InstalledModule": {
+      "type": "object",
+      "title": "InstalledModule",
+      "description": "A module installed in a device: the bay's name and the module's type.",
+      "properties": {
+        "bay": {
+          "type": "string"
+        },
+        "module_type": {
+          "type": "string",
+          "description": "the slug of a module type, in the record's types or the catalog"
+        }
+      },
+      "required": [
+        "bay",
+        "module_type"
+      ],
+      "additionalProperties": false
+    },
+    "Interface": {
+      "type": "object",
+      "title": "Interface",
+      "description": "One service crossing a module's boundary at ``at`` (in the module's coordinates, on its footprint's edge): its ``kind`` (``INTERFACE_KINDS``), whether the module takes it (``in``) or provides it (``out``), and its ratings; only those for its kind are read.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "at": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "direction": {
+          "type": "string"
+        },
+        "power_kw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "system": {
+          "type": "string"
+        },
+        "voltage_v": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "water_class": {
+          "type": "string"
+        },
+        "flow_l_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pressure_kpa": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "airflow_m3_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ports": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gbps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "media": {
+          "type": "string"
+        },
+        "load_kn_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "tolerance_pct": {
+          "type": "number"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "InterfaceTemplate": {
+      "type": "object",
+      "title": "InterfaceTemplate",
+      "description": "A NetBox interface template: ``count`` network interfaces of a NetBox interface ``type`` (such as ``400gbase-x-osfp``, ``800gbase-x-osfp`` or ``1000base-t``), named by ``name`` with ``{n}`` for the number. ``cage`` gathers them into transceiver cages, ``per_cage`` to each (two for a twin-port OSFP), each a NetBox module bay named by ``cage`` with ``{n}``; none for a fixed port such as RJ45. ``mgmt_only`` marks a management port, a BMC's or a switch's own.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cage": {
+          "type": "string"
+        },
+        "per_cage": {
+          "type": "integer"
+        },
+        "mgmt_only": {
+          "type": "boolean"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Jack": {
+      "type": "object",
+      "title": "Jack",
+      "description": "One port of an outlet: its ``media`` (``\"cat6a\"``, ``\"os2\"``) and ``link``, the patch panel port its horizontal cable lands on, as a TIA-606 port identifier (``\"2TR.A01-35:01\"``), or empty until it is cabled. ``cp`` names the consolidation point its cable passes through, if any.",
+      "properties": {
+        "media": {
+          "type": "string"
+        },
+        "link": {
+          "type": "string"
+        },
+        "cp": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Keepout": {
+      "type": "object",
+      "title": "Keepout",
+      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "z_min_mm": {
+          "type": "number"
+        },
+        "z_max_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "Module": {
+      "type": "object",
+      "title": "Module",
+      "description": "A type of repeatable infrastructure: ``members`` in its own coordinates (``ModuleRack``, ``spaces.floor.Keepout``, ``Pathway`` and ``Space``, and ``SubModule``), and its footprint, ``size_mm`` along x and y from its origin (``None``: the extent of its members). ``kind`` says what it is (``row``, ``pod``, ``block``, ``hall``); ``source`` where it comes from. ``supplies`` (``modules.rollup.Supply``) declare what it provides its members: power on each path, cooling, uplinks, the floor rating it needs. ``overrides`` are the changes a variant (``variant``) made to the type it came from; copies stamped with overrides keep the type's slug, so they stay copies of one module. ``interfaces`` (``modules.interfaces.Interface``) are where services cross its boundary, with ratings. ``prefab`` marks a module built and shipped as one piece (a skid, a container, a prefab hall block): IFC writes its copies as element assemblies, and a logical module's as groups.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "the name of a space in the layout"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "size_mm": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "supplies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Supply"
+          }
+        },
+        "overrides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Override"
+          }
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Interface"
+          }
+        },
+        "prefab": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "ModuleBayTemplate": {
+      "type": "object",
+      "title": "ModuleBayTemplate",
+      "description": "A NetBox module bay template: ``count`` bays a module (a cassette, a line card, a power supply) is installed in, named by ``name`` with ``{n}`` for the number, each with its ``position``, the text a module's port names take for ``{module}`` (NetBox's own rule).",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ModuleType": {
+      "type": "object",
+      "title": "ModuleType",
+      "description": "A NetBox module type: a part installed in a device's module bay, with its own port templates, such as an MPO-to-LC cassette in a fiber enclosure. Port names may hold ``{module}``, which becomes the bay's position, as NetBox does, so the same cassette in slot 3 has ports ``3/1`` to ``3/12``. Its front ports pass through to its rear ports in order (``port_map``), position by position: the order NetBox assigns, which says nothing about polarity (a cassette's polarity is the cords' and trunks' to give).",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "front_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "rear_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterfaceTemplate"
+          }
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "part_number": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "additionalProperties": false
+    },
+    "Outlet": {
+      "type": "object",
+      "title": "Outlet",
+      "description": "A telecommunications outlet at (``x_mm``, ``y_mm``) on the plan: a ``faceplate`` with its ``jacks``, its center ``height_mm`` above the finished floor (the mounting's usual height when None), the work area it serves (``space``, a ``Space`` name; found from its point when empty) and the telecommunications space its cables come from (``served_from``). ``use`` says what it serves: data, voice, wireless (an access point), building (building systems), av or security. ``tag`` is the project's name for it. ``work_areas`` is how many work areas it serves: more than one only for a MUTOA.",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "faceplate": {
+          "type": "string"
+        },
+        "jacks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Jack"
+          }
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space": {
+          "type": "string"
+        },
+        "served_from": {
+          "type": "string"
+        },
+        "use": {
+          "type": "string"
+        },
+        "work_areas": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Override": {
+      "type": "object",
+      "title": "Override",
+      "description": "A change to one copy of a module, by the member's name in the module (``A10``, or ``POD-2/A10`` for a member of a sub-module): with no ``rack`` the member is left out of the copy; with one, the member's rack is swapped for it, in the same place.",
+      "properties": {
+        "member": {
+          "type": "string"
+        },
+        "rack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rack"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "member"
+      ],
+      "additionalProperties": false
+    },
+    "Parameter": {
+      "type": "object",
+      "title": "Parameter",
+      "description": "One number (or choice) in the plan: its ``value``, the discipline that ``owner``\\s it, its ``status`` (``assumed``, ``proposed`` or ``confirmed``), its ``source`` and a ``note``. A confirmed parameter should cite its source.",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "Pathway": {
+      "type": "object",
+      "title": "Pathway",
+      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "carrier": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "bend_radius_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "divider": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "PathwaySystem": {
+      "type": "object",
+      "title": "PathwaySystem",
+      "description": "A named group of a layout's pathways: its ``name``, its member ``pathways`` (names, in order), the ``service`` it carries (``telecom``, ``power``...; empty takes its members'), a ``description``, and the ``style`` it is drawn in (a ``draw.Style``, or None for the drawing's own). Kept in ``layout.systems``; ``systems`` and ``get`` give handles to work with it.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "pathways": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "service": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "style": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "a style, as a style file writes it"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "PlacedRack": {
+      "type": "object",
+      "title": "PlacedRack",
+      "description": "A rack on the floor: the north-west corner of its footprint at (``x_mm``, ``y_mm``), its front to ``facing``, and the NetBox fields that organize it.",
+      "properties": {
+        "rack": {
+          "$ref": "#/$defs/Rack"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "facing": {
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RackGroup"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RackRole"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "tenant": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "facility_id": {
+          "type": "string"
+        },
+        "space": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "the name of a space in the layout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clearance": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "the slug of a published clearance"
+                },
+                {
+                  "$ref": "#/$defs/Clearance"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rack",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Plenum": {
+      "type": "object",
+      "title": "Plenum",
+      "description": "A space used for environmental air: its plan ``outline`` and heights.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "z_min_mm": {
+          "type": "number"
+        },
+        "z_max_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "outline",
+        "z_min_mm",
+        "z_max_mm"
+      ],
+      "additionalProperties": false
+    },
+    "PortTemplate": {
+      "type": "object",
+      "title": "PortTemplate",
+      "description": "A NetBox front or rear port template: ``count`` ports of a NetBox port ``type`` (such as ``8p8c``, ``lc``, ``sn``, ``mpo`` or ``f``), named by ``name`` with ``{n}`` for the number, each with ``positions`` fibers or circuits behind it (12 for an MPO-12 rear port). A port is one connector, as in NetBox: a duplex LC pair is two ports. ``connector`` names the footprint in ``data/connectors.toml`` for a type NetBox has no slug for, such as MMC (``type=\"other\", connector=\"mmc\"``).",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
+        },
+        "connector": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerOutletTemplate": {
+      "type": "object",
+      "title": "PowerOutletTemplate",
+      "description": "A NetBox power outlet template: ``count`` outlets of a NetBox power outlet ``type`` (such as ``iec-60320-c13`` or ``iec-60320-c19``), named by ``name`` with ``{n}``, fed from the device's power port ``power_port`` and, on a three-phase PDU, its ``feed_leg`` (A, B or C).",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "power_port": {
+          "type": "string"
+        },
+        "feed_leg": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerPortTemplate": {
+      "type": "object",
+      "title": "PowerPortTemplate",
+      "description": "A NetBox power port template: ``count`` power inlets of a NetBox power port ``type`` (such as ``iec-60320-c14``, ``iec-60320-c20`` or ``nema-l6-30p``), named by ``name`` with ``{n}`` for the number, each with its ``maximum_draw`` and ``allocated_draw`` in watts.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "maximum_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocated_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Protector": {
+      "type": "object",
+      "title": "Protector",
+      "description": "A primary protector block where metallic entrance cables end: its ``tag``, where it is, its ``provider`` and the ``pairs`` it can take.",
+      "properties": {
+        "is": {
+          "const": "protector"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "pairs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "PullBox": {
+      "type": "object",
+      "title": "PullBox",
+      "description": "A pull box at (``x_mm``, ``y_mm``) on the conduit ``Pathway`` named ``pathway``, ``size_mm`` on a side.",
+      "properties": {
+        "is": {
+          "const": "pull-box"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "pathway": {
+          "type": "string"
+        },
+        "size_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm",
+        "pathway"
+      ],
+      "additionalProperties": false
+    },
+    "Rack": {
+      "type": "object",
+      "title": "Rack",
+      "description": "A rack of a ``RackType`` with its devices, a name and an optional power budget.",
+      "properties": {
+        "rack_type": {
+          "type": "string",
+          "description": "the slug of a rack type, in the record's types or the catalog"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Device"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "power_budget_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rack_type"
+      ],
+      "additionalProperties": false
+    },
+    "RackGroup": {
+      "type": "object",
+      "title": "RackGroup",
+      "description": "A NetBox rack group: racks placed together, such as a row or lineup.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "RackRole": {
+      "type": "object",
+      "title": "RackRole",
+      "description": "A NetBox rack role: what the rack is for.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "RackType": {
+      "type": "object",
+      "title": "RackType",
+      "description": "A rack or cabinet model with NetBox DCIM field names: height in units, form factor, rail width, unit numbering, outer size, mounting depth and weights.",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "u_height": {
+          "type": "integer"
+        },
+        "form_factor": {
+          "type": "string",
+          "enum": [
+            "2-post-frame",
+            "4-post-frame",
+            "4-post-cabinet",
+            "wall-frame",
+            "wall-cabinet"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "enum": [
+            10,
+            19,
+            21,
+            23
+          ]
+        },
+        "starting_unit": {
+          "type": "integer"
+        },
+        "desc_units": {
+          "type": "boolean"
+        },
+        "outer_width_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outer_height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outer_depth_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mounting_depth_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slug": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "u_height"
+      ],
+      "additionalProperties": false
+    },
+    "Radio": {
+      "type": "object",
+      "title": "Radio",
+      "description": "One radio of an access point: its ``band`` (a slug of ``bands``), spatial ``streams``, the most conducted power per chain it is planned at (``tx_dbm``, before regulatory limits) and its integrated antenna's ``gain_dbi``.",
+      "properties": {
+        "band": {
+          "type": "string"
+        },
+        "streams": {
+          "type": "integer"
+        },
+        "tx_dbm": {
+          "type": "number"
+        },
+        "gain_dbi": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "band"
+      ],
+      "additionalProperties": false
+    },
+    "RatedBarrier": {
+      "type": "object",
+      "title": "RatedBarrier",
+      "description": "A fire-rated barrier: a ``wall`` along ``points`` on the plan, or a ``floor`` over the area ``points`` encloses, rated ``rating_h`` hours, built of ``construction`` (a slug of ``constructions``; ``gypsum`` for a wall and ``concrete`` for a floor by default).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "rating_h": {
+          "type": "number"
+        },
+        "construction": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "Riser": {
+      "type": "object",
+      "title": "Riser",
+      "description": "Where a riser pathway passes through a floor: its ``tag``, the point on the plan, the ``pathway`` (its name, the ``RiserPathway`` it is part of), and the pathway's ``conduit`` type and metric ``size``.",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "pathway": {
+          "type": "string"
+        },
+        "conduit": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm",
+        "pathway"
+      ],
+      "additionalProperties": false
+    },
+    "Role": {
+      "type": "object",
+      "title": "Role",
+      "description": "A device role, as NetBox names one: its slug, name and color.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Sleeve": {
+      "type": "object",
+      "title": "Sleeve",
+      "description": "An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by ``depth_mm``, or a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``). ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables through it beyond those of its ``outlets`` (backbone, other systems).",
+      "properties": {
+        "is": {
+          "const": "sleeve"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "barrier": {
+          "type": "string"
+        },
+        "diameter_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "outlets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rated": {
+          "type": "boolean"
+        },
+        "extra": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CableLine"
+          }
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "Space": {
+      "type": "object",
+      "title": "Space",
+      "description": "A functional area: ``kind`` one of ``SPACE_KINDS``, an ``outline`` on the floor, and the volume from ``floor_mm`` to ``ceiling_mm`` above the finished floor (``None``: the floor's ceiling). ``parent`` nests it (an MDA inside a computer room).",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "floor_mm": {
+          "type": "number"
+        },
+        "ceiling_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "the name of a space in the layout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "served_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "the name of a space in the layout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min_area_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "Structure": {
+      "type": "object",
+      "title": "Structure",
+      "description": "What the floor carries: a uniformly distributed load (kN/m²), and for a raised floor the concentrated load one point of a tile carries (kN), the rolling load a wheel may bring across it (kN), its height and tile size. A rack stands on (and rolls in on) ``casters`` points, which share its weight.",
+      "properties": {
+        "distributed_kn_m2": {
+          "type": "number"
+        },
+        "concentrated_kn": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rolling_kn": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raised_floor_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tile_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "casters": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Supply": {
+      "type": "object",
+      "title": "Supply",
+      "description": "What a module provides at one service (``SERVICES``): its ``rating`` in the service's unit, as a ``Parameter`` (a bare number is an assumed one, owned by the service's discipline); the ``path`` it is on where a service has more than one (``A`` and ``B`` power); and a ``name`` for the equipment (``PDU-A``, ``CDU-1``). Interfaces (#548, phase 4) are supplies with a place on the module's boundary.",
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Parameter"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "rating"
+      ],
+      "additionalProperties": false
+    },
+    "SurfaceRaceway": {
+      "type": "object",
+      "title": "SurfaceRaceway",
+      "description": "Surface raceway along ``points`` on the plan, ``elevation_mm`` above the floor, of inside ``width_mm`` by ``depth_mm``, carrying the cables of its ``outlets``.",
+      "properties": {
+        "is": {
+          "const": "surface-raceway"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "outlets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "tag",
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "devices.Device": {
+      "type": "object",
+      "title": "Device",
+      "description": "A device at (``x_mm``, ``y_mm``) on the plan, ``height_mm`` above the finished floor (None: on a desk or the floor, or at the ceiling for a ceiling device), of ``type`` (a slug or a ``DeviceType`` of the user's own), plugged into ``jacks`` (counted from 1) of the outlet tagged ``outlet``. ``switch`` and ``switch_port`` patch it to a switch port; left empty, ``services`` picks the next free port of a switch in the rack its cable reaches. ``draw_w`` is what this one draws, where it is known (None: its type's).",
+      "properties": {
+        "is": {
+          "const": "device"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/devices.DeviceType"
+            },
+            {
+              "$ref": "#/$defs/AccessPointType"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "outlet": {
+          "type": "string"
+        },
+        "jacks": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "space": {
+          "type": "string"
+        },
+        "switch": {
+          "type": "string"
+        },
+        "switch_port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draw_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "tag",
+        "x_mm",
+        "y_mm"
+      ],
+      "additionalProperties": false
+    },
+    "devices.DeviceType": {
+      "type": "object",
+      "title": "DeviceType",
+      "description": "A kind of device an outlet serves: its ``kind`` (one of ``KINDS``), how many outlet ``ports`` (cables) it takes, the IEEE 802.3 power class it asks for (``pd_class``, None for a device on its own supply) and its typical ``draw_w`` (None: the class's most), and where it mounts (one of ``MOUNTINGS``).",
+      "properties": {
+        "is": {
+          "const": "device-type"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "ports": {
+          "type": "integer"
+        },
+        "pd_class": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draw_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mounting": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

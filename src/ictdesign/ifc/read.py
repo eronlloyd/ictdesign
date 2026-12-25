@@ -81,7 +81,7 @@ class _Reader:
         self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
         stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
         if story is not None:
-            stories = [s for s in stories if s.Name == story]
+            stories = [s for s in stories if story in (s.Name, s.GlobalId)]
         sites = f.by_type("IfcSite") if story is None and not stories else []
         if not stories and not sites:
             raise IfcReadError(f"No story {story!r} in the file." if story else
@@ -422,7 +422,7 @@ def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcMode
     file
         The ``ifcopenshell.file``.
     story
-        The story's name; the first by default.
+        The story's name or GlobalId; the first by default.
     kernel
         Whether to triangulate other bodies with IfcOpenShell's geometry kernel.
 
@@ -440,6 +440,17 @@ def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcMode
     return _Reader(file, story, kernel).model()
 
 
+def _open(path: str | Path):
+    """An IFC file on disk as an ``ifcopenshell.file``."""
+    ifcopenshell = require_ifcopenshell()
+    try:
+        f = ifcopenshell.open(str(path))
+    except (OSError, LookupError, NotImplementedError, RuntimeError,
+            getattr(ifcopenshell, "Error", RuntimeError)) as e:  # fmt: skip
+        raise IfcReadError(f"Cannot read {path}: {e}") from e
+    return f
+
+
 def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An IFC file on disk as an ``IfcModel`` (``from_ifc``).
 
@@ -448,7 +459,7 @@ def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False
     path
         The IFC file.
     story
-        The story's name; the first by default.
+        The story's name or GlobalId; the first by default.
     kernel
         Whether to triangulate other bodies with IfcOpenShell's geometry kernel.
 
@@ -462,13 +473,7 @@ def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False
     IfcReadError
         The file cannot be read, or has no such story.
     """
-    ifcopenshell = require_ifcopenshell()
-    try:
-        f = ifcopenshell.open(str(path))
-    except (OSError, LookupError, NotImplementedError, RuntimeError,
-            getattr(ifcopenshell, "Error", RuntimeError)) as e:  # fmt: skip
-        raise IfcReadError(f"Cannot read {path}: {e}") from e
-    return from_ifc(f, story=story, kernel=kernel)
+    return from_ifc(_open(path), story=story, kernel=kernel)
 
 
 # --- the library's own files --------------------------------------------------------------------
@@ -691,7 +696,7 @@ def layout_from_ifc(path: str | Path, *, story: str | None = None
     path
         The IFC file.
     story
-        The story's name; the first by default.
+        The story's name or GlobalId; the first by default.
 
     Returns
     -------

@@ -187,6 +187,25 @@ class Module:
         elif min(self.size_mm) <= 0:
             raise ModuleError(f"{self.slug}: size_mm is two lengths more than 0.")
 
+    # A module's record (``ictdesign.module``) names its types and sub-modules by slug:
+    # ``spaces.layout_record`` writes and reads it, for ``ictdesign.serialize``.
+    def _to_data(self) -> dict:
+        from ..spaces.layout_record import to_data
+
+        return to_data(self)
+
+    @classmethod
+    def _from_data(cls, data: dict, path: str) -> Module:
+        from ..spaces.layout_record import from_data
+
+        return from_data(data, path, cls)
+
+    @classmethod
+    def _json_schema(cls) -> dict:
+        from ..spaces.layout_record import json_schema
+
+        return json_schema(cls)
+
     @property
     def width_mm(self) -> float:
         return self.size_mm[0]  # type: ignore[index]

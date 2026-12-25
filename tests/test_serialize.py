@@ -408,3 +408,24 @@ def test_literal_fields_take_only_their_values():
     assert face == {"type": "string", "enum": ["front", "rear"]}
     splice = json_schema("splice-plan")["$defs"]["Splice"]["properties"]["kind"]
     assert splice == {"type": "string", "enum": ["fusion", "mechanical"]}
+
+
+# --- canonical JSON ------------------------------------------------------------------------------
+
+
+def test_routing_hashes_the_canonical_form_and_stored_drawings_keep_theirs():
+    import hashlib
+
+    from ictdesign.draw import store
+    from ictdesign.routing import graph
+
+    data = {"name": "Ladder Ä", "points": [[0, 0], [40.0, 2.5]]}
+    rfc = '{"name":"Ladder Ä","points":[[0,0],[40,2.5]]}'
+    assert serialize.canonical(data) == rfc
+    assert graph.digest(data) == serialize.digest(data)
+    assert serialize.digest(data) == hashlib.sha256(rfc.encode()).hexdigest()
+    assert serialize.content_hash(data) == "sha256:" + serialize.digest(data)
+    # a drawing saved before RFC 8785 must still match its hash: 40.0 stays 40.0
+    assert store._canonical(data) == '{"name":"Ladder Ä","points":[[0,0],[40.0,2.5]]}'
+    with pytest.raises(ValueError):
+        store._canonical({"x": float("nan")})

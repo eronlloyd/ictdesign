@@ -80,6 +80,7 @@ import itertools
 import math
 import re
 import tomllib
+import typing
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
@@ -127,7 +128,7 @@ __all__ = [
     "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
     "builtin_style", "builtin_styles", "gray", "material_of",
     "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
-    "load_style", "loads_style", "ramp", "save_style",
+    "load_style", "loads_style", "ramp", "save_style", "style_to_data", "style_from_data",
 ]  # fmt: skip
 
 SCHEMA = 1  # the style file format this library writes and reads
@@ -1087,6 +1088,60 @@ def _table(obj, skip: tuple[str, ...] = ()) -> dict:
             v = [{"type": _TYPE_NAMES[type(x)], **_table(x)} for x in v]
         out[f.name] = list(v) if isinstance(v, tuple) else v
     return out
+
+
+def style_to_data(style: Style) -> dict:
+    """A style as a style file writes it: the fields not at their default, its symbol's layers
+    each with its ``type``. ``style_from_data`` reads it back.
+
+    Parameters
+    ----------
+    style
+        The style.
+
+    Returns
+    -------
+    dict
+        The style as data.
+
+    Examples
+    --------
+    >>> from ictdesign.draw.symbols import SimpleLine
+    >>> style_to_data(Style(stroke="#6b5a17", symbol=(SimpleLine("#6b5a17", 4),)))
+    {'stroke': '#6b5a17', 'symbol': [{'type': 'line', 'stroke': '#6b5a17', 'width': 4}]}
+    """
+    return _table(style)
+
+
+def style_from_data(data: Mapping, where: str = "style") -> Style:
+    """A style from ``style_to_data``'s data, or a style file's table.
+
+    Parameters
+    ----------
+    data
+        The style as data.
+    where
+        What it is, to start an error's message with.
+
+    Returns
+    -------
+    Style
+        The style.
+
+    Raises
+    ------
+    StyleFileError
+        A key is unknown or a value is wrong.
+
+    Examples
+    --------
+    >>> s = style_from_data({"stroke": "#6b5a17", "width": 0.5})
+    >>> s.stroke, s.width
+    ('#6b5a17', 0.5)
+    """
+    if not isinstance(data, Mapping):
+        raise StyleFileError(f"{where}: a style is a table of its fields.")
+    return typing.cast(Style, _style(data, where))
 
 
 def _style_value(s: Style | str):

@@ -1,6 +1,6 @@
 ---
 index: 186
-summary: "a design embedded in the sheet drawn from it, read back, edited and redrawn, checked against the drawing, and stripped or masked before the file is shared."
+summary: "a design embedded in the sheet drawn from it, read back, edited and redrawn, checked against the drawing, stamped with a QR link for printing, and stripped or masked before the file is shared."
 ---
 
 # Put a design in its PDF or SVG and open it again
@@ -79,9 +79,60 @@ Every page points to the same copy of the design, so a page taken out of a set i
 usually still carries it, though the attachment is left behind. A file put together from several
 sets carries several designs, and `read_designs` gives them all.
 
-Printing to a new PDF, or scanning, keeps only what is drawn: the design is gone. So does saving
-an SVG through a tool that strips metadata, as SVGO does by default. What each program keeps is
-listed in [#964](https://github.com/eronlloyd/ictdesign/issues/964).
+Printing to a new PDF, or scanning, keeps only what is drawn: the design is gone. An SVG loses it
+too in a tool that strips metadata, as SVGO does by default. What each program keeps is listed in
+[#964](https://github.com/eronlloyd/ictdesign/issues/964).
+
+## Stamp the sheet, for when it is printed
+
+A design stamp is drawn on the sheet, so it survives paper. It is a QR code that holds a link you
+choose, with the design's id printed beside it. It needs the `qr` extra:
+
+```console
+$ pip install "ictdesign[qr]"
+```
+
+[`DesignStamp`](../reference/draw/stamp.md) makes one, and a sheet set given it as `stamp` puts it
+in every title block:
+
+```pycon
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> from ictdesign.draw.stamp import DesignStamp, read_stamps
+>>> stamp = DesignStamp.of(new, "https://files.example.com/level-1")
+>>> ss = SheetSet(
+...     Project("Level 1", firm="Example firm"),
+...     [],
+...     paper="ANSI B",
+...     cover=False,
+...     index_number="",
+...     stamp=stamp,
+... )
+>>> ss.sheets = [Sheet("T-401", "Rack A", [View(redrawn, ss.area, "fit", title="Rack A", number="1")])]
+>>> stamped = ss.pages()[0]
+```
+
+<!-- output: stamped as smart-drawing-stamped.svg -->
+![Sheet T-401 with rack A, and in its title block a QR code beside the design's id and the address of its link](images/smart-drawing-stamped.svg)
+
+Point the link at wherever you keep the design: a project share, a document system, a page that
+asks for a sign-in. The code holds only that address and the id, never the design, so whoever
+runs the address decides who may open it. Anyone who holds the sheet can read the address. Leave
+`url` out for a code that holds only the id.
+
+`read_stamps` finds the stamp in the PDF, and in a scan or a photo of the print. Its id says which
+design to look for, and `read_design` gives the same id for a file that still carries it:
+
+```pycon
+>>> pdf = ss.pdf(design=new)
+>>> found = read_stamps(pdf)[0]
+>>> found.url, found.id == stamp.id == read_design(pdf).id
+('https://files.example.com/level-1', True)
+```
+
+The code read from pictures of the sheet at 150 dpi and up when they were tilted and blurred, and
+at 100 dpi when they were clean. Those were pictures made from the PDF, not paper from a printer,
+so test a print of your own. At its 22 mm it takes a link of about 100 characters; a longer one is
+refused, not drawn too fine to scan.
 
 ## Before you share it
 
@@ -97,7 +148,7 @@ True
 `strip_design` takes the data out of the file, not only out of the list of attachments. A sheet
 set also carries a map that names its parts (see
 [Check a marked-up PDF](pdf-integrity.md#the-seal)); `strip_design(pdf, parts=True)` takes that
-out too. It leaves the drawing as it is, and since it writes the PDF again, a signature on it no
+out too. It leaves the drawing as it is, a stamp's link included, and since it writes the PDF again, a signature on it no
 longer holds.
 
 To share the design without some of its names, mask them first, then draw and embed the masked
