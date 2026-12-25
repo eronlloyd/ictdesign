@@ -13,8 +13,8 @@ the fill of every stretch of tray, and draws the plan shaded by fill. It builds 
 [`pathways.components`](../reference/pathways/components.md), which cuts the pathways into the
 segments and fittings a contractor installs.
 
-This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Slack coils, breakouts and
-cable managers follow.
+This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Slack coils and cable managers
+follow.
 
 ## The hall
 
@@ -534,6 +534,39 @@ The racks stand where the cable drops to them, the hangers are the ones `compone
 and the table gives each leg's size, height, length and fullest stretch. The total is the
 length the cable schedule orders by.
 
+## Place a breakout
+
+A breakout runs as one cable to the point where it fans out, then as separate legs.
+[`pathways.breakouts`](../reference/pathways/breakouts.md) routes it to every rack it serves
+and lays its fan-out body on a straight run of tray, as far along the way the routes share as
+the trunk reaches. Then it compares each leg with the way it has left. Here a 10 m
+[assembly](../reference/cabling/assemblies.md) with 3 m legs serves four cabinets from the MDA, two LC legs to each:
+
+```pycon
+>>> from ictdesign.cabling.assemblies import Legs, assembly
+>>> from ictdesign.pathways.breakouts import breakout_plan, place_breakout
+>>> fan = replace(assembly("mpo8-lc-breakout-os2-5m"), name="Breakout 1", length=10, legs=Legs(3))
+>>> placed = place_breakout(lay, "MDA", ["A6", "A5", "A4", "A3"], fan, slack_m=0.5)
+>>> [(leg.name, leg.needs_m, leg.spare_m) for leg in placed.legs]
+[('A6', 2.3, 0.7), ('A5', 2.9, 0.1), ('A4', 3.5, -0.5), ('A3', 4.1, -1.1)]
+>>> print(placed.problems[0].message)
+Breakout 1's legs don't reach A4 (0.5 m short), A3 (1.1 m short) from the fan-out in Row A: order legs 1.1 m longer, or serve racks nearer the fan-out.
+>>> d = breakout_plan(lay, placed)
+```
+
+<!-- output: d as tray-breakout.svg -->
+![The hall in plan with a breakout's trunk running from the MDA to a fan-out in the row A tray and four colored legs on to cabinets A6 to A3, over a table that shows the last two legs short](images/tray-breakout.svg)
+
+An assembly's length is overall, so 10 m with 3 m legs is a 7 m trunk. Legs 1.2 m longer, on an
+assembly as much longer, reach all four:
+
+```pycon
+>>> longer = replace(fan, length=11.2, legs=Legs(4.2))
+>>> placed = place_breakout(lay, "MDA", ["A6", "A5", "A4", "A3"], longer, slack_m=0.5)
+>>> placed.problems, min(leg.spare_m for leg in placed.legs)
+((), 0.1)
+```
+
 ## A cable schedule
 
 `schedule()` gives one row a cable, ready for a table or a spreadsheet:
@@ -602,6 +635,7 @@ premises fiber type to assume:
 - [`pathways.components`](../reference/pathways/components.md): the segments, fittings,
   supports and waterfalls a layout's pathways are built from.
 - [`pathways.elevation`](../reference/pathways/elevation.md): one cable's route in elevation.
+- [`pathways.breakouts`](../reference/pathways/breakouts.md): a breakout's fan-out and legs.
 - [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
 - [Cable tray sizes](../resources/index.md#cable-tray-sizes-widths-depths-cross-section-and-volume):
   the reference sheet of common tray widths and depths in inches and millimeters, with each
