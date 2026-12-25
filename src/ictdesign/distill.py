@@ -100,6 +100,23 @@ records a value the draft left out. ``apply_review`` marks the rows found right
 2 values reviewed: 1 right, 1 wrong (value 1), 0 missing; error rate 50%
 >>> r.document["aisle-length"].values[0].value, r.document["aisle-length"].values[0].status
 (14000.0, 'validated')
+
+**Without the text.** A standard whose terms keep it off other tools can still be drafted: the
+person reads their own copy, and ``verify(doc)`` with no text makes the checks that need only
+the rows. ``stated_value`` works out a row's number from the value as written, ``unready``
+lists what is left to do, and ``release`` issues the rows once nothing is:
+
+>>> stated_value("width_mm", "1.2 m (4 ft)"), stated_value("width_mm", "wide")
+(1200, None)
+>>> [p.kind for p in verify(doc)]
+['conversion']
+>>> [p.kind for p in unready(r.document)]
+['review', 'review']
+>>> done = replace(r.document, provisions=tuple(
+...     replace(p, status="validated", validated_by="A reviewer") for p in r.document))
+>>> first = release(done)
+>>> first.release, unready(first)
+(1, [])
 """
 
 import csv
@@ -111,10 +128,11 @@ from dataclasses import dataclass, field, replace
 from .data import DataError
 from .precision import EPS
 from .problems import Problem
-from .provisions import UNITS, Document, Provision, Value
+from .provisions import UNITS, Document, Provision, Value, unit_of
+from .provisions import check as check_rows
 
-__all__ = ["Review", "Source", "apply_review", "read_source", "review_csv", "review_rows",
-           "stated_mm", "verify"]  # fmt: skip
+__all__ = ["Review", "Source", "apply_review", "read_source", "release", "review_csv",
+           "review_rows", "stated_mm", "stated_value", "unready", "verify"]  # fmt: skip
 
 # A clause designation at the start of a line: dotted numbers (6.6.4.4), a section with
 # lettered or numbered paragraphs (1910.303(g)(1)(i)), or a table or figure (Table S-1).
@@ -146,6 +164,7 @@ _STATED: dict[str, tuple[str, float | None]] = {
     "foot": ("length", 304.8), "inch": ("length", 25.4), "inches": ("length", 25.4),
     "degree": ("angle", 1.0), "degrees": ("angle", 1.0),
 }  # fmt: skip
+_FEET, _INCHES = ("ft", "feet", "foot"), ("in", "inch", "inches")
 _QUANTITY = re.compile(r"(-?\d+(?:[.,]\d+)*)(?:-|\s*)(°\s*[cf]|%|[a-z]+2?\b)?", re.IGNORECASE)
 
 
@@ -243,7 +262,8 @@ def read_source(text: str) -> Source:
 
 def stated_mm(stated: str) -> list[tuple[float, str, str]]:
     """The quantities a stated value writes, each as ``(number in the base unit, dimension,
-    unit as written)``: ``1.2 m (4 ft)`` gives two lengths in mm.
+    unit as written)``: ``1.2 m (4 ft)`` gives two lengths in mm. Feet and inches written
+    together (``4 ft 3 in``) are one length.
 
     Parameters
     ----------
@@ -258,15 +278,51 @@ def stated_mm(stated: str) -> list[tuple[float, str, str]]:
     >>> [round(v) for v, _, _ in stated_mm("0.9 m (3 ft)")]
     [900, 914]
     """
-    out = []
-    for m in _QUANTITY.finditer(_norm(stated)):
+    out: list[tuple[float, str, str]] = []
+    text = _norm(stated)
+    end = 0  # where the last quantity kept ends
+    for m in _QUANTITY.finditer(text):
         unit = (m.group(2) or "").replace(" ", "")
         if unit not in _STATED:
             continue
         dim, factor = _STATED[unit]
         number = float(m.group(1).replace(",", ""))
-        out.append((number * factor if factor else number, dim, unit))
+        together = out and not text[end : m.start()].strip(" -")
+        if together and unit in _INCHES and out[-1][2] in _FEET and number < 12:
+            feet = out.pop()
+            out.append((feet[0] + number * 25.4, dim, feet[2]))
+        else:
+            out.append((number * factor if factor else number, dim, unit))
+        end = m.end()
     return out
+
+
+def stated_value(name: str, stated: str) -> int | float | None:
+    """The number a value row holds, worked out from the value as the document writes it.
+
+    Parameters
+    ----------
+    name
+        The quantity's name, unit last (``width_mm``).
+    stated
+        The value as written (``1.2 m (4 ft)``); its first quantity counts.
+
+    Returns
+    -------
+    int | float | None
+        The number in the name's unit, or None when nothing stated is of that unit's kind.
+
+    >>> stated_value("load_kg", "1,200 kg"), stated_value("width_mm", "30 in")
+    (1200, 762)
+    """
+    known = UNITS.get(unit_of(name))
+    if known is None or not (found := stated_mm(stated)):
+        return None
+    (dim, factor), (number, stated_dim, unit) = known, found[0]
+    if dim != stated_dim or (factor is None and unit != "°c"):
+        return None
+    out = round(number / factor if factor else number, 6)
+    return int(out) if float(out).is_integer() else out
 
 
 def _base(v: Value) -> tuple[str, float | None] | None:
@@ -301,7 +357,7 @@ def _clauses(clause: str) -> list[str]:
     return [c.removesuffix("#1") for c in _cited(clause)]
 
 
-def verify(doc: Document, source: Source, *, quote_words: int = 8,
+def verify(doc: Document, source: Source | None = None, *, quote_words: int = 8,
            tolerance: float = 0.03) -> list[Problem]:  # fmt: skip
     """Check a drafted document against the section's text, by machine.
 
@@ -310,7 +366,9 @@ def verify(doc: Document, source: Source, *, quote_words: int = 8,
     doc
         The draft.
     source
-        The section's text (``read_source``).
+        The section's text (``read_source``). Without it, only what the rows say themselves
+        is checked: what is stated against the value, its unit and its second unit, and
+        thresholds.
     quote_words
         A summary or note that repeats this many of the text's words in a row quotes it.
     tolerance
@@ -325,6 +383,11 @@ def verify(doc: Document, source: Source, *, quote_words: int = 8,
         found only glued to a footnote marker, a row with nothing stated).
     """
     out: list[Problem] = []
+    if source is None:
+        for p in doc.walk():
+            for v in p.values:
+                out += _verify_value(p, v, None, _cited(p.clause), tolerance)
+        return out
     norm = {c: _norm(t) for c, t in source.parts}
     repeated = source.repeated()
 
@@ -390,7 +453,7 @@ def _unclaimed(doc: Document, source: Source) -> list[Problem]:
     return out
 
 
-def _verify_value(p: Provision, v: Value, source: Source, cites: list[str],
+def _verify_value(p: Provision, v: Value, source: Source | None, cites: list[str],
                   tolerance: float) -> list[Problem]:  # fmt: skip
     where = f"{p.id} {v.name}"
     vc = _cited(v.clause) or cites
@@ -404,10 +467,10 @@ def _verify_value(p: Provision, v: Value, source: Source, cites: list[str],
         return [problem("stated", "nothing stated; give the value as the document writes it, "
                         "so a reviewer can find it.", "warning")]  # fmt: skip
     out = []
-    missing = [c for c in vc if not source.has(c)]
+    missing = [c for c in vc if source and not source.has(c)]
     if vc and len(missing) == len(vc):
         out.append(problem("clause", f"the text has no clause {', '.join(missing)}."))
-    text = " ".join(_norm(source.text(c)) for c in vc)
+    text = " ".join(_norm(source.text(c)) for c in vc) if source else ""
     said = _norm(v.stated)
     first = said.split(" (")[0]
     number = (re.findall(r"\d+(?:\.\d+)?", first) or [""])[0]
@@ -670,3 +733,65 @@ def _parse_value(text: str) -> float | str:
         return float(text)
     except ValueError:
         return text
+
+
+def unready(doc: Document) -> list[Problem]:
+    """What keeps a draft from being released: rows no person has validated, clauses still
+    ``pending``, and every error ``verify`` finds without the text or ``provisions.check``
+    finds.
+
+    Parameters
+    ----------
+    doc
+        The draft.
+
+    Returns
+    -------
+    list[Problem]
+        The problems, all errors, each naming the provision's id in ``source``.
+    """
+    out = []
+    for p in doc.walk():
+        left = [v.name for v in p.values if v.status != "validated"]
+        if p.status != "validated" or left:
+            what = f" ({', '.join(dict.fromkeys(left))})" if left else ""
+            out.append(Problem("review", f"{p.id}{what} is not reviewed yet.", (p.id,), "error",
+                               p.id))  # fmt: skip
+        if not _cited(p.clause):
+            out.append(Problem("clause", f"{p.id} cites no clause.", (p.id,), "error", p.id))
+    if not doc.provisions:
+        out.append(Problem("empty", f"{doc.id} has no provisions.", (doc.id,), "error", doc.id))
+    return out + [p for p in (*verify(doc), *check_rows(doc)) if p.severity == "error"]
+
+
+def release(doc: Document, previous: Document | None = None) -> Document:
+    """The draft as the next release of its edition's rows, for a design to be pinned to
+    (``references.pin``). Save it as a file of its own and never change it.
+
+    Parameters
+    ----------
+    doc
+        The draft.
+    previous
+        The newest release of the same edition, if there is one.
+
+    Returns
+    -------
+    Document
+        The document with its ``release`` number: 1, or one more than the last.
+
+    Raises
+    ------
+    DataError
+        Something is left to do (``unready``), ``previous`` is another document or edition,
+        or nothing has changed since it.
+    """
+    if left := unready(doc):
+        raise DataError(f"{doc.id} can't be released:\n" + "\n".join(f"- {p}" for p in left))
+    if previous is None:
+        return replace(doc, release=1)
+    if previous.id != doc.id:
+        raise DataError(f"{previous.id} is not an earlier release of {doc.id}.")
+    if replace(doc, release=previous.release).fingerprint == previous.fingerprint:
+        raise DataError(f"Nothing has changed since {doc.id} release {previous.release}.")
+    return replace(doc, release=previous.release + 1)
