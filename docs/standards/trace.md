@@ -18,8 +18,8 @@ end, from one piece of equipment to the other, through every panel, trunk and co
     ANSI/TIA document and claims no TIA compliance. Comments and corrections are welcome on
     [issue #49](https://github.com/eronlloyd/ictdesign/issues/49).
 
-    Until December 25, 2026 this draft was numbered 1.0. It is now 0.1, because it is not
-    finished; the numbering changed no rule and no key of the record.
+    Until December 25, 2026 this draft was numbered 1.0. It is now 0.1, on the way to a finished
+    1.0; the numbering changed no rule and no key of the record.
 
 ## 1. Scope
 

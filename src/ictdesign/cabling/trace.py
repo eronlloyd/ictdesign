@@ -83,9 +83,6 @@ from .build import BuildError, resolve
 from .connections import CABLE_STATUSES, Cable, CableStatus, Plant, Side, Termination
 
 VERSION = "0.1"
-# The number the draft had until it became 0.1 (ictdesign 0.6.0 and earlier wrote it), rules and
-# keys unchanged. A finished TRACE must not reuse "1.0" while records with it are still read.
-_RENUMBERED = {"1.0": "0.1"}
 GUTTER_RULES = ("destination", "plane")
 METHODS = ("A", "B", "C", "U1", "U2")
 MEDIA = {"smf": "single-mode", "mmf": "multimode", "cat": "copper", "dac": "twinax",
@@ -665,8 +662,7 @@ class Trace:
 
     @classmethod
     def from_dict(cls, d: dict) -> Trace:
-        """A record from plain data, as ``loads`` reads it. A record marked 1.0, the draft's number
-        before it became 0.1, is read as 0.1: only the number changed."""
+        """A record from plain data, as ``loads`` reads it."""
         if "trace" not in d:
             raise ICTDesignError('A TRACE record starts with its version: trace = "0.1".')
         unknown = set(d) - {"trace", "title", "admin_class", "gutters", "planes", "device_types",
@@ -685,7 +681,7 @@ class Trace:
             connections=[Connection(**{**c, "a": tuple(c["a"]), "b": tuple(c["b"])})
                          for c in d.get("connections", [])],
             feeds=[TraceFeed(**f) for f in d.get("feeds", [])],
-            version=_RENUMBERED.get(str(d["trace"]), str(d["trace"])),
+            version=str(d["trace"]),
         )  # fmt: skip
 
 

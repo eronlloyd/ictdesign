@@ -209,10 +209,6 @@ True
 
 ```
 
-The draft was numbered 1.0 until December 25, 2026, and ictdesign 0.6.0 and earlier write that
-number. Later versions read a record marked `"1.0"` as 0.1 and save it as `"0.1"`; the
-[1.0 schema](trace-1.0.schema.json) stays published for the files that name it.
-
 `rack_list` and `plant` give the record as the library's own models, a list of
 [`spaces.racks`](../reference/spaces/racks.md) racks and a
 [`cabling.connections`](../reference/cabling/connections.md) plant, so the elevations,

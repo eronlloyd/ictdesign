@@ -186,13 +186,9 @@ def test_schema_describes_the_json_form(doc):
     assert json.loads(json.dumps(s)) == s
 
 
-def test_a_record_from_when_the_draft_was_1_0_reads_as_0_1(doc):
-    old = trace.dumps(doc).replace('"trace": "0.1"', '"trace": "1.0"')
-    assert '"trace": "1.0"' in old
-    assert trace.loads(old) == doc
-    assert json.loads(trace.dumps(trace.loads(old)))["trace"] == "0.1"
-    newer = trace.loads(old.replace('"trace": "1.0"', '"trace": "0.2"'))
-    assert rules(newer) == ["R-7"]
+def test_a_record_of_another_version_is_reported(doc):
+    other = trace.loads(trace.dumps(doc).replace('"trace": "0.1"', '"trace": "1.0"'))
+    assert rules(other) == ["R-7"]
 
 
 def test_the_published_schema_is_up_to_date():
