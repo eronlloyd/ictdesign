@@ -265,6 +265,7 @@ VALIDATION = {
     "osp_structures": (670,), "underground": (670,), "strand": (670,),
     "aerial_loading": (670,), "aerial_clearances": (670,),
     "pole_loading": (670,), "osp_cables": (670,), "locates": (670,), "osp_bonding": (670,),
+    "cvt": (925,), "linkhealth": (925,), "hall_survey": (925,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 

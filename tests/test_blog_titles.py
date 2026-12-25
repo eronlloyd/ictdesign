@@ -8,7 +8,7 @@ import pytest
 POSTS = sorted((Path(__file__).parent.parent / "docs" / "blog" / "posts").glob("*.md"))
 
 # Proper names that keep their capital inside a title. Acronyms (PDF, GPU) need no entry.
-NAMES = {"Division", "Inkscape", "NetBox", "Python"}
+NAMES = {"Division", "Inkscape", "NetBox", "Python", "Revit"}
 
 
 def title(path: Path) -> str:

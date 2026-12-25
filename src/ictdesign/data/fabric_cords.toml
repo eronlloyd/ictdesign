@@ -1,5 +1,5 @@
 # Cords and cables that connect AI fabric nodes and switches, as NVIDIA's DGX SuperPOD data
-# center guides give them, for tray capacity planning (ictdesign.planning.trays). One row per
+# center guides give them. Read by ictdesign.planning.trays and ictdesign.cabling.interconnects. One row per
 # kind: the media it is (fiber or copper), its outside diameter (od_mm), and its weight
 # (weight_kg_per_m), installed minimum bend radius (min_bend_radius_mm) and reach (reach_m, for
 # a cord whose reach is not an optic's), each left out when the source gives none.
