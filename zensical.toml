@@ -127,6 +127,7 @@ nav = [
   ] },
   { "Standards" = [
     "standards/index.md",
+    { "The ictdesign format 1.0 (draft)" = "standards/format.md" },
     { "TRACE 1.0 (draft)" = "standards/trace.md" },
     { "TRACE records" = "standards/trace-format.md" },
     { "Model records" = "standards/records.md" },
@@ -492,6 +493,7 @@ nav = [
     { "markups" = "reference/markups.md" },
     { "mcp" = "reference/mcp.md" },
     { "netbox" = "reference/netbox.md" },
+    { "package" = "reference/package.md" },
     { "precision" = "reference/precision.md" },
     { "problems" = "reference/problems.md" },
     { "provisions" = "reference/provisions.md" },

@@ -2,10 +2,13 @@
 
 A model record is one of the library's models saved as JSON: a rack, a rack or device type,
 a port template, a splice plan, a cable assembly, a cable, a network topology, a planning
-graph or a PON distribution network. A record written by one program reads back unchanged in another, so tools built on the
+graph, a room plan or a PON distribution network. A record written by one program reads back unchanged in another, so tools built on the
 library can save designs, send them through an API and exchange them.
 [`serialize`](../reference/serialize.md) reads and writes records, and a
 [JSON Schema](#json-schemas) for each model lets programs in any language check them.
+
+A design is usually several records, kept together in one `*.ict` file:
+[the ictdesign format](format.md) is the standard for the records and the file.
 
 TRACE records ([TRACE records](trace-format.md)) and stored drawings
 ([`draw.store`](../reference/draw/store.md)) keep formats of their own.
@@ -71,6 +74,12 @@ True
 | Network topology | `ictdesign.topology` | [`network.topology.Topology`](../reference/network/topology.md) |
 | Planning graph | `ictdesign.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
 | PON distribution network | `ictdesign.odn` | [`network.pon.odn.Odn`](../reference/network/pon/odn.md) |
+| Module type | `ictdesign.module-type` | [`spaces.racks.ModuleType`](../reference/spaces/racks.md) |
+| Assembly type | `ictdesign.assembly-type` | [`parts.assembly.AssemblyType`](../reference/parts/assembly.md) |
+| Outside plant records | `ictdesign.osp-records` | [`cabling.osp_records.OspRecords`](../reference/cabling/osp_records.md) |
+| Room plan | `ictdesign.room-plan` | [`spaces.placing.RoomPlan`](../reference/spaces/placing.md) |
+| Design | `ictdesign.design` | [`design.Design`](../reference/design.md) |
+| Markups on a design | `ictdesign.markups` | [`markups.design.DesignMarkups`](../reference/markups/design.md) |
 | Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
 
 ## Saving and loading
@@ -164,7 +173,12 @@ schema until its `format` and `schema` are added.
 [topology](../schemas/topology-1.schema.json) ·
 [graph](../schemas/graph-1.schema.json) ·
 [odn](../schemas/odn-1.schema.json) ·
-[design](../schemas/design-1.schema.json)
+[design](../schemas/design-1.schema.json) ·
+[module type](../schemas/module-type-1.schema.json) ·
+[osp records](../schemas/osp-records-1.schema.json) ·
+[tray study](../schemas/tray-study-1.schema.json) ·
+[room plan](../schemas/room-plan-1.schema.json) ·
+[markups](../schemas/markups-1.schema.json)
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file
