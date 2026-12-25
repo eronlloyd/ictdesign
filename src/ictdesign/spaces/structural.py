@@ -16,7 +16,7 @@ coordinates are mm from the room's north-west corner, x to the east and y to the
 >>> grid.xs_mm, grid.ys_mm
 ((12000.0, 24000.0), (12000.0,))
 >>> grid.names
-('B2', 'B3')
+('A1', 'A2')
 
 ``fit_columns`` moves the lines, within a range of spans each way, until the columns miss the
 cabinets and stay off the floor kept clear. Here a row of cabinets lies under the even grid's
@@ -24,7 +24,7 @@ line, and the fit steps the line off it:
 
 >>> row = [(x, 11400.0, x + 600.0, 12600.0) for x in range(3000, 33000, 600)]
 >>> [grid.names[i] for i in sorted({c for c, _ in hits(grid, row)})]
-['B2', 'B3']
+['A1', 'A2']
 >>> fit = fit_columns(36000, 24000, cabinets=row, span_x_mm=(9000, 15000),
 ...                   span_y_mm=(9000, 15000))
 >>> fit.grid.ys_mm, fit.cabinets_hit
@@ -162,9 +162,10 @@ class ColumnGrid:
     @property
     def names(self) -> tuple[str, ...]:
         """Each column's grid name, as a building grid is read: a letter for its line down
-        the plan and a number for its line across, the north and west walls being A and 1."""
+        the plan and a number for its line across. The first column lines are A and 1: the walls
+        are not grid lines."""
         grid = Grid(kind="columns")
-        return tuple(f"{grid.y_label(j + 1)}{grid.x_label(i + 1)}"
+        return tuple(f"{grid.y_label(j)}{grid.x_label(i)}"
                      for j in range(len(self.ys_mm)) for i in range(len(self.xs_mm)))  # fmt: skip
 
     def tributary_m2(self, column: int) -> float:
@@ -841,10 +842,10 @@ def column_plan(fit: ColumnFit | ColumnGrid, *, cabinets: Sequence[Box] = (),
                    stroke="#ffffff", width=line / 2, layer="equipment"))  # fmt: skip
     for i, x in enumerate(grid.xs_mm):
         d.add(Line(x, -1.5 * em, x, h, stroke="#718096", width=line, dash=True, layer="grid"),
-              Text(x, -2.5 * em, str(i + 2), em, color=ink, layer="grid"))  # fmt: skip
+              Text(x, -2.5 * em, str(i + 1), em, color=ink, layer="grid"))  # fmt: skip
     for j, y in enumerate(grid.ys_mm):
         d.add(Line(-1.5 * em, y, w, y, stroke="#718096", width=line, dash=True, layer="grid"),
-              Text(-2.5 * em, y, Grid(kind="columns").y_label(j + 1), em, color=ink,
+              Text(-2.5 * em, y, Grid(kind="columns").y_label(j), em, color=ink,
                    layer="grid"))  # fmt: skip
     at = 0.0
     for s in grid.spans_x_mm:

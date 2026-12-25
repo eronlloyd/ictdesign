@@ -87,7 +87,7 @@ True
 >>> fit.grid.spans_y_mm
 (9300.0, 9600.0, 9300.0)
 >>> fit.grid.names
-('B2', 'B3', 'B4', 'B5', 'C2', 'C3', 'C4', 'C5')
+('A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4')
 >>> d = column_plan(fit, cabinets=cabinets, keep_clear=keep_clear, title="Fitted grid")
 ```
 
@@ -200,7 +200,7 @@ layout file as its `[columns]` table:
 
 ```pycon
 >>> [k.name for k in fit.grid.keepouts()][:3]
-['B2', 'B3', 'B4']
+['A1', 'A2', 'A3']
 >>> fit.grid.columns_table(rows_along="x")
 {'size_mm': 600.0, 'along_rows_mm': [7200.0, 21400.0, 35600.0, 49800.0], 'across_rows_mm': [9300.0, 18900.0]}
 ```

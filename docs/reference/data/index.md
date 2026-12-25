@@ -39,7 +39,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 11 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 25 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 26 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |

@@ -33,7 +33,7 @@ def test_an_even_grid_has_the_fewest_equal_spans():
     assert g.spans_x_mm == (12000, 12000, 12000)
     assert g.spans_y_mm == (8333.333, 8333.334, 8333.333)
     assert g.centers[:2] == ((12000, 8333.333), (24000, 8333.333))
-    assert g.names == ("B2", "B3", "C2", "C3")
+    assert g.names == ("A1", "A2", "B1", "B2")
 
 
 def test_tributary_area_is_half_of_each_span_around_a_column():
@@ -197,7 +197,7 @@ def test_the_grid_goes_on_a_floor_as_keepouts_and_into_a_layout_file():
     g = ColumnGrid(36000, 24000, (12000, 24000), (12000,))
     lay = Layout(Floor("Hall", rect(0, 0, 36000, 24000), keepouts=g.keepouts()))
     lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="R1"), 11800, 11800)
-    assert any("B2" in p.message for p in lay.check())
+    assert any("A1" in p.message for p in lay.check())
     assert g.columns_table(rows_along="y") == {
         "size_mm": 600.0,
         "along_rows_mm": [12000.0],
@@ -212,6 +212,15 @@ def test_the_plan_marks_hits_in_red():
     svg = to_svg(column_plan(fit, cabinets=ROW, title="Fitted"))
     assert "#c53030" not in svg
     assert "Fitted" in svg
+
+
+def test_the_first_column_lines_are_a_and_1():
+    g = ColumnGrid(36000, 24000, (12000, 24000), (8000, 16000))
+    assert g.names[0] == "A1"  # the walls are not grid lines
+    assert g.names[-1] == "B2"
+    svg = to_svg(column_plan(g))
+    assert ">A<" in svg and ">1<" in svg
+    assert ">C<" not in svg and ">3<" not in svg
 
 
 def test_module_doctests():
