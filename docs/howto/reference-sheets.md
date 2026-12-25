@@ -20,7 +20,7 @@ hand-made or AI-generated infographic isn't:
 This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheets, and
 [`refsheets.layout`](../reference/refsheets/layout.md), which puts them on a page.
 [#328](https://github.com/eronlloyd/ictdesign/issues/328) tracks the topics planned. Every
-sheet in the library is on the [Resources](../resources/index.md) page, to print or download.
+sheet in the library is on the [Reference sheets](../resources/reference-sheets.md) page, to print or download.
 
 ## Draw a sheet from the library
 
@@ -29,7 +29,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['25-pair-color-code', 'aerial-clearances', 'av-transports', 'bend-radius', 'bonding-riser', 'breakouts', 'cable-categories', 'cable-listings', 'cable-tray-sizes', 'common-equations', 'conduit-pulling', 'connector-field-guide', 'connector-splice-loss', 'connector-types', 'connector-variants', 'copper-certification', 'copper-channel', 'das-link-budget', 'das-passives', 'dc-plants', 'dispersion-limits', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'duct-banks', 'dwdm-grids', 'end-face-zones', 'erces-at-a-glance', 'fault-managed-power', 'fiber-cables', 'fiber-color-code', 'fiber-per-gpu', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing', 'leaf-spine-fabrics', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'otdr-event-signatures', 'outside-plant-symbols', 'plug-id-card', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'rack-anatomy', 'radio-bands', 'rail-optimized-fabrics', 'reading-a-splice-diagram', 'reading-an-otdr-trace', 'rf-basics', 'rf-connectors', 'rj45-pinouts', 'room-acoustics', 'seating-and-access', 'spe-and-podl', 'speaker-lines', 'split-plans', 'telco-console', 'tia-606-identifiers', 'tier1-testing', 'transceiver-names', 'tray-fill-and-spans', 'units-for-ict', 'ups-topologies', 'wavelength-bands', 'which-standard', 'wifi-bands-and-walls', 'working-clearances']
+['25-pair-color-code', 'aerial-clearances', 'ai-interconnects', 'av-transports', 'bend-radius', 'bonding-riser', 'breakouts', 'busbar-and-liquid-loop', 'cable-categories', 'cable-listings', 'cable-tray-sizes', 'common-equations', 'conduit-pulling', 'connector-field-guide', 'connector-splice-loss', 'connector-types', 'connector-variants', 'copper-certification', 'copper-channel', 'das-link-budget', 'das-passives', 'dc-plants', 'dispersion-limits', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'duct-banks', 'dwdm-grids', 'end-face-zones', 'erces-at-a-glance', 'fault-managed-power', 'fiber-cables', 'fiber-color-code', 'fiber-per-gpu', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing', 'leaf-spine-fabrics', 'link-fault-guide', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'otdr-event-signatures', 'outside-plant-symbols', 'plug-id-card', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'rack-anatomy', 'radio-bands', 'rail-optimized-fabrics', 'reading-a-splice-diagram', 'reading-an-otdr-trace', 'rf-basics', 'rf-connectors', 'rj45-pinouts', 'room-acoustics', 'seating-and-access', 'spe-and-podl', 'speaker-lines', 'split-plans', 'telco-console', 'tia-606-identifiers', 'tier1-testing', 'transceiver-names', 'tray-fill-and-spans', 'units-for-ict', 'ups-topologies', 'wavelength-bands', 'which-standard', 'wifi-bands-and-walls', 'working-clearances']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -256,7 +256,7 @@ letter-portrait 1700 × 2200  US Letter, portrait: print and PDF
 a4-portrait 1654 × 2339  ISO A4, portrait: print and PDF
 ```
 
-The paper formats (`paper` is true) are the ones printed from a PDF, and the Resources page
+The paper formats (`paper` is true) are the ones printed from a PDF, and the Reference sheets page
 offers a PDF of each one a sheet is made for.
 
 Type is sized to the page's short side, so every format has the same proportions. A sheet
@@ -371,7 +371,7 @@ has with its unit, its source and what is still to be verified, with its path in
 ![A Letter data sheet titled Type 3, with a table of its standard, IEEE 802.3bt, its voltages, pairs, highest class, the most it allocates at a port, 60 W, its current per pair set and loop resistance, over its source and the standards still to be verified](images/poe-at-a-glance-type-3-letter.svg)
 
 The data of every sheet in the library is here to download, written by
-`scripts/refsheet_data.py`, which also writes the [Resources](../resources/index.md) page
+`scripts/refsheet_data.py`, which also writes the [Reference sheets](../resources/reference-sheets.md) page
 that lists them. The sheets' PDF, PNG and SVG files are drawn when the docs site is built
 (`scripts/refsheet_data.py --downloads`), and each GitHub release carries a zip of every
 sheet's PDFs:
@@ -423,7 +423,7 @@ with the library and take every value on it from a model, so the sheet stays rig
 
 To add a sheet to the library, put its function in a module of `refsheets`, give it the
 `data` it draws (a `DataTable` per kind of item, from the same model calls as the drawing),
-give it a `category` for the Resources page, list it in `SHEETS`, run
+give it a `category` for the Reference sheets page, list it in `SHEETS`, run
 `scripts/refsheet_data.py` (which lists it on that page), and pin it in
 `tests/test_refsheets.py`, which checks each sheet's text sizes, its SVG digest on every format, a golden image, its
 values against the model it draws, and its data.

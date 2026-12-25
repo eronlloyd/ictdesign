@@ -30,6 +30,10 @@ they share) overall width and depth, the spine zone, the row pitch and the corri
 >>> [p.kind for p in check(HallTemplate(corridor_mm=1200, backbone_tray_tiers=3))]
 ['fitting-clearance', 'corridor', 'tray-tiers']
 
+``planning.floor.rules`` reads rule files: what a hall layout must meet and what makes one better,
+to judge several designs and rank them (#980). ``planning.floor.rows`` fits lines and rows of
+cabinets around a room's columns, doors and walls (#994).
+
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.
 """
@@ -44,12 +48,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ..problems import Problem
-from .reference import PlanningError
+from ...problems import Problem
+from ..reference import PlanningError
 
 if TYPE_CHECKING:
-    from ..network.rail import Topology
-    from ..spaces.floor import Layout
+    from ...network.rail import Topology
+    from ...spaces.floor import Layout
 
 __all__ = ["CORRIDOR_EDGE_MM", "CORRIDOR_MM", "CONVENTION", "FITTING_CLEARANCE_MM", "Block",
            "DealtHall", "HallError", "HallTemplate", "annotate", "check", "deal", "lane_share",
@@ -280,10 +284,10 @@ def deal(template: HallTemplate, ra: str, sus: int) -> DealtHall:
     ValueError
         If the SUs don't fit the compute positions.
     """
-    from ..network.rail import superpod
-    from ..spaces.floor import Floor, Layout, Pathway, rect
-    from ..spaces.racks import Rack, rack_type
-    from .trays import switch_racks
+    from ...network.rail import superpod
+    from ...spaces.floor import Floor, Layout, Pathway, rect
+    from ...spaces.racks import Rack, rack_type
+    from ..trays import switch_racks
 
     t = template
     topo = superpod(ra, sus)
@@ -373,7 +377,7 @@ def lane_share(ra: str, *, oob: bool = False) -> float:
     >>> round(lane_share("dgx-gb300"), 2), round(lane_share("dgx-h100"), 2)
     (0.73, 1.0)
     """
-    from .trays import fiber_scaling
+    from ..trays import fiber_scaling
 
     area = {name: mm2 for name, _, mm2 in fiber_scaling(ra).by_fabric(oob_in_row=oob)}
     total = sum(area.values())
@@ -398,7 +402,7 @@ def annotate(d, hall: DealtHall, *, mw: float | None = None):
     """Draw on ``d`` (a plan of ``hall.layout``) each SU's outline, number and length, the
     pod's width and depth (with its kW/m² when ``mw`` is given), the spine zone, the row
     pitch and the corridor. Returns ``d``."""
-    from ..draw import Dim, Rect, Text
+    from ...draw import Dim, Rect, Text
 
     t = hall.template
     ink = "#1d2430"

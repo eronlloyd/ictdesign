@@ -16,7 +16,7 @@ tags:
 # What plug is that: connectors and modules from RF to OSFP
 
 A technician holding an unlabeled cord wants one thing: its name. Five new sheets on the
-[Resources](../../resources/index.md#connectors-and-pluggables) page answer that for every
+[Reference sheets](../../resources/reference-sheets.md#connectors-and-pluggables) page answer that for every
 plug the library draws, from coax connectors on a DAS head end to the parallel modules in an
 AI fabric. Each is drawn from the same data the library designs with, so the sheet and the
 design never disagree.
@@ -107,7 +107,7 @@ end, and `breakouts()` gives the same splits for any parallel module:
 
 ## Learn more
 
-- [Resources](../../resources/index.md#connectors-and-pluggables): the connector and
+- [Reference sheets](../../resources/reference-sheets.md#connectors-and-pluggables): the connector and
   pluggable sheets, to print or download
 - [`parts.plugs`](../../reference/parts/plugs.md): every plug and its dimensions
 - [`optical.ethernet`](../../reference/optical/ethernet.md): Ethernet PMDs, names and breakouts

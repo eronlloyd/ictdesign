@@ -14,7 +14,9 @@ with [`schematic.models.from_backbone`](../reference/schematic/models.md). The w
 [`examples/schematic/backbone.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/backbone.py).
 Its companion is the [bonding riser](bonding.md): the same building, bonded. To place the risers
 on the floor plans and build the backbone from them, see
-[stack the backbone risers](horizontal-cabling.md#stack-the-backbone-risers).
+[stack the backbone risers](horizontal-cabling.md#stack-the-backbone-risers). The design guide
+[Designing a telecommunications room](../resources/design-guides/telecom-room/scaling.md) shows the
+riser of a whole building.
 
 ![A four-story backbone riser: the main cross-connect in the entrance room and a horizontal cross-connect on each floor above, singlemode backbones A and B up separate sleeves, Category 3 voice backbones up a third, a schedule of the cables and each sleeve's fill, and three problems numbered in red](images/backbone-riser.svg)
 

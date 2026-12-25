@@ -67,8 +67,42 @@ def strip(text: str, start: int, end: int) -> Word:
     return Word(s.strip(), start + lead, start + lead + len(s.strip()))
 
 
+def cut(text: str, at: str) -> list[Word]:
+    """A line cut at a character outside quotes, as ``fields`` cuts at commas. A ``"`` right
+    after a digit, outside quotes, is an inch mark and opens nothing: ``3' 6"``.
+
+    Parameters
+    ----------
+    text
+        The line.
+    at
+        The character to cut at.
+
+    Returns
+    -------
+    list[Word]
+        The pieces, without the spaces around them.
+
+    >>> [w.text for w in cut("fdh-1, 12' 6\\" | \\"Lot 4 | 5\\"", "|")]
+    ['fdh-1, 12\\' 6"', '"Lot 4 | 5"']
+    """
+    return _cut(text, at)[0]
+
+
+def _cut(text: str, at: str) -> tuple[list[Word], bool]:
+    out, start, quoted = [], 0, False
+    for i, ch in enumerate(text):
+        if ch == '"':
+            quoted = not quoted and not text[max(i - 1, 0)].isdigit()
+        elif ch == at and not quoted:
+            out.append(strip(text, start, i))
+            start = i + 1
+    return [*out, strip(text, start, len(text))], quoted
+
+
 def fields(text: str) -> list[Word]:
-    """The comma-separated fields of a line; a comma inside quotes is kept.
+    """The comma-separated fields of a line; a comma inside quotes is kept, and a ``"`` right
+    after a digit is an inch mark (``cut``).
 
     Parameters
     ----------
@@ -80,17 +114,10 @@ def fields(text: str) -> list[Word]:
     list[Word]
         The fields.
     """
-    out, start, quoted = [], 0, False
-    for i, ch in enumerate(text):
-        if ch == '"':
-            quoted = not quoted
-        elif ch == "," and not quoted:
-            out.append(strip(text, start, i))
-            start = i + 1
+    out, quoted = _cut(text, ",")
     if quoted:
         raise LineError("A quote is not closed.", text, (text.rfind('"'), len(text)),
                         'Close it with another ".')  # fmt: skip
-    out.append(strip(text, start, len(text)))
     return out
 
 
@@ -132,4 +159,4 @@ def suggest(word: str, choices) -> str:
     return "Did you mean " + next(c for c in choices if c.upper() == found[0]) + "?"
 
 
-__all__ = ["LineError", "Word", "fields", "strip", "suggest", "unquote"]
+__all__ = ["LineError", "Word", "cut", "fields", "strip", "suggest", "unquote"]

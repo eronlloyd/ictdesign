@@ -58,17 +58,17 @@ from typing import TYPE_CHECKING
 
 from ..draw import Drawing
 from ..errors import ICTDesignError
-from ..lines import LineError, Word, fields, strip, suggest, unquote
+from ..lines import LineError, Word, cut, fields, strip, suggest, unquote
 from ..spaces import rackbuild
 from ..spaces.racks import Rack
-from .assemblies import LENGTH_UNITS, NETBOX_CABLE_TYPES, Assembly
+from .assemblies import NETBOX_CABLE_TYPES, Assembly
+from .build import cable_length
 from .connections import CABLE_STATUSES, SIDES, Cable, Plant, Termination
 
 if TYPE_CHECKING:
     from .trace import Trace
 
 _RANGE = re.compile(r"^(\d+)\s*-\s*(\d+)$")
-_LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$")
 _TO = re.compile(r"\s+to\s+", re.IGNORECASE)
 _BARE = re.compile(r"^[^,|\"#\s]+$")
 _ASSEMBLY_WORDS = ("cord", "trunk", "breakout", "assembly")
@@ -202,14 +202,7 @@ def _pieces(text: str) -> list[tuple[int, str]]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        start, quoted = 0, False
-        for i, ch in enumerate(line):
-            if ch == '"':
-                quoted = not quoted
-            elif ch == "|" and not quoted:
-                out.append(line[start:i].strip())
-                start = i + 1
-        out.append(line[start:].strip())
+        out += [w.text for w in cut(line, "|")]
     return list(enumerate((p for p in out if p), 1))
 
 
@@ -338,12 +331,13 @@ def _plain(text: str, parts: list[Word]) -> dict:
         if f.text.lower().startswith("label"):
             out["label"] = unquote(strip(text, f.start + 5, f.end).text)
             continue
-        m = _LENGTH.match(f.text)
-        if not m or m.group(2).lower() not in LENGTH_UNITS:
+        try:
+            size, unit = cable_length(f, text)
+        except LineError:
             raise LineError(f"“{f.text}” is not a length or a label.", text, (f.start, f.end),
                             'A plain cable takes its length and a label: cat6a, 3 m, '
-                            'label "Uplink"')  # fmt: skip
-        out["length"], out["length_unit"] = float(m.group(1)), m.group(2).lower()
+                            'label "Uplink"') from None  # fmt: skip
+        out["length"], out["length_unit"] = float(size), unit
     return out
 
 

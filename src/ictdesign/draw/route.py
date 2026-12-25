@@ -18,12 +18,17 @@ from bisect import bisect_left, bisect_right
 
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, close
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]  # x, y, width, height
 _State = tuple[Point, tuple[int, int] | None]  # a point and the direction that reached it
 _EPS = COINCIDENT_MM
+_STEP_MM = 0.01  # points nearer than this are one point to a bend's measure
+
+
+class RouteError(ICTDesignError, ValueError):
+    """A bend that does not fit the room it is given."""
 
 
 def _inside(x: float, y: float, b: Box) -> bool:
@@ -280,4 +285,148 @@ def s_curve(start: Point, end: Point, *, steps: int = 24) -> list[Point]:
     return out
 
 
-__all__ = ["Box", "Point", "crosses", "nudge", "orthogonal", "s_curve", "simplify"]
+def s_bend_run_mm(rise_mm: float, radius_mm: float) -> float:
+    """The least run an S bend (``s_bend``) of radius ``radius_mm`` needs to rise
+    ``rise_mm``: two quarter circles where it rises twice the radius or more, less where it
+    rises less.
+
+    Parameters
+    ----------
+    rise_mm
+        How far the bend moves across, either way.
+    radius_mm
+        The radius of its two arcs.
+
+    Returns
+    -------
+    float
+        The least run, along.
+
+    Examples
+    --------
+    >>> s_bend_run_mm(60, 25), round(s_bend_run_mm(10, 25), 3), s_bend_run_mm(0, 25)
+    (50, 30.0, 0.0)
+    """
+    h = abs(rise_mm)
+    if h >= 2 * radius_mm:
+        return 2 * radius_mm
+    return 2 * math.sqrt(max(0.0, radius_mm * h - h * h / 4))
+
+
+def s_bend(start: Point, end: Point, radius_mm: float, *, step_deg: float = 5.0) -> list[Point]:
+    """A cable's S bend from ``start`` to ``end``, leaving and arriving level, as it lies on a
+    bench: an arc of ``radius_mm``, a straight, and an arc of ``radius_mm`` back, so it bends
+    no tighter than that radius anywhere (unlike ``s_curve``, whose ends can bend tight). The
+    run between the points must be at least ``s_bend_run_mm``.
+
+    Parameters
+    ----------
+    start
+        Where it starts.
+    end
+        Where it ends.
+    radius_mm
+        The radius of its arcs, to the cable's center line.
+    step_deg
+        The angle of each straight step on the arcs.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The points.
+
+    Raises
+    ------
+    RouteError
+        The run is too short to rise that far at that radius.
+
+    Examples
+    --------
+    >>> pts = s_bend((0, 0), (50, 60), 25)
+    >>> pts[0], pts[-1], round(least_radius_mm(pts), 1)
+    ((0.0, 0.0), (50.0, 60.0), 25.0)
+    """
+    (x0, y0), (x1, y1) = start, end
+    run, h = abs(x1 - x0), abs(y1 - y0)
+    sx = 1.0 if x1 >= x0 else -1.0
+    sy = 1.0 if y1 >= y0 else -1.0
+    r = float(radius_mm)
+    if h < _EPS:
+        return [(float(x0), float(y0)), (float(x1), float(y1))]
+    need = s_bend_run_mm(h, r)
+    if run < need - _EPS:
+        raise RouteError(f"An S bend of radius {r:g} rising {h:g} needs a run of {need:.4g}, "
+                         f"not {run:g}.")  # fmt: skip
+    hi = math.pi / 2 if h >= 2 * r else math.acos(1 - h / (2 * r))
+    lo = 0.0
+
+    def along(t: float) -> float:  # the run an angle t gives, falling as t grows
+        if t <= 0:
+            return math.inf
+        return 2 * r * math.sin(t) + (h - 2 * r * (1 - math.cos(t))) / math.tan(t)
+
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if along(mid) > run else (lo, mid)
+    t = hi
+    n = max(6, math.ceil(math.degrees(t) / step_deg))  # smooth however gentle
+    local = [(r * math.sin(t * k / n), r * (1 - math.cos(t * k / n))) for k in range(n + 1)]
+    local += [(run - r * math.sin(t * k / n), h - r * (1 - math.cos(t * k / n)))
+              for k in range(n, -1, -1)]  # fmt: skip
+    out = [(float(x0), float(y0))]
+    for x, y in local[1:-1]:
+        q = (round(x0 + sx * x, 6), round(y0 + sy * y, 6))
+        if math.dist(q, out[-1]) > _STEP_MM:  # the arcs meet where there is no straight
+            out.append(q)
+    return [*out, (float(x1), float(y1))]  # the ends exactly
+
+
+def least_radius_mm(points) -> float:
+    """The tightest bend along a polyline: the least radius of a circle through three points
+    in a row, to the line's center (``math.inf`` for a straight line). A curve drawn as a
+    polyline of short steps gives its least radius of curvature.
+
+    Parameters
+    ----------
+    points
+        The polyline's points.
+
+    Returns
+    -------
+    float
+        The least radius.
+
+    Examples
+    --------
+    >>> least_radius_mm([(0, 0), (10, 0), (20, 0)])
+    inf
+    >>> least_radius_mm([(10, 0), (0, 10), (-10, 0)])
+    10.0
+    """
+    pts: list = []
+    for p in points:  # a point drawn twice, or as good as, bends nothing
+        if not pts or math.dist(p, pts[-1]) > _STEP_MM:
+            pts.append(p)
+    least = math.inf
+    for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
+        cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        if close(cross, 0.0):
+            continue
+        r = math.dist(a, b) * math.dist(b, c) * math.dist(c, a) / (2 * abs(cross))
+        least = min(least, r)
+    return round(least, 4) if math.isfinite(least) else least
+
+
+__all__ = [
+    "Box",
+    "Point",
+    "RouteError",
+    "crosses",
+    "least_radius_mm",
+    "nudge",
+    "orthogonal",
+    "s_bend",
+    "s_bend_run_mm",
+    "s_curve",
+    "simplify",
+]

@@ -10,7 +10,8 @@ patch panels, the cable runway and its supports, a power conduit, and patch cord
 port to port. It writes the model as an IFC4X3 file and checks it. Then it reads the file back
 into the library, reads a file from another tool and plans on an architect's model. The writer
 and reader are in [`ifc`](../reference/ifc/index.md); the plan they follow is
-[issue #354](https://github.com/eronlloyd/ictdesign/issues/354).
+[issue #354](https://github.com/eronlloyd/ictdesign/issues/354). Why each part maps the way it does is in the topic guide
+[How the library maps to IFC](../topics/ifc.md).
 
 IFC needs the `ifc` extra, which installs [IfcOpenShell](https://ifcopenshell.org/):
 
@@ -378,3 +379,55 @@ Cables leave an upper tray over its edge, past the tray below, when it is as wid
 wider. `find_rack` gives an imported cabinet's key, its GlobalId, from its name.
 [`routing.tray_study`](tray-branches.md) and `branch_plan` take the name itself. Fittings that change level are not read,
 so trays joined by a riser in the model come in apart.
+
+## Re-issue after a change
+
+A design changes after it is issued, and the coordinator reloads the new file over the old one.
+Because every GlobalId comes from an element's key, an element that is still there keeps its
+GlobalId, and the reload shows only what changed. Keep the model of the issued design, change
+the layout, and compare the two by key. Here a third cabinet joins the row:
+
+```pycon
+>>> issued = {e.key: e for e in ifc_model(lay, plant).elements}
+>>> extra = parse("rack A03, generic-cabinet-42u-600x1070\nU42 PP-A03-1, patch-panel-24-1u")
+>>> placed = lay.row([extra], (2700, 1500), facing="south", space=tr)
+>>> revised = {e.key: e for e in ifc_model(lay, plant).elements}
+>>> sorted(set(revised) - set(issued)), sorted(set(issued) - set(revised))
+(['device:PP-A03-1', 'rack:A03', 'waterfall:A03:Runway A'], [])
+>>> all(revised[k].global_id == e.global_id for k, e in issued.items())
+True
+```
+
+The new cabinet brings its panel and a waterfall from the runway, and nothing was removed.
+Every element that was there keeps its GlobalId. One of them did change: the runway's third
+support moved 10 mm along the run to clear the new waterfall, so the reload shows it moved,
+not deleted and redrawn.
+
+```pycon
+>>> [k for k, e in issued.items() if k in revised and revised[k] != e]
+['pathway:Runway A:1:support:3', 'pathway:Runway A:1:support:3:strut', 'pathway:Runway A:1:support:3:rod:1', 'pathway:Runway A:1:support:3:rod:2']
+>>> issued["pathway:Runway A:1:support:3"].origin, revised["pathway:Runway A:1:support:3"].origin
+((3165.067, -2035.0, 2450.0), (3175.0, -2035.0, 2450.0))
+```
+
+The same comparison is a revision list for the transmittal: what was added, what was removed
+and what moved. Issue the revised file with its own date. For a tool that reads only IFC4, pass
+`schema="IFC4"`: the GlobalIds are the same, and a predefined type that IFC4 lacks is written
+as USERDEFINED with the IFC4.3 name in `ObjectType`
+([`ifc.mapping`](../reference/ifc/mapping.md)):
+
+```pycon
+>>> import ifcopenshell.util.element
+>>> f4 = to_ifc(lay, plant, issued="2026-12-20", schema="IFC4")
+>>> f4.schema_identifier
+'IFC4'
+>>> cab = next(e for e in f4.by_type("IfcFurniture") if e.Name == "A01")
+>>> cab.GlobalId == revised["rack:A01"].global_id
+True
+>>> cabinet_type = ifcopenshell.util.element.get_type(cab)
+>>> cabinet_type.PredefinedType, cabinet_type.ElementType
+('USERDEFINED', 'TECHNICALCABINET')
+```
+
+Why each part maps to the class it does, in either schema, is in
+[How the library maps to IFC](../topics/ifc.md).

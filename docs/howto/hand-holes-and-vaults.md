@@ -11,7 +11,7 @@ what drives over it. This recipe lists the typical sizes the library carries, dr
 scale in plan and in section with
 [`pathways.structure_details`](../reference/pathways/structure_details.md), and sets them all
 side by side as a gallery. The same gallery is the
-[hand holes and vaults reference sheet](../resources/index.md#outside-plant).
+[hand holes and vaults reference sheet](../resources/reference-sheets.md#outside-plant).
 
 The sizes are generic rows of [`osp_structures.toml`](../reference/data/osp_structures.md),
 typical of makers' catalogs and not products, and their cover ratings are ANSI/SCTE 77 tiers

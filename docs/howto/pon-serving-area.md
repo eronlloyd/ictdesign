@@ -19,7 +19,7 @@ draws the split plan and charts every ONT against the class. Each step uses one 
     losses from ITU-T G.671. The fiber backscatter in the return loss and the coexistence
     element losses are typical planning values that need validation against the parts used.
 
-The [PON at a glance](../resources/index.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked) reference sheet puts the
+The [PON at a glance](../resources/reference-sheets.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked) reference sheet puts the
 wavelengths and class windows used below on one page.
 
 ## Choose the split
@@ -205,6 +205,6 @@ to the budget as `other_loss_db`, or move the cabinet closer.
 ## Learn more
 
 - [`network.pon`](../reference/network/pon.md): every module used here.
-- [PON at a glance](../resources/index.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked): the wavelengths and class
+- [PON at a glance](../resources/reference-sheets.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked): the wavelengths and class
   windows on one page.
 - [Network design](network.md): the other network recipes.

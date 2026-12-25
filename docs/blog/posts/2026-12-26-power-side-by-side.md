@@ -17,7 +17,7 @@ tags:
 A camera on a pole, an access point in a ceiling and a radio on a roof all need power, and
 there is more than one way to bring it: PoE on the data cable, a Class 2 or 3 circuit, fault
 managed power over light cable, or a −48 V DC feed. Four new sheets on the
-[Resources](../../resources/index.md#power) page compare them, each computed by
+[Reference sheets](../../resources/reference-sheets.md#power) page compare them, each computed by
 [`power`](../../reference/power/poe.md) from the same rows a design checks against.
 
 <!-- more -->
@@ -88,7 +88,7 @@ its battery how long it holds. The UPS sheet gives all three, from
 
 ## Learn more
 
-- [Resources](../../resources/index.md#power): the power sheets, to print or download
+- [Reference sheets](../../resources/reference-sheets.md#power): the power sheets, to print or download
 - [`power.fmp`](../../reference/power/fmp.md): fault managed power links
 - [`power.dc`](../../reference/power/dc.md) and [`power.ups`](../../reference/power/ups.md):
   DC plants, UPS load and runtime

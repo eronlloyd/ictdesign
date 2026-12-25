@@ -129,6 +129,6 @@ C-004 SW-1 AUDIO OUT > DSP-1 IN 1    C-004 DSP-1 IN 1 < SW-1 AUDIO OUT
   [`av_transport.toml`](../reference/data/av_transport.md).
 - [`schematic.av`](../reference/schematic/av.md) for the A/V symbols and the signal colors.
 - The reference sheet
-  [*A/V signal transports and their reach*](../resources/index.md#av-signal-transports-and-their-reach),
+  [*A/V signal transports and their reach*](../resources/reference-sheets.md#av-signal-transports-and-their-reach),
   every transport's longest run on one page.
 - The [A/V topic page](../topics/av.md) for the rest of the package.

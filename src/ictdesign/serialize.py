@@ -33,7 +33,8 @@ carry free attributes) defines three hooks that this module calls in place of it
 fields can each be right and still not make a whole (a room plan) defines ``_check_read(self)``,
 which raises ValueError.
 
-``ictdesign.package`` keeps several records together in one ``*.ict`` file.
+``ictdesign.package`` keeps several records together in one ``*.ict`` file. ``content_hash``
+names what a record holds, from its ``canonical`` JSON.
 
 TRACE records (``cabling.trace``), stored drawings (``draw.store``) and OTDR traces keep their
 own formats.
@@ -53,12 +54,14 @@ True
 devices[0].device_type.u_height: expected a number, got 'two'.
 """
 
+import hashlib
 import importlib
 import json
 import math
 import types
 import typing
 from dataclasses import MISSING, fields, is_dataclass
+from decimal import Decimal
 from functools import cache
 from importlib import resources
 from pathlib import Path
@@ -67,8 +70,8 @@ from typing import Any
 from .errors import ICTDesignError
 
 __all__ = ["MODELS", "SerializationError", "model_name", "to_dict", "from_dict", "dumps",
-           "loads", "save", "load", "json_schema", "schema_file", "canonical", "digest",
-           "decode", "schema_of"]  # fmt: skip
+           "loads", "save", "load", "json_schema", "schema_file", "canonical",
+           "content_hash", "digest", "decode", "schema_of"]  # fmt: skip
 
 PREFIX = "ictdesign."
 # Records written before the library was renamed (0.4 and earlier) carry this prefix; they
@@ -96,6 +99,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "tray-study": ("ictdesign.routing.tray_records:TrayRecords", 1),
     "room-plan": ("ictdesign.spaces.placing:RoomPlan", 1),
     "markups": ("ictdesign.markups.design:DesignMarkups", 1),
+    "version": ("ictdesign.versions:Version", 1),
     "layout": ("ictdesign.spaces.floor:Layout", 1),
     "module": ("ictdesign.modules.stamps:Module", 1),
 }
@@ -169,38 +173,9 @@ def model_name(obj: Any) -> str:
 # --- canonical JSON ------------------------------------------------------------------------------
 
 
-def canonical(data: Any) -> str:
-    """``data`` as canonical JSON, the one form the library hashes: keys sorted at every level,
-    no whitespace between tokens, text as UTF-8 rather than ``\\u`` escapes, and no NaN or
-    infinity. The same data always gives the same text, so stored drawings, routing stamps and
-    any other hash of plain data agree on what "the same" means.
-
-    Parameters
-    ----------
-    data
-        Plain data: dicts with string keys, lists, strings, numbers, booleans and None.
-
-    Returns
-    -------
-    str
-        The canonical JSON text.
-
-    Raises
-    ------
-    ValueError
-        A number is NaN or infinite, which JSON can't write.
-
-    Examples
-    --------
-    >>> canonical({"b": 1, "a": ["Ø", 2.5]})
-    '{"a":["Ø",2.5],"b":1}'
-    """
-    return json.dumps(data, sort_keys=True, ensure_ascii=False, allow_nan=False,
-                      separators=(",", ":"))  # fmt: skip
-
-
 def digest(data: Any) -> str:
-    """The SHA-256 of ``data`` written as ``canonical`` JSON, encoded as UTF-8, in hex.
+    """The SHA-256 of ``data`` written as ``canonical`` JSON (RFC 8785), encoded as UTF-8, in
+    hex.
 
     Parameters
     ----------
@@ -219,9 +194,7 @@ def digest(data: Any) -> str:
     >>> len(digest([]))
     64
     """
-    import hashlib
-
-    return hashlib.sha256(canonical(data).encode("utf-8")).hexdigest()
+    return hashlib.sha256(canonical(data).encode("utf-8", "surrogatepass")).hexdigest()
 
 
 # --- to data -------------------------------------------------------------------------------------
@@ -300,6 +273,63 @@ def dumps(obj: Any, indent: int | None = 2) -> str:
         A number is NaN or infinite.
     """
     return json.dumps(to_dict(obj), indent=indent, ensure_ascii=False, allow_nan=False) + "\n"
+
+
+def canonical(data: Any) -> str:
+    """Plain data as canonical JSON (RFC 8785): the same data in one way, whatever order its keys
+    were in and however its numbers were written.
+
+    Parameters
+    ----------
+    data
+        Plain data, as ``to_dict`` or ``json.loads`` gives it. A whole number past 2**53, which
+        the RFC has no place for, keeps all its digits.
+
+    Returns
+    -------
+    str
+        The JSON text, on one line.
+
+    Raises
+    ------
+    ICTDesignError
+        A number is NaN or infinite.
+
+    Examples
+    --------
+    >>> canonical({"b": 40.0, "a": [0.00001, None, "é"]})
+    '{"a":[0.00001,null,"é"],"b":40}'
+    """
+    if isinstance(data, dict):
+        keys = sorted(data, key=lambda k: k.encode("utf-16-be", "surrogatepass"))
+        return "{" + ",".join(f"{canonical(k)}:{canonical(data[k])}" for k in keys) + "}"
+    if isinstance(data, (list, tuple)):
+        return "[" + ",".join(map(canonical, data)) + "]"
+    if isinstance(data, float):
+        if not math.isfinite(data):
+            raise ICTDesignError(f"{data} is not a JSON number.")
+        text = repr(data + 0.0)  # + 0.0 makes -0.0 plain 0.0
+        exponent = text.partition("e")[2]
+        if exponent and -7 < int(exponent) < 21:  # where the RFC writes the digits out
+            text = format(Decimal(text), "f")
+        return text.removesuffix(".0").replace("e-0", "e-")
+    return json.dumps(data, ensure_ascii=False)
+
+
+def content_hash(record: Any) -> str:
+    """What a record holds as one short text, ``"sha256:…"``: equal for two that hold the same.
+
+    Parameters
+    ----------
+    record
+        A model, or a record's plain data.
+
+    Returns
+    -------
+    str
+        SHA-256 of the canonical JSON.
+    """
+    return "sha256:" + digest(record if isinstance(record, dict) else to_dict(record))
 
 
 def save(obj: Any, path: str | Path) -> None:
@@ -586,6 +616,7 @@ def _choices() -> dict[tuple[str, str], tuple]:
     """Closed sets of values that come from data rather than a ``Literal`` type, by (class,
     field): JSON Schema enums. A field typed with a ``Literal`` gets its enum from the type."""
     from .cabling import assemblies as asm
+    from .draw.transmittal import PURPOSES
     from .spaces.placing import COMPASS, EDGES, KINDS
 
     cable_types = asm.NETBOX_CABLE_TYPES
@@ -595,6 +626,7 @@ def _choices() -> dict[tuple[str, str], tuple]:
         ("Assembly", "length_unit"): tuple(asm.LENGTH_UNITS),
         ("Cable", "type"): ("", *cable_types),
         ("Cable", "length_unit"): tuple(asm.LENGTH_UNITS),
+        ("Version", "purpose"): ("", *PURPOSES),
         ("Item", "kind"): KINDS,
         ("Item", "facing"): sides,
         ("Door", "wall"): sides,

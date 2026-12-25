@@ -20,6 +20,7 @@ from ictdesign.cabling.catalog import (
 )
 from ictdesign.draw import Group
 from ictdesign.draw.svg import svg_file
+from ictdesign.network.topology import optic
 
 
 def svg_text(d) -> str:
@@ -104,6 +105,20 @@ def test_part_numbers_name_their_fields():
 def test_bad_part_numbers_are_refused(pn):
     with pytest.raises(ValueError):
         from_part_number(pn)
+
+
+def test_an_mpo_may_be_angled_on_multimode():
+    """The NDR SR4 optics take an MPO-12/APC on OM4 (``ndr-400g-sr4`` in transceivers.toml), so
+    the cord between two of them is made; an LC or SC still may not be. Its return loss is
+    multimode's grade, not the single-mode APC's."""
+    port = optic("ndr-400g-sr4")
+    assert (port["connector"], port["fiber"], port["polish"]) == ("mpo", "mmf", "apc")
+    cord = from_part_number("MPO12AF-MPO12AF-OM4-10M-B")
+    assert cord.name == "MPO-12/APC/unpinned–MPO-12/APC/unpinned trunk, OM4, 10 m"
+    assert check(cord) == []
+    assert ("Return loss, end A", "≥ 20 dB (grade 2m)") in performance(cord)
+    assert "MPO-12/APC" in svg_text(spec_sheet(cord))
+    assert check(from_part_number("MPO12PF-12LCA-OM4-5M-A-L0.5"))[0].kind == "polish"
 
 
 def test_check_finds_what_the_assembly_allows():
@@ -382,3 +397,21 @@ def test_hybrids_are_written_with_the_catalog(tmp_path):
     files = write(read(HYBRIDS), tmp_path, pdf=False)
     assert tmp_path / "sheets" / "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B.svg" in files
     assert "2LCU-2LCU-OS2+2X16AWGCU-50M-B" in (tmp_path / "index.csv").read_text()
+
+
+def test_a_notice_is_on_every_sheet_and_in_the_pdf(tmp_path):
+    """The footer credits ictdesign.dev and adds the catalog's notice, the PDF keeps it as its
+    Subject, and a cable with no performance figures has no empty Performance table."""
+    pypdf = pytest.importorskip("pypdf")
+    cat = read(
+        '[catalog]\nnotice = "© 2026 Example · CC BY 4.0"\n'
+        '[[sku]]\ntext = "QSFP28 → QSFP28, aoc, 10 m"\n'
+        '[[sku]]\npart_number = "2LCU-2LCU-OS2-3M-B"\n'
+    )
+    aoc, cord = (svg_text(d) for d in sheets(cat))
+    for sheet in (aoc, cord):
+        assert "Generated with ictdesign.dev. © 2026 Example · CC BY 4.0" in sheet
+    assert "Performance" not in aoc
+    assert "Insertion loss, per mated pair" in cord
+    write(cat, tmp_path, pdf=True)
+    assert pypdf.PdfReader(tmp_path / "catalog.pdf").metadata.subject == cat.notice

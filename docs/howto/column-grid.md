@@ -15,7 +15,8 @@ first sizes for the columns and the roof members from the rules of thumb in
 
 Everything here is an estimate to start a conversation with the structural engineer, who
 designs the building. Wind and seismic loads, foundations, connections and vibration are not
-looked at.
+looked at. When the columns are fixed and the cabinets can move, use
+[rows around a room's columns](rows-around-columns.md) instead.
 
 ## The layout the columns must fit
 

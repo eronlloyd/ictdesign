@@ -12964,6 +12964,36 @@
     "type": "Style",
     "width": 10
    },
+   "door-jamb": {
+    "layer": "spaces/keepouts",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 40
+   },
+   "door-label": {
+    "color": "#1c5aa3",
+    "layer": "spaces/keepouts/labels",
+    "type": "Style"
+   },
+   "door-line": {
+    "dash": true,
+    "layer": "spaces/keepouts",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 20
+   },
+   "door-mark": {
+    "fill": "#1c5aa3",
+    "layer": "spaces/keepouts",
+    "type": "Style"
+   },
+   "door-tag": {
+    "fill": "#ffffff",
+    "layer": "spaces/keepouts",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 10
+   },
    "drop": {
     "fill": "#ffffff",
     "layer": "pathways",
@@ -13046,6 +13076,11 @@
     "stroke": "#52514e",
     "type": "Style",
     "width": 8
+   },
+   "keepout-door": {
+    "fill": "#ffffff",
+    "layer": "spaces/keepouts",
+    "type": "Style"
    },
    "keepout-equipment": {
     "fill": "#d6e4ea",
@@ -13360,7 +13395,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:de82eaf37741569215efb4c94205aeb3f23d907c9c94875bdab600c99aa78bfc",
+ "hash": "sha256:8ade91b1e2a5ab560ada32ff6a85383348eae2720cb9cb3a8088b3172645985b",
  "library": "0.6.0",
  "revision": {
   "by": "EL",

@@ -28,6 +28,7 @@ BANNER = (
     'href="https://www.ictdesign.dev/">Go to ictdesign.dev</a></div>'
 )
 BLOG_HEADER = "[project.plugins.blog]"
+LLMS_HEADER = "[project.plugins.llmstxt]"
 BLOG_DRAFT_RE = re.compile(r"^(draft|draft_on_serve|draft_if_future_date)\s*=.*$")
 
 
@@ -51,6 +52,8 @@ def preview_config(text: str) -> str:
         out.append(line)
         if line.strip() == BLOG_HEADER:
             out += ["draft = true", "draft_if_future_date = false"]
+        if line.strip() == LLMS_HEADER:
+            out.append("enabled = false")  # a Markdown page can't carry noindex
     return "\n".join(out) + "\n"
 
 

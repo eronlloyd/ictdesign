@@ -37,6 +37,9 @@ optics, MTP APC connectors and Type-B polarity, point-to-point bundled jumpers f
 systems to the leaves, and structured trunks between EDGE8 housings for the leaf-spine links
 that cross between racks.
 
+To learn how such an SU is designed, from what a cluster is to its last cord, read the design guide
+[Designing an NVIDIA H100 cluster](../../resources/design-guides/h100-cluster/index.md).
+
 ## What the set needed that the library didn't have
 
 The library already drew the pieces: [floor plans](2026-12-07-data-hall-design.md), row

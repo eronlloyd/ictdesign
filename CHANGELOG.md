@@ -15,6 +15,7 @@ until that version.
 
 ## 0.6.0 (2026-12-20)
 
+<!-- --8<-- [start:v0-6-0] -->
 Version 0.6 takes the design into the building model. A layout is written as IFC4X3 or IFC4
 through IfcOpenShell (the `ifc` extra), with stable GlobalIds, and read back unchanged. Cables
 are routed through cable tray in three dimensions, with fill, bends, reducers, supports and
@@ -1154,9 +1155,11 @@ and other work that missed this release move to 0.6.1.
 - `CableLine` takes up to 100,000 cables of one kind (it stopped at 1,000), so a tray or conduit
   fill can hold a whole AI fabric tier, such as the 2,304 MPO-12 cords of four GB300 NVL72 units
   (#703).
+<!-- --8<-- [end:v0-6-0] -->
 
 ## 0.5.3 (2026-12-16)
 
+<!-- --8<-- [start:v0-5-3] -->
 Version 0.5.3 serves the library to AI agents over MCP (`ictdesign.api`, `ictdesign.mcp`), with
 one `Problem` shape for every check and one error base class for everything the library
 rejects. It designs passive DAS trees and grades their coverage for in-building public safety
@@ -1726,9 +1729,11 @@ still work, with a deprecation warning.
 - PDFs credit ictdesign.dev as their Creator and Producer: `draw.pdf.pdf_file` and `pdf_pages` by
   default, the markup punch list and the capacity review set. `pdf_file` used to leave ReportLab's
   own, and `pdf_pages` and the review set said "ictdesign" (`draw.pdf.CREDIT`).
+<!-- --8<-- [end:v0-5-3] -->
 
 ## 0.5.2 (2026-12-13)
 
+<!-- --8<-- [start:v0-5-2] -->
 ### Added
 - Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
   can test*, with runnable examples, a rack drawn from code and links to the press kit
@@ -1808,9 +1813,11 @@ still work, with a deprecation warning.
   class B+, -30 dBm for C+, with FEC) and overload (-8 dBm for both), where they had the OLT's
   receiver figures, and every PON preset carries its class's maximum optical path penalty.
   The B+ downstream budget closes over 28 dB, as the class sets, where it had shown 29.5.
+<!-- --8<-- [end:v0-5-2] -->
 
 ## 0.5.1 (2026-12-13)
 
+<!-- --8<-- [start:v0-5-1] -->
 OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
 assemblies, cross-connects and splice plans as text, and links in drawings and PDF sets. Every
 change keeps the 0.5.0 API: names that moved, such as the PoE calculations, still import from
@@ -2032,7 +2039,7 @@ move to 0.5.2 ([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-pow
   position, refs, severity, after #128). The trace from the other end (`b_to_a`) averages
   each event's loss over both directions; a trace at a second wavelength (`other`) tells a
   bend from a splice. `ictutils otdr` runs it from the command line, and the new
-  [OTDR acceptance guide](docs/howto/otdr-acceptance.md) walks through it.
+  [OTDR acceptance guide](https://www.ictdesign.dev/howto/otdr-acceptance/) walks through it.
 - `optical.otdr.analyze()` finds a trace's events in its samples, the same way whoever made
   the file: steps and reflections from least-squares windows either side of a gap as wide as
   the instrument smears a step, each event's loss fitted by least squares (LSA) over the
@@ -2219,9 +2226,11 @@ move to 0.5.2 ([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-pow
 - `interactive.js` also sets up drawings and parts swapped in by htmx 4, which fires
   `htmx:after:process` where htmx 2 fired `htmx:load`; before, a part swapped in by htmx 4
   lost its tooltip title and keyboard setup.
+<!-- --8<-- [end:v0-5-1] -->
 
 ## 0.5.0 (2026-12-12)
 
+<!-- --8<-- [start:v0-5-0] -->
 The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by
 0.4 still reads ([post](https://www.ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
 
@@ -2246,9 +2255,11 @@ The library is renamed `ictdesign`. Nothing else in the API changes, and every f
   run all ten, and a release won't publish until they pass.
 - The milestones after 0.5 are renumbered: 0.4.2, 0.4.3 and 0.4.4 become 0.5.1 (the MCP
   server), 0.5.2 (OTDR files) and 0.5.3, IFC moves to 0.6 and 3D topologies to 0.7 (#299).
+<!-- --8<-- [end:v0-5-0] -->
 
 ## 0.4.1 (2026-12-12)
 
+<!-- --8<-- [start:v0-4-1] -->
 The first API maintenance release after *Connections*, toward an API that agents can use
 as well as people (#289).
 
@@ -2286,9 +2297,11 @@ as well as people (#289).
   (`power_budget_w: expected a finite number, got nan.`).
 - `to_svg` quotes the `class` and `data-hatch` attributes with `quoteattr`, so a value with a
   double quote can no longer end the attribute early (#286).
+<!-- --8<-- [end:v0-4-1] -->
 
 ## 0.4.0 (2026-12-11)
 
+<!-- --8<-- [start:v0-4-0] -->
 The *Connections* milestone: see the [release post](https://docs.ictdesign.tools/blog/2026/12/11/0-4-connections/).
 
 ### Added
@@ -2383,7 +2396,7 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   ISO DASHED scaled to the drawing's line width.
 - Visual regression tests for the drawing engine (#236): ten reference drawings drawn as PNG and
   compared with golden images under a pixel tolerance, with an overlay of what changed when one
-  fails. `ICTDESIGNTOOLS_UPDATE_GOLDEN=1` regenerates them ([contributing](docs/contributing.md#visual-tests)).
+  fails. `ICTDESIGNTOOLS_UPDATE_GOLDEN=1` regenerates them ([contributing](https://www.ictdesign.dev/contributing/#visual-tests)).
 - TRACE 1.0 (draft), the library's standard for documenting rack connections (#49), in a new
   *Standards* section of the docs: the record, TIA-606 identifiers, five views (row bedsheet,
   rack sheet, detail sheets, path trace, patching schedule), equipment, corridors, routing,
@@ -2608,9 +2621,9 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   diverse entrances, redundant cores and dual-homed cabinets), shown in the schematics post,
   which now covers the complete package.
 - Documentation for `schematic` (#161, fifth milestone): a how-to guide, [Draw a single line
-  diagram](docs/howto/schematics.md); a topic guide, [Schematics](docs/topics/schematics.md),
+  diagram](https://www.ictdesign.dev/howto/schematics/); a topic guide, [Schematics](https://www.ictdesign.dev/topics/schematics/),
   with a gallery of every element and its anchors; and [Coming from
-  schemdraw](docs/topics/schemdraw.md). `examples/schematic/feeder.py` and
+  schemdraw](https://www.ictdesign.dev/topics/schemdraw/). `examples/schematic/feeder.py` and
   `examples/schematic/gallery.py` draw their images.
 - `schematic.models`: single line diagrams drawn straight from the models (#161, fourth
   milestone). `from_rack_power` (a rack's feeds, PDUs, buses and loads, and its draw against
@@ -2743,7 +2756,7 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   less time and `draw.diff.compare` about a fifth less (#234).
 - The contributing guide and `AGENTS.md` ask that every pull request tick the boxes it
   completes in the issues it touches, and say what is still open
-  ([issues and pull requests](docs/contributing.md#issues-and-pull-requests)).
+  ([issues and pull requests](https://www.ictdesign.dev/contributing/#issues-and-pull-requests)).
 - The draft rack and interconnect drawing standard is renamed from REIR to TRACE (#49):
   every connection in a TRACE drawing can be traced end to end.
 - PNG output leaves out hidden layers (`Layer(visible=False)`), as SVG and PDF show them.
@@ -3238,9 +3251,11 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
 ### Removed
 - The empty `locations` and `projects` packages: `projects.management.Site` declared no field
   (`name = str`). Project planning returns as a designed module.
+<!-- --8<-- [end:v0-4-0] -->
 
 ## 0.3.2 (2026-12-06)
 
+<!-- --8<-- [start:v0-3-2] -->
 ### Added
 - `spaces.racks`: racks and cabinets and the equipment in them, modeled on NetBox DCIM
   (`RackType`, `DeviceType`, `Role`, and `Device` at a `position` and `face`, with NetBox's
@@ -3259,9 +3274,11 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
 ### Changed
 - The library is licensed under the Apache License 2.0 (with a NOTICE file) instead of MIT, in
   line with NetBox. Versions 0.3.1 and earlier remain available under MIT.
+<!-- --8<-- [end:v0-3-2] -->
 
 ## 0.3.1 (2026-12-06)
 
+<!-- --8<-- [start:v0-3-1] -->
 ### Added
 - `draw.to_svg(classes=True)`: every shape with a named style also gets the class
   `<class_prefix><name>` (default `d-`), so a page's stylesheet can theme a drawing, e.g. for
@@ -3274,9 +3291,11 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   it runs under a strict Content-Security-Policy.
 - `Hatch(outline=True)` keeps a hatched shape's boundary in the DXF, e.g. so CAD can snap to a
   bar's center.
+<!-- --8<-- [end:v0-3-1] -->
 
 ## 0.3.0 (2026-12-05)
 
+<!-- --8<-- [start:v0-3-0] -->
 ### Added
 - `ictdesigntools.draw`, a drawing engine shared by the tools (#25): shapes (`Rect`, `Circle`,
   `Ring`, `Polygon`, `Polyline`, `Arc`, `Line` with arrowheads, `Text`, `Dim`, `Earth`) in
@@ -3295,9 +3314,11 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
 - `TrenchResult.microduct_fills`: every MicroDuct with its cable or as a spare, and
   `JettingCheck.area_ratio` (fill by area); `TrenchResult.cable_lines` itemises the cables by
   kind, with `fibers_total` and `spares`.
+<!-- --8<-- [end:v0-3-0] -->
 
 ## 0.2.0 (2026-12-05)
 
+<!-- --8<-- [start:v0-2-0] -->
 ### Added
 - FuturePath Flex in 2-, 4- and 6-way (12.7/10 and 18/14 mm) and 8-way (12.7/10 mm), from
   the Dura-Line Flex brochure (#15).
@@ -3337,9 +3358,11 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   against Dura-Line's 50–75% jetting fill ratio, and the issues say which way to resize.
   `Product.microducts`.
 - Cable type `fiber-osp`: loose tube outside plant fiber, 6–72 fibers (Corning ALTOS data).
+<!-- --8<-- [end:v0-2-0] -->
 
 ## 0.1.0 (2026-12-05)
 
+<!-- --8<-- [start:v0-1-0] -->
 The pathway modules are metric-native and take typed values only; URL formats and form
 handling moved to the website. This changes their API throughout.
 
@@ -3365,9 +3388,11 @@ handling moved to the website. This changes their API throughout.
 ### Removed
 - Path and form parsing: `parse_cables`, `parse_groups`, `groups_from_query`, `build_spec`,
   `parse_run`, `parse_input`, `form_values` and the like, `spec` properties and URL keywords.
+<!-- --8<-- [end:v0-1-0] -->
 
 ## 0.0.1 (2026-12-05)
 
+<!-- --8<-- [start:v0-0-1] -->
 First release, mainly to reserve the name on PyPI.
 
 ### Added
@@ -3377,3 +3402,4 @@ First release, mainly to reserve the name on PyPI.
 - `optical.budget`: optical loss and power budgets in metric units following ITU-T.
 - `optical.fiber`: fiber performance classes, ITU-T fiber Recommendations and WDM bands.
 - `network.subnet`, `geometry.packing`.
+<!-- --8<-- [end:v0-0-1] -->

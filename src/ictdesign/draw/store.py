@@ -215,9 +215,10 @@ def _component(c: Component) -> dict:
 
 
 def _canonical(data) -> str:
-    from ..serialize import canonical
-
-    return canonical(data)
+    # Not serialize.canonical (RFC 8785, which writes 40.0 as 40): reading a stored drawing
+    # recomputes its hash this way, so drawings already saved must keep hashing the same.
+    return json.dumps(data, sort_keys=True, ensure_ascii=False, allow_nan=False,
+                      separators=(",", ":"))  # fmt: skip
 
 
 def content_hash(drawing: Drawing) -> str:

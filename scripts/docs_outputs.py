@@ -1,4 +1,5 @@
-"""Draw the output of every code example in the blog and the how-to guides, by running them.
+"""Draw the output of every code example in the blog, the how-to guides and the design guides,
+by running them.
 
 A code block whose result is a drawing shows it: right after the block, an output marker
 names the variable and the image file, and the image follows it::
@@ -15,8 +16,9 @@ post), or to a path from the page when the marker gives one (``../blog/images/x.
 from the value the reader's own run of the page gives: the page's ``pycon`` blocks run in
 order in one session, as ``tests/test_docs.py`` runs them, and a ``python`` block runs on
 its own. A ``Drawing`` (or anything with a ``drawing()`` method, such as a ``Schematic`` or a
-chart) is written with ``svg_file``; SVG text as it is, and PNG bytes (a marker naming a
-``.png``) as they are.
+chart) is written with ``svg_file``; SVG text as it is, and PNG or PDF bytes (a marker naming a
+``.png`` or ``.pdf``) as they are. A PDF is a file to download, so the page links to it
+instead of showing it, and makes it with ``invariant=True`` so that each run gives the same bytes.
 
 ``missing()`` lists the blocks that draw something and show nothing: a block that leaves a
 new drawing (or SVG text) in a variable needs a marker after it, or, when the drawing is
@@ -44,13 +46,15 @@ from ictdesign.draw import Drawing, Rect, svg_file
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = ("docs/blog/posts", "docs/howto", "docs/intro/rooms", "docs/intro/splicing")
+DESIGN_GUIDES = ROOT / "docs/resources/design-guides"  # a folder of pages for each guide
 DOWNLOADS = ROOT / "docs" / "blog" / "files"
 README = ROOT / "README.md"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
 MARKER = re.compile(
-    r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.(?:svg|png))|none \(([^)]+)\)) -->"
+    r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.(?:svg|png|pdf))|none \(([^)]+)\)) -->"
 )
 IMAGE = re.compile(r'!\[[^\]]+\]\(([^)]+)\)|<img src="([^"]+)"')  # HTML to set a width
+PDF_LINK = re.compile(r"\]\(([^)]+\.pdf)\)")
 
 
 @dataclass
@@ -84,9 +88,10 @@ def blocks(page: Path) -> list[Block]:
 
 
 def pages() -> list[Path]:
-    """The blog posts and how-to guides, and the README (its images, in
+    """The blog posts, how-to guides and design guides, and the README (its images, in
     ``docs/images/readme``, are linked by absolute URL so they show on PyPI too)."""
-    return sorted(p for folder in FOLDERS for p in (ROOT / folder).glob("*.md")) + [README]
+    found = [p for folder in FOLDERS for p in (ROOT / folder).glob("*.md")]
+    return sorted([*found, *DESIGN_GUIDES.rglob("*.md")]) + [README]
 
 
 def image_folder(page: Path) -> Path:
@@ -107,7 +112,8 @@ def framed(d: Drawing) -> Drawing:
 
 def on_white(d: Drawing) -> Drawing:
     """The drawing on a white sheet the size of its view, so that it reads where the page
-    around it is dark (GitHub and PyPI in dark mode), as the docs' gallery shows it."""
+    around it is dark (GitHub, PyPI and a design guide in dark mode), as the docs' gallery
+    shows it."""
     shown = copy.copy(d)
     shown.items = [Rect(*d.view, fill="#ffffff"), *d.items]
     return shown
@@ -115,7 +121,7 @@ def on_white(d: Drawing) -> Drawing:
 
 def graphic(value, white: bool = False) -> bytes | None:
     """The SVG of a value that is a drawing, draws one, or is SVG text, or the bytes of a
-    PNG (a page or region rendered by ``markups``); else None. With ``white``, a drawing is
+    PNG (a page or region rendered by ``markups``) or a PDF; else None. With ``white``, a drawing is
     shown on a white sheet."""
     sheet = on_white if white else (lambda d: d)
     if isinstance(value, Drawing):
@@ -131,7 +137,7 @@ def graphic(value, white: bool = False) -> bytes | None:
         return value.encode()
     if isinstance(value, bytes) and value.lstrip().startswith((b"<svg", b"<?xml")):
         return value
-    if isinstance(value, bytes) and value.startswith(b"\x89PNG"):  # a rendered page or crop
+    if isinstance(value, bytes) and value.startswith((b"\x89PNG", b"%PDF")):  # as it is
         return value
     return None
 
@@ -201,6 +207,7 @@ def run(page: Path, drawings: dict[Path, Drawing] | None = None
                         unshown.append(f"{where}: draws {', '.join(drawn)} and shows nothing")
                     continue
                 linked = [Path(m.group(1) or m.group(2)).name for m in IMAGE.finditer(b.after)]
+                linked += [Path(m.group(1)).name for m in PDF_LINK.finditer(b.after)]
                 if b.after.count("<!-- output:") > len(b.markers):
                     unshown.append(f"{where}: a marker is not right after the block or the "
                                    "marker before it, so nothing reads it")  # fmt: skip
@@ -213,12 +220,13 @@ def run(page: Path, drawings: dict[Path, Drawing] | None = None
                     except (NameError, LookupError):
                         unshown.append(f"{where}: no “{name}” to show")
                         continue
-                    data = graphic(value, white=page == README)
+                    data = graphic(value, white=page == README or DESIGN_GUIDES in page.parents)
                     if data is None:
                         unshown.append(f"{where}: “{name}” is not a drawing")
                         continue
                     if Path(file).name not in linked:
-                        unshown.append(f"{where}: the marker names {file}, but no image shows it")
+                        unshown.append(f"{where}: the marker names {file}, but nothing after it "
+                                       "shows it or links to it")  # fmt: skip
                     # a bare name is in the page's images folder; a path is from the page
                     target = (page.parent / file) if "/" in file else image_folder(page) / file
                     images[target.resolve()] = data

@@ -35,10 +35,10 @@ has a part number. ``describe`` writes the line back:
 A line it can't use raises ``BuildError``, which points at the words it is about and says how
 to fix them; ``diagnose`` lists every problem instead of raising:
 
->>> print(diagnose("MPO-12/APC/pinned → MPO-12/APC/pinned, OM4, 15 m")[0])
+>>> print(diagnose("2 × LC/APC → 2 × LC/APC, OM4, 15 m")[0])
 End A: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
-  MPO-12/APC/pinned → MPO-12/APC/pinned, OM4, 15 m
-  ^^^^^^^^^^^^^^^^^
+  2 × LC/APC → 2 × LC/APC, OM4, 15 m
+  ^^^^^^^^^^
 
 ``Build`` makes the same assembly the way a ``Schematic`` makes a diagram: add end A, the
 cable, a fanout for a breakout, and end B, in the order they are drawn, left to right:
@@ -59,6 +59,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 
 from ..lines import LineError, Word, fields, strip, suggest, unquote
+from ..units import UnitError, length_m, length_mm, read_length
 from .assemblies import (
     LENGTH_UNITS,
     NETBOX_CABLE_TYPES,
@@ -70,7 +71,7 @@ from .assemblies import (
     Profile,
     PullingHead,
 )
-from .catalog import _SLUGS, CODES, _is_mt, _name, _number, check, media_code, part_number
+from .catalog import _SLUGS, CODES, _is_mt, _name, check, media_code, part_number
 from .connectors import connector
 from .splices import colors, jacket
 
@@ -82,7 +83,6 @@ _POLISHES = {"pc": "pc", "upc": "upc", "apc": "apc"}
 _PINS = {"pinned": "pinned", "unpinned": "unpinned", "male": "pinned", "female": "unpinned"}
 _PLUG = re.compile(r"^([A-Za-z0-9]+?)(?:-(\d+))?$")
 _COUNT = re.compile(r"^(\d+)\s*[×xX*]\s*(.*)$", re.S)
-_LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$")
 _HEX = re.compile(r"^#?([0-9A-Fa-f]{6})$")
 
 
@@ -270,29 +270,62 @@ def _option(field: Word) -> tuple[str, str]:
 
 
 def _meters(value: str, what: str, text: str, span: tuple[int, int]) -> float:
-    m = _LENGTH.match(value)
-    if not m or m.group(2).lower() not in LENGTH_UNITS:
-        raise BuildError(
-            f"“{value}” is not a {what}.",
-            text,
-            span,
-            f"Write it as a number and a unit: 0.5 m ({', '.join(LENGTH_UNITS)}).",
-        )
-    return float(m.group(1)) * LENGTH_UNITS[m.group(2).lower()]
+    try:
+        return length_m(value)
+    except UnitError:
+        raise BuildError(f"“{value}” is not a {what}.", text, span,
+                         "Write a number and a unit: 0.5 m or 1 ft 6 in.") from None  # fmt: skip
 
 
-_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4}
-_HEAD = re.compile(
-    r"^([AB])(?:\s+(\d+(?:\.\d+)?\s*[A-Za-z]+))?(?:\s+in\s+(\d+)\s+stations?)?$", re.I
-)
+def cable_length(word: Word, line: str, example: str = "3 m or 10 ft") -> tuple[float | int, str]:
+    """A cable's length as its line writes it, with the unit it is kept in: one of
+    ``LENGTH_UNITS``, NetBox's cable length units. Feet and inches together (``3 ft 6 in``)
+    are kept in feet, or in inches where feet would not be exact.
+
+    Parameters
+    ----------
+    word
+        The words that say the length, and where they are in the line.
+    line
+        The line, for the error to show.
+    example
+        A length to show in the error.
+
+    Returns
+    -------
+    tuple[float | int, str]
+        The number and the unit.
+
+    Raises
+    ------
+    BuildError
+        For words that aren't a length in one of those units.
+
+    >>> cable_length(Word("3 ft 6 in", 0, 9), "3 ft 6 in")
+    (3.5, 'ft')
+    """
+    try:
+        value, unit = read_length(word.text)
+    except UnitError:
+        value, unit = 0.0, ""
+    if unit not in LENGTH_UNITS:
+        raise BuildError(f"“{word.text}” is not a length.", line, (word.start, word.end),
+                         f"Write a number and a unit, such as {example} "
+                         f"({', '.join(LENGTH_UNITS)}).")  # fmt: skip
+    return (int(value) if value.is_integer() else value), unit
+
+
+_HEAD = re.compile(r"^([AB])(?:\s+([\d.].*?))?(?:\s+in\s+(\d+)\s+stations?)?$", re.I)
 
 
 def _millimeters(value: str, what: str, text: str, span: tuple[int, int]) -> float:
-    m = _LENGTH.match(value)
-    if not m or m.group(2).lower() not in _MM:
+    try:
+        if read_length(value)[1] not in ("mm", "cm", "in"):  # a diameter, not a run
+            raise UnitError(value)
+        return round(length_mm(value), 3)
+    except UnitError:
         raise BuildError(f"“{value}” is not a {what}.", text, span,
-                         f"Write a number and a unit: 10.7 mm ({', '.join(_MM)}).")  # fmt: skip
-    return round(float(m.group(1)) * _MM[m.group(2).lower()], 3)
+                         "Write a number and a unit: 10.7 mm or 0.42 in.") from None  # fmt: skip
 
 
 def _head(value: str, text: str, span: tuple[int, int]) -> PullingHead:
@@ -361,14 +394,7 @@ def _read(text: str) -> _Parsed:
                          suggest(media.text, ["OS1", "OS2", "OM1", "OM2", "OM3", "OM4", "OM5",
                                                "SM", "MM", "Cat5e", "Cat6", "Cat6A", "Cat8"]) or
                          "Use OS2, OM4, Cat6A or a NetBox cable type.")  # fmt: skip
-    lm = _LENGTH.match(length.text)
-    if not lm or lm.group(2).lower() not in LENGTH_UNITS:
-        raise BuildError(
-            f"“{length.text}” is not a length.",
-            line,
-            (length.start, length.end),
-            f"Write a number and a unit, such as 3 m ({', '.join(LENGTH_UNITS)}).",
-        )
+    size, unit = cable_length(length, line)
     opts: dict[str, str] = {}
     for f in rest[2:]:
         key, value = _option(f)
@@ -436,7 +462,7 @@ def _read(text: str) -> _Parsed:
     try:
         asm = Assembly(
             name="", type=cable_type, profile=profile, a=ea.end, b=eb.end, b_mixed=mixed,
-            length=_number(lm.group(1)), length_unit=lm.group(2).lower(), polarity=polarity,
+            length=size, length_unit=unit, polarity=polarity,
             legs=legs, label=unquote(opts.get("label", "")), color=color,
             cable=unquote(opts.get("cable", "")),
             cable_od_mm=_millimeters(opts["od"], "diameter", line, where("od"))
