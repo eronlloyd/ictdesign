@@ -112,3 +112,4 @@ Ohm's law, since a fingerprint only proves the sheet is the same, not that it is
 - [Make a reference sheet](../../howto/reference-sheets.md): write one of your own
 - [A reference library for ICT design](2027-01-20-reference-library.md): what the library holds
 - [From door to panel](2027-01-18-from-door-to-panel.md): the wiring model this sheet draws
+- [`refsheets`](../../reference/refsheets.md): the sheets and the blocks they are laid out with

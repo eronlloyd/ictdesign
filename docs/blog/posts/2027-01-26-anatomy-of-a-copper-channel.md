@@ -83,3 +83,4 @@ and the higher categories run to higher frequencies, which is how they carry 10 
 - [Place outlets and link them to the telecom room](../../howto/horizontal-cabling.md): the same
   limits applied to a floor
 - [The physical channel](2026-12-21-physical-channel.md): a channel drawn from its parts
+- [`copper.transmission`](../../reference/copper/transmission.md): the limits by category

@@ -12,7 +12,7 @@ tags:
   - refsheets
 ---
 
-# Will this link pass? Loss budgets and fiber reach
+# Loss budgets and fiber reach: will this link pass?
 
 Two questions settle most fiber links before anyone pulls a cable: does this application reach that
 far on this fiber, and does the light that gets there still have margin? They sound like one

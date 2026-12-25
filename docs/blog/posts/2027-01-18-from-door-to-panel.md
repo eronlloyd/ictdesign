@@ -186,3 +186,4 @@ riser, with the cameras and the head end:
   sheet, to print or download
 - [Door hardware sets, checked against the egress code](2026-12-24-door-hardware.md): the schedule this
   post starts from
+- [`security.wiring`](../../reference/security/wiring.md): the cables and details of a door

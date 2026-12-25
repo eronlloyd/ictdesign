@@ -94,3 +94,4 @@ the far end.
   download
 - [OTDR traces](2026-12-12-otdr-traces.md): reading `.sor` files with the library
 - [An OTDR from both ends](2026-12-23-otdr-both-ends.md): why a splice can seem to gain
+- [`optical.otdr`](../../reference/optical/otdr.md): read, analyze and compare traces

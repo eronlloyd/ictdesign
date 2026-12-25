@@ -134,3 +134,4 @@ equipment can't.
 - [Physical security](../../topics/security.md): what the package covers and how its code
   values are validated
 - [From door to panel](2027-01-18-from-door-to-panel.md): the wiring behind the door contacts
+- [`security.analysis`](../../reference/security/analysis.md): the path model and its inputs

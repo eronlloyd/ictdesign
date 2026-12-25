@@ -99,3 +99,4 @@ to serve and let it do the arithmetic:
 - [Resources](../../resources/index.md#networking): both sheets, to print or download
 - [Plan a building's IP addresses](../../howto/ip-address-plan.md): the planner, step by step
 - [IP address plans](2026-12-22-ip-address-plans.md): the post that introduced it
+- [`network.subnet`](../../reference/network/subnet.md): the calculator behind both sheets

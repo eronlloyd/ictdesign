@@ -98,6 +98,5 @@ class-2,Class 2,6.7,6.49,false,"Ethernet Alliance, Overview of 802.3bt v2.1 (201
 ## Learn more
 
 - [Resources](../../resources/index.md): every sheet, to print or download
-- [How a reference sheet is made](2027-01-21-how-a-sheet-is-made.md): one sheet from data row to
-  finished page
 - [Make a reference sheet](../../howto/reference-sheets.md): draw one of your own
+- [`refsheets`](../../reference/refsheets.md): every sheet as a function
