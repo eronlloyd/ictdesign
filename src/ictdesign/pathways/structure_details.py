@@ -425,7 +425,6 @@ def gallery(types: Iterable[str | StructureType] | None = None, *, scale_ratio: 
             items.append(Group(tuple(shapes), translate(j * (cell + gap_x), y)))
         y += max(h for _, _, h in row) + gap_y
     s = Scale(scale_ratio, f"1:{scale_ratio:g}")
-    feet = Scale(scale_ratio / in_to_mm(1.0), s.label)  # model inches to paper mm
     bar_len = font_mm * 22
     for line in (f"Each detail drawn at 1:{scale_ratio:g}; the graphic scales stay true when the "
                  "page is printed smaller.",
@@ -436,7 +435,7 @@ def gallery(types: Iterable[str | StructureType] | None = None, *, scale_ratio: 
         y += font_mm * 1.4
     y += font_mm * 0.9
     items += scale_bar(s, 0.0, y, units="mm", length_mm=bar_len, size=font_mm * _SMALL)
-    items += scale_bar(feet, bar_len + font_mm * 8, y, units="in", length_mm=bar_len,
+    items += scale_bar(s, bar_len + font_mm * 8, y, units="in", length_mm=bar_len,
                        size=font_mm * _SMALL)  # fmt: skip
     width = len(rows[0]) * cell + (len(rows[0]) - 1) * gap_x
     height = y + font_mm * 5

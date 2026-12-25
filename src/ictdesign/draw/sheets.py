@@ -60,6 +60,7 @@ from .._compat import alias, keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
+from ..units import LENGTH_TEXT_UNITS, MM_PER_IN, ft_to_m
 from .diff import cloud
 from .drawing import (
     INK,
@@ -86,6 +87,7 @@ from .keynotes import (
     refs_in,
 )
 from .labels import scale_label
+from .lengths import column_in_feet, dim_text, unitless
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -302,8 +304,8 @@ def _nice(target: float) -> float:
 def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: float = 50.0,
               size: float = 1.8) -> list:  # fmt: skip
     """A graphic scale for ``s`` at (x, y), its left end, about ``length_mm`` long on paper:
-    four alternating blocks in meters (feet when ``units`` is ``"in"``), labeled at each
-    division. A graphic scale stays true when a sheet is printed reduced.
+    four alternating blocks in meters (feet when ``units`` is ``"in"`` or ``"ft-in"``), labeled
+    at each division. A graphic scale stays true when a sheet is printed reduced.
 
     Parameters
     ----------
@@ -314,7 +316,7 @@ def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: flo
     y
         Its top, down.
     units
-        The model's units, ``mm`` or ``in``.
+        ``mm`` for meters, ``in`` or ``ft-in`` for feet.
     length_mm
         About how long it is on paper.
     size
@@ -327,11 +329,10 @@ def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: flo
     """
     if s.nts:
         return []
-    per_unit = 1000.0 if units == "mm" else 12.0  # model units in a meter or a foot
+    block_mm = 1000.0 if units == "mm" else ft_to_m(1.0) * 1000  # a meter or a foot
     word = "m" if units == "mm" else "ft"
-    model = length_mm * s.ratio / per_unit
-    step = _nice(model / 4)
-    seg = s.paper(step * per_unit)
+    step = _nice(length_mm * s.ratio / block_mm / 4)
+    seg = s.paper(step * block_mm)
     out: list = []
     for i in range(4):
         out.append(Rect(x + i * seg, y, seg, 1.2, fill=INK if i % 2 == 0 else PAPER_COLOR,
@@ -434,6 +435,11 @@ def parse_number(text: str) -> SheetNumber:
 # --- folding a drawing onto the sheet -------------------------------------------------------
 
 
+def _unit_mm(src: Drawing) -> float:
+    """A drawing's unit in mm: what it takes to put a drawing in inches on a sheet in mm."""
+    return MM_PER_IN if src.units == "in" else 1.0
+
+
 def _axis_aligned(t: Transform) -> bool:
     return abs(t.b) < 1e-9 and abs(t.c) < 1e-9
 
@@ -457,7 +463,8 @@ def _shown_at(src: Drawing, it, k: float) -> bool:
     return lo - 1e-9 <= 1 / k <= hi + 1e-9
 
 
-def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0) -> list:
+def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0,
+         units: str = "") -> list:  # fmt: skip
     """The shapes of ``src`` placed on a sheet by ``t`` (a similarity: move, scale, turn),
     each with its coordinates, sizes and line widths in sheet units and the look ``src``
     gives it set on the shape. Dimensions become their lines and text at ``src``'s dimension
@@ -477,6 +484,9 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
         The sheet's named styles, which take ``src``'s.
     min_width
         The thinnest line the sheet prints.
+    units
+        The units dimensions are shown in, ``ft-in`` or ``mm`` (``draw.lengths``); as drawn
+        when empty.
 
     Returns
     -------
@@ -513,8 +523,10 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             if run and linked is not None:
                 out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
             run, linked = [], link
-        if not _shown_at(src, it, (t @ inner).scale_factor):
+        if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
             continue
+        if units and isinstance(it, Dim):
+            it = replace(it, text=dim_text(it, units, src.units) or it.text)
         shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
         (run if link is not None else out).extend(shapes)
     if run and linked is not None:
@@ -723,6 +735,29 @@ class Table:
                 continue
             out.writerow(([group] if grouped else []) + list(r))
         return buf.getvalue()
+
+    def in_units(self, units: str) -> Table:
+        """This table with its lengths in feet and inches (``"ft-in"``): each column whose
+        ``unit``, or whose heading's (``Length (m)``), is mm, m or m². Any other ``units``, or a
+        column with a cell that isn't a number, a size (``600 × 1200``) or a range, is left as
+        it is. See ``draw.lengths.column_in_feet`` for how each is rounded."""
+        if units != "ft-in":
+            return self
+        columns = list(self.columns)
+        rows = [r if isinstance(r, Heading) else list(r) for r in self.rows]
+        body = [r for r in rows if isinstance(r, list)]
+        for i, c in enumerate(self.columns):
+            head = re.fullmatch(r"(.+) \((mm|m|m²)\)", c.heading) if not c.unit else None
+            unit = head[2] if head else c.unit
+            new = column_in_feet([str(r[i]) for r in body], unit)
+            if new is None:
+                continue
+            cells, shown = new
+            columns[i] = replace(c, heading=head[1] if head else c.heading, unit=shown)
+            for r, cell in zip(body, cells, strict=True):
+                r[i] = cell
+        return replace(self, columns=columns,
+                       rows=[r if isinstance(r, Heading) else tuple(r) for r in rows])  # fmt: skip
 
     @property
     def width(self) -> float:
@@ -1054,20 +1089,22 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         _, _, fw, fh = self.frame()
         if self.scale == "fit":
-            return fit_scale(fw, fh, w, room, system=system)
+            u = _unit_mm(self.drawing)
+            return fit_scale(fw * u, fh * u, w, room, system=system)
         if isinstance(self.scale, str) and self.scale.upper() == "NTS":
             return NTS
         return scale(self.scale)
 
     @keywords("min_width")
     def place(
-        self, system: str, styles: dict[str, Style], *, min_width: float = 0.0
+        self, system: str, styles: dict[str, Style], *, min_width: float = 0.0, units: str = ""
     ) -> tuple[list, Scale, Box]:
-        """The view's shapes on the sheet, its scale, and the box the drawing takes. A cropped
+        """The view's shapes on the sheet, its scale, and the box the drawing takes, with its
+        dimensions in ``units`` (``ft-in`` or ``mm``; as drawn when empty). A cropped
         view's shapes reach past its box: draw them in a ``Group`` with ``clip=box`` (``clip``
         cuts them to it where there is no clip)."""
         t, s, placed = self.transform(system)
-        items = fold(self.drawing, t, styles, min_width=min_width)
+        items = fold(self.drawing, t, styles, min_width=min_width, units=units)
         if self.min_text_mm:
             items = [replace(it, size=self.min_text_mm)
                      if isinstance(it, Text) and it.size < self.min_text_mm else it
@@ -1086,7 +1123,7 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         fx, fy, fw, fh = self.frame()
         s = self.resolved(system)
-        k = min(w / fw, room / fh) if s.nts else 1.0 / s.ratio
+        k = min(w / fw, room / fh) if s.nts else _unit_mm(self.drawing) / s.ratio
         pw, ph = fw * k, fh * k
         ox, oy = x + (w - pw) / 2, y + (room - ph) / 2
         return Transform(k, 0, 0, k, ox - fx * k, oy - fy * k), s, (ox, oy, pw, ph)
@@ -1235,7 +1272,7 @@ def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale
     s
         The view's scale.
     units
-        The model's units, ``mm`` or ``in``.
+        ``mm`` for a graphic scale in meters, ``in`` or ``ft-in`` for one in feet.
     graphic
         Whether to add a graphic scale.
 
@@ -1540,7 +1577,13 @@ class SheetSet:
     """The sheets of ``project`` on ``paper``, with the set's ``revisions`` (oldest first).
     ``cover`` and ``index`` add a cover sheet and a sheet index (``index_number``, which may
     also carry general notes and a legend of its own: pass a ``Sheet`` with that number and it
-    gets the index added)."""
+    gets the index added).
+
+    ``units`` shows the set's lengths in feet and inches (``"ft-in"``) or in millimeters
+    (``"mm"``), whatever its drawings and tables were made in: every dimension that states the
+    length it is drawn at, the graphic scales, and, for ``ft-in``, a table's columns in mm, m
+    and m² (``Table.in_units``). The drawings themselves are not changed. ``check`` names the
+    dimensions left as they were."""
 
     project: Project
     sheets: list[Sheet]
@@ -1561,6 +1604,7 @@ class SheetSet:
     general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
     abbreviations: dict[str, str] = field(default_factory=dict)  # the project's, all of them
     specs: dict[str, str] = field(default_factory=dict)  # spec sections: number -> title
+    units: str = ""  # lengths shown as "ft-in" or "mm"; as each drawing has them when empty
 
     GENERAL_TITLE = "General notes, symbols and abbreviations"
 
@@ -1568,6 +1612,9 @@ class SheetSet:
         self.paper = paper(self.paper)
         self.system = self.system or self.paper.system
         self.specs = {spec_number(n): t for n, t in self.specs.items()}
+        if self.units not in ("", *LENGTH_TEXT_UNITS):
+            raise SheetError(f"units must be one of {', '.join(LENGTH_TEXT_UNITS)}, or empty for "
+                             f"lengths as drawn, not {self.units!r}.")  # fmt: skip
         from .tags import SHAPES
 
         if self.keynote_shape not in SHAPES:
@@ -1862,7 +1909,8 @@ class SheetSet:
         for v in sheet.views:
             for name, lay in v.drawing.layers.items():  # the view's layers, as it declared them
                 d.layers.setdefault(name, lay)
-            items, s, box = v.place(self.system, styles, min_width=self.min_line_mm)
+            items, s, box = v.place(self.system, styles, min_width=self.min_line_mm,
+                                    units=self.units)  # fmt: skip
             if self.pens is not None:
                 items = repen(items, d, self.pens)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
@@ -1892,7 +1940,7 @@ class SheetSet:
             if v.title:
                 bx, by, _, bh = v.box
                 d.add(*view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
-                                  sheet.number, s, v.drawing.units,
+                                  sheet.number, s, self.units or v.drawing.units,
                                   graphic=v.graphic_scale))  # fmt: skip
         nx, ny, nw, _ = self.notes_box()
         if sheet.notes:
@@ -1907,7 +1955,7 @@ class SheetSet:
         if sheet.legend:
             d.add(*sheet.legend.draw(nx, ny, nw))
         for table, tx, ty in sheet.tables:
-            d.add(*table.draw(tx, ty))
+            d.add(*table.in_units(self.units).draw(tx, ty))
         d.add(*sheet.items)
         return self._snapped(d)
 
@@ -2098,12 +2146,13 @@ class SheetSet:
             Text(x + 10, y + 95, pr.firm, 3.2, color=INK, anchor="start"),
         ]  # fmt: skip
         for v in sheet.views:  # a rendering, a location map or a key plan
-            items, s, box = v.place(self.system, styles, min_width=self.min_line_mm)
+            items, s, box = v.place(self.system, styles, min_width=self.min_line_mm,
+                                    units=self.units)  # fmt: skip
             out.append(Group(tuple(items), title=v.title, clip=box if v.crop else None))
             if v.title:
                 bx, by, _, bh = v.box
                 out += view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
-                                  sheet.number, s, v.drawing.units,
+                                  sheet.number, s, self.units or v.drawing.units,
                                   graphic=v.graphic_scale)  # fmt: skip
         t = self.index_table(2.4)
         tx = x + w - t.width - 4
@@ -2124,7 +2173,8 @@ class SheetSet:
         with one ``ref``, or a target with no view number for its bubble to read; and, with a
         pen table (``pens``), lines that print at a width on no pen; and keynotes whose spec
         section is no MasterFormat number, and sections cited that the project's ``specs``
-        don't list (``specs_used``)."""
+        don't list (``specs_used``); and, with ``units``, dimensions that name no unit and
+        can't be shown in it."""
         out: list[Problem] = (self._check_references() + self._check_keynotes()
                               + self._check_specs())  # fmt: skip
         for s in self.sheets:
@@ -2147,6 +2197,11 @@ class SheetSet:
             except SheetError as e:
                 out.append(_on(s.number, "numbering", str(e)))
             for v in s.views:
+                left = self._left_as_drawn(v)
+                if left:
+                    out.append(_on(s.number, "units", f"{v.title or 'A view'}: no unit says what "
+                                       f"these dimensions are in, and they can't be shown in "
+                                       f"{self.units}: {', '.join(left)}."))  # fmt: skip
                 try:
                     sc = v.resolved(self.system)
                 except SheetError as e:
@@ -2154,7 +2209,7 @@ class SheetSet:
                     continue
                 if sc.nts:
                     continue
-                _, _, fw, fh = v.frame()
+                fw, fh = (side * _unit_mm(v.drawing) for side in v.frame()[2:])
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
@@ -2200,6 +2255,18 @@ class SheetSet:
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
                                    f"{thinnest:.3f} mm."))  # fmt: skip
         return out
+
+    def _left_as_drawn(self, view: View) -> list[str]:
+        """The texts of a view's dimensions that ``units`` leaves as they are and that name no
+        unit, so they would be read in the set's."""
+        if not self.units:
+            return []
+        left = []
+        for it, _, _ in view.drawing.walk():
+            if (isinstance(it, Dim) and unitless(it.text)
+                    and dim_text(it, self.units, view.drawing.units) is None):  # fmt: skip
+                left.append(it.text)
+        return list(dict.fromkeys(left))
 
     def _check_references(self) -> list[Problem]:
         out: list[Problem] = []

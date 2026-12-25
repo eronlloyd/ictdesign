@@ -1,0 +1,154 @@
+"""Lengths on a sheet in another unit: a drawing's dimensions and a schedule's columns, made in
+millimeters and shown in feet and inches, or the other way round.
+
+A dimension (``shapes.Dim``) holds text, not a length, so ``dim_text`` changes only text it can
+prove: a number that is the length the dimension is drawn at. ``1200``, ``1200 mm``,
+``Pod: 12,000`` and ``3 × 600 = 1800`` change; a note such as ``18 m of cable`` on a diagram that
+isn't to scale does not. ``SheetSet(units="ft-in")`` uses both for a whole set.
+
+>>> from ictdesign.draw import Dim
+>>> dim_text(Dim(0, 0, 1200, 0, "1200", 200), "ft-in")
+'3\\'-11 1/4"'
+>>> column_in_feet(["900", "2100"], "mm")
+(['2\\'-11 7/16"', '6\\'-10 11/16"'], 'ft-in')
+"""
+
+import re
+
+from ..precision import EPS
+from ..units import MM_PER_IN, UnitError, length_mm, length_text, m_to_ft, mm_to_in
+from .shapes import Dim
+
+_NUM = r"\d[\d,]*(?:\.\d+)?"
+_TOKEN = re.compile(rf"(?<![\w.,/])({_NUM})( ?mm\b)?(?![\w./]*\d)")
+_REPEAT = re.compile(rf"(\d+) × ({_NUM}) = ({_NUM})(?: ?mm)?")
+_CELL = re.compile(rf"{_NUM}(?: ?[×x–-] ?{_NUM})*")
+_UNIT = re.compile(r"\d\s*(?:[a-zµ°%²]|['\"′″])", re.IGNORECASE)
+_BLANK = ("", "-", "–", "—")
+
+
+def _value(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
+def _states(text: str, span_mm: float) -> bool:
+    """Whether a number as written is ``span_mm``, to the decimals it is written to."""
+    _, _, places = text.partition(".")
+    return abs(_value(text) - span_mm) <= 0.5 * 10.0 ** -len(places) + EPS * max(span_mm, 1.0)
+
+
+def unitless(text: str) -> bool:
+    """Whether a dimension's text has a number and no unit after any of them.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    bool
+        True for ``1200`` and ``3 × 600``, False for ``1200 mm``, ``3'-6"`` and ``varies``.
+
+    >>> [unitless(t) for t in ("1200", "3 × 600", "1200 mm", "varies")]
+    [True, True, False, False]
+    """
+    return any(c.isdigit() for c in text) and not _UNIT.search(text)
+
+
+def dim_text(dim: Dim, units: str, drawn_in: str = "mm") -> str | None:
+    """A dimension's text with its length in ``units``.
+
+    Parameters
+    ----------
+    dim
+        The dimension.
+    units
+        ``ft-in`` (to the nearest 1/16 in) or ``mm``.
+    drawn_in
+        The drawing's own units, ``mm`` or ``in``.
+
+    Returns
+    -------
+    str | None
+        The text, or None when no number in it is known to be the length it is drawn at.
+
+    >>> dim_text(Dim(0, 0, 1800, 0, "3 × 600 = 1800", 200), "ft-in")
+    '3 × 1\\'-11 5/8" = 5\\'-10 7/8"'
+    >>> dim_text(Dim(0, 0, 1066.8, 0, "3 ft 6 in", 200), "mm")
+    '1066.8 mm'
+    >>> dim_text(Dim(0, 0, 100, 0, "18 m of cable", 20), "ft-in") is None
+    True
+    """
+    span = abs(dim.y2 - dim.y1 if dim.vertical else dim.x2 - dim.x1)
+    span_mm = span * (MM_PER_IN if drawn_in == "in" else 1.0)
+    text = dim.text.strip()
+    try:
+        stated_mm = length_mm(text)
+    except UnitError:
+        pass
+    else:
+        near = MM_PER_IN / 32 if not text.endswith("mm") else 0.5  # half of what each rounds to
+        return length_text(span_mm, units) if abs(stated_mm - span_mm) <= near + EPS else None
+    if drawn_in != "mm" or units == "mm":  # a bare number is already in mm
+        return dim.text if units == "mm" and drawn_in == "mm" and _token(text, span_mm) else None
+    m = _REPEAT.fullmatch(text)
+    if m and _states(m[3], span_mm) and _states(m[3], int(m[1]) * _value(m[2])):
+        return f"{m[1]} × {length_text(span_mm / int(m[1]), units)} = {length_text(span_mm, units)}"
+    found = _token(text, span_mm)
+    if found is None:
+        return None
+    return text[: found.start()] + length_text(span_mm, units) + text[found.end() :]
+
+
+def _token(text: str, span_mm: float) -> re.Match | None:
+    """The one number in a text, when it is the span; None when there are others."""
+    found = list(_TOKEN.finditer(text))
+    if len(found) != 1 or len(re.findall(r"\d[\d,.]*", text)) != 1:
+        return None
+    return found[0] if _states(found[0][1], span_mm) else None
+
+
+def _feet_inches(value_mm: float) -> str:
+    if 0 < value_mm < MM_PER_IN:
+        return f'{mm_to_in(value_mm):.2f}"'
+    return length_text(value_mm, "ft-in")
+
+
+def column_in_feet(cells: list[str], unit: str) -> tuple[list[str], str] | None:
+    """A schedule column's cells in feet and inches. Millimeters become feet and inches to the
+    nearest 1/16, or hundredths of an inch below one inch (a cable's diameter); meters become
+    feet and square meters square feet, to the decimals each cell has.
+
+    Parameters
+    ----------
+    cells
+        The column's cells.
+    unit
+        The unit they are in.
+
+    Returns
+    -------
+    tuple[list[str], str] | None
+        The cells and their new unit, or None to leave the column alone: another unit, or a cell
+        that isn't blank, a number, a size (``600 × 1200``) or a range.
+
+    >>> column_in_feet(["18.4", "600 × 1200", ""], "mm")
+    (['0.72"', '1\\'-11 5/8" × 3\\'-11 1/4"', ''], 'ft-in')
+    >>> column_in_feet(["30", "12.5"], "m"), column_in_feet(["12", "see note"], "m")
+    ((['98', '41.0'], 'ft'), None)
+    """
+    if unit not in ("mm", "m", "m²"):
+        return None
+    if not all(c.strip() in _BLANK or _CELL.fullmatch(c.strip()) for c in cells):
+        return None
+
+    def one(m: re.Match) -> str:
+        value, places = _value(m[0]), len(m[0].partition(".")[2])
+        if unit == "mm":
+            return _feet_inches(value)
+        feet = m_to_ft(value) if unit == "m" else m_to_ft(m_to_ft(value))
+        return f"{feet:,.{places}f}" if "," in m[0] else f"{feet:.{places}f}"
+
+    new = [re.sub(_NUM, one, c) for c in cells]
+    return new, {"mm": "ft-in", "m": "ft", "m²": "ft²"}[unit]

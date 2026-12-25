@@ -7,6 +7,11 @@ for cable weights and newtons for forces. Optical quantities use nm, THz, GHz, k
 dBm. Imperial units are a translation layer at the edges, for input and display, through
 [`units`](../reference/units.md).
 
+There are no imperial copies of calls or fields. `length_mm` reads a length typed in any unit,
+such as `3' 6"`, where a `_mm` argument is wanted; `length_text` writes one for people; and a
+sheet set shows its lengths in feet and inches with `units="ft-in"`.
+[Work in feet and inches](../howto/feet-and-inches.md) shows each.
+
 Two kinds of conversion are kept apart:
 
 Soft conversions
