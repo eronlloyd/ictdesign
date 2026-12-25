@@ -126,6 +126,7 @@ nav = [
     { "Pathways" = [
       "reference/pathways/index.md",
       { "pathways.assemblies" = "reference/pathways/assemblies.md" },
+      { "pathways.breakouts" = "reference/pathways/breakouts.md" },
       { "pathways.components" = "reference/pathways/components.md" },
       { "pathways.conduit" = "reference/pathways/conduit.md" },
       { "pathways.detail" = "reference/pathways/detail.md" },
