@@ -168,6 +168,25 @@ save the document with `provisions.dumps`. The error rate counts wrong and missi
 over all the values there should have been, so you can compare ways of drafting: a person,
 an agent, or an agent followed by `verify`.
 
+### When the text has to stay with you
+
+Some standards' terms keep their text out of other tools. Read your own copy and draft the rows
+yourself: `verify` with no text still checks each number against what you wrote in `stated`,
+its unit and its second unit, and `stated_value` works the number out for you.
+
+```pycon
+>>> from ictdesign.distill import stated_value
+>>> stated_value("width_mm", "1.5 m (5 ft)")
+1500
+>>> [p.kind for p in verify(draft)]
+['conversion']
+
+```
+
+`unready` lists what is left before the rows can be issued, and `release` numbers them once
+every provision and value is validated. A design is then
+[pinned](editions.md) to that release.
+
 ## 5. Keep it and use it
 
 Save the reviewed document as a provisions file. A project's own goes beside the design;
