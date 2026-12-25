@@ -1,0 +1,5 @@
+id,vehicle,letter,mass_kg,at_20_mph_kj,at_30_mph_kj,at_40_mph_kj,at_50_mph_kj,at_60_mph_kj,source
+c,Small passenger car,C,1100.0,44.0,98.9,175.9,274.8,395.7,"ASTM F2656-20, test vehicle designations"
+p,Pickup truck,P,2300.0,91.9,206.8,367.7,574.6,827.4,"ASTM F2656-20, test vehicle designations"
+m,Medium-duty truck,M,6800.0,271.8,611.5,1087.2,1698.7,2446.1,"ASTM F2656-20, test vehicle designations"
+h,Heavy goods vehicle,H,29500.0,1179.1,2652.9,4716.3,7369.3,10611.8,"ASTM F2656-20, test vehicle designations"

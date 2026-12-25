@@ -30,7 +30,7 @@ leaves open, or beside the plan when none is.
 import math
 from dataclasses import dataclass
 
-from ...draw.drawing import Drawing, standard_layers
+from ...draw.drawing import PAPER, Drawing, standard_layers
 from ...draw.shapes import Circle, Group, Line, Polygon, Rect, Text
 from ...errors import ICTDesignError
 from ...geometry.plan import area_and_centroid, clip_to_box
@@ -240,7 +240,7 @@ def heat_layer(cov: Coverage, outline, *, threshold_dbm: float, edges_dbm=None,
         for a in placement.antennas:
             items.append(Circle(a.x_mm, a.y_mm, font * 0.45, fill="#ffffff", stroke=INK,
                                 width=font / 12, layer="equipment", title=a.name))  # fmt: skip
-            items.append(Text(a.x_mm + font * 0.7, a.y_mm - font * 0.7, a.name, font,
+            items.append(Text(a.x_mm + font * 0.7, a.y_mm - font * 0.7, a.name, font, halo=PAPER,
                               anchor="start", color=INK, layer="equipment/labels"))  # fmt: skip
     if legend:
         items += _legend(cov, outline, table, font)
