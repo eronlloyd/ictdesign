@@ -13,8 +13,8 @@ the fill of every stretch of tray, and draws the plan shaded by fill. It builds 
 [`pathways.components`](../reference/pathways/components.md), which cuts the pathways into the
 segments and fittings a contractor installs.
 
-This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Bend radius, cable dams, slack coils,
-breakouts and the elevation views follow.
+This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Slack coils, breakouts and
+cable managers follow.
 
 ## The hall
 
@@ -508,6 +508,32 @@ degree bends give no riser: `check_fittings` warns of them. In IFC
 ([`ifc`](ifc.md)) the bends and the riser are cable carrier fittings and a segment,
 joined port to port.
 
+## One cable's route in elevation
+
+A plan shows where a cable goes, not how it rises and falls.
+[`pathways.elevation`](../reference/pathways/elevation.md) unrolls one cable's route: its
+straight legs end to end on one line, at true heights, with a fold line at each turn. Here is
+cabinet A1's bundle to B2 in the hall with the raised spine, up through one pair of bends and
+down through another:
+
+```pycon
+>>> from ictdesign.pathways.elevation import route_elevation, route_legs
+>>> across = route_cables(stacked, [Cable("A1-B2", "A1", "B2", CableLine.of("cat6a", 48), slack_m=3)])
+>>> for leg in route_legs(stacked, across, "A1-B2"):
+...     print(leg.pathway, leg.length_mm, leg.elevation_mm, leg.turn or "end")
+Row A 8400.0 2400 90° right
+Spine 4000.0 3300 90° right
+Row B 7800.0 2400 end
+>>> d = route_elevation(stacked, across, "A1-B2")
+```
+
+<!-- output: d as tray-route-elevation.svg -->
+![Cabinet A1's cable in elevation: up into the row A tray, along it, up through two bends to the spine near the ceiling, back down to the row B tray and into cabinet B2, over a table of the three legs](images/tray-route-elevation.svg)
+
+The racks stand where the cable drops to them, the hangers are the ones `components` places,
+and the table gives each leg's size, height, length and fullest stretch. The total is the
+length the cable schedule orders by.
+
 ## A cable schedule
 
 `schedule()` gives one row a cable, ready for a table or a spreadsheet:
@@ -575,6 +601,7 @@ premises fiber type to assume:
 - [`pathways.routing`](../reference/pathways/routing.md): the reference for this recipe.
 - [`pathways.components`](../reference/pathways/components.md): the segments, fittings,
   supports and waterfalls a layout's pathways are built from.
+- [`pathways.elevation`](../reference/pathways/elevation.md): one cable's route in elevation.
 - [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
 - [Cable tray sizes](../resources/index.md#cable-tray-sizes-widths-depths-cross-section-and-volume):
   the reference sheet of common tray widths and depths in inches and millimeters, with each
