@@ -36,6 +36,7 @@ png = ["pillow>=11"]
 plot = ["matplotlib>=3.10"]
 ifc = ["ifcopenshell>=0.9,<0.10"]  # LGPL-3.0-or-later: imported at run time, never shipped
 markups = ["pypdf>=6", "pypdfium2>=4", "pillow>=11"]
+qr = ["segno>=1.6", "zxing-cpp>=2.3", "pypdfium2>=4", "pillow>=11"]  # draw.stamp
 mcp = ["mcp>=2.3,<3"]  # the MCP server, ictdesign-mcp
 exact = ["ortools>=9.15"]  # routing.exact: the CP-SAT baseline for routing.assign (Apache-2.0)
 
@@ -75,6 +76,8 @@ dev = [
     "pypdfium2>=4",
     "mcp>=2.3,<3",
     "pytest-xdist>=3.8",
+    "segno>=1.6",
+    "zxing-cpp>=2.3",
     "hypothesis>=6.140",
 ]
 docs = [
@@ -158,6 +161,6 @@ show_error_codes = true
 
 [[tool.mypy.overrides]]
 # Optional dependencies without type information.
-module = ["ezdxf.*", "ifcopenshell.*", "networkx.*", "pypdfium2.*", "reportlab.*", "sympy.*",
-          "topologicpy.*"]
+module = ["ezdxf.*", "ifcopenshell.*", "networkx.*", "pypdfium2.*", "reportlab.*", "segno.*",
+          "sympy.*", "topologicpy.*", "zxingcpp.*"]
 ignore_missing_imports = true

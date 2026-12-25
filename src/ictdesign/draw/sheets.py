@@ -118,6 +118,8 @@ from .shapes import (
     Use,
 )
 from .specs import SpecError, find_specs, spec_number
+from .stamp import SIZE_MM as STAMP_MM
+from .stamp import DesignStamp
 from .store import Revision
 from .symbols import scale_symbol
 from .text import text_width, wrap
@@ -1561,6 +1563,7 @@ class SheetSet:
     general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
     abbreviations: dict[str, str] = field(default_factory=dict)  # the project's, all of them
     specs: dict[str, str] = field(default_factory=dict)  # spec sections: number -> title
+    stamp: DesignStamp | None = None  # in every title block: a QR link and id (draw.stamp)
 
     GENERAL_TITLE = "General notes, symbols and abbreviations"
 
@@ -2056,6 +2059,10 @@ class SheetSet:
             for ln in reversed(wrap(pr.notice, 1.8, tw)):
                 out.append(Text(x + pad, ny, ln, 1.8, color=MUTED, anchor="start", layer=tb))
                 ny -= 2.35
+        if self.stamp is not None and y + STAMP_MM + 2 <= self._stamp_floor(ttl_top, y):
+            out += self.stamp.block(x + pad, y + 1.5, tw, layer=tb)
+            y += STAMP_MM + 3
+            rule(y)
         if self.keyplan is not None:
             kp_h = min(45.0, ttl_top - y - 20)
             if kp_h > 15:
@@ -2082,6 +2089,17 @@ class SheetSet:
         out.append(Text(x + w / 2, y1 - 3.5, f"SHEET {n} OF {total}", 2.0, color=INK,
                         layer=tb))  # fmt: skip
         return out
+
+    def _stamp_floor(self, title_top: float, top: float) -> float:
+        """How far down a title block the design stamp may reach: to the notice, and to the key
+        plan, which keeps the room it needs to be drawn at all."""
+        notice = self.project.notice
+        floor = title_top - 2.0
+        if notice:
+            floor -= 2.35 * len(wrap(notice, 1.8, self._tb - 5.0)) + 1.0
+        if self.keyplan is not None and title_top - top - 20 > 15:
+            floor = min(floor, title_top - 37.0)
+        return floor
 
     def _cover(self, sheet: Sheet, styles: dict[str, Style]) -> list:
         pr = self.project
@@ -2124,7 +2142,7 @@ class SheetSet:
         with one ``ref``, or a target with no view number for its bubble to read; and, with a
         pen table (``pens``), lines that print at a width on no pen; and keynotes whose spec
         section is no MasterFormat number, and sections cited that the project's ``specs``
-        don't list (``specs_used``)."""
+        don't list (``specs_used``); and a design stamp that had no room in a title block."""
         out: list[Problem] = (self._check_references() + self._check_keynotes()
                               + self._check_specs())  # fmt: skip
         for s in self.sheets:
@@ -2168,6 +2186,11 @@ class SheetSet:
                 pages = []
         for page in pages:
             number = page.title.split(" ", 1)[0]
+            if self.stamp is not None and not any(
+                    getattr(it, "meta", None) is not None and it.meta.kind == "design-stamp"
+                    for it in page.items):  # fmt: skip
+                out.append(_on(number, "stamp", "The design stamp has no room in the title "
+                                   "block, so it is left out."))  # fmt: skip
             small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
             for it, t, _ in page.walk():
@@ -2274,8 +2297,16 @@ class SheetSet:
         (``markups.locate``). ``design`` embeds the design the set was drawn from, so
         ``draw.embed.read_design`` opens the PDF as a design again; ``compress=False`` writes
         both as plain text inside the file. The project's ``notice``, if it has one, is
-        written in the PDF's keywords. Needs ``ictdesign[pdf]``."""
+        written in the PDF's keywords. Needs ``ictdesign[pdf]``. Raises ``SheetError`` when
+        the set's ``stamp`` names another design than the one embedded."""
         from .pdf import pdf_pages
+
+        if design is not None and self.stamp is not None:
+            from .stamp import design_id
+
+            if design_id(design) != self.stamp.id:
+                raise SheetError("The set's stamp names another design than the one to embed: "
+                                 "make it with DesignStamp.of(design, url).")  # fmt: skip
 
         drawn = pages if pages is not None else self.pages()
         notice = self.project.notice

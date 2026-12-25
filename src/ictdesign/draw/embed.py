@@ -19,7 +19,8 @@ viewer still matches and an edited drawing doesn't. It is a fingerprint, not a s
 anyone who can write the file can write a new one. A file put together from several can carry
 several designs: ``read_designs`` gives them all.
 
-Printing to a new file keeps only what is drawn, so no embedded data survives it.
+Printing to a new file keeps only what is drawn, so no embedded data survives it; a design
+stamp on the sheet (``draw.stamp``) still says which design it was.
 
 **The design says more than the drawing shows.** Nothing is embedded unless you ask, and a
 redaction in a viewer doesn't touch it. Before a file leaves the project, ``strip_design`` takes
@@ -82,12 +83,14 @@ class EmbedError(ICTDesignError):
 @dataclass(frozen=True, slots=True)
 class Embedded:
     """What a file carries: its ``records`` (the models, in the order given), the ``library``
-    version that wrote them, and whether the drawing still ``matches`` them. ``matches`` is
-    None when that can't be told: the PDF was written without ``ictdesign[markups]``."""
+    version that wrote them, whether the drawing still ``matches`` them, and the design's
+    ``id``, which a design stamp prints (``draw.stamp``). ``matches`` is None when that can't be
+    told: the PDF was written without ``ictdesign[markups]``."""
 
     records: tuple[Any, ...]
     matches: bool | None = None
     library: str = ""
+    id: str = ""
 
     @property
     def design(self) -> Any:
@@ -169,7 +172,8 @@ def _embedded(doc: dict, matches: bool | None) -> Embedded:
     from ..serialize import from_dict
 
     return Embedded(tuple(from_dict(r) for r in doc["records"]), matches,
-                    str(doc.get("library", "")))  # fmt: skip
+                    str(doc.get("library", "")),
+                    doc["hash"].removeprefix("sha256:")[:12])  # fmt: skip
 
 
 def _drawn(doc: dict, method: str) -> dict | None:
