@@ -60,7 +60,7 @@ def legacy_rows() -> list[tuple[str, ...]]:
     >>> legacy_rows()[-1]
     ('K12', 'M50-P1', '50 mph (80 km/h)')
     """
-    out = []
+    out: list[tuple[str, ...]] = []
     for r in rows("security_perimeter", "legacy"):
         s = rating(r["slug"]).speed_mph
         out.append((r["slug"], r["rating"], f"{s} mph ({s * KMH_PER_MPH:.0f} km/h)"))
@@ -105,7 +105,8 @@ def penetration_strip() -> Block:
 
     def parts(x: float, y: float) -> list:
         out: list = [Text(x, y, "Penetration: how far past the barrier the vehicle gets",
-                          FONT_MM, color=INK, anchor="start", valign="top", layer="notes")]  # fmt: skip
+                          FONT_MM, color=INK, anchor="start", valign="top",
+                          layer="notes")]  # fmt: skip
         top, x1 = y + head, x + x0
         for i, (slug, lo, hi) in enumerate(ps):
             cy = top + i * ROW_MM
@@ -116,9 +117,9 @@ def penetration_strip() -> Block:
             out.append(Rect(x1, cy + 1.5, end * px, ROW_MM - 3, fill=SHADES[i],
                             stroke="none", layer="data"))  # fmt: skip
             inside = end * px > 40
-            out.append(Text(x1 + (end * px - 2 if inside else end * px + 2), cy + ROW_MM / 2, says,
-                            FONT_MM, color=INK, anchor="end" if inside else "start",
-                            layer="notes"))  # fmt: skip
+            at = x1 + end * px + (-2 if inside else 2)
+            out.append(Text(at, cy + ROW_MM / 2, says, FONT_MM, color=INK,
+                            anchor="end" if inside else "start", layer="notes"))  # fmt: skip
         foot = top + len(ps) * ROW_MM
         out.append(Line(x1, top, x1, foot, stroke=BARRIER, width=1.2, layer="data"))
         for m in (0, 10, 20, 30):

@@ -1,6 +1,7 @@
 """The vehicle barrier ratings sheet (#421) against the perimeter model."""
 
 import doctest
+from itertools import pairwise
 
 import pytest
 
@@ -27,4 +28,4 @@ def test_energy_by_hand():
 def test_penetration_ratings_run_on_from_each_other():
     spans = vehicle_barriers.penetrations()
     assert spans[0][1] == 0
-    assert all(a[2] == b[1] for a, b in zip(spans, spans[1:], strict=False))
+    assert all(a[2] == b[1] for a, b in pairwise(spans))
