@@ -95,7 +95,8 @@ four clear lines. With no doors a sixth line would fit, but it would stand in fr
 ![The hall in plan: five lines of cabinets, each cut into three rows by two corridors, with two positions left open in the third line in front of each of the two columns, and both doors clear](images/rows-around-columns.svg)
 
 The lines alternate, front to front and rear to rear. No column stands in the path of the tray over
-a line, and no line stands in front of a door.
+a line, and no line stands in front of a door. Each doorway is a gap in the
+wall with its name, or its number when the IFC model has one.
 
 Under these sizes the search is exact. It places to the millimeter and leaves out nothing, so a
 line it doesn't find doesn't fit. Pods, trays and cables are not looked at yet.

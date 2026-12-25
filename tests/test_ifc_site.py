@@ -157,3 +157,21 @@ def test_the_architects_global_ids_are_kept_through_a_rename_and_an_export():
 
     rooms = {f"ifc:{s.GlobalId}" for s in f.by_type("IfcSpace") if s.Name != "S1"}
     assert ids(renamed) == ids(site) == rooms
+
+
+@pytest.mark.parametrize(("mark", "name"), [("204A", "204A"), ("", "Wall W1")])
+def test_a_door_is_named_by_its_number_when_the_model_has_one(mark, name):
+    """The architect's wall read as a door, with and without the ``Mark`` Revit writes."""
+    from dataclasses import replace
+
+    from ictdesign.ifc.read import from_ifc
+    from ictdesign.ifc.site import site_layout
+
+    from .ifc_architect import architect
+
+    model = from_ifc(architect())
+    sets = (("Identity Data", (("Mark", ("IfcLabel", mark)),)),)
+    model.elements = [replace(e, ifc_class="IfcDoor", psets=sets) if e.ifc_class == "IfcWall"
+                      else e for e in model.elements]  # fmt: skip
+    doors = [k.name for k in site_layout(model).floor.keepouts if k.kind == "door"]
+    assert doors == [name]

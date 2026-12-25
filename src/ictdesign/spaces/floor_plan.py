@@ -26,7 +26,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, line_spans
-from .floor import FACINGS, SPACE_KINDS, Layout, LayoutError, PlacedRack
+from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack
 from .floor_capacity import Candidate
 
 PLAN_STYLES = {
@@ -44,6 +44,12 @@ PLAN_STYLES = {
     "keepout-equipment": Style(
         layer="spaces/keepouts", fill="#d6e4ea", stroke="#52514e", width=8.0
     ),
+    "keepout-door": Style(layer="spaces/keepouts", fill="#ffffff"),
+    "door-jamb": Style(layer="spaces/keepouts", stroke=INK, width=40.0),
+    "door-line": Style(layer="spaces/keepouts", stroke="#1c5aa3", width=20.0, dash=True),
+    "door-mark": Style(layer="spaces/keepouts", fill="#1c5aa3"),
+    "door-tag": Style(layer="spaces/keepouts", fill="#ffffff", stroke="#1c5aa3", width=10.0),
+    "door-label": Style(layer="spaces/keepouts/labels", color="#1c5aa3"),
     "tile": Style(layer="grid", stroke="#e3e3df", width=4.0),
     "tile-label": Style(layer="grid/labels", color=MUTED),
     "column-grid": Style(layer="grid", stroke="#9b9a93", width=6.0, dash=True),
@@ -658,6 +664,42 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
     return runs, fittings
 
 
+def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
+    """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
+    it also gets a mark pointing in and a tag with its name or number. Which way it swings is
+    not known."""
+    x0, y0, x1, y1 = bounding_box(k.outline)
+    upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
+    near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
+    walls = (room[0], room[2]) if upright else (room[1], room[3])
+    wall = next((w for w in walls if near - 50 <= w <= far + 50), None)
+    if wall is not None:  # cover the wall's drawn line
+        near, far = min(near, wall - 60), max(far, wall + 60)
+
+    def at(across: float, along: float) -> Point:
+        return (across, along) if upright else (along, across)
+
+    d.add(Polygon((at(near, a), at(far, a), at(far, b), at(near, b)), style="keepout-door",
+                  title=k.name, meta=meta))  # fmt: skip
+    for v in (a, b):
+        d.add(Line(*at(near, v), *at(far, v), style="door-jamb"))
+    mid = (a + b) / 2
+    d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
+    if wall is None:
+        return
+    way = 1 if wall == walls[0] else -1
+    tip = (far if way > 0 else near) + way * 420
+    d.add(Polygon((at(tip, mid), at(tip - way * 300, mid - 200), at(tip - way * 300, mid + 200)),
+                  style="door-mark"))  # fmt: skip
+    half, deep = text_width(k.name, 200) / 2 + 80, 320
+    lo = min(tip + way * 80, tip + way * (80 + deep))
+    x, y = at(lo, mid - half)
+    w, h = at(deep, 2 * half)
+    d.add(Rect(x, y, w, h, rx=80, style="door-tag"))
+    d.add(Text(*at(lo + deep / 2, mid), k.name, 200, rotate=90.0 if upright else 0.0,
+               style="door-label"))  # fmt: skip
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -866,7 +908,10 @@ def floor_plan(
             for n, pb in enumerate(w.boxes(), 1):
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
-    for k in fl.keepouts:
+    for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
+        if k.kind == "door" and k.on_floor:
+            _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
+            continue
         style = f"keepout-{k.kind}" if f"keepout-{k.kind}" in d.styles else "keepout"
         if not k.on_floor:
             style = "keepout-overhead"
@@ -1113,7 +1158,9 @@ def floor_plan(
     keys += [(k, f"{k.capitalize()} pathway") for k in ("overhead", "underfloor") if k in kinds]
     if any(k.kind == "working-space" for k in fl.keepouts):
         keys.append(("keepout-working-space", "Electrical working space"))
-    if any(k.on_floor for k in fl.keepouts):
+    if any(k.on_floor and k.kind == "door" for k in fl.keepouts):
+        keys.append(("door-mark", "Doorway"))
+    if any(k.on_floor and k.kind != "door" for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
     if any(not k.on_floor for k in fl.keepouts):
         keys.append(("keepout-overhead", "Overhead keepout"))
