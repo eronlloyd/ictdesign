@@ -1276,7 +1276,7 @@
     "Space": {
       "type": "object",
       "title": "Space",
-      "description": "A functional area: ``kind`` one of ``SPACE_KINDS``, an ``outline`` on the floor, and the volume from ``floor_mm`` to ``ceiling_mm`` above the finished floor (``None``: the floor's ceiling). ``parent`` nests it (an MDA inside a computer room).",
+      "description": "A functional area: ``kind`` one of ``SPACE_KINDS``, an ``outline`` on the floor, and the volume from ``floor_mm`` to ``ceiling_mm`` above the finished floor (``None``: the floor's ceiling). ``parent`` nests it (an MDA inside a computer room). ``use`` says what the room is for (``spaces.uses``) and ``tenant`` whose it is.",
       "properties": {
         "kind": {
           "type": "string"
@@ -1344,6 +1344,12 @@
           ]
         },
         "source_id": {
+          "type": "string"
+        },
+        "use": {
+          "type": "string"
+        },
+        "tenant": {
           "type": "string"
         },
         "is": {
