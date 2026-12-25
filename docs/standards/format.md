@@ -177,7 +177,7 @@ Schema of each model.
 | Part of the design | Record | What it holds |
 | --- | --- | --- |
 | The room | [`room-plan`](#51-the-room-room-plan) | size, doors, the racks, panels and boxes on the floor, where each stands and from what, clearances, rules to keep, guides, locks, reasons |
-| The racks | [`design`](#52-the-racks-and-cables-design) | spaces, racks, the devices in them, power budgets, patching |
+| The racks | [`design`](#52-the-racks-and-cables-design) | spaces, racks, the devices in them, power budgets, patching, the editions of standards it is held to |
 | The review | [`markups`](#53-the-review-markups) | clouds, callouts, dimensions and comments, what each is about, replies |
 | Fiber splicing | `splice-plan` | cables, splitters and trays at a closure, and which fiber is spliced to which |
 | Outside plant | `osp-records` | closures, their splice plans and the cables between them |
@@ -269,7 +269,7 @@ designer, not a damaged file.
 | `spaces` | rooms or areas that hold racks, each a **space** | |
 | `racks` | the racks, each a **rack reference** | |
 | `cables` | each cable as one line, `PP-A 1-12 > SW-A 1-12` | |
-| `basis` | the editions of the codes and standards it is held to, each a **basis** | |
+| `basis` | the editions of codes and standards the design is held to, each a **pin** | |
 
 A **space** has a `name` (required) and a `kind`, such as `telecommunications-room`.
 
@@ -292,19 +292,19 @@ A **device reference**:
 | `face` | the side it is mounted on: `front` or `rear` | |
 | `name` | its name | |
 
-A **basis**, which pins the design to one edition of a document:
-
-| Field | Holds | |
-| --- | --- | --- |
-| `reference` | the document's slug | required |
-| `edition` | its edition | required |
-| `release` | the release of the document's provisions it was checked against | |
-| `fingerprint` | what those provisions held, as a hash | |
-| `reason` | why that edition | |
-
 A cable's line is written in the grammar of
 [`cabling.patching`](../reference/cabling/patching.md), which gives its ends, its media and its
 color.
+
+A **pin** ([Pin a design to an edition of a standard](../howto/editions.md)):
+
+| Field | Holds | |
+| --- | --- | --- |
+| `reference` | the document's slug, such as `nfpa-70` | required |
+| `edition` | the edition the design is held to | required |
+| `release` | the release of its provisions the design was checked with, from 0 | |
+| `fingerprint` | the SHA-256 of those provisions, `sha256:…` | |
+| `reason` | why that edition | |
 
 ### 5.3 The review: `markups`
 
