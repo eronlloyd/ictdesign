@@ -80,6 +80,7 @@ True
 | Room plan | `ictdesign.room-plan` | [`spaces.placing.RoomPlan`](../reference/spaces/placing.md) |
 | Design | `ictdesign.design` | [`design.Design`](../reference/design.md) |
 | Markups on a design | `ictdesign.markups` | [`markups.design.DesignMarkups`](../reference/markups/design.md) |
+| Version of a design | `ictdesign.version` | [`versions.Version`](../reference/versions.md) |
 | Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
 
 ## Saving and loading
@@ -178,7 +179,8 @@ schema until its `format` and `schema` are added.
 [osp records](../schemas/osp-records-1.schema.json) ·
 [tray study](../schemas/tray-study-1.schema.json) ·
 [room plan](../schemas/room-plan-1.schema.json) ·
-[markups](../schemas/markups-1.schema.json)
+[markups](../schemas/markups-1.schema.json) ·
+[version](../schemas/version-1.schema.json)
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file

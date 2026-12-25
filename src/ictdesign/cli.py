@@ -22,6 +22,7 @@ package is installed, or as ``python -m ictdesign``.
 
 import argparse
 import csv
+import datetime as _dt
 import io
 import json
 import os
@@ -676,6 +677,106 @@ def cmd_unpack(args, out, err, stdin) -> int:
     return _said(p, where, args, out, err)
 
 
+def _save_over(p, path: str) -> None:
+    from . import package
+
+    try:
+        package.update(p, path)
+    except OSError as e:
+        raise InputError(f"cannot write {path}: {e.strerror}") from None
+
+
+def _date(given: str | None) -> str:
+    """The date of a new version: the one given, else ``SOURCE_DATE_EPOCH``, else today."""
+    if given is not None:
+        return given
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    if epoch:
+        return _dt.datetime.fromtimestamp(int(epoch), _dt.UTC).date().isoformat()
+    return _dt.date.today().isoformat()
+
+
+def _line(v) -> str:
+    said = [v.name, v.date, v.by, v.purpose or v.kind, v.note]
+    return "  ".join(x for x in said if x)
+
+
+def cmd_version(args, out, err, stdin) -> int:
+    from . import versions
+
+    p = _open_package(args.file)
+    try:
+        p = versions.save(p, args.name, purpose=getattr(args, "purpose", ""),
+                          date=_date(args.date), by=args.by, note=args.note)  # fmt: skip
+    except versions.VersionError as e:
+        raise InputError(str(e)) from None
+    _save_over(p, args.file)
+    v = versions.versions(p)[-1]
+    _emit(out, {"id": v.id, "kind": v.kind, **_record_data(v)}, args.json, f"Saved {_line(v)}")
+    return PASS
+
+
+def _record_data(v) -> dict:
+    from . import serialize
+
+    return serialize.to_dict(v)
+
+
+def cmd_versions(args, out, err, stdin) -> int:
+    from . import versions
+
+    p = _open_package(args.file)
+    found, wrong, new = versions.versions(p), versions.check(p), versions.unsaved(p)
+    for x in wrong:
+        err.write(f"{x}\n")
+    lines = [_line(v) for v in found] or ["No versions yet."]
+    if found:
+        lines.append(f"Changed since {found[-1].name}: {', '.join(new) or 'nothing'}")
+    data = {"versions": [{"id": v.id, "kind": v.kind, **_record_data(v)} for v in found],
+            "unsaved": list(new), "problems": [str(x) for x in wrong]}  # fmt: skip
+    _emit(out, data, args.json, "\n".join(lines))
+    return FAIL if wrong else PASS
+
+
+def cmd_diff(args, out, err, stdin) -> int:
+    from dataclasses import asdict
+
+    from . import versions
+
+    p = _open_package(args.file)
+    found = versions.versions(p)
+    if not found:
+        raise InputError(f"{args.file} has no versions yet.")
+    old = args.old or found[-1].name
+    try:
+        was = versions.at(p, old)
+        now = versions.at(p, args.new) if args.new else p
+    except versions.VersionError as e:
+        raise InputError(str(e)) from None
+    changes = versions.diff(was, now)
+    title = f"From {old} to {args.new or 'now'}:"
+    text = [title, *(f"  {c.message}" for c in changes)] if changes else [f"{title} no changes"]
+    _emit(out, {"from": old, "to": args.new or "", "changes": [asdict(c) for c in changes]},
+          args.json, "\n".join(text))  # fmt: skip
+    return PASS
+
+
+def cmd_restore(args, out, err, stdin) -> int:
+    from . import versions
+
+    p = _open_package(args.file)
+    had = len(versions.versions(p))
+    try:
+        p = versions.restore(p, args.name, date=_date(args.date), by=args.by)
+    except versions.VersionError as e:
+        raise InputError(str(e)) from None
+    _save_over(p, args.file)
+    made = [v.name for v in versions.versions(p)[had:]]
+    text = f"The design is as it was in {args.name}. Saved: {', '.join(made)}"
+    _emit(out, {"restored": args.name, "saved": made}, args.json, text)
+    return PASS
+
+
 def _node_plan(layout, args, out) -> int:
     """Write the plan of the numbered tray nodes, for a file whose routes are still to write."""
     from .draw import svg_file
@@ -984,6 +1085,42 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--out", metavar="FOLDER",
                    help="the folder, new or empty (default: named as the file)")  # fmt: skip
     p.set_defaults(run=cmd_unpack)
+
+    def dated(p) -> None:
+        p.add_argument("--by", default="", help="who saved it")
+        p.add_argument("--date", metavar="YYYY-MM-DD", help="when (default: today)")
+
+    p = command("checkpoint", "Save the design as it is now as a named version, in its own file.")
+    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("name", help="the version's name")
+    p.add_argument("--note", default="", help="what it is, or what changed")
+    dated(p)
+    p.set_defaults(run=cmd_version)
+
+    p = command("issue", "Save the design as it was sent to someone, with the purpose.")
+    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("name", help="the version's name")
+    p.add_argument("--purpose", required=True, metavar="WORDS",
+                   help='what it is for, such as "For construction"')  # fmt: skip
+    p.add_argument("--note", default="", help="what it is, or what changed")
+    dated(p)
+    p.set_defaults(run=cmd_version)
+
+    p = command("versions", "List the versions in a design's file, and check them.")
+    p.add_argument("file", help="the *.ict file or the folder")
+    p.set_defaults(run=cmd_versions)
+
+    p = command("diff", "Say what changed in a design since a version, or between two.")
+    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("old", nargs="?", help="the earlier version (default: the latest)")
+    p.add_argument("new", nargs="?", help="the later version (default: the design as it is)")
+    p.set_defaults(run=cmd_diff)
+
+    p = command("restore", "Go back to a version; what you have now is saved first.")
+    p.add_argument("file", help="the *.ict file or the folder")
+    p.add_argument("name", help="the version to go back to")
+    dated(p)
+    p.set_defaults(run=cmd_restore)
 
     p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
     p.add_argument("file", help="the vector PDF (- for standard input)")

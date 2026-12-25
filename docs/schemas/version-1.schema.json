@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/version-1.schema.json",
+  "title": "ictdesign version, schema 1",
+  "description": "One version: its ``name``, the ``purpose`` of an issue (one of ``draw.transmittal.PURPOSES``; a checkpoint has none), the ``date`` (ISO 8601, with a time or without), who it is ``by``, a ``note``, the ``id`` of the version before it (``parent``), and ``files``: the hash of what each file of the design held, by its path.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.version",
+        "ictdesigntools.version"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "",
+        "For review",
+        "For approval",
+        "For bid",
+        "For construction",
+        "For record",
+        "As requested"
+      ]
+    },
+    "date": {
+      "type": "string"
+    },
+    "by": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "parent": {
+      "type": "string"
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "name"
+  ],
+  "additionalProperties": false
+}
