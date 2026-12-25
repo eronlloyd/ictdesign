@@ -70,7 +70,7 @@ from ..spaces.backbone import check as check_backbone
 from ..spaces.bonding import BondingReport, Building
 from ..spaces.bonding import check as check_bonding
 from ..spaces.racks import Rack, RackReport, check
-from .elements import Box, Dot, Label, Line, SchematicError
+from .elements import Box, Dot, Element, Label, Line, SchematicError
 from .power import (
     BDFB,
     UPS,
@@ -106,7 +106,8 @@ class _Marks:
     """Problems numbered in red where they are, and listed in full below the drawing."""
 
     def __init__(self, d: Schematic):
-        self.d, self.numbered = d, []
+        self.d = d
+        self.numbered: list[str] = []
 
     def add(self, at, problems, align: str = "end") -> None:
         if not problems:
@@ -754,12 +755,12 @@ ROOM_W, ROOM_H, FLOOR_MM, COL_MM = 84.0, 34.0, 50.0, 112.0
 RISER_MM = ROOM_W - 6  # each TBB's riser, from its column's left edge
 
 
-def _bonded_items(room) -> list[tuple[str, object, str]]:
+def _bonded_items(room) -> list[tuple[str, Element, str]]:
     """What a room's busbar bonds, left to right: (what, element, bond conductor), with
     ``element`` None for what is there but not bonded."""
     from .telecom import BondingGrid, BuildingSteel
 
-    items = []
+    items: list[tuple[str, Element, str]] = []
     if room.panel:
         items.append(("panel", Box("ACEG", w_mm=11, h_mm=6), ""))
     if room.steel:
@@ -1230,15 +1231,15 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
     # Where each link meets a switch: spread along its top (uplinks) or bottom (downlinks),
     # in the order of the switches at their other ends.
     ends: dict[tuple[str, str], list[NetLink]] = {}
-    for k in t.links:
-        low, is_up = t._up(k)
+    for ln in t.links:
+        low, is_up = t._up(ln)
         if is_up:
-            ends.setdefault((low, "top"), []).append(k)
-            ends.setdefault((t.upper(k), "bottom"), []).append(k)
+            ends.setdefault((low, "top"), []).append(ln)
+            ends.setdefault((t.upper(ln), "bottom"), []).append(ln)
 
     def attach(dev: str, side: str, link: NetLink) -> tuple[float, float]:
         links = ends[(dev, side)]
-        links.sort(key=lambda k: x_of[k.a if k.b == dev else k.b])
+        links.sort(key=lambda ln: x_of[ln.a if ln.b == dev else ln.b])
         n = links.index(link)
         x = x_of[dev] + NET_SW_W * (n + 1) / (len(links) + 1)
         return x, y_of[dev] + (0.0 if side == "top" else NET_SW_H)
@@ -1246,40 +1247,40 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
     # Where every uplink from a row runs at one speed, the speed is written once, beside it.
     row_of = {dev.name: i for i, row in enumerate(rows) for dev in row}
     speeds: dict[int, set[str]] = {}
-    for k in t.links:
-        low, is_up = t._up(k)
+    for ln in t.links:
+        low, is_up = t._up(ln)
         if is_up:
-            speeds.setdefault(row_of[low], set()).add(k.speed)
+            speeds.setdefault(row_of[low], set()).add(ln.speed)
     for i, found in speeds.items():
-        optics = any(k.optic for k in t.links if t._up(k)[1] and row_of[t._up(k)[0]] == i)
+        optics = any(ln.optic for ln in t.links if t._up(ln)[1] and row_of[t._up(ln)[0]] == i)
         if len(found) == 1 and i and not optics:
             y = i * NET_ROW_MM - (NET_ROW_MM - NET_SW_H) / 2
             d += Label(f"{next(iter(found))} links", align="end", size_mm=2.2).at((-6, y))
 
-    for k in t.links:
-        low, is_up = t._up(k)
+    for ln in t.links:
+        low, is_up = t._up(ln)
         # A link's VLANs are written only where they differ from what its lower end carries.
-        differs = k.vlans is not None and set(k.vlans) != set(report.carried.get(low, ()))
-        vlans = f", {_vlan_list(k.vlans)}" if differs else ""
+        differs = ln.vlans is not None and set(ln.vlans) != set(report.carried.get(low, ()))
+        vlans = f", {_vlan_list(ln.vlans)}" if differs else ""
         if is_up:
-            (x0, y0), (x1, y1) = attach(low, "top", k), attach(t.upper(k), "bottom", k)
-            d += Link(k.media, id=k.name, speed=k.speed, lag=k.lag or None).at((x0, y0)).to(
+            (x0, y0), (x1, y1) = attach(low, "top", ln), attach(t.upper(ln), "bottom", ln)
+            d += Link(ln.media, id=ln.name, speed=ln.speed, lag=ln.lag or None).at((x0, y0)).to(
                 (x1, y1))  # fmt: skip
-            f = (0.16, 0.34)[ends[(low, "top")].index(k) % 2]  # neighbors' labels staggered
+            f = (0.16, 0.34)[ends[(low, "top")].index(ln) % 2]  # neighbors' labels staggered
             at = (x0 + (x1 - x0) * f + 1.0, y0 + (y1 - y0) * f)
-            uniform = len(speeds[row_of[low]]) == 1 and row_of[low] and not k.optic
-            text = vlans[2:] if uniform else f"{k.speed}{_fiber(k)}{vlans}"
+            uniform = len(speeds[row_of[low]]) == 1 and row_of[low] and not ln.optic
+            text = vlans[2:] if uniform else f"{ln.speed}{_fiber(ln)}{vlans}"
             if text:
                 d += Label(text, align="start", size_mm=2.0).at(at)
-            marks.add((at[0] - 2, at[1]), report.about(k.name))
+            marks.add((at[0] - 2, at[1]), report.about(ln.name))
         else:  # peers in a tier: side by side
-            a, b = sorted((k.a, k.b), key=lambda n: x_of[n])
+            a, b = sorted((ln.a, ln.b), key=lambda n: x_of[n])
             y = y_of[a] + NET_SW_H / 2
-            d += Link(k.media, id=k.name, speed=k.speed).right().at((x_of[a] + NET_SW_W, y)).tox(
+            d += Link(ln.media, id=ln.name, speed=ln.speed).right().at((x_of[a] + NET_SW_W, y)).tox(
                 x_of[b])  # fmt: skip
             mid = (x_of[a] + NET_SW_W + x_of[b]) / 2
-            d += Label(f"{k.speed}{_fiber(k)}{vlans}", size_mm=2.0).at((mid, y - 2))
-            marks.add((mid, y + 4), report.about(k.name), "middle")
+            d += Label(f"{ln.speed}{_fiber(ln)}{vlans}", size_mm=2.0).at((mid, y - 2))
+            marks.add((mid, y + 4), report.about(ln.name), "middle")
 
     for i in range(len(ranks)):
         names = sorted({dev.tier.capitalize() for dev in rows[i]})
@@ -1425,9 +1426,9 @@ def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
     for k, (room, groups) in enumerate(columns):
         x0 = edges[k][0]
         y = 8.0
-        for rack, names in groups:
-            if rack:
-                d += Label(rack, align="start", size_mm=2.2).at((x0 + XC_SIDE_MM, y + 2))
+        for rack_name, names in groups:
+            if rack_name:
+                d += Label(rack_name, align="start", size_mm=2.2).at((x0 + XC_SIDE_MM, y + 2))
                 y += 5
             for n in names:
                 h = height(n)
@@ -1444,9 +1445,10 @@ def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
         passive = bool(dt and dt.port_mappings)
         text = n if dt is None else f"{n}\n{dt.model}"
         if passive or role == "patching":
-            media = "fiber" if any(p.type in ("lc", "sc", "mpo", "sn") for p in dt.front_ports) \
+            media = "fiber" if dt and any(
+                p.type in ("lc", "sc", "mpo", "sn") for p in dt.front_ports) \
                 else "copper"  # fmt: skip
-            el = PatchPanel(text, ports=12, media=media, id=n, w_mm=XC_DEV_W, h_mm=h)
+            el: Element = PatchPanel(text, ports=12, media=media, id=n, w_mm=XC_DEV_W, h_mm=h)
         elif role == "network" or (dt and "switch" in dt.model.lower()):
             el = Switch(text, w_mm=XC_DEV_W, h_mm=h, id=n)
         else:
