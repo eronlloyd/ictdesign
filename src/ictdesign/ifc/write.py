@@ -433,10 +433,10 @@ class _Writer:
         for g in m.groups:  # logical collections, written before the groups they are in
             kw = {"GlobalId": g.global_id, "Name": g.name}
             if g.description:
-                kw["Description"] = g.description
+                kw["LongName" if g.ifc_class == "IfcZone" else "Description"] = g.description
             if g.object_type:
                 kw["ObjectType"] = g.object_type
-            self.objects[g.key] = self.e("IfcGroup", **kw)
+            self.objects[g.key] = self.e(g.ifc_class, **kw)
             self.psets(g.key, self.objects[g.key], g.psets)
         for g in m.groups:
             members = [self.objects[k] for k in g.members if k in self.objects]

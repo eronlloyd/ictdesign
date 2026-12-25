@@ -17,6 +17,9 @@ a room's name; its number is the name) or its GlobalId, and finds the room on wh
 When no space or more than one has that name, the error lists the choices. The file is only read,
 never changed.
 
+To read every floor at once, with what each room is for, see
+[Read a mixed-use building floor by floor](mixed-use-building.md).
+
 The rest of this recipe starts from a building drawn here, so that it runs without a file. Two halls
 stand either side of an operations area, each with a column grid and a door in each end wall:
 

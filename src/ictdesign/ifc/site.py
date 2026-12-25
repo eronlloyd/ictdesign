@@ -9,9 +9,10 @@ the rooms with a capacity plan:
 
 * the floor: the outline of the story's largest floor slab, else the box around its spaces
   and keepouts; its elevation from the story, its ceiling the highest space's top;
-* each ``IfcSpace`` as a ``Space``, its footprint from its shape, its kind from ``kinds`` (by
-  name or long name) or guessed from its names (*Telecom*, *Electrical*, *Data hall*, ...),
-  else ``other``;
+* each ``IfcSpace`` as a ``Space``, its footprint from its shape, its kind from ``kinds`` and
+  its use from ``uses`` (by name or long name), or both guessed from its names by the words of
+  ``spaces.uses`` (*Telecom*, *Electrical*, *Office*, *Retail*, ...), else a kind of ``other`` and
+  no use. Its tenant is the ``IfcZone`` it is in, when it is in just one;
 * columns, walls, doors, beams, ducts, pipes, lights, sprinklers, electrical and cooling
   equipment as ``Keepout``\\s of their kind, with their height range above the floor (so a
   duct is overhead), and spaces or openings named as shafts as ``shaft`` keepouts;
@@ -33,7 +34,8 @@ Footprints come from the shapes ``ifc.read`` reads: an extrusion keeps its profi
 (an L-shaped room stays L-shaped); any other shape, or an extrusion that is not vertical,
 gives the hull of its points. An element whose shape is its type's (a mapped item, as most
 tools write a cabinet or a column family) takes its type's shape. ``site_from_ifc(path)``
-reads the file with the geometry kernel on, so shapes of other kinds are read too.
+reads the file with the geometry kernel on, so shapes of other kinds are read too, and
+``building_from_ifc(path)`` reads every story that has rooms, from the lowest up.
 
 A whole building may hold several data halls. ``site_from_ifc(path, space="Data hall 1")`` finds
 one room on any story and crops out the rest; ``Layout.crop`` does the same to a layout already
@@ -41,7 +43,7 @@ read. Each hall, and each option for a hall, is then a layout of its own in the 
 coordinates.
 
 What is not read: furniture, existing racks unless ``racks`` asks for them (a test fit plans its
-own), stories other than the one asked for, openings in walls, and carrier fittings that change
+own), openings in walls, and carrier fittings that change
 level.
 """
 
@@ -62,7 +64,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.floor import Layout, Pathway, PlacedRack
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
-           "site_from_ifc"]  # fmt: skip
+           "site_from_ifc", "building_from_ifc"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -98,12 +100,12 @@ _WORDS = (("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
           ("channel", "channel"), ("runway", "runway"), ("ladder", "ladder"),
           ("conduit", "conduit"), ("trunking", "wireway"), ("wireway", "wireway"))  # fmt: skip
 
-_KINDS = (("meet-me", "meet-me-room"), ("meet me", "meet-me-room"),
-          ("entrance", "entrance-room"), ("telecom", "telecommunications-room"),
-          ("equipment room", "equipment-room"), ("data hall", "computer-room"),
-          ("computer", "computer-room"), ("server", "computer-room"), ("mda", "mda"),
-          ("electrical", "electrical-room"), ("elec", "electrical-room"),
-          ("mechanical", "mechanical-room"), ("mech", "mechanical-room"))  # fmt: skip
+_NOT_TENANTS = re.compile(r"hvac|thermal|fire|smoke|sprinkler|light|default|zone \d*$", re.I)
+"""Zones that group rooms for another reason than whose they are."""
+
+_GROUND = (r"\bground\b", r"\b(level|floor|l) ?0?0\b", r"\b(level|floor|l) ?0?1\b",
+           r"\b(first|1st)\b")  # fmt: skip
+"""What a ground floor is called, the surest name first."""
 
 
 def _hull(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -165,14 +167,33 @@ class _Shape:
         return len(self.outline) >= 3
 
 
-def _kind(e: Element, kinds: dict[str, str]) -> str:
-    for name in (e.name, e.description):
-        if name and name in kinds:
-            return kinds[name]
-    text = f" {e.name} {e.description} ".lower()
-    if " tr " in text or text.strip().startswith("tr"):
-        return "telecommunications-room"
-    return next((kind for word, kind in _KINDS if word in text), "other")
+def _given(e: Element, by_name: dict[str, str]) -> str:
+    """What a table of names says of a space, by its name or long name; empty when nothing."""
+    return next((by_name[n] for n in (e.name, e.description) if n and n in by_name), "")
+
+
+def _kind_and_use(e: Element, kinds: dict[str, str], uses: dict[str, str]) -> tuple[str, str]:
+    """A space's kind and use, as given or as its names say. A use its kind already means, such
+    as a telecommunications room's, is left out."""
+    from ..spaces.uses import guess, use
+
+    kind, given = _given(e, kinds), _given(e, uses)
+    u = use(given) if given else guess(e.name, e.description)
+    if u is None or (kind and not given and u.kind != kind):
+        return kind or "other", ""
+    kind = kind or u.kind
+    return kind, "" if kind in u.kinds else u.slug
+
+
+def _tenants(model: IfcModel) -> dict[str, str]:
+    """Each space's tenant: the one zone that holds it, by the space's key."""
+    held: dict[str, list[str]] = {}
+    for g in model.groups:
+        name = g.description or g.name
+        if g.ifc_class == "IfcZone" and name and not _NOT_TENANTS.search(name):
+            for key in g.members:
+                held.setdefault(key, []).append(name)
+    return {k: v[0] for k, v in held.items() if len(set(v)) == 1}
 
 
 def _carrier(e: Element) -> str:
@@ -181,7 +202,8 @@ def _carrier(e: Element) -> str:
 
 
 def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
-                name: str = "", racks: bool | str = False) -> Layout:  # fmt: skip
+                name: str = "", racks: bool | str = False,
+                uses: dict[str, str] | None = None) -> Layout:  # fmt: skip
     """The site an architect's or MEP model describes, as a ``Layout``: see the module's
     description.
 
@@ -197,6 +219,9 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         Whether to read the cabinets and racks too: those ``RACK_WORDS`` finds, or a pattern
         (a regular expression) of your own for their names or types. A rack's front is taken as
         its shape's own -y side, the front of a Revit family.
+    uses
+        A space's name or long name to its use (a slug of ``data/room_uses.toml``), where its
+        name says something else or nothing.
 
     Returns
     -------
@@ -205,7 +230,7 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     """
     from ..spaces.floor import Floor, Keepout, Layout, Space
 
-    kinds = kinds or {}
+    kinds, uses, tenants = kinds or {}, uses or {}, _tenants(model)
     types = {t.key: t for t in model.types}
 
     def shape(e: Element) -> _Shape:
@@ -228,10 +253,12 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         tops.append(s.top)
     ceiling = max(tops) if tops else 3000.0
     for e, s in room_shapes:
-        spaces.append(Space(_kind(e, kinds), e.name or e.description, s.outline,
+        room_kind, room_use = _kind_and_use(e, kinds, uses)
+        spaces.append(Space(room_kind, e.name or e.description, s.outline,
                             floor_mm=s.bottom if s.bottom > 0 else 0.0,
                             ceiling_mm=None if s.top == ceiling else s.top,
-                            source_id=e.key))  # fmt: skip
+                            source_id=e.key, use=room_use,
+                            tenant=tenants.get(e.key, "")))  # fmt: skip
     for e, s in shafts:
         keepouts.append(Keepout(e.name or e.description or "Shaft", s.outline, "shaft",
                                 source_id=e.key))  # fmt: skip
@@ -520,8 +547,8 @@ def _find_space(f, space: str, story: str | None) -> tuple[str, str]:
 
 
 def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | None = None,
-                  kinds: dict[str, str] | None = None,
-                  racks: bool | str = False) -> Layout:  # fmt: skip
+                  kinds: dict[str, str] | None = None, racks: bool | str = False,
+                  uses: dict[str, str] | None = None) -> Layout:  # fmt: skip
     """An architect's or MEP model on disk as a site ``Layout`` (``site_layout``), with
     shapes of every kind read (``read_ifc(kernel=True)``) and, with ``racks``, its cabinets.
 
@@ -539,6 +566,9 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
         A space's name or long name to its kind (``spaces.floor.SPACE_KINDS``).
     racks
         Whether to read the cabinets and racks too, or a pattern for their names or types.
+    uses
+        A space's name or long name to its use (a slug of ``data/room_uses.toml``), where its
+        name says something else or nothing.
 
     Returns
     -------
@@ -554,10 +584,85 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
 
     f = _open(path)
     if space is None:
-        return site_layout(from_ifc(f, story=story, kernel=True), kinds=kinds, racks=racks)
+        return site_layout(from_ifc(f, story=story, kernel=True), kinds=kinds, racks=racks,
+                           uses=uses)  # fmt: skip
     key, level = _find_space(f, space, story)
-    site = site_layout(from_ifc(f, story=level, kernel=True), kinds=kinds, racks=racks)
+    site = site_layout(from_ifc(f, story=level, kernel=True), kinds=kinds, racks=racks,
+                       uses=uses)  # fmt: skip
     room = next((s for s in site.spaces if s.source_id == f"ifc:{key}"), None)
     if room is None:
         raise IfcReadError(f"Space “{space}” has no shape to crop to, or is a shaft.")
     return site.crop(room, name="" if space == key else space)
+
+
+def _numbered(floors: list[Layout]) -> None:
+    """Gives a building's floors, lowest first, their levels: 1 for the ground floor, as its name
+    says, else the one nearest the project's zero."""
+    names = [lay.floor.name for lay in floors]
+    at_zero = min(range(len(floors)), key=lambda i: abs(floors[i].floor.elevation_mm))
+    named = (i for p in _GROUND for i, n in enumerate(names) if re.search(p, n, re.I))
+    ground = next(named, at_zero)
+    for i, lay in enumerate(floors):
+        lay.floor.level = i - ground + 1
+
+
+def building_from_ifc(path: str | Path, *, kinds: dict[str, str] | None = None,
+                      uses: dict[str, str] | None = None,
+                      racks: bool | str = False) -> list[Layout]:  # fmt: skip
+    """Every floor of an architect's model, each a site ``Layout`` as ``site_from_ifc`` reads
+    it, with its ``level`` numbered from 1 at the ground floor. A story with no rooms, such as a
+    roof or a steel elevation, is left out.
+
+    Parameters
+    ----------
+    path
+        The IFC file. It is only read, never written.
+    kinds
+        A space's name or long name to its kind (``spaces.floor.SPACE_KINDS``).
+    uses
+        A space's name or long name to its use (a slug of ``data/room_uses.toml``), where its
+        name says something else or nothing.
+    racks
+        Whether to read the cabinets and racks too, or a pattern for their names or types.
+
+    Returns
+    -------
+    list[Layout]
+        The floors, the lowest first, one building after another. A floor whose name another
+        building's also has takes its building's name before it.
+
+    Raises
+    ------
+    IfcReadError
+        The file cannot be read, or no story in it has rooms.
+    """
+    import ifcopenshell.util.element as ue
+
+    from .read import _open, from_ifc
+
+    f = _open(path)
+    held = {at.id() for s in f.by_type("IfcSpace") if (at := _story_of(s)) is not None}
+    buildings: dict[int, tuple[str, list[Layout]]] = {}
+    for story in sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id()):
+        if story.id() not in held:
+            continue
+        lay = site_layout(from_ifc(f, story=story.GlobalId, kernel=True), kinds=kinds,
+                          racks=racks, uses=uses, name=story.Name or "")  # fmt: skip
+        if not lay.spaces:
+            continue
+        whole = ue.get_aggregate(story)
+        key, name = (whole.id(), whole.Name or "") if whole is not None else (0, "")
+        buildings.setdefault(key, (name, []))[1].append(lay)
+    if not buildings:
+        raise IfcReadError("No story in the file has rooms (IfcSpace). Ask for an export with "
+                           "rooms, or read one story with site_from_ifc.")  # fmt: skip
+    out: list[Layout] = []
+    names = [lay.floor.name for _, floors in buildings.values() for lay in floors]
+    for name, floors in buildings.values():
+        floors.sort(key=lambda lay: lay.floor.elevation_mm)
+        _numbered(floors)
+        for lay in floors:
+            if name and names.count(lay.floor.name) > 1:
+                lay.floor.name = lay.name = f"{name}, {lay.floor.name}"
+        out += floors
+    return out

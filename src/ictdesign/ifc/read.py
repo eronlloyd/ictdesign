@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from ..errors import ICTDesignError
 from . import require_ifcopenshell
-from .model import Element, ElementType, Geometry, IfcModel, Port, System
+from .model import Element, ElementType, Geometry, Group, IfcModel, Port, System
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Plant
@@ -377,6 +377,18 @@ class _Reader:
                            getattr(t, "ElementType", None) or "", t.Name or "", psets,
                            geometry, style)  # fmt: skip
 
+    def rooms_together(self, spaces: set[str]) -> list[Group]:
+        """The zones (``IfcZone``) that hold any of these spaces, such as an apartment's rooms."""
+        out = []
+        for z in sorted(self.f.by_type("IfcZone"), key=lambda z: z.id()):
+            keys = [_key(o) for rel in z.IsGroupedBy or () for o in rel.RelatedObjects]
+            members = tuple(k for k in keys if k in spaces)
+            if members:
+                out.append(Group(_key(z), z.Name or "", members, z.ObjectType or "",
+                                 getattr(z, "LongName", None) or "", self.definitions(z)[0],
+                                 "IfcZone"))  # fmt: skip
+        return out
+
     def model(self) -> IfcModel:
         f = self.f
         schema = {"IFC4X3": "IFC4X3_ADD2"}.get(f.schema, f.schema_identifier)
@@ -399,6 +411,7 @@ class _Reader:
         used = {e.type_key for e in m.elements}
         m.types = [self.element_type(t) for t in sorted(f.by_type("IfcTypeProduct"), key=by_id)
                    if _key(t) in used]  # fmt: skip
+        m.groups = self.rooms_together({s.key for s in m.spaces})
         groups = {s for e in m.elements for s in e.systems}
         m.systems = [System(_key(s), s.Name or "", getattr(s, "PredefinedType", None) or "")
                      for s in sorted(f.by_type("IfcSystem"), key=by_id)
@@ -561,8 +574,10 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
     ceiling = ceiling or (max(tops) if tops else 3000.0)
     for key, (e, kind, (out, bottom, top)) in shapes.items():
         parent = spaces.get(e.parent) if e.parent else None
+        said = _props(e)["ICT_Space"]
         spaces[key] = Space(kind, e.name, out, floor_mm=bottom,
-                            ceiling_mm=None if top == ceiling else top, parent=parent)  # fmt: skip
+                            ceiling_mm=None if top == ceiling else top, parent=parent,
+                            use=said.get("Use", ""), tenant=said.get("Tenant", ""))  # fmt: skip
     keepouts = []
     for e in model.elements:
         k = _props(e).get("ICT_Keepout")

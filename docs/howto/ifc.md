@@ -334,7 +334,8 @@ capacity plan (`drift(plan, site, rooms={"MDA-1": site.spaces[0]})`):
 ![The architect's telecom room as a site: two runs of four cabinet positions either side of the column](images/ifc-site.svg)
 
 `site_from_ifc("office.ifc")` reads a file on disk with the geometry kernel on, and `space="101"`
-takes [one room out of the building](one-hall.md). An existing
+takes [one room out of the building](one-hall.md). `building_from_ifc` reads
+[every floor, with room uses and tenants](mixed-use-building.md). An existing
 `IfcCableCarrierSegment` comes back as a `Pathway` along its long side, with its width, depth,
 underside elevation, carrier and service, so new routes can join it. Furniture and existing
 racks are left out, as the layout plans its own.

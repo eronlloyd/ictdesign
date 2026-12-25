@@ -1,0 +1,144 @@
+---
+index: 108
+summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, and the telecom rooms checked against the floors they serve."
+---
+
+# Read a mixed-use building floor by floor
+
+A commercial or mixed-use building is mostly rooms that cabling standards don't name: offices,
+shops, a restaurant, apartments, and the corridors between them. Before you place an outlet you need
+to know what each room is for and whose it is. This recipe reads a whole building from the
+architect's IFC file and answers both.
+
+It uses a made-up building, [mixed-use-building.ifc](../blog/files/mixed-use-building.ifc), with
+parking below ground, shops on the street, a floor of offices and two floors of apartments. Download
+it to follow along, or start with a file of your own.
+
+## Read every floor
+
+`building_from_ifc` ([`ifc.site`](../reference/ifc/site.md)) gives one layout for each story that has
+rooms, from the lowest up. Level 1 is the ground floor, and the roof is left out:
+
+```pycon
+>>> from ictdesign.ifc import building_from_ifc
+>>> building = building_from_ifc("mixed-use-building.ifc")
+>>> for level in building:
+...     print(level.floor.level, level.floor.name, len(level.spaces))
+0 Basement 12
+1 Level 1 15
+2 Level 2 20
+3 Level 3 34
+4 Level 4 34
+```
+
+Each room has a `use`, guessed from its names, and a `tenant`, taken from the zone (`IfcZone`) the
+architect put it in. [`spaces.uses`](../reference/spaces/uses.md) holds the uses and the words that
+name them:
+
+```pycon
+>>> from ictdesign.spaces.uses import use_of
+>>> ground = building[1]
+>>> for room in ground.spaces[1:6]:
+...     print(f"{room.name}: {use_of(room).name}, {room.tenant or 'no tenant'}")
+101: Lobby or reception, no tenant
+102: Shop, Fern & Finch
+103: Restaurant or café, Corner Table
+104: Shop, Bay Books
+105: Room in an apartment, Corner Table
+```
+
+## Correct a guess
+
+Room 105 is called *Kitchen*, which most often is a room in an apartment. Here it belongs to the
+restaurant. Say so by the room's number or name when you read the file. `unknown` lists the rooms
+whose names said nothing:
+
+```pycon
+>>> from ictdesign.spaces.uses import unknown
+>>> building = building_from_ifc("mixed-use-building.ifc", uses={"105": "restaurant"})
+>>> ground = building[1]
+>>> next(use_of(s).name for s in ground.spaces if s.name == "105")
+'Restaurant or café'
+>>> unknown(building)
+[]
+```
+
+## Draw a floor by use or tenant
+
+`spaces_by="use"` colors each room by the family its use belongs to:
+
+```pycon
+>>> from ictdesign.spaces.floor import floor_plan
+>>> d = floor_plan(ground, spaces_by="use")
+```
+
+<!-- output: d as mixed-use-ground.svg -->
+![Level 1 in plan, colored by use: two shops, a restaurant and its kitchen, the lobby, an amenity room, back-of-house rooms and the core](images/mixed-use-ground.svg)
+
+`spaces_by="tenant"` gives each tenant a color and leaves the shared rooms white. On an apartment
+floor every dwelling stands out:
+
+```pycon
+>>> d = floor_plan(building[3], spaces_by="tenant")
+```
+
+<!-- output: d as mixed-use-apartments.svg -->
+![Level 3 in plan, colored by tenant: ten apartments along a corridor, with the stairs, elevator, telecom room and electrical closet in white](images/mixed-use-apartments.svg)
+
+## Add up the areas
+
+`areas` adds the rooms up by use, by group of uses or by tenant. The areas are net, to the inside of
+the walls:
+
+```pycon
+>>> from ictdesign.spaces.uses import areas
+>>> for a in areas(building[2], by="tenant"):
+...     print(f"{a.name}: {a.rooms} rooms, {a.area_m2} m²")
+Harbor Advisors: 6 rooms, 301.4 m²
+Northline Studio: 6 rooms, 598.6 m²
+No tenant: 8 rooms, 205.1 m²
+```
+
+`schedule_csv` gives the same rows for a spreadsheet, and `schedule_table` a table for a sheet:
+
+```pycon
+>>> from ictdesign.spaces.uses import schedule_csv
+>>> print(schedule_csv(ground, by="group"), end="")
+Floor,Group,Rooms,Area (m²)
+Level 1,Telecom and IT,1,11.4
+Level 1,Building services,1,13.3
+Level 1,Retail and food,4,558.1
+Level 1,Shared,2,156.6
+Level 1,Circulation,4,144.6
+Level 1,Support,3,226.8
+Total,,15,1110.8
+```
+
+## Check the telecom rooms against their floors
+
+Every floor here has one telecom room. The model doesn't say what it serves, so say it: on the shop
+and office floors, every work area. [`spaces.sizing`](../reference/spaces/sizing.md) then checks the
+room the architect drew against that area:
+
+```pycon
+>>> from ictdesign.spaces.sizing import check
+>>> for level in building[1:3]:
+...     closet = next(s for s in level.spaces if s.kind == "telecommunications-room")
+...     for room in level.spaces:
+...         if room.kind == "work-area":
+...             room.served_by = closet
+...     for problem in check(level):
+...         print(problem.message)
+1T1 is 4.65 m x 2.45 m; a TR serving 558.1 m² is at least 3 m x 2.8 m.
+2T1 is 4.65 m x 2.45 m; a TR serving 741.4 m² is at least 3 m x 2.8 m.
+```
+
+Both closets are too narrow, which is worth raising while the walls can still move.
+
+## Where to go next
+
+- [Plan one hall out of a whole building](one-hall.md) crops a floor to one room.
+- [Place outlets and link them to the telecom room](horizontal-cabling.md) places the outlets and
+  gives each a panel port.
+- [Model a telecom room in IFC](ifc.md) writes your design to a file that lines up with the
+  architect's.

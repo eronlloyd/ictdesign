@@ -139,6 +139,9 @@ def files() -> dict[Path, bytes]:
         # a thumbnail for each area of the API reference, with its credit in the metadata
         for name, data in example("reference/thumbnails.py").files().items():
             out[ROOT / "docs/reference/images" / name] = data
+        # the mixed-use how-to's building, as an architect's tool writes one
+        building = example("floor/mixed_use_building.py")
+        out[building.FILE] = building.building().to_string().encode()
         # the planning how-to's case file, offered to download beside its PDFs
         out[ROOT / "docs/blog/files/dc2.case.toml"] = (
             EXAMPLES / "planning/dc2.case.toml"
