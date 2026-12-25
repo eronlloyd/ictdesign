@@ -93,6 +93,18 @@ def test_design_guide_pages_are_listed_and_carry_the_notice(page):
         assert f"({page.name})" in index.read_text()
 
 
+def test_design_guides_print_no_raw_objects():
+    """A call in a loop prints what it returns, such as a long ``PlacedRack(...)`` for each rack:
+    the example gives it to ``_`` instead."""
+    raw = [
+        f"{page.relative_to(ROOT)}:{number}"
+        for page in sorted(GUIDES.rglob("*.md"))
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1)
+        if re.match(r"[A-Z]\w+\(\w+=", line)
+    ]
+    assert not raw, f"These lines show an object, not a result: {raw}"
+
+
 def test_old_links_to_a_reference_sheet_still_work():
     """The sheets were listed on ``/resources/`` until 0.6.1: that page sends an anchor it does
     not have to the Reference sheets page, and the sheet files keep their addresses."""
