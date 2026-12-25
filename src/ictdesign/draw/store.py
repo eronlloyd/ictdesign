@@ -215,7 +215,9 @@ def _component(c: Component) -> dict:
 
 
 def _canonical(data) -> str:
-    return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    from ..serialize import canonical
+
+    return canonical(data)
 
 
 def content_hash(drawing: Drawing) -> str:

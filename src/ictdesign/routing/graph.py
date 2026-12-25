@@ -51,7 +51,6 @@ radius and half its 12 in width): 718 mm.
 import copy
 import dataclasses
 import functools
-import hashlib
 import itertools
 import json
 import math
@@ -65,7 +64,7 @@ from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 8  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 9  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -195,9 +194,10 @@ def data_stamp() -> str:
 
 
 def digest(data) -> str:
-    """The SHA-256 of ``data`` written as canonical JSON."""
-    text = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(text.encode()).hexdigest()
+    """The SHA-256 of ``data`` written as canonical JSON (``serialize.digest``)."""
+    from ..serialize import digest as canonical_digest
+
+    return canonical_digest(data)
 
 
 def inputs(layout: Layout) -> str:

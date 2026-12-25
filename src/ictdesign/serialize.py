@@ -67,7 +67,8 @@ from typing import Any
 from .errors import ICTDesignError
 
 __all__ = ["MODELS", "SerializationError", "model_name", "to_dict", "from_dict", "dumps",
-           "loads", "save", "load", "json_schema", "schema_file"]  # fmt: skip
+           "loads", "save", "load", "json_schema", "schema_file", "canonical",
+           "digest"]  # fmt: skip
 
 PREFIX = "ictdesign."
 # Records written before the library was renamed (0.4 and earlier) carry this prefix; they
@@ -161,6 +162,64 @@ def model_name(obj: Any) -> str:
     if isinstance(obj, dict):
         return _model(obj.get("format", ""))[0]
     return _model(obj if isinstance(obj, type) else type(obj))[0]
+
+
+# --- canonical JSON ------------------------------------------------------------------------------
+
+
+def canonical(data: Any) -> str:
+    """``data`` as canonical JSON, the one form the library hashes: keys sorted at every level,
+    no whitespace between tokens, text as UTF-8 rather than ``\\u`` escapes, and no NaN or
+    infinity. The same data always gives the same text, so stored drawings, routing stamps and
+    any other hash of plain data agree on what "the same" means.
+
+    Parameters
+    ----------
+    data
+        Plain data: dicts with string keys, lists, strings, numbers, booleans and None.
+
+    Returns
+    -------
+    str
+        The canonical JSON text.
+
+    Raises
+    ------
+    ValueError
+        A number is NaN or infinite, which JSON can't write.
+
+    Examples
+    --------
+    >>> canonical({"b": 1, "a": ["Ø", 2.5]})
+    '{"a":["Ø",2.5],"b":1}'
+    """
+    return json.dumps(data, sort_keys=True, ensure_ascii=False, allow_nan=False,
+                      separators=(",", ":"))  # fmt: skip
+
+
+def digest(data: Any) -> str:
+    """The SHA-256 of ``data`` written as ``canonical`` JSON, encoded as UTF-8, in hex.
+
+    Parameters
+    ----------
+    data
+        Plain data, as ``canonical`` takes it.
+
+    Returns
+    -------
+    str
+        64 hexadecimal digits.
+
+    Examples
+    --------
+    >>> digest({"a": 1, "b": 2}) == digest({"b": 2, "a": 1})
+    True
+    >>> len(digest([]))
+    64
+    """
+    import hashlib
+
+    return hashlib.sha256(canonical(data).encode("utf-8")).hexdigest()
 
 
 # --- to data -------------------------------------------------------------------------------------

@@ -408,3 +408,30 @@ def test_literal_fields_take_only_their_values():
     assert face == {"type": "string", "enum": ["front", "rear"]}
     splice = json_schema("splice-plan")["$defs"]["Splice"]["properties"]["kind"]
     assert splice == {"type": "string", "enum": ["fusion", "mechanical"]}
+
+
+# --- canonical JSON ------------------------------------------------------------------------------
+
+
+def test_canonical_json_sorts_keys_keeps_utf8_and_refuses_nan():
+    assert serialize.canonical({"b": [1, "Ø"], "a": {"d": 1, "c": 2}}) == (
+        '{"a":{"c":2,"d":1},"b":[1,"Ø"]}'
+    )
+    with pytest.raises(ValueError):
+        serialize.canonical({"x": float("nan")})
+
+
+def test_one_canonical_form_for_drawings_and_routing():
+    from ictdesign.draw import store
+    from ictdesign.routing import graph
+
+    data = {"name": "Ladder Ä", "points": [[0, 0], [1.5, 2]]}
+    assert store._canonical(data) == serialize.canonical(data)
+    assert graph.digest(data) == serialize.digest(data)
+    # The same digest as hashing the UTF-8 text by hand.
+    import hashlib
+
+    assert (
+        serialize.digest(data)
+        == hashlib.sha256('{"name":"Ladder Ä","points":[[0,0],[1.5,2]]}'.encode()).hexdigest()
+    )
