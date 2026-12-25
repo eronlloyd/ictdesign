@@ -458,9 +458,53 @@ branch at 1.5 m rises to meet the upper tray part way along, through a vertical 
 <!-- output: d as tray-vertical.svg -->
 ![A small room in plan: an upper ladder tray drops through a vertical outside bend, a riser drawn as a crossed box and a vertical inside bend to a lower tray, and a branch rises to the upper tray through a vertical tee](images/tray-vertical.svg)
 
+A riser taller than the tray's support span gets supports of its own, struts across its back
+hung from the ceiling; a shorter one is held by the supports beside its two bends.
+
+Two trays that run on in line at levels too close for a pair of 90 degree bends are joined by
+an offset instead: two 60, 45 or 30 degree bends, the steepest that fits, and a sloping riser
+between them. A ladder tray at a 12 in (305 mm) inside radius needs 710 mm of height for 90
+degree bends. Here the change is 500 mm, 300 mm and 150 mm:
+
+```pycon
+>>> from ictdesign.pathways.components import check_fittings
+>>> steps = Layout(Floor("Offsets", rect(0, 0, 6000, 4600), ceiling_mm=3500))
+>>> for name, y, lower in (("A", 900, 2500), ("B", 2300, 2700), ("C", 3700, 2850)):
+...     steps.pathways += [
+...         Pathway(f"{name} high", ((500, y), (3000, y)), 304.8, 3000),
+...         Pathway(f"{name} low", ((3000, y), (5500, y)), 304.8, lower),
+...     ]
+>>> for c in components(steps):
+...     if c.kind == "riser":
+...         print(c.key, f"{c.angle_deg:g} degrees, {c.length_mm:.0f} mm")
+riser:A high:v1+A low:v0 60 degrees, 168 mm
+riser:B high:v1+B low:v0 45 degrees, 130 mm
+riser:C high:v1+C low:v0 30 degrees, 110 mm
+>>> check_fittings(steps)
+[]
+>>> d = pathway_plan(steps, title="Offsets: the steepest bends that fit each change of level")
+```
+
+<!-- output: d as tray-offsets.svg -->
+![Three pairs of ladder trays in plan, each stepping down in the middle through two vertical bends tagged with their radius and angle: 60, 45 and 30 degrees](images/tray-offsets.svg)
+
+[`ifc.view.model_view`](../reference/ifc/view.md) shows the same trays in 3D:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> d = model_view(ifc_model(steps), title="Offsets of 60, 45 and 30 degrees")
+```
+
+<!-- output: d as tray-offsets-3d.svg -->
+![The three ladder trays in an isometric view, each hung on trapezes and stepping down through a sweeping offset, steepest at the back](images/tray-offsets-3d.svg)
+
+Trays that meet at a corner or a tee are not in line, so they need the height for 90 degree
+bends: `check_fittings` reports one that is short of it.
+
 The cable's route counts both vertical bends, so `route_cables` checks the cables' bend radius
-at them as at any turn, and `fit_bends` widens them too. Levels too close for both sweeps give
-no riser: `check_fittings` warns of them. In IFC
+at them as at any turn, and `fit_bends` widens them too. Levels too close even for 30
+degree bends give no riser: `check_fittings` warns of them. In IFC
 ([`ifc`](ifc.md)) the bends and the riser are cable carrier fittings and a segment,
 joined port to port.
 

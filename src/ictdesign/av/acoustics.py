@@ -58,7 +58,7 @@ from typing import Literal
 
 from .. import data
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
 
@@ -371,8 +371,11 @@ def summary_sheet(
                  f"speech {snr_db:g} dB over noise", "Estimate"))  # fmt: skip
     if gain_db is not None:
         pag, nag = gain_db
-        rows.append(("Gain before feedback", f"{pag:.1f} dB potential", f"{nag:.1f} dB needed",
-                     "Meets" if pag >= nag - EPS else f"Short by {nag - pag:.1f} dB"))  # fmt: skip
+        potential, needed, short = (
+            fmt(round(v, 1), "gain_db") for v in (pag, nag, max(0.0, nag - pag))
+        )
+        verdict = "Meets" if pag >= nag - EPS else f"Short by {short}"
+        rows.append(("Gain before feedback", f"{potential} potential", f"{needed} needed", verdict))
     occupied = f", {people} seated" if people else ""
     results = Table(f"{room.name}: results{occupied}", [
         Column("Check", 44), Column("Design", 36), Column("Target", 38), Column("Result", 28),

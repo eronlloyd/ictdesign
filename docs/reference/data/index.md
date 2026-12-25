@@ -107,7 +107,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`standards.toml`](standards.md) | topic | 24 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 6 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
