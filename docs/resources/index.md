@@ -17,6 +17,8 @@ design, with the reasons for each decision and code that makes every number and 
 - [Designing a GB300 NVL72 cluster](design-guides/gb300-cluster/index.md): a cluster whose building
   block is a whole liquid-cooled rack, with its weight, power, water and fiber, from 576 GPUs to
   9,216.
+- [Designing a telecommunications room](design-guides/telecom-room/index.md): the room behind an
+  office floor, from the outlets to the rack and its addresses, and how it repeats up a building.
 
 ## Reference sheets
 

@@ -13,6 +13,10 @@ length, and draws the plan and the schedules. Faceplates, mountings and the rule
 [`outlets.toml`](../reference/data/outlets.md). The ANSI/TIA-568.1 limits are as
 specifications reproduce them and still need validation.
 
+If the subject is new to you, start with the design guide [Designing a telecommunications
+room](../resources/design-guides/telecom-room/index.md), which explains the ideas and works through
+one floor.
+
 ## The floor and its spaces
 
 A [`spaces.floor.Layout`](../reference/spaces/floor.md) holds the floor, its spaces and its
