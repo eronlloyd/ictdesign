@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/design-1.schema.json",
   "title": "ictdesign design, schema 1",
-  "description": "A design: its ``name``, its ``revision`` (one more after every edit), its spaces, its racks and its cables, each a ``cabling.patching`` cable line.",
+  "description": "A design: its ``name``, its ``revision`` (one more after every edit), its spaces, its racks and its cables, each a ``cabling.patching`` cable line; and its ``basis``, the editions of the codes and standards it is held to.",
   "type": "object",
   "properties": {
     "format": {
@@ -37,6 +37,12 @@
       "items": {
         "type": "string"
       }
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Basis"
+      }
     }
   },
   "required": [
@@ -45,6 +51,33 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Basis": {
+      "type": "object",
+      "title": "Basis",
+      "description": "A design's pin to one edition of one document: the ``reference``'s slug, the ``edition``, the ``release`` of its provisions the design was checked against (0 for rows not issued yet, or none), their ``fingerprint``, and the ``reason`` for that edition (the edition the authority having jurisdiction adopted, or the owner's contract names).",
+      "properties": {
+        "reference": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "release": {
+          "type": "integer"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "edition"
+      ],
+      "additionalProperties": false
+    },
     "DeviceRef": {
       "type": "object",
       "title": "DeviceRef",

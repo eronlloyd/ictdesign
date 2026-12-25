@@ -347,7 +347,7 @@ def rack(text: str) -> dict:
 # --- designs -----------------------------------------------------------------------------------
 
 EDITS = ("add-space", "add-rack", "place", "move", "connect", "disconnect", "remove-space",
-         "remove-rack", "remove-device")  # fmt: skip
+         "remove-rack", "remove-device", "add-basis", "remove-basis")  # fmt: skip
 
 
 def _design(data: dict | None):

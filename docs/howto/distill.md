@@ -28,8 +28,8 @@ notes kept in Markdown read as they are. Here is a short section written for thi
 >>> src = read_source("""
 ... ## 4.2 Aisles
 ... 4.2.1 An aisle shall be at least 1.2 m (4 ft) wide, or 1.5 m (5 ft) over a raised floor.
-... 4.2.2 A row should not exceed 16 m (53 ft) between exits.
-... 4.2.3 Rooms taller than 3.7 m (12 ft) need room for a lift.
+... 4.2.2 A row should not exceed 14 m (46 ft) between exits.
+... 4.2.3 Rooms taller than 4.5 m (15 ft) need room for a lift.
 ... """)
 >>> src.clauses()
 ['4.2', '4.2.1', '4.2.2', '4.2.3']
@@ -37,6 +37,12 @@ notes kept in Markdown read as they are. Here is a short section written for thi
 ```
 
 On your machine, read the file instead: `read_source(Path("section.md").read_text())`.
+
+When the text gives a number twice (a table continued on the next page, or a number the
+document uses again), the second is kept apart as `4.2.1#2`. Cite the one a row means:
+`verify` asks when a row cites a repeated number without saying which, and `4.2.1#1` says the
+first on purpose. `page` on a provision or a value records where it is printed, for the person
+who reviews it.
 
 ## 2. Draft the rows
 
@@ -92,8 +98,8 @@ when the provision applies is a `threshold`. Every row starts `proposed`, and
 ... [[provision.value]]
 ... name = "row_length_mm"
 ... op = ">="
-... value = 1600
-... stated = "16 m (53 ft)"
+... value = 1400
+... stated = "14 m (46 ft)"
 ... """)
 >>> draft.limit("aisle-width", "width_mm", {"raised_floor": True}).value
 1500
@@ -115,12 +121,12 @@ that no row states. The draft above has two mistakes and leaves a number out:
 >>> from ictdesign.distill import verify
 >>> for p in verify(draft, src):
 ...     print(p.kind, "|", p.message)
-op | sample:1/row-length row_length_mm: the text near “16 m (53 ft)” reads as a maximum, but the op is >=.
-conversion | sample:1/row-length row_length_mm: “16 m (53 ft)” is 16000 mm, but the value is 1600.
+op | sample:1/row-length row_length_mm: the text near “14 m (46 ft)” reads as a maximum, but the op is >=.
+conversion | sample:1/row-length row_length_mm: “14 m (46 ft)” is 14000 mm, but the value is 1400.
 
 ```
 
-Section 4.2.3 isn't cited, so its 3.7 m is not reported; cite every clause you distill. Fix
+Section 4.2.3 isn't cited, so its 4.5 m is not reported; cite every clause you distill. Fix
 the draft and run `verify` again until it reports only what a person should decide.
 
 ## 4. Review every value
@@ -135,17 +141,17 @@ value in `correct_value`) or `missing` (a value the draft left out), then write 
 >>> from ictdesign.distill import apply_review, review_csv
 >>> sheet = review_csv(draft)
 >>> print(sheet, end="")
-id,name,op,value,when,clause,stated,extracted_by,verdict,error,correct_value,note
-sample:1/aisle-width,width_mm,>=,1200,not raised_floor,4.2.1,1.2 m (4 ft),agent,,,,
-sample:1/aisle-width,width_mm,>=,1500,raised_floor,4.2.1,1.5 m (5 ft),agent,,,,
-sample:1/row-length,row_length_mm,>=,1600,,4.2.2,16 m (53 ft),agent,,,,
+id,name,op,value,when,clause,page,stated,extracted_by,verdict,error,correct_value,note
+sample:1/aisle-width,width_mm,>=,1200,not raised_floor,4.2.1,,1.2 m (4 ft),agent,,,,
+sample:1/aisle-width,width_mm,>=,1500,raised_floor,4.2.1,,1.5 m (5 ft),agent,,,,
+sample:1/row-length,row_length_mm,>=,1400,,4.2.2,,14 m (46 ft),agent,,,,
 >>> lines = sheet.splitlines()
 >>> filled = "\n".join(
 ...     [
 ...         lines[0],
 ...         lines[1].replace(",agent,,", ",agent,ok,"),
 ...         lines[2].replace(",agent,,", ",agent,ok,"),
-...         lines[3].replace(",agent,,,,", ",agent,wrong,value,16000,op is <="),
+...         lines[3].replace(",agent,,,,", ",agent,wrong,value,14000,op is <="),
 ...     ]
 ... )
 >>> review = apply_review(draft, filled, reviewer="A. Reviewer")
@@ -153,7 +159,7 @@ sample:1/row-length,row_length_mm,>=,1600,,4.2.2,16 m (53 ft),agent,,,,
 3 values reviewed: 2 right, 1 wrong (value 1), 0 missing; error rate 33%
 >>> v = review.document["row-length"].values[0]
 >>> v.value, v.status, v.validated_by, v.note
-(16000.0, 'validated', 'A. Reviewer', 'op is <=')
+(14000.0, 'validated', 'A. Reviewer', 'op is <=')
 
 ```
 
@@ -165,7 +171,9 @@ an agent, or an agent followed by `verify`.
 ## 5. Keep it and use it
 
 Save the reviewed document as a provisions file. A project's own goes beside the design;
-the library's are in `data/provisions/`. The record also travels as JSON with the ictdesign
+the library's are in `data/provisions/`. Each edition is a file of its own, so the next
+edition never overwrites this one, and `release` numbers each issue of its rows: see
+[Pin a design to an edition of a standard](editions.md). The record also travels as JSON with the ictdesign
 format's header:
 
 ```pycon

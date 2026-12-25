@@ -27,7 +27,7 @@ TEXT = """\
 ## 7.1 Aisles
 7.1.1 An aisle shall be not less than 1.2 m (4 ft) wide. Where the room has a raised floor
 the minimum is 1.5 m (5 ft).
-7.1.2 A row should not exceed 16 m (53 ft) in length.
+7.1.2 A row should not exceed 14 m (46 ft) in length.
 7.1.3 A door may open 90-degree or more.
 Table 7-1 Depth by class
 Class | m | ft
@@ -80,8 +80,8 @@ source = "Sample 7.1.2"
 [[provision.value]]
 name = "row_length_mm"
 op = "<="
-value = 16000
-stated = "16 m (53 ft)"
+value = 14000
+stated = "14 m (46 ft)"
 
 [[provision]]
 point = "door"
@@ -227,7 +227,7 @@ def test_expressions_and_meets():
     assert v.meets(800, {"equipment_width_mm": 700}) is True
     assert v.meets(800, {"equipment_width_mm": 900}) is False
     assert v.meets(None, {"equipment_width_mm": 900}) is None
-    assert Value("length_mm", "<=", 16000).meets(16000) is True
+    assert Value("length_mm", "<=", 14000).meets(14000) is True
 
 
 # Checking by machine
@@ -236,8 +236,8 @@ def test_expressions_and_meets():
 def test_source_splits_at_designations(src):
     # "# 7 Rooms" is a heading text, not a designation: a bare number could be a list item
     assert src.clauses() == ["", "7.1", "7.1.1", "7.1.2", "7.1.3", "Table 7-1", "7.2", "7.2.1"]
-    assert "16 m" in src.text("7.1")
-    assert "16 m" not in src.text("7.1.1")
+    assert "14 m" in src.text("7.1")
+    assert "14 m" not in src.text("7.1.1")
     assert not src.has("7.1.4")
 
 
@@ -275,7 +275,7 @@ def test_a_footnote_marker_glued_to_a_number_is_flagged(doc, src):
 def test_a_quoted_summary_is_flagged(doc, src):
     p = doc["row"]
     bad = replace(doc, provisions=tuple(
-        replace(q, summary="A row should not exceed 16 m in length") if q is p else q
+        replace(q, summary="A row should not exceed 14 m in length") if q is p else q
         for q in doc.provisions))  # fmt: skip
     assert "quote" in kinds(verify(bad, src, quote_words=6))
     assert "quote" not in kinds(verify(doc, src, quote_words=6))
@@ -321,11 +321,11 @@ def test_apply_review_counts_and_writes_back(doc):
     filled = [lines[0]]
     for i, line in enumerate(lines[1:]):
         cells = line.split(",")
-        cells[8] = "ok" if i != 2 else "wrong"
+        cells[9] = "ok" if i != 2 else "wrong"
         if i == 2:
-            cells[9], cells[10] = "value", "15000"
+            cells[10], cells[11] = "value", "15000"
         filled.append(",".join(cells))
-    filled.append("sample:1/aisle,depth_mm,,,,7.1.1,,,missing,,,a value the draft missed")
+    filled.append("sample:1/aisle,depth_mm,,,,7.1.1,,,,missing,,,a value the draft missed")
     r = apply_review(doc, "\n".join(filled) + "\n", reviewer="Reviewer")
     assert (r.right, r.wrong, r.missing) == (5, 1, 1)
     assert r.errors == {"value": 1}
@@ -379,3 +379,72 @@ def test_osha_values_agree_with_the_nec_rows_where_both_give_one():
         )
     head = d.limit("working-space/height", "headroom_mm", {"built": "2020-01-01"})
     assert head.limit({"equipment_height_mm": 0}) == 1980 != nec[150]["height_mm"]
+
+
+# Repeated clause numbers
+
+TWICE = """
+5.1 Aisles
+5.1.1 An aisle shall be at least 1.3 m wide.
+5.1.2 A row should not exceed 11 m.
+5.1.1 A ramp shall be at least 1.9 m wide.
+5.1.1.1 Its landing shall be at least 2.1 m long.
+Table 5-1 Clear depth
+A 0.7 m
+Table 5-1 (continued)
+B 0.8 m
+"""
+
+
+def _ramp(clause, stated="1.9 m", value=1900):
+    return loads(f"""
+[document]
+slug = "sample"
+name = "A sample standard"
+edition = "1"
+source = "test"
+
+[[provision]]
+point = "ramp"
+clause = "{clause}"
+page = "12"
+kind = "requirement"
+summary = "Ramps wide enough"
+source = "test"
+
+[[provision.value]]
+name = "width_mm"
+op = ">="
+value = {value}
+stated = "{stated}"
+""")
+
+
+def test_a_repeated_clause_is_kept_apart():
+    src = read_source(TWICE)
+    assert src.repeated() == ["5.1.1", "Table 5-1"]
+    assert "1.3 m" in src.text("5.1.1") and "1.9 m" not in src.text("5.1.1")
+    assert src.text("5.1.1") == src.text("5.1.1#1")
+    # each holds the sub-clauses that follow it, up to the next one of its number
+    assert "2.1 m" in src.text("5.1.1#2") and "2.1 m" not in src.text("5.1.1")
+    assert src.text("5.1.1#3") == "" and not src.has("5.1.1#3")
+    assert "0.8 m" in src.text("Table 5-1#2") and "0.8 m" not in src.text("Table 5-1")
+    assert all(x in src.text("5.1") for x in ("1.3 m", "1.9 m", "2.1 m"))
+
+
+def test_a_third_repeat_counts_on():
+    src = read_source("5.1 One\n5.1 Two\n5.1 Three")
+    assert src.clauses() == ["5.1", "5.1#2", "5.1#3"]
+    assert src.repeated() == ["5.1"]
+
+
+def test_verify_asks_which_of_a_repeated_clause():
+    src = read_source(TWICE)
+    kinds = [p.kind for p in verify(_ramp("5.1.1"), src)]
+    assert "repeated" in kinds and "stated" in kinds  # 1.9 m is in the other one
+    assert verify(_ramp("5.1.1#2"), src) == []
+    assert [p.kind for p in verify(_ramp("5.1.1#1", "1.3 m", 1300), src)] == []
+
+
+def test_the_review_sheet_gives_the_page():
+    assert review_rows(_ramp("5.1.1#2"))[0]["page"] == "12"
