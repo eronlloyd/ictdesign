@@ -1,23 +1,27 @@
-"""Smart drawings: a PDF or an SVG that carries the design it was drawn from, so the file can be
-opened as a design again, edited and redrawn (#964).
+"""Smart drawings: a PDF, SVG, DXF or PNG that carries the design it was drawn from, so the file
+can be opened as a design again, edited and redrawn (#964).
 
-``pdf_pages``, ``pdf_file``, ``svg_file`` and ``SheetSet.pdf`` take ``design=``: any model that
-``ictdesign.serialize`` writes (a ``Design``, a rack, a topology, a splice plan…), or several.
-The models go into the file as one JSON document, which viewers ignore:
+``pdf_pages``, ``pdf_file``, ``SheetSet.pdf``, ``svg_file``, ``to_dxf`` and ``png_file`` take
+``design=``: any model that ``ictdesign.serialize`` writes (a ``Design``, a rack, a topology, a
+splice plan…), or several. The models go into the file as one JSON document, which viewers
+ignore:
 
 * a **PDF** carries it as an attachment named ``ictdesign-design.json``, compressed as the
   page content is (Flate). A viewer lists it with the file's attachments and saves it out as
   plain JSON. Each page points to the same data (its ``PieceInfo``), at no cost in size, so a
   page taken out into another file, which leaves attachments behind, still carries it;
 * an **SVG** carries it in a ``<metadata>`` element, as JSON that can be read and searched, or
-  packed (gzip, then base64) with ``packed=True``.
+  packed (gzip, then base64) with ``packed=True``;
+* a **DXF** carries it packed in an XRECORD, CAD's own place for an application's data, and
+  each entity names the part it draws (``draw.dxf.read_parts``);
+* a **PNG** carries it in a compressed text field.
 
-``read_design`` gives the models back from either, and ``matches`` says whether the drawing is
-still the one they were embedded with. The document records a fingerprint of what is drawn
-(``markups.seal`` for a PDF's pages, the drawn elements for an SVG), so a file saved again by a
-viewer still matches and an edited drawing doesn't. It is a fingerprint, not a signature:
-anyone who can write the file can write a new one. A file put together from several can carry
-several designs: ``read_designs`` gives them all.
+``read_design`` gives the models back from any of them, and ``matches`` says whether the drawing
+is still the one they were embedded with. The document records a fingerprint of what is drawn
+(``markups.seal`` for a PDF's pages, the drawn elements for an SVG, the entities for a DXF, the
+pixels for a PNG), so a file saved again by a viewer still matches and an edited drawing
+doesn't. It is a fingerprint, not a signature: anyone who can write the file can write a new
+one. A file put together from several can carry several designs: ``read_designs`` gives them all.
 
 Printing to a new file keeps only what is drawn, so no embedded data survives it; a design
 stamp on the sheet (``draw.stamp``) still says which design it was.
@@ -52,6 +56,7 @@ import hashlib
 import io
 import json
 import re
+import struct
 import zlib
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -71,6 +76,12 @@ PIECE = "ictdesign-design"  # the page's PieceInfo key
 SVG_ID = "ictdesign-design"  # the id of the SVG's <metadata>
 PACKED = "gzip+base64"  # its data-encoding when packed
 SVG_METHOD = "ictdesign-svg-1"  # changes whenever the same SVG would give another fingerprint
+DXF_KEY = "ICTDESIGN_DESIGN"  # the DXF's entry in its root dictionary
+DXF_METHOD = "ictdesign-dxf-1"
+PNG_KEY = "ictdesign-design"  # the keyword of the PNG's text field
+PNG_METHOD = "ictdesign-png-1"
+_CHUNK = 252  # characters in one string of an XRECORD; older CAD programs take 255
+_PNG = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 256 * 1024 * 1024  # unpacked; a file that unpacks to more is refused
 _SVG = "{http://www.w3.org/2000/svg}"
 
@@ -85,7 +96,8 @@ class Embedded:
     """What a file carries: its ``records`` (the models, in the order given), the ``library``
     version that wrote them, whether the drawing still ``matches`` them, and the design's
     ``id``, which a design stamp prints (``draw.stamp``). ``matches`` is None when that can't be
-    told: the PDF was written without ``ictdesign[markups]``."""
+    told: a PDF written or read without ``ictdesign[markups]``, a DXF read without
+    ``ictdesign[dxf]`` or a PNG read without ``ictdesign[png]``."""
 
     records: tuple[Any, ...]
     matches: bool | None = None
@@ -104,6 +116,36 @@ class Embedded:
 def _digest(records: list[dict]) -> str:
     text = json.dumps(records, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _records(design: Any) -> list[dict]:
+    from ..serialize import to_dict
+
+    models = list(design) if isinstance(design, list | tuple) else [design]
+    if not models:
+        raise EmbedError("Give at least one model to embed.")
+    try:
+        return [to_dict(m) for m in models]
+    except TypeError as e:
+        raise EmbedError(f"Can't embed this design: {e} See ictdesign.serialize.MODELS for the "
+                         "models that can be saved.") from e  # fmt: skip
+
+
+def record_id(design: Any) -> str:
+    """The id a file that carries ``design`` gives it (``Embedded.id``): the first 12 digits of
+    its records' hash.
+
+    Parameters
+    ----------
+    design
+        A model, or several.
+
+    Returns
+    -------
+    str
+        The id.
+    """
+    return _digest(_records(design)).removeprefix("sha256:")[:12]
 
 
 def document(design: Any, drawing: dict | None = None) -> str:
@@ -127,16 +169,8 @@ def document(design: Any, drawing: dict | None = None) -> str:
         There is no model, or one is not a model the library can write as JSON.
     """
     from .. import __version__
-    from ..serialize import to_dict
 
-    models = list(design) if isinstance(design, list | tuple) else [design]
-    if not models:
-        raise EmbedError("Give at least one model to embed.")
-    try:
-        records = [to_dict(m) for m in models]
-    except TypeError as e:
-        raise EmbedError(f"Can't embed this design: {e} See ictdesign.serialize.MODELS for the "
-                         "models that can be saved.") from e  # fmt: skip
+    records = _records(design)
     doc: dict[str, Any] = {"format": FORMAT, "schema": SCHEMA, "library": __version__,
                            "producer": "ictdesign.dev", "hash": _digest(records)}  # fmt: skip
     if drawing:
@@ -369,9 +403,7 @@ def into_svg(svg: str, design: Any, *, packed: bool = False) -> str:
     """
     text = document(design, svg_fingerprint(svg))
     if packed:
-        gz = zlib.compressobj(9, zlib.DEFLATED, 31)  # 31: gzip, with no time in its header
-        body = base64.b64encode(gz.compress(text.encode("utf-8")) + gz.flush()).decode("ascii")
-        kind = PACKED
+        body, kind = _pack(text), PACKED
     else:
         # JSON's own escapes for the characters XML reserves: still JSON, and no name in the
         # design can end the element early.
@@ -382,11 +414,24 @@ def into_svg(svg: str, design: Any, *, packed: bool = False) -> str:
             f"{svg[at:]}")  # fmt: skip
 
 
+def _pack(text: str) -> str:
+    gz = zlib.compressobj(9, zlib.DEFLATED, 31)  # 31: gzip, with no time in its header
+    return base64.b64encode(gz.compress(text.encode("utf-8")) + gz.flush()).decode("ascii")
+
+
 def _unpack(text: str) -> bytes:
     try:
-        un = zlib.decompressobj(31)
-        out = un.decompress(base64.b64decode("".join(text.split()), validate=True), MAX_BYTES)
-    except (binascii.Error, zlib.error, ValueError) as e:
+        data = base64.b64decode("".join(text.split()), validate=True)
+    except (binascii.Error, ValueError) as e:
+        raise EmbedError(f"The embedded design is damaged: {e}") from e
+    return _inflate(data, 31)
+
+
+def _inflate(data: bytes, wbits: int) -> bytes:
+    un = zlib.decompressobj(wbits)
+    try:
+        out = un.decompress(data, MAX_BYTES)
+    except zlib.error as e:
         raise EmbedError(f"The embedded design is damaged: {e}") from e
     if un.unconsumed_tail:
         raise EmbedError(f"The embedded design unpacks to more than {MAX_BYTES} bytes.")
@@ -423,7 +468,316 @@ def _strip_svg(svg: str) -> str:
     return out
 
 
-# --- either --------------------------------------------------------------------------------------
+# --- DXF -----------------------------------------------------------------------------------------
+
+
+def load_dxf(data: bytes):
+    """The DXF as an ezdxf document, whatever its version and encoding. Needs
+    ``ictdesign[dxf]``.
+
+    Parameters
+    ----------
+    data
+        The file's bytes.
+
+    Returns
+    -------
+    ezdxf.document.Drawing
+        The document.
+
+    Raises
+    ------
+    EmbedError
+        It is not a DXF that can be read.
+    """
+    try:
+        from ezdxf import recover
+    except ImportError as e:  # pragma: no cover - depends on the environment
+        raise ImportError("Reading a DXF needs ezdxf: pip install ictdesign[dxf]") from e
+    if not _is_dxf(data):
+        raise EmbedError("Not a DXF.")
+    try:
+        return recover.read(io.BytesIO(data))[0]
+    except Exception as e:  # ezdxf raises several types for a broken file
+        raise EmbedError(f"Not a DXF that can be read: {e}") from e
+
+
+def _numbers(*values: Any) -> list:
+    """Points and lengths to a millionth of a unit, so a program's own rounding doesn't show."""
+    return [round(float(v), 6) + 0.0 for v in values]  # + 0.0: -0.0 is 0.0
+
+
+def _plain(text: str) -> str:
+    """A text as it reads: CAD's codes for a line break and a character are other spellings."""
+    text = re.sub(r"\\U\+([0-9A-Fa-f]{4})", lambda m: chr(int(m[1], 16)), text)
+    return text.replace("\\P", "\n")
+
+
+def _entity(e) -> list:
+    """What an entity draws, as plain values."""
+    d, kind = e.dxf, e.dxftype()
+    out: list[Any] = [kind, d.layer]
+    if kind == "LINE":
+        out += _numbers(*d.start, *d.end)
+    elif kind == "CIRCLE":
+        out += _numbers(*d.center, d.radius)
+    elif kind == "LWPOLYLINE":
+        out += [bool(e.closed), *(_numbers(*p) for p in e.get_points("xyb"))]
+    elif kind == "SPLINE":
+        out += [_numbers(*p) for p in e.control_points]
+    elif kind == "TEXT":
+        out += [_plain(d.text), *_numbers(*d.insert, d.height, d.get_default("rotation"))]
+    elif kind == "MTEXT":
+        out += [_plain(e.text), *_numbers(*d.insert, d.get_default("char_height"))]
+    elif kind == "INSERT":
+        out += [d.name, *_numbers(*d.insert, d.get_default("xscale"), d.get_default("yscale"),
+                                  d.get_default("rotation"))]  # fmt: skip
+    elif kind == "DIMENSION":
+        out += [_plain(d.get_default("text")), *_numbers(*d.defpoint, *d.get("defpoint2", ()),
+                                                 *d.get("defpoint3", ()))]  # fmt: skip
+    elif kind == "HATCH":
+        out.append(d.get_default("pattern_name"))
+        for path in e.paths:
+            if hasattr(path, "vertices"):
+                out.append([_numbers(*v) for v in path.vertices])
+            else:
+                out.append([[type(g).__name__, *_numbers(*getattr(g, "center", ()),
+                                                         getattr(g, "radius", 0))]
+                            for g in path.edges])  # fmt: skip
+    return out
+
+
+def dxf_fingerprint(doc) -> dict:
+    """The fingerprint of what a DXF draws: the model's entities and those of the blocks it
+    places, each with its layer, geometry and text. Their order, handles and colors, the
+    layers' settings and the paper layouts are left out, so a CAD program saving the file
+    again keeps it.
+
+    Parameters
+    ----------
+    doc
+        The ezdxf document.
+
+    Returns
+    -------
+    dict
+        The method and the fingerprint.
+    """
+    seen: set[str] = set()
+    todo = [("", doc.modelspace())]
+    parts = []
+    while todo:
+        name, space = todo.pop()
+        drawn = []
+        for e in space:
+            drawn.append(json.dumps(_entity(e)))
+            if e.dxftype() == "INSERT" and e.dxf.name not in seen and e.dxf.name in doc.blocks:
+                seen.add(e.dxf.name)
+                todo.append((e.dxf.name, doc.blocks.get(e.dxf.name)))
+        parts.append(json.dumps([name, sorted(drawn)]))
+    text = "\n".join([DXF_METHOD, *sorted(parts)])
+    return {"method": DXF_METHOD, "sha256": hashlib.sha256(text.encode()).hexdigest()}
+
+
+def into_dxf(doc, design: Any) -> None:
+    """Put ``design`` in an ezdxf document: packed (gzip, then base64, which no CAD program
+    reads as one of its own codes) in an XRECORD of the root dictionary.
+
+    Parameters
+    ----------
+    doc
+        The ezdxf document, drawn in full.
+    design
+        A model, or several.
+    """
+    body = _pack(document(design, dxf_fingerprint(doc)))
+    record = doc.rootdict.add_xrecord(DXF_KEY)
+    record.reset([(1, body[i : i + _CHUNK]) for i in range(0, len(body), _CHUNK)])
+
+
+def _is_dxf(data: bytes) -> bool:
+    if data.startswith(b"AutoCAD Binary DXF"):
+        raise EmbedError("This is a binary DXF; save it as an ASCII DXF to read it.")
+    if re.match(rb"AC10\d\d", data):
+        raise EmbedError("This is a DWG, which ictdesign can't read; save it as a DXF.")
+    head = data[:4096].removeprefix(b"\xef\xbb\xbf")
+    return re.match(rb"\s*(?:999\r?\n[^\n]*\n\s*)*0[ \t]*\r?\nSECTION", head) is not None
+
+
+def _dxf_objects(lines: list[bytes]) -> list[tuple[int, int]]:
+    """Where each object, entity or table of a DXF starts and ends, in lines: it starts at its
+    group code 0. The lines come in pairs, a code and its value."""
+    starts = [i for i in range(0, len(lines) - 1, 2) if lines[i].strip() == b"0"]
+    return list(zip(starts, [*starts[1:], len(lines)], strict=True))
+
+
+def _dxf_records(lines: list[bytes]) -> tuple[list[tuple[int, int]], list[int]]:
+    """The XRECORDs that hold a design, and the lines of the dictionary entries for them."""
+    objects = _dxf_objects(lines)
+    entries, wanted = [], set()
+    for a, b in objects:
+        if lines[a + 1].strip() != b"DICTIONARY":
+            continue
+        for i in range(a, b - 3, 2):
+            if lines[i].strip() == b"3" and lines[i + 1].strip().upper() == DXF_KEY.encode():
+                entries.append(i)
+                wanted.add(lines[i + 3].strip().upper())
+    found = []
+    for a, b in objects:
+        if wanted and lines[a + 1].strip() == b"XRECORD":
+            handle = next((lines[i + 1] for i in range(a, b - 1, 2) if lines[i].strip() == b"5"),
+                          b"")  # fmt: skip
+            if handle.strip().upper() in wanted:
+                found.append((a, b))
+    return found, entries
+
+
+def _from_dxf(data: bytes) -> list[Embedded]:
+    lines = data.split(b"\n")
+    docs = []
+    for a, b in _dxf_records(lines)[0]:
+        body = b"".join(lines[i + 1].strip() for i in range(a, b - 1, 2)
+                        if lines[i].strip() == b"1")  # fmt: skip
+        docs.append(_parse(_unpack(body.decode("ascii", "replace"))))
+    if not docs:
+        return []
+    try:
+        now = dxf_fingerprint(load_dxf(data))
+    except ImportError:
+        now = None
+    out = []
+    for doc in docs:
+        was = _drawn(doc, DXF_METHOD)
+        out.append(_embedded(doc, was == now if was and now else None))
+    return out
+
+
+def _strip_dxf(data: bytes, parts: bool) -> bytes:
+    """Takes out the lines that hold the design and leaves every other byte as it is."""
+    from .dxf import APPID
+
+    lines = data.split(b"\n")
+    found, entries = _dxf_records(lines)
+    drop: set[int] = set()
+    for a, b in found:
+        drop.update(range(a, b))
+    for i in entries:  # the name, and the handle after it
+        drop.update(range(i, i + 4))
+    if parts:
+        inside = False
+        for i in range(0, len(lines) - 1, 2):
+            code = lines[i].strip()
+            if code == b"1001":
+                inside = lines[i + 1].strip().upper() == APPID.encode()
+            elif len(code) != 4 or not code.startswith(b"10"):
+                inside = False
+            if inside:
+                drop.update((i, i + 1))
+    return b"\n".join(line for i, line in enumerate(lines) if i not in drop)
+
+
+# --- PNG -----------------------------------------------------------------------------------------
+
+
+def _chunks(data: bytes) -> list[tuple[bytes, int, int]]:
+    """A PNG's chunks: the type of each, and where it starts and ends in the file."""
+    out, at = [], len(_PNG)
+    while at + 12 <= len(data):
+        (size,), kind = struct.unpack(">I", data[at : at + 4]), data[at + 4 : at + 8]
+        end = at + 12 + size
+        if end > len(data):
+            break
+        out.append((kind, at, end))
+        at = end
+        if kind == b"IEND":
+            return out
+    raise EmbedError("Not a PNG that can be read: it is cut short.")
+
+
+def _is_design(data: bytes, chunk: tuple[bytes, int, int]) -> bool:
+    return chunk[0] == b"iTXt" and data.startswith(PNG_KEY.encode() + b"\0", chunk[1] + 8)
+
+
+def png_fingerprint(png: bytes) -> dict | None:
+    """The fingerprint of a PNG's pixels, or None without ``ictdesign[png]``. A program that
+    makes the file smaller without changing the picture keeps it.
+
+    Parameters
+    ----------
+    png
+        The PNG's bytes.
+
+    Returns
+    -------
+    dict | None
+        The method and the fingerprint.
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    rows = 256  # converted a band at a time: a big sheet as RGBA takes hundreds of megabytes
+    try:
+        with Image.open(io.BytesIO(png), formats=["PNG"]) as img:
+            h = hashlib.sha256(f"{PNG_METHOD} {img.width}x{img.height}".encode())
+            for y in range(0, img.height, rows):
+                band = img.crop((0, y, img.width, min(y + rows, img.height)))
+                h.update(band.convert("RGBA").tobytes())
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+        raise EmbedError(f"Not a PNG that can be read: {e}") from e
+    return {"method": PNG_METHOD, "sha256": h.hexdigest()}
+
+
+def into_png(png: bytes, design: Any) -> bytes:
+    """The PNG with ``design`` in a compressed text field (``iTXt``), ahead of the picture.
+
+    Parameters
+    ----------
+    png
+        The PNG's bytes.
+    design
+        A model, or several.
+
+    Returns
+    -------
+    bytes
+        The PNG's bytes.
+    """
+    text = document(design, png_fingerprint(png)).encode("utf-8")
+    # keyword, 0, compressed, by zlib, no language, no translated keyword, the text
+    body = PNG_KEY.encode() + b"\0\1\0\0\0" + zlib.compress(text, 9)
+    chunk = b"iTXt" + body
+    chunk = struct.pack(">I", len(body)) + chunk + struct.pack(">I", zlib.crc32(chunk))
+    at = next(start for kind, start, _ in _chunks(png) if kind == b"IDAT")
+    return png[:at] + chunk + png[at:]
+
+
+def _from_png(data: bytes) -> list[Embedded]:
+    docs = []
+    for chunk in _chunks(data):
+        if not _is_design(data, chunk):
+            continue
+        body = data[chunk[1] + 8 + len(PNG_KEY) + 1 : chunk[2] - 4]
+        packed, rest = body[:1] == b"\1", body[2:].split(b"\0", 2)
+        if len(rest) != 3:
+            raise EmbedError("The embedded design is damaged: its text field is cut short.")
+        docs.append(_parse(_inflate(rest[2], 15) if packed else rest[2]))
+    if not docs:
+        return []
+    now = png_fingerprint(data)
+    out = []
+    for doc in docs:
+        was = _drawn(doc, PNG_METHOD)
+        out.append(_embedded(doc, was == now if was and now else None))
+    return out
+
+
+def _strip_png(data: bytes) -> bytes:
+    kept = [data[a:b] for kind, a, b in _chunks(data) if not _is_design(data, (kind, a, b))]
+    return _PNG + b"".join(kept)
+
+
+# --- any -----------------------------------------------------------------------------------------
 
 
 def _source(source: bytes | str | Path) -> bytes:
@@ -447,13 +801,13 @@ def _svg_text(data: bytes) -> str:
     except UnicodeDecodeError:
         text = ""
     if "<svg" not in text:
-        raise EmbedError("Not a PDF or an SVG.")
+        raise EmbedError("Not a PDF, an SVG, a DXF or a PNG.")
     return text
 
 
 def read_designs(source: bytes | str | Path) -> list[Embedded]:
-    """Every design a PDF or an SVG carries, for a file put together from several. A PDF needs
-    ``ictdesign[markups]``.
+    """Every design a PDF, SVG, DXF or PNG carries, for a file put together from several. A PDF
+    needs ``ictdesign[markups]``.
 
     Parameters
     ----------
@@ -470,15 +824,19 @@ def read_designs(source: bytes | str | Path) -> list[Embedded]:
     Raises
     ------
     EmbedError
-        The file is neither, or a design in it is damaged, was changed by hand or was written in
-        a newer schema than this version reads.
+        The file is none of these, or a design in it is damaged, was changed by hand or was
+        written in a newer schema than this version reads.
     """
     data = _source(source)
-    return _from_pdf(data) if _is_pdf(data) else _from_svg(_svg_text(data))
+    if _is_pdf(data):
+        return _from_pdf(data)
+    if data.startswith(_PNG):
+        return _from_png(data)
+    return _from_dxf(data) if _is_dxf(data) else _from_svg(_svg_text(data))
 
 
 def read_design(source: bytes | str | Path) -> Embedded | None:
-    """The design a PDF or an SVG carries, or None when it carries none. A PDF needs
+    """The design a PDF, SVG, DXF or PNG carries, or None when it carries none. A PDF needs
     ``ictdesign[markups]``.
 
     Parameters
@@ -507,8 +865,9 @@ def strip_design(source: bytes | str | Path, *, parts: bool = False) -> bytes:
     out of the file, not only unlisted. A PDF is written again, so a signature on it no longer
     holds, and needs ``ictdesign[markups]``.
 
-    The drawing itself is left as it is: what it shows, its title and bookmarks, and, in an
-    SVG, the ``data-`` attributes that name its parts.
+    The drawing itself is left as it is: what it shows, its title and bookmarks, in an SVG the
+    ``data-`` attributes that name its parts and, unless ``parts`` is given, the part each
+    entity of a DXF names.
 
     Parameters
     ----------
@@ -516,7 +875,7 @@ def strip_design(source: bytes | str | Path, *, parts: bool = False) -> bytes:
         The file's bytes or path, or an SVG's text.
     parts
         Whether to take out a PDF's part map as well (``draw.partmap``), which names every
-        part and its title.
+        part and its title, or the parts a DXF's entities name (``draw.dxf.read_parts``).
 
     Returns
     -------
@@ -526,11 +885,15 @@ def strip_design(source: bytes | str | Path, *, parts: bool = False) -> bytes:
     Raises
     ------
     EmbedError
-        The file is neither a PDF nor an SVG, or the design couldn't be taken out.
+        The file is none of these, or the design couldn't be taken out.
     """
     data = _source(source)
     if _is_pdf(data):
         return _strip_pdf(data, parts)
+    if data.startswith(_PNG):
+        return _strip_png(data)
+    if _is_dxf(data):
+        return _strip_dxf(data, parts)
     return _strip_svg(_svg_text(data)).encode("utf-8")
 
 
