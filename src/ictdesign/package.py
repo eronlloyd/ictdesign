@@ -48,8 +48,8 @@ from . import serialize
 from .errors import ICTDesignError
 from .problems import Problem
 
-__all__ = ["MANIFEST", "MAX_BYTES", "MEDIA_TYPE", "Package", "PackageError", "check", "dumps",
-           "load", "loads", "package", "save", "save_folder"]  # fmt: skip
+__all__ = ["MANIFEST", "MAX_BYTES", "MEDIA_TYPE", "Package", "PackageError", "check", "contents",
+           "dumps", "from_contents", "load", "loads", "package", "save", "save_folder"]  # fmt: skip
 
 MEDIA_TYPE = "application/vnd.ictdesign.package+zip"
 MANIFEST = "ictdesign.toml"
@@ -209,8 +209,20 @@ def _manifest(p: Package) -> bytes:
     return f'format = "{FORMAT}"\nschema = {SCHEMA}\nname = {name}\n'.encode()
 
 
-def _contents(p: Package) -> dict[str, bytes]:
-    """Every file of a package but the mimetype, in order."""
+def contents(p: Package) -> dict[str, bytes]:
+    """The files of a package's folder form, by path: for a program that sends them some other
+    way than as a file or a folder on disk.
+
+    Parameters
+    ----------
+    p
+        The package.
+
+    Returns
+    -------
+    dict[str, bytes]
+        Each file's bytes, the manifest first and the rest by path.
+    """
     out = {path: serialize.dumps(r).encode() for path, r in p.records.items()}
     out |= {path: bytes(data) for path, data in p.files.items()}
     return {MANIFEST: _manifest(p), **dict(sorted(out.items()))}
@@ -271,20 +283,39 @@ def _record(path: str, data: bytes) -> Any:
         raise PackageError(f"{path}: {e}") from None
 
 
-def _made(contents: dict[str, bytes], where: str) -> Package:
-    if MANIFEST not in contents:
-        raise PackageError(f"{where} has no {MANIFEST}, so it is not a package.")
-    if contents.pop("mimetype", MEDIA_TYPE.encode()).strip() != MEDIA_TYPE.encode():
-        raise PackageError(f"{where} is a file of another kind.")
-    name = _name(contents.pop(MANIFEST))
-    records, files = {}, {}
-    for path, data in contents.items():
+def from_contents(files: Mapping[str, bytes]) -> Package:
+    """A package from the files of its folder form, as ``contents`` gives them.
+
+    Parameters
+    ----------
+    files
+        Each file's bytes by its path. A ``mimetype`` may be among them.
+
+    Returns
+    -------
+    Package
+        The package.
+
+    Raises
+    ------
+    PackageError
+        The files don't make a package, or one is damaged or of a newer schema.
+    """
+    left = dict(files)
+    _check_paths(list(left))
+    if MANIFEST not in left:
+        raise PackageError(f"There is no {MANIFEST} here, so this is not a package.")
+    if left.pop("mimetype", MEDIA_TYPE.encode()).strip() != MEDIA_TYPE.encode():
+        raise PackageError("This is a file of another kind.")
+    name = _name(left.pop(MANIFEST))
+    records, others = {}, {}
+    for path, data in left.items():
         made = _record(path, data) if path.endswith(RECORD) else None
         if made is None:
-            files[path] = data
+            others[path] = data
         else:
             records[path] = made
-    return Package(name, records, files)
+    return Package(name, records, others)
 
 
 # --- as a file -----------------------------------------------------------------------------------
@@ -306,7 +337,7 @@ def dumps(p: Package) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
         # First and uncompressed, so that a program can tell the file by its opening bytes.
-        for path, data in {"mimetype": MEDIA_TYPE.encode(), **_contents(p)}.items():
+        for path, data in {"mimetype": MEDIA_TYPE.encode(), **contents(p)}.items():
             info = zipfile.ZipInfo(path, _TIME)
             info.create_system, info.external_attr = 3, 0o644 << 16
             z.writestr(info, data)  # not compressed: that could differ between machines
@@ -346,7 +377,7 @@ def loads(data: bytes, *, max_bytes: int = MAX_BYTES) -> Package:
     PackageError
         It is not a package, it is damaged or too big, or it is of a newer schema.
     """
-    contents: dict[str, bytes] = {}
+    found: dict[str, bytes] = {}
     left = max_bytes
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -361,13 +392,13 @@ def loads(data: bytes, *, max_bytes: int = MAX_BYTES) -> Package:
                 if i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
                     raise PackageError(f"{i.filename} is compressed in a way packages don't use.")
                 with z.open(i) as f:
-                    contents[i.filename] = f.read(left + 1)
-                left -= len(contents[i.filename])
+                    found[i.filename] = f.read(left + 1)
+                left -= len(found[i.filename])
                 if left < 0:
                     raise PackageError(f"This package unpacks to more than {max_bytes:,} bytes.")
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError) as e:
         raise PackageError(f"This is not a package, or it is damaged: {e}") from None
-    return _made(contents, "This file")
+    return from_contents(found)
 
 
 # --- as a folder ---------------------------------------------------------------------------------
@@ -397,7 +428,7 @@ def save_folder(p: Package, path: str | Path) -> list[Path]:
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
         raise PackageError(f"{folder} is not empty: give a new folder.")
     out = []
-    for name, data in _contents(p).items():
+    for name, data in contents(p).items():
         file = folder / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(data)
@@ -429,7 +460,7 @@ def load(path: str | Path, *, max_bytes: int = MAX_BYTES) -> Package:
     path = Path(path)
     if not path.is_dir():
         return loads(path.read_bytes(), max_bytes=max_bytes)
-    contents: dict[str, bytes] = {}
+    found: dict[str, bytes] = {}
     left = max_bytes
     for folder, folders, names in path.walk():
         folders[:] = sorted(f for f in folders if not f.startswith("."))
@@ -438,7 +469,7 @@ def load(path: str | Path, *, max_bytes: int = MAX_BYTES) -> Package:
                 raise PackageError(f"{file} is a link: a package holds its own files.")
             if not file.is_file():
                 continue
-            if (left := left - file.stat().st_size) < 0 or len(contents) >= MAX_FILES:
+            if (left := left - file.stat().st_size) < 0 or len(found) >= MAX_FILES:
                 raise PackageError(f"{path} holds more than a package may.")
-            contents[file.relative_to(path).as_posix()] = file.read_bytes()
-    return _made(contents, str(path))
+            found[file.relative_to(path).as_posix()] = file.read_bytes()
+    return from_contents(found)

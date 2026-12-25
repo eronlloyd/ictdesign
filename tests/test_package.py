@@ -100,6 +100,14 @@ def test_p2_and_p8_the_file_is_known_by_its_first_bytes_and_is_always_the_same()
     assert len(runs) == 1
 
 
+def test_the_files_of_a_package_make_it_again():
+    files = package.contents(a_design())
+    assert next(iter(files)) == "ictdesign.toml" and "mimetype" not in files
+    assert package.from_contents(files) == a_design()
+    with pytest.raises(PackageError, match="can't be the name"):
+        package.from_contents(files | {"../x": b""})
+
+
 def test_p8_a_package_zipped_by_another_program_opens():
     assert loads(zipped({})) == a_design() == loads(zipped({"mimetype": None}))
 
@@ -118,7 +126,7 @@ HEAD = b'format = "ictdesign.package"\nschema = 1\n'
     ("changes", "why"),
     [
         ({"mimetype": b"application/vnd.oasis.opendocument.text"}, "another kind"),
-        ({"ictdesign.toml": None}, "no ictdesign.toml"),
+        ({"ictdesign.toml": None}, "no ictdesign.toml here"),
         ({"ictdesign.toml": b"\xff"}, "can't be read"),
         ({"ictdesign.toml": b'format = "other"'}, "not a package's"),
         ({"ictdesign.toml": HEAD.replace(b"1", b"2")}, "reads up to 1"),
