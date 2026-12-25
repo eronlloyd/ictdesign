@@ -6,6 +6,7 @@
 # reproduced here.
 
 [style]
+format = "ictdesign.style"
 name = "Revit-like cable trays"
 schema = 1
 source = "ictdesign.dev"

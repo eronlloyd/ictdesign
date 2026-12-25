@@ -145,6 +145,15 @@ newline, so that it reads well in a diff.
 }
 ```
 
+The library's other files carry the same header, so a program can tell what any of them is
+before it reads further: a style file (`ictdesign.style`, in its `[style]` table), a capacity
+plan (`ictdesign.capacity`), layout rules (`ictdesign.layout-rules`), provisions
+(`ictdesign.provisions`), a stored drawing (`ictdesign.drawing`), the design embedded in a PDF or
+SVG (`ictdesign.embedded`) and the map of where each part landed on a PDF's pages
+(`ictdesign.part-map`). A reader MUST still read the headers these files had before 0.7: a style
+file with no `format`, a capacity plan whose `schema` is `"ictdesign.capacity/1"`, and a part map
+with `"format": "ictdesign-part-map"` and a `version`.
+
 **R-3. Units in names.** A quantity MUST carry its unit at the end of its field's name, as
 `width_mm` or `power_budget_w`, and the unit MUST be metric. A field with NetBox's name keeps
 NetBox's meaning instead: `position` and `u_height` count rack units, a rack type's `width` is in
@@ -567,5 +576,5 @@ These are agreed or proposed, and not part of the format yet. A program must not
 | Which program and version wrote a record | 0.7 |
 | Keys that name an element for good, the same as its IFC GlobalId is made from | 0.7 |
 | A folder of test files that a program in any language can prove itself against | 0.7 |
-| [TRACE records](trace-format.md), stored drawings and style files under the same header | 0.7 |
+| [TRACE records](trace-format.md) under the same header | 0.7 |
 | Layers owned by different people, composed in the order the manifest lists | 0.8 |

@@ -3,6 +3,7 @@
 # own colors alike.
 
 [style]
+format = "ictdesign.style"
 name = "Monochrome"
 schema = 1
 source = "ictdesign.dev"

@@ -4,6 +4,7 @@
 # copy the file and change them to your project's.
 
 [style]
+format = "ictdesign.style"
 name = "Tray fill review"
 schema = 1
 source = "ictdesign.dev"

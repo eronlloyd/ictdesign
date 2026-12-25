@@ -4,6 +4,7 @@
 # blue from 0 to 1, as IFC writes them.
 
 [style]
+format = "ictdesign.style"
 name = "IFC model colors"
 schema = 1
 source = "ictdesign.dev"

@@ -234,3 +234,15 @@ def test_part_map_is_sealed_unless_asked_not_to():
     assert len(sealed.pages[0].seal) == 64 and sealed.pages[0].objects > 0
     assert bare.pages[0].seal == "" and all(not q.seal for q in bare.pages[0].parts)
     assert '"seal"' not in bare.to_json()
+
+
+def test_the_map_carries_the_shared_header_and_one_written_before_0_7_reads():
+    pm = part_map([_sheet()])
+    data = pm.to_dict()
+    assert list(data)[:2] == ["format", "schema"]
+    assert data["format"] == "ictdesign.part-map" and data["schema"] == 1
+    old = {"format": "ictdesign-part-map", "version": 1,
+           **{k: v for k, v in data.items() if k not in ("format", "schema")}}  # fmt: skip
+    assert PartMap.from_dict(old) == pm
+    with pytest.raises(PartMapError, match="whole number"):
+        PartMap.from_dict({**data, "schema": "1"})

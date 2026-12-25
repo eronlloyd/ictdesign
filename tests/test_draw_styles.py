@@ -259,3 +259,12 @@ def test_renderer_names_are_unique_and_plain():
         StyleSheet("t", renderers=(Single("a", Style()), Single("a", Style())))
     with pytest.raises(StyleFileError, match=r"without '\.'"):
         Single("a.b", Style())
+
+
+def test_a_style_file_carries_the_shared_header_and_one_without_it_reads():
+    sheet = st.loads_style('[style]\nname = "Plain"\n[styles.tray]\nstroke = "#123456"\n')
+    text = st.dumps_style(sheet)
+    assert text.startswith('[style]\nformat = "ictdesign.style"\nschema = 1\nname = "Plain"\n')
+    assert st.loads_style(text) == sheet
+    with pytest.raises(st.StyleFileError, match=r"format is 'ictdesign\.layout'"):
+        st.loads_style(text.replace('"ictdesign.style"', '"ictdesign.layout"'))

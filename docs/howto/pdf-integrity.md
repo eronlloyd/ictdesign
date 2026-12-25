@@ -74,7 +74,7 @@ hidden-layer | Content on a layer that is off: Hidden notes.
 redaction-leak | A dark box covers text still in the file: A06.
 part-changed | Part rack-A06's drawing differs from its seal.
 part-hidden | Part rack-A06 is solid where the part map puts it.
-edited-after-signing | A signature covers the first 62856 of 80167 bytes; 1 revision saved after it; pages changed since: 1.
+edited-after-signing | A signature covers the first 62852 of 80163 bytes; 1 revision saved after it; pages changed since: 1.
 revision | Revision 2 of 2 (saved over the one before) changes page 1.
 >>> shown = t.pdf
 >>> for f in found:
