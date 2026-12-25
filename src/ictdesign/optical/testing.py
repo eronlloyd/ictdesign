@@ -202,7 +202,7 @@ class Band:
         if self.gt_um is not None:
             return size_um > self.gt_um
         if self.from_um is not None:
-            return self.from_um <= size_um <= self.to_um
+            return self.from_um <= size_um and (self.to_um is None or size_um <= self.to_um)
         return True
 
     @property
@@ -295,8 +295,10 @@ def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
     Criteria or tuple
         The table, or every table.
     """
-    if not slug:
-        return tuple(_criteria().values())
+    return _table(slug) if slug else tuple(_criteria().values())
+
+
+def _table(slug: str) -> Criteria:
     found = _criteria().get(slug)
     if found is None:
         raise AcceptanceError(
@@ -324,7 +326,7 @@ def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
     Inspection
         The result.
     """
-    c = criteria(slug)
+    c = _table(slug)
     failures = []
     for what, found, attr in (("defects", defects, "defects"),
                               ("scratches", scratches, "scratches")):  # fmt: skip
@@ -405,5 +407,5 @@ def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-
         ch,
         tuple(loss_limit(ch, w, method=method, grade=grade) for w in wavelengths),
         tuple(otdr_events(ch, wavelengths[0], grade=grade, rl_grade=rl_grade)),
-        criteria(inspection),
+        _table(inspection),
     )

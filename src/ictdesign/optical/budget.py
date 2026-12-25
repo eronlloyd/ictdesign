@@ -560,9 +560,8 @@ class PowerResult:
     @property
     def rx_power_max_dbm(self) -> float | None:
         """Highest mean received power at R: P_max - A_min."""
-        return (
-            None if not self.has_link else self.inp.launch_power_max_dbm - self.best_attenuation_db
-        )
+        best = self.best_attenuation_db
+        return None if best is None else self.inp.launch_power_max_dbm - best
 
     @property
     def sensitivity_margin_db(self) -> float | None:
@@ -580,11 +579,13 @@ class PowerResult:
 
     @property
     def too_lossy(self) -> bool:
-        return self.has_link and not at_least(self.sensitivity_margin_db, self.inp.margin_db)
+        margin = self.sensitivity_margin_db
+        return margin is not None and not at_least(margin, self.inp.margin_db)
 
     @property
     def overloaded(self) -> bool:
-        return self.has_link and not at_least(self.overload_headroom_db, 0.0)
+        headroom = self.overload_headroom_db
+        return headroom is not None and not at_least(headroom, 0.0)
 
     @property
     def passes(self) -> bool:

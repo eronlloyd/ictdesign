@@ -227,18 +227,18 @@ class Schematic:
         for e in self.elements:
             if not e.obstacle:
                 continue
-            g = e.placed.group
+            g = e.placement.group
             bs = [b for it, tr, _ in walk(g.items, g.transform)
                   if (b := shape_bounds(it, tr, self.ctx.font_mm))]  # fmt: skip
             if bs:
                 x0, y0 = min(b[0] for b in bs), min(b[1] for b in bs)
                 boxes.append((x0, y0, max(b[2] for b in bs) - x0, max(b[3] for b in bs) - y0))
-        a, b = _off(start, boxes, margin_mm), _off(end, boxes, margin_mm)
+        near, far = _off(start, boxes, margin_mm), _off(end, boxes, margin_mm)
         try:
-            points = orthogonal(a, b, boxes, margin=margin_mm)
+            points = orthogonal(near, far, boxes, margin=margin_mm)
         except ValueError as exc:
             raise SchematicError(f"No route from {start} to {end}: {exc}") from None
-        points = simplify([tuple(start), *points, tuple(end)])
+        points = simplify([(start[0], start[1]), *points, (end[0], end[1])])
         route = Route(points, media, label=label, **kw)
         return self.add(route.main() if main else route)
 
@@ -272,7 +272,7 @@ class Schematic:
         from .elements import Label
         from .telecom import Cabinet, Link, PatchPanel, Room, Route
 
-        out: list[tuple[str, Element]] = []
+        out: list[tuple[str, Element | None]] = []
         seen: dict[str, Element] = {}
         spaces: dict[str, Space] = {}
         for e in self.elements:
@@ -304,9 +304,9 @@ class Schematic:
             for space in spaces.values():
                 out += [(m, None) for m in check_class(admin_class, space)]
         if flag:
-            for text, e in out:
-                if e is not None:
-                    x0, _, _, y1 = _extent(e, self.ctx.font_mm)
+            for text, at in out:
+                if at is not None:
+                    x0, _, _, y1 = _extent(at, self.ctx.font_mm)
                     self.add(Label(text, align="start", layer="checks", style="check")
                              .at((x0, y1 + self.ctx.font_mm)))  # fmt: skip
         return [text for text, _ in out]
@@ -319,8 +319,8 @@ class Schematic:
     def _items(self) -> list:
         items: list = []
         for e in self.elements:
-            items.append(e.placed.group)
-            items.extend(e.placed.labels)
+            items.append(e.placement.group)
+            items.extend(e.placement.labels)
         return items
 
     def push(self) -> None:
@@ -403,7 +403,7 @@ def _extent(e: Element, font_mm: float) -> tuple[float, float, float, float]:
     """The extent of a placed element's shapes."""
     from ..draw.drawing import shape_bounds, walk
 
-    g = e.placed.group
+    g = e.placement.group
     bs = [b for it, tr, _ in walk(g.items, g.transform) if (b := shape_bounds(it, tr, font_mm))]
     return (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs),
             max(b[3] for b in bs))  # fmt: skip

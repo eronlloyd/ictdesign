@@ -272,11 +272,11 @@ def _is_panel(dt: DeviceType) -> bool:
     return bool(dt.front_ports and dt.rear_ports)
 
 
-def _pack(intervals: list[tuple[float, float, object]], gap: float) -> dict[object, int]:
+def _pack[K](intervals: list[tuple[float, float, K]], gap: float) -> dict[K, int]:
     """Left-edge track packing: each (lo, hi, key) on the first track free from ``lo``, in the
     order given (sorted by ``lo`` by the caller)."""
     ends: list[float] = []
-    out: dict[object, int] = {}
+    out: dict[K, int] = {}
     for lo, hi, key in intervals:
         for t, end in enumerate(ends):
             if end + gap <= lo:
@@ -381,9 +381,9 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
 
     # Columns: each face's racks, left to right.
     cols: list[_Col] = []
-    for b, face in enumerate(faces):
-        for e in entries:
-            cols.append(_Col(e.id, face, b, e.rack_type))
+    for blk, face in enumerate(faces):
+        for entry in entries:
+            cols.append(_Col(entry.id, face, blk, entry.rack_type))
     where = {p.name: (r, p) for r in doc.racks for p in r.devices}
     rack_order = {r.id: n for n, r in enumerate(doc.racks)}
     roles = _panel_roles(doc)
@@ -403,11 +403,11 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
             if dt.u_height == 0:
                 continue
             y = _unit_top(rt, p.position, dt.u_height)
-            dev = _Dev(p.name, n, y, dt.u_height * RACK_UNIT_MM, side,
-                       dt.front_ports if side == "front" else dt.rear_ports)  # fmt: skip
-            dev.label = p.name + (f" · {roles[p.name]}" if p.name in roles else "")
-            _lay_out(dev, num_w, text, pitch)
-            col.devices[p.name] = dev
+            made = _Dev(p.name, n, y, dt.u_height * RACK_UNIT_MM, side,
+                        dt.front_ports if side == "front" else dt.rear_ports)  # fmt: skip
+            made.label = p.name + (f" · {roles[p.name]}" if p.name in roles else "")
+            _lay_out(made, num_w, text, pitch)
+            col.devices[p.name] = made
     details = sorted({d.name for c in cols for d in c.devices.values() if d.dense})
 
     # Each connection's ends on the sheet.
@@ -470,13 +470,13 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     problems: list[Problem] = []
     dropped: set[int] = set()
     while True:
-        over = _lanes(cols, ends, dropped, frame_w, pitch)
-        if not over:
+        no_lane = _lanes(cols, ends, dropped, frame_w, pitch)
+        if not no_lane:
             break
-        for i, dev in over:
+        for i, crowded in no_lane:
             dropped.add(i)
             problems.append(Problem("G-2", f"Connection {i + 1} ({rows[i]['id']}): no free stub "
-                                    f"lane on {dev} at {s.label}; draw it at a larger scale or "
+                                    f"lane on {crowded} at {s.label}; draw it at a larger scale or "
                                     "on a port-patch detail sheet."))  # fmt: skip
 
     # Flags and badges in the label zones beside the gutters.
@@ -496,8 +496,8 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
             continue
         c = doc.connections[i]
         for e in ends[i]:
-            near, far = (c.a, c.b) if e.is_a else (c.b, c.a)
-            at, to = doc.identifier(near[0]), doc.identifier(far[0])
+            here_terms, there_terms = (c.a, c.b) if e.is_a else (c.b, c.a)
+            at, to = doc.identifier(here_terms[0]), doc.identifier(there_terms[0])
             lines = [f"to {to}", rows[i]["id"]]
             w = max(text_width(x, text) for x in lines) + text * 0.8 + item_h / 2
             slot = zones[(e.col, e.side)].place(e.lane_y, item_h, zone_lo, zone_hi)
@@ -528,38 +528,40 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     # Gutter tracks (C-2): left-edge packing, bus-bound runs first, lower stubs further out.
     for n in range(len(cols)):
         for side in ("left", "right"):
-            runs: list[tuple[float, float, object]] = []
+            # Each run's key: its connection, then the end it leaves from; a flag's end by
+            # identity (-1 for the others).
+            runs: list[tuple[float, float, tuple[int, int, int]]] = []
             for i in live:
                 mine = [e for e in ends[i] if e.col == n and e.side == side]
                 if not mine:
                     continue
                 if kinds[i] == "rack":
                     a, b = ends[i]
-                    runs.append((min(a.lane_y, b.lane_y), max(a.lane_y, b.lane_y), (i, 0)))
+                    runs.append((min(a.lane_y, b.lane_y), max(a.lane_y, b.lane_y), (i, 0, -1)))
                 elif kinds[i] == "row":
                     e = mine[0]
-                    runs.append((-_INF, e.lane_y, (i, ends[i].index(e))) if bus == "top"
-                                else (e.lane_y, _INF, (i, ends[i].index(e))))  # fmt: skip
+                    runs.append((-_INF, e.lane_y, (i, ends[i].index(e), -1)) if bus == "top"
+                                else (e.lane_y, _INF, (i, ends[i].index(e), -1)))  # fmt: skip
             for e, slot, _, _ in flag_items:
                 if e.col == n and e.side == side and abs(slot - e.lane_y) > _EPS:
                     lo, hi = sorted((slot, e.lane_y))
-                    runs.append((lo, hi, (e.conn, "flag", id(e))))
+                    runs.append((lo, hi, (e.conn, 0, id(e))))
             order = sorted(runs, key=lambda r: (r[0], r[1] if bus == "top" else -r[1]))
             tracks = _pack(order, pitch)
-            for key, t in tracks.items():
-                if key[1] == "flag":
-                    for e in ends[key[0]]:
-                        if id(e) == key[2]:
+            for (conn, which, flagged), t in tracks.items():
+                if flagged != -1:
+                    for e in ends[conn]:
+                        if id(e) == flagged:
                             e.track = t
-                elif kinds[key[0]] == "rack":
-                    for e in ends[key[0]]:
+                elif kinds[conn] == "rack":
+                    for e in ends[conn]:
                         e.track = t
                 else:
-                    ends[key[0]][key[1]].track = t
+                    ends[conn][which].track = t
             used = (max(tracks.values()) + 1) if tracks else 0
             cols[n].gutters[side] = (used + 1) * pitch
-            zone_items = [it[3] for it in (*flag_items, *badge_items)
-                          if it[0].col == n and it[0].side == side]  # fmt: skip
+            zone_items = [w for e, _, _, w in flag_items if e.col == n and e.side == side]
+            zone_items += [w for e, _, _, w, _ in badge_items if e.col == n and e.side == side]
             cols[n].zones[side] = (max(zone_items) + 2 * pitch) if zone_items else pitch
 
     # Columns left to right, with a corridor between faces (E-4).
@@ -614,13 +616,13 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
                 band.append([])
             taken = band[r]
             tries = [want] + [x for a, b in taken for x in (a - pitch - w / 2, b + pitch + w / 2)]
-            ok = [c for c in tries if lo - _EPS <= c <= hi + _EPS
-                  and all(c + w / 2 + pitch <= a or c - w / 2 - pitch >= b
+            ok = [x for x in tries if lo - _EPS <= x <= hi + _EPS
+                  and all(x + w / 2 + pitch <= a or x - w / 2 - pitch >= b
                           for a, b in taken)]  # fmt: skip
             if ok:
-                c = min(ok, key=lambda x: abs(x - want))
-                taken.append((c - w / 2, c + w / 2))
-                placed_bus.append((i, c, r, lines, w))
+                cx = min(ok, key=lambda x: abs(x - want))
+                taken.append((cx - w / 2, cx + w / 2))
+                placed_bus.append((i, cx, r, lines, w))
                 break
     over = (n_bus + 2) * pitch + len(band) * (item_h + pitch)
 
@@ -734,11 +736,11 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     desc = (f"{_count(len(routes), 'routed connection')} and "
             f"{_count(len(flag_routes), 'net flag')} on {_count(len(entries), 'rack')}, "
             f"{' and '.join(faces)}, at {s.label}.")  # fmt: skip
-    d = Drawing(view=view, units="mm", stroke=WEIGHTS_MM["duplex"] * k, font=text, title=head,
-                desc=desc, styles=styles, layers=standard_layers())  # fmt: skip
-    d.add(*items)
+    drawing = Drawing(view=view, units="mm", stroke=WEIGHTS_MM["duplex"] * k, font=text, title=head,
+                      desc=desc, styles=styles, layers=standard_layers())  # fmt: skip
+    drawing.add(*items)
     sheet_rows = [rows[i] for i in sorted(ends)]
-    return RackSheet(d, s, {i: tuple(p) for i, p in routes.items()}, flags, sheet_rows,
+    return RackSheet(drawing, s, {i: tuple(p) for i, p in routes.items()}, flags, sheet_rows,
                      problems, details)  # fmt: skip
 
 

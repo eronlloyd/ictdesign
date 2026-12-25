@@ -246,14 +246,18 @@ class _Chart:
     height_mm: float = 90.0
     font_mm: float = 2.5
 
+    def _series(self) -> "tuple[Series, ...]":
+        """The series of the chart, which each kind of chart declares itself."""
+        return getattr(self, "series", ())
+
     def _check(self, n: int, what: str) -> None:
-        if not self.series:
+        if not self._series():
             raise ChartError("A chart needs at least one series.")
-        if len(self.series) > len(PALETTE) and any(s.color is None for s in self.series):
-            raise ChartError(f"{len(self.series)} series is more than the {len(PALETTE)} "
+        if len(self._series()) > len(PALETTE) and any(s.color is None for s in self._series()):
+            raise ChartError(f"{len(self._series())} series is more than the {len(PALETTE)} "
                              "colors of the palette: fold the smallest into 'Other', draw "
                              "several charts, or give each series a color.")  # fmt: skip
-        for s in self.series:
+        for s in self._series():
             for field_name in ("values", "colors", "labels"):
                 got = len(getattr(s, field_name))
                 if got != n and (got or field_name == "values"):
@@ -263,18 +267,18 @@ class _Chart:
 
     def colors(self) -> tuple[str, ...]:
         """Each series' color: its own, else its place in ``PALETTE``."""
-        return tuple(s.color or PALETTE[i % len(PALETTE)] for i, s in enumerate(self.series))
+        return tuple(s.color or PALETTE[i % len(PALETTE)] for i, s in enumerate(self._series()))
 
     def slugs(self) -> tuple[str, ...]:
         """Each series' layer name under ``"data"``, from its name."""
         taken: set[str] = set()
-        return tuple(_slug(s.name, taken) for s in self.series)
+        return tuple(_slug(s.name, taken) for s in self._series())
 
     def layers(self) -> dict[str, Layer]:
         """The layers the chart uses, in order, bottom to top, for ``Drawing.layers``: the
         grid, the data (a sublayer for each series), then labels and notes."""
         out = {"grid": STANDARD_LAYERS["grid"], "data": Layer(3, label="Data")}
-        for s, slug in zip(self.series, self.slugs(), strict=True):
+        for s, slug in zip(self._series(), self.slugs(), strict=True):
             out[f"data/{slug}"] = Layer(3, label=s.name)
         return out | {"labels": STANDARD_LAYERS["labels"], "notes": STANDARD_LAYERS["notes"]}
 
@@ -297,7 +301,7 @@ class _Chart:
     # --- shared layout -------------------------------------------------------------------
 
     def _show_legend(self) -> bool:
-        return len(self.series) > 1 if self.legend is None else self.legend
+        return len(self._series()) > 1 if self.legend is None else self.legend
 
     def _header(self, out: list, line: bool) -> float:
         """Title and legend at the top; returns the y below them."""
@@ -309,7 +313,7 @@ class _Chart:
             y = size + f * 0.8
         if self._show_legend():
             x, sw = 0.0, f * 0.9
-            for s, color in zip(self.series, self.colors(), strict=True):
+            for s, color in zip(self._series(), self.colors(), strict=True):
                 w = sw + f * 0.5 + text_width(s.name, f) + f * 1.6
                 if x and x + w > self.width_mm:
                     x, y = 0.0, y + f * 1.5
@@ -344,8 +348,8 @@ class _Chart:
         for t in ticks:
             p = pos(t)
             if axis.grid:
-                coords = (p, a, p, b) if across else (a, p, b, p)
-                out.append(Line(*coords, stroke=GRID, width=0.15, layer="grid"))
+                x1, y1, x2, y2 = (p, a, p, b) if across else (a, p, b, p)
+                out.append(Line(x1, y1, x2, y2, stroke=GRID, width=0.15, layer="grid"))
             if across:
                 out.append(Text(p, b + f * 0.9, axis.text(t), f * 0.9, color=MUTED,
                                 layer=annotation("grid")))  # fmt: skip
@@ -669,9 +673,9 @@ class LineChart(_Chart):
                     dash = s.dash or None
                     lines.append(Polyline(tuple(r), stroke=color, width=0.5, dash=dash,
                                           layer=layer, title=s.name))  # fmt: skip
-            shown = [i for i, v in enumerate(s.values) if v is not None]
-            last = shown[-1] if shown else None
-            if self.end_labels and last is not None:
-                out.append(Text(xpos(last) + f * 0.8, ypos(s.values[last]), s.name, f,
+            shown = [(i, v) for i, v in enumerate(s.values) if v is not None]
+            if self.end_labels and shown:
+                last, value = shown[-1]
+                out.append(Text(xpos(last) + f * 0.8, ypos(value), s.name, f,
                                 color=INK, anchor="start", layer=annotation(layer)))  # fmt: skip
         return out + lines + dots

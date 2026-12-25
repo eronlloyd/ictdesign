@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
-from ..data import LENGTH_MM, rows, value
+from ..data import LENGTH_MM, required, rows, value
 from ..draw import (
     INK,
     MUTED,
@@ -213,7 +213,7 @@ def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "ove
 @cache
 def overhead() -> dict[str, tuple[float, str]]:
     """The overhead distances in ``data/clearances.toml``: slug to (mm, source)."""
-    return {r["slug"]: (value(r, "distance", LENGTH_MM), r["source"])
+    return {r["slug"]: (required(r, "distance", LENGTH_MM), r["source"])
             for r in rows("clearances", "overhead")}  # fmt: skip
 
 
@@ -384,7 +384,8 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
                 and not within(top_mm(p), roof, COINCIDENT_MM)]  # fmt: skip
         if tall:
             which = names[tall[0]] if len(tall) == 1 else f"{len(tall)} racks"
-            rows_ = " and ".join(dict.fromkeys(layout.racks[i].group.name for i in tall))
+            groups = (layout.racks[i].group for i in tall)
+            rows_ = " and ".join(dict.fromkeys(g.name for g in groups if g))
             out.append(Problem("height", f"{which} in {rows_} "
                                f"{'is' if len(tall) == 1 else 'are'} taller than the "
                                f"{c.label.lower()} ({roof:g} mm).", tuple(tall)))  # fmt: skip
@@ -424,19 +425,6 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     return out
 
 
-def _covered(b: Box, boxes: list[Box]) -> bool:
-    """``b`` lies wholly within the union of ``boxes``: every cell of the grid their edges
-    cut ``b`` into is inside one of them."""
-    xs = sorted({b[0], b[2], *(v for o in boxes for v in (o[0], o[2]) if b[0] < v < b[2])})
-    ys = sorted({b[1], b[3], *(v for o in boxes for v in (o[1], o[3]) if b[1] < v < b[3])})
-    for x0, x1 in itertools.pairwise(xs):
-        for y0, y1 in itertools.pairwise(ys):
-            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-            if not any(o[0] <= cx <= o[2] and o[1] <= cy <= o[3] for o in boxes):
-                return False
-    return True
-
-
 def _check_zones(layout: Layout) -> list:
     from .floor import Problem
 
@@ -467,13 +455,13 @@ def _check_zones(layout: Layout) -> list:
         if z.z_max_mm > fl.ceiling_mm:
             out.append(Problem("zone", f"{z.name} runs above the {fl.ceiling_mm:g} mm ceiling."))
     for i, a in enumerate(zones):
-        for b in zones[i + 1 :]:
+        for other in zones[i + 1 :]:
             if (
-                a.kind != b.kind
-                and boxes_overlap(a.box, b.box)
-                and _z_overlap(a.z_min_mm, a.z_max_mm, b.z_min_mm, b.z_max_mm)
+                a.kind != other.kind
+                and boxes_overlap(a.box, other.box)
+                and _z_overlap(a.z_min_mm, a.z_max_mm, other.z_min_mm, other.z_max_mm)
             ):
-                out.append(Problem("zone", f"{a.name} and {b.name} overlap."))
+                out.append(Problem("zone", f"{a.name} and {other.name} overlap."))
     ict = [z for z in zones if z.kind == "ict-pathway"]
     if ict:
         for w in layout.pathways:
@@ -483,8 +471,7 @@ def _check_zones(layout: Layout) -> list:
                     and w.elevation_mm + w.depth_mm <= z.z_max_mm]  # fmt: skip
             inside = all(_covered(pb, fits) for pb in _run_boxes(w))
             if not inside:
-                p = Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone.")
-                out.append(p)
+                out.append(Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone."))
     return out
 
 
@@ -653,10 +640,10 @@ def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Bo
         u1 = max(v.span(pb)[1] for pb in boxes)
         label = f"{w.name} · {w.width_mm:g} × {w.depth_mm:g}"
         if u1 - u0 > 2500:  # runs along the view: label it by the band, staggered
-            k = along
+            nth = along
             along += 1
-            y = -(w.elevation_mm + w.depth_mm) - 60 if k % 2 else -w.elevation_mm + 90
-            d.add(Text(u0 + 300 + (k // 2) * 4000, y, label, 90, anchor="start",
+            y = -(w.elevation_mm + w.depth_mm) - 60 if nth % 2 else -w.elevation_mm + 90
+            d.add(Text(u0 + 300 + (nth // 2) * 4000, y, label, 90, anchor="start",
                        style="tray-label"))  # fmt: skip
         else:  # crosses the view: label it beside its section
             d.add(Text(u1 + 60, -(w.elevation_mm + w.depth_mm / 2), label, 90, anchor="start",
@@ -696,7 +683,8 @@ def _sheet(d: Drawing, lo: float, hi: float, layout: Layout, title: str) -> Draw
 
 
 def _flagged(layout: Layout) -> tuple[set[int], set[str]]:
-    racks, ways = set(), set()
+    racks: set[int] = set()
+    ways: set[str] = set()
     names = sorted({w.name for w in layout.pathways}, key=len, reverse=True)
     for p in layout.check():
         if p.kind in ("height", "zone", "separation"):
@@ -781,7 +769,7 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
     cut = (box[0] - 300, box[1] - 300, box[2] + 300, box[3] + 300)
     lo, hi = v.span(box)
     lo, hi = lo - 1200, hi + 1200
-    name = racks[0].group.name
+    name = next(p.group.name for p in racks if p.group)
     d = Drawing(units="mm", font=110.0, stroke=4.0, styles=dict(STYLES), layers=standard_layers(),
                 title=title or f"{name} · {face} elevation",
                 desc=f"{face.capitalize()} elevation of {name}: {len(racks)} racks.")  # fmt: skip

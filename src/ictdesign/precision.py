@@ -166,15 +166,18 @@ def reported(value: float, name: str) -> float:
     return round(value, decimals(name)) + 0.0
 
 
-def fmt(value: float, name: str, unit: bool = True) -> str:
+def fmt(value: float, name: str, unit: bool = True, commas: bool = False) -> str:
     """``value`` written as a quantity named ``name`` is reported, with its unit after it
     (``"3.14 dB"``) unless ``unit`` is false. It is rounded to the decimals its unit calls for
     and written without trailing zeros, so a computed value reads like the limit beside it.
+    ``commas`` groups the thousands, for sheets and reports.
 
+    >>> fmt(6800.0, "mass_kg", commas=True)
+    '6,800 kg'
     >>> fmt(5200.0, "load_w"), fmt(160, "load_kw"), fmt(5.6364, "drop_pct"), fmt(0.4, "loss_db")
     ('5200 W', '160 kW', '5.6 %', '0.4 dB')
     """
-    text = f"{reported(value, name):.{decimals(name)}f}"
+    text = f"{reported(value, name):{',' if commas else ''}.{decimals(name)}f}"
     if "." in text:
         text = text.rstrip("0").rstrip(".")
     if text == "-0":

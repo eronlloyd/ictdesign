@@ -608,7 +608,7 @@ class _Lowering:
     def __init__(self, drawing: Drawing, theme: dict[str, Style] | None, hidden: bool = False):
         self.d, self.theme, self.sw = drawing, theme, drawing.stroke
         self.components: dict[tuple[int, str, str], tuple] = {}
-        self.looks: dict[Style, tuple] = {}
+        self.looks: dict[int, tuple] = {}  # by id()
         self.keep_hidden = hidden
         self.state = ""  # the state of the part being lowered (``Meta.state``)
 
@@ -826,7 +826,8 @@ class _Lowering:
         segs = tuple(s for a, b, c, e in strokes for s in (("M", a, b), ("L", c, e)))
         base = self.named(it)
         if base is None:
-            stroke, width, dash, color = MUTED, self.sw, (), MUTED
+            stroke, width, color = MUTED, self.sw, MUTED
+            dash: tuple[float, ...] = ()
         else:
             stroke = base.stroke or MUTED
             width = base.width if base.width is not None else self.sw

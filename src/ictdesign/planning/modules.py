@@ -54,6 +54,8 @@ from ..spaces.capacity import (
     RackProfile,
     Row,
     Space,
+    known_profile,
+    number,
 )
 from ..spaces.capacity import modules as count_modules
 from ..spaces.clearances import clearance
@@ -158,10 +160,10 @@ class Draft:
         """A space's IT load at full build, and the share of it to liquid."""
         it = liquid = 0.0
         for r in space.rows:
-            p = self.plan.profile(r.profile)
-            kw = p.it_kw.value * r.racks.value
+            p = known_profile(self.plan, r.profile)
+            kw = number(p.it_kw) * number(r.racks)
             it += kw
-            liquid += kw * p.liquid_fraction.value
+            liquid += kw * number(p.liquid_fraction)
         return it, liquid
 
 
@@ -346,10 +348,10 @@ class Hall(Module):
         area = 0.0
         longest = 0.0
         for r in space.rows:
-            p = draft.plan.profile(r.profile)
-            pitch = p.depth_mm.value + (c.front_mm + c.rear_mm) / 2
+            p = known_profile(draft.plan, r.profile)
+            pitch = number(p.depth_mm) + (c.front_mm + c.rear_mm) / 2
             area += pitch
-            longest = max(longest, r.racks.value * p.width_mm.value)
+            longest = max(longest, number(r.racks) * number(p.width_mm))
         return area * (longest + 2 * c.front_mm) / 1e6
 
 
@@ -515,9 +517,10 @@ class Support(Module):
         gross, gross_src = _pick(self.gross, "gross-fraction")
 
         def floor_area() -> Parameter:
-            if req.floor_area_m2 is not None:
-                return _given(req.floor_area_m2, "architectural", "floor_area_m2")
-            net = sum(s.area_m2.value for s in plan.spaces if s.area_m2 is not None)
+            asked = _given(req.floor_area_m2, "architectural", "floor_area_m2")
+            if asked is not None:
+                return asked
+            net = sum(number(s.area_m2) for s in plan.spaces if s.area_m2 is not None)
             return _assumed(round(net * (1 + gross), 1), "architectural",
                             f"Support: {net:,.0f} m² of spaces grown by {gross:g}, "
                             f"{gross_src}")  # fmt: skip
@@ -528,9 +531,9 @@ class Support(Module):
                         if r["slug"] == "tr-area-m2")  # fmt: skip
         tr, tr_src = _pick(self.telecom_room_m2, "telecom-room-m2")
         for _ in range(2):  # the rooms add area, which can ask for one more
-            rooms = sum(s.area_m2.value for s in plan.spaces
+            rooms = sum(number(s.area_m2) for s in plan.spaces
                         if s.kind == "computer-room" and s.area_m2 is not None)  # fmt: skip
-            served = max(0.0, floor_area().value - rooms)
+            served = max(0.0, number(floor_area()) - rooms)
             needs = max(1, round_up(served / per_room))
             has = sum(s.kind in SERVING_KINDS for s in plan.spaces)
             for _ in range(has, needs):

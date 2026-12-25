@@ -181,7 +181,7 @@ def _zone_style(c: Clearance) -> str:
 
 def _clearance_items(f: Frame, c: Clearance) -> list:
     """Clearance zones in plan around the footprint (front at the bottom), dimensioned."""
-    out = []
+    out: list = []
     style = _zone_style(c)
     for z in zones(f.width_mm, f.depth_mm, c):
         # zone y counts back from the front face; in plan the front is at y = depth
@@ -317,7 +317,7 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
     def x(dist_from_front: float) -> float:
         return f.depth_mm - dist_from_front if side == "left" else dist_from_front
 
-    out = []
+    out: list = []
     if c:
         style = _zone_style(c)
         h = c.height_mm or f.height_mm
@@ -408,7 +408,7 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
     rt = rack.rack_type
     f = frame(rt)
     el = elevation(rack, faces=(face,), ports=ports)
-    out = [Rect(0, 0, f.width_mm, f.height_mm, style="outline")]
+    out: list = [Rect(0, 0, f.width_mm, f.height_mm, style="outline")]
     if f.doors:
         out.append(Rect(0, 0, SHELL_MM * 2, f.height_mm, style="shell"))
         out.append(Rect(f.width_mm - SHELL_MM * 2, 0, SHELL_MM * 2, f.height_mm, style="shell"))
@@ -488,7 +488,7 @@ def rack_views(rack: Rack, clearance: Clearance | None = None, *, ports: bool = 
         ("RIGHT SIDE", x_right, 0.0, _side_items(rack, "right", c), f.depth_mm),
         ("REAR", x_rear, 0.0, rear_items, f.width_mm),
     ]
-    items = []
+    items: list = []
     for name, x0, y0, its, w in views:
         items.append(Group(tuple(its), translate(x0, y0), title=name))
         items.append(Text(x0 + w / 2, y0 + (f.height_mm if y0 == 0 else
