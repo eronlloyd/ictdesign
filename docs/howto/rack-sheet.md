@@ -8,7 +8,7 @@ summary: "racks front and rear from a TRACE record, every connection routed thro
 A rack sheet answers one question about a set of racks: what is cabled in them, and where does
 it leave? [`cabling.racksheet`](../reference/cabling/racksheet.md) draws it from a
 [TRACE record](../standards/trace-format.md), to the rules of
-[TRACE 1.0](../standards/trace.md) (sections 7 to 11): plain equipment with port banks, a
+[TRACE 0.1](../standards/trace.md) (sections 7 to 11): plain equipment with port banks, a
 gutter beside each rack and a bus over the row, every connection on a track of its own, colored
 by plane, dashed by media and weighted by strand class, and a net flag wherever a connection
 leaves the sheet.

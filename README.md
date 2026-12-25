@@ -27,6 +27,9 @@ Documentation, with a tutorial, how-to guides and the full API reference, is at
 [www.ictdesign.dev](https://www.ictdesign.dev). Read why it matters in
 [ICT design as code](https://www.ictdesign.dev/blog/2026/12/13/infrastructure-as-code/).
 
+The code is free to use, in commercial work too, under the Apache License 2.0; the documentation
+and reference sheets are CC BY 4.0. [License](#license) says which covers what.
+
 ## Install
 
 ```sh
@@ -378,6 +381,13 @@ uv build && uv run twine check dist/*   # builds only; nothing is uploaded
 
 ## License
 
-The code is under the Apache License 2.0; see [LICENSE](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE) and [NOTICE](https://github.com/eronlloyd/ictdesign/blob/main/NOTICE).
-Versions 0.3.1 and earlier were released under the MIT License. Reference sheets and their
-data are under CC BY 4.0, credited to ictdesign.dev; see [LICENSE-sheets.md](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md).
+| What | License |
+| --- | --- |
+| The library's code, and the code examples in the documentation | Apache License 2.0 ([LICENSE](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE), [NOTICE](https://github.com/eronlloyd/ictdesign/blob/main/NOTICE)) |
+| The documentation's text and drawings | CC BY 4.0 ([LICENSE-docs.md](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-docs.md)) |
+| The project's reference sheets and their data | CC BY 4.0 ([LICENSE-sheets.md](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md)) |
+
+Drawings and sheets you make from your own designs are yours, under your own terms. To reuse
+the documentation or a reference sheet, credit "ictdesign.dev" as its license file says. The
+optional `ifc` extra installs IfcOpenShell, which is LGPL-3.0-or-later and not part of the
+library. Versions 0.3.1 and earlier were released under the MIT License.

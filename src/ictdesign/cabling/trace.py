@@ -25,7 +25,7 @@ A port is written as its device, side and port, as ``Termination`` prints it:
 or a power outlet: ``"feed PP-1A-12"``, ``"SRV-1 power PSU1"``, ``"PDU-A outlet 3"``.
 
 >>> doc = loads('''{
-...   "trace": "1.0", "title": "Row A", "admin_class": 1,
+...   "trace": "0.1", "title": "Row A", "admin_class": 1,
 ...   "planes": [{"name": "storage"}],
 ...   "racks": [
 ...     {"id": "AD02", "rack_type": "generic-cabinet-42u-600x1070",
@@ -82,7 +82,7 @@ from .assemblies import NETBOX_CABLE_TYPES, Assembly
 from .build import BuildError, resolve
 from .connections import CABLE_STATUSES, Cable, CableStatus, Plant, Side, Termination
 
-VERSION = "1.0"
+VERSION = "0.1"
 GUTTER_RULES = ("destination", "plane")
 METHODS = ("A", "B", "C", "U1", "U2")
 MEDIA = {"smf": "single-mode", "mmf": "multimode", "cat": "copper", "dac": "twinax",
@@ -664,7 +664,7 @@ class Trace:
     def from_dict(cls, d: dict) -> Trace:
         """A record from plain data, as ``loads`` reads it."""
         if "trace" not in d:
-            raise ICTDesignError('A TRACE record starts with its version: trace = "1.0".')
+            raise ICTDesignError('A TRACE record starts with its version: trace = "0.1".')
         unknown = set(d) - {"trace", "title", "admin_class", "gutters", "planes", "device_types",
                             "racks", "connections", "feeds"}  # fmt: skip
         if unknown:
@@ -774,7 +774,7 @@ def save(doc: Trace, path: str | Path) -> None:
 
 
 def schema() -> dict:
-    """The JSON Schema (draft 2020-12) of a TRACE 1.0 record in its JSON form."""
+    """The JSON Schema (draft 2020-12) of a TRACE 0.1 record in its JSON form."""
     text = {"type": "string"}
     ports = {"type": "array", "items": {"type": "string", "anyOf": [
         {"pattern": _PORT.pattern}, {"pattern": _POWER.pattern}]}, "minItems": 1}  # fmt: skip
@@ -800,8 +800,8 @@ def schema() -> dict:
                                "connector": text}}  # fmt: skip
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://ictdesign.dev/standards/trace-1.0.schema.json",
-        "title": "TRACE 1.0 record",
+        "$id": "https://ictdesign.dev/standards/trace-0.1.schema.json",
+        "title": "TRACE 0.1 record",
         "type": "object",
         "required": ["trace", "racks", "connections"],
         "additionalProperties": False,
