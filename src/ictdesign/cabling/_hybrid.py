@@ -736,10 +736,36 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     longer than ``slack_over_m`` coils its jacket, as ``assembly_drawing`` coils a cable."""
     if detail not in ("detailed", "simple"):
         raise HybridError("detail is detailed or simple.")
-    from ..draw import INK, MUTED, Dim, Meta, Polyline, Rect, Style, Text, Transform, Use, translate
-    from ..draw.route import s_curve
+    from ..draw import (
+        INK,
+        MUTED,
+        Dim,
+        Meta,
+        Polyline,
+        Rect,
+        Style,
+        Text,
+        Transform,
+        Use,
+        translate,
+        wrap,
+    )
+    from ..draw.route import s_bend, s_bend_run_mm
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
-    from .assemblies import BODY_MM, BOOT_MM, draw_faces, draw_lane_map, slack_coil, slack_loops
+    from .assemblies import (
+        BODY_MM,
+        BOOT_MM,
+        RADIUS_STYLES,
+        assembly_bend,
+        bend_meta,
+        coil_radius,
+        draw_faces,
+        draw_lane_map,
+        slack_coil,
+        slack_loops,
+        slack_radius_mm,  # fmt: skip
+    )
+    from .bends import bend_radii, length_text
     from .splices import jacket
 
     units: dict[str, Assembly] = dict(zip(h.kinds, h.units, strict=True))
@@ -780,14 +806,59 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     mid = height / 2
     len_a = max(plug_len(leg) for g in sides["A"] for leg in g)
     len_b = max(plug_len(leg) for g in sides["B"] for leg in g)
+    jacket_w = max(7.0, *(cord_w(k) + 4 for k in units))
+
+    def rows(side: str) -> list[tuple[list[_Leg], list[float]]]:
+        """Each group at ``side`` with its rows' heights from the jacket's center line."""
+        out_rows, y = [], -stack[side] / 2
+        for group in sides[side]:
+            ys = []
+            for leg in group:
+                ys.append(y + pitch(leg) / 2)
+                y += pitch(leg)
+            y += GROUP_GAP_MM
+            out_rows.append((group, ys))
+        return out_rows
+
+    # Every bend at no less than its least bend radius at rest, to the center line: the
+    # jacket's (a fiber cable of more than 4 fibers, 10 × OD), each unit's leg and cords
+    # (``assemblies.assembly_bend``), and each power conductor's (as Type TC cable).
+    jacket_bend = bend_radii("fiber-indoor", jacket_w)
+    rc_jacket = slack_radius_mm(jacket_w, jacket_bend.installed.radius_mm)
+    unit_bends = {k: assembly_bend(u, cord_w(k)) for k, u in units.items()}
+    cord_bends = {k: assembly_bend(u, cord_w(k), cord=True) for k, u in units.items()}
+    power_bend = bend_radii("power-tc", 1.4) if h.conductors else None
+    power_r = power_bend.installed.radius_mm if power_bend else 0.0
+
+    def rc_of(kind: str, cord: bool = False) -> float:
+        if kind == "power":
+            assert power_bend is not None
+            return power_r + 0.9
+        b = (cord_bends if cord else unit_bends)[kind]
+        return b.installed.radius_mm + cord_w(kind) / 2
+
+    unit_run, cord_run = UNIT_LEG_MM, CORD_MM * 0.6
+    for side in "AB":
+        for group, ys in rows(side):
+            kind, yu = group[0].kind, (ys[0] + ys[-1]) / 2
+            if kind == "power":
+                unit_run = max(unit_run, *(s_bend_run_mm(yc, rc_of(kind)) + 2 for yc in ys))
+                continue
+            unit_run = max(unit_run, s_bend_run_mm(yu, rc_of(kind)) + 2)
+            if len(ys) > 1:
+                cord_run = max(cord_run, *(s_bend_run_mm(yc - yu, rc_of(kind, True)) for yc in ys))
+    cord_mm = cord_run + CORD_MM * 0.4  # the cords bend, then run straight to the boots
+    loops = slack_loops(h.length_m, slack_over_m)
+    coil_mm = (2 * rc_jacket + 8 + 14 + (loops - 1) * max(1.5 * jacket_w + 0.8, 0.25 * rc_jacket)
+               if loops else 0.0)  # fmt: skip
+    jacket_mm = max(JACKET_MM, coil_mm)
     xa = 22.0  # end A's mating faces
     ea = xa + len_a  # its boots
-    fa = ea + CORD_MM + UNIT_LEG_MM  # end A's furcation
-    fb = fa + JACKET_MM
-    eb = fb + UNIT_LEG_MM + CORD_MM  # end B's boots
+    fa = ea + cord_mm + unit_run  # end A's furcation
+    fb = fa + jacket_mm
+    eb = fb + unit_run + cord_mm  # end B's boots
     xb = eb + len_b  # its mating faces
     width = xb + 22.0
-    jacket_w = max(7.0, *(cord_w(k) + 4 for k in units))
 
     out = Drawing(units="mm", stroke=0.35, font=3.0, title=h.name,
                   desc=f"{describe(h)} ({h.part_number}). One jacket, broken out at each end "
@@ -803,50 +874,51 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
         **{f"power-{k}": Style(stroke=c, width=1.4) for k, c in enumerate(POWER_COLORS)},
         "power-edge": Style(stroke="#5f5e58", width=1.8),
         **PART_STYLES,
+        **RADIUS_STYLES,
     }  # fmt: skip
     for kind in units:  # each unit's legs in its own color: TIA-598 for fiber, else its own
         w = cord_w(kind)
         styles[f"{kind}-cable-edge"] = Style(stroke="#5f5e58", width=w)
         styles[f"{kind}-cable"] = Style(stroke=color(kind), width=max(w - 0.5, w * 0.6))
     out.styles = styles
-    top = 18.0  # where the side view starts
+    # where the side view starts: under the title, and the slack coil rising over the jacket
+    top = max(18.0, 2 * rc_jacket + jacket_w / 2 + 14 - mid) if loops else 18.0
     out.add(Text(0, 0, describe(h), 3.2, anchor="start", style="label"))
     out.add(Text(0, 6, f"{h.part_number} · one jacket, {h.length:g} {h.length_unit} · "
                  "cable length not to scale", 2.6, anchor="start", style="quiet"))  # fmt: skip
 
-    runs: list[tuple[tuple, str]] = []  # (points, style), each drawn outline first
+    # (points, style, least bend radius, drawn OD), each drawn outline first
+    runs: list[tuple[tuple, str, float, float]] = []
     meta = Meta(id=h.part_number, kind="hybrid",
                 data=(("line", describe(h)), ("part-number", h.part_number)))  # fmt: skip
-    loops = slack_loops(h.length_m, slack_over_m)
-    runs.append((slack_coil(fa, fb, top + mid, loops, jacket_w), "jacket"))
+    runs.append((slack_coil(fa, fb, top + mid, loops, jacket_w, rc_jacket), "jacket",
+                 jacket_bend.installed.radius_mm, jacket_w))  # fmt: skip
 
     def side_view(side: str) -> None:
         left = side == "A"
         boots, furc = (ea, fa) if left else (eb, fb)
         out_dir = -1 if left else 1  # outwards, towards the plugs
-        split = boots - out_dir * CORD_MM  # where a unit's leg splits into its cords
-        y = top + mid - stack[side] / 2
-        for group in sides[side]:
-            ys = []
-            for leg in group:
-                ys.append(y + pitch(leg) / 2)
-                y += pitch(leg)
-            y += GROUP_GAP_MM
+        split = boots - out_dir * cord_mm  # where a unit's leg splits into its cords
+        for group, rel in rows(side):
+            ys = [top + mid + r for r in rel]
             yu = (ys[0] + ys[-1]) / 2
             kind = group[0].kind
             if kind == "power":  # each conductor its own leg, straight from the furcation
                 for leg, yc in zip(group, ys, strict=True):
-                    runs.append(((*s_curve((furc, top + mid), (split, yc)), (boots, yc)),
-                                 leg.style))  # fmt: skip
+                    runs.append(((*s_bend((furc, top + mid), (split, yc), rc_of(kind)),
+                                  (boots, yc)), leg.style, power_r, 1.8))  # fmt: skip
                     tip = boots + out_dir * 8.0
                     out.add(Polyline(((boots, yc), (tip, yc)), style="bare"))
             else:
-                runs.append((tuple(s_curve((furc, top + mid), (split, yu))), f"{kind}-cable"))
+                runs.append((tuple(s_bend((furc, top + mid), (split, yu), rc_of(kind))),
+                             f"{kind}-cable", unit_bends[kind].installed.radius_mm,
+                             cord_w(kind)))  # fmt: skip
                 for yc in ys:  # the unit's cords, gathering into its leg
                     pts = ((split, yu), (boots, yc)) if len(ys) == 1 else (
-                        *s_curve((split, yu), (split + out_dir * CORD_MM * 0.6, yc)),
+                        *s_bend((split, yu), (split + out_dir * cord_run, yc), rc_of(kind, True)),
                         (boots, yc))  # fmt: skip
-                    runs.append((pts, f"{kind}-cable"))
+                    runs.append((pts, f"{kind}-cable", cord_bends[kind].installed.radius_mm,
+                                 cord_w(kind)))  # fmt: skip
                 if len(ys) > 1 and units[kind].legs:  # a breakout unit's own furcation
                     out.add(Rect(split - 4, yu - 2, 8, 4, rx=2, style="furcation",
                                  title=f"{_KIND_NAMES[kind]} unit furcation"))  # fmt: skip
@@ -854,7 +926,7 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
                     draw_plug(leg, boots, yc, left)
             # The unit's name over its first cord, where the cords run straight to the boots.
             name = "DC power" if kind == "power" else f"{_KIND_NAMES[kind]} unit"
-            out.add(Text(boots - out_dir * CORD_MM * 0.25, ys[0] - cord_w(kind) / 2 - 1.2,
+            out.add(Text(boots - out_dir * CORD_MM * 0.2, ys[0] - cord_w(kind) / 2 - 1.2,
                          name, 2.4, style="quiet"))  # fmt: skip
         out.add(Rect(furc - 7, top + mid - jacket_w / 2 - 0.8, 14, jacket_w + 1.6, rx=2,
                      style="furcation", title=f"End {side} breakout"))  # fmt: skip
@@ -887,13 +959,16 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     side_view("A")
     side_view("B")
     for suffix in ("-edge", ""):
-        for k, (pts, style) in enumerate(runs):
+        for k, (pts, style, r_in, od) in enumerate(runs):
             if style.startswith("power-"):
                 style = "power" if suffix else style
-            if suffix == "" and k == 0:
-                out.add(Polyline(pts, style=style, title=describe(h), meta=meta))
-            else:
+            if suffix:
                 out.add(Polyline(pts, style=style + suffix))
+            elif k == 0:
+                out.add(Polyline(pts, style=style, title=describe(h),
+                                 meta=bend_meta(meta, r_in, od)))  # fmt: skip
+            else:
+                out.add(Polyline(pts, style=style, meta=bend_meta(Meta(kind="cord"), r_in, od)))
     # The furcations over the runs they join.
     furcs = [it for it in out.items if isinstance(it, Rect) and it.style == "furcation"]
     out.items = [it for it in out.items if it not in furcs] + furcs
@@ -905,14 +980,32 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
             text = f"{_KIND_NAMES[kind]} legs {u.legs.leg_length_m:g} m"
             if u.legs.stagger_m:
                 text += f", staggered {u.legs.stagger_m:g} m"
-            out.add(Text((eb + fb) / 2 + UNIT_LEG_MM / 2, top - 3, text, 2.6, style="quiet"))
+            out.add(Text((eb + fb) / 2 + unit_run / 2, top - 3, text, 2.6, style="quiet"))
     out.add(Dim(xa, top + height + 6, xb, top + height + 6,
                 f"{h.length:g} {h.length_unit}", -4))  # fmt: skip
     for side, x, b, anchor in zip("AB", (fa, fb), h.breakouts, ("end", "start"), strict=False):
         out.add(Text(x, top + height + 13, f"End {side} breakout: fiber leg {b.fiber_m:g} m, "
                      f"power leg {b.power_m:g} m", 2.6, anchor=anchor, style="quiet"))  # fmt: skip
 
+    coil_radius(out, fa, fb, top + mid, loops, jacket_w, rc_jacket,
+                jacket_bend.installed.radius_mm)  # fmt: skip
     y = top + height + 22
+    parts = [
+        f"jacket R {length_text(jacket_bend.installed.radius_mm)} at rest "
+        f"({jacket_bend.installed.basis})"
+    ]
+    for kind in units:
+        u_r, c_r = unit_bends[kind].installed, cord_bends[kind].installed
+        parts.append(f"{_KIND_NAMES[kind].lower()} unit R {length_text(u_r.radius_mm)}")
+        if c_r.radius_mm != u_r.radius_mm:
+            parts.append(f"its cords R {length_text(c_r.radius_mm)}")
+    if power_bend is not None:
+        parts.append(f"power conductors R {length_text(power_bend.installed.radius_mm)}")
+    note = f"Least bend radius: {'; '.join(parts)}. Bends drawn 1:1, none tighter."
+    for line in wrap(note, 2.6, width):
+        out.add(Text(0, y, line, 2.6, anchor="start", style="quiet"))
+        y += 4.5
+    y += 3
     for kind, u in units.items():
         if fine[kind]:
             y = draw_faces(out, u, xa + 10, xb - 10, y)

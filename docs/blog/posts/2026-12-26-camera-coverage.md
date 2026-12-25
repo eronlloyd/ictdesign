@@ -211,7 +211,7 @@ hardware side of 0.6 has a post of its own.
 
 - [*Cover a lobby with cameras*](../../howto/camera-coverage.md), the step-by-step recipe
 - [*Physical security in ICT designs*](../../topics/security.md), the topic guide
-- The [DORI distances reference sheet](../../resources/index.md#physical-security-and-av):
+- The [DORI distances reference sheet](../../resources/reference-sheets.md#physical-security-and-av):
   the farthest distance for each task, for common cameras
 - [`security`](../../reference/security/index.md) in the API reference, with
   [`video`](../../reference/security/video.md),

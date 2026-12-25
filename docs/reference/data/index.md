@@ -27,7 +27,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_verify.toml`](av_verify.md) | phase, item | 11 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
-| [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
+| [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 15 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
@@ -39,17 +39,20 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
-| [`connectors.toml`](connectors.md) | connector | 11 |  |
+| [`connectors.toml`](connectors.md) | connector | 13 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 35 |  |
+| [`cooling.toml`](cooling.md) | fluid, limit | 5 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
 | [`copper_links.toml`](copper_links.md) | link | 6 | provisional |
 | [`copper_pinouts.toml`](copper_pinouts.md) | pair, scheme, signal, poe | 11 | provisional |
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
+| [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 | provisional |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
+| [`dressing.toml`](dressing.md) | rule | 7 |  |
 | [`drops.toml`](drops.md) | rule, media_cable | 6 |  |
 | [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
 | [`enclosures.toml`](enclosures.md) | enclosure, rule | 8 |  |
@@ -64,14 +67,17 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
 | [`glossary.toml`](glossary.md) | term | 7 |  |
+| [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
+| [`interconnects.toml`](interconnects.md) | interconnect, rule | 9 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`legibility.toml`](legibility.md) | clearance | 2 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
+| [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 | provisional |
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
@@ -97,7 +103,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
-| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 45 |  |
+| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |

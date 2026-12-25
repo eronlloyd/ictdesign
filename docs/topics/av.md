@@ -85,15 +85,15 @@ editions are not modeled yet.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
 - Five reference sheets to print:
-  [*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance),
+  [*Display size from viewing distance*](../resources/reference-sheets.md#display-size-from-viewing-distance-discas-at-a-glance),
   the farthest viewer of each flat panel by DISCAS,
-  [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
+  [*Seating layouts and accessible seating*](../resources/reference-sheets.md#seating-layouts-and-accessible-seating),
   row clearances and the wheelchair spaces and receivers each capacity needs,
-  [*Room acoustics at a glance*](../resources/index.md#room-acoustics-at-a-glance), the
+  [*Room acoustics at a glance*](../resources/reference-sheets.md#room-acoustics-at-a-glance), the
   reverberation each room type aims for, the absorption of common finishes and the STI they give,
-  [*70 V and 100 V speaker lines*](../resources/index.md#70-v-and-100-v-speaker-lines), the
+  [*70 V and 100 V speaker lines*](../resources/reference-sheets.md#70-v-and-100-v-speaker-lines), the
   impedance of each tap, the longest run on each cable and how many taps a channel takes, and
-  [*A/V signal transports and their reach*](../resources/index.md#av-signal-transports-and-their-reach),
+  [*A/V signal transports and their reach*](../resources/reference-sheets.md#av-signal-transports-and-their-reach),
   the longest run of each cable and extender, and how a cable is labeled at both ends.
 - The [API reference](../reference/av/index.md), module by module.
 

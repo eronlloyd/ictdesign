@@ -38,6 +38,7 @@ nav = [
     { "The .sor trace file format" = "topics/sor-format.md" },
     { "Schematics" = "topics/schematics.md" },
     { "Power in ICT designs" = "topics/power.md" },
+    { "How the library maps to IFC" = "topics/ifc.md" },
     { "Physical security in ICT designs" = "topics/security.md" },
     { "A/V rooms in ICT designs" = "topics/av.md" },
     { "Coming from schemdraw" = "topics/schemdraw.md" },
@@ -51,6 +52,7 @@ nav = [
     { "Build a parts catalog from your own vendor data" = "howto/parts-catalog.md" },
     { "Write cabling and racks as text" = "howto/text.md" },
     { "See and check a cable's bend radius" = "howto/bend-radius.md" },
+    { "Spread a long cable drawing over pages" = "howto/long-drawings.md" },
     { "Lay out a data hall" = "howto/floor-plan.md" },
     { "Model a telecom room in IFC" = "howto/ifc.md" },
     { "Coordinate a data hall in height" = "howto/hall-views.md" },
@@ -58,12 +60,15 @@ nav = [
     { "Route cables through a data hall's trays" = "howto/tray-routing.md" },
     { "Follow cables from one rack through every tray branch" = "howto/tray-branches.md" },
     { "Report on cable trays from one JSON file" = "howto/tray-study-file.md" },
+    { "Judge a hall's designs by a rule file" = "howto/layout-rules.md" },
     { "Work with a pathway system" = "howto/pathway-systems.md" },
     { "Count what a room's trays are made of" = "howto/pathway-assemblies.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },
     { "Accept a fiber link from its OTDR traces" = "howto/otdr-acceptance.md" },
     { "Size an IDF UPS from the closet's PoE budget" = "howto/idf-ups.md" },
     { "Size a −48 V feed and its battery" = "howto/dc-power.md" },
+    { "Balance a rack PDU and check its failover" = "howto/pdu-phases.md" },
+    { "Power a rack the way NetBox records it" = "howto/rack-power-netbox.md" },
     { "Design a public safety DAS on one floor" = "howto/public-safety-das.md" },
     { "Plan a passive optical LAN on one floor" = "howto/pol-floor.md" },
     { "Size pathways for horizontal cables" = "howto/horizontal-pathways.md" },
@@ -94,6 +99,10 @@ nav = [
     { "Check a design against codes and standards" = "howto/provisions.md" },
     { "Distill a standard's section into provisions" = "howto/distill.md" },
     { "Pin a design to an edition of a standard" = "howto/editions.md" },
+    { "Check an installed fabric against its design" = "howto/cable-validation.md" },
+    { "Follow a fabric's cable weight to the hanger" = "howto/cable-weight.md" },
+    { "Dress the cables of an AI switch rack" = "howto/rack-dressing.md" },
+    { "Survey a hall for 120 kW racks" = "howto/hall-survey.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Stamp a pod across a data hall" = "howto/modules.md" },
     { "Plan a campus's outside plant" = "howto/outside-plant.md" },
@@ -110,6 +119,7 @@ nav = [
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },
+    { "Work in feet and inches" = "howto/feet-and-inches.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
     { "Put links in drawings and drawing sets" = "howto/links.md" },
     { "Draw a section with lines of sight" = "howto/section-views.md" },
@@ -184,10 +194,12 @@ nav = [
       { "cabling.crossconnect" = "reference/cabling/crossconnect.md" },
       { "cabling.details" = "reference/cabling/details.md" },
       { "cabling.devices" = "reference/cabling/devices.md" },
+      { "cabling.dressing" = "reference/cabling/dressing.md" },
       { "cabling.enclosures" = "reference/cabling/enclosures.md" },
       { "cabling.functions" = "reference/cabling/functions.md" },
       { "cabling.horizontal" = "reference/cabling/horizontal.md" },
       { "cabling.hybrids" = "reference/cabling/hybrids.md" },
+      { "cabling.interconnects" = "reference/cabling/interconnects.md" },
       { "cabling.labels" = "reference/cabling/labels.md" },
       { "cabling.listings" = "reference/cabling/listings.md" },
       { "cabling.osp" = "reference/cabling/osp.md" },
@@ -241,6 +253,7 @@ nav = [
       { "power.limited" = "reference/power/limited.md" },
       { "power.netbox" = "reference/power/netbox.md" },
       { "power.ocp" = "reference/power/ocp.md" },
+      { "power.phases" = "reference/power/phases.md" },
       { "power.podl" = "reference/power/podl.md" },
       { "power.poe" = "reference/power/poe.md" },
       { "power.ups" = "reference/power/ups.md" },
@@ -251,6 +264,7 @@ nav = [
       { "spaces.bonding" = "reference/spaces/bonding.md" },
       { "spaces.capacity" = "reference/spaces/capacity.md" },
       { "spaces.clearances" = "reference/spaces/clearances.md" },
+      { "spaces.cooling" = "reference/spaces/cooling.md" },
       { "spaces.entrance" = "reference/spaces/entrance.md" },
       { "spaces.floor" = "reference/spaces/floor.md" },
       { "spaces.floor_capacity" = "reference/spaces/floor_capacity.md" },
@@ -276,6 +290,7 @@ nav = [
       { "spaces.solids" = "reference/spaces/solids.md" },
       { "spaces.streets" = "reference/spaces/streets.md" },
       { "spaces.structural" = "reference/spaces/structural.md" },
+      { "spaces.survey" = "reference/spaces/survey.md" },
       { "spaces.towns" = "reference/spaces/towns.md" },
       { "spaces.walls" = "reference/spaces/walls.md" },
     ] },
@@ -297,6 +312,7 @@ nav = [
       { "planning.deployment" = "reference/planning/deployment.md" },
       { "planning.fit" = "reference/planning/fit.md" },
       { "planning.floor" = "reference/planning/floor.md" },
+      { "planning.floor.rules" = "reference/planning/floor/rules.md" },
       { "planning.graphs" = "reference/planning/graphs.md" },
       { "planning.modules" = "reference/planning/modules.md" },
       { "planning.reference" = "reference/planning/reference.md" },
@@ -316,6 +332,7 @@ nav = [
     { "Networks" = [
       "reference/network/index.md",
       { "network.clos" = "reference/network/clos.md" },
+      { "network.cvt" = "reference/network/cvt.md" },
       { "network.frontend" = "reference/network/frontend.md" },
       { "network.ipam" = "reference/network/ipam.md" },
       { "network.ipam.checks" = "reference/network/ipam/checks.md" },
@@ -324,6 +341,7 @@ nav = [
       { "network.ipam.plan" = "reference/network/ipam/plan.md" },
       { "network.ipam.sites" = "reference/network/ipam/sites.md" },
       { "network.ipam.topology" = "reference/network/ipam/topology.md" },
+      { "network.linkhealth" = "reference/network/linkhealth.md" },
       { "network.netbox" = "reference/network/netbox.md" },
       { "network.pon" = "reference/network/pon.md" },
       { "network.pon.budget" = "reference/network/pon/budget.md" },
@@ -432,9 +450,11 @@ nav = [
       { "draw.labels" = "reference/draw/labels.md" },
       { "draw.layout" = "reference/draw/layout.md" },
       { "draw.legibility" = "reference/draw/legibility.md" },
+      { "draw.lengths" = "reference/draw/lengths.md" },
       { "draw.links" = "reference/draw/links.md" },
       { "draw.lower" = "reference/draw/lower.md" },
       { "draw.marks" = "reference/draw/marks.md" },
+      { "draw.paginate" = "reference/draw/paginate.md" },
       { "draw.partmap" = "reference/draw/partmap.md" },
       { "draw.pdf" = "reference/draw/pdf.md" },
       { "draw.pens" = "reference/draw/pens.md" },
@@ -546,15 +566,18 @@ nav = [
       { "conductors.toml" = "reference/data/conductors.md" },
       { "connectors.toml" = "reference/data/connectors.md" },
       { "conventions.toml" = "reference/data/conventions.md" },
+      { "cooling.toml" = "reference/data/cooling.md" },
       { "copper_cables.toml" = "reference/data/copper_cables.md" },
       { "copper_components.toml" = "reference/data/copper_components.md" },
       { "copper_interfaces.toml" = "reference/data/copper_interfaces.md" },
       { "copper_links.toml" = "reference/data/copper_links.md" },
       { "copper_pinouts.toml" = "reference/data/copper_pinouts.md" },
       { "copper_testing.toml" = "reference/data/copper_testing.md" },
+      { "cvt.toml" = "reference/data/cvt.md" },
       { "depth.toml" = "reference/data/depth.md" },
       { "device_numbers.toml" = "reference/data/device_numbers.md" },
       { "devices.toml" = "reference/data/devices.md" },
+      { "dressing.toml" = "reference/data/dressing.md" },
       { "drops.toml" = "reference/data/drops.md" },
       { "duraline.toml" = "reference/data/duraline.md" },
       { "enclosures.toml" = "reference/data/enclosures.md" },
@@ -569,14 +592,17 @@ nav = [
       { "fmp.toml" = "reference/data/fmp.md" },
       { "form_factors.toml" = "reference/data/form_factors.md" },
       { "glossary.toml" = "reference/data/glossary.md" },
+      { "hall_survey.toml" = "reference/data/hall_survey.md" },
       { "hatches.toml" = "reference/data/hatches.md" },
       { "inspection.toml" = "reference/data/inspection.md" },
+      { "interconnects.toml" = "reference/data/interconnects.md" },
       { "interfaces.toml" = "reference/data/interfaces.md" },
       { "ipv4_special.toml" = "reference/data/ipv4_special.md" },
       { "ipv6_special.toml" = "reference/data/ipv6_special.md" },
       { "joins.toml" = "reference/data/joins.md" },
       { "legibility.toml" = "reference/data/legibility.md" },
       { "linetypes.toml" = "reference/data/linetypes.md" },
+      { "linkhealth.toml" = "reference/data/linkhealth.md" },
       { "locates.toml" = "reference/data/locates.md" },
       { "manager_fill.toml" = "reference/data/manager_fill.md" },
       { "micro_cables.toml" = "reference/data/micro_cables.md" },
@@ -643,10 +669,79 @@ nav = [
     ] },
   ] },
   # reference: end
-  { "Resources" = ["resources/index.md"] },
+  { "Resources" = [
+    "resources/index.md",
+    { "Design guides" = [
+      "resources/design-guides/index.md",
+      { "NVIDIA H100 cluster" = [
+        "resources/design-guides/h100-cluster/index.md",
+        { "Cluster fundamentals" = [
+          "resources/design-guides/h100-cluster/fundamentals.md",
+          { "The key components" = "resources/design-guides/h100-cluster/components.md" },
+          { "The scalable unit" = "resources/design-guides/h100-cluster/scalable-unit.md" },
+        ] },
+        { "The compute fabric" = "resources/design-guides/h100-cluster/compute-fabric.md" },
+        { "The other three networks" = "resources/design-guides/h100-cluster/other-networks.md" },
+        { "Racks, power and cooling" = "resources/design-guides/h100-cluster/racks.md" },
+        { "The hall and its cable routes" = "resources/design-guides/h100-cluster/hall.md" },
+        { "Optics and cabling" = "resources/design-guides/h100-cluster/cabling.md" },
+        { "The cable assembly catalog" = "resources/design-guides/h100-cluster/cable-catalog.md" },
+        { "From one SU to four" = "resources/design-guides/h100-cluster/scaling.md" },
+      ] },
+      { "GB300 NVL72 cluster" = [
+        "resources/design-guides/gb300-cluster/index.md",
+        { "Cluster fundamentals" = [
+          "resources/design-guides/gb300-cluster/fundamentals.md",
+          { "The key components" = "resources/design-guides/gb300-cluster/components.md" },
+          { "The scalable unit" = "resources/design-guides/gb300-cluster/scalable-unit.md" },
+        ] },
+        { "The compute fabric" = "resources/design-guides/gb300-cluster/compute-fabric.md" },
+        { "The other networks" = "resources/design-guides/gb300-cluster/other-networks.md" },
+        { "The rack and its power" = "resources/design-guides/gb300-cluster/rack.md" },
+        { "Liquid cooling" = "resources/design-guides/gb300-cluster/cooling.md" },
+        { "The hall, its pipes and its cable routes" = "resources/design-guides/gb300-cluster/hall.md" },
+        { "Optics, cords and their catalog" = "resources/design-guides/gb300-cluster/cabling.md" },
+        { "From one SU to sixteen" = "resources/design-guides/gb300-cluster/scaling.md" },
+      ] },
+      { "Telecommunications room" = [
+        "resources/design-guides/telecom-room/index.md",
+        { "Telecommunications room fundamentals" = [
+          "resources/design-guides/telecom-room/fundamentals.md",
+          { "The key components" = "resources/design-guides/telecom-room/components.md" },
+          { "The floor as a building block" = "resources/design-guides/telecom-room/building-block.md" },
+        ] },
+        { "The floor and its outlets" = "resources/design-guides/telecom-room/floor.md" },
+        { "Pathways and firestop" = "resources/design-guides/telecom-room/pathways.md" },
+        { "The room" = "resources/design-guides/telecom-room/room.md" },
+        { "The rack and its power" = "resources/design-guides/telecom-room/rack.md" },
+        { "The switches and the addresses" = "resources/design-guides/telecom-room/network.md" },
+        { "Testing" = "resources/design-guides/telecom-room/testing.md" },
+        { "Cables, cords and their catalog" = "resources/design-guides/telecom-room/cabling.md" },
+        { "From one floor to a building" = "resources/design-guides/telecom-room/scaling.md" },
+      ] },
+    ] },
+    { "Reference sheets" = "resources/reference-sheets.md" },
+  ] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
-  { "Release notes" = "releases/index.md" },
+  { "Release notes" = [
+    "releases/index.md",
+  # releases: start (written by scripts/changelog.py)
+    { "0.6.0" = "releases/0.6.0.md" },
+    { "0.5.3" = "releases/0.5.3.md" },
+    { "0.5.2" = "releases/0.5.2.md" },
+    { "0.5.1" = "releases/0.5.1.md" },
+    { "0.5.0" = "releases/0.5.0.md" },
+    { "0.4.1" = "releases/0.4.1.md" },
+    { "0.4.0" = "releases/0.4.0.md" },
+    { "0.3.2" = "releases/0.3.2.md" },
+    { "0.3.1" = "releases/0.3.1.md" },
+    { "0.3.0" = "releases/0.3.0.md" },
+    { "0.2.0" = "releases/0.2.0.md" },
+    { "0.1.0" = "releases/0.1.0.md" },
+    { "0.0.1" = "releases/0.0.1.md" },
+  # releases: end
+  ] },
   { "Contributing" = "contributing.md" },
 ]
 
@@ -663,7 +758,7 @@ features = [
   "navigation.instant",
   "navigation.instant.prefetch",
   "navigation.path",
-  "navigation.sections",
+  "navigation.prune",
   "navigation.tabs",
   "navigation.top",
   "navigation.tracking",
@@ -715,8 +810,9 @@ inventories = ["https://docs.python.org/3/objects.inv"]
 
 [project.plugins.mkdocstrings.handlers.python.options]
 docstring_style = "numpy"
-extensions = ["scripts/griffe_doctest.py:DoctestFences"]
-show_source = true
+extensions = ["scripts/griffe_doctest.py:DoctestFences", "scripts/griffe_source.py:SourceLinks"]
+# The code made reference pages up to 1.8 MB; each page links to its source on GitHub instead.
+show_source = false
 show_root_heading = false
 show_root_toc_entry = false
 show_signature_annotations = true
@@ -727,6 +823,27 @@ merge_init_into_class = true
 show_if_no_docstring = false
 filters = ["!^_"]
 heading_level = 2
+
+# For agents: /llms.txt lists these pages, and each is also published as Markdown, index.md beside
+# its index.html (a twentieth of the size). In a pattern, * matches folders too. The preview
+# leaves this out (scripts/docs_preview.py). scripts/check_docs_weight.py checks the result.
+[project.plugins.llmstxt]
+markdown_description = """
+Python library (`pip install ictdesign`) for ICT infrastructure design: cabling, pathways, optical \
+and copper links, power, spaces, networks, security and A/V. Lengths are metric and every quantity \
+names its unit. Each link below is a page as Markdown; the same address without `index.md` is the \
+page for people."""
+
+[project.plugins.llmstxt.sections]
+"Start here" = ["index.md", "intro/*.md"]
+"Topic guides" = ["topics/*.md"]
+"How-to guides" = ["howto/*.md"]
+"Standards" = ["standards/*.md"]
+"API reference" = ["reference/*.md"]
+"Design guides" = ["resources/design-guides/*.md"]
+"Reference sheets" = ["resources/index.md", "resources/reference-sheets.md"]
+"Project" = ["roadmap.md", "contributing.md"]
+"Release notes" = ["releases/*.md"]
 
 # A post for each milestone and for key new features, in docs/blog/posts/ (see the contributing guide). Authors are in
 # docs/blog/.authors.yml.

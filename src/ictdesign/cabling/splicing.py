@@ -52,7 +52,7 @@ Line 3: 12 fibers on the A side meet 8 on the B side. Give both sides the same c
 import re
 from dataclasses import dataclass
 
-from ..lines import LineError, Word, fields, strip, suggest, unquote
+from ..lines import LineError, Word, cut, fields, strip, suggest, unquote
 from .splices import (
     SPLICE_KINDS,
     FiberCable,
@@ -82,14 +82,7 @@ def _pieces(text: str) -> list[tuple[int, str]]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        start, quoted = 0, False
-        for i, ch in enumerate(line):
-            if ch == '"':
-                quoted = not quoted
-            elif ch == "|" and not quoted:
-                out.append(line[start:i].strip())
-                start = i + 1
-        out.append(line[start:].strip())
+        out += [w.text for w in cut(line, "|")]
     return list(enumerate((p for p in out if p), 1))
 
 

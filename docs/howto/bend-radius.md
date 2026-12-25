@@ -23,7 +23,7 @@ rule for the cable's family and its outside diameter (a typical one when you lea
 ```pycon
 >>> from ictdesign.cabling.bends import bend_radii, bend_rules
 >>> [r.slug for r in bend_rules()]
-['utp-4pair', 'multipair', 'fiber-indoor-2-4', 'fiber-indoor', 'fiber-osp', 'coax-drop', 'power-mc', 'power-tc', 'power-mv']
+['utp-4pair', 'multipair', 'fiber-indoor-2-4', 'fiber-indoor', 'fiber-osp', 'coax-drop', 'twinax-dac', 'power-mc', 'power-tc', 'power-mv']
 >>> osp = bend_radii("fiber-osp", 10.5)
 >>> print(osp.installed.describe())
 Installed, no load: R 105 mm (4.13 in), 10 × OD
@@ -89,6 +89,31 @@ pulling loop is 441 mm across, five credit cards wide.
 
 <!-- output: d as bend-radius-osp.svg -->
 ![An outside plant fiber cable bent at 105 mm installed and 210 mm while pulling, to scale beside a credit card](images/bend-radius-osp.svg)
+
+## Bends on an assembly drawing
+
+An [assembly drawing](text.md#slack-on-a-long-assembly) draws every bend at no less than the
+cable's least radius at rest, to scale with its plugs: the loops of a long cable's slack coil,
+a duplex cord's cords where they split, and a breakout's legs. `assembly_bend` picks the rule
+from the cable type and fiber count (up to 4 fibers bend to a fixed 25 mm, more to ten times
+the diameter) and the drawing notes both radii and dimensions the least one on the coil.
+`bend_problems` measures every drawn bend and lists any tighter than its cable allows:
+
+```pycon
+>>> from ictdesign.cabling.assemblies import assembly_bend, assembly_drawing, bend_problems
+>>> from ictdesign.cabling.build import parse
+>>> fan = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, legs 0.5 m")
+>>> print(assembly_bend(fan, 3.0).installed.describe())
+Installed, no load: R 30 mm (1.18 in), 10 × OD
+>>> print(assembly_bend(fan, 2.0, cord=True).installed.describe())
+Installed, no load: R 25 mm (0.98 in)
+>>> d = assembly_drawing(fan)
+>>> bend_problems(d)
+[]
+```
+
+<!-- output: d as bend-radius-assembly.svg -->
+![An MPO-8 to eight LC breakout, 5 m: its slack drawn as one loop of 30 mm radius, dimensioned, the legs fanning out at 25 mm, and a note of the least bend radii](images/bend-radius-assembly.svg)
 
 ## Check a bend in the field
 
