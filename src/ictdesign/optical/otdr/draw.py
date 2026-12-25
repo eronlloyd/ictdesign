@@ -636,14 +636,15 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     if expected:
         y = top - 3.5
         d.add(Text(_LEFT + width_mm + 1.5, y, "design", 2.0, anchor="start", style="muted"))
-        for i, e in enumerate(expected):
-            if not shown(e.position_m):
+        for i, want in enumerate(expected):
+            if not shown(want.position_m):
                 continue
-            d.add(Circle(x_at(e.position_m), y, 1.1, style="expected",
-                         title=f"Expected {e.kind}: {e.name}, {e.position_m:g} m, "
-                               f"up to {e.loss_db:.2f} dB",
-                         meta=Meta.of(f"expected-{i}", "otdr-expected", event_kind=e.kind,
-                                      position_m=e.position_m, loss_db=e.loss_db)))  # fmt: skip
+            d.add(Circle(x_at(want.position_m), y, 1.1, style="expected",
+                         title=f"Expected {want.kind}: {want.name}, {want.position_m:g} m, "
+                               f"up to {want.loss_db:.2f} dB",
+                         meta=Meta.of(f"expected-{i}", "otdr-expected", event_kind=want.kind,
+                                      position_m=want.position_m,
+                                      loss_db=want.loss_db)))  # fmt: skip
 
     # The noise bands, the curves, then the event markers over them.
     for s, band, style in zip(series, bands, ("noise", "overlay-noise"), strict=False):
@@ -747,8 +748,8 @@ def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay
     """
     try:
         import matplotlib.pyplot as plt
-    except ImportError as e:  # pragma: no cover - depends on the environment
-        raise ImportError("plot() needs matplotlib: pip install ictdesign[plot]") from e
+    except ImportError as exc:  # pragma: no cover - depends on the environment
+        raise ImportError("plot() needs matplotlib: pip install ictdesign[plot]") from exc
 
     if labels is None:
         labels = ("A to B", "B to A") if reverse_overlay else ("Trace", "Overlay")
@@ -787,9 +788,9 @@ def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay
             ax.annotate(str(e.index), (pos / 1000, 1.0 if k == 0 else 0.0),
                         xycoords=("data", "axes fraction"), xytext=(3, -10 if k == 0 else 4),
                         textcoords="offset points", color=c, fontsize=8)  # fmt: skip
-    for e in expected or ():
-        if lo_m <= e.position_m <= hi_m:
-            ax.plot([e.position_m / 1000], [1.0], marker="o", markerfacecolor="white",
+    for want in expected or ():
+        if lo_m <= want.position_m <= hi_m:
+            ax.plot([want.position_m / 1000], [1.0], marker="o", markerfacecolor="white",
                     markeredgecolor=MUTED, transform=ax.get_xaxis_transform(),
                     clip_on=False)  # fmt: skip
     if window_m is not None:
@@ -846,7 +847,8 @@ class _Series:
 
 
 def _series(t: Trace, descending: bool | None, reverse: bool, *, second: bool) -> _Series:
-    db, dist = t.samples_db, t.distances_m
+    dist = t.distances_m
+    db: Sequence[float] = t.samples_db
     n = min(len(db), len(dist))
     positions = [e.position_m for e in t.events if e.position_m is not None
                  and math.isfinite(e.position_m)]  # fmt: skip

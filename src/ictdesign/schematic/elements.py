@@ -156,6 +156,13 @@ class Element:
         where = f" at {self.anchors['start']}" if self.placed else ""
         return f"<{type(self).__name__}{where} {id(self):#x}>"
 
+    @property
+    def placement(self) -> Placed:
+        """How the element was placed; an error until a schematic has placed it."""
+        if self.placed is None:
+            raise SchematicError(f"This {type(self).__name__} is not in a schematic yet.")
+        return self.placed
+
     # --- what a subclass draws -------------------------------------------------------------
 
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:

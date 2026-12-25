@@ -179,7 +179,7 @@ def from_rack_power(rack: Rack, feeds: tuple[str, ...] = ("A", "B"), *, circuit:
                    key=lambda dev: -(dev.top))  # fmt: skip
     d = Schematic(f"{rack.label} power single line")
     width = 110.0 if len(feeds) == 2 else 70.0
-    xs = (0.0, width) if len(feeds) == 2 else (0.0,)
+    xs = [0.0, width] if len(feeds) == 2 else [0.0]
     top = len(loads) * pitch_mm + 10
     buses = []
     for i, (feed, x) in enumerate(zip(feeds, xs, strict=True)):
@@ -741,7 +741,7 @@ def from_channel(ch: Channel, *, wavelength_nm: int = 1310, link_mm: float = 34.
     except (ValueError, KeyError):
         pass
     x = d.elements[0].anchors["west"][0] if d.elements else 0.0
-    y = max(e.placed.group.transform.f for e in d.elements) + 14 if d.elements else 0.0
+    y = max(e.placement.group.transform.f for e in d.elements) + 14 if d.elements else 0.0
     for k, text in enumerate(notes):
         d += Label(text, align="start").at((x, y + 4 * k))
     for k, p in enumerate(ch.problems()):
@@ -1471,7 +1471,7 @@ def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
         return box[other][1] if other in box else 0.0
 
     for (dev, _), order in ends.items():
-        order.sort(key=lambda i, dev=dev: (far(dev, i), i))
+        order[:] = [i for _, i in sorted((far(dev, i), i) for i in order)]
     by_cable: dict[int, list] = {}
     for p in plant.problems():
         for i in p.refs:
