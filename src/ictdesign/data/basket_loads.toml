@@ -1,0 +1,61 @@
+# Wire mesh (basket) tray working loads by width, as one maker publishes them, for
+# pathways.tray.basket_rating. One row per width: the tray's nominal width (width_mm) and inside
+# depth (depth_mm), its safe working load (load_dan_per_m, as published in daN per meter of
+# tray, 1 daN = 10 N) at the support span the maker tests it at (span_m). Ratings for other
+# makers, widths and depths differ: take a project's from the tray it buys.
+
+[[rating]]
+slug = "cablofil-cf105-100"
+width_mm = 100
+depth_mm = 105
+load_dan_per_m = 36.7
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/100-150"
+
+[[rating]]
+slug = "cablofil-cf105-150"
+width_mm = 150
+depth_mm = 105
+load_dan_per_m = 36.7
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/100-150"
+
+[[rating]]
+slug = "cablofil-cf105-200"
+width_mm = 200
+depth_mm = 105
+load_dan_per_m = 48.0
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/200"
+
+[[rating]]
+slug = "cablofil-cf105-300"
+width_mm = 300
+depth_mm = 105
+load_dan_per_m = 61.2
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/300"
+
+[[rating]]
+slug = "cablofil-cf105-400"
+width_mm = 400
+depth_mm = 105
+load_dan_per_m = 84.1
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/400"
+
+[[rating]]
+slug = "cablofil-cf105-500"
+width_mm = 500
+depth_mm = 105
+load_dan_per_m = 91.7
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/500-600"
+
+[[rating]]
+slug = "cablofil-cf105-600"
+width_mm = 600
+depth_mm = 105
+load_dan_per_m = 91.7
+span_m = 1.5
+source = "Legrand, Cablofil CF105 technical sheet FT0053/04: safe working load (CPS, IEC 61537 Type II tests) at a 1500 mm span, CF105/500-600"

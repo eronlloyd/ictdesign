@@ -1,18 +1,18 @@
 {
- "algorithm_version": 7,
+ "algorithm_version": 8,
  "halls": {
   "160": {
-   "assign_settled": 70801,
+   "assign_settled": 28959,
    "cabinets": 160,
    "cables": 200,
-   "edges": 1166,
-   "nodes": 1000,
+   "edges": 1182,
+   "nodes": 1016,
    "per": 20,
-   "placed": 177,
+   "placed": 200,
    "route_length_mm": 36600,
    "route_settled": 502,
    "rows": 8,
-   "stamp": "66258e1a702a0684a0cb86bdf859f9680b297fc4f9774ae1484204b43a3c7dfc"
+   "stamp": "d252aff43a632c036cb681bff6f3908e828607bd9a6af7714d5e7d3608664dad"
   },
   "40": {
    "assign_settled": 2688,
@@ -25,7 +25,7 @@
    "route_length_mm": 17600,
    "route_settled": 130,
    "rows": 4,
-   "stamp": "c6108b431ab7fee4dc16abee815f1f6b292b99b68c36087afc9acace9923ae95"
+   "stamp": "5b6db64d942ff166d4fa69fa73f2bae7ee8206256cb2b05e3156b68a22cc8a60"
   }
  }
 }

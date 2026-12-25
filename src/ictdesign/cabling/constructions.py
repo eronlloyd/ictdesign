@@ -40,7 +40,10 @@ class ConstructionError(ICTDesignError, ValueError):
 class CableConstruction:
     """One cable as its data sheet gives it. ``units`` are its buffer tubes or subunits (0
     when not given), each ``unit_mm`` across holding ``fibers_per_unit``; ``fiber_um`` is the
-    coated fiber's diameter and ``ribbon_fibers`` a ribbon's fibers."""
+    coated fiber's diameter and ``ribbon_fibers`` a ribbon's fibers. ``listing`` is where it
+    may be installed (``"outdoor"`` for outside plant; an NEC listing such as ``"OFNR"``
+    indoors; empty when not given) and ``min_bend_radius_mm`` its installed bend radius (0 when
+    not given)."""
 
     slug: str
     maker: str
@@ -55,6 +58,8 @@ class CableConstruction:
     fibers_per_unit: int = 0
     unit_mm: float = 0.0
     ribbon_fibers: int = 0
+    listing: str = ""
+    min_bend_radius_mm: float = 0.0
 
     @property
     def label(self) -> str:

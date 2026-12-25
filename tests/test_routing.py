@@ -226,7 +226,7 @@ def test_edges_are_canonical_and_route_points_are_continuous():
     pts = r.points()
     assert pts[0][2] == g.nodes[f.a].at[2] and pts[-1][2] == g.nodes[f.b].at[2]  # rack tops
     assert all(isinstance(v, int) for p in pts for v in p)
-    assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 7
+    assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 8
 
 
 def test_unknown_rack():
