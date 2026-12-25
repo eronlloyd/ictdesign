@@ -182,6 +182,65 @@ Turn a *.ict file into a folder, for git or to edit by hand.
 | `file` | the *.ict file |
 | `-o`, `--out` *OUT* | the folder, new or empty (default: named as the file) |
 
+## `ictutils checkpoint`
+
+Save the design as it is now as a named version, in its own file.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the *.ict file or the folder |
+| `name` | the version's name |
+| `--note` *NOTE* | what it is, or what changed (default ``) |
+| `--by` *BY* | who saved it (default ``) |
+| `--date` *DATE* | when (default: today) |
+
+## `ictutils issue`
+
+Save the design as it was sent to someone, with the purpose.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the *.ict file or the folder |
+| `name` | the version's name |
+| `--purpose` *PURPOSE* | what it is for, such as "For construction" |
+| `--note` *NOTE* | what it is, or what changed (default ``) |
+| `--by` *BY* | who saved it (default ``) |
+| `--date` *DATE* | when (default: today) |
+
+## `ictutils versions`
+
+List the versions in a design's file, and check them.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the *.ict file or the folder |
+
+## `ictutils diff`
+
+Say what changed in a design since a version, or between two.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the *.ict file or the folder |
+| `old` | the earlier version (default: the latest) |
+| `new` | the later version (default: the design as it is) |
+
+## `ictutils restore`
+
+Go back to a version; what you have now is saved first.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the *.ict file or the folder |
+| `name` | the version to go back to |
+| `--by` *BY* | who saved it (default ``) |
+| `--date` *DATE* | when (default: today) |
+
 ## `ictutils takeoff`
 
 Count what a room holds on a bare PDF plan, from one example rack.

@@ -306,14 +306,15 @@ def test_the_standard_names_every_model():
 
 
 @pytest.mark.parametrize(
-    ("section", "model"), [("5.1", "room-plan"), ("5.2", "design"), ("5.3", "markups")]
+    ("section", "model"),
+    [("5.1", "room-plan"), ("5.2", "design"), ("5.3", "markups"), ("6.", "version")],
 )
 def test_the_standard_lists_every_field(section, model):
     """Its tables, and the sentences for the small ones, name each field of the schema, and mark
     the required ones."""
-    text = re.split(r"^##", PAGE.split(f"### {section} ")[1], flags=re.M)[0]
+    text = re.split(r"^##", re.split(rf"^###? {section} ", PAGE, flags=re.M)[1], flags=re.M)[0]
     schema = json_schema(model)
-    parts = [schema, *schema["$defs"].values()]
+    parts = [schema, *schema.get("$defs", {}).values()]
     fields = {f for d in parts for f in d["properties"]} - {"format", "schema"}
     assert fields <= set(re.findall(r"`([a-z_]+)`", text))
     rows = re.findall(r"^\| ((?:`\w+`(?:, )?)+) \|.*\| (required)? ?\|$", text, flags=re.M)
