@@ -16,7 +16,8 @@ A ``Layout`` holds the floor, its spaces, its pathways and the placed racks. ``L
 places a row of racks side by side, facing one way, as one rack group; ``Layout.check`` finds
 racks off the floor, on a keepout, overlapping, in another's clearance, off the tile grid, out
 of line with their row, outside their space, over the floor's load rating or with no pathway
-over them; ``floor_plan`` draws it all.
+over them; ``floor_plan`` draws it all. ``Layout.crop`` takes one room out of a building's floor
+as a layout of its own.
 
 Plan coordinates are mm, x to the east and y to the south (down the page, as in SVG), with
 north up. Racks face north, south, east or west.
@@ -30,6 +31,7 @@ north up. Racks face north, south, east or west.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from math import floor as _floor
 from typing import TYPE_CHECKING
@@ -606,6 +608,26 @@ class Layout:
 
     def label(self, p: PlacedRack) -> str:
         return p.rack.name or self.location(p) or p.rack.label
+
+    def crop(self, space: str | Space | Sequence[Point], *, name: str = "") -> Layout:
+        """One room as a layout of its own, in this one's coordinates, with the walls, doors,
+        columns, racks and pathways that touch it (``spaces.floor_crop``).
+
+        Parameters
+        ----------
+        space
+            The room: a space's name or ``source_id``, the ``Space`` itself, or an outline.
+        name
+            The new layout's name; the room's own when empty.
+
+        Returns
+        -------
+        Layout
+            The room. This layout is not changed, so a room can be cropped once for each option.
+        """
+        from .floor_crop import crop_layout
+
+        return crop_layout(self, space, name=name)
 
     def perforate(self, per_rack: int = 1) -> list[Point]:
         """Perforated tiles in every cold aisle: the tiles in front of each rack, ``per_rack``

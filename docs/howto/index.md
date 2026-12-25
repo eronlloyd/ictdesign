@@ -53,6 +53,9 @@ package covers.
   stand when there is no structural model yet: a column grid fitted around the cabinets and
   corridors, the spans and column size as parameters to adjust, and first sizes for the columns and
   the members over them.
+- [Plan one hall out of a whole building](one-hall.md): one data hall taken out of a whole
+  building's IFC file with its own columns, walls and doors, laid out on its own, and several
+  layouts kept for one building, each in the building's coordinates.
 - [Fit rows of cabinets around a room's columns](rows-around-columns.md): a room's columns and doors
   from its IFC file or a column grid, the aisles, corridors and row lengths to keep, and the lines
   and rows that hold the most cabinets around them, drawn as a floor plan.
