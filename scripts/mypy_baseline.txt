@@ -1,28 +1,2 @@
 # mypy errors per file, written by scripts/typecheck.py --update. Only shrinks.
-# Total: 119
-3 src/ictdesign/cabling/cables.py
-1 src/ictdesign/cabling/splices.py
-5 src/ictdesign/cabling/trace.py
-3 src/ictdesign/copper/budget.py
-2 src/ictdesign/copper/media.py
-2 src/ictdesign/draw/dxf.py
-4 src/ictdesign/draw/lower.py
-2 src/ictdesign/draw/store.py
-5 src/ictdesign/draw/svg.py
-1 src/ictdesign/network/netbox.py
-2 src/ictdesign/network/pon/tree.py
-3 src/ictdesign/optical/budget.py
-2 src/ictdesign/optical/media.py
-7 src/ictdesign/optical/otdr/_decode.py
-5 src/ictdesign/optical/otdr/_model.py
-5 src/ictdesign/optical/testing.py
-11 src/ictdesign/planning/case.py
-11 src/ictdesign/planning/graphs.py
-10 src/ictdesign/planning/review.py
-12 src/ictdesign/planning/sweep.py
-4 src/ictdesign/schematic/elements.py
-4 src/ictdesign/schematic/legend.py
-3 src/ictdesign/serialize.py
-6 src/ictdesign/spaces/clearances.py
-1 src/ictdesign/spaces/netbox.py
-5 src/ictdesign/spaces/racks.py
+# Total: 0

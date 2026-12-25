@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from typing import Any
 
 from .._compat import keywords
 from ..draw.drawing import annotation, shape_bounds, walk
@@ -121,7 +122,7 @@ class Element:
     ends: tuple[str, str] | None = None  # entry and exit anchors, whatever the direction
     obstacle = False  # routes keep out of it (``Schematic.route``)
     legend_text = ""  # what it means, in a legend; empty leaves it out
-    ident_type: type | None = None  # its TIA-606 identifier's class, if it takes one
+    ident_type: Any = None  # its TIA-606 identifier's class, if it takes one
 
     def __init__(self, label: str = "", *, device: str = "", ident: object = None, id: str = "",
                  layer: str = "", **data: object):  # fmt: skip
@@ -354,7 +355,7 @@ class Element:
         group = Group(tuple(shapes), t, layer=self.layer_name, meta=meta)
         texts = self.text_items(ctx, anchors)
         bounds = self._bounds(group, texts, ctx, anchors)
-        extra = []
+        extra: list[tuple[str, str | None, float]] = []
         if rating := self.rating_text():
             extra.append((rating, None, 0.0))
         if self.device:
@@ -489,7 +490,7 @@ class Element2Term(Element):
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
         w = min(self.symbol_width(ctx), length_mm)
         a, b = (length_mm - w) / 2, (length_mm + w) / 2
-        shapes = []
+        shapes: list = []
         if w > 0:
             shapes += [LineShape(0, 0, a, 0, style="wire"), LineShape(b, 0, length_mm, 0,
                                                                      style="wire")]  # fmt: skip
@@ -561,7 +562,7 @@ class Box(Element):
 
     def __init__(self, text: str = "", w_mm: float | None = None, h_mm: float | None = None, *,
                  pad_mm: float = 2.0, rx_mm: float = 0.0, label: str = "", id: str = "",
-                 layer: str = "", **data: object):  # fmt: skip
+                 layer: str = "", **data: Any):  # fmt: skip
         super().__init__(label, id=id, layer=layer, **data)
         self.text = text or (str(self.ident) if self.ident is not None else "")
         self.w_mm, self.h_mm, self.pad_mm, self.rx_mm = w_mm, h_mm, pad_mm, rx_mm

@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
-from ..data import LENGTH_MM, rows, value
+from ..data import LENGTH_MM, required, rows, value
 from ..draw import (
     INK,
     MUTED,
@@ -213,8 +213,8 @@ def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "ove
 @cache
 def overhead() -> dict[str, tuple[float, str]]:
     """The overhead distances in ``data/clearances.toml``: slug to (mm, source)."""
-    return {r["slug"]: (mm, r["source"]) for r in rows("clearances", "overhead")
-            if (mm := value(r, "distance", LENGTH_MM)) is not None}  # fmt: skip
+    return {r["slug"]: (required(r, "distance", LENGTH_MM), r["source"])
+            for r in rows("clearances", "overhead")}  # fmt: skip
 
 
 def _default(slug: str):

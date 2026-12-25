@@ -183,8 +183,19 @@ def number(p: Parameter | float | None) -> float:
     return v
 
 
-def _text(p: Parameter | str) -> str:
-    """The choice a parameter holds, such as a fluid or a redundancy."""
+def choice(p: Parameter | str) -> str:
+    """The choice a parameter holds, such as a fluid or a redundancy.
+
+    Parameters
+    ----------
+    p
+        The parameter, or the choice itself.
+
+    Returns
+    -------
+    str
+        The choice.
+    """
     return str(p.value if isinstance(p, Parameter) else p)
 
 
@@ -699,7 +710,7 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
         loads = [r.rack_load_kn_m2 for r in mine if r.rack_load_kn_m2 is not None]
         footprint = sum(r.footprint_m2 for r in mine)
         air_flow = _flow_m3_s(air, "air", _v(b.air_delta_t_k))
-        liq_flow = _flow_m3_s(liquid, _text(b.liquid_fluid), _v(b.liquid_delta_t_k))
+        liq_flow = _flow_m3_s(liquid, choice(b.liquid_fluid), _v(b.liquid_delta_t_k))
         spaces.append(
             SpaceLoad(
                 s.name,
@@ -755,12 +766,12 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
     if facility is not None:
         problems += _over("power", facility, _v(b.utility_kw), f"Facility load at PUE {b.pue}",
                           ("basis.utility_kw", "basis.pue"))  # fmt: skip
-    ups = (modules(it, number(b.ups_module_kw), redundancy=_text(b.power_redundancy))
+    ups = (modules(it, number(b.ups_module_kw), redundancy=choice(b.power_redundancy))
            if b.ups_module_kw else None)  # fmt: skip
-    cdus = (modules(liquid, number(b.cdu_module_kw), redundancy=_text(b.cooling_redundancy))
+    cdus = (modules(liquid, number(b.cdu_module_kw), redundancy=choice(b.cooling_redundancy))
             if b.cdu_module_kw else None)  # fmt: skip
     air_flow = _flow_m3_s(air, "air", _v(b.air_delta_t_k))
-    liq_flow = _flow_m3_s(liquid, _text(b.liquid_fluid), _v(b.liquid_delta_t_k))
+    liq_flow = _flow_m3_s(liquid, choice(b.liquid_fluid), _v(b.liquid_delta_t_k))
 
     for f in plan.floors:
         if f.area_m2 is None:

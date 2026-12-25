@@ -143,3 +143,11 @@ def test_a_row_of_an_unknown_profile_is_named():
     next(s for s in plan.spaces if s.rows).rows[0].profile = "missing"
     with pytest.raises(CapacityError, match="missing"):
         fit_layout(plan)
+
+
+def test_an_option_that_was_not_composed_says_why():
+    from ictdesign.planning import PlanningError
+    from ictdesign.planning.sweep import Option
+
+    with pytest.raises(PlanningError, match="not composed: too few racks"):
+        Option({}, None, None, error="too few racks").built()
