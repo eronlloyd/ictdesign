@@ -1,0 +1,150 @@
+---
+index: 104
+summary: "a room's columns and doors from its IFC file or a column grid, the aisles, corridors and row lengths to keep, and the lines and rows that hold the most cabinets around them, drawn as a floor plan."
+---
+
+# Fit rows of cabinets around a room's columns
+
+A room's columns, doors and walls don't move, so the cabinets have to. This recipe gives
+[`planning.floor.rows`](../reference/planning/floor/rows.md) a room and the sizes to keep, and it
+finds the aisles, corridors and rows that hold the most cabinets.
+
+## Start from the room
+
+[`site_from_ifc`](../reference/ifc/site.md) reads a room's walls, columns and doors from the model
+the architect and engineer keep. With no model yet, a
+[column grid](column-grid.md) stands in for it. This room is 38 by 20 m, with columns every 12.5 by
+10 m, a way in on the west wall and an emergency exit on the east:
+
+```pycon
+>>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+>>> from ictdesign.spaces.structural import ColumnGrid
+>>> grid = ColumnGrid.even(38000, 20000, max_span_x_mm=13000, max_span_y_mm=10000, column_mm=400)
+>>> doors = [
+...     Keepout("Way in", rect(0, 800, 100, 1800), "door"),
+...     Keepout("Exit", rect(37900, 17600, 100, 1200), "door"),
+... ]
+>>> hall = Layout(Floor("Hall 1", rect(0, 0, 38000, 20000), grid.keepouts() + doors))
+```
+
+`Room.of` takes what the search needs from it. The rows run along x here; `Room.of(hall, "y")`
+turns them:
+
+```pycon
+>>> from ictdesign.planning.floor.rows import Room
+>>> room = Room.of(hall)
+>>> room.length_mm, room.width_mm, len(room.columns), [d.name for d in room.doors]
+(38000, 20000, 2, ['Way in', 'Exit'])
+```
+
+The room has to be a rectangle, square to the axes.
+
+## Give the sizes to keep
+
+`Spacing` holds the least and the widest aisle and corridor, and the fewest and the most cabinets
+in a row:
+
+```pycon
+>>> from ictdesign.planning.floor.rows import Spacing
+>>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
+>>> sizes.beside_column_mm, sizes.wall_mm, sizes.door_swing_mm, sizes.cabinet_mm
+(1200, 1200, 610, (600, 1070))
+```
+
+The rest have defaults: the way kept beside a column in an aisle and along the walls, the room a
+cabinet's doors need to swing, and the cabinet's own size.
+
+## Fit the rows
+
+`row_plans` gives the best rows for each way the lines can stand, the most cabinets first:
+
+```pycon
+>>> from ictdesign.planning.floor.rows import row_plans
+>>> plans = row_plans(room, sizes)
+>>> for p in plans:
+...     print(
+...         len(p.lines),
+...         "lines,",
+...         [r.cabinets for r in p.rows],
+...         "a line,",
+...         p.cabinets,
+...         "cabinets,",
+...         p.lost,
+...         "lost",
+...     )
+5 lines, [10, 17, 26] a line, 261 cabinets, 4 lost
+4 lines, [10, 17, 26] a line, 212 cabinets, 0 lost
+```
+
+The fifth line costs four positions where the columns stand, and still holds 49 cabinets more than
+four clear lines. With no doors a sixth line would fit, but it would stand in front of one.
+
+`place` puts a rack in every position, to draw or to check like any other layout:
+
+```pycon
+>>> from ictdesign.spaces.floor import floor_plan
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> placed = plans[0].place(hall, cabinet)
+>>> [p.message for p in placed.check() if p.kind in ("floor", "keepout", "overlap")]
+[]
+>>> d = floor_plan(placed, clearances=False, problems=False)
+```
+
+<!-- output: d as rows-around-columns.svg -->
+![The hall in plan: five lines of cabinets, each cut into three rows by two corridors, with two positions left open in the third line in front of each of the two columns, and both doors clear](images/rows-around-columns.svg)
+
+The lines alternate, front to front and rear to rear. No column stands in the path of the tray over
+a line, and no line stands in front of a door. Each doorway is a gap in the
+wall with its name, or its number when the IFC model has one.
+
+Under these sizes the search is exact. It places to the millimeter and leaves out nothing, so a
+line it doesn't find doesn't fit. Pods, trays and cables are not looked at yet.
+
+## Count something other than cabinets
+
+A row may only be worth the whole units it holds. `worth` says what a row of so many cabinets
+counts for, and `pairs` keeps an even number of rows, so that each has a main corridor at one end:
+
+```pycon
+>>> units = row_plans(room, sizes, pairs=True, worth=lambda cabinets: cabinets // 10)
+>>> [r.cabinets for r in units[0].rows]
+[10, 10, 10, 20]
+```
+
+That is five units a line, where the first plan's rows hold four.
+
+## Keep the sizes in a rule file
+
+The same sizes can be settings in a [rule file](layout-rules.md), each with its reason and who has to
+agree before it changes. `Spacing.of` reads them, and names every one that is missing:
+
+```pycon
+>>> from ictdesign.planning.floor.rules import RuleError, loads
+>>> rules = loads("""
+... format = "ictdesign.layout-rules"
+... schema = 1
+... name = "Hall 1"
+...
+... [[setting]]
+... id = "aisle-min"
+... name = "Narrowest aisle"
+... value = 1829
+... unit = "mm"
+... basis = "owner"
+... tied_to = "ANSI/TIA-569-E, 900 mm in front of a rack: wider"
+... why = "Two people pass with a cart"
+... ask = "owner"
+... """)
+>>> try:
+...     Spacing.of(rules)
+... except RuleError as e:
+...     print(e)
+aisle-max: missing; the search for rows needs it
+corridor-max: missing; the search for rows needs it
+corridor-min: missing; the search for rows needs it
+row-max: missing; the search for rows needs it
+row-min: missing; the search for rows needs it
+```
+
+`beside-column`, `wall`, `door-swing`, `column-gap` and `tray-gap` may be set too.

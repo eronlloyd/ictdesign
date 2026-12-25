@@ -22,7 +22,8 @@ the rooms with a capacity plan:
   the trays join as they do in the model, and sections in one line become one pathway;
 * with ``racks``, each cabinet or rack as a ``PlacedRack`` with its own size.
 
-A tray or cabinet with a ``Mark`` property (Revit's label for an instance) takes it as its name.
+A tray, cabinet or door with a ``Mark`` property (Revit's label for an instance, such as a door's
+number) takes it as its name.
 
 Every space, keepout and pathway keeps its GlobalId as ``source_id`` (``spaces.keys``), so
 its floor-plan ``Meta`` id and its GlobalId in an export are the architect's, and a room
@@ -271,7 +272,8 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
             continue
         bottom = s.bottom if s.bottom > 1.0 else 0.0
         top = None if s.top >= ceiling - 1.0 else s.top
-        keepouts.append(Keepout(e.name or kind.capitalize(), s.outline, kind, bottom, top,
+        tag = _mark(e) if kind == "door" else ""
+        keepouts.append(Keepout(tag or e.name or kind.capitalize(), s.outline, kind, bottom, top,
                                 source_id=e.key))  # fmt: skip
     if slabs:
         outline = max(slabs, key=lambda s: abs(_area(s.outline))).outline
