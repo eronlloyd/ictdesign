@@ -204,6 +204,8 @@ to the budget as `other_loss_db`, or move the cabinet closer.
 
 ## Learn more
 
+- [Draw an FDH and schedule a PON](pon-schedules.md) and [Test an installed PON](pon-testing.md):
+  the same port built and accepted.
 - [`network.pon`](../reference/network/pon.md): every module used here.
 - [PON at a glance](../resources/index.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked): the wavelengths and class
   windows on one page.
