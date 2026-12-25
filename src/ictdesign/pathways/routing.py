@@ -505,7 +505,7 @@ def _problems(c: Component, stretches: tuple[Stretch, ...], standard: str,
         t, u = max(found, key=lambda tu: (tu[1].fill_pct or 0.0, tu[1].count))
         pct, limit, dense = u.fill_pct, u.limit_pct, u.dense_pct
         count, status, cables = u.count, u.status, u.cables
-        if status not in ("over", "dense"):
+        if pct is None or status not in ("over", "dense"):
             continue
         refs = (c.key, *cables)
         where = f"{c.pathway} ({c.key})" + (f", lane {lane}," if lane else "")
