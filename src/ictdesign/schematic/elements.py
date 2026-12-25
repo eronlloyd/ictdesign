@@ -35,6 +35,7 @@ from ..draw.shapes import Line as LineShape
 from ..draw.text import text_width
 from ..draw.transform import IDENTITY, Transform
 from ..errors import ICTDesignError
+from ..precision import round_up
 
 Point = tuple[float, float]
 
@@ -446,7 +447,7 @@ def _r(v: float) -> float:
 
 def _half_up(v: float) -> float:
     """Up to the next half millimeter, so fitted boxes have tidy sizes."""
-    return math.ceil(v * 2 - 1e-9) / 2
+    return round_up(v * 2) / 2
 
 
 def _round(p: Point) -> Point:

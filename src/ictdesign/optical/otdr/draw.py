@@ -48,7 +48,7 @@ from ...draw import (
     translate,
 )  # fmt: skip
 from ...errors import ICTDesignError
-from ...precision import at_least, within
+from ...precision import at_least, round_down, round_up, within
 from .. import testing
 from ._analyze import noise_start_m
 from ._bidirectional import Bidirectional, Pair
@@ -593,7 +593,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         km_step = _step(x1_km - x0_km, max(2, int(width_mm / 25)))
     else:
         km_step = _step(span_m / 1000.0, max(2, int(width_mm / 25)))
-        x0_km, x1_km = 0.0, math.ceil(span_m / 1000.0 / km_step - 1e-9) * km_step
+        x0_km, x1_km = 0.0, round_up(span_m / 1000.0 / km_step) * km_step
 
     def x_at(m: float) -> float:
         return _LEFT + (m / 1000.0 - x0_km) / (x1_km - x0_km) * width_mm
@@ -623,7 +623,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         d.add(Line(_LEFT, y_at(v), _LEFT + width_mm, y_at(v), style="grid"))
         d.add(Text(_LEFT - 1.5, y_at(v), _num(v, db_step), 2.2, anchor="end", style="muted"))
         v += db_step
-    km = math.ceil(x0_km / km_step - 1e-9) * km_step
+    km = round_up(x0_km / km_step) * km_step
     while km <= x1_km + km_step * 1e-6:  # a window ends between ticks: none past it
         x = x_at(km * 1000.0)
         d.add(Line(x, top, x, bottom, style="grid"))
@@ -1122,7 +1122,7 @@ def _opt(v: float | None) -> str:
 
 
 def _num(v: float, step: float) -> str:
-    places = max(0, -math.floor(math.log10(step) + 1e-9)) if step < 1 else 0
+    places = max(0, -round_down(math.log10(step))) if step < 1 else 0
     return f"{v:.{places}f}".replace("-0", "0") if abs(v) < step / 2 else f"{v:.{places}f}"
 
 

@@ -95,7 +95,7 @@ def span(trace: Trace, start: float | Event, stop: float | Event) -> Span:
     fit = min(FIT_M, (b - a - 2 * gap) / 2)
     if fit < least:
         raise OtdrError(f"{b - a:g} m is too short a span at this pulse: give it at least "
-                        f"{2 * gap + 2 * least:,.0f} m")  # fmt: skip
+                        f"{2 * gap + 2 * least:,.1f} m")  # fmt: skip
     first = _line(y, dx, a + gap, a + gap + fit)
     last = _line(y, dx, b - gap - fit, b - gap)
     return Span(a, b, _level(first, a) - _level(last, b))

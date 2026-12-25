@@ -51,7 +51,7 @@ from math import acos, atan2, cos, degrees, hypot, radians, sin, tan
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point, bounding_box
-from ..precision import EPS
+from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
 from .seating import Seat, SeatingPlan
@@ -241,7 +241,7 @@ def check(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) -> list[
         if near and tilt > rule["max_tilt_deg"] + EPS:
             out.append(Problem(
                 "camera-tilt",
-                f"{room.name}: {c.name} looks down {tilt:.1f}° at the nearest face "
+                f"{room.name}: {c.name} looks down {fmt(tilt, 'deg')} at the nearest face "
                 f"({near.label}), past {rule['max_tilt_deg']}°. Mount it nearer eye height.",
                 refs=(room.name, c.name, near.label),
                 severity="warning",
@@ -256,7 +256,7 @@ def check(room: Room, cams: Sequence[PlacedCamera], seats: SeatingPlan) -> list[
                 out.append(Problem(
                     "close-up",
                     f"{room.name}: {c.name} cannot close up on {len(far)} seats "
-                    f"({_shown(far)}): past {reach / 1000:.1f} m even "
+                    f"({_shown(far)}): past {fmt(reach / 1000, 'm')} even "
                     "zoomed in. Add a camera nearer them, or one with more zoom.",
                     refs=(room.name, c.name, *far),
                     severity="warning",

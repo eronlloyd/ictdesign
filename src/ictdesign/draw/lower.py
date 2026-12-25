@@ -27,6 +27,7 @@ from dataclasses import dataclass, replace
 
 from .._compat import keywords
 from ..geometry.plan import line_length, point_along
+from ..precision import round_up
 from .drawing import (
     MUTED,
     SOIL,
@@ -463,7 +464,7 @@ def arc_curves(cx: float, cy: float, r: float, start: float,
 def _unit_curves(start: float, sweep: float) -> tuple[tuple[tuple[float, float], ...], ...]:
     """``arc_curves`` on the unit circle about the origin: a drawing's arcs mostly start and
     turn by the same few angles (rounded corners, circles), so these are worked out once."""
-    n = max(1, math.ceil(abs(sweep) / 90 - 1e-9))
+    n = max(1, round_up(abs(sweep) / 90))
     step = math.radians(sweep / n)
     k = 4 / 3 * math.tan(step / 4)
     out = []

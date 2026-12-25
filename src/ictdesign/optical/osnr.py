@@ -27,7 +27,7 @@ from dataclasses import dataclass
 
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from .interfaces import Interface, interface
 
 PLANCK = 6.62607015e-34  # J·s
@@ -192,8 +192,8 @@ def link_osnr(launch_dbm: float, stages, *, wavelength_nm: float = 1550.0,
         if a.max_output_dbm is not None:
             total = p_out + 10 * math.log10(channels)
             if not within(total, a.max_output_dbm):
-                raise OsnrError(f"{a.name or 'An amplifier'} would put out {total:.1f} dBm, over "
-                                f"its {a.max_output_dbm:g} dBm limit.")  # fmt: skip
+                raise OsnrError(f"{a.name or 'An amplifier'} would put out {fmt(total, 'dbm')}, "
+                                f"over its {a.max_output_dbm:g} dBm limit.")  # fmt: skip
         own = p_in - a.nf_db - ref
         terms.append(own)
         out.append(StageResult(p_in, p_out, own, _add(terms)))

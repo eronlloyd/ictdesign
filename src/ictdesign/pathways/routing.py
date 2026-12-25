@@ -35,7 +35,7 @@ segment shaded by its fill.
 >>> [(s.key, s.count, round(s.fill_pct, 1), s.status) for s in plan.segments]
 [('pathway:Ladder:1', 96, 28.3, 'dense')]
 >>> print(plan.problems[0].message)
-Ladder (pathway:Ladder:1) is 28.3% full from 0.9 to 8.7 m along it, over the 25% kept for the \
+Ladder (pathway:Ladder:1) is 28.3 % full from 0.9 to 8.7 m along it, over the 25 % kept for the \
 initial installation (TIA-569 / BICSI practice): route some of its 96 cables another way or use a \
 wider tray.
 """
@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Any
 from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM, snap, within
+from ..precision import COINCIDENT_MM, fmt, snap, within
 from ..problems import Problem as BaseProblem
 from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
 from .components import fill as component_fill
@@ -509,18 +509,19 @@ def _problems(c: Component, stretches: tuple[Stretch, ...], standard: str,
             continue
         refs = (c.key, *cables)
         where = f"{c.pathway} ({c.key})" + (f", lane {lane}," if lane else "")
-        where += f" is {pct:.1f}% full"
+        where += f" is {fmt(pct, 'pct')} full"
         if len(stretches) > 1:
-            where += f" from {t.start_mm / 1000:.1f} to {t.end_mm / 1000:.1f} m along it"
+            begin = fmt(t.start_mm / 1000, "m", unit=False)
+            where += f" from {begin} to {fmt(t.end_mm / 1000, 'm')} along it"
         wider = "a wider lane" if lane else "a wider tray"
         if status == "over":
-            out.append(Problem("fill", f"{where}, over its {limit:g}% limit "
+            out.append(Problem("fill", f"{where}, over its {limit:g} % limit "
                                f"({_label(standard)}): route some of its {count} cables "
                                f"another way or use {wider} or a deeper tray.", refs,
                                "error", t.result.reference))  # fmt: skip
         else:
             basis = "a designer's limit" if dense_pct is not None else _label(standard)
-            out.append(Problem("dense-fill", f"{where}, over the {dense:g}% kept for the "
+            out.append(Problem("dense-fill", f"{where}, over the {dense:g} % kept for the "
                                f"initial installation ({basis}): route some of its {count} "
                                f"cables another way or use {wider}.", refs, "warning",
                                "" if dense_pct is not None else t.result.reference))  # fmt: skip
@@ -675,11 +676,11 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
             continue
         worst = max(tight, key=lambda t: t[1])
         what = f"a square junction ({basis})" if radius == 0 else (
-            f"a {radius:.0f} mm inside radius ({basis})")  # fmt: skip
+            f"a {fmt(radius, 'mm')} inside radius ({basis})")  # fmt: skip
         names = ", ".join(rc.cable.name for rc, _, _ in tight)
         verb = "turns" if len(tight) == 1 else "turn"
         out.append(Problem("bend-radius", f"{names} {verb} at {key} over {what}, tighter than "
-                           f"the {worst[1]:.0f} mm {worst[0].cable.name} needs: fit a bend "
+                           f"the {fmt(worst[1], 'mm')} {worst[0].cable.name} needs: fit a bend "
                            "radius kit or a fitting of a larger radius.",
                            (key, *(rc.cable.name for rc, _, _ in tight)), "error",
                            "; ".join(x for x in (worst[2], source) if x),
@@ -789,8 +790,8 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
             lane_note = " in the lanes between theirs and the drop" if ls else ""
             out.append(Problem("cable-dam", f"{n_off} cables drop out of {c.pathway} ({key}) "
                                f"to {rk} across {n_on} cables running on past them{lane_note}, "
-                               f"a bundle about {depth:.0f} mm deep, over {dam_pct:g}% of the "
-                               f"{c.depth_mm:.0f} mm tray: the dropping cables pile up over it "
+                               f"a bundle about {fmt(depth, 'mm')} deep, over {dam_pct:g} % of the "
+                               f"{fmt(c.depth_mm, 'mm')} tray: the dropping cables pile up over it "
                                "(a cable dam). Give them a lane on the drop's side, or route "
                                "the cables running past in another tray.",
                                (key, *sorted(rc.cable.name for rc in leaving)),

@@ -25,6 +25,7 @@ from typing import TypeVar
 from ..draw.drawing import INK, MUTED, PAPER, SEP, STANDARD_LAYERS, Drawing, Layer, standard_layers
 from ..draw.shapes import Style
 from ..draw.svg import svg_file, to_svg
+from ..precision import close
 from .elements import Context, Element, Point, SchematicError
 
 E = TypeVar("E", bound=Element)
@@ -159,7 +160,7 @@ class Schematic:
             raise SchematicError(f"No symbol look {symbols!r}; use one of "
                                  f"{', '.join(SYMBOL_LOOKS)}.")  # fmt: skip
         for name, width in (("stroke_mm", stroke_mm), ("main_mm", main_mm)):
-            if not any(abs(width - w) < 1e-9 for w in LINE_WIDTHS_MM):
+            if not any(close(width, w) for w in LINE_WIDTHS_MM):
                 series = ", ".join(f"{w:g}" for w in LINE_WIDTHS_MM)
                 raise SchematicError(f"{name} {width:g} is not an ISO 128 line width; use one "
                                      f"of {series}.")  # fmt: skip

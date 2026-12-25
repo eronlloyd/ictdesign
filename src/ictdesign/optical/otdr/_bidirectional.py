@@ -19,6 +19,7 @@ from array import array
 from dataclasses import dataclass, replace
 from statistics import median
 
+from ...precision import fmt
 from ..testing import bidirectional_loss_db
 from ._compare import _candidates, _end_m, _tolerance
 from ._decode import SPEED_OF_LIGHT_M_PER_S
@@ -80,7 +81,7 @@ class Bidirectional:
         for p in self.pairs:
             a = _loss(p.a_to_b)
             b = _loss(p.b_to_a)
-            mean = "–" if p.loss_db is None else f"{p.loss_db:.2f} dB"
+            mean = "–" if p.loss_db is None else fmt(p.loss_db, "db")
             note = " (gainer)" if p.gainer else ("" if p.both else " (one end only)")
             out.append(f"  {p.position_m:,.1f} m: A {a}, B {b}, mean {mean}{note}")
         return out
@@ -156,8 +157,8 @@ def bidirectional(
     reach = max_offset_m if max_offset_m is not None else max(3 * tol, 0.01 * a_end)
     if abs(a_end - b_end) > reach:
         raise OtdrError(f"the ends disagree on the fiber's length: {a_end:,.1f} m from A and "
-                        f"{b_end:,.1f} m from B, more than {reach:,.1f} m apart; they are not "
-                        "the same fiber, or one trace's end is wrong")  # fmt: skip
+                        f"{b_end:,.1f} m from B, more than {reach:,.1f} m apart; they are "
+                        "not the same fiber, or one trace's end is wrong")  # fmt: skip
     a_events = _candidates(a_to_b, tol)
     b_events = [(b_end - x, e) for x, e in _candidates(b_to_a, tol)]
     # Line up: the median shift between each A event and the nearest mirrored B event in reach.
@@ -199,7 +200,7 @@ def bidirectional(
 def _loss(e: Event | None) -> str:
     if e is None:
         return "not seen"
-    return "–" if e.loss_db is None else f"{e.loss_db:.2f} dB"
+    return "–" if e.loss_db is None else fmt(e.loss_db, "db")
 
 
 def average(a_to_b: Trace, b_to_a: Trace, result: Bidirectional | None = None) -> Trace:

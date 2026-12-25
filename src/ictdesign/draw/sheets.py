@@ -58,7 +58,7 @@ from dataclasses import dataclass, field, replace
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, at_least, within
 from ..problems import Problem as BaseProblem
 from .diff import cloud
 from .drawing import (
@@ -454,7 +454,7 @@ def _shown_at(src: Drawing, it, k: float) -> bool:
     if scales is None:
         return True
     lo, hi = min(scales), max(scales)
-    return lo - 1e-9 <= 1 / k <= hi + 1e-9
+    return at_least(1 / k, lo) and within(1 / k, hi)
 
 
 def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0) -> list:

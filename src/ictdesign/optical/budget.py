@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB, pon_splitters
 from .media import FiberError, fiber
 
@@ -269,7 +269,7 @@ class LossResult:
             f"{i.splice_count}×{g(splice)} + "
             f"{i.connector_count}×{g(connector)} + "
             f"{g(SPLITTERS[i.splitter] + i.other_loss_db)} + {g(i.margin_db)} = "
-            f"{self.total_db:.2f} dB"
+            f"{fmt(self.total_db, 'db')}"
         )
 
     @property

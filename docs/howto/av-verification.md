@@ -36,7 +36,7 @@ It adds the on-site items for the room, its seating, each display and each devic
 >>> for i in c.items:
 ...     if i.result == "fail":
 ...         print(i.id, i.note)
-PRE-5 Conference 2.104: seat E1 is 6.89 m from D-1; an image 1071 mm high at 3 % element height reaches 6.43 m (basic decision making). Use an image at least 1148 mm high.
+PRE-5 Conference 2.104: seat E1 is 6.89 m from D-1; an image 1070.9 mm high at 3 % element height reaches 6.43 m (basic decision making). Use an image at least 1148 mm high.
 
 ```
 

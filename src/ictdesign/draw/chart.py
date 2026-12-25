@@ -36,7 +36,7 @@ from dataclasses import KW_ONLY, dataclass, field
 
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, round_down, round_up
 from .drawing import INK, MUTED, PAPER, STANDARD_LAYERS, Drawing, Layer, annotation
 from .shapes import Circle, Group, Line, Meta, Polyline, Rect, Text
 from .text import text_width, truncate, wrap
@@ -158,7 +158,7 @@ def nice_ticks(lo: float, hi: float, *, count: int = 5) -> tuple[float, ...]:
     raw = (hi - lo) / (count - 1)
     power = 10 ** math.floor(math.log10(raw))
     step = next(m * power for m in (1, 2, 2.5, 5, 10) if m * power >= raw * 0.999)
-    first, last = math.floor(lo / step + 1e-9), math.ceil(hi / step - 1e-9)
+    first, last = round_down(lo / step), round_up(hi / step)
     digits = max(0, -math.floor(math.log10(step)) + 2)
     return tuple(_tidy(round(i * step, digits)) for i in range(first, last + 1))
 

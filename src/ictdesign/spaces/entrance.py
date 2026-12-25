@@ -36,6 +36,7 @@ from math import hypot
 
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 
 __all__ = ["EntranceError", "Rules", "rules", "Media", "media", "media_kinds",
@@ -328,8 +329,9 @@ def check(layout, rule: str = "tia-569") -> list[Problem]:
             )
         fill = conduit_fill(layout, c)
         if fill is not None and not fill.passes:
-            out.append(Problem("fill", f"Entrance conduit {c.tag} is {fill.fill_pct:.0f}% full; "
-                               f"the most is {fill.limit_pct:.0f}%.", (c.tag,)))  # fmt: skip
+            out.append(Problem("fill", f"Entrance conduit {c.tag} is {fmt(fill.fill_pct, 'pct')} "
+                               f"full; the most is "
+                               f"{fmt(fill.limit_pct, 'pct')}.", (c.tag,)))  # fmt: skip
     used = {k.conduit for k in cables}
     spare = [c for c in conduits if c.spare and c.tag not in used]
     if conduits and len(spare) < r.spare_conduits:
@@ -411,7 +413,7 @@ def schedule(layout) -> list[tuple]:
     out: list[tuple] = []
     for c in _items(layout, EntranceConduit):
         fill = conduit_fill(layout, c)
-        detail = f"{c.size} {c.conduit}" + (f", {fill.fill_pct:.0f}% full" if fill else
+        detail = f"{c.size} {c.conduit}" + (f", {fmt(fill.fill_pct, 'pct')} full" if fill else
                                             ", spare" if c.spare else ", empty")  # fmt: skip
         out.append((c.tag, "Entrance conduit", c.provider, detail, f"{c.length_m:g}", ""))
     for k in _items(layout, EntranceCable):

@@ -12,9 +12,16 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "ictdesign"
 LITERAL = re.compile(r"(?<![\w.])\d+(?:\.\d+)?e-\d+\b")
 # Literal tolerances outside ictdesign.precision (#497): 273 on 2026-12-14, 200 once the limit
 # checks moved onto the helpers (step 2), 164 once geometry in spaces, pathways.routing and draw
-# took COINCIDENT_MM (step 4). Lower this as modules
-# move onto within, at_least, close and coincident; never raise it.
-BASELINE = 164
+# took COINCIDENT_MM (step 4), 123 once whole parts are counted by round_up and round_down. Lower
+# this as modules move onto within, at_least, close and coincident; never raise it.
+BASELINE = 123
+# Quantities formatted by hand, "{loss:.2f} dB", instead of by precision.fmt (step 3): 340 before
+# the problem messages moved, 222 after, mostly labels on drawings and planning reports.
+# Lower this too; never raise it.
+BY_HAND = re.compile(
+    r":,?\.\d+f\} ?(?:mm²|mm|km|nm|m|GHz|THz|dBm|dB|%|kW|W|A|V|kg|N|°)(?![A-Za-z/²³])"
+)
+BY_HAND_BASELINE = 222
 
 
 def test_limit_checks_forgive_float_noise_only():
@@ -71,6 +78,19 @@ def test_no_new_literal_tolerances():
         f"the {BASELINE} allowed: use precision.within, at_least, close or coincident, or a "
         "named constant there."
     )
+
+
+def test_no_new_quantities_formatted_by_hand():
+    count = sum(len(BY_HAND.findall(p.read_text())) for p in SRC.rglob("*.py"))
+    assert count <= BY_HAND_BASELINE, (
+        f"{count} quantities formatted by hand, more than the {BY_HAND_BASELINE} allowed: write "
+        "them with precision.fmt, which knows the decimals each unit is reported to."
+    )
+
+
+def test_counts_of_whole_parts_forgive_float_noise():
+    assert P.round_up(0.3 / 0.1) == 3 and P.round_up(3.001) == 4
+    assert P.round_down(0.3 / 0.1) == 3 and P.round_down(2.999) == 2
 
 
 def test_snapped_geometry_keeps_a_micron():

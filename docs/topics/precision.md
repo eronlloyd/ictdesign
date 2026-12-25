@@ -34,6 +34,15 @@ Each kind of comparison has one tolerance:
 (True, False, True)
 ```
 
+Counts of whole parts forgive the same noise: `round_up` for how many modules or supports cover a
+load, `round_down` for how many steps fit.
+
+```pycon
+>>> from ictdesign.precision import round_down, round_up
+>>> round_up(3.0000000001), round_up(3.01), round_down(2.9999999999)
+(3, 4, 3)
+```
+
 `COINCIDENT_MM` is the one tolerance for geometry in plans, routes, sections and drawings, and
 the one clash detection will use: two parts clash when they overlap by more than it, so parts
 that only touch do not. Where geometry is snapped (wall openings, door swings, route crossings,
@@ -83,6 +92,10 @@ to the decimals its unit calls for, read from the unit at the end of its name:
 >>> fmt(3.14159, "loss_db"), fmt(-7.04, "rx_min_dbm"), fmt(1234.567, "length_m")
 ('3.14 dB', '-7 dBm', '1234.57 m')
 ```
+
+Problem messages read this way, so a value reads the same wherever it is quoted. Two kinds of
+number keep their own: positions along an OTDR trace, to 0.1 m, and the routing engine's
+lengths, held in whole millimeters.
 
 These follow what the library's reports already show most often. They are provisional until
 checked against what the cited standards report.

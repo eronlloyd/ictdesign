@@ -55,6 +55,7 @@ from functools import cache
 from ...data import rows
 from ...errors import ICTDesignError
 from ...geometry.plan import area_and_centroid, clip_to_box
+from ...precision import fmt
 from .coverage import Coverage
 from .das import Tree, uplink
 from .placement import inside
@@ -547,7 +548,7 @@ def check(profile: Profile, site: Installation, tree: Tree | None = None, *,
                 worst = (level, ant.name)
         if worst is not None and worst[0] > site.bda_max_input_dbm:
             found.append(Problem("overload", f"A portable {nearest_m:g} m from {worst[1]} puts "
-                                 f"{worst[0]:.1f} dBm into the BDA's uplink, over its "
+                                 f"{fmt(worst[0], 'dbm')} into the BDA's uplink, over its "
                                  f"{site.bda_max_input_dbm:g} dBm input limit.",
                                  (worst[1],)))  # fmt: skip
     return found

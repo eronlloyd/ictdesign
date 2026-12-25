@@ -40,7 +40,7 @@ planner tries each ratio at the farthest home's distance:
 >>> c.splitters, c.olt_ports, round(c.fill_pct, 1)
 (5, (3, 5), 50.0)
 >>> plan.options[-1].why
-'Over the power budget: the path can lose 29.1 dB, over the class maximum of 29 dB.'
+'Over the power budget: the path can lose 29.12 dB, over the class maximum of 29 dB.'
 
 ```
 

@@ -52,6 +52,7 @@ from dataclasses import dataclass, replace
 
 from ...copper.media import CableError
 from ...errors import ICTDesignError
+from ...precision import fmt
 from .antennas import AntennaError, AntennaType, antenna
 from .passives import Attenuator, PassiveError, coax, coupler, couplers, pim_dbm, splitter
 from .passives import check as check_part
@@ -1014,9 +1015,9 @@ def intermod(tree: Tree, *, carriers_mhz, uplink_mhz, bandwidth_hz: float,
             top = max(parts, key=lambda p: p[0])
             refs = tuple(dict.fromkeys(p[1] for p in sorted(parts, reverse=True)))
             msg = (
-                f"Third-order PIM sums to {total:.1f} dBm at {f:g} MHz at the BDA's uplink, "
+                f"Third-order PIM sums to {fmt(total, 'dbm')} at {f:g} MHz at the BDA's uplink, "
                 f"against a noise floor of {floor:g} dBm and a margin of {margin_db:g} dB; "
-                f"the largest is {top[2]} at {top[1]} ({top[0]:.1f} dBm, 2×{top[3]:g} − "
+                f"the largest is {top[2]} at {top[1]} ({fmt(top[0], 'dbm')}, 2×{top[3]:g} − "
                 f"{top[4]:g})."
             )
             found.append(Problem("im3", msg, (*refs, f"{f:g} MHz")))

@@ -43,7 +43,7 @@ from ...optical.budget import (
     OpticalError,
     require_range,
 )
-from ...precision import at_least, within
+from ...precision import at_least, fmt, within
 from .classes import Direction, Link, PathClass, PonError, path_class
 from .tree import _path_loss, _paths, _splitter_losses
 
@@ -89,13 +89,13 @@ class LinkBudget:
         receiver = "ONU" if self.direction == "downstream" else "OLT"
         if not at_least(self.sensitivity_margin_db, 0.0):
             out.append(f"{self.direction.capitalize()} at {self.wavelength_nm} nm: the {receiver} "
-                       f"may see {self.rx_min_dbm:.1f} dBm, "
-                       f"{-self.sensitivity_margin_db:.1f} dB short of its sensitivity "
+                       f"may see {fmt(self.rx_min_dbm, 'dbm')}, "
+                       f"{fmt(-self.sensitivity_margin_db, 'db')} short of its sensitivity "
                        "with the path penalty.")  # fmt: skip
         if not at_least(self.overload_headroom_db, 0.0):
             out.append(f"{self.direction.capitalize()} at {self.wavelength_nm} nm: the {receiver} "
-                       f"may see {self.rx_max_dbm:.1f} dBm, "
-                       f"{-self.overload_headroom_db:.1f} dB over its overload.")  # fmt: skip
+                       f"may see {fmt(self.rx_max_dbm, 'dbm')}, "
+                       f"{fmt(-self.overload_headroom_db, 'db')} over its overload.")  # fmt: skip
         return tuple(out)
 
     @property
@@ -136,10 +136,10 @@ class OntBudget:
         low, high = self.pon_class.range_db
         out = []
         if not within(self.max_loss_db, high):
-            out.append(f"The path can lose {self.max_loss_db:.1f} dB, over the class maximum "
+            out.append(f"The path can lose {fmt(self.max_loss_db, 'db')}, over the class maximum "
                        f"of {high:g} dB.")  # fmt: skip
         if not at_least(self.min_loss_db, low):
-            out.append(f"The path can lose as little as {self.min_loss_db:.1f} dB, under the "
+            out.append(f"The path can lose as little as {fmt(self.min_loss_db, 'db')}, under the "
                        f"class minimum of {low:g} dB: add an attenuator.")  # fmt: skip
         return (*out, *self.downstream.problems, *self.upstream.problems)
 

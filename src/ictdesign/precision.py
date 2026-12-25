@@ -14,7 +14,8 @@ route (#534).
 
 * ``EPS`` (1e-9, relative to the limit, absolute below 1): float noise. A computed value
   within it of a limit is at the limit, so a fill that comes out at 40.000000000001 % of a
-  40 % limit passes. Use ``within``, ``at_least`` and ``close``.
+  40 % limit passes. Use ``within``, ``at_least`` and ``close``, and
+  ``round_up`` and ``round_down`` to count whole parts.
 * ``COINCIDENT_MM`` (1e-6 mm, a nanometer): two points this close are one point, in plans,
   routes, solids and drawings (``spaces``, ``pathways.routing``, ``draw``). Where geometry is
   snapped, as wall openings, door swings, route crossings and section hits are, it is rounded to
@@ -112,6 +113,25 @@ def at_least(value: float, minimum: float, eps: float = EPS) -> bool:
 def close(a: float, b: float, eps: float = EPS) -> bool:
     """Whether ``a`` and ``b`` are the same value but for float noise."""
     return math.isclose(a, b, rel_tol=eps, abs_tol=eps)
+
+
+def round_up(value: float) -> int:
+    """The least whole number that covers ``value``, float noise forgiven: how many modules,
+    supports or steps it takes.
+
+    >>> round_up(3.0000000001), round_up(3.01)
+    (3, 4)
+    """
+    return math.ceil(value - EPS)
+
+
+def round_down(value: float) -> int:
+    """The most whole steps that fit in ``value``, float noise forgiven.
+
+    >>> round_down(2.9999999999), round_down(2.99)
+    (3, 2)
+    """
+    return math.floor(value + EPS)
 
 
 def coincident(p: tuple[float, ...], q: tuple[float, ...], tol_mm: float = COINCIDENT_MM) -> bool:

@@ -63,7 +63,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, boxes_overlap
-from ..precision import COINCIDENT_MM, within
+from ..precision import COINCIDENT_MM, fmt, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
@@ -1157,14 +1157,16 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
     for a, b, kind, width, _ in layout.aisles():
         least = prof.least(kind)
         if width < least - 1:
-            out.append(Problem("aisle", f"The {kind} aisle between {a} and {b} is {width:,.0f} mm "
-                               f"wide; the {prof.name} profile keeps at least {least:,.0f} mm.",
+            out.append(Problem("aisle", f"The {kind} aisle between {a} and {b} is "
+                               f"{fmt(width, 'mm')} wide; the {prof.name} profile keeps at least "
+                               f"{fmt(least, 'mm')}.",
                                source=src))  # fmt: skip
     if prof.aisle_pitch_mm:
         for a, b, pitch in _pitches(layout):
             if abs(pitch - prof.aisle_pitch_mm) > 25:
-                out.append(Problem("pitch", f"Rows {a} and {b} repeat at {pitch:,.0f} mm, not the "
-                                   f"{prof.name} aisle pitch of {prof.aisle_pitch_mm:,.0f} mm.",
+                out.append(Problem("pitch", f"Rows {a} and {b} repeat at {fmt(pitch, 'mm')}, not "
+                                   f"the {prof.name} aisle pitch of "
+                                   f"{fmt(prof.aisle_pitch_mm, 'mm')}.",
                                    severity="warning", source=src))  # fmt: skip
     rows_ = row_density(layout)
     if prof.peak_kw_per_ft:
@@ -1190,25 +1192,28 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
             ceiling = layout.ceiling(layout.racks[idx[0]].space)
             if len(over) >= prof.ceiling_busways and ceiling < prof.ceiling_mm - 1:
                 out.append(Problem("ceiling", f"Row {slug} has {len(over)} busways over it under "
-                                   f"a {ceiling:,.0f} mm ceiling; the {prof.name} profile needs "
-                                   f"{prof.ceiling_mm:,.0f} mm for {prof.ceiling_busways}.",
+                                   f"a {fmt(ceiling, 'mm')} ceiling; the {prof.name} profile needs "
+                                   f"{fmt(prof.ceiling_mm, 'mm')} for {prof.ceiling_busways}.",
                                    tuple(idx), source=src))  # fmt: skip
     env = prof.rack
     if env:
         for i, p in enumerate(layout.racks):
             f = frame(p.rack.rack_type)
             if f.height_mm > env.height_mm + 1 or f.depth_mm > env.row_depth_mm + 1:
-                out.append(Problem("envelope", f"{names[i]} is {f.height_mm:,.0f} mm high and "
-                                   f"{f.depth_mm:,.0f} mm deep, outside the {env.name} envelope "
-                                   f"({env.height_mm:,.0f} mm high, {env.row_depth_mm:,.0f} mm "
-                                   "deep).", (i,), severity="warning",
+                out.append(Problem("envelope", f"{names[i]} is {fmt(f.height_mm, 'mm')} high and "
+                                   f"{fmt(f.depth_mm, 'mm')} deep, outside the {env.name} envelope "
+                                   f"({fmt(env.height_mm, 'mm')} high, "
+                                   f"{fmt(env.row_depth_mm, 'mm')} deep).", (i,),
+                                   severity="warning",
                                    source=env.source))  # fmt: skip
         rating = layout.floor.structure.distributed_kn_m2
         if rating < env.load_kn_m2:
             out.append(Problem("load", f"The floor's {rating:g} kN/m² rating is less than the "
-                               f"{env.load_kn_m2:.1f} kN/m² an {env.name} ({env.load_kg:,.0f} kg "
-                               f"on {env.width_mm:,.0f} × {env.depth_mm:,.0f} mm) puts on its "
-                               "footprint.", source=env.source))  # fmt: skip
+                               f"{env.load_kn_m2:.1f} kN/m² an {env.name} "
+                               f"({fmt(env.load_kg, 'kg')} on "
+                               f"{fmt(env.width_mm, 'mm', unit=False)} "
+                               f"× {fmt(env.depth_mm, 'mm')}) puts on its footprint.",
+                               source=env.source))  # fmt: skip
     return out
 
 

@@ -177,7 +177,7 @@ False
 OTDR acceptance at 1310 nm: FAIL (fiber 1,206.0 m, design 1,206.0 m)
   connection at 3 m (LC adapter): 0.38 dB, limit 0.75 dB
   connection at 1203 m (LC adapter): 0.38 dB, limit 0.75 dB
-  error: a non-reflective event at 600.0 m the design does not have (0.40 dB): a splice, or a bend if it loses more at 1550 nm
+  error: a non-reflective event at 600.0 m the design does not have (0.4 dB): a splice, or a bend if it loses more at 1550 nm
 ```
 
 And the trace is drawn with the designed events above it and the failing event in red, by
