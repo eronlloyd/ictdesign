@@ -56,6 +56,7 @@ from .drawing import (
     Drawing,
     Layer,
     dim_geometry,
+    dim_texts,
     earth_strokes,
     outline,
     shape_bounds,
@@ -1223,10 +1224,11 @@ def recolor(p: Part, drawing: Drawing, role: str, *, fill: bool = True) -> list:
     color = {"same": SAME, "old": OLD, "new": NEW}[role]
     it = p.shape
     if isinstance(it, Dim):
-        line, ext, ticks, (tx, ty, rot) = dim_geometry(it, drawing.font)
+        line, ext, ticks, _ = dim_geometry(it, drawing.font)
         style = f"diff-{role}-line"
         return [*(Line(*s, style=style) for s in [line, *ext, *ticks]),
-                Text(tx, ty, it.text, drawing.font, rotate=rot, style=style)]  # fmt: skip
+                *(Text(tx, ty, text, drawing.font, rotate=rot, style=style)
+                  for text, tx, ty, rot in dim_texts(it, drawing.font))]  # fmt: skip
     if isinstance(it, Earth):
         return [Line(*s, width=drawing.stroke * 0.5, style=f"diff-{role}-line")
                 for s in earth_strokes(it)]  # fmt: skip

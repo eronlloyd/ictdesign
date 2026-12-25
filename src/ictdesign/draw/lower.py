@@ -36,6 +36,7 @@ from .drawing import (
     bezier,
     dash_pattern,
     dim_geometry,
+    dim_texts,
     earth_strokes,
     hatch_look,
     hatch_outline,
@@ -820,7 +821,7 @@ class _Lowering:
 
     def dim(self, it: Dim, layer: str, out: list) -> None:
         font = it.size or self.d.font
-        line, ext, ticks, (tx, ty, rot) = dim_geometry(it, self.d.font)
+        line, ext, ticks, _ = dim_geometry(it, self.d.font)
         strokes = (line, *ext, *ticks)
         segs = tuple(s for a, b, c, e in strokes for s in (("M", a, b), ("L", c, e)))
         base = self.named(it)
@@ -832,7 +833,8 @@ class _Lowering:
             dash = dash_pattern(base, width, self.sw) if base.dash or base.linetype else ()
             color = base.color or MUTED
         out.append(PathOp(segs, layer, stroke=stroke, width=width, dash=dash, source=it))
-        out.append(self.text(tx, ty, it.text, font, color, "middle", rot, layer, it))
+        for text, tx, ty, rot in dim_texts(it, self.d.font):
+            out.append(self.text(tx, ty, text, font, color, "middle", rot, layer, it))
 
     def look(self, s: Style) -> tuple:
         """A style as a path draws it: fill, opacity, stroke, width and dash pattern; drawings

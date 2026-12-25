@@ -10,10 +10,13 @@ from ictdesign.cabling.assemblies import (
     Profile,
     assemblies,
     assembly,
+    assembly_bend,
     assembly_drawing,
+    bend_problems,
     bom,
     spec,
 )  # fmt: skip
+from ictdesign.cabling.build import parse
 from ictdesign.draw import Polyline, Text, to_svg
 from ictdesign.draw.dxf import to_dxf
 from ictdesign.draw.pdf import to_reportlab
@@ -195,11 +198,19 @@ def test_a_long_cable_is_drawn_with_a_slack_coil_on_its_run(detail):
     straight = _trunk(assembly_drawing(asm, detail, slack_over_m=None))
     d = assembly_drawing(asm, detail)
     run = _trunk(d)
-    # the same ends, level, the coil between them and above the cable
-    assert run.points[0] == straight.points[0] and run.points[-1] == straight.points[-1]
-    (x0, y), (x1, _) = straight.points
+    # level ends, the coil between them and above the cable; the cable drawn longer than
+    # the straight one to make room for the coil's loops at the cable's bend radius
+    assert run.points[0] == straight.points[0] and run.points[-1][1] == straight.points[-1][1]
+    (x0, y), (x1, _) = run.points[0], run.points[-1]
+    assert x1 > straight.points[-1][0]
     assert all(x0 < x < x1 for x, _ in run.points[1:-1])
-    assert all(y - 30 < py <= y for _, py in run.points)
+    # the coil's loops are circles at the cord's least bend radius (25 mm for 2 fibers,
+    # TIA-568.3), to the center line of the cord as drawn: 2 mm, or 2.2 mm in simple
+    cord_mm = 2.0 if detail == "detailed" else 2.2
+    rise = 2 * (assembly_bend(asm, cord_mm).installed.radius_mm + cord_mm / 2)
+    assert rise == pytest.approx(2 * (25 + cord_mm / 2))
+    assert min(py for _, py in run.points) == pytest.approx(y - rise, abs=0.01)
+    assert all(py <= y for _, py in run.points)
     assert len(run.points) > 100 and "its slack drawn coiled" in d.desc
     # the title stays over the coil
     (title,) = [it for it in d.items if isinstance(it, Text) and it.text == asm.name]
@@ -250,3 +261,89 @@ def test_a_long_hybrid_coils_its_jacket_and_labels_it_underneath():
         assert (len(jacket.points) > 2) is coiled
         (label,) = [it for it in d.items if isinstance(it, Text) and it.text == "One jacket"]
         assert (label.y > jacket.points[0][1]) is coiled
+
+
+# --- bend radius ---------------------------------------------------------------------------
+
+BEND_LINES = [
+    "MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m",
+    "MPO-12/UPC/pinned → 12 × LC/UPC, OM4, 40 m, legs 1 m",
+    "2 × LC/UPC → 2 × LC/UPC, OS2, 15 m",
+    "4 × LC/UPC → 4 × LC/UPC, OM4, 9 m",
+    "MPO-12/APC/pinned → MPO-12/APC/unpinned, OS2, 5000 m",
+    "SN/UPC → SN/UPC, OS2, 2 m",
+    "MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m",
+    "MPO-8/APC/pinned → 8 × LC/UPC, OS2 + 4 × 12 AWG Cu stranded, 20 m, legs 0.5 m",
+    "2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
+    "breakout A fiber 1 m power 3 m, breakout B fiber 0.5 m power 2 m",
+]
+
+
+@pytest.mark.parametrize("detail", ["detailed", "simple"])
+@pytest.mark.parametrize("line", BEND_LINES)
+def test_no_drawn_bend_is_tighter_than_the_cable_allows(line, detail):
+    from ictdesign.cabling.build import parse
+
+    d = assembly_drawing(parse(line), detail)
+    marked = [it for it in d.items if isinstance(it, Polyline)
+              and "min-bend-radius-mm" in dict(it.meta.data)]  # fmt: skip
+    assert marked  # every cable run carries its least bend radius
+    assert bend_problems(d) == []
+
+
+@pytest.mark.parametrize("asm", list(assemblies().values()), ids=lambda a: a.slug)
+def test_no_catalog_assembly_drawing_bends_too_tight(asm):
+    for detail in ("detailed", "simple"):
+        assert bend_problems(assembly_drawing(asm, detail)) == []
+
+
+def test_a_tight_loop_is_caught():
+    from ictdesign.cabling.assemblies import bend_meta, slack_coil
+    from ictdesign.draw import Drawing, Meta
+
+    d = Drawing()
+    d.add(Polyline(slack_coil(0, 100, 0, 1, 3.0), meta=bend_meta(Meta(kind="cord"), 30.0, 3.0)))
+    (problem,) = bend_problems(d)
+    assert "under its least bend radius of R 30 mm" in problem
+
+
+def test_the_mpo_breakout_by_hand():
+    from ictdesign.cabling.build import parse
+
+    # an MPO-8 cable of 3 mm: more than 4 fibers, 10 x OD at rest, 20 x OD pulled; its legs
+    # single fibers, 25 mm at rest (TIA-568.3)
+    asm = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, legs 0.5 m")
+    b = assembly_bend(asm, 3.0)
+    assert (b.installed.radius_mm, b.pulling.radius_mm) == (30.0, 60.0)
+    assert assembly_bend(asm, 2.0, cord=True).installed.radius_mm == 25.0
+    d = assembly_drawing(asm)
+    (trunk,) = [it for it in d.items if isinstance(it, Polyline) and it.meta.kind == "assembly"]
+    from ictdesign.draw.route import least_radius_mm
+
+    assert least_radius_mm(trunk.points) - 3.0 / 2 == pytest.approx(30.0, rel=0.005)
+    texts = [it.text for it in d.items if isinstance(it, Text)]
+    assert "R 30 mm (1.18 in) min" in texts  # dimensioned on the coil
+    note = " ".join(t for t in texts if t.startswith("Least bend radius") or "Bends drawn" in t)
+    assert "R 30 mm (1.18 in) at rest (10 × OD)" in note and "legs R 25 mm" in note
+
+
+@pytest.mark.parametrize(("line", "rule"), [
+    ("2 × LC/UPC → 2 × LC/UPC, OS2, 3 m", "fiber-indoor-2-4"),
+    ("MPO-12/APC/pinned → MPO-12/APC/unpinned, OS2, 5 m", "fiber-indoor"),
+])  # fmt: skip
+def test_the_rule_follows_the_fiber_count(line, rule):
+    from ictdesign.cabling.assemblies import bend_rule_for
+    from ictdesign.cabling.build import parse
+
+    assert bend_rule_for(parse(line)) == rule
+
+
+@pytest.mark.parametrize("line", [
+    "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 20 m",
+    "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 20 m, head A 41 mm",
+])  # fmt: skip
+def test_the_drawing_writes_its_lane_map_once(line):
+    texts = [i.text for i in assembly_drawing(parse(line)).items if isinstance(i, Text)]
+    lanes = [t for t in texts if "→ B1." in t]
+    assert len(lanes) == len(set(lanes)) == 12
+    assert sum(t.startswith("A: ") for t in texts) == 1
