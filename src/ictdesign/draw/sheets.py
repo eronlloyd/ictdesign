@@ -60,6 +60,7 @@ from .._compat import alias, keywords
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
+from ..units import MM_PER_IN, ft_to_m
 from .diff import cloud
 from .drawing import (
     INK,
@@ -327,11 +328,10 @@ def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: flo
     """
     if s.nts:
         return []
-    per_unit = 1000.0 if units == "mm" else 12.0  # model units in a meter or a foot
+    block_mm = 1000.0 if units == "mm" else ft_to_m(1.0) * 1000  # a meter or a foot
     word = "m" if units == "mm" else "ft"
-    model = length_mm * s.ratio / per_unit
-    step = _nice(model / 4)
-    seg = s.paper(step * per_unit)
+    step = _nice(length_mm * s.ratio / block_mm / 4)
+    seg = s.paper(step * block_mm)
     out: list = []
     for i in range(4):
         out.append(Rect(x + i * seg, y, seg, 1.2, fill=INK if i % 2 == 0 else PAPER_COLOR,
@@ -434,6 +434,11 @@ def parse_number(text: str) -> SheetNumber:
 # --- folding a drawing onto the sheet -------------------------------------------------------
 
 
+def _unit_mm(src: Drawing) -> float:
+    """A drawing's unit in mm: what it takes to put a drawing in inches on a sheet in mm."""
+    return MM_PER_IN if src.units == "in" else 1.0
+
+
 def _axis_aligned(t: Transform) -> bool:
     return abs(t.b) < 1e-9 and abs(t.c) < 1e-9
 
@@ -513,7 +518,7 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             if run and linked is not None:
                 out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
             run, linked = [], link
-        if not _shown_at(src, it, (t @ inner).scale_factor):
+        if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
             continue
         shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
         (run if link is not None else out).extend(shapes)
@@ -1019,7 +1024,8 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         _, _, fw, fh = self.frame()
         if self.scale == "fit":
-            return fit_scale(fw, fh, w, room, system=system)
+            u = _unit_mm(self.drawing)
+            return fit_scale(fw * u, fh * u, w, room, system=system)
         if isinstance(self.scale, str) and self.scale.upper() == "NTS":
             return NTS
         return scale(self.scale)
@@ -1051,7 +1057,7 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         fx, fy, fw, fh = self.frame()
         s = self.resolved(system)
-        k = min(w / fw, room / fh) if s.nts else 1.0 / s.ratio
+        k = min(w / fw, room / fh) if s.nts else _unit_mm(self.drawing) / s.ratio
         pw, ph = fw * k, fh * k
         ox, oy = x + (w - pw) / 2, y + (room - ph) / 2
         return Transform(k, 0, 0, k, ox - fx * k, oy - fy * k), s, (ox, oy, pw, ph)
@@ -2119,7 +2125,7 @@ class SheetSet:
                     continue
                 if sc.nts:
                     continue
-                _, _, fw, fh = v.frame()
+                fw, fh = (side * _unit_mm(v.drawing) for side in v.frame()[2:])
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
