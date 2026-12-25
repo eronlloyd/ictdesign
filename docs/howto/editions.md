@@ -1,0 +1,166 @@
+---
+index: 303
+summary: "each edition of a standard kept as its own file, a design held to the edition its owner or authority names, and a warning when a newer one is out."
+---
+
+# Pin a design to an edition of a standard
+
+A standard's values change between editions, and a design often has to stay on an older one:
+the code its authority having jurisdiction adopted, or the edition its owner's contract
+names. This recipe keeps both editions of a standard as [provisions](provisions.md), pins one
+design to each, and shows that a new edition or a corrected row never changes a design without
+saying so. It uses [`references`](../reference/references.md),
+[`provisions`](../reference/provisions.md) and [`design`](../reference/design.md).
+
+## See which editions exist
+
+The library lists the editions of the documents it cites in
+[`references.toml`](../reference/data/references.md): facts about each document (its title,
+publisher, editions and dates), and nothing it says.
+
+```pycon
+>>> from ictdesign.references import references
+>>> tia = references()["tia-569"]
+>>> [(e.edition, e.status, e.published) for e in tia.editions]
+[('F', 'announced', ''), ('E', 'current', '2019-05-23'), ('D', 'superseded', '2015')]
+>>> tia.last_checked
+'2026-12-25'
+```
+
+*Current* is the publisher's newest edition. The edition that governs your design is the one
+your authority or owner adopts, so check it before you pin.
+
+## Keep one file per edition
+
+Each edition is a provisions file of its own. `release` numbers the issues of its rows: raise
+it each time you correct a row and issue the file again. Here are two editions of a standard
+invented for this guide; the newer one asks for wider aisles:
+
+```pycon
+>>> from ictdesign import provisions
+>>> text = """
+... [document]
+... slug = "inv-100"
+... name = "An invented standard"
+... edition = "2019"
+... release = 1
+... source = "Written for this guide"
+...
+... [[provision]]
+... point = "aisle-width"
+... clause = "5.1"
+... page = "12"
+... kind = "requirement"
+... summary = "Aisles wide enough to pass"
+... source = "Invented 5.1"
+...
+... [[provision.value]]
+... name = "width_mm"
+... op = ">="
+... value = 1300
+... stated = "1.3 m"
+... """
+>>> old = provisions.loads(text)
+>>> new = provisions.loads(
+...     text.replace("2019", "2024").replace("1300", "1700").replace("1.3 m", "1.7 m")
+... )
+>>> old.id, new.id
+('inv-100:2019', 'inv-100:2024')
+```
+
+On your machine, keep the files in a folder and read them all with
+`provisions.load_all("standards")`. A licensed standard's rows can stay there: nothing below
+needs them in a repository.
+
+List the editions in a file of your own, laid out as the library's, and read it with
+`references.load`:
+
+```pycon
+>>> from ictdesign import references as refs
+>>> known = refs.loads("""
+... [[reference]]
+... slug = "inv-100"
+... title = "An invented standard"
+... publisher = "Nobody"
+... access = "restricted"
+... review_by = "2027-06-01"
+... source = "Written for this guide"
+...
+... [[reference.edition]]
+... edition = "2024"
+... status = "current"
+... published = "2024-05"
+... source = "Written for this guide"
+...
+... [[reference.edition]]
+... edition = "2019"
+... status = "superseded"
+... source = "Written for this guide"
+... """)
+>>> from datetime import date
+>>> [r.slug for r in known.due(date(2027, 7, 1))]
+['inv-100']
+```
+
+`access` says who may read the document: `open` to all, `licensed`, or `restricted` when its
+terms keep it out of AI tools, so only people read it. `review_by` is when to look for a new
+edition, and `due` lists the references whose day has come.
+
+## Pin each design
+
+`pin` takes the current edition unless you name one. When a design stays on an older edition,
+say why:
+
+```pycon
+>>> from ictdesign.design import Design, add_basis
+>>> mine = [old, new]
+>>> hall_a = add_basis(
+...     Design("Hall A"),
+...     refs.pin("inv-100", "2019", reason="Named in the contract", documents=mine, editions=known),
+... )
+>>> hall_b = add_basis(Design("Hall B"), refs.pin("inv-100", documents=mine, editions=known))
+>>> [(d.name, b.id, b.release) for d in (hall_a, hall_b) for b in d.basis]
+[('Hall A', 'inv-100:2019', 1), ('Hall B', 'inv-100:2024', 1)]
+```
+
+The pin is saved with the design. For a document the library has provisions for, the slug is
+enough: `add_basis(d, "tia-569")`. An agent does the same with the `add-basis` edit of
+[`design_edit`](../reference/api.md).
+
+## Check against the pinned edition
+
+`pinned` gives the documents a design is held to, so a check reads the right limit. The same
+1.5 m aisle passes in Hall A and fails in Hall B:
+
+```pycon
+>>> for hall in (hall_a, hall_b):
+...     [standard] = refs.pinned(hall.basis, mine)
+...     limit = standard.limit("aisle-width", "width_mm")
+...     print(hall.name, limit.value, limit.meets(1500))
+Hall A 1300 True
+Hall B 1700 False
+```
+
+## See when a pin needs a look
+
+`check` finds nothing wrong with either design today: Hall A is on a superseded edition, but
+its pin says why. Then someone corrects a row of the 2024 edition. Issued as release 2, it
+gives a warning, and the release the design was checked against is still there to read. Changed
+in place, it gives an error, since the pin's fingerprint no longer matches:
+
+```pycon
+>>> refs.check(hall_a.basis, mine, known) + refs.check(hall_b.basis, mine, known)
+[]
+>>> fixed = provisions.dumps(new).replace("1700", "1750")
+>>> release_2 = provisions.loads(fixed.replace("release = 1", "release = 2"))
+>>> for p in refs.check(hall_b.basis, [*mine, release_2], known):
+...     print(p.severity, "|", p.message)
+warning | inv-100:2024 has a newer release, 2; the design is pinned to 1.
+>>> for p in refs.check(hall_b.basis, [old, provisions.loads(fixed)], known):
+...     print(p.severity, "|", p.message)
+error | The rows of inv-100:2024 release 1 have changed since the design was pinned to them.
+```
+
+To move a design to the new rows, take its pin off with `remove_basis` and pin it again, then
+run its checks. `design.check` reports the pins to the library's own documents with the rest
+of a design's problems.

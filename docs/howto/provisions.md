@@ -221,4 +221,6 @@ numbered on from the first, for a [drawing set](drawing-sets.md).
 
 To write a code's or standard's numbers into provisions as value rows, checked against the
 text and reviewed value by value, see
-[Distill a standard's section into provisions](distill.md).
+[Distill a standard's section into provisions](distill.md). When a new edition comes out, keep
+the designs already under way on theirs:
+[Pin a design to an edition of a standard](editions.md).

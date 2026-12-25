@@ -101,6 +101,7 @@ language (``draw.expressions``), so a provision can apply only to some designs:
 ...               "Owner standard, section 6", applies_when="availability_class >= 2")
 >>> applies(p, {"availability_class": 3}), applies(p, {"availability_class": 1})
 (True, False)
+
 **Values.** A provision that fixes a number carries it as a ``[[provision.value]]`` row
 (``Value``): the quantity with its unit last, the comparison a design must meet, the number
 or an expression over the subject's fields, the condition under which the row applies, the
@@ -119,8 +120,20 @@ against a section's text and runs the review (#744):
 ``format = "ictdesign.provisions"`` and ``schema = 1`` (a file without it reads as schema 1),
 and as JSON ``Document.to_dict()`` gives the same tables under the same header, which
 ``from_dict`` reads back; ``dumps`` writes the TOML.
+
+**Editions and releases.** Each edition of a document is a file of its own, so a new edition
+never changes the rows of the one before. The library's files are ``<slug>.toml``, or
+``<slug>.<edition>.toml`` when there is more than one (``editions(slug)``,
+``document(slug, edition)``); ``load_all`` reads a project's folder of them. Within an edition,
+``release`` numbers each issue of its rows (0 until the first), and ``Document.fingerprint``
+changes with any change to them, so a design can say which rows it was checked against
+(``ictdesign.references``):
+
+>>> document("osha-1910-303").release, doc.fingerprint[:7]
+(0, 'sha256:')
 """
 
+import hashlib
 import json
 import tomllib
 from collections import Counter
@@ -144,8 +157,9 @@ VERBS = {"requirement": "shall", "recommendation": "should", "permission": "may"
 SEVERITIES: dict[str, Literal["error", "warning"]] = {"requirement": "error",
                                                       "recommendation": "warning"}  # fmt: skip
 
-_DOCUMENT_KEYS = {"slug", "name", "edition", "authority", "source", "url", "note"}
-_PROVISION_KEYS = {"point", "clause", "kind", "summary", "source", "authority",
+_DOCUMENT_KEYS = {"slug", "name", "edition", "release", "authority", "source", "url",
+                  "note"}  # fmt: skip
+_PROVISION_KEYS = {"point", "clause", "page", "kind", "summary", "source", "authority",
                    "applies_when", "combine", "n", "check", "coverage", "status",
                    "validated_by", "extracted_by", "note", "value"}  # fmt: skip
 
@@ -167,8 +181,8 @@ UNITS: dict[str, tuple[str, float | None]] = {
     "count": ("count", 1.0), "u": ("rack-unit", 1.0), "deg": ("angle", 1.0),
 }  # fmt: skip
 
-_VALUE_KEYS = {"name", "op", "value", "role", "when", "clause", "stated", "status",
-               "extracted_by", "validated_by", "note"}  # fmt: skip
+_VALUE_KEYS = {"name", "op", "value", "role", "when", "clause", "page", "stated",
+               "status", "extracted_by", "validated_by", "note"}  # fmt: skip
 
 
 def unit_of(name: str) -> str:
@@ -201,7 +215,7 @@ class Value:
     or an expression over the subject's fields such as ``max(762, equipment_width_mm)``) and
     the condition under which this row is the one that applies (``when``). A ``threshold``
     (``role``) is not a limit but a number the provision's ``applies_when`` tests, kept as a
-    row so its clause and stated form are checked too. ``clause`` and
+    row so its clause and stated form are checked too. ``clause``, ``page`` and
     ``stated`` say where the document gives it and how it writes it (``0.9 m``: a number and
     unit, never its text), so a reviewer can find it; ``status`` says whether a person has
     checked it against the document (``validated_by``) and ``extracted_by`` who drafted it."""
@@ -217,6 +231,7 @@ class Value:
     extracted_by: str = ""
     validated_by: str = ""
     note: str = ""
+    page: str = ""  # the printed page, when it isn't the provision's
 
     @property
     def unit(self) -> str:
@@ -301,6 +316,12 @@ class Value:
                 "==": close(value, limit)}[self.op]  # fmt: skip
 
 
+def _page_faults(where: str, row: Mapping[str, object]) -> list[str]:
+    if isinstance(row.get("page", ""), str):
+        return []
+    return [f'{where}: page is text, as "88" or "88-89", not {row["page"]!r}.']
+
+
 def _value_faults(where: str, row: object) -> list[str]:
     if not isinstance(row, dict):
         return [f"{where}: a value is a table."]
@@ -316,6 +337,7 @@ def _value_faults(where: str, row: object) -> list[str]:
     out += _choice(where, "role", row.get("role", "limit"), ROLES)
     if row.get("status") == "validated" and not str(row.get("validated_by", "")).strip():
         out.append(f"{where} is validated but doesn't say by whom (validated_by).")
+    out += _page_faults(where, row)
     value = row.get("value")
     if isinstance(value, str):
         out += _expression(where, "value", value)
@@ -349,6 +371,7 @@ class Provision:
     note: str = ""
     values: tuple[Value, ...] = ()  # the numbers it fixes, [[provision.value]] rows
     extracted_by: str = ""  # who drafted the row: a person, or "agent"
+    page: str = ""  # the page the clause is printed on, "88" or "88-89"
 
     @property
     def id(self) -> str:
@@ -427,7 +450,7 @@ class Coverage:
 @dataclass(frozen=True, slots=True)
 class Document:
     """One edition of one code, standard or design standard, and its provisions in file
-    order."""
+    order. ``release`` numbers the issues of this edition's rows, 0 before the first."""
 
     slug: str
     name: str
@@ -437,6 +460,7 @@ class Document:
     provisions: tuple[Provision, ...] = ()
     url: str = ""
     note: str = ""
+    release: int = 0
     _by_point: dict[str, Provision] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -461,6 +485,14 @@ class Document:
     def id(self) -> str:
         """The document's key: ``<slug>:<edition>``, the edition in lower case."""
         return f"{self.slug}:{self.edition.lower()}"
+
+    @property
+    def fingerprint(self) -> str:
+        """A hash of the whole record (``to_dict``), ``sha256:…``: the same for the same rows
+        however the file is laid out or commented, and different after any change to them."""
+        text = json.dumps(_plain(self.to_dict()), sort_keys=True, ensure_ascii=False,
+                          separators=(",", ":"))  # fmt: skip
+        return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
 
     def get(self, point_or_id: str) -> Provision | None:
         """A provision by its point or its full id, or None.
@@ -665,12 +697,22 @@ class Document:
             Plain data, ready for ``json.dumps``.
         """
         head = {"slug": self.slug, "name": self.name, "edition": self.edition,
+                "release": self.release,
                 "authority": self.authority, "source": self.source, "url": self.url,
                 "note": self.note}  # fmt: skip
         return {"format": FORMAT, "schema": SCHEMA,
                 "document": {k: v for k, v in head.items() if v},
                 "provision": [_provision_data(p, self.authority)
                               for p in self.provisions]}  # fmt: skip
+
+
+def _plain(x):
+    """Data with whole floats as integers, so 1200 and 1200.0 read as the same number."""
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_plain(v) for v in x]
+    return int(x) if isinstance(x, float) and x.is_integer() else x
 
 
 def _choice(where: str, key: str, value: object, allowed: tuple[str, ...]) -> list[str]:
@@ -735,6 +777,9 @@ def _build(data: dict, name: str) -> Document:
     faults += [f"[document]: unknown key “{k}”." for k in sorted(set(head) - _DOCUMENT_KEYS)]
     faults += [f"[document] has no {k}." for k in ("slug", "name", "edition", "source")
                if not str(head.get(k, "")).strip()]  # fmt: skip
+    release = head.get("release", 0)
+    if isinstance(release, bool) or not isinstance(release, int) or release < 0:
+        faults.append(f"[document]: release is a whole number from 0, not {release!r}.")
     authority = head.get("authority", "standard")
     faults += _choice("[document]", "authority", authority, AUTHORITIES)
     extra = sorted(set(data) - {"format", "schema", "document", "provision"})
@@ -759,6 +804,7 @@ def _build(data: dict, name: str) -> Document:
             faults += _choice(where, "coverage", row["coverage"], COVERAGES)
         if str(row.get("applies_when", "")).strip():
             faults += _condition(where, str(row["applies_when"]))
+        faults += _page_faults(where, row)
         values = row.get("value", [])
         if not isinstance(values, list):
             faults.append(f"{where}: value is a list of [[provision.value]] tables.")
@@ -786,7 +832,7 @@ def _build(data: dict, name: str) -> Document:
                   values=tuple(Value(**v) for v in row.get("value", [])))
         for row in provisions
     )  # fmt: skip
-    meta = {k: head[k] for k in ("url", "note") if k in head}
+    meta = {k: head[k] for k in ("url", "note", "release") if k in head}
     return Document(slug=slug, name=head["name"], edition=edition, authority=authority,
                     source=head["source"], provisions=built, **meta)  # fmt: skip
 
@@ -816,7 +862,7 @@ def load(path: str | Path) -> Document:
 _PROVISION_DEFAULTS = {f.name: f.default for f in fields(Provision)
                        if f.name not in ("document", "edition", "values")}  # fmt: skip
 _VALUE_DEFAULTS = {f.name: f.default for f in fields(Value)}
-_PROVISION_ORDER = ("point", "clause", "kind", "authority", "summary", "applies_when",
+_PROVISION_ORDER = ("point", "clause", "page", "kind", "authority", "summary", "applies_when",
                     "combine", "n", "check", "coverage", "status", "extracted_by",
                     "validated_by", "note", "source")  # fmt: skip
 
@@ -893,8 +939,56 @@ def dumps(doc: Document) -> str:
     return "\n".join(lines) + "\n"
 
 
+def load_all(folder: str | Path) -> list[Document]:
+    """Every document in a folder of TOML files, such as a project's own standards: one file
+    per edition, and one per release when earlier releases are kept.
+
+    Parameters
+    ----------
+    folder
+        The folder; its ``*.toml`` files are read, not its subfolders'.
+
+    Returns
+    -------
+    list[Document]
+        The documents, by slug, then edition, then release.
+
+    Raises
+    ------
+    DataError
+        The folder isn't there, a file is not a document, or two files hold the same release
+        of the same edition.
+    """
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise DataError(f"There is no folder {folder}.")
+    found: dict[tuple[str, str, int], tuple[str, Document]] = {}
+    for path in sorted(folder.glob("*.toml")):
+        doc = load(path)
+        key = (doc.slug, doc.edition.lower(), doc.release)
+        if key in found:
+            raise DataError(f"{found[key][0]} and {path.name} both hold {doc.id} release "
+                            f"{doc.release}; give one of them another release.")  # fmt: skip
+        found[key] = (path.name, doc)
+    return [found[k][1] for k in sorted(found)]
+
+
 def _folder():
     return resources.files("ictdesign.data").joinpath("provisions")
+
+
+def _files() -> dict[str, list[str]]:
+    """The library's files by slug: ``<slug>.toml`` or ``<slug>.<edition>.toml``."""
+    out: dict[str, list[str]] = {}
+    for name in sorted(p.name for p in _folder().iterdir() if p.name.endswith(".toml")):
+        out.setdefault(name.partition(".")[0], []).append(name)
+    return out
+
+
+@cache
+def _read(name: str) -> Document:
+    text = _folder().joinpath(name).read_text(encoding="utf-8")
+    return loads(text, f"provisions/{name}")
 
 
 def documents() -> list[str]:
@@ -905,18 +999,50 @@ def documents() -> list[str]:
     list[str]
         The slugs, sorted.
     """
-    return sorted(p.name.removesuffix(".toml") for p in _folder().iterdir()
-                  if p.name.endswith(".toml"))  # fmt: skip
+    return sorted(_files())
 
 
-@cache
-def document(slug: str) -> Document:
-    """One of the library's documents, by its file name in ``data/provisions/``.
+def editions(slug: str) -> list[str]:
+    """The editions of a document whose provisions the library has.
 
     Parameters
     ----------
     slug
-        The file name without ``.toml``.
+        The document's slug.
+
+    Returns
+    -------
+    list[str]
+        The editions, in file name order.
+
+    Raises
+    ------
+    DataError
+        There is no such document.
+
+    >>> editions("nfpa-70")
+    ['2023']
+    """
+    return [doc.edition for doc in _editions(slug)]
+
+
+def _editions(slug: str) -> list[Document]:
+    files = _files()
+    if slug not in files:
+        raise DataError(f"No provisions document “{slug}”; there are {', '.join(sorted(files))}.")
+    return [_read(name) for name in files[slug]]
+
+
+def document(slug: str, edition: str = "") -> Document:
+    """One of the library's documents, by its slug and edition.
+
+    Parameters
+    ----------
+    slug
+        The document's slug, which its file in ``data/provisions/`` starts with.
+    edition
+        The edition, in either case. Without one: the only edition the library has, or the
+        one ``data/references.toml`` lists as current.
 
     Returns
     -------
@@ -926,12 +1052,26 @@ def document(slug: str) -> Document:
     Raises
     ------
     DataError
-        There is no such document.
+        There is no such document or edition, or there are several editions and none of them
+        is the current one, so the call must name one.
     """
-    if slug not in documents():
-        raise DataError(f"No provisions document “{slug}”; there are {', '.join(documents())}.")
-    text = _folder().joinpath(f"{slug}.toml").read_text(encoding="utf-8")
-    return loads(text, f"provisions/{slug}.toml")
+    docs = _editions(slug)
+    if not edition and len(docs) == 1:
+        return docs[0]
+    want = edition
+    if not want:
+        from .references import references
+
+        ref = references().get(slug)
+        want = ref.current.edition if ref and ref.current else ""
+    for doc in docs:
+        if want and doc.edition.lower() == want.lower():
+            return doc
+    have = ", ".join(d.edition for d in docs)
+    if edition:
+        raise DataError(f"No edition “{edition}” of {slug}; there are {have}.")
+    raise DataError(f"{slug} has provisions for {have}, and none is the current edition; "
+                    "name one.")  # fmt: skip
 
 
 def check(doc: Document) -> list[Problem]:
@@ -1329,14 +1469,18 @@ def provision(provision_id: str) -> Provision:
     """
     slug, _, rest = provision_id.partition(":")
     edition, _, point = rest.partition("/")
-    doc = document(slug)
-    if doc.edition.lower() != edition or point not in doc:
-        raise DataError(f"No provision “{provision_id}”; {slug} is edition {doc.id}.")
+    held = [doc.id for doc in _editions(slug)]
+    if f"{slug}:{edition}" not in held:
+        raise DataError(f"No provision “{provision_id}”; the library has {', '.join(held)}.")
+    doc = document(slug, edition)
+    if point not in doc:
+        raise DataError(f"No provision “{provision_id}” in {doc.id}.")
     return doc[point]
 
 
 def covering(check_name: str) -> list[Provision]:
-    """The library's provisions that a check tests, in document and walk order.
+    """The library's provisions that a check tests, in document and walk order, from the
+    edition of each document that ``document(slug)`` gives.
 
     Parameters
     ----------

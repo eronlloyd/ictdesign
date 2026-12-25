@@ -1,0 +1,133 @@
+# The editions of the codes and standards the library cites: which exist, which is current and
+# when each was published. Bibliographic facts only, from each publisher's own pages or a
+# report of them: never a document's text, values or tables. Read by ictdesign.references.
+# (standards.toml is the map of which standard covers which topic; provisions/ holds what an
+# edition asks, one file per edition.)
+#
+# [[reference]]: slug = the document's slug, as in provisions/; title; publisher; access =
+#   open (free to read and use), licensed (read a copy you hold a license for) or restricted
+#   (its terms keep it out of AI tools: only people read it); url = the publisher's page;
+#   last_checked = the day a person or agent last looked for a new edition; source.
+# [[reference.edition]]: edition; status = announced (in ballot or preparation), current,
+#   superseded or withdrawn; published = YYYY, YYYY-MM or YYYY-MM-DD, left out until known;
+#   source. "Current" is the publisher's newest edition. The edition that governs a design is
+#   the one its authority having jurisdiction or owner adopts, which the design's basis names.
+
+[[reference]]
+slug = "bicsi-002"
+title = "Data Center Design and Implementation Best Practices"
+publisher = "BICSI"
+access = "restricted"
+last_checked = "2026-12-25"
+note = "The copyright notice of the 2024 edition keeps its text out of AI systems."
+source = "BICSI press release, June 5, 2024 (cablinginstall.com)"
+
+[[reference.edition]]
+edition = "2024"
+status = "current"
+published = "2024-05"
+source = "BICSI press release, June 5, 2024 (cablinginstall.com)"
+
+[[reference.edition]]
+edition = "2019"
+status = "superseded"
+published = "2019"
+source = "Cabling Installation & Maintenance, May 1, 2019"
+
+[[reference]]
+slug = "nesc"
+title = "National Electrical Safety Code (ANSI C2)"
+publisher = "IEEE"
+access = "licensed"
+url = "https://standards.ieee.org/news/2023-nesc-release/"
+last_checked = "2026-12-25"
+source = "IEEE Standards Association news release, August 1, 2022"
+
+[[reference.edition]]
+edition = "2028"
+status = "announced"
+source = "IEEE Standards Association, NESC 2028 change proposal period and preprint"
+
+[[reference.edition]]
+edition = "2023"
+status = "current"
+published = "2022-08-01"
+source = "IEEE Standards Association news release, August 1, 2022; in effect February 2023"
+
+[[reference]]
+slug = "nfpa-70"
+title = "National Electrical Code"
+publisher = "NFPA"
+access = "licensed"
+last_checked = "2026-12-25"
+source = "UL Code Authority, 2026 National Electrical Code; ANSI webstore, NFPA 70-2026"
+
+[[reference.edition]]
+edition = "2026"
+status = "current"
+published = "2025-08-20"
+source = "UL Code Authority, 2026 National Electrical Code: issued August 20, 2025, effective September 9, 2025"
+
+[[reference.edition]]
+edition = "2023"
+status = "superseded"
+source = "UL Code Authority, 2026 National Electrical Code, which names it as the prior edition"
+
+[[reference]]
+slug = "osha-1910-303"
+title = "29 CFR 1910.303, Electrical: general requirements"
+publisher = "OSHA"
+access = "open"
+url = "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.303"
+last_checked = "2026-12-25"
+source = "29 CFR 1910.303, as revised by 72 FR 7136 (2007)"
+
+[[reference.edition]]
+edition = "2007"
+status = "current"
+published = "2007"
+source = "Subpart S final rule, 72 FR 7136 (2007)"
+
+[[reference]]
+slug = "tia-569"
+title = "Telecommunications Pathways and Spaces"
+publisher = "TIA"
+access = "licensed"
+url = "https://tiaonline.org/standard/tia-569/"
+last_checked = "2026-12-25"
+source = "TIA, TIA-569 standard page and standards announcements"
+
+[[reference.edition]]
+edition = "F"
+status = "announced"
+source = "TIA standards announcement, September 28, 2026: ballot and public review of TIA-569-F"
+
+[[reference.edition]]
+edition = "E"
+status = "current"
+published = "2019-05-23"
+source = "Cabling Installation & Maintenance, July 8, 2019"
+
+[[reference.edition]]
+edition = "D"
+status = "superseded"
+published = "2015"
+source = "Cabling Installation & Maintenance, July 8, 2019"
+
+[[reference]]
+slug = "tia-758"
+title = "Customer-Owned Outside Plant Telecommunications Infrastructure Standard"
+publisher = "TIA"
+access = "licensed"
+last_checked = "2026-12-25"
+source = "TIA standards announcements; Leviton Industry Standards Report Q1 2026"
+
+[[reference.edition]]
+edition = "C"
+status = "announced"
+source = "TIA standards announcement, September 17, 2025 (ballot); Leviton Industry Standards Report Q1 2026 (voted for publication; no publication notice found)"
+
+[[reference.edition]]
+edition = "B"
+status = "current"
+source = "ANSI/TIA-758-B, as the library's data cite it; TIA-758-C not found published"
