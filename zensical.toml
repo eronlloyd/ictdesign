@@ -259,6 +259,7 @@ nav = [
       { "spaces.hall" = "reference/spaces/hall.md" },
       { "spaces.heatgain" = "reference/spaces/heatgain.md" },
       { "spaces.keys" = "reference/spaces/keys.md" },
+      { "spaces.layout_record" = "reference/spaces/layout_record.md" },
       { "spaces.lightlevel" = "reference/spaces/lightlevel.md" },
       { "spaces.netbox" = "reference/spaces/netbox.md" },
       { "spaces.placing" = "reference/spaces/placing.md" },

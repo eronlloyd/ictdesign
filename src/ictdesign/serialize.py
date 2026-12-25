@@ -67,8 +67,8 @@ from typing import Any
 from .errors import ICTDesignError
 
 __all__ = ["MODELS", "SerializationError", "model_name", "to_dict", "from_dict", "dumps",
-           "loads", "save", "load", "json_schema", "schema_file", "canonical",
-           "digest"]  # fmt: skip
+           "loads", "save", "load", "json_schema", "schema_file", "canonical", "digest",
+           "decode", "schema_of"]  # fmt: skip
 
 PREFIX = "ictdesign."
 # Records written before the library was renamed (0.4 and earlier) carry this prefix; they
@@ -96,6 +96,8 @@ MODELS: dict[str, tuple[str, int]] = {
     "tray-study": ("ictdesign.routing.tray_records:TrayRecords", 1),
     "room-plan": ("ictdesign.spaces.placing:RoomPlan", 1),
     "markups": ("ictdesign.markups.design:DesignMarkups", 1),
+    "layout": ("ictdesign.spaces.floor:Layout", 1),
+    "module": ("ictdesign.modules.stamps:Module", 1),
 }
 
 # Migrations of each model's data from one schema to the next, keyed (model, old schema).
@@ -384,6 +386,41 @@ def _decode(data: Any, hint: Any, path: str) -> Any:
     raise TypeError(f"{path}: cannot read a {hint}.")
 
 
+def decode(data: Any, hint: Any, path: str = "") -> Any:
+    """A value of type ``hint`` from JSON data, checked as a record's fields are: for a model
+    with a record layout of its own (``_from_data``), such as ``spaces.floor.Layout``.
+
+    Parameters
+    ----------
+    data
+        The JSON value.
+    hint
+        The type it must be: a class, ``Literal``, list, tuple, dict or union of them.
+    path
+        Where the value is, to start an error's message with.
+
+    Returns
+    -------
+    Any
+        The value.
+
+    Raises
+    ------
+    SerializationError
+        The data is not of that type.
+
+    Examples
+    --------
+    >>> decode([1, 2.5], tuple[float, float])
+    (1, 2.5)
+    >>> decode("3", int, "racks[0].u_height")
+    Traceback (most recent call last):
+    ...
+    ictdesign.serialize.SerializationError: racks[0].u_height: expected a whole number, got '3'.
+    """
+    return _decode(data, hint, path)
+
+
 def _union(data: Any, options: list, path: str) -> Any:
     """One of several models, told apart by their fields: the one whose fields take every
     key given and that has every key it needs."""
@@ -600,6 +637,31 @@ def _schema_of(hint: Any, defs: dict, owner: tuple[str, str] | None = None) -> d
     if choices:
         out["enum"] = list(choices)
     return out
+
+
+def schema_of(hint: Any, owner: tuple[str, str] | None = None) -> dict:
+    """The JSON Schema of a value of type ``hint``, as a record's field is described: for a
+    model with a schema of its own (``_json_schema``). A text field of a closed set of values,
+    by its (class, field) ``owner``, is an enum.
+
+    Parameters
+    ----------
+    hint
+        The type: a class, ``Literal``, list, tuple, dict or union of them.
+    owner
+        The class and field it is the type of.
+
+    Returns
+    -------
+    dict
+        The schema.
+
+    Examples
+    --------
+    >>> schema_of(tuple[float, float])["prefixItems"]
+    [{'type': 'number'}, {'type': 'number'}]
+    """
+    return _schema_of(hint, {}, owner)
 
 
 def _properties(cls: type, defs: dict) -> tuple[dict, list]:

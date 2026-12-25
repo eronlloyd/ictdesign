@@ -81,6 +81,8 @@ True
 | Design | `ictdesign.design` | [`design.Design`](../reference/design.md) |
 | Markups on a design | `ictdesign.markups` | [`markups.design.DesignMarkups`](../reference/markups/design.md) |
 | Tray study | `ictdesign.tray-study` | [`routing.tray_records.TrayRecords`](../reference/routing/tray_records.md) |
+| Layout of a whole floor | `ictdesign.layout` | [`spaces.floor.Layout`](../reference/spaces/floor.md) |
+| Module of repeatable infrastructure | `ictdesign.module` | [`modules.stamps.Module`](../reference/modules/stamps.md) |
 
 ## Saving and loading
 
@@ -110,6 +112,39 @@ hand-written record can start with just the fields:
 RackType(model='Open frame, 45U', u_height=45, form_factor='2-post-frame', width=19, starting_unit=1, desc_units=False, outer_width_mm=None, outer_height_mm=None, outer_depth_mm=None, mounting_depth_mm=None, weight_kg=None, max_weight_kg=None, slug='', source='')
 
 ```
+
+## A whole floor
+
+A [`Layout`](../reference/spaces/floor.md) is a record too, `ictdesign.layout`: a data hall, a
+telecommunications room or an office, with everything placed on it. A space is written once and
+named everywhere else, rack and device types from the catalog by slug (one of your own once, in
+`types`), and an entry of a list that holds more than one kind of thing says what it is in `is`
+([the ictdesign format, 5.4](format.md#54-a-whole-floor-layout)):
+
+```pycon
+>>> from ictdesign import serialize
+>>> from ictdesign.network.wireless.wifi import AccessPoint
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> tr = Space("telecommunications-room", "TR-2", rect(30000, 14000, 6000, 6000))
+>>> office = Space("work-area", "Open office", rect(0, 0, 24000, 14000), served_by=tr)
+>>> level2 = Layout(Floor("Level 2", rect(0, 0, 36000, 20000)), spaces=[tr, office])
+>>> a01 = level2.place(
+...     Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 33000, 15500, space=tr
+... )
+>>> level2.devices.append(AccessPoint("AP-1", 6000, 7600, type="wifi6e-tri-band"))
+>>> record = serialize.to_dict(level2)
+>>> record["racks"][0]
+{'rack': {'rack_type': 'generic-cabinet-42u-600x1070', 'name': 'A01'}, 'x_mm': 33000, 'y_mm': 15500, 'space': 'TR-2'}
+>>> record["devices"][0]["is"]
+'access-point'
+>>> again = serialize.from_dict(record)
+>>> again == level2, again.racks[0].space is again.spaces[0]
+(True, True)
+
+```
+
+A [module](../reference/modules/stamps.md) of repeatable infrastructure, such as a pod of racks,
+is written the same way, `ictdesign.module`, with its sub-modules by slug.
 
 ## Errors that name the field
 
@@ -178,7 +213,9 @@ schema until its `format` and `schema` are added.
 [osp records](../schemas/osp-records-1.schema.json) ·
 [tray study](../schemas/tray-study-1.schema.json) ·
 [room plan](../schemas/room-plan-1.schema.json) ·
-[markups](../schemas/markups-1.schema.json)
+[markups](../schemas/markups-1.schema.json) ·
+[layout](../schemas/layout-1.schema.json) ·
+[module](../schemas/module-1.schema.json)
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file
