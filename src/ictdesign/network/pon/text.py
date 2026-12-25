@@ -43,20 +43,20 @@ Line 2: “fhd-1” is not the OLT or a splitter above this line. Did you mean f
 
 import re
 
-from ...lines import LineError, fields, strip, suggest, unquote
+from ...lines import LineError, cut, fields, strip, suggest, unquote
+from ...units import UnitError
+from ...units import length_m as read_m
 from .classes import PonError
 from .odn import SITE_KINDS, Odn
 
 _BALANCED = re.compile(r"^(\d+)\s*:\s*(\d+)$")
 _RATIOS = re.compile(r"^\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)+$")
 _FROM = re.compile(r"^from\s+(\"[^\"]*\"|\S+)(?:\s+port\s+(\d+))?$", re.IGNORECASE)
-_LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*(m|km|ft)$", re.IGNORECASE)
 _EXCESS = re.compile(r"^excess\s+(\d+(?:\.\d+)?)\s*db$", re.IGNORECASE)
 _LOSSES = re.compile(r"^losses\s+(\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)+)\s*db$", re.IGNORECASE)
 _SITE = re.compile(r"^(?:(\S+)\s+)?at\s+(\"[^\"]*\"|\S+)$", re.IGNORECASE)
 _HEADER_OLT = re.compile(r"^olt\s+(\"[^\"]*\"|\S+)(?:\s+at\s+(\"[^\"]*\"|\S+))?$", re.IGNORECASE)
 _BARE = re.compile(r"^[^,|\"#\s]+$")
-_TO_M = {"m": 1.0, "km": 1000.0, "ft": 0.3048}
 
 
 def _pieces(text: str) -> list[tuple[int, str]]:
@@ -65,14 +65,7 @@ def _pieces(text: str) -> list[tuple[int, str]]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        start, quoted = 0, False
-        for i, ch in enumerate(line):
-            if ch == '"':
-                quoted = not quoted
-            elif ch == "|" and not quoted:
-                out.append(line[start:i].strip())
-                start = i + 1
-        out.append(line[start:].strip())
+        out += [w.text for w in cut(line, "|")]
     return list(enumerate((p for p in out if p), 1))
 
 
@@ -117,11 +110,11 @@ def _leg(text: str, odn: Odn) -> None:
         known = list(odn._outputs)
         raise LineError(f"“{parent}” is not the OLT or a splitter above this line.", text,
                         (frm.start, frm.end), suggest(parent, known))  # fmt: skip
-    lm = _LENGTH.match(length.text)
-    if not lm:
+    try:
+        length_m = read_m(length.text)
+    except UnitError:
         raise LineError(f"“{length.text}” is not a length.", text, (length.start, length.end),
-                        "Write it as: 300 m, 2.5 km or 1000 ft")  # fmt: skip
-    length_m = float(lm.group(1)) * _TO_M[lm.group(2).lower()]
+                        "Write it as: 300 m, 2.5 km or 1000 ft") from None  # fmt: skip
     opts: dict = {}
     for f in parts[4:]:
         word = f.text.lower()

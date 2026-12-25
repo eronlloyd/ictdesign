@@ -612,8 +612,7 @@ def revit_sheet(seed: int, *, problems: tuple[str, ...] | None = None, rotate: i
     if below > sheet_h - 60:
         raise RevitSheetError("The room doesn't fit the sheet at this scale.")
     _title(plot, 40, below, "1", "ENLARGED TELECOM ROOM PLAN", s.label)
-    bar = Scale(s.ratio / 25.4, s.label) if imperial else s  # model inches to paper mm
-    for shape in scale_bar(bar, 160, below - 2, units="in" if imperial else "mm"):
+    for shape in scale_bar(s, 160, below - 2, units="in" if imperial else "mm"):
         _bar(plot, shape)
 
     ex = 560.0

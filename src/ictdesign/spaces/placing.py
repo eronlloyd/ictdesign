@@ -87,6 +87,7 @@ from math import hypot
 from textwrap import wrap
 from typing import Literal
 
+from .. import units
 from ..draw import INK, MUTED, Dim, Drawing, Line, Meta, Rect, Text
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, boxes_overlap, rect
@@ -150,61 +151,28 @@ class PlanError(ICTDesignError):
 
 # --- lengths -------------------------------------------------------------------------------
 
-_NUMBER = r"(?:\d+(?:\.\d+)?(?:[ -]\d+/\d+)?|\d+/\d+)"
-_LENGTH = re.compile(
-    rf"^(?:(?P<ft>{_NUMBER})\s*(?:ft|'|′)[ -]*)?(?:(?P<inch>{_NUMBER})\s*(?:in|\"|″))?$"
-)
-_METRIC = re.compile(rf"^({_NUMBER})\s*(mm|cm|m)$")
-
-
-def _number(text: str) -> float:
-    total = 0.0
-    for part in re.split(r"[ -]", text):
-        top, _, bottom = part.partition("/")
-        if bottom and not int(bottom):
-            raise PlanError(f"“{text}” divides by zero.")
-        total += float(top) / float(bottom or 1)
-    return total
-
 
 def length_mm(text: str) -> float:
-    """A length as people write it, in mm.
+    """A length as people write it, in mm (``units.length_mm``).
 
     >>> [round(length_mm(t), 1) for t in ("36 in", "3 ft 6 in", "3'-6\\"", "900 mm", "1 1/2 in")]
     [914.4, 1066.8, 1066.8, 900.0, 38.1]
     """
-    text = text.strip().lower()
-    if m := _METRIC.match(text):
-        return _number(m[1]) * {"mm": 1, "cm": 10, "m": 1000}[m[2]]
-    m = _LENGTH.match(text)
-    if not m or not (m["ft"] or m["inch"]):
-        raise PlanError(f"“{text}” is not a length. Write it as 36 in, 3 ft 6 in or 900 mm.")
-    return (_number(m["ft"] or "0") * 12 + _number(m["inch"] or "0")) * 25.4
+    try:
+        return units.length_mm(text)
+    except units.UnitError as e:
+        raise PlanError(str(e)) from None
 
 
 def fmt(mm: float, *, exact: bool = False) -> str:
     """A length to read: in inches, to the nearest 1/16, with feet from 10 ft up. ``exact``
-    keeps a length that isn't on a 1/16 as mm, so it reads back the same.
+    keeps a length that isn't on a 1/16 as mm, so it reads back the same
+    (``units.length_text``).
 
     >>> fmt(914.4), fmt(3657.6), fmt(900), fmt(900, exact=True)
     ('36 in', '12 ft', '35 7/16 in', '900 mm')
     """
-    sixteenths = round(abs(mm) / 25.4 * 16)
-    if exact and abs(sixteenths / 16 * 25.4 - abs(mm)) > EPS_MM / 10:
-        return f"{round(mm, 3):g} mm" if abs(mm) < 1e5 else f"{round(mm, 3)} mm"
-    whole, part = divmod(sixteenths, 16)
-    feet, inches = divmod(whole, 12) if whole >= 120 else (0, whole)
-    bits = [f"{feet} ft"] if feet else []
-    fraction = ""
-    if part:
-        bottom = 16
-        while part % 2 == 0:
-            part, bottom = part // 2, bottom // 2
-        fraction = f"{part}/{bottom}"
-    if inches or fraction or not feet:
-        bits.append(" ".join(b for b in (str(inches) if inches or not fraction else "", fraction)
-                             if b) + " in")  # fmt: skip
-    return ("-" if mm < 0 and sixteenths else "") + " ".join(bits)
+    return units.length_text(mm, words=True, exact=exact)
 
 
 # --- the document --------------------------------------------------------------------------

@@ -191,6 +191,8 @@ package covers.
   SymPy expressions, with alt text.
 - [Make a reference sheet](reference-sheets.md): one ICT topic on one page, drawn from the library's
   models with its sources, the same every time, sized for the docs, social posts and print.
+- [Work in feet and inches](feet-and-inches.md): type a length in any unit, and show a sheet set's
+  dimensions and schedules in feet and inches while the design stays metric.
 - [Put drawings on sheets as a construction set](drawing-sets.md): paper sizes, standard scales,
   views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for
   what would print wrong.

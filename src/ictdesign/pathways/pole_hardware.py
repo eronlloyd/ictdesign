@@ -61,6 +61,7 @@ from ..errors import ICTDesignError
 from ..lines import LineError, fields, suggest
 from ..precision import EPS, at_least
 from ..problems import Problem as BaseProblem
+from ..units import UnitError, length_mm, read_length
 
 __all__ = [
     "IN_MM",
@@ -867,7 +868,6 @@ _SIZE = re.compile(
     r"(\d+(?:\.\d+)?)\s*in\s+)?(.+?)(?:,?\s+(\d+m))?$",
     re.IGNORECASE,
 )
-_LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*(mm|in)$", re.IGNORECASE)
 
 
 def _fraction(text: str) -> float:
@@ -888,8 +888,11 @@ def _read(text: str) -> tuple[PoleAssembly | None, list[LineError]]:
         key, _, value = w.text.strip().partition(" ")
         span = (offset + w.start, offset + w.end)
         if key.lower() == "pole":
-            m = _LENGTH.match(value.strip())
-            if not m:
+            try:
+                if read_length(value)[1] not in ("mm", "cm", "in"):  # feet are a pole's length
+                    raise UnitError(value)
+                pole_mm = round(length_mm(value), 3)
+            except UnitError:
                 errors.append(
                     LineError(
                         "A pole's diameter is a length.",
@@ -898,9 +901,6 @@ def _read(text: str) -> tuple[PoleAssembly | None, list[LineError]]:
                         "Write it as pole 305 mm or pole 12 in.",
                     )
                 )
-                continue
-            v = float(m.group(1))
-            pole_mm = round(v * IN_MM, 3) if m.group(2).lower() == "in" else v
         elif key.lower() == "strand":
             strand = value.strip().lower()
             from .aerial import strands

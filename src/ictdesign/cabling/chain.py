@@ -73,6 +73,7 @@ import re
 from dataclasses import dataclass
 
 from ..lines import Word as _Word
+from ..lines import cut
 from ..lines import fields as _fields
 from ..lines import strip as _strip
 from ..lines import unquote as _unquote
@@ -84,6 +85,7 @@ from .build import (
     BuildError,
     _end,
     _media,
+    cable_length,
     media_name,
     resolve,
 )  # fmt: skip
@@ -101,7 +103,6 @@ _ASSEMBLY_WORDS = ("cord", "trunk", "breakout", "assembly")
 _ALIASES = {"port": "equipment", "join": "part", "run": "bulk"}
 PART_OPTIONS = ("count", "label", "panel", "flip")
 BULK_OPTIONS = ("a", "b", "outside plant")
-_LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$")
 _BARE = re.compile(r"^[^,|\"#]*[^,|\"#\s]$")  # written without quotes
 _HINTS = {  # for the channel problems whose message does not already say what to do
     "connector": "Use plugs that fit the next part, or a part that takes them.",
@@ -135,14 +136,7 @@ def _pieces(text: str) -> list[str]:
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
-        start, quoted = 0, False
-        for i, ch in enumerate(line):
-            if ch == '"':
-                quoted = not quoted
-            elif ch == "|" and not quoted:
-                out.append(line[start:i].strip())
-                start = i + 1
-        out.append(line[start:].strip())
+        out += [w.text for w in cut(line, "|")]
     return [p for p in out if p]
 
 
@@ -247,11 +241,7 @@ def _bulk(text: str, rest: _Word) -> Bulk:
     if cable_type is None:
         raise BuildError(f"“{media.text}” is not a cable type.", text, (media.start, media.end),
                          "Use OS2, OM4, Cat6A or a NetBox cable type.")  # fmt: skip
-    m = _LENGTH.match(length.text)
-    if not m or m.group(2).lower() not in LENGTH_UNITS:
-        raise BuildError(f"“{length.text}” is not a length.", text, (length.start, length.end),
-                         f"Write a number and a unit, such as 85 m "
-                         f"({', '.join(LENGTH_UNITS)}).")  # fmt: skip
+    size, unit = cable_length(length, text, "85 m or 280 ft")
     opts = _options(text, fields[3:], BULK_OPTIONS)
     ends: dict[str, End | None] = {"a": None, "b": None}
     for side in ("a", "b"):
@@ -261,7 +251,7 @@ def _bulk(text: str, rest: _Word) -> Bulk:
                 raise BuildError("A pigtail has one plug at an end.", text,
                                  (opts[side].start, opts[side].end))  # fmt: skip
             ends[side] = e.end
-    meters = float(m.group(1)) * LENGTH_UNITS[m.group(2).lower()]
+    meters = size * LENGTH_UNITS[unit]
     return Bulk(_value(name.text), cable_type, round(meters, 6), ends["a"], ends["b"],
                 "outside plant" in opts)  # fmt: skip
 
