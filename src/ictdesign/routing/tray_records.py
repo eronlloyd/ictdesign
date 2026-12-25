@@ -9,7 +9,9 @@ wrong. ``routing.tray_report`` draws the report, and ``ictutils tray-study`` doe
 the command line.
 
 **Needed**: the floor's size, each rack's type, place and facing, each tray's centerline and
-product, each assembly, and for each cable its assembly and the rack at both ends.
+product, each assembly, and for each cable its assembly and the rack at both ends. The floor,
+racks and trays can come from a model of the hall instead: a ``Layout``, such as
+``ifc.site.site_from_ifc`` reads from an IFC file.
 
 **Optional, and what each adds**: ``devices`` and a cable's ``ports`` add the length down to the
 rack unit and find a port used twice; ``routes`` say which way cables go (the shortest way when
@@ -41,11 +43,12 @@ list each cable, or one row with a ``quantity`` where the ports are not known ye
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
 from ..draw.layout import RACK_UNIT_MM
 from ..errors import ICTDesignError
+from ..spaces.keys import rack_name
 from .graph import RoutingError
 from .tray_coils import CoilPile, CoilSpot, coil_piles
 from .tray_study import Load, TrayAssembly, TrayRoute, TrayStudy, tray_study
@@ -170,19 +173,20 @@ class StudyCoil:
 
 @dataclass(frozen=True)
 class TrayRecords:
-    """All a tray study reads: the floor (``name``, ``width_mm`` east by ``depth_mm`` south,
-    ``ceiling_mm``), its ``racks`` and ``trays``, the ``assemblies`` and ``cables``, and
-    optionally the ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow
-    cables from (the one with the most cables when left out), ``slack_mm`` is left at each end
-    of every cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit."""
+    """All a tray study reads: its ``name``, the ``assemblies`` and ``cables``, the floor
+    (``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``) with its ``racks`` and ``trays``,
+    which may come from a model of the hall instead (``run``'s ``hall``), and optionally the
+    ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the
+    one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and
+    ``standard`` or ``fill_limit_pct`` sets the fill limit."""
 
     name: str
-    width_mm: float
-    depth_mm: float
-    racks: tuple[StudyRack, ...]
-    trays: tuple[StudyTray, ...]
     assemblies: tuple[StudyAssembly, ...]
     cables: tuple[StudyCable, ...]
+    width_mm: float = 0.0
+    depth_mm: float = 0.0
+    racks: tuple[StudyRack, ...] = ()
+    trays: tuple[StudyTray, ...] = ()
     devices: tuple[StudyDevice, ...] = ()
     routes: tuple[StudyRoute, ...] = ()
     coils: tuple[StudyCoil, ...] = ()
@@ -294,13 +298,17 @@ def example_text() -> str:
     return file.read_text(encoding="utf-8")
 
 
-def layout_of(records: TrayRecords) -> Layout:
+def layout_of(records: TrayRecords, hall: Layout | None = None) -> Layout:
     """The floor layout the records describe, for the node plan or any other drawing.
 
     Parameters
     ----------
     records
         The records.
+    hall
+        A layout of the hall that has racks and trays already, from an IFC model
+        (``ifc.site.site_from_ifc`` with ``racks=True``) or drawn with the library. The records'
+        own racks and trays are added to a copy of it, and its floor is the one used.
 
     Returns
     -------
@@ -310,17 +318,30 @@ def layout_of(records: TrayRecords) -> Layout:
     Raises
     ------
     RoutingError
-        A rack type, a tray product or a tray's width is not known, or two share a name.
+        There are no racks, no trays or no floor; a rack type, a tray product or a tray's width
+        is not known; or two share a name.
     """
     from ..pathways.components import product
     from ..spaces.floor import Floor, Layout, Pathway, rect
     from ..spaces.racks import Rack, rack_type
 
     wrong: list[str] = []
-    for what, rows in (("racks", records.racks), ("trays", records.trays)):
-        wrong += _twice(what, [r.name for r in rows])
-    lay = Layout(Floor(records.name, rect(0, 0, records.width_mm, records.depth_mm),
-                       ceiling_mm=records.ceiling_mm))  # fmt: skip
+    if hall is None:
+        size = (records.width_mm, records.depth_mm)
+        if min(size) <= 0:
+            wrong.append("width_mm and depth_mm: give the floor's size, or a model of the hall.")
+        lay = Layout(Floor(records.name, rect(0, 0, *size), ceiling_mm=records.ceiling_mm))
+    else:
+        lay = replace(hall, racks=list(hall.racks), pathways=list(hall.pathways))
+    trays = [w.name for w in lay.pathways if w.kind == "overhead" and w.service != "power"]
+    for what, there, rows in (
+        ("racks", [rack_name(lay, p) for p in lay.racks], records.racks),
+        ("trays", trays, records.trays),
+    ):
+        names = [*there, *(r.name for r in rows)]
+        wrong += _twice(what, names)
+        if not names:
+            wrong.append(f"{what}: there are none, here or in a model of the hall.")
     for i, r in enumerate(records.racks):
         try:
             rack = Rack(rack_type(r.type), name=r.name)
@@ -347,13 +368,15 @@ def layout_of(records: TrayRecords) -> Layout:
     return lay
 
 
-def run(records: TrayRecords) -> TrayCase:
+def run(records: TrayRecords, hall: Layout | None = None) -> TrayCase:
     """Study the records: place every cable on its route and find what is wrong.
 
     Parameters
     ----------
     records
         The records.
+    hall
+        A layout that has the racks and trays already, as for ``layout_of``.
 
     Returns
     -------
@@ -368,8 +391,8 @@ def run(records: TrayRecords) -> TrayCase:
         joins, or several routes to choose from. The message lists every such mistake by its
         path in the file (``cables[3].assembly``).
     """
-    lay = layout_of(records)
-    known = _Known(records)
+    lay = layout_of(records, hall)
+    known = _Known(records, lay)
     cables, inside = known.cables()
     assemblies = known.assemblies()
     routes, named = _routes(records, cables, known.wrong)
@@ -425,9 +448,9 @@ def _near(name: str, names) -> str:
 class _Known:
     """The names in the records, looked up with every mistake collected in ``wrong``."""
 
-    def __init__(self, records: TrayRecords):
+    def __init__(self, records: TrayRecords, layout: Layout):
         self.records = records
-        self.racks = {r.name: r for r in records.racks}
+        self.racks = {rack_name(layout, p): p.rack.rack_type for p in layout.racks}
         self.devices = {d.name: d for d in records.devices}
         self.names = {a.name for a in records.assemblies}
         self.wrong = _twice("devices", [d.name for d in records.devices])
@@ -501,12 +524,11 @@ class _Known:
         """From the top of its rack down to the middle of the device an end plugs into, or None
         where only the rack is known."""
         from ..spaces.rack_views import frame
-        from ..spaces.racks import rack_type
 
         if not e.device:
             return None
         d = self.devices[e.device]
-        f = frame(rack_type(self.racks[d.rack].type))
+        f = frame(self.racks[d.rack])
         return f.height_mm - f.base_mm - (d.u - 1 + d.u_height / 2) * RACK_UNIT_MM
 
     def drops_m(self, c: StudyCable) -> float:
@@ -514,11 +536,9 @@ class _Known:
 
     def taken(self) -> list[str]:
         """Ports with more than one cable, and devices that do not fit their rack."""
-        from ..spaces.racks import rack_type
-
         out = []
         for d in self.records.devices:
-            units = rack_type(self.racks[d.rack].type).u_height
+            units = self.racks[d.rack].u_height
             if d.u < 1 or d.u + d.u_height - 1 > units:
                 out.append(f"{d.name} at U{d.u} does not fit {d.rack}, which has {units}U.")
         on: dict[tuple[str, str], list[str]] = {}

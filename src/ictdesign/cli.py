@@ -552,6 +552,7 @@ def cmd_plan(args, out, err, stdin) -> int:
 
 
 def cmd_tray_study(args, out, err, stdin) -> int:
+    from .routing.density_report import density_pdf
     from .routing.graph import RoutingError
     from .routing.tray_records import TrayRecords, example_text, layout_of, run
     from .routing.tray_report import fill_words, length_rows, tray_report
@@ -560,23 +561,32 @@ def cmd_tray_study(args, out, err, stdin) -> int:
     if args.example:
         out.write(example_text())
         return PASS
+    hall = _hall(args.ifc) if args.ifc else None
     if not args.case:
+        if args.nodes and hall is not None:
+            return _node_plan(hall, args, out)
         raise InputError("give the study file, or --example to print one to start from")
     text = _read(args.case, stdin)
+    if text.startswith("ISO-10303-21"):
+        raise InputError(f"{args.case} is an IFC model: give it with --ifc, beside a study file "
+                         "that lists the assemblies and cables")  # fmt: skip
     try:
         records = loads(text, TrayRecords)
         if args.nodes:
-            return _node_plan(layout_of(records), args, out)
-        case = run(records)
+            return _node_plan(layout_of(records, hall), args, out)
+        case = run(records, hall)
     except json.JSONDecodeError as e:
         raise InputError(f"{args.case} is not valid JSON: {e}") from None
     except (SerializationError, RoutingError) as e:
         raise InputError(f"{args.case}: {e}") from None
     if args.out:
-        _write(args.out, tray_report(case, paper=args.paper).pdf())
+        _write(args.out, density_pdf(case))
+    if args.sheets:
+        _write(args.sheets, tray_report(case, paper=args.paper).pdf())
+    files = [f for f in (args.out, args.sheets) if f]
     for p in case.problems:
         err.write(f"{p}\n")
-    data = case.to_data() | {"files": [args.out] if args.out else []}
+    data = case.to_data() | {"files": files}
     rows = [(f.pathway, f.tier, f"{f.cables:,}", f"{f.fill_pct:.1f}%",
              "-" if f.limit_pct is None else f"{f.limit_pct:.1f}%", fill_words(f))
             for f in case.study.fills()]  # fmt: skip
@@ -588,8 +598,32 @@ def cmd_tray_study(args, out, err, stdin) -> int:
              f"{_count(len(case.problems), 'problem')}")  # fmt: skip
     if args.out:
         text += f"; report written to {args.out}"
+    if args.sheets:
+        text += f"; drawings written to {args.sheets}"
     _emit(out, data, args.json, "\n".join([text, *(f"Note: {n}" for n in case.notes)]))
     return FAIL if case.problems else PASS
+
+
+def _hall(path: str):
+    """The racks and trays of an IFC model, for ``tray-study``: one the library wrote is read
+    back as it was, and any other as a site."""
+    from .errors import ICTDesignError
+    from .ifc.read import read_ifc, to_layout
+    from .ifc.site import site_layout
+
+    if not Path(path).is_file():
+        raise InputError(f"cannot read {path}: no such file")
+    try:
+        model = read_ifc(path, kernel=True)
+        ours = any(name == "ICT_Floor" for name, _ in model.story_psets)
+        hall = to_layout(model)[0] if ours else site_layout(model, racks=True)
+    except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
+        raise InputError(f"{path} cannot be read as an IFC model: {e}") from None
+    if not hall.racks or not hall.pathways:
+        what = " or ".join(w for w, found in (("racks", hall.racks), ("trays", hall.pathways))
+                           if not found)  # fmt: skip
+        raise InputError(f"{path} has no {what} that could be read, so there is nothing to route")
+    return hall
 
 
 # --- packages -----------------------------------------------------------------------------------
@@ -924,8 +958,16 @@ def parser() -> argparse.ArgumentParser:
 
     p = command("tray-study", "Report how full cable trays get, from one JSON file of a hall.")
     p.add_argument("case", nargs="?", help="the study file, JSON (- for standard input)")
-    p.add_argument("-o", "--out", metavar="PDF", help="write the report")
-    p.add_argument("--paper", default="ANSI C", help="the report's sheet size")
+    p.add_argument("--ifc", metavar="FILE",
+                   help="read the racks and trays from this IFC model, so the study file only has "
+                   "to list the assemblies and cables")  # fmt: skip
+    p.add_argument("-o", "--out", metavar="PDF", help="write the density report")
+    p.add_argument(
+        "--sheets",
+        metavar="PDF",
+        help="also write the drawing set: plans, coils, cable lengths, tray nodes",
+    )
+    p.add_argument("--paper", default="ANSI C", help="the drawing set's sheet size")
     p.add_argument("--nodes", metavar="FILE",
                    help="only draw the numbered tray nodes routes are written by, SVG or PDF; "
                    "the cables and routes are not checked")  # fmt: skip
