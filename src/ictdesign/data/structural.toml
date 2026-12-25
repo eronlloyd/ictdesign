@@ -6,7 +6,7 @@
 # general formulas of the design standards, in our own words. The structural engineer designs
 # the building; nothing here replaces that.
 #
-# [[member]]: a horizontal member's depth as its span over span_per_depth, and the spans the
+# [[member]]: a horizontal member's depth as its span over span_depth_ratio, and the spans the
 # rule was given for.
 # [[bay]]: bay sizes that sources call common or economical.
 # [[floor_load]]: floor and roof loads that sources name for data halls.
@@ -22,7 +22,7 @@ zero = { min_span_mm = "a rule given from the shortest spans up", l = "a combina
 [[member]]
 slug = "steel-beam"
 label = "rolled steel beam"
-span_per_depth = 24
+span_depth_ratio = 24
 min_span_mm = 0
 max_span_mm = 22860
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): beam span to depth of 20 to 28 up to 75 ft, about half an inch of depth for each foot of span"
@@ -30,7 +30,7 @@ source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): beam span
 [[member]]
 slug = "composite-beam"
 label = "composite steel beam and slab"
-span_per_depth = 21
+span_depth_ratio = 21
 min_span_mm = 0
 max_span_mm = 22860
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): composite floor depth of about span over 21, from the top of the slab to the bottom of the beam"
@@ -38,7 +38,7 @@ source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): composite
 [[member]]
 slug = "steel-joist-roof"
 label = "open-web steel joist, roof"
-span_per_depth = 24
+span_depth_ratio = 24
 min_span_mm = 2438
 max_span_mm = 43891
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): roof joist span to depth of 24, 8 to 144 ft; Steel Joist Institute, Properly Specifying Steel Joists (2019): 24 is the most for K, LH and DLH joists, and 18 to 24 is common"
@@ -46,7 +46,7 @@ source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): roof jois
 [[member]]
 slug = "steel-joist-floor"
 label = "open-web steel joist, floor"
-span_per_depth = 20
+span_depth_ratio = 20
 min_span_mm = 2438
 max_span_mm = 43891
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): floor joist span to depth of 20, 8 to 144 ft"
@@ -54,7 +54,7 @@ source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): floor joi
 [[member]]
 slug = "joist-girder"
 label = "joist girder"
-span_per_depth = 12
+span_depth_ratio = 12
 min_span_mm = 6096
 max_span_mm = 30480
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): joist girder span to depth of 12, 20 to 100 ft; Steel Joist Institute, Properly Specifying Steel Joists (2019): about 12 or less"
@@ -62,7 +62,7 @@ source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): joist gir
 [[member]]
 slug = "plate-girder"
 label = "steel plate girder"
-span_per_depth = 15
+span_depth_ratio = 15
 min_span_mm = 12192
 max_span_mm = 30480
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): plate girder span to depth of 15, 40 to 100 ft"
@@ -70,7 +70,7 @@ source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): plate gir
 [[member]]
 slug = "steel-truss"
 label = "steel truss"
-span_per_depth = 12
+span_depth_ratio = 12
 min_span_mm = 12192
 max_span_mm = 91440
 source = "Ruddy and Ioannides, Rules of Thumb for Steel Design (AISC): truss span to depth of 12, 40 to 300 ft"

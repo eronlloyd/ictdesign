@@ -54,6 +54,7 @@ from typing import TYPE_CHECKING
 from ..data import rows
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, rect
+from ..precision import COINCIDENT_MM, EPS
 from .floor import Grid, Keepout
 
 if TYPE_CHECKING:
@@ -131,7 +132,7 @@ class ColumnGrid:
             raise StructuralError("A span is above 0.")
 
         def lines(length: float, span: float) -> tuple[float, ...]:
-            n = math.ceil(length / span - 1e-9)
+            n = math.ceil(length / span - EPS)
             return tuple(round(length * k / n, 3) for k in range(1, n))
 
         return cls(width_mm, depth_mm, lines(width_mm, max_span_x_mm),
@@ -327,22 +328,27 @@ def _vary(length: float, at: list[float], cost: list[float], span: tuple[float, 
     lo, hi = span
     if length <= hi:
         return ()
-    prefer = length / math.ceil(length / hi - 1e-9)
+    prefer = length / math.ceil(length / hi - EPS)
     inf = math.inf
     best, back = [inf] * len(at), [-1] * len(at)
     for i, p in enumerate(at):
         b, bj = (inf, -1)
-        if end[0] - 1e-6 <= p <= end[1] + 1e-6:
+        if end[0] - COINCIDENT_MM <= p <= end[1] + COINCIDENT_MM:
             b = _END * ((p - prefer) / 1000) ** 2
-        for j in range(bisect_left(at, p - hi - 1e-6), bisect_right(at, p - lo + 1e-6)):
+        for j in range(
+            bisect_left(at, p - hi - COINCIDENT_MM), bisect_right(at, p - lo + COINCIDENT_MM)
+        ):
             if best[j] < inf:
                 v = best[j] + ((p - at[j] - prefer) / 1000) ** 2
                 if v < b:
                     b, bj = v, j
         if b < inf:
             best[i], back[i] = b + cost[i], bj
-    ends = [i for i, p in enumerate(at)
-            if best[i] < inf and end[0] - 1e-6 <= length - p <= end[1] + 1e-6]  # fmt: skip
+    ends = [
+        i
+        for i, p in enumerate(at)
+        if best[i] < inf and end[0] - COINCIDENT_MM <= length - p <= end[1] + COINCIDENT_MM
+    ]
     if not ends:
         raise StructuralError(
             f"No column lines fit {length:g} mm with spans of {lo:g} to "
@@ -364,13 +370,13 @@ def _equal(length: float, at: list[float], cost_at, span: tuple[float, float],
     if length <= hi:
         return ()
     best: tuple[tuple[float, int, float], tuple[float, ...]] | None = None
-    spans = [lo + k * step for k in range(int((hi - lo) / step + 1e-9) + 1)]
-    for first in (p for p in at if end[0] - 1e-6 <= p <= end[1] + 1e-6):
+    spans = [lo + k * step for k in range(int((hi - lo) / step + EPS) + 1)]
+    for first in (p for p in at if end[0] - COINCIDENT_MM <= p <= end[1] + COINCIDENT_MM):
         for s in spans:
-            n = int((length - end[0] - first) / s + 1e-9)
+            n = int((length - end[0] - first) / s + EPS)
             lines = tuple(round(first + k * s, 3) for k in range(n + 1))
             last = length - lines[-1]
-            if not end[0] - 1e-6 <= last <= end[1] + 1e-6:
+            if not end[0] - COINCIDENT_MM <= last <= end[1] + COINCIDENT_MM:
                 continue
             key = (sum(cost_at(v) for v in lines), len(lines), abs(first - last))
             if best is None or key < best[0]:
@@ -549,11 +555,11 @@ def column_load_kn(tributary_m2: float, levels: Iterable[Level]) -> float:
 @dataclass(frozen=True, slots=True)
 class Member:
     """A horizontal member of ``data/structural.toml``: its depth is about its span over
-    ``span_per_depth``, a rule given for spans from ``min_span_mm`` to ``max_span_mm``."""
+    ``span_depth_ratio``, a rule given for spans from ``min_span_mm`` to ``max_span_mm``."""
 
     slug: str
     label: str
-    span_per_depth: float
+    span_depth_ratio: float
     min_span_mm: float
     max_span_mm: float
     source: str
@@ -568,7 +574,7 @@ def members() -> dict[str, Member]:
     dict[str, Member]
         The members.
     """
-    return {r["slug"]: Member(r["slug"], r["label"], float(r["span_per_depth"]),
+    return {r["slug"]: Member(r["slug"], r["label"], float(r["span_depth_ratio"]),
                               float(r["min_span_mm"]), float(r["max_span_mm"]), r["source"])
             for r in rows("structural", "member")}  # fmt: skip
 
@@ -598,7 +604,7 @@ def member_depth_mm(span_mm: float, member: str = "joist-girder") -> float:
     """
     if span_mm <= 0:
         raise StructuralError("A span is above 0.")
-    return math.ceil(span_mm / _member(member).span_per_depth / 50 - 1e-9) * 50.0
+    return math.ceil(span_mm / _member(member).span_depth_ratio / 50 - EPS) * 50.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -675,7 +681,7 @@ def steel_column(load_kn: float, height_mm: float, *, k: float = 1.0,
         )
     _, side, wall, cap = min(found)
     return ColumnSize(
-        f"HSS {side:.0f} x {side:.0f} x {round(wall + 1e-9, 1)} mm", side, wall, round(cap, 1)
+        f"HSS {side:.0f} x {side:.0f} x {round(wall + EPS, 1)} mm", side, wall, round(cap, 1)
     )
 
 
@@ -705,7 +711,7 @@ def concrete_column(load_kn: float, *, concrete: str = "tied-35",
     rho = float(c["steel_ratio"])
     stress = (float(c["phi"]) * float(c["max_axial_factor"])
               * (0.85 * float(c["fc_mpa"]) * (1 - rho) + float(c["fy_mpa"]) * rho))  # fmt: skip
-    side = math.ceil(math.sqrt(load_kn * 1000 / stress) / round_mm - 1e-9) * round_mm
+    side = math.ceil(math.sqrt(load_kn * 1000 / stress) / round_mm - EPS) * round_mm
     side = max(side, float(c["min_side_mm"]))
     return ColumnSize(f"{side:.0f} mm square concrete", side, 0.0,
                       round(stress * side**2 / 1000, 1))  # fmt: skip

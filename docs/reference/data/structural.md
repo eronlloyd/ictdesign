@@ -11,7 +11,7 @@ strengths a first column size is worked out with. They are published rules of th
 general formulas of the design standards, in our own words. The structural engineer designs
 the building; nothing here replaces that.
 
-[[member]]: a horizontal member's depth as its span over span_per_depth, and the spans the
+[[member]]: a horizontal member's depth as its span over span_depth_ratio, and the spans the
 rule was given for.
 [[bay]]: bay sizes that sources call common or economical.
 [[floor_load]]: floor and roof loads that sources name for data halls.
@@ -32,7 +32,7 @@ combination of gravity loads.
 
 7 rows.
 
-| `slug` | `label` | `span_per_depth` | `min_span_mm` | `max_span_mm` | Source |
+| `slug` | `label` | `span_depth_ratio` | `min_span_mm` | `max_span_mm` | Source |
 |---|---|---|---|---|---|
 | steel-beam | rolled steel beam | 24 | 0 | 22860 | [1] |
 | composite-beam | composite steel beam and slab | 21 | 0 | 22860 | [2] |

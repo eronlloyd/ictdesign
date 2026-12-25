@@ -188,7 +188,7 @@ def test_girders_may_run_either_way():
 def test_every_row_has_a_source_and_members_have_a_span_range():
     for table in ("member", "bay", "floor_load", "combination", "steel", "hss", "concrete"):
         assert all(r["source"] for r in rows("structural", table))
-    assert all(m.min_span_mm < m.max_span_mm and m.span_per_depth > 0
+    assert all(m.min_span_mm < m.max_span_mm and m.span_depth_ratio > 0
                for m in members().values())  # fmt: skip
 
 
