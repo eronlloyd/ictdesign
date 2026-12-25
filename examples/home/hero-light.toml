@@ -3,6 +3,7 @@
 # file decides how each looks, in the 2D overlay and in the 3D model under it.
 
 [style]
+format = "ictdesign.style"
 name = "Backbone review"
 schema = 1
 source = "ictdesign.dev"

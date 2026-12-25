@@ -36,8 +36,9 @@ from .transform import Transform
 __all__ = ["FILE_NAME", "FORMAT", "PIECE", "VERSION", "Page", "Part", "PartMap",
            "PartMapError", "View", "page_map", "part_map"]  # fmt: skip
 
-FORMAT = "ictdesign-part-map"
-VERSION = 1
+FORMAT = "ictdesign.part-map"
+OLD_FORMAT = "ictdesign-part-map"  # written before 0.7, with "version" in place of "schema"
+VERSION = 1  # the part map's schema
 FILE_NAME = "ictdesign-parts.json"  # the embedded file's name
 PIECE = "ictdesign"  # the page's PieceInfo key
 Box = tuple[float, float, float, float]
@@ -150,7 +151,7 @@ class PartMap:
     def to_dict(self) -> dict:
         """The map as plain data, for JSON."""
         return {
-            "format": FORMAT, "version": self.version, "producer": self.producer,
+            "format": FORMAT, "schema": self.version, "producer": self.producer,
             "pages": [_page_dict(p) for p in self.pages],
         }  # fmt: skip
 
@@ -161,12 +162,15 @@ class PartMap:
     @classmethod
     def from_dict(cls, data: dict) -> PartMap:
         """A map from ``to_dict``'s data. Raises ``PartMapError`` for anything else."""
-        if data.get("format") != FORMAT:
+        if data.get("format") not in (FORMAT, OLD_FORMAT):
             raise PartMapError(f"Not a part map: format is {data.get('format')!r}.")
-        if int(data.get("version", 0)) > VERSION:
-            raise PartMapError(f"Part map version {data['version']} is newer than this library.")
+        schema = data.get("schema", data.get("version", VERSION))
+        if isinstance(schema, bool) or not isinstance(schema, int) or schema < 1:
+            raise PartMapError(f"A part map's schema is a whole number, not {schema!r}.")
+        if schema > VERSION:
+            raise PartMapError(f"Part map schema {schema} is newer than this library.")
         return cls(tuple(_page_from(p) for p in data.get("pages", ())),
-                   data.get("producer", ""), int(data.get("version", VERSION)))  # fmt: skip
+                   data.get("producer", ""), schema)  # fmt: skip
 
     @classmethod
     def from_json(cls, text: str | bytes) -> PartMap:

@@ -67,13 +67,16 @@ class CapacityError(ICTDesignError):
 
 
 __all__ = ["CapacityError",
-           "DISCIPLINES", "STATUSES", "REDUNDANCY", "OWNERS", "SCHEMA", "Parameter", "Basis",
+           "DISCIPLINES", "STATUSES", "REDUNDANCY", "OWNERS", "FORMAT", "SCHEMA", "Parameter",
+           "Basis",
            "RackProfile", "Row", "Floor", "Space", "CapacityPlan", "Problem", "RowLoad",
            "SpaceLoad", "CapacityReport", "Line", "Change", "fluid", "modules", "report",
            "view", "register", "diff"]  # fmt: skip
 
-SCHEMA = "ictdesign.capacity/1"
-OLD_SCHEMA = "ictdesigntools.capacity/1"  # written before the rename (0.4 and earlier)
+FORMAT = "ictdesign.capacity"  # the header a plan carries, with its schema (0.7 and later)
+SCHEMA = 1
+# How plans said both before 0.7, in one text, and before the rename (0.4 and earlier)
+OLD_SCHEMAS = ("ictdesign.capacity/1", "ictdesigntools.capacity/1")
 DISCIPLINES = ("owner", "architectural", "structural", "mechanical", "electrical", "plumbing",
                "telecom")  # fmt: skip
 STATUSES = ("assumed", "proposed", "confirmed")
@@ -292,8 +295,13 @@ class CapacityPlan:
         """A plan from parsed TOML: ``schema``, ``name``, ``revision``, ``[basis]``,
         ``[[profiles]]``, ``[[floors]]`` and ``[[spaces]]`` with their ``[[spaces.rows]]``."""
         data = dict(data)
-        if (schema := data.pop("schema", SCHEMA)) not in (SCHEMA, OLD_SCHEMA):
-            raise CapacityError(f"This reads plans of schema {SCHEMA}, not {schema}.")
+        fmt, schema = data.pop("format", None), data.pop("schema", SCHEMA)
+        if fmt is None and schema in OLD_SCHEMAS:
+            fmt, schema = FORMAT, SCHEMA
+        if fmt not in (None, FORMAT):
+            raise CapacityError(f"This reads {FORMAT} plans, not {fmt}.")
+        if isinstance(schema, bool) or not isinstance(schema, int) or not 1 <= schema <= SCHEMA:
+            raise CapacityError(f"This reads plans of schema {SCHEMA}, not {schema!r}.")
         unknown = set(data) - {"name", "revision", "basis", "profiles", "floors", "spaces"}
         if unknown:
             raise CapacityError(f"Unknown plan keys: {', '.join(sorted(unknown))}.")
@@ -337,7 +345,7 @@ class CapacityPlan:
                              if v != ""}  # fmt: skip
             return out
 
-        data: dict = {"schema": SCHEMA, "name": self.name}
+        data: dict = {"format": FORMAT, "schema": SCHEMA, "name": self.name}
         if self.revision:
             data["revision"] = self.revision
         data["basis"] = params(self.basis)

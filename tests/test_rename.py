@@ -9,7 +9,8 @@ from ictdesign import serialize
 from ictdesign.draw import Drawing, Rect
 from ictdesign.draw.store import FORMAT, OLD_FORMAT, dumps, loads, svg_with_model
 from ictdesign.serialize import SerializationError, from_dict, json_schema, to_dict
-from ictdesign.spaces.capacity import OLD_SCHEMA, SCHEMA, CapacityPlan
+from ictdesign.spaces.capacity import FORMAT as PLAN_FORMAT
+from ictdesign.spaces.capacity import OLD_SCHEMAS, SCHEMA, CapacityPlan
 
 from .test_serialize import a_rack
 
@@ -63,10 +64,12 @@ def test_an_svg_saved_by_ictdesigntools_reads():
     assert loads(old).drawing == a_drawing()
 
 
-def test_a_capacity_plan_of_the_old_schema_reads():
+@pytest.mark.parametrize("old_schema", OLD_SCHEMAS)
+def test_a_capacity_plan_of_an_old_header_reads(old_schema):
     text = PLAN.read_text(encoding="utf-8")
-    assert f'schema = "{SCHEMA}"' in text
-    old = text.replace(f'schema = "{SCHEMA}"', f'schema = "{OLD_SCHEMA}"')
+    header = f'format = "{PLAN_FORMAT}"\nschema = {SCHEMA}\n'
+    assert header in text
+    old = text.replace(header, f'schema = "{old_schema}"\n')
     assert CapacityPlan.loads(old) == CapacityPlan.loads(text)
 
 
@@ -97,5 +100,5 @@ def test_a_drawing_stored_by_0_4_1_reads(name):
 
 def test_a_capacity_plan_written_by_0_4_1_reads():
     old = (OLD_FILES / "plan.toml").read_text(encoding="utf-8")
-    assert old.startswith(f'schema = "{OLD_SCHEMA}"')
+    assert old.startswith(f'schema = "{OLD_SCHEMAS[1]}"')
     assert CapacityPlan.loads(old) == CapacityPlan.loads(PLAN.read_text(encoding="utf-8"))

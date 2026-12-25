@@ -36,11 +36,13 @@ a style with a ``symbol`` replaces them. ``legend(sheet, x, y)`` draws a legend 
 renderers, so a legend can't disagree with the drawing.
 
 Style files are TOML (``load_style``, ``loads_style``, ``dumps_style``, ``save_style``), with
-a ``schema`` version so a newer file is refused rather than misread::
+the header every ictdesign file carries (``format = "ictdesign.style"`` and a ``schema``), so a
+newer file is refused rather than misread::
 
     [style]
-    name = "Tray fill review"
+    format = "ictdesign.style"
     schema = 1
+    name = "Tray fill review"
     source = "ictdesign.dev"
 
     [styles.tray]
@@ -125,12 +127,13 @@ from .symbols import (
 )
 
 __all__ = [
-    "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
+    "FORMAT", "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
     "builtin_style", "builtin_styles", "gray", "material_of",
     "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
     "load_style", "loads_style", "ramp", "save_style", "style_to_data", "style_from_data",
 ]  # fmt: skip
 
+FORMAT = "ictdesign.style"  # the header a style file carries, with its schema (0.7 and later)
 SCHEMA = 1  # the style file format this library writes and reads
 UNITS = ("drawing", "stroke")  # what a style's lengths are in: see StyleSheet
 COLORS = ("", "grayscale")  # color filters a sheet can apply: see StyleSheet
@@ -951,8 +954,10 @@ def loads_style(text: str) -> StyleSheet:
     head = data.get("style")
     if not isinstance(head, Mapping) or "name" not in head:
         raise StyleFileError("A style file starts with a [style] table that has a name.")
-    _check_keys(head, {"name", "schema", "source", "description", "units", "colors", "merge"},
-                "[style]")  # fmt: skip
+    _check_keys(head, {"format", "name", "schema", "source", "description", "units", "colors",
+                       "merge"}, "[style]")  # fmt: skip
+    if head.get("format", FORMAT) != FORMAT:  # files before 0.7 have none
+        raise StyleFileError(f"[style] format is {head['format']!r}; a style file's is {FORMAT!r}.")
     schema = head.get("schema", SCHEMA)
     if not isinstance(schema, int) or schema > SCHEMA or schema < 1:
         raise StyleFileError(f"This style file is schema {schema!r}; this library reads "
@@ -1172,7 +1177,8 @@ def dumps_style(sheet: StyleSheet) -> str:
     str
         The file's text.
     """
-    lines = ["[style]", f"name = {_toml(sheet.name)}", f"schema = {sheet.schema}"]
+    lines = ["[style]", f"format = {_toml(FORMAT)}", f"schema = {sheet.schema}",
+             f"name = {_toml(sheet.name)}"]  # fmt: skip
     if sheet.source:
         lines.append(f"source = {_toml(sheet.source)}")
     if sheet.description:

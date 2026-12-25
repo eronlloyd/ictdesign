@@ -5,7 +5,8 @@
 # discipline; a table gives its owner, status (assumed, proposed, confirmed) and source.
 # The building, its documents and their numbers are examples, not a real project.
 
-schema = "ictdesign.capacity/1"
+format = "ictdesign.capacity"
+schema = 1
 name = "DC-1"
 revision = "B"
 

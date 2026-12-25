@@ -6,6 +6,7 @@
 # The look follows common drafting practice; no standard's table is reproduced here.
 
 [style]
+format = "ictdesign.style"
 name = "Project phases"
 schema = 1
 source = "ictdesign.dev"

@@ -4,6 +4,7 @@
 # ictdesign.dev from the published palette; no table is reproduced here.
 
 [style]
+format = "ictdesign.style"
 name = "Colorblind-safe status colors"
 schema = 1
 source = "ictdesign.dev"

@@ -209,3 +209,15 @@ def test_every_discipline_has_a_view_with_its_basis():
     assert telecom["Floor 2 telecommunications rooms (has / needs)"] == "2 / 2"
     with pytest.raises(ValueError):
         view(r, "civil")
+
+
+def test_a_plan_carries_the_shared_header_and_refuses_another_format():
+    from ictdesign.spaces.capacity import CapacityError, CapacityPlan
+
+    text = CapacityPlan("DC-9").dumps()
+    assert text.startswith('format = "ictdesign.capacity"\nschema = 1\n')
+    assert CapacityPlan.loads(text) == CapacityPlan("DC-9")
+    with pytest.raises(CapacityError, match=r"not ictdesign\.layout"):
+        CapacityPlan.loads(text.replace('"ictdesign.capacity"', '"ictdesign.layout"'))
+    with pytest.raises(CapacityError, match="schema 1, not 2"):
+        CapacityPlan.loads(text.replace("schema = 1", "schema = 2"))

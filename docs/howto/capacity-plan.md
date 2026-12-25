@@ -25,7 +25,8 @@ discipline; a table gives its `owner`, `status` (`assumed`, `proposed` or `confi
 ```pycon
 >>> from ictdesign.spaces.capacity import CapacityPlan, diff, register, report, view
 >>> text = """
-... schema = "ictdesign.capacity/1"
+... format = "ictdesign.capacity"
+... schema = 1
 ... name = "DC-1"
 ... revision = "A"
 ...

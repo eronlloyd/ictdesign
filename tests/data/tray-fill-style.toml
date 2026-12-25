@@ -1,4 +1,5 @@
 [style]
+format = "ictdesign.style"
 name = "Tray fill review"
 schema = 1
 source = "ictdesign.dev"
