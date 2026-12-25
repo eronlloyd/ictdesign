@@ -279,6 +279,10 @@
     "revision": 1,
     "digest": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a"
   },
+  "vehicle-barrier-ratings": {
+    "revision": 1,
+    "digest": "33d482407c1fc3c822d4972bcbe4e9912362416544cc41061e0a1c068724a852"
+  },
   "wavelength-bands": {
     "revision": 1,
     "digest": "d9eb0deafc96a84db767ff84fa6713bf0238d75592b12aef900788df25f76bbf"

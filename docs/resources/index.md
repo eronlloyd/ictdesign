@@ -997,6 +997,19 @@ Lay seats out from a layout's planning dimensions, keep the clear width the code
 - **Data:** [JSON](../howto/data/seating-and-access.json) · [Seat layouts CSV](../howto/data/seating-and-access-layouts.csv) · [Accessible seating by capacity CSV](../howto/data/seating-and-access-accessible.csv)
 - **To be verified:** IBC 2021 Chapters 10 and 11, ICC A117.1-2017 and the 2010 ADA Standards 219 and 221 (#411)
 
+#### Vehicle barrier ratings: what M50-P1 means
+
+r1 · 1 page
+
+[![Table of test vehicles: C, small passenger car, 1,100 kg, 99 kJ at 30 mph, 275 kJ at 50 mph; P, pickup truck, 2,300 kg, 207 kJ at 30 mph, 575 kJ at 50 mph; M, medium-duty truck, 6,800 kg, 612 kJ at 30 mph, 1,699 kJ at 50 mph; H, heavy goods vehicle, 29,500 kg, 2,653 kJ at 30 mph, 7,369 kJ at 50 mph. Bars of the distance past the barrier each penetration rating allows: P1, to 1 m; P2, to 7 m; P3, to 30 m; P4, past 30 m. Chart of energy over speed for each vehicle. Older K ratings: K4 is read as M30-P1; K8 is read as M40-P1; K12 is read as M50-P1.](sheets/vehicle-barrier-ratings.png){ loading=lazy }](sheets/vehicle-barrier-ratings-letter.pdf)
+
+A crash rating names the vehicle in the test, its speed, and how far it got past the barrier.
+
+- **Print:** [PDF, US Letter](sheets/vehicle-barrier-ratings-letter.pdf) · [PDF, ISO A4](sheets/vehicle-barrier-ratings-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/vehicle-barrier-ratings.png) · [SVG](sheets/vehicle-barrier-ratings.svg)
+- **Data:** [JSON](../howto/data/vehicle-barrier-ratings.json) · [Test vehicles CSV](../howto/data/vehicle-barrier-ratings-vehicles.csv)
+- **To be verified:** ASTM F2656 vehicles and penetration distances (#412)
+
 ## More to look up
 
 - [Data files](../reference/data/index.md): every table of reference data in the library, each row with its source.

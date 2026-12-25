@@ -621,6 +621,15 @@
     "letter": "ced595c663524037e2b84bad521ff96410d5206afdce26b71961872a1b0b2515",
     "a4": "6ff25dc8af444393c99560bb9675a8cf344caff8378a55500552b63228c38e79"
   },
+  "vehicle-barrier-ratings": {
+    "wide": "33d482407c1fc3c822d4972bcbe4e9912362416544cc41061e0a1c068724a852",
+    "letter": "fa2bd9af416ad9739254ce9e4f647bf6c3a3d05f2691fb499049bc5b18779179",
+    "a4": "5cbacc9d7bfa29e8853a78208d45b62b3d286ea4f56fd17b18f76b57d38e4463"
+  },
+  "vehicle-barrier-ratings/c": {
+    "letter": "1fc56d5e1a08a548501753bcc2918406576d09edad79b5b56b032af80bdaebd3",
+    "a4": "2f05bf4d5b33340f2746f3ffed9db07ed9c108eefdad6d80857a73b737d348a9"
+  },
   "wavelength-bands": {
     "wide": "d9eb0deafc96a84db767ff84fa6713bf0238d75592b12aef900788df25f76bbf",
     "letter": "5015c288c6f6373000a52ab29887a15757c10973df3e18ffb30d929d1785dde4",

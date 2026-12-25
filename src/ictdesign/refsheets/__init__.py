@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(74, ['25-pair-color-code', 'a-door-wired', 'ai-interconnects'])
+(75, ['25-pair-color-code', 'a-door-wired', 'ai-interconnects'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -96,6 +96,7 @@ from .tray_sizes import cable_tray_sizes
 from .tray_spans import tray_fill_and_spans
 from .units_sheet import units_for_ict
 from .ups_sheet import ups_topologies
+from .vehicle_barriers import vehicle_barrier_ratings
 from .wdm import dwdm_grids, wavelength_bands
 from .wifi import wifi_bands_and_walls
 
@@ -118,6 +119,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "door-hardware-at-a-glance": door_hardware_at_a_glance,
     "a-door-wired": a_door_wired,
     "dori-at-a-glance": dori_at_a_glance,
+    "vehicle-barrier-ratings": vehicle_barrier_ratings,
     "horizontal-cabling": horizontal_cabling,
     "horizontal-pathways": horizontal_pathways,
     "cable-tray-sizes": cable_tray_sizes,
@@ -211,7 +213,7 @@ __all__ = [
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
-    "pon_at_a_glance", "door_hardware_at_a_glance", "a_door_wired", "dori_at_a_glance",
+    "pon_at_a_glance", "door_hardware_at_a_glance", "a_door_wired", "vehicle_barrier_ratings", "dori_at_a_glance",
     "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance",
