@@ -111,7 +111,8 @@ their anchor is inside. `min_text_mm` makes the view's text annotative, set at t
 would print smaller.
 
 A set made for a job in feet and inches takes `units="ft-in"`: its dimensions, graphic scales
-and length columns are shown in feet and inches, whatever its drawings were made in
+and length columns are shown in feet and inches, whatever its drawings were made in, and
+`"ft-in+mm"` or `"mm+ft-in"` shows both units
 ([Work in feet and inches](feet-and-inches.md)).
 
 ## Text on the sheets

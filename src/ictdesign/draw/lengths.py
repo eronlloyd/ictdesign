@@ -4,13 +4,16 @@ millimeters and shown in feet and inches, or the other way round.
 A dimension (``shapes.Dim``) holds text, not a length, so ``dim_text`` changes only text it can
 prove: a number that is the length the dimension is drawn at. ``1200``, ``1200 mm``,
 ``Pod: 12,000`` and ``3 × 600 = 1800`` change; a note such as ``18 m of cable`` on a diagram that
-isn't to scale does not. ``SheetSet(units="ft-in")`` uses both for a whole set.
+isn't to scale does not. ``SheetSet(units="ft-in")`` uses both for a whole set, and
+``units="ft-in+mm"`` or ``"mm+ft-in"`` shows the two together, the first one first.
 
 >>> from ictdesign.draw import Dim
 >>> dim_text(Dim(0, 0, 1200, 0, "1200", 200), "ft-in")
 '3\\'-11 1/4"'
 >>> column_in_feet(["900", "2100"], "mm")
 (['2\\'-11 7/16"', '6\\'-10 11/16"'], 'ft-in')
+>>> dim_text(Dim(0, 0, 1200, 0, "1200", 200), "ft-in+mm")
+'3\\'-11 1/4" (1200 mm)'
 """
 
 import re
@@ -19,11 +22,14 @@ from ..precision import EPS
 from ..units import MM_PER_IN, UnitError, length_mm, length_text, m_to_ft, mm_to_in
 from .shapes import Dim
 
+SHEET_UNITS = ("ft-in", "mm", "ft-in+mm", "mm+ft-in")  # what a sheet set shows lengths in
+
 _NUM = r"\d[\d,]*(?:\.\d+)?"
 _TOKEN = re.compile(rf"(?<![\w.,/])({_NUM})( ?mm\b)?(?![\w./]*\d)")
 _REPEAT = re.compile(rf"(\d+) × ({_NUM}) = ({_NUM})(?: ?mm)?")
 _CELL = re.compile(rf"{_NUM}(?: ?[×x–-] ?{_NUM})*")
 _UNIT = re.compile(r"\d\s*(?:[a-zµ°%²]|['\"′″])", re.IGNORECASE)
+_SECOND = re.compile(r"(.*\S)\s+(\([^()]*\)|\[[^\[\]]*\])")
 _BLANK = ("", "-", "–", "—")
 
 
@@ -64,7 +70,8 @@ def dim_text(dim: Dim, units: str, drawn_in: str = "mm") -> str | None:
     dim
         The dimension.
     units
-        ``ft-in`` (to the nearest 1/16 in) or ``mm``.
+        ``ft-in`` (to the nearest 1/16 in) or ``mm``; or both, ``ft-in+mm`` or ``mm+ft-in``,
+        with the second in parentheses.
     drawn_in
         The drawing's own units, ``mm`` or ``in``.
 
@@ -79,10 +86,13 @@ def dim_text(dim: Dim, units: str, drawn_in: str = "mm") -> str | None:
     '1066.8 mm'
     >>> dim_text(Dim(0, 0, 100, 0, "18 m of cable", 20), "ft-in") is None
     True
+    >>> dim_text(Dim(0, 0, 1066.8, 0, "3 ft 6 in", 200), "mm+ft-in")
+    '1067 mm (3\\'-6")'
     """
-    span = abs(dim.y2 - dim.y1 if dim.vertical else dim.x2 - dim.x1)
-    span_mm = span * (MM_PER_IN if drawn_in == "in" else 1.0)
-    text = dim.text.strip()
+    if "+" in units:
+        rows = dim_rows(dim, units, drawn_in)
+        return rows and " ".join(rows)
+    text, span_mm = dim.text.strip(), _span_mm(dim, drawn_in)
     try:
         stated_mm = length_mm(text)
     except UnitError:
@@ -99,6 +109,101 @@ def dim_text(dim: Dim, units: str, drawn_in: str = "mm") -> str | None:
     if found is None:
         return None
     return text[: found.start()] + length_text(span_mm, units) + text[found.end() :]
+
+
+def dim_rows(dim: Dim, units: str, drawn_in: str = "mm") -> tuple[str, str] | None:
+    """A dimension's text in both units, as two rows: the length in the first, then the other in
+    parentheses. Millimeters keep the digits the dimension was drawn with; one drawn in feet or
+    inches is given to the nearest mm, or 0.1 mm below 100 mm.
+
+    Parameters
+    ----------
+    dim
+        The dimension.
+    units
+        ``ft-in+mm`` or ``mm+ft-in``.
+    drawn_in
+        The drawing's own units, ``mm`` or ``in``.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        The rows, or None when no number in it is known to be the length it is drawn at.
+
+    >>> dim_rows(Dim(0, 0, 1800, 0, "3 × 600 = 1800", 200), "ft-in+mm")
+    ('3 × 1\\'-11 5/8" = 5\\'-10 7/8"', '(3 × 600 = 1800 mm)')
+    >>> dim_rows(Dim(0, 0, 12000, 0, "Pod: 12,000", 200), "mm+ft-in")
+    ('Pod: 12,000 mm', '(39\\'-4 7/16")')
+    """
+    whole = dim_text(dim, "ft-in", drawn_in)
+    if whole is None:
+        return None
+    text, span_mm = dim.text.strip(), _span_mm(dim, drawn_in)
+    before = after = ""
+    feet, metric = whole, f"{span_mm:.0f} mm" if span_mm >= 100 else f"{round(span_mm, 1):g} mm"
+    if drawn_in == "mm":
+        found = _token(text, span_mm)
+        if found:
+            before, after = text[: found.start()], text[found.end() :]
+            feet, metric = length_text(span_mm, "ft-in"), f"{found[1]} mm"
+        elif _REPEAT.fullmatch(text):
+            metric = f"{text.removesuffix('mm').rstrip()} mm"
+    first, second = (feet, metric) if units == "ft-in+mm" else (metric, feet)
+    return f"{before}{first}{after}", f"({second})"
+
+
+def both_units(text: str) -> tuple[str, str] | None:
+    """A dimension's text cut before its second unit, when it gives one length twice: the second
+    in parentheses or brackets and the same as the first to 1 %, as rounding leaves it.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        The two parts, or None for any other text.
+
+    >>> both_units("3'-6\\" (1067 mm)")
+    ('3\\'-6"', '(1067 mm)')
+    >>> both_units("900 mm (typical)") is None, both_units("900 mm (24 in)") is None
+    (True, True)
+    """
+    parts = second_part(text)
+    if parts is None:
+        return None
+    try:
+        first_mm, second_mm = length_mm(parts[0]), length_mm(parts[1][1:-1])
+    except UnitError:
+        return None
+    return parts if abs(first_mm - second_mm) <= 0.01 * max(first_mm, second_mm) else None
+
+
+def second_part(text: str) -> tuple[str, str] | None:
+    """A text cut before the parentheses or brackets it ends with.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        The two parts, or None when it doesn't end with any.
+
+    >>> second_part("900 (typical)"), second_part("900")
+    (('900', '(typical)'), None)
+    """
+    m = _SECOND.fullmatch(text.strip())
+    return (m[1], m[2]) if m else None
+
+
+def _span_mm(dim: Dim, drawn_in: str) -> float:
+    span = abs(dim.y2 - dim.y1 if dim.vertical else dim.x2 - dim.x1)
+    return span * (MM_PER_IN if drawn_in == "in" else 1.0)
 
 
 def _token(text: str, span_mm: float) -> re.Match | None:

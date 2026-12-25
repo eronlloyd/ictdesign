@@ -15,7 +15,7 @@ tags:
 
 # New feature: feet and inches in, metric inside
 
-Standards for this industry are written in metric, and a great many buildings are built in feet and inches. A designer in the US reads a clearance off a tape as 3' 6", orders a cord in feet, and issues a plan at 1/4" = 1'-0". The library now takes lengths that way and gives them back that way, while the design in between stays metric.
+Standards for this industry are written in metric, and a great many buildings are built in feet and inches. A designer in the US reads a clearance off a tape as 3' 6", orders a cord in feet, and issues a plan at 1/4" = 1'-0". The library now takes lengths that way and gives them back that way, or in both units, while the design in between stays metric.
 
 <!-- more -->
 
@@ -78,29 +78,36 @@ sheet = Sheet(
     "T-401",
     "Telecom room",
     [
-        View(placing.drawing(room), (30, 30, 160, 175), '1/2" = 1\'-0"', "Room TR-1", "1"),
+        View(placing.drawing(room), (25, 15, 200, 190), '1/2" = 1\'-0"', "Room TR-1", "1"),
         View(
             rack_plan(cabinet),
-            (205, 30, 120, 175),
+            (235, 15, 105, 190),
             '1/2" = 1\'-0"',
             "Cabinet R2",
             "2",
             min_text_mm=2.0,
         ),
     ],
-    tables=[(trays, 30, 215)],
+    tables=[(trays, 40, 215)],
 )
 ss = SheetSet(
     Project("Example office"), [sheet], "ANSI B", cover=False, index_number="", units="ft-in"
 )
 page = ss.pages()[0]
+ss.units = "ft-in+mm"
+both = ss.pages()[0]
 print([p.message for p in ss.check() if p.kind == "units"])
 ```
 
 <!-- output: page as feet-and-inches-sheet.svg -->
+<!-- output: both as feet-and-inches-both.svg -->
 ![Sheet T-401 with a telecom room plan and a cabinet plan dimensioned in feet and inches, a tray schedule with widths in feet and inches and runs in feet, and graphic scales in feet](../images/feet-and-inches-sheet.svg)
 
+![The same sheet with each dimension in feet and inches and in millimeters, scale bars in feet and in meters, and each length column of the schedule in both units](../images/feet-and-inches-both.svg)
+
 The cabinet is 600 mm wide and prints as 1'-11 5/8", the nearest sixteenth. The set changes only a number it can prove is the length drawn, and `check` names any dimension it had to leave in millimeters.
+
+Some jobs need both on the page. `units="ft-in+mm"` puts feet and inches first, as on the second sheet above, and `"mm+ft-in"` puts metric first. A dimension too short for both in a row takes the second unit on the other side of its line.
 
 Making this work also turned up a mistake of ours: a graphic scale in feet was drawn 25.4 times too short, and so was a drawing made in inches when it was placed on a sheet. Both now print at the scale they state.
 

@@ -9,7 +9,8 @@ dBm. Imperial units are a translation layer at the edges, for input and display,
 
 There are no imperial copies of calls or fields. `length_mm` reads a length typed in any unit,
 such as `3' 6"`, where a `_mm` argument is wanted; `length_text` writes one for people; and a
-sheet set shows its lengths in feet and inches with `units="ft-in"`.
+sheet set shows its lengths in feet and inches with `units="ft-in"`, or in both
+units with `"ft-in+mm"`.
 [Work in feet and inches](../howto/feet-and-inches.md) shows each.
 
 Two kinds of conversion are kept apart:

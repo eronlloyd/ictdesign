@@ -426,7 +426,11 @@ class Dim:
     """A linear dimension between two points, drawn offset to one side. Its text is ``size``
     (the drawing's ``font`` when not set). A named ``style`` gives its lines and text a look
     like a ``Line`` and ``Text`` have; without one they are muted. It goes on the standard
-    ``dimensions`` layer."""
+    ``dimensions`` layer.
+
+    A text with a second unit in parentheses, ``3'-6" (1067 mm)``, takes two rows, one on each
+    side of the line, when it is too long for the line. ``stack`` decides it for this dimension:
+    True for two rows, False for one. A DXF dimension always has one."""
 
     x1: float
     y1: float
@@ -440,6 +444,7 @@ class Dim:
     title: str = ""
     meta: Meta = Meta()
     size: float | None = None  # the text's em height; None is the drawing's font
+    stack: bool | None = None  # a second unit across the line; None is when it doesn't fit
 
 
 @dataclass(frozen=True, slots=True)
