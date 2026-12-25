@@ -5,8 +5,8 @@ function parameters annotated ``float``. A name passes when it ends in a unit (`
 ``loss_db``, ``wavelength_nm``), is a unit itself (``mhz``), or is unitless by nature
 (``ratio``, ``efficiency``). Drawing coordinates (``draw``, ``schematic``, ``geometry``,
 ``refsheets``, ``markups``) are in the drawing's own units and are left out, as are names that
-take whatever unit the thing checked has (``value``, ``limit``) or have it in a field beside them
-(``quantity``, on a bill of materials). tests/units_baseline.txt lists
+take whatever unit the thing checked has (``value``, ``limit``, ``at_most``) or have it
+in a field beside them (``quantity``, on a bill of materials). tests/units_baseline.txt lists
 the names written before this check: rename them (keeping the old name, deprecated) and take
 them off the list, never add to it.
 """
@@ -31,7 +31,7 @@ UNITLESS = re.compile(
     r"(^|_)(ratio|fraction|efficiency|reliability|factor|multiple|scale|opacity|count|order|"
     r"share|probability|exponent|alpha|gamma|weight|index|ber|sdr|friction|derating|correction|"
     r"confidence|uniformity|tan_delta|quantity|value|values|limit|low|high|lo|hi|tolerance|"
-    r"tol|"
+    r"tol|at_most|at_least|"
     r"price)$",  # a price is in the currency its row names, as a value takes its thing's unit
     re.I,
 )

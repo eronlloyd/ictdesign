@@ -50,6 +50,9 @@ package covers.
   stand when there is no structural model yet: a column grid fitted around the cabinets and
   corridors, the spans and column size as parameters to adjust, and first sizes for the columns and
   the members over them.
+- [Judge a hall's designs by a rule file](layout-rules.md): keep what a hall must meet and what
+  makes it better in one TOML file: limits with their basis and who can change them, goals in order,
+  and several designs of the trays judged and ranked by them.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.

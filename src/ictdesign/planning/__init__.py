@@ -13,7 +13,8 @@
 * ``graphs``: the plan as space, power, cooling and network graphs, with single points of
   failure, disjoint paths and N−1 failure analysis, and export to NetworkX or Topologic.
 * ``floor``: hall templates, a data hall as fields dealt with a fabric's SUs, annotated with
-  SU numbers and dimensions and checked against the design conventions (#761).
+  SU numbers and dimensions and checked against the design conventions (#761); and
+  ``floor.rules``, rule files that judge and rank hall designs (#980).
 * ``trays``: the cable tray an AI fabric takes per route class, sized per MW of IT load like
   power and cooling (``tray_capacity``), and its fiber scaling factor (``fiber_scaling``).
 * ``deployment``: the tasks that build a site, on a calendar: the critical path, each task's

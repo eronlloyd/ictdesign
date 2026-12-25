@@ -11,7 +11,8 @@ a PDF report. An IFC model of the hall can stand in for the racks and trays. The
 [`routing.tray_records`](../reference/routing/tray_records.md), and the report is drawn by
 [`routing.density_report`](../reference/routing/density_report.md). To set up the same study in Python
 and edit it, see
-[following cables through every tray branch](tray-branches.md).
+[following cables through every tray branch](tray-branches.md). To compare several designs, see
+[judging them by a rule file](layout-rules.md).
 
 ## The data to gather
 
