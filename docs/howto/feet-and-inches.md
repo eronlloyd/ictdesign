@@ -199,6 +199,30 @@ page = both.pages()[0]
 Millimeters keep the digits they were drawn with. A dimension drawn in feet or inches is given to
 the nearest millimeter, or a tenth below 100 mm.
 
+### Decide it for one label
+
+Any drawing's dimension that gives one length in two units splits the same way, on a sheet or not,
+even when you typed the text yourself. `stack` on a
+[`Dim`](../reference/draw/shapes.md) settles it for that one: `True` always splits it, `False`
+always keeps it in a row.
+
+```python
+from ictdesign.draw import Dim, Drawing, Rect
+
+shelf = Drawing(font=40).add(
+    Rect(0, 0, 1500, 120, stroke="#000", width=8),
+    Dim(0, 0, 300, 0, '11 13/16" (300 mm)', 120),
+    Dim(300, 0, 1500, 0, "3'-11 1/4\" (1200 mm)", 120),
+    Dim(0, 120, 1500, 120, "4'-11 1/16\" (1500 mm)", -120, stack=True),
+)
+```
+
+<!-- output: shelf as shelf-stacked-labels.svg -->
+![A shelf with three dimensions typed in both units: the 300 mm one is split above and below its line because it is short, the 1200 mm one is in a row, and the 1500 mm one is split because it asks to be](images/shelf-stacked-labels.svg)
+
+A text in parentheses that isn't the same length, such as `900 mm (typical)`, is split only with
+`stack=True`. In a DXF file a drawing's dimensions stay CAD dimensions, with their text in one row.
+
 ## Know what was left alone
 
 A dimension holds text, so the set changes only a number that is the length the dimension is

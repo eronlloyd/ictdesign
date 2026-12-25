@@ -29,6 +29,7 @@ _TOKEN = re.compile(rf"(?<![\w.,/])({_NUM})( ?mm\b)?(?![\w./]*\d)")
 _REPEAT = re.compile(rf"(\d+) × ({_NUM}) = ({_NUM})(?: ?mm)?")
 _CELL = re.compile(rf"{_NUM}(?: ?[×x–-] ?{_NUM})*")
 _UNIT = re.compile(r"\d\s*(?:[a-zµ°%²]|['\"′″])", re.IGNORECASE)
+_SECOND = re.compile(r"(.*\S)\s+(\([^()]*\)|\[[^\[\]]*\])")
 _BLANK = ("", "-", "–", "—")
 
 
@@ -149,6 +150,55 @@ def dim_rows(dim: Dim, units: str, drawn_in: str = "mm") -> tuple[str, str] | No
             metric = f"{text.removesuffix('mm').rstrip()} mm"
     first, second = (feet, metric) if units == "ft-in+mm" else (metric, feet)
     return f"{before}{first}{after}", f"({second})"
+
+
+def both_units(text: str) -> tuple[str, str] | None:
+    """A dimension's text cut before its second unit, when it gives one length twice: the second
+    in parentheses or brackets and the same as the first to 1 %, as rounding leaves it.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        The two parts, or None for any other text.
+
+    >>> both_units("3'-6\\" (1067 mm)")
+    ('3\\'-6"', '(1067 mm)')
+    >>> both_units("900 mm (typical)") is None, both_units("900 mm (24 in)") is None
+    (True, True)
+    """
+    parts = second_part(text)
+    if parts is None:
+        return None
+    try:
+        first_mm, second_mm = length_mm(parts[0]), length_mm(parts[1][1:-1])
+    except UnitError:
+        return None
+    return parts if abs(first_mm - second_mm) <= 0.01 * max(first_mm, second_mm) else None
+
+
+def second_part(text: str) -> tuple[str, str] | None:
+    """A text cut before the parentheses or brackets it ends with.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        The two parts, or None when it doesn't end with any.
+
+    >>> second_part("900 (typical)"), second_part("900")
+    (('900', '(typical)'), None)
+    """
+    m = _SECOND.fullmatch(text.strip())
+    return (m[1], m[2]) if m else None
 
 
 def _span_mm(dim: Dim, drawn_in: str) -> float:

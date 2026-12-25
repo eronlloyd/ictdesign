@@ -1,11 +1,13 @@
 """Showing a sheet set's lengths in another unit (``draw.lengths``, ``SheetSet.units``)."""
 
 import math
+from dataclasses import replace
 
 import pytest
 
-from ictdesign.draw import Dim, Drawing, Rect, Text
-from ictdesign.draw.lengths import column_in_feet, dim_rows, dim_text, unitless
+from ictdesign.draw import Dim, Drawing, Rect, Text, svg_file
+from ictdesign.draw.drawing import dim_texts
+from ictdesign.draw.lengths import both_units, column_in_feet, dim_rows, dim_text, unitless
 from ictdesign.draw.sheets import (
     Column,
     Heading,
@@ -18,6 +20,7 @@ from ictdesign.draw.sheets import (
     scale,
     scale_bar,
 )
+from ictdesign.draw.store import dumps, loads
 
 QUARTER = '1/4" = 1\'-0"'
 
@@ -228,3 +231,52 @@ def test_check_names_a_table_the_second_unit_makes_too_wide():
     assert len([p for p in ss.check() if p.kind == "units"]) == 1
     ss.units = "ft-in"
     assert not [p for p in ss.check() if p.kind == "units"]
+
+
+TYPED = "3'-6\" (1067 mm)"
+
+
+@pytest.mark.parametrize("text", [TYPED, "1067 mm [3'-6\"]", "12' (3.66 m)"])
+def test_one_length_in_two_units_is_recognized(text):
+    assert " ".join(both_units(text)) == text
+
+
+@pytest.mark.parametrize("text", ["900 mm (typical)", "900 mm (24 in)", "3'-6\"", "(900 mm)", ""])
+def test_other_text_is_not(text):
+    assert both_units(text) is None
+
+
+def _rows(d, font=100, **kw):
+    return [r[0] for r in dim_texts(d, font, **kw)]
+
+
+def test_a_typed_label_splits_only_when_it_does_not_fit():
+    assert _rows(_dim(1066.8, TYPED), font=150) == ["3'-6\"", "(1067 mm)"]
+    assert _rows(_dim(1066.8, TYPED), font=40) == [TYPED]
+    assert _rows(_dim(1066.8, TYPED), font=40, size=150) == ["3'-6\"", "(1067 mm)"]
+    assert _rows(_dim(200, "900 mm (typical)")) == ["900 mm (typical)"]
+
+
+def test_one_dimension_can_decide():
+    long, short = _dim(1066.8, TYPED), _dim(1066.8, "1067 (typical)")
+    assert _rows(replace(long, stack=True), font=20) == ["3'-6\"", "(1067 mm)"]
+    assert _rows(replace(long, stack=False), font=150) == [TYPED]
+    assert _rows(replace(short, stack=True)) == ["1067", "(typical)"]
+    assert _rows(_dim(100, "100")) == _rows(replace(_dim(100, "100"), stack=True)) == ["100"]
+
+
+def test_stacking_holds_on_a_sheet_and_in_a_plain_drawing():
+    d = Drawing(view=(0, 0, 4000, 4000), font=100)
+    d.add(replace(_dim(600, "600"), stack=False), _dim(600, "1'-11 5/8\" (600 mm)"))
+    assert [t.text for t in _dual(d, "ft-in+mm")] == [
+        "1'-11 5/8\" (600 mm)", "1'-11 5/8\"", "(600 mm)"]  # fmt: skip
+    assert "(600 mm)" in [t.text for t in _dual(d, "")]
+    plain = Drawing(font=100).add(_dim(600, "1'-11 5/8\" (600 mm)"))
+    assert b"(600 mm)<" in svg_file(plain)
+
+
+def test_a_stored_dimension_keeps_its_choice():
+    d = Drawing().add(replace(_dim(600, TYPED), stack=False), _dim(600, TYPED))
+    text = dumps(d)
+    assert [it.stack for it in loads(text).drawing.items] == [False, None]
+    assert text.count('"stack"') == 1

@@ -71,6 +71,7 @@ from .drawing import (
     arrowheads,
     curve_points,
     dim_geometry,
+    dim_texts,
     rect_points,
     standard_layers,
 )
@@ -87,7 +88,7 @@ from .keynotes import (
     refs_in,
 )
 from .labels import scale_label
-from .lengths import SHEET_UNITS, column_in_feet, dim_rows, dim_text, unitless
+from .lengths import SHEET_UNITS, column_in_feet, dim_text, unitless
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -528,31 +529,16 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             run, linked = [], link
         if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
             continue
-        rows = None
+        both = False  # whether this put a second unit in the text
         if units and isinstance(it, Dim):
-            rows = dim_rows(it, units, src.units) if "+" in units else None
-            it = replace(it, text=dim_text(it, units, src.units) or it.text)
-        shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
-        if rows:
-            shapes = _two_rows(shapes, rows, min_text)
+            text = dim_text(it, units, src.units)
+            both = text is not None and "+" in units
+            it = replace(it, text=text or it.text)
+        shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width, min_text, both)
         (run if link is not None else out).extend(shapes)
     if run and linked is not None:
         out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
     return out
-
-
-def _two_rows(shapes: list, rows: tuple[str, str], min_text: float) -> list:
-    """A folded dimension with its two units on either side of its line, the first one above as
-    the text reads, when they don't fit along it."""
-    line, text = shapes[0], shapes[-1]
-    size = max(text.size, min_text)
-    if text_width(text.text, size) <= math.hypot(line.x2 - line.x1, line.y2 - line.y1) - size:
-        return shapes
-    x, y = (line.x1 + line.x2) / 2, (line.y1 + line.y2) / 2
-    a = math.radians(text.rotate)
-    dx, dy = math.sin(a) * size * 0.75, math.cos(a) * size * 0.75  # down, as the text reads
-    return [*shapes[:-1], replace(text, x=x - dx, y=y - dy, text=rows[0]),
-            replace(text, x=x + dx, y=y + dy, text=rows[1])]  # fmt: skip
 
 
 def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
@@ -569,14 +555,21 @@ def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
 
 
 def _fold_one(
-    src: Drawing, it, t: Transform, layer: str, style_name, min_width: float = 0.0
+    src: Drawing,
+    it,
+    t: Transform,
+    layer: str,
+    style_name,
+    min_width: float = 0.0,
+    min_text: float = 0.0,
+    both: bool = False,
 ) -> list:
     if isinstance(it, (Anchor, Slot)):  # connection data: it draws nothing
         return []
     k = t.scale_factor
     turn = t.rotation if not t.mirrored else 0.0
     if isinstance(it, Dim):
-        line, ext, ticks, (tx, ty, rot) = dim_geometry(it, src.font)
+        line, ext, ticks, _ = dim_geometry(it, src.font)
         w = max(src.stroke * k, min_width)
         look = src.styles.get(it.style) if it.style else None
         stroke = (look and look.stroke) or MUTED
@@ -585,10 +578,11 @@ def _fold_one(
         parts = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
                       dash=(look.dash if look else None), meta=it.meta, title=it.title)
                  for a, b, c, d in (line, *ext, *ticks)]  # fmt: skip
-        x, y = t.apply(tx, ty)
-        parts.append(Text(x, y, it.text, (it.size or src.font) * k,
-                          color=(look and look.color) or MUTED, rotate=rot + turn, layer=layer,
-                          meta=it.meta, title=it.title))  # fmt: skip
+        size = (it.size or src.font) * k
+        for text, tx, ty, rot in dim_texts(it, src.font, size=max(size, min_text) / k, fit=both):
+            parts.append(Text(*t.apply(tx, ty), text, size, color=(look and look.color) or MUTED,
+                              rotate=rot + turn, layer=layer, meta=it.meta,
+                              title=it.title))  # fmt: skip
         return parts
     s = _look(src, it)
     name = style_name(getattr(it, "style", ""))
