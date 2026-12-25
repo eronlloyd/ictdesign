@@ -448,3 +448,63 @@ def test_verify_asks_which_of_a_repeated_clause():
 
 def test_the_review_sheet_gives_the_page():
     assert review_rows(_ramp("5.1.1#2"))[0]["page"] == "12"
+
+
+# Drafting without the text, and releasing
+
+
+def test_verify_without_the_text_checks_the_rows_themselves():
+    assert verify(_ramp("5.1.1")) == []
+    [p] = verify(_ramp("5.1.1", value=190))
+    assert (p.kind, p.severity) == ("conversion", "error")
+    assert [p.kind for p in verify(_ramp("5.1.1", "1.9 kg"))] == ["unit"]
+    assert [p.kind for p in verify(_ramp("5.1.1", "1.9 m (9 ft)"))] == ["dual"]
+    assert [p.kind for p in verify(_ramp("5.1.1", ""))] == ["stated"]
+    assert verify(_ramp("5.1.1", "1.9 m (6 ft 3 in)")) == []
+
+
+def test_feet_and_inches_together_are_one_length():
+    assert distill.stated_value("width_mm", "4 ft 3 in") == 1295.4
+    assert distill.stated_value("width_mm", "4 feet, 3 in") == 1219.2  # a list, not one length
+    assert [round(n) for n, _, _ in distill.stated_mm("1.3 m (4 ft 3 in)")] == [1300, 1295]
+    assert len(distill.stated_mm("3 ft (36 in)")) == 2
+
+
+@pytest.mark.parametrize(
+    ("name", "stated", "value"),
+    [("width_mm", "1.9 m (6 ft)", 1900), ("width_mm", "30 in", 762), ("load_kg", "10 lb", 4.535924),
+     ("area_m2", "2,000 mm2", 0.002), ("temp_c", "27 °C", 27), ("temp_c", "80 °F", None),
+     ("width_mm", "5 kg", None), ("width", "5 m", None), ("width_mm", "", None),
+     ("slope_pct", "8 %", 8), ("load_kg_per_m2", "5 kg", None)],
+)  # fmt: skip
+def test_a_value_is_worked_out_from_what_is_stated(name, stated, value):
+    assert distill.stated_value(name, stated) == value
+
+
+def _reviewed(d):
+    return replace(d, provisions=tuple(
+        replace(p, status="validated", validated_by="R",
+                values=tuple(replace(v, status="validated", validated_by="R") for v in p.values))
+        for p in d))  # fmt: skip
+
+
+def test_a_release_needs_every_row_reviewed_and_right():
+    d = _ramp("5.1.1")
+    assert [p.kind for p in distill.unready(d)] == ["review"]
+    with pytest.raises(DataError, match="not reviewed yet"):
+        distill.release(d)
+    assert [p.kind for p in distill.unready(_reviewed(_ramp("pending")))] == ["clause"]
+    assert [p.kind for p in distill.unready(_reviewed(_ramp("5.1.1", value=19)))] == ["conversion"]
+    assert [p.kind for p in distill.unready(replace(d, provisions=()))] == ["empty"]
+
+
+def test_releases_count_up_and_need_a_change():
+    d = _reviewed(_ramp("5.1.1"))
+    first = distill.release(d)
+    assert first.release == 1 and first.provisions == d.provisions
+    with pytest.raises(DataError, match="Nothing has changed"):
+        distill.release(d, first)
+    fixed = _reviewed(_ramp("5.1.1", "2.0 m", 2000))
+    assert distill.release(fixed, first).release == 2
+    with pytest.raises(DataError, match="not an earlier release"):
+        distill.release(replace(fixed, edition="2"), first)
