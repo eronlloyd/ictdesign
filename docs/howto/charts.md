@@ -121,3 +121,6 @@ To put a chart on a sheet of your own, next to a plan or a schematic, place it w
 
 Every bar and point carries hover text and a `Meta` (kind `"bar"` or `"point"`, with its
 series, category and value), so `to_svg(interactive=True)` makes it selectable on a web page.
+
+Amounts that flow from step to step, such as power from the utility to the racks, read better as a
+[Sankey diagram](flows.md).

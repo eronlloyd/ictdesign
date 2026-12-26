@@ -149,6 +149,16 @@ Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each op
 - **Data:** `data/tray_fittings.toml`
 - **Source:** ictdesign design convention
 
+### one-tray-width
+
+A tray keeps one width through its whole run and round its bends; it changes only at a tee or a cross, and never takes a reducer that the design doesn't ask for.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Where a reducer is specified, override the convention with the reason.
+- **Problem kinds:** `tray-reducer`
+- **Enforced by:** `ictdesign.pathways.components.check_widths`, `tests/test_pathways_detail.py::test_a_reducer_no_one_asked_for_is_a_warning`
+- **Source:** ictdesign design convention
+
 ### tray-supports
 
 Tray is supported at its ends, near every fitting and splice and within the span, with one hanger per point unless a code or the load calls for more.

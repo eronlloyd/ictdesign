@@ -39,6 +39,9 @@ SymPy expressions, each measured and read aloud for alt text.
 ``draw.chart`` draws bar charts (grouped, stacked or across the page) and line charts, with
 axes, ticks, a legend and notes, each series on its own layer.
 
+``draw.sankey`` draws amounts that flow from step to step as bands as wide as they are: a Sankey
+diagram on its own, or the same flows laid along their routes on a plan or an elevation.
+
 ``draw.diff`` compares two versions of a drawing shape by shape and draws the comparison: the
 unchanged in gray, the old in blue, the new in red, each change clouded, numbered and on a
 layer of its own to switch on and off. ``draw.store`` saves a drawing's model as canonical JSON
