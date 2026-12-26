@@ -1,5 +1,6 @@
 ---
 index: 140
+group: "Power and bonding"
 summary: "rectifiers, a conductor and fuse for each feed checked against the voltage window, battery strings for a runtime, the plant's single line, and what a failure leaves."
 ---
 

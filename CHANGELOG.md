@@ -170,6 +170,8 @@ images needs new expected values.
   `42.4%` (#497).
 - The README and the docs home page say which license covers what, in a short table: the code, the
   documentation and the reference sheets (#921).
+- The [how-to guides](https://www.ictdesign.dev/howto/) are grouped by discipline, on their page and
+  in the menu, instead of one list of 72. Every guide keeps its address (#920).
 - The reference sheets have [a page of their own](https://www.ictdesign.dev/resources/reference-sheets/)
   under Resources. Every download keeps its address, and links to a sheet on the old page still reach
   it (#976).

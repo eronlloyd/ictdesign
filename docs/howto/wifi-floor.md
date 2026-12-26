@@ -1,5 +1,6 @@
 ---
 index: 172
+group: "Wireless"
 summary: "access point count from people and from predicted coverage, a channel plan at 40 and 80 MHz with and without DFS, two cables and a PoE class per access point, the switch's budget, and the schedule."
 ---
 

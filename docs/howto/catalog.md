@@ -1,5 +1,6 @@
 ---
 index: 30
+group: "Cabling and fiber"
 summary: "part numbers, spec sheets, channel kits and a PDF catalog from a list of SKUs."
 ---
 

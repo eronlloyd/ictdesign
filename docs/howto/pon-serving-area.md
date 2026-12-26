@@ -1,5 +1,6 @@
 ---
 index: 175
+group: "Networks and PON"
 summary: "the split ratio from homes, take rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with G-PON and video."
 ---
 

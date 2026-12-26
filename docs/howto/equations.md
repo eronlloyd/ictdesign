@@ -1,5 +1,6 @@
 ---
 index: 330
+group: "Drawings and sheets"
 summary: "fractions, subscripts, powers, roots and units set from the drawing's own text and lines, worked calculations lined up on their equals signs, and SymPy expressions, with alt text."
 ---
 

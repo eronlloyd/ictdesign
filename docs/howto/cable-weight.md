@@ -1,5 +1,6 @@
 ---
 index: 293
+group: "Pathways"
 summary: "a GPU cluster fabric's cables as weight: counted from the design, laid in a tray, and followed to the load on each hanger, in fiber and in copper."
 ---
 

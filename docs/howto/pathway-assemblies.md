@@ -1,5 +1,6 @@
 ---
 index: 110
+group: "Pathways"
 summary: "every straight section, fitting and support as an assembly of its parts, field-made or prefabricated turns, and one bill of materials drawn as a schedule."
 ---
 

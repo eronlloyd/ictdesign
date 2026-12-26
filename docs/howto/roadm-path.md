@@ -1,5 +1,6 @@
 ---
 index: 120
+group: "Cabling and fiber"
 summary: "DWDM slots, filter narrowing, OSNR and latency (advanced)."
 ---
 

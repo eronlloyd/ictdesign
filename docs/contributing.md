@@ -369,10 +369,11 @@ uv run zensical serve
 
 - After adding or removing a module, run `uv run python scripts/docs_reference.py` to update
   the API reference pages and navigation. CI checks that they're up to date.
-- A new how-to guide lists itself: give it `index` (its place on the list; leave gaps) and
-  `summary` (what it covers, after its title) in its front matter, then run
-  `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
-  CI checks that the list is up to date.
+- A new how-to guide lists itself: give it `group` (its discipline, one of `GROUPS` in the
+  script), `index` (its place in the group; leave gaps) and `summary` (what it covers, after its
+  title) in its front matter, then run `uv run python scripts/docs_indexes.py`, which writes the
+  list on `docs/howto/index.md` and the same groups in the navigation. CI checks that both are up
+  to date.
 - The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
   copy of each page outside the blog (`index.md` at the page's address). After a build,
   `uv run python scripts/docs_descriptions.py` gives each page its description, in `llms.txt`

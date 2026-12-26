@@ -1,5 +1,6 @@
 ---
 index: 320
+group: "Drawings and sheets"
 summary: "bar charts (grouped, stacked or across the page) and line charts, layered like every other drawing and placed on a sheet beside it."
 ---
 

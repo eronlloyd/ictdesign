@@ -1,5 +1,6 @@
 ---
 index: 190
+group: "Power and bonding"
 summary: "a feeder from the utility to rack PDUs, with branches, a symbol of your own and a routed link."
 ---
 

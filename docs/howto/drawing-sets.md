@@ -1,5 +1,6 @@
 ---
 index: 350
+group: "Drawings and sheets"
 summary: "paper sizes, standard scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for what would print wrong."
 ---
 

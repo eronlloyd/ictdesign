@@ -1,5 +1,6 @@
 ---
 index: 177
+group: "Networks and PON"
 summary: "fill a fiber distribution hub from an ODN, check that its splitters and fibers fit, draw its elevation, then write the splitter, ONT and port schedules, a bill of materials and a NetBox export."
 ---
 

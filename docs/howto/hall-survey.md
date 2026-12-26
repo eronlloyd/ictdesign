@@ -1,5 +1,6 @@
 ---
 index: 302
+group: "Spaces and data halls"
 summary: "a site survey for a 120 kW liquid cooled rack: what to measure, the limit for each answer worked out from the rack, and what stands in the way."
 ---
 

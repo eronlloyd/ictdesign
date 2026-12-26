@@ -1,5 +1,6 @@
 ---
 index: 170
+group: "Wireless"
 summary: "power in dBm, EIRP through coax and an antenna, free-space and wall loss from common building elements, the received level against the noise floor, charted over distance and predicted over a floor."
 ---
 

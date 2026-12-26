@@ -1,5 +1,6 @@
 ---
 index: 176
+group: "Wireless"
 summary: "an active DAS remote on campus fiber, the link's gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the link in the DAS tree and block diagram, and a level diagram."
 ---
 

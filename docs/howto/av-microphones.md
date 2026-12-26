@@ -1,5 +1,6 @@
 ---
 index: 396
+group: "A/V"
 summary: "pickup zones over the seats, the seats no microphone reaches, and potential against needed acoustic gain."
 ---
 

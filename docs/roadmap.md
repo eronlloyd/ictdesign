@@ -59,9 +59,8 @@ Each milestone lists its open and closed issues on GitHub. The order is open for
 - **IFC:** adding a design to an architect's model without losing any of the building (#945).
 - **Drawings:** long assembly drawings paginated by default, in sheet sets too (#918).
 - **Validation:** the ERCES clauses against IFC 510, NFPA 1225 and BICSI 006 (#565).
-- **Docs:** the how-to guides grouped by discipline (#920), when the library raises an error and
-  when a check reports a problem (#919), and the rest of the content plans
-  (#421 to #423, #426 to #428, #978).
+- **Docs:** when the library raises an error and when a check reports a problem (#919), and the
+  rest of the content plans (#421 to #423, #426, #428, #978).
 
 **0.6.x: wireless design, refined.** A series of 0.6 releases, five or more, each taking
 wireless design further: RF over fiber and active and hybrid DAS; Wi-Fi access point counts,

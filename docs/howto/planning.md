@@ -1,5 +1,6 @@
 ---
 index: 310
+group: "Spaces and data halls"
 summary: "a GPU count, an availability class and the site's limits composed by ICT, electrical, mechanical and architectural modules into a capacity plan, with every number traced to its source."
 ---
 

@@ -109,7 +109,11 @@ hybrid cable, it can share the route with the fiber:
 ```
 
 The pair could carry more than twice that, so this remote's limit is the receiver, not the
-distance.
+distance. [*Fault managed power in the ICT design*](2027-01-06-fault-managed-power.md) follows one
+transmitter to four loads, a DAS remote among them.
+
+A remote in a telecom room with a −48 V plant needs neither: feed it from the plant, and
+[size the feed and the battery](../../howto/dc-power.md) as for any other shelf.
 
 ## Don't forget the uplink
 
@@ -130,4 +134,8 @@ Turn up only the remotes a building needs.
 - [Plan an RF over fiber link](../../howto/rf-over-fiber.md): each step of the link, with the
   laser's limits
 - [`power.fmp`](../../reference/power/fmp.md): the checks behind the Class 4 link
+- [Fault managed power in the ICT design](2027-01-06-fault-managed-power.md): how far Class 4
+  goes, and where it replaces a local circuit
+- [Size a −48 V feed and its battery](../../howto/dc-power.md): the DC choice, for a remote near
+  the plant
 - [A passive DAS in one line](2026-12-18-das-trees.md): the tree this one extends

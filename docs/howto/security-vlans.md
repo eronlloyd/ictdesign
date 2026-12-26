@@ -1,5 +1,6 @@
 ---
 index: 248
+group: "Security"
 summary: "access controllers and cameras counted floor by floor, given their own VLANs and subnets in the site's address plan, and written to NetBox."
 ---
 

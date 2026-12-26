@@ -1,5 +1,6 @@
 ---
 index: 100
+group: "Pathways"
 summary: "each cable's route through the trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill and a cable schedule."
 ---
 

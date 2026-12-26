@@ -1,5 +1,6 @@
 ---
 index: 380
+group: "A/V"
 summary: "a conference room's flat panel by the DISCAS methods, a lecture hall's projected image lowered for the front row, and the projector's throw and contrast against the room's light."
 ---
 

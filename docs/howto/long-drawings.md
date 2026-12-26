@@ -1,5 +1,6 @@
 ---
 index: 55
+group: "Cabling and fiber"
 summary: "a long cable channel or assembly drawn at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with matching continuation marks and a numbered key."
 ---
 

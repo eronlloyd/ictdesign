@@ -1,5 +1,6 @@
 ---
 index: 85
+group: "Spaces and data halls"
 summary: "the OCP ML profile's aisles, 24 ft pitch, ceiling for two busways, row density in kW/ft and rack envelope, checked on a hall."
 ---
 

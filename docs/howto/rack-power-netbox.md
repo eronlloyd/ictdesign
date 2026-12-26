@@ -1,5 +1,6 @@
 ---
 index: 136
+group: "Power and bonding"
 summary: "panels, A and B feeds, PDUs and each server's power supplies as NetBox power cables, the two-feed check, what each feed carries with one lost, and the objects NetBox imports."
 ---
 

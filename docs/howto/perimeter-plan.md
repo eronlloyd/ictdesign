@@ -1,5 +1,6 @@
 ---
 index: 247
+group: "Security"
 summary: "a fence split into detection zones, gates and crash-rated barriers, clear zones and standoff on one site plan, with every gap reported."
 ---
 

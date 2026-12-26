@@ -1,5 +1,6 @@
 ---
 index: 340
+group: "Drawings and sheets"
 summary: "one ICT topic on one page, drawn from the library's models with its sources, the same every time, sized for the docs, social posts and print."
 ---
 

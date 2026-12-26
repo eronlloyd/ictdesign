@@ -1,5 +1,6 @@
 ---
 index: 178
+group: "Networks and PON"
 summary: "the events an OTDR should show through splitters from each end, telling the software about the splitters, power meter limits per ONT, and acceptance of the readings."
 ---
 

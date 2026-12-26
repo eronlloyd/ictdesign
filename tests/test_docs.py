@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import textwrap
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -532,6 +533,29 @@ def test_howto_list_is_up_to_date():
     result = subprocess.run([sys.executable, str(ROOT / "scripts/docs_indexes.py"), "--check"],
                             capture_output=True, text=True)  # fmt: skip
     assert result.returncode == 0, result.stdout
+
+
+def test_howto_guides_have_the_same_groups_on_the_index_and_in_the_navigation():
+    """A reader finds a guide under the same discipline on ``docs/howto/index.md`` and in the
+    navigation, and every guide is under exactly one."""
+    index = (ROOT / "docs/howto/index.md").read_text(encoding="utf-8")
+    listed = index.split("<!-- how-to list: start")[1].split("<!-- how-to list: end")[0]
+    on_index = [
+        (part.split("\n", 1)[0], re.findall(r"^- \[.*?\]\((\S+\.md)\):", part, re.M))
+        for part in listed.split("\n## ")[1:]
+    ]
+    config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
+    [guides] = [v for item in config["project"]["nav"] if isinstance(item, dict)
+                for k, v in item.items() if k == "How-to guides"]  # fmt: skip
+    in_nav = [
+        (name, [path.removeprefix("howto/") for g in group for path in g.values()])
+        for section in guides if isinstance(section, dict)
+        for name, group in section.items()
+    ]  # fmt: skip
+    assert on_index == in_nav
+    files = sorted(f for _, group in in_nav for f in group)
+    assert files == sorted(p.name for p in (ROOT / "docs/howto").glob("*.md")
+                           if p.name != "index.md")  # fmt: skip
 
 
 def test_still_to_write_lists_the_packages_without_a_post():

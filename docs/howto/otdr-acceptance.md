@@ -1,5 +1,6 @@
 ---
 index: 130
+group: "Cabling and fiber"
 summary: "installed traces checked against the design, event by event, with bends told from splices and both directions averaged, in Python or with `ictutils otdr`."
 ---
 

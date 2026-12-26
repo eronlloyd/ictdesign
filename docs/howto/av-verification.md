@@ -1,5 +1,6 @@
 ---
 index: 402
+group: "A/V"
 summary: "the verification checklist in the D402.02 phases, design checks decided first, site results recorded."
 ---
 
