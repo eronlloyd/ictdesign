@@ -140,6 +140,8 @@ when a hall holds fewer pods than you need. The next is to
 
 A `start` is one set of sizes to fit the rows with: those of the rules, then some a little tighter.
 Rows that hold the most cabinets don't always hold the most pods or leave the emptiest trays.
+With a `target_value`, the search looks only for layouts whose first goal measures that or better,
+which is much faster.
 `rows_along` turns the rows along `"x"`, `"y"` or, by default, tries both.
 
 ## Watch it, stop it and go on

@@ -185,7 +185,8 @@ def starts(spacing: Spacing) -> list[tuple[str, Spacing]]:
 def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCable], rack: Rack,
            trays: PodTrays | None = None, *, rows_along: str = "xy",
            mda_lines: Sequence[int] = (1, 2), slack_mm: int = 0, standard: str = "tia",
-           keep: int = 5, workers: int = 1, folder: str | Path | None = None,
+           keep: int = 5, target_value: float | None = None,
+           workers: int = 1, folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
     """Find the best layouts of a room.
@@ -215,6 +216,9 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         The tray fill standard, as for ``routing.assign``.
     keep
         The most layouts to return.
+    target_value
+        Look only for layouts whose first goal measures this or better. It is much faster, since
+        no other plan has its cables laid.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -242,7 +246,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     if not any(k.kind == "door" for k in room.floor.keepouts):
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
-               tuple(sorted(set(mda_lines))), slack_mm, standard, keep)  # fmt: skip
+               tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value)  # fmt: skip
     sizes = starts(Spacing.of(rules))
     todo = [(f"rows along {axis}, {name}", axis, x) for axis in dict.fromkeys(rows_along)
             for name, x in sizes]  # fmt: skip
@@ -291,6 +295,15 @@ class _Ask:
     slack_mm: int
     standard: str
     keep: int
+    target_value: float | None = None
+
+    @property
+    def bar(self) -> tuple[float, ...] | None:
+        """The last place in the line that is good enough, when a target sets one."""
+        if self.target_value is None:
+            return None
+        most = self.rules.goals[0].want == "most"
+        return (-self.target_value if most else self.target_value, float("inf"))
 
     def cabling(self, plan: PodPlan, layout: Layout) -> PodCabling:
         return cabling(plan, layout, self.cables,
@@ -392,7 +405,7 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
 
     A plan is measured only as far as it takes to know its place in the line: goal by goal, and
     its limits only when nothing left could come before it. Plans behind the ``bar``, which the
-    first start sets, could not be among the best, and are left."""
+    first start or a target sets, could not be among the best, and are left."""
     out: dict[str, Any] = {"finished": True, "why": "", "broken": {}, "found": []}
     broken: Counter[str] = Counter()
     seen = {_places(p) for p in plans}
@@ -509,8 +522,8 @@ def _run(ask: _Ask, todo: Sequence[Start], done: Mapping[str, dict], workers: in
         """The place in the line of the last layout the first start keeps, if it has them all. Every
         other start waits for it, so that they leave the same plans however many run."""
         if not first or len(first["found"]) < ask.keep:
-            return None
-        return _order(ask.rules.goals, first["found"][-1]["goals"])
+            return ask.bar
+        return _order(ask.rules.goals, first["found"][-1]["goals"])  # no worse than any target
 
     def new(plans: Sequence[PodPlan]) -> list[PodPlan]:
         out = [p for p in plans if _places(p) not in seen]

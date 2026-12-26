@@ -237,3 +237,15 @@ def test_a_request_that_makes_no_sense_is_refused():
     none = search(hall(), rule_file(), PodRacks(("NET", "R1"), 2, mdas=0), ghost, CABINET)
     with pytest.raises(RuleError, match="no GHOST"):
         _ = none.best
+
+
+def test_a_target_leaves_out_only_what_falls_short_of_it(found):
+    pods = found.best.goals["pods"]
+    some = look(target_value=pods)
+    assert [d.goals for d in some.designs] == [
+        d.goals for d in found.designs if d.goals["pods"] >= pods
+    ]
+    assert some.best.plan == found.best.plan
+    none = look(target_value=pods + 1)
+    assert (none.designs, none.finished, none.at_most) == ((), True, found.at_most)
+    assert said(look(target_value=pods, workers=2)) == said(some)

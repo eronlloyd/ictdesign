@@ -8,7 +8,8 @@ without a ``try``, or that nobody may change, is never touched.
 A search takes minutes and there may be many changes, so where the goal is to have the most pods
 each change is first held to its limit: the pods no layout can pass under those sizes
 (``planning.floor.pod_fit``). A change whose limit is under the goal can't reach it, and isn't
-searched. When all the changes made together still can't, no combination of them can.
+searched. The others are searched only for layouts that reach it. When all the changes made
+together still can't, no combination of them can.
 
 To ask about anything but the first goal, write it as a limit: "a fill of 40 % with 24 pods" is a
 limit of 40 % on the fill, and 24 pods to reach. The how-to guide
@@ -93,9 +94,10 @@ class Change:
 @dataclass(frozen=True, slots=True)
 class Option:
     """One or more ``changes``, and what came of them. ``value`` is what the goal measures in the
-    ``best`` layout found, None when there is none. ``at_most`` is the most pods any layout could
-    hold after them, where the goal counts pods. ``broken`` counts the plans each limit ruled out in
-    its search, by the limit's name: where a goal isn't reached, the first one to look at.
+    ``best`` layout known, None when there is none. Where a change doesn't reach the goal, that is
+    a layout the rules allow already. ``at_most`` is the most pods any layout could hold after the
+    changes, where the goal counts pods. ``broken`` counts the plans that would have reached the
+    goal but for a limit, by the limit's name.
 
     ``result`` is ``"reaches"``; ``"can't"`` when ``at_most`` proves it; ``"not found"`` when the
     search found nothing that good, which proves nothing; or ``"not tested"``, when the advice was
@@ -129,7 +131,8 @@ class Testing:
 class Advice:
     """What it takes for a ``goal`` to reach its ``target_value``. ``now`` is the search under the
     rules as they are, and ``options`` the changes tested, the best advice first: those that reach
-    the goal, by the fewest and then the smallest changes, then the rest by what they gain.
+    the goal, by the fewest and then the smallest changes, then those
+    not proven out of reach, then the rest.
 
     ``at_most`` is the most pods any layout could hold with every change made at once, where the
     goal counts pods. ``left`` names the rules with a ``try`` that nothing here can test, and
@@ -176,7 +179,7 @@ class Advice:
             said = {
                 "reaches": f"reaches {got}. Ask: {', '.join(o.ask)}.",
                 "can't": f"can't: no layout holds more than {o.at_most}.",
-                "not found": f"not found: the best is {got}"
+                "not found": "no layout found reaches it"
                 + (f", and none can pass {o.at_most}." if o.at_most is not None else ".")
                 + "".join(f" {limit} ruled out {n} plans." for limit, n in o.broken.items()),
                 "not tested": "not tested: stopped first.",
@@ -225,7 +228,8 @@ def advise(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     halt = stop or (lambda: False)
 
     def look(under: RuleSet, changes: tuple[Change, ...], done: int, total: int) -> Found:
-        """The search under some rules. With changes, it ends once it reaches the goal."""
+        """The search under some rules. With changes, it looks only for layouts that reach the
+        goal, and ends once it has one."""
         there = False
 
         def report(p: Progress) -> None:
@@ -235,7 +239,8 @@ def advise(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
                 progress(Testing(changes, done, total, p))
 
         ask = partial(search, room, under, racks, cables, rack, trays, rows_along=rows_along,
-                      mda_lines=mda_lines, **how)  # fmt: skip
+                      mda_lines=mda_lines,
+                      target_value=target_value if changes else None, **how)  # fmt: skip
         if changes and how.get("folder"):  # what was kept may reach it already
             kept = ask(stop=lambda: True)
             if kept.designs and _reaches(goal, kept.best.goals[goal.id], target_value):
@@ -370,4 +375,6 @@ def _rank(goal: Goal, o: Option) -> tuple:
     size = sum(abs(c.value - c.before) / (abs(c.before) or 1) for c in o.changes)
     got = float("inf") if o.value is None else -o.value if goal.want == "most" else o.value
     small = (len(o.changes), size)
-    return (0, *small, got) if o.result == "reaches" else (1, got, *small)
+    if o.result == "reaches":
+        return (0, *small, got)
+    return (("not found", "not tested", "can't").index(o.result) + 1, got, *small)

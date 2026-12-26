@@ -92,8 +92,8 @@ the others:
 
 - **can't**: no layout holds that many pods under those sizes, whatever the search. It is worked out,
   not searched, so it takes seconds even in a large hall.
-- **not found**: the search found nothing that good. A better layout may still exist, up to the number
-  given.
+- **no layout found reaches it**: the search found nothing that good, which is not proof. The advice
+  counts the plans that had enough pods and broke a limit, by the limit: that is what to look at next.
 - **not tested**: you stopped it first.
 
 Each option has the layout behind it, to draw or check:
@@ -140,9 +140,9 @@ No combination of the changes the rules allow can hold more than 5.
 The advice is about the first goal. To ask about anything else, make it a limit and keep the pods as
 the goal. "Could the trays stay under 30 % with four pods?" is a limit of 30 % on the fill and
 `target_value=4`. A limit can have a `try` as well, so the advice can also tell you that a limit is
-what stands in the way. Where the search finds nothing good enough, the advice counts the plans each
-limit ruled out.
+what stands in the way.
 
-A large hall takes minutes for each change it has to search. `workers`, `folder`, `progress` and `stop`
+A large hall takes minutes. Each change is searched only for layouts that reach the goal, so to see
+what a change gains short of it, ask for a lower `target_value`. `workers`, `folder`, `progress` and `stop`
 work [as they do for a search](search-a-hall.md#watch-it-stop-it-and-go-on), and with a `folder` the
 same question is only read the next time.
