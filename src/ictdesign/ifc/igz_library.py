@@ -38,7 +38,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from ..spaces.device_faces import face_layout
 from ..spaces.fitted_racks import FittedRack, fitted_rack, fitted_racks
 from ..spaces.module_bays import chassis_type, chassis_types, module_standards
 from ..spaces.rack_equipment import Equipment, equipment_items
@@ -50,7 +49,7 @@ from .racks import equipment_model, rack_model
 
 __all__ = [
     "Attribute", "cabinet", "ladder_tray", "library_components", "make_dynamic", "rack_row",
-    "service_rack", "server", "with_fronts", "write_igz_library",
+    "service_rack", "server", "write_igz_library",
 ]  # fmt: skip
 
 Doc = dict[str, Any]
@@ -64,13 +63,6 @@ _KINDS = {
     "battery-shelf": "Power", "power-rack": "Power", "compute": "Servers and trays",
     "switch": "Network", "cartridge": "Network", "manifold": "Cooling", "rear-door": "Cooling",
     "cdu": "Cooling",
-}  # fmt: skip
-_FRONT = {  # what a front shows: its color, and how far it stands out in mm, so that it is seen
-    "port": ((0.10, 0.10, 0.11), 0.4), "bay": ((0.36, 0.38, 0.41), 0.2),
-    "inlet": ((0.16, 0.16, 0.18), 0.4), "vent": ((0.27, 0.29, 0.31), 0.3),
-    "connector": ((0.16, 0.16, 0.18), 0.4), "handle": ((0.80, 0.82, 0.84), 12.0),
-    "latch": ((0.15, 0.45, 0.80), 1.5), "light": ((0.15, 0.75, 0.35), 0.8),
-    "button": ((0.80, 0.82, 0.84), 1.0), "label": ((0.95, 0.95, 0.93), 0.3),
 }  # fmt: skip
 _HERE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 
@@ -205,49 +197,6 @@ def _parts() -> dict[str, Equipment]:
     parts = [*equipment_items().values(), *(c.equipment() for c in chassis_types().values()),
              *modules]  # fmt: skip
     return {f"type:rack-equipment:{e.slug}": e for e in parts}
-
-
-def with_fronts(doc: Doc) -> Doc:
-    """A document with what each catalog part shows on its front: ports, handles, vents and lights
-    as thin plates. A bay is left open where it has a depth or a module.
-
-    Parameters
-    ----------
-    doc
-        A document of a rack or a part (``ifc.igz.igz_document``), which is changed.
-
-    Returns
-    -------
-    Doc
-        The same document.
-
-    Examples
-    --------
-    >>> from ictdesign.ifc.igz import igz_document
-    >>> from ictdesign.ifc.racks import equipment_model
-    >>> from ictdesign.spaces.rack_equipment import equipment
-    >>> doc = igz_document(equipment_model(equipment("management-switch-1ru")))
-    >>> before = len(doc["scene"]["protos"][0]["faces"])
-    >>> len(with_fronts(doc)["scene"]["protos"][0]["faces"]) - before  # 6 for each port
-    318
-    """
-    parts, done = _parts(), set()
-    for g in _walk(doc["scene"]["groups"]):
-        part = parts.get(g.get("ext", {}).get("ictdesign", {}).get("type", ""))
-        if part is None or g["proto"] in done:
-            continue
-        done.add(g["proto"])
-        shape = doc["scene"]["protos"][g["proto"]]
-        for p in face_layout(part).places().values():
-            if p.kind == "bay" and (p.depth_mm or g.get("children")):
-                continue
-            color, out_mm = _FRONT[p.kind]
-            left, low, _, _ = p.box_mm
-            plate = _box((left, -out_mm, low), (p.width_mm, out_mm, p.height_mm),
-                         _material(doc, f"front {p.kind}", color))  # fmt: skip
-            shape["faces"] += plate["faces"]
-            shape["edges"] += plate["edges"]
-    return doc
 
 
 # --- dynamic components -------------------------------------------------------------------------
@@ -407,9 +356,15 @@ def cabinet() -> Doc:
     return doc
 
 
-def _slides(group: Group, out_mm: float, which: Callable[[Group], bool] = lambda _: True) -> None:
-    """A click on one of a group's parts slides it out to the front, and the next one back."""
-    for g in filter(which, group["children"]):
+def _part_of(group: Group, known: dict[str, Equipment]) -> Equipment | None:
+    """The catalog part that a group is, or None."""
+    return known.get(group["ext"]["ictdesign"].get("type", ""))
+
+
+def _slides(group: Group, out_mm: float, which: Callable[[Group], bool]) -> None:
+    """A click on one of the parts in a group slides it out to the front, and the next one
+    back."""
+    for g in filter(which, [*_walk(group["children"])]):
         y_mm = round(g["xform"][13] * 1000, 3)
         make_dynamic(g, g["name"], (Attribute("y", y_mm),),
                      click=f'ANIMATE("Y",{y_mm:g},{y_mm - out_mm:g})')  # fmt: skip
@@ -430,16 +385,37 @@ def server(slug: str = "bay-server-2ru") -> Doc:
         The document.
     """
     part = chassis_type(slug).equipment()
-    doc = with_fronts(igz_document(equipment_model(part)))
+    doc = igz_document(equipment_model(part))
     top = doc["scene"]["groups"][0]
     top["component"] = True
     top["name"] = top["definition"] = f"{part.name}, modules to choose"
-    _slides(top, 110)
     known = _parts()
-    chosen = [g for g in top["children"] if known[g["ext"]["ictdesign"]["type"]].kind != "psu"]
-    for k, g in enumerate(chosen, 1):
-        _attributes(g).update(Attribute("hidden", 0, f"IF(Parent!a_modules<{k},1,0)")._entries())
-    n = len(chosen)
+    _slides(top, 110, lambda g: _part_of(g, known) is not None)
+    n = 0
+
+    def choose(group: Group) -> bool:
+        """Hide each module bay in a group until as many are fitted. A formula sees only the
+        group around it, so what is between hands the number down."""
+        nonlocal n
+        chosen = False
+        for g in group.get("children", ()):
+            part = _part_of(g, known)
+            if part is not None:
+                chosen |= part.kind != "psu"
+            elif choose(g):
+                chosen = True
+                if any(_part_of(m, known) for m in g["children"]):
+                    n += 1
+                    how = Attribute("hidden", 0, f"IF(Parent!a_modules<{n},1,0)")
+                else:
+                    how = Attribute("a_modules", 0, "Parent!a_modules", unit="INTEGER")
+                make_dynamic(g, g["name"], (how,))
+        return chosen
+
+    choose(top)
+    for g in _walk(top["children"]):
+        if "_a_modules_formula" in g["ext"].get(_KEY, {}).get("instance_attributes", {}):
+            _attributes(g)["a_modules"] = n
     fitted = Attribute("a_modules", n, label="Modules fitted", access="LIST", unit="INTEGER",
                        choices=tuple((str(k), k) for k in range(n + 1)))  # fmt: skip
     make_dynamic(top, "Server", (fitted,),
@@ -461,13 +437,13 @@ def service_rack(slug: str = "mgx-1.2-example") -> Doc:
     Doc
         The document.
     """
-    doc = with_fronts(igz_document(rack_model(fitted_rack(slug))))
+    doc = igz_document(rack_model(fitted_rack(slug)))
     top, known = doc["scene"]["groups"][0], _parts()
     top["component"] = True
     top["name"] = top["definition"] = f"{top['name']}, trays slide out"
 
     def moves(g: Group) -> bool:
-        part = known.get(g["ext"]["ictdesign"]["type"])
+        part = _part_of(g, known)
         return part is not None and part.kind in ("compute", "switch", "power-shelf",
                                                   "battery-shelf")  # fmt: skip
 
@@ -498,7 +474,7 @@ def rack_row(slug: str = "mgx-1.2-example", racks: int = 4) -> Doc:
     ('Row of MGX 1.2 example rack, 490 kW', 2)
     """
     rack = fitted_rack(slug)
-    doc = with_fronts(igz_document(rack_model(rack)))
+    doc = igz_document(rack_model(rack))
     one = doc["scene"]["groups"][0]
     one["component"] = True
     wide, load_kw = rack.frame_sizes_mm()[0], round(rack.load_w() / 1000, 1)
@@ -538,7 +514,7 @@ def library_components() -> Iterator[tuple[str, Doc]]:
     """
 
     def part(e: Equipment) -> Doc:
-        return with_fronts(igz_document(equipment_model(e)))
+        return igz_document(equipment_model(e))
 
     for f in rack_frames():
         yield "Rack frames", igz_document(rack_model(FittedRack(rack_product(f), ())))
@@ -551,7 +527,7 @@ def library_components() -> Iterator[tuple[str, Doc]]:
     for c in chassis_types().values():
         yield "Chassis", part(c.equipment())
     for r in fitted_racks().values():
-        yield "Complete racks", with_fronts(igz_document(rack_model(r)))
+        yield "Complete racks", igz_document(rack_model(r))
     for doc in (ladder_tray(), cabinet(), server(), service_rack(), rack_row()):
         yield "Dynamic", doc
 

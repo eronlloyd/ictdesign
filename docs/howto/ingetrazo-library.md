@@ -36,7 +36,8 @@ In IngeTrazo, open the *Components* tray and add the folder beside *My Library*.
 IFC class, its materials and layers, and what its front shows: ports, handles, vents and lights.
 
 Run it again after the catalog changes, and the same files are written over. A component that is
-already placed in a model is a copy, so it stays as it was until you replace it.
+already placed in a model stays as it was until you right click it and choose *Reload*, which reads
+its file again for every copy.
 
 ## The components with options
 
@@ -75,12 +76,12 @@ import json
 from pathlib import Path
 
 from ictdesign.ifc.igz import igz_document
-from ictdesign.ifc.igz_library import Attribute, make_dynamic, with_fronts
+from ictdesign.ifc.igz_library import Attribute, make_dynamic
 from ictdesign.ifc.racks import equipment_model
 from ictdesign.spaces.rack_equipment import equipment
 
 switch = equipment("management-switch-1ru")
-doc = with_fronts(igz_document(equipment_model(switch)))
+doc = igz_document(equipment_model(switch))
 top = doc["scene"]["groups"][0]
 top["component"] = True
 make_dynamic(

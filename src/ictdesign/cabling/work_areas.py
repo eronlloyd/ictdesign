@@ -473,7 +473,7 @@ def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Fu
     around = [bounding_box(a.outline) for a in areas]
     busy = [bounding_box(f.outline) for f in furniture] + around
     busy += [(b[0], b[3], b[2], b[3] + 200.0) for b in around]  # the work areas' labels
-    d = floor_plan(layout, **{"avoid": busy, **options})
+    d = floor_plan(layout, **{"avoid": busy, "grouped": False, **options})
     if proposed:
         draw_outlets(
             d, replace(layout, outlets=list(proposed), consolidation_points=[]), "proposed-"

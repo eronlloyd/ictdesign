@@ -50,9 +50,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
     from .racks import Device
 
-__all__ = ["rack_key", "rack_name", "find_rack", "space_key", "keepout_key", "pathway_key",
-           "run_key", "device_key", "port_key", "cable_key", "part_key", "parent_key", "keys",
-           "duplicates"]  # fmt: skip
+__all__ = ["rack_key", "rack_name", "row_key", "find_rack", "space_key", "keepout_key",
+           "pathway_key", "run_key", "device_key", "port_key", "cable_key", "part_key",
+           "parent_key", "keys", "duplicates"]  # fmt: skip
 
 
 def _source(element) -> str:
@@ -80,6 +80,27 @@ def rack_key(layout: Layout, p: PlacedRack) -> str:
         return _source(p)
     name = p.facility_id or p.rack.name or layout.identifier(p)
     return f"rack:{name}" if name else f"rack:#{layout.racks.index(p) + 1}"
+
+
+def row_key(name: str) -> str:
+    """A row of racks, or another NetBox rack group, by its name (``PlacedRack.group``).
+
+    Parameters
+    ----------
+    name
+        The group's name.
+
+    Returns
+    -------
+    str
+        The key.
+
+    Examples
+    --------
+    >>> row_key("Row A")
+    'rack-group:Row A'
+    """
+    return f"rack-group:{name}"
 
 
 def rack_name(layout: Layout, p: PlacedRack) -> str:

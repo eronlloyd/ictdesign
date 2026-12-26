@@ -60,11 +60,12 @@ def test_writing_twice_gives_the_same_files(tmp_path):
 
 
 def test_a_front_is_drawn_once_for_each_shape_and_leaves_fitted_bays_open():
-    plain = igz_document(equipment_model(equipment("power-shelf-72kw")))
-    faces = [len(p["faces"]) for p in plain["scene"]["protos"]]
-    drawn = lib.with_fronts(plain)["scene"]
-    assert any(len(p["faces"]) > n for p, n in zip(drawn["protos"], faces, strict=True))
-    assert not any(m["name"] == "front bay" for m in drawn["materials"])
+    scene = igz_document(equipment_model(equipment("power-shelf-72kw")))["scene"]
+    handles = [g for g in lib._walk(scene["groups"])
+               if g["ext"]["ictdesign"].get("kind") == "handle"]  # fmt: skip
+    assert len(handles) == 7
+    assert len({g["proto"] for g in handles}) == 2  # the power supplies' and the monitor's
+    assert not any(m["name"] == "front bay" for m in scene["materials"])
 
 
 def test_a_box_is_closed_and_faces_outward():
@@ -134,10 +135,12 @@ def test_a_cabinet_is_as_high_as_its_rack_units():
 @pytest.mark.parametrize(("slug", "power"), [("bay-server-1ru", 2), ("bay-server-2ru", 0)])
 def test_modules_go_in_from_the_first_bay_and_power_stays(slug, power):
     top = lib.server(slug)["scene"]["groups"][0]
-    hidden = [_kept(g).get("_hidden_formula") for g in top["children"]]
-    chosen = [h for h in hidden if h]
+    kept = [_kept(g) for g in lib._walk([top]) if lib._KEY in g["ext"]]
+    chosen = [k["_hidden_formula"] for k in kept if "_hidden_formula" in k]
     assert chosen == [f"IF(Parent!a_modules<{k},1,0)" for k in range(1, len(chosen) + 1)]
-    assert _kept(top)["a_modules"] == len(chosen) == len(hidden) - power
+    modules = sum("/module:" in g["ext"]["ictdesign"]["key"].rpartition("/bay:")[2]
+                  and "kind" not in g["ext"]["ictdesign"] for g in lib._walk([top]))  # fmt: skip
+    assert _kept(top)["a_modules"] == len(chosen) == modules - power
 
 
 def test_a_row_adds_up_its_racks():

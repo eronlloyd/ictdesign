@@ -164,10 +164,11 @@ linked part by part, and [`draw.diff`](../../reference/draw/diff.md) pairs a pla
 by the same ids:
 
 ```pycon
+>>> from ictdesign.draw.parts import part_tree
 >>> from ictdesign.spaces.floor import floor_plan
 >>> plan = floor_plan(lay)
->>> a01 = next(s for s in plan.items if getattr(s, "meta", None) and s.meta.id == "rack:A01")
->>> dict(a01.meta.data)["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
+>>> a01 = next(p for top in part_tree(plan) for p in top.walk() if p.id == "rack:A01")
+>>> dict(a01.data)["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
 True
 ```
 

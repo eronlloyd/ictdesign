@@ -49,10 +49,23 @@ from functools import cache
 from typing import Any
 
 from ..data import rows
-from ..draw import INK, MUTED, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
+from ..draw import (
+    INK,
+    MUTED,
+    Dim,
+    Drawing,
+    Group,
+    Meta,
+    Rect,
+    Style,
+    Text,
+    standard_layers,
+    translate,
+)
 from ..draw import Line as Stroke
+from ..draw.parts import Blocks
 from ..optical.transceivers import transceiver
-from ..parts.assembly import AssemblyType, Line, Occurrence
+from ..parts.assembly import AssemblyType, Line, Occurrence, part_key
 from ..parts.assembly import bom as _bom
 from ..problems import Problem
 from .device_faces import face_layout
@@ -68,6 +81,7 @@ from .rack_equipment import (
     equipment_rear,
     equipment_side_style,
     isometric_box,
+    isometric_point,
 )
 from .rack_products import RackProduct, rack_parts, rack_product
 from .rack_products import check as _check_product
@@ -135,9 +149,18 @@ class FittedRack:
         height = p.item.size_mm()[1]
         return range(p.unit, p.unit + self.product.frame.pitch(self.unit).units_for(height))
 
+    @property
+    def own_key(self) -> str:
+        """The rack's own stable key: ``rack:mgx-1.2-example``."""
+        return f"rack:{self.slug}"
+
+    def label(self, p: Placed) -> str:
+        """What a piece is called in this rack: its own name, else its label and unit."""
+        return p.name or f"{p.item.label} {p.unit}"
+
     def key(self, p: Placed) -> str:
         """The stable key of a piece: ``rack:mgx-1.2-example/compute:10``."""
-        return f"rack:{self.slug}/{p.item.kind}:{p.unit}"
+        return f"{self.own_key}/{p.item.kind}:{p.unit}"
 
     @property
     def front_mm(self) -> float:
@@ -440,55 +463,85 @@ def _drawing(rack: FittedRack, view: str) -> Drawing:
                    layers=standard_layers())  # fmt: skip
 
 
+def _whole(rack: FittedRack, items: list) -> Group:
+    """The rack, or a piece of its picture, as one part."""
+    return Group(tuple(items), title=rack.name,
+                 meta=Meta.of(rack.own_key, "rack", type=rack.product.slug))  # fmt: skip
+
+
+def _part(rack: FittedRack, role: str, n: int, *shapes, name: str = "") -> Group:
+    """A piece of the rack itself, by its role and number: an upright, the busbar."""
+    return Group(shapes, title=name or role.replace("-", " "),
+                 meta=Meta.of(part_key(rack.own_key, role, n), role))  # fmt: skip
+
+
+def _device(rack: FittedRack, p: Placed) -> Meta:
+    pitch = rack.product.frame.pitch(rack.unit)
+    return Meta.of(rack.key(p), "device", name=rack.label(p), type=p.item.slug,
+                   position=f"{pitch.unit} {p.unit}")  # fmt: skip
+
+
 def _face_items(rack: FittedRack, rear: bool, x: float = 0.0, loads: bool = False) -> list:
-    """The front or the rear of the rack with its top left corner at ``x``, 0."""
+    """The front or the rear of the rack with its top left corner at ``x``, 0: the rack as one
+    group with its parts in it, and with ``loads`` what each piece draws, beside it."""
     f, pitch = rack.product.frame, rack.product.frame.pitch(rack.unit)
     w, h, side = f.outer_width_mm, f.outer_height_mm, (f.outer_width_mm - _opening(rack)) / 2
     base, units = _heights(rack)
     bottom = h - base
-    items: list = [
-        Rect(x, 0, side, h, style="frame", title="upright"),
-        Rect(x + w - side, 0, side, h, style="frame", title="upright"),
-        Rect(x, 0, w, min(bottom - units, 60.0), style="frame", title="top"),
-        Rect(
-            x, bottom, w, base if f.base_angle_mm else min(base, 60.0), style="frame", title="base"
-        ),
-    ]
-    covered = rear and bool(rack.cartridges_mm())
+    # Uprights are numbered from the left as you stand at the front.
+    posts = (2, 1) if rear else (1, 2)
+    frame = [
+        _part(rack, "upright", posts[0], Rect(x, 0, side, h, style="frame")),
+        _part(rack, "upright", posts[1], Rect(x + w - side, 0, side, h, style="frame")),
+        _part(rack, "top", 1, Rect(x, 0, w, min(bottom - units, 60.0), style="frame")),
+        _part(rack, "base", 1, Rect(x, bottom, w, base if f.base_angle_mm else min(base, 60.0),
+                                    style="frame")),
+    ]  # fmt: skip
     # Units are numbered on the left upright, as you stand at that face.
+    scale: list = []
     for n in range(pitch.count):
         y = bottom - n * pitch.unit_mm
-        items.append(Stroke(x + side, y, x + w - side, y, style="slot"))
-        items.append(Text(x + side / 2, y - pitch.unit_mm / 2, f"{n + 1}", min(22.0, side * 0.6),
+        scale.append(Stroke(x + side, y, x + w - side, y, style="slot"))
+        scale.append(Text(x + side / 2, y - pitch.unit_mm / 2, f"{n + 1}", min(22.0, side * 0.6),
                           style="number"))  # fmt: skip
+    items: list = [*frame, _part(rack, "units", 1, *scale)]
+    covered = rear and bool(rack.cartridges_mm())
+    blocks = Blocks(EQUIPMENT_STYLES)
+    notes = []
     for p in rack.placed:
         gw, gh, _ = p.item.size_mm()
         top = bottom - (p.unit - 1) * pitch.unit_mm - gh
-        left = x + (w - gw) / 2
-        if rear:
+        seated = frozenset() if rear else frozenset(
+            s.cage.partition("/")[2] for s in rack.modules
+            if s.cage.partition("/")[0] == str(p.unit))  # fmt: skip
+
+        def drawn(key: str, p: Placed = p, seated: frozenset = seated) -> list:
+            if not rear:
+                return equipment_face(p.item, seated=seated, key=key, blocks=blocks)
             hidden = "interconnect " if covered else "\0"  # behind the cartridges
-            items += [i for i in equipment_rear(p.item, left, top)
-                      if not (getattr(i, "title", None) or "").startswith(hidden)]  # fmt: skip
-        else:
-            seated = {s.cage.partition("/")[2] for s in rack.modules
-                      if s.cage.partition("/")[0] == str(p.unit)}  # fmt: skip
-            items += equipment_face(p.item, left, top, seated=seated)
+            return [i for i in equipment_rear(p.item, key=key)
+                    if not (getattr(i, "title", None) or "").startswith(hidden)]  # fmt: skip
+
+        items.append(blocks.place(f"{p.item.slug}-{'rear' if rear else 'front'}", drawn,
+                                  (x + (w - gw) / 2, top), _device(rack, p), title=rack.label(p),
+                                  like=(p.item, seated)))  # fmt: skip
         if loads and p.draws_w:
-            items.append(Text(x + w + 24, top + gh / 2, f"{p.draws_w / 1000:g} kW", 24,
+            notes.append(Text(x + w + 24, top + gh / 2, f"{p.draws_w / 1000:g} kW", 24,
                               anchor="start", style="note"))  # fmt: skip
     if rear:
-        for cx, _, cz, cw, _, ch in rack.cartridges_mm():
-            items.append(Rect(x + w - cx - cw, h - cz - ch, cw, ch, style="switch-side",
-                              title="interconnect cartridge"))  # fmt: skip
+        for i, (cx, _, cz, cw, _, ch) in enumerate(rack.cartridges_mm(), 1):
+            items.append(_part(rack, "cartridge", i, Rect(
+                x + w - cx - cw, h - cz - ch, cw, ch, style="switch-side"),
+                name="interconnect cartridge"))  # fmt: skip
     if rear and "busbar" in rack.product.options:
-        items.append(Rect(x + w / 2 - 17.5, bottom - units, 35, units, style="copper",
-                          title="busbar"))  # fmt: skip
-    if rear:
-        for i in range(min(rack.product.options.get("manifold", 0), 2)):  # schematic places
-            at = x + side + 8 if i == 0 else x + w - side - 8 - _MANIFOLD_MM
-            items.append(Rect(at, bottom - units, _MANIFOLD_MM, units, style="cooling-front",
-                              title="manifold"))  # fmt: skip
-    return items
+        items.append(_part(rack, "busbar", 1, Rect(x + w / 2 - 17.5, bottom - units, 35, units,
+                                                   style="copper")))  # fmt: skip
+    if rear:  # schematic places, numbered from the left as you stand at the front
+        for i in range(min(rack.product.options.get("manifold", 0), 2)):
+            at = x + w - side - 8 - _MANIFOLD_MM if i == 0 else x + side + 8
+            items.append(_part(rack, "manifold", i + 1, Rect(
+                at, bottom - units, _MANIFOLD_MM, units, style="cooling-front")))  # fmt: skip
+    return [_whole(rack, items), *notes]
 
 
 def _side_items(rack: FittedRack, view: str, x: float = 0.0) -> list:
@@ -499,30 +552,84 @@ def _side_items(rack: FittedRack, view: str, x: float = 0.0) -> list:
     base, units = _heights(rack)
     bottom = h - base
 
-    def box(front: float, y: float, wide: float, high: float, style: str, title: str) -> Rect:
+    def box(front: float, y: float, wide: float, high: float, style: str) -> Rect:
         """A box that starts ``front`` mm behind the rack's front."""
         at = front if view == "right" else deep - front - wide
-        return Rect(x + at, y, wide, high, style=style, title=title)
+        return Rect(x + at, y, wide, high, style=style)
 
     items: list = []
     if not f.base_angle_mm:
         items = [
-            box(0, 0, deep, min(bottom - units, 60.0), "frame", "top"),
-            box(0, bottom, deep, min(base, 60.0), "frame", "base"),
+            _part(rack, "top", 1, box(0, 0, deep, min(bottom - units, 60.0), "frame")),
+            _part(rack, "base", 1, box(0, bottom, deep, min(base, 60.0), "frame")),
         ]
     for p in rack.placed:
         _, gh, gd = p.item.size_mm()
         top = bottom - (p.unit - 1) * pitch.unit_mm - gh
-        items.append(box(rack.front_mm, top, gd, gh, equipment_side_style(p.item), p.item.name))
-    for _, front, up, _, thick, high in rack.cartridges_mm()[:1]:
-        items.append(box(front, h - up - high, thick, high, "switch-side",
-                         "interconnect cartridges"))  # fmt: skip
+        items.append(Group((box(rack.front_mm, top, gd, gh, equipment_side_style(p.item)),),
+                           title=rack.label(p), meta=_device(rack, p)))  # fmt: skip
+    for i, (_, front, up, _, thick, high) in enumerate(rack.cartridges_mm()[:1], 1):
+        items.append(_part(rack, "cartridge", i, box(front, h - up - high, thick, high,
+                                                     "switch-side"),
+                           name="interconnect cartridges"))  # fmt: skip
+    near = 2 if view == "right" else 1  # the upright on this side
     if f.base_angle_mm:
-        return items + [box(y, h - z - high, thick, high, "frame", name)
-                        for name, (_, y, z), (_, thick, high) in f.two_post_boxes()]  # fmt: skip
-    items += [box(0, 0, _POST_MM, h, "frame", "upright"),
-              box(deep - _POST_MM, 0, _POST_MM, h, "frame", "upright")]  # fmt: skip
-    return items
+        for role, n, (_, y, z), (_, thick, high) in _two_post_parts(rack):
+            if role != "upright" or n == near:
+                items.append(_part(rack, role, n, box(y, h - z - high, thick, high, "frame")))
+        return [_whole(rack, items)]
+    items.append(_part(rack, "upright", near, box(0, 0, _POST_MM, h, "frame"),
+                       box(deep - _POST_MM, 0, _POST_MM, h, "frame")))  # fmt: skip
+    return [_whole(rack, items)]
+
+
+def _two_post_parts(rack: FittedRack) -> list[tuple[str, int, tuple, tuple]]:
+    """A two-post rack's metal, back to front: the role and number of each piece, its lower
+    front left corner and its size. The boxes of one angle share a number."""
+    boxes = rack.product.frame.two_post_boxes()
+    middle = rack.product.frame.outer_depth_mm / 2
+    out = []
+    for name, at, size in boxes:
+        # Uprights are numbered from the left, the rest from the front.
+        first = at[0] < size[0] if name == "upright" else at[1] < middle
+        out.append((name.replace(" ", "-"), 1 if first else 2, at, size))
+    return out
+
+
+def frame_parts(rack: FittedRack) -> list[tuple[str, str, list[tuple[tuple, tuple]]]]:
+    """The metal of the rack itself, piece by piece: its key, its name and its boxes, each the
+    lower front left corner (right, back and up, mm) and the width, depth and height. An upright is
+    a rack's whole left or right side, one post or two.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+
+    Returns
+    -------
+    list[tuple[str, str, list[tuple[tuple, tuple]]]]
+        The pieces.
+
+    Examples
+    --------
+    >>> [key for key, _, _ in frame_parts(fitted_rack("mgx-1.2-example"))]
+    ['rack:mgx-1.2-example/base:1', 'rack:mgx-1.2-example/upright:1', \
+'rack:mgx-1.2-example/upright:2', 'rack:mgx-1.2-example/top:1']
+    """
+    w, h, deep, side, post, base, units = rack.frame_sizes_mm()
+    top = base + units
+    pieces = _two_post_parts(rack) or [
+        ("base", 1, (0, 0, 0), (w, deep, base)),
+        *(("upright", n, (x, y, base), (side, post, units))
+          for n, x in ((1, 0), (2, w - side)) for y in (0, deep - post)),
+        ("top", 1, (0, 0, top), (w, deep, h - top)),
+    ]  # fmt: skip
+    found: dict[str, tuple[str, list]] = {}
+    for role, n, at, size in pieces:
+        key = part_key(rack.own_key, role, n)
+        found.setdefault(key, (role.replace("-", " ").capitalize(), []))[1].append((at, size))
+    return [(key, name, boxes) for key, (name, boxes) in found.items()]
 
 
 def _plan_items(rack: FittedRack, x: float = 0.0, y: float = 0.0) -> list:
@@ -530,20 +637,21 @@ def _plan_items(rack: FittedRack, x: float = 0.0, y: float = 0.0) -> list:
     the lower edge, its uprights, and the outline of the largest piece under its top."""
     f = rack.product.frame
     w, deep, side = f.outer_width_mm, f.outer_depth_mm, (f.outer_width_mm - _opening(rack)) / 2
-    items: list = [Rect(x, y, w, deep, style="frame-top", title="top")]
-    items += [Rect(x + a, y + deep - b - thick, wide, thick, style="frame", title=name)
-              for name, (a, b, _), (wide, thick, _) in f.two_post_boxes()
-              if name == "upright"]  # fmt: skip
+    items: list = [_part(rack, "top", 1, Rect(x, y, w, deep, style="frame-top"))]
+    items += [_part(rack, role, n, Rect(x + a, y + deep - b - thick, wide, thick, style="frame"))
+              for role, n, (a, b, _), (wide, thick, _) in _two_post_parts(rack)
+              if role == "upright"]  # fmt: skip
     if not f.base_angle_mm:
-        items += [Rect(x + a, y + b, side, _POST_MM, style="frame", title="upright")
-                  for a in (0, w - side) for b in (0, deep - _POST_MM)]  # fmt: skip
+        items += [_part(rack, "upright", n, *(Rect(x + a, y + b, side, _POST_MM, style="frame")
+                                              for b in (0, deep - _POST_MM)))
+                  for n, a in ((1, 0), (2, w - side))]  # fmt: skip
     if rack.placed:
         gw = max(p.item.size_mm()[0] for p in rack.placed)
         gd = max(p.item.size_mm()[2] for p in rack.placed)
         items.append(Rect(x + (w - gw) / 2, y + deep - rack.front_mm - gd, gw, gd, style="hidden",
                           title="equipment below"))  # fmt: skip
     items.append(Text(x + w / 2, y + deep - 100, "FRONT", 36, style="gear-label", halo="#ffffff"))
-    return items
+    return [_whole(rack, items)]
 
 
 def fitted_elevation(rack: FittedRack, *, loads: bool = True) -> Drawing:
@@ -612,11 +720,9 @@ def fitted_views(rack: FittedRack) -> Drawing:
               Text(x + wide / 2, h + 80, name, 44, style="note"))  # fmt: skip
     solid = fitted_isometric(rack, title=False)
     box = solid.bounds()
-    dx, dy = 0.0, 0.0
     if box:
         dx, dy = w + 2 * gap - box[0], -gap * 0.6 - box[3]
-        d.add(*(Polygon(tuple((px + dx, py + dy) for px, py in s.points), style=s.style,
-                        title=s.title) for s in solid.items if isinstance(s, Polygon)))  # fmt: skip
+        d.add(Group(tuple(solid.items), translate(dx, dy)))
     top_y = -gap - deep
     d.add(
         *_plan_items(rack, 0, top_y),
@@ -645,27 +751,38 @@ def fitted_isometric(rack: FittedRack, *, title: bool = True) -> Drawing:
     faces = ("frame", "frame-side", "frame-top")
     foot = min(base, 60.0)
 
-    def post(x: float, y: float) -> list:
-        return isometric_box((side, h - 60 - base, _POST_MM), (x, y, base), faces, "upright")
+    def solid(role: str, n: int, size: tuple, at: tuple) -> Group:
+        return _part(rack, role, n, *isometric_box(size, at, faces))
+
+    def posts(y: float) -> list:
+        size = (side, h - 60 - base, _POST_MM)
+        return [solid("upright", n, size, (x, y, base)) for n, x in ((1, 0), (2, w - side))]
 
     # Back to front, bottom to top, so nearer parts cover farther ones.
-    two = [(y, isometric_box(size, (x, y, z), faces, name))
-           for name, (x, y, z), size in f.two_post_boxes()
-           for size in [(size[0], size[2], size[1])]]  # fmt: skip
+    two = [(at[1], solid(role, n, (wide, high, thick), at))
+           for role, n, at, (wide, thick, high) in _two_post_parts(rack)]  # fmt: skip
     middle = f.outer_depth_mm / 2
-    items: list = [i for y, box in two if y >= middle for i in box] if two else [
-        *isometric_box((w, foot, deep), (0, 0, base - foot), faces, "base"),
-        *post(0, deep - _POST_MM), *post(w - side, deep - _POST_MM),
-    ]  # fmt: skip
+    items: list = (
+        [i for y, i in two if y >= middle]
+        if two
+        else [solid("base", 1, (w, foot, deep), (0, 0, base - foot)), *posts(deep - _POST_MM)]
+    )
+    blocks = Blocks(EQUIPMENT_STYLES)
     for p in rack.placed:
-        gw, _, _ = p.item.size_mm()
-        z = base + (p.unit - 1) * pitch.unit_mm
-        items += equipment_isometric(p.item, ((w - gw) / 2, rack.front_mm, z))
-    items += [i for y, box in two if y < middle for i in box] if two else [
-        *post(0, 0), *post(w - side, 0),
-        *isometric_box((w, 60, deep), (0, 0, h - 60), faces, "top"),
-    ]  # fmt: skip
-    d.add(*items)
+
+        def drawn(key: str, p: Placed = p) -> list:
+            return equipment_isometric(p.item, key=key, blocks=blocks)
+
+        at = (w - p.item.size_mm()[0]) / 2, rack.front_mm, base + (p.unit - 1) * pitch.unit_mm
+        items.append(blocks.place(f"{p.item.slug}-isometric", drawn, isometric_point(*at),
+                                  _device(rack, p), title=rack.label(p),
+                                  like=p.item))  # fmt: skip
+    items += (
+        [i for y, i in two if y < middle]
+        if two
+        else [*posts(0), solid("top", 1, (w, 60, deep), (0, 0, h - 60))]
+    )
+    d.add(_whole(rack, items))
     box = d.bounds()
     if box and title:
         d.add(Text((box[0] + box[2]) / 2, box[3] + 60, rack.name, 40.0))

@@ -180,6 +180,21 @@ CORNERS = ("bottom-right", "top-right", "bottom-left", "top-left")
 LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
 
 
+def _apart(items) -> list:
+    """Items with a group of parts taken apart, since what is between a room's rows is open."""
+    from .shapes import Group
+    from .transform import IDENTITY
+
+    out: list = []
+    for it in items:
+        if (isinstance(it, Group) and it.transform == IDENTITY
+                and any(isinstance(i, Group) for i in it.items)):  # fmt: skip
+            out += _apart(it.items)
+        else:
+            out.append(it)
+    return out
+
+
 def open_corner(drawing, w: float, h: float, *, gap: float = LEGEND_GAP_MM,
                 corner: str = "bottom-right", margin: float | None = None,
                 ignore: tuple[str, ...] = ()) -> tuple[float, float] | None:  # fmt: skip
@@ -248,7 +263,7 @@ def open_corner(drawing, w: float, h: float, *, gap: float = LEGEND_GAP_MM,
         return None
     d = drawing if isinstance(drawing, Drawing) else Drawing()
     boxes = []
-    for item in d.items:
+    for item in _apart(d.items):
         found = [b for it, t, layer in walk((item,), drawing=d)
                  if layer not in ignore and (b := shape_bounds(it, t, d.font))]  # fmt: skip
         if found:

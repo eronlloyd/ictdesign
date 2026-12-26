@@ -30,15 +30,29 @@ a rack read the same places.
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING, Literal, get_args
 
 from ..data import rows
-from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text, standard_layers
+from ..draw import (
+    Circle,
+    Dim,
+    Drawing,
+    Group,
+    Line,
+    Meta,
+    Polygon,
+    Rect,
+    Style,
+    Text,
+    standard_layers,
+)
 from ..draw.text import fit_size, text_width
 from ..errors import ICTDesignError
+from ..parts.assembly import part_key
 from ..parts.formfactors import by_netbox, form_factor, form_factors
 from ..problems import Problem
 
@@ -47,8 +61,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .racks import DeviceType, InterfaceTemplate
 
 __all__ = ["FACE_STYLES", "SIDES", "SLOT_KINDS", "Callouts", "FaceError", "FaceLayout",
-           "FacePlace", "Slot", "arrange", "face_callouts", "face_drawing", "face_items",
-           "face_layout", "face_style", "slot_size"]  # fmt: skip
+           "FacePart", "FacePlace", "Slot", "arrange", "bay_module_key", "face_callouts",
+           "face_drawing", "face_items", "face_layout", "face_style", "face_tree",
+           "slot_size"]  # fmt: skip
 
 Side = Literal["front", "rear"]
 SlotKind = Literal["port", "bay", "inlet", "vent", "label", "connector", "handle", "latch",
@@ -516,11 +531,90 @@ def _contacts(p: FacePlace, x: float, y: float) -> list:
     return out
 
 
+@dataclass(frozen=True, slots=True)
+class FacePart:
+    """A thing on a face as a part of its device: its ``key``, its ``place``, the ``module`` in
+    it, by its key, for a bay with a module, and the ``parts`` that are in it or on it."""
+
+    key: str
+    place: FacePlace
+    module: str = ""
+    parts: tuple[FacePart, ...] = ()
+
+
+def bay_module_key(key: str, bay: str) -> str:
+    """The key of the module in a device's bay: ``rack:A1/power-shelf:3/bay:2/module:1``."""
+    return part_key(f"{key}/bay:{bay}", "module", 1)
+
+
+def face_tree(layout: FaceLayout, key: str = "device") -> tuple[FacePart, ...]:
+    """What is on a face, each thing in the bay it is in: a drive's light is part of the drive,
+    not of the server. Bays come first and handles, latches, lights and buttons last, as they are
+    drawn.
+
+    A port's key is ``spaces.keys.port_key`` without its side, a bay's its device's key and its
+    name, and that of anything else a number of its kind (``parts.assembly.part_key``). The IFC
+    and IngeTrazo exports and the drawings use the same keys.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    key
+        The device's key.
+
+    Returns
+    -------
+    tuple[FacePart, ...]
+        What is on the device itself, with the rest in it.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.module_bays import chassis_type
+    >>> srv = face_layout(chassis_type("bay-server-2ru").equipment())
+    >>> row = face_tree(srv, "srv")[0]
+    >>> bay = row.parts[0]
+    >>> row.key, bay.key, bay.module
+    ('srv/bay:Row 1 - Long 1.B', 'srv/bay:R1 1.B-1', 'srv/bay:R1 1.B-1/module:1')
+    """
+    places = [p for s in layout.slots for p in s.places().values()]
+    places.sort(key=lambda p: (p.kind in _ON_TOP, p.kind not in ("bay", "vent")))
+    bays = [p for p in places if p.kind == "bay"]
+    homes: dict[int, list[FacePlace]] = {}
+    for p in places:
+        around = [b for b in bays if b is not p and _inside(p.box_mm, b.box_mm)
+                  and not (p.kind == "bay" and _inside(b.box_mm, p.box_mm))]  # fmt: skip
+        home = min(around, key=lambda b: b.width_mm * b.height_mm, default=None)
+        homes.setdefault(id(home) if home else 0, []).append(p)
+    rear = "rear-" if layout.side == "rear" else ""
+
+    def parts(home: int, parent: str) -> tuple[FacePart, ...]:
+        count: Counter[str] = Counter()
+        out = []
+        for p in homes.get(home, ()):
+            count[p.kind] += 1
+            module = ""
+            if p.kind == "bay":
+                own = f"{key}/bay:{p.name}"
+                module = bay_module_key(key, p.name) if p.module else ""
+            elif p.kind == "port":
+                own = f"port:{key}:{p.name}"
+            elif p.kind == "inlet":
+                own = f"port:{key}:{':'.join(p.name.rsplit(' ', 1))}"
+            else:
+                own = part_key(parent, f"{rear}{p.kind}", count[p.kind])
+            inside = parts(id(p), module or own) if p.kind == "bay" else ()
+            out.append(FacePart(own, p, module, inside))
+        return tuple(out)
+
+    return parts(0, key)
+
+
 def face_items(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
-               seated: Collection[str] = (),
-               styles: Mapping[str, str] | None = None) -> list:  # fmt: skip
-    """The slots of a face at full size, the face's top left corner at ``x_mm``, ``y_mm``: bays
-    first, then what is in them.
+               seated: Collection[str] = (), styles: Mapping[str, str] | None = None,
+               key: str = "device") -> list:  # fmt: skip
+    """The slots of a face at full size, the face's top left corner at ``x_mm``, ``y_mm``: a
+    ``Group`` for each, with what is in it (``face_tree``), bays first.
 
     Parameters
     ----------
@@ -535,6 +629,8 @@ def face_items(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
     styles
         Another style for a kind of slot, or for ``module`` and ``tab``, in place of ``face-`` and
         the kind.
+    key
+        The device's key, which the ids of its parts start from.
 
     Returns
     -------
@@ -542,40 +638,49 @@ def face_items(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
         The drawing's items.
     """
     use = {k: f"face-{k}" for k in (*SLOT_KINDS, "module", "tab")} | dict(styles or {})
-    out: list = []
-    places = [p for s in layout.slots for p in s.places().values()]
-    for p in sorted(places, key=lambda p: (p.kind in _ON_TOP, p.kind not in ("bay", "vent"))):
+
+    def group(kind: str, of: str, items: list, title: str) -> Group:
+        return Group(tuple(items), title=title, meta=Meta.of(of, kind, name=title))
+
+    def drawn(part: FacePart) -> Group:
+        p = part.place
         left, _, _, top = p.box_mm
         x, y = x_mm + left, y_mm + layout.height_mm - top
+        inside = [drawn(i) for i in part.parts]
         if p.kind == "label":
             size = fit_size(p.name, p.height_mm, p.width_mm, smallest=1.0) or 1.0
-            out.append(Text(x_mm + p.x_mm, y + p.height_mm / 2, p.name, size,
-                            style=use["label"]))  # fmt: skip
-            continue
+            return group(p.kind, part.key, [Text(x_mm + p.x_mm, y + p.height_mm / 2, p.name, size,
+                                                 style=use["label"])], p.name)  # fmt: skip
         if p.kind == "handle":
-            out += _handle(p, x, y, use["handle"], p.name)
-            continue
+            return group(p.kind, part.key, _handle(p, x, y, use["handle"], p.name), p.name)
         short = min(p.width_mm, p.height_mm)
         rx = {"light": short / 2, "button": short / 2, "latch": short * 0.2}.get(p.kind, 0)
-        out.append(Rect(x, y, p.width_mm, p.height_mm, rx=rx, title=p.name,
-                        style=face_style(p) if p.color else use[p.kind]))  # fmt: skip
-        if p.module:  # what is in the bay, with its latch at one end
-            tall = p.height_mm > p.width_mm
-            out += [Rect(x, y, p.width_mm, p.height_mm, style=use["module"], title=p.name),
-                    Rect(x + p.width_mm * (0.2 if tall else 0.03),
-                         y + p.height_mm * (0.03 if tall else 0.2),
-                         p.width_mm * (0.6 if tall else 0.05),
-                         p.height_mm * (0.05 if tall else 0.6), style="face-slot")]  # fmt: skip
+        out: list = [Rect(x, y, p.width_mm, p.height_mm, rx=rx, title=p.name,
+                          style=face_style(p) if p.color else use[p.kind])]  # fmt: skip
         if p.kind == "vent" and not p.name.startswith("panel"):
             out += _grille(p, x, y)
         if p.contacts:
             out += _contacts(p, x, y)
+        if part.module:  # what is in the bay, with its latch at one end
+            tall = p.height_mm > p.width_mm
+            out.append(group("module", part.module, [
+                Rect(x, y, p.width_mm, p.height_mm, style=use["module"], title=p.name),
+                Rect(x + p.width_mm * (0.2 if tall else 0.03),
+                     y + p.height_mm * (0.03 if tall else 0.2),
+                     p.width_mm * (0.6 if tall else 0.05),
+                     p.height_mm * (0.05 if tall else 0.6), style="face-slot"),
+                *inside], f"module in {p.name}"))  # fmt: skip
+        else:
+            out += inside
         if p.name in seated:
-            out += [Rect(x, y, p.width_mm, p.height_mm, style=use["module"],
-                         title=f"module in {p.name}"),
-                    Rect(x + p.width_mm * 0.3, y + p.height_mm * 0.15, p.width_mm * 0.4,
-                         p.height_mm * 0.2, style=use["tab"])]  # fmt: skip
-    return out
+            out.append(group("module", part_key(part.key, "module", 1), [
+                Rect(x, y, p.width_mm, p.height_mm, style=use["module"],
+                     title=f"module in {p.name}"),
+                Rect(x + p.width_mm * 0.3, y + p.height_mm * 0.15, p.width_mm * 0.4,
+                     p.height_mm * 0.2, style=use["tab"])], f"module in {p.name}"))  # fmt: skip
+        return group(p.kind, part.key, out, p.name)
+
+    return [drawn(part) for part in face_tree(layout, key)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -699,8 +804,11 @@ def face_drawing(device: Equipment | DeviceType | FaceLayout, side: Side = "fron
     title = f"{f.name or 'Device'}, {f.side}"
     d = Drawing(units="mm", title=title, desc=f"{title}: its ports, bays and labels.", font=4.0,
                 stroke=0.3, styles=dict(FACE_STYLES), layers=standard_layers())  # fmt: skip
-    d.add(Rect(0, 0, f.width_mm, f.height_mm, rx=1.0, style="face", title=f.name),
-          *face_items(f, seated=seated))  # fmt: skip
+    slug = getattr(device, "slug", "")
+    key = f"rack-equipment:{slug}" if slug else "device"
+    outline = Rect(0, 0, f.width_mm, f.height_mm, rx=1.0, style="face", title=f.name)
+    d.add(Group((outline, *face_items(f, seated=seated, key=key)), title=f.name,
+                meta=Meta.of(key, "device", name=f.name)))  # fmt: skip
     above = below = 0.0
     if any(s.kind in (*_ON_TOP, "connector") for s in f.slots):
         named = face_callouts(f)

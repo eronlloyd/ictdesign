@@ -7,6 +7,7 @@ import pytest
 from ictdesign.cabling.rack_catalog import part_sheet
 from ictdesign.data import rows
 from ictdesign.draw import Circle, Line, Polygon, Text, to_svg
+from ictdesign.draw.parts import leaf_shapes
 from ictdesign.draw.text import text_width
 from ictdesign.ifc.racks import equipment_model
 from ictdesign.spaces.device_faces import face_callouts, face_layout
@@ -159,10 +160,11 @@ def test_a_folding_handle_stands_beside_its_mounts():
     e = equipment("bbu-3kw")
     handle = face_layout(e).places()["handle"]
     d = module_faces(e)
-    mounts = [i for i in d.items if isinstance(i, Circle) and i.style == "face-mount"]
+    shapes = [i for i, _ in leaf_shapes(d.items)]
+    mounts = [i for i in shapes if isinstance(i, Circle) and i.style == "face-mount"]
     assert len(mounts) == 2
     assert all(m.cx == pytest.approx(handle.x_mm - 10) for m in mounts)
-    holes = [i for i in d.items if isinstance(i, Polygon) and len(i.points) == 6]
+    holes = [i for i in shapes if isinstance(i, Polygon) and len(i.points) == 6]
     assert len(holes) > 50  # the fan's grille is a honeycomb
 
 

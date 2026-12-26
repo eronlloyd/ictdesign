@@ -802,7 +802,7 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
     """
     colors = _colors(tree, flows)
     start = tree.name(tree.start)
-    d = floor_plan(layout, clearances=False, problems=False,
+    d = floor_plan(layout, grouped=False, clearances=False, problems=False,
                    title=title or f"{layout.floor.name}: tray branches from {start}")  # fmt: skip
     x0, y0, x1, y1 = layout.floor.bounds
     size = max(x1 - x0, y1 - y0)
@@ -922,7 +922,7 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
     Drawing
         The drawing, in mm, at full size.
     """
-    d = floor_plan(layout, clearances=False, problems=False,
+    d = floor_plan(layout, grouped=False, clearances=False, problems=False,
                    title=title or f"{layout.floor.name}: tray nodes")  # fmt: skip
     x0, y0, x1, y1 = layout.floor.bounds
     u = max(max(x1 - x0, y1 - y0) / 105, 60.0)

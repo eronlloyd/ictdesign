@@ -132,9 +132,31 @@ class Port:
 
 
 @dataclass(frozen=True, slots=True)
+class Detail:
+    """Something on a product that is too small to be an element of its own: a port, a bay, a
+    handle, a vent. It is a box ``at`` its lower left front corner in the type's frame, of
+    ``size`` (width, depth, height), and ``parts`` are in it or on it. ``is_open`` is a bay with
+    nothing in front of it. ``key`` starts with the type's key; ``key_on`` gives it on an
+    element."""
+
+    key: str
+    kind: str
+    name: str
+    at: Point3
+    size: Point3
+    is_open: bool = False
+    parts: tuple[Detail, ...] = ()
+
+    def key_on(self, type_key: str, element_key: str) -> str:
+        """Its key on an element of the type: ``port:rack:A1/switch:4:12``."""
+        return self.key.replace(type_key, element_key, 1)
+
+
+@dataclass(frozen=True, slots=True)
 class ElementType:
     """A product type: its key, IFC class and predefined type, name, property sets and, when
-    its occurrences share one shape, that shape (a representation map)."""
+    its occurrences share one shape, that shape (a representation map). ``details`` are what is
+    on it: an IngeTrazo file has a component for each, an IFC file the ports of its elements."""
 
     key: str
     ifc_class: str
@@ -144,6 +166,7 @@ class ElementType:
     psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
     geometry: tuple[Geometry, ...] = ()
     style: str = ""
+    details: tuple[Detail, ...] = ()
 
     @property
     def global_id(self) -> str:
@@ -957,7 +980,7 @@ def _phase(pset: str, status: str) -> tuple[str, tuple]:
 
 def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list[Element],
                                                          dict[str, tuple]]:  # fmt: skip
-    from ..spaces.keys import device_key, rack_key
+    from ..spaces.keys import device_key, rack_key, space_key
     from ..spaces.rack_views import frame
     from ..spaces.racks import device_types, rack_types
 
@@ -1001,7 +1024,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
         name = layout.label(p)
         space = ""
         if p.space is not None:
-            space = f"space:{p.space.name}"
+            space = space_key(p.space)
         out.append(Element(rk, "IfcFurniture", fp, fo, name, origin, ax, tag=p.facility_id
                            or layout.identifier(p), type_key=tkey,
                            psets=(_pset("ICT_Rack", ("Status", _label(p.status)),
@@ -1472,6 +1495,7 @@ def ifc_model(
                       for e in m.elements]  # fmt: skip
         m.elements += celems
         m.connections += conns
+    m.groups = _collections(layout, m.elements)
     used = {s for e in m.elements for s in e.systems}
     m.systems = [System(k, n, p) for k, n, p in (
         ("system:communication", "Telecommunications", "COMMUNICATION"),
@@ -1482,6 +1506,26 @@ def ifc_model(
         if _system_key(rec.name) in used
     ]
     return m
+
+
+def _collections(layout: Layout, elements: list[Element]) -> list[Group]:
+    """The rows of racks (``PlacedRack.group``) and the pathways, each with what it is made of: its
+    runs, fittings, supports and waterfalls. A fitting between two pathways is the first one's."""
+    from ..pathways.components import components
+    from ..spaces.keys import pathway_key, rack_key, row_key
+
+    there = {e.key for e in elements}
+    rows: dict[str, list[str]] = {}
+    for p in layout.racks:
+        if p.group and rack_key(layout, p) in there:
+            rows.setdefault(p.group.name, []).append(rack_key(layout, p))
+    ways: dict[str, list[str]] = {}
+    for c in components(layout):
+        if c.key in there:
+            ways.setdefault(c.pathway, []).append(c.key)
+    return [Group(row_key(n), n, tuple(keys), "RACKGROUP") for n, keys in rows.items()] + [
+        Group(pathway_key(w), w.name, tuple(ways[w.name]), "PATHWAY")
+        for w in layout.pathways if w.name in ways]  # fmt: skip
 
 
 # A pathway system's service (``pathways.systems``) as an ``IfcDistributionSystemEnum``.

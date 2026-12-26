@@ -6,8 +6,8 @@ Its boxes are at the sizes their documents publish. ``ifc.write.model_to_ifc`` w
 file, ``ifc.igz`` an IngeTrazo document and ``ifc.mesh`` a mesh for other programs;
 ``write_rack_ifc`` makes the model and the IFC file in one step.
 
-* the rack is an ``IfcFurniture`` ``TECHNICALCABINET`` with its uprights, base and top, and
-  everything in it is part of it;
+* the rack is an ``IfcFurniture`` ``TECHNICALCABINET`` and everything in it is part of it: its
+  own uprights, base and top, each an ``IfcMember``, and its equipment;
 * power shelves and their modules are ``IfcTransformer`` ``RECTIFIER``, battery shelves
   ``IfcElectricFlowStorageDevice`` ``BATTERY``, compute trays
   ``IfcCommunicationsAppliance`` ``COMPUTER``, switches ``NETWORKAPPLIANCE``;
@@ -21,7 +21,9 @@ file, ``ifc.igz`` an IngeTrazo document and ``ifc.mesh`` a mesh for other progra
   ``CARTRIDGE``.
 
 A part placed many times is one type with one shape. What each part is, its power and its weight
-are in property set ``ICT_RackEquipment``; a value that is not known is left out.
+are in property set ``ICT_RackEquipment``; a value that is not known is left out. The type also
+has ``details``: every port, bay, vent and handle that ``spaces.device_faces`` puts on it, which
+``ifc.igz`` draws. Keys are those of the drawings (``draw.parts``), so a port has one id in both.
 
 >>> from ictdesign.spaces.fitted_racks import fitted_rack
 >>> m = rack_model(fitted_rack("mgx-1.2-example"))
@@ -31,6 +33,7 @@ are in property set ``ICT_RackEquipment``; a value that is not known is left out
 >>> from collections import Counter
 >>> for (cls, kind), n in Counter((e.ifc_class, e.predefined) for e in m.elements[1:]).items():
 ...     print(n, cls, kind)
+4 IfcMember USERDEFINED
 12 IfcTransformer RECTIFIER
 18 IfcCommunicationsAppliance COMPUTER
 11 IfcCommunicationsAppliance NETWORKAPPLIANCE
@@ -45,13 +48,16 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..parts.assembly import part_key
 from ..parts.formfactors import form_factor
-from ..spaces.device_faces import FacePlace, face_layout
+from ..spaces.device_faces import SIDES, FacePart, FacePlace, bay_module_key, face_layout, face_tree
+from ..spaces.fitted_racks import frame_parts
 from ..spaces.module_bays import seated_modules
 from ..spaces.rack_cabling import link_path
-from ..spaces.rack_equipment import port_places
+from ..spaces.rack_equipment import busbar_clip_mm, port_places
 from .mapping import SCHEMAS, resolve
 from .model import (
+    Detail,
     Element,
     ElementType,
     Geometry,
@@ -174,12 +180,43 @@ def _type(e: Equipment, schema: str) -> ElementType:
               ("HeatRemoved", power(e.cooling_w)), ("Source", ("IfcText", e.source))),
     )  # fmt: skip
     return ElementType(f"type:rack-equipment:{e.slug}", f"{cls}Type", pre, obj, e.name, psets,
-                       _shape(e), look)  # fmt: skip
+                       _shape(e), look, _details(e, f"type:rack-equipment:{e.slug}"))  # fmt: skip
+
+
+_THICK_MM = {"port": 0.4, "inlet": 0.4, "connector": 0.4, "bay": 0.2, "vent": 0.3, "handle": 12.0,
+             "latch": 1.5, "light": 0.8, "button": 1.0, "label": 0.3}  # fmt: skip
+"""How far what is on a face stands out, so that it is seen: drawn, not measured."""
+
+
+def _details(e: Equipment, key: str) -> tuple[Detail, ...]:
+    """What is on a part's front and rear, each thing in the bay it is in."""
+    w, _, d = e.size_mm()
+
+    def detail(part: FacePart, rear: bool) -> Detail:
+        p = part.place
+        left, low, right, _ = p.box_mm
+        out = _THICK_MM[p.kind]
+        is_open = p.kind == "bay" and bool(p.depth_mm or p.module or e.holds)
+        at = (w - right, d, low) if rear else (left, 0.0 if is_open else -out, low)
+        return Detail(part.key, p.kind, p.name, _three(at), _three((p.width_mm, out, p.height_mm)),
+                      is_open, tuple(detail(i, rear) for i in part.parts))  # fmt: skip
+
+    out = [detail(part, side == "rear") for side in SIDES
+           for part in face_tree(face_layout(e, side), key)]  # fmt: skip
+    if any(c.kind == "busbar" and c.face == "rear" for c in e.connections):
+        left, low, wide, high = busbar_clip_mm(e)
+        out.append(Detail(part_key(key, "busbar-clip", 1), "busbar-clip", "busbar clip",
+                          _three((left, d, low)), _three((wide, 0.4, high))))  # fmt: skip
+    return tuple(out)
+
+
+def _three(p: tuple[float, float, float]) -> Point3:
+    return _r(p[0]), _r(p[1]), _r(p[2])
 
 
 def _ports(e: Equipment, key: str) -> tuple[Port, ...]:
     """The power inlets and coolant couplings on a part's rear, spread evenly across it."""
-    _, _, d = e.size_mm()
+    w, _, d = e.size_mm()
     out = []
     for name, p in face_layout(e, "rear").places("inlet").items():
         kind, _, n = name.rpartition(" ")
@@ -187,7 +224,7 @@ def _ports(e: Equipment, key: str) -> tuple[Port, ...]:
         out.append(Port(f"port:{key}:{kind}:{n}", name,
                         "PIPE" if pipe else "CABLE", "SOURCEANDSINK" if pipe else "SINK",
                         "CHILLEDWATER" if pipe else "ELECTRICAL",
-                        (_r(p.x_mm), _r(d), _r(p.z_mm)), "Position schematic"))  # fmt: skip
+                        (_r(w - p.x_mm), _r(d), _r(p.z_mm)), "Position schematic"))  # fmt: skip
     front = face_layout(e)
     spots = front.places("port")
     for t in e.ports:
@@ -229,7 +266,8 @@ def _module_elements(rack: FittedRack, schema: str, types: dict) -> list[Element
         x, y, z = rack.at_mm(p)
         at = (_r(x + px - ff.width_mm / 2), _r(y - (ff.length_mm - ff.in_cage_mm)),
               _r(z + pz - ff.height_mm / 2))  # fmt: skip
-        out.append(Element(f"{rack.key(p)}/{cage}", "IfcCommunicationsAppliance", kind.predefined,
+        key = part_key(f"port:{rack.key(p)}:{cage}", "module", 1)
+        out.append(Element(key, "IfcCommunicationsAppliance", kind.predefined,
                            kind.object_type, f"{t.name} in {s.cage}", at, type_key=kind.key,
                            style=kind.style, parent=rack.key(p),
                            systems=("system:communication",)))  # fmt: skip
@@ -289,12 +327,12 @@ def _place(e: Equipment, key: str, name: str, at: Point3, schema: str, types: di
         for (m, i), p in zip(modules, bays, strict=False):
             mw, mh, _ = m.size_mm()
             spot = (_r(at[0] + p.x_mm - mw / 2), _r(at[1]), _r(at[2] + p.z_mm - mh / 2))
-            out += _place(m, f"{key}/{m.kind}:{i}", f"{m.label} {i}", spot, schema, types,
+            out += _place(m, bay_module_key(key, p.name), f"{m.label} {i}", spot, schema, types,
                           parent=key)  # fmt: skip
     for p, m in seated_modules(e):
         left, low, _, _ = p.box_mm
         spot = (_r(at[0] + left), _r(at[1]), _r(at[2] + low))
-        out += _place(m, f"{key}/bay:{p.name}", f"{m.label} {p.name}", spot, schema, types,
+        out += _place(m, bay_module_key(key, p.name), f"{m.label} {p.name}", spot, schema, types,
                       parent=key)  # fmt: skip
     return out
 
@@ -356,17 +394,9 @@ def rack_model(rack: FittedRack, *, schema: str = "IFC4X3_ADD2", project: str = 
         manifolds and cartridges, its transceivers and its cables.
     """
     f, pitch = rack.product.frame, rack.product.frame.pitch(rack.unit)
-    w, h, deep, side, post, base, units = rack.frame_sizes_mm()
+    w, _, deep, side, post, base, units = rack.frame_sizes_mm()
     key = f"rack:{rack.slug}"
     m = _model(rack.name, key, schema, project)
-    top = base + units
-    shell = (
-        _box(0, 0, 0, w, deep, base),
-        _box(0, 0, top, w, deep, h - top),
-        *(_box(x, y, base, side, post, units) for x in (0, w - side) for y in (0, deep - post)),
-    )
-    if two := f.two_post_boxes():
-        shell = tuple(_box(*at, *size) for _, at, size in two)
     pre, obj = resolve(schema, "IfcFurniture", "TECHNICALCABINET")
     tkey = f"type:rack:{f.slug}"
     m.types = [ElementType(tkey, "IfcFurnitureType", pre, obj, f.name, (
@@ -378,15 +408,19 @@ def rack_model(rack: FittedRack, *, schema: str = "IFC4X3_ADD2", project: str = 
               ("FormFactor", _label(f.form_factor)),
               ("MaxWeight", ("IfcMassMeasure", f.load_kg)),
               ("Source", ("IfcText", f.source))),
-    ), shell, "rack")]  # fmt: skip
+    ), (), "rack")]  # fmt: skip
     out = [Element(key, "IfcFurniture", pre, obj, rack.name, (0.0, 0.0, 0.0), type_key=tkey,
                    psets=(_pset("ICT_Rack", ("Load", ("IfcPowerMeasure", rack.load_w())),
                                 ("Supply", ("IfcPowerMeasure", rack.supply_w() or None)),
                                 ("EquipmentWeight", ("IfcMassMeasure",
                                                      rack.gear_kg() or None))),))]  # fmt: skip
+    pre, obj = resolve(schema, "IfcMember", "USERDEFINED", object_type="RACKFRAME")
+    out += [Element(k, "IfcMember", pre, obj, name, (0.0, 0.0, 0.0), parent=key, style="rack",
+                    geometry=tuple(_box(*at, *size) for at, size in boxes))
+            for k, name, boxes in frame_parts(rack)]  # fmt: skip
     types: dict[str, ElementType] = {}
     for p in rack.placed:
-        out += _place(p.item, rack.key(p), p.name or f"{p.item.label} {p.unit}", rack.at_mm(p),
+        out += _place(p.item, rack.key(p), rack.label(p), rack.at_mm(p),
                       schema, types, parent=key, description=f"{pitch.unit} {p.unit}",
                       load_w=p.draws_w, weight_kg=p.weighs_kg)  # fmt: skip
     # The busbar and the manifolds stand behind the deepest piece; their places are schematic.

@@ -5,7 +5,8 @@ writes IFC but does not read it, so ``write_igz`` gives it its own file instead:
 JSON, which every version since 0.2.4 opens. Compared with a mesh (``ifc.mesh``) it keeps:
 
 * **components**: a part placed many times is one definition with many placements;
-* **the tree**: a tray is in its shelf and a shelf in its rack, as in the model;
+* **the tree**: a tray is in its shelf and a shelf in its rack, as in the model, down to the
+  ports, handles and vents on a device (``ifc.model.Detail``), which stand out as thin plates;
 * **IFC classes and names**: each part carries its class as a BIM tag, so IngeTrazo's own IFC
   export gives them back (a class it doesn't know becomes a proxy that names it);
 * **identity**: ids come from the model's stable keys, so the same design gives the same ids in
@@ -24,7 +25,7 @@ writer is separate and holds none of that code.
 >>> doc = igz_document(rack_model(fitted_rack("mgx-1.2-example")))
 >>> scene = doc["scene"]
 >>> [(g["name"], g["ifc"]["class"], len(g["children"])) for g in scene["groups"]]
-[('MGX 1.2 example rack, 490 kW', 'IfcFurniture', 44)]
+[('MGX 1.2 example rack, 490 kW', 'IfcFurniture', 48)]
 >>> [layer["name"] for layer in scene["layers"]]
 ['Layer 0', 'Furniture', 'Electrical', 'Telecommunications', 'Technology cooling']
 >>> [view["name"] for view in scene["saved_views"]]
@@ -40,8 +41,9 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from ..parts.assembly import part_key
 from .guid import NAMESPACE
-from .model import Element, ElementType, Geometry, IfcModel, element_record, surface
+from .model import Detail, Element, ElementType, Geometry, IfcModel, Point3, element_record, surface
 from .view import _normal, _world
 
 __all__ = ["igz_document", "write_igz"]
@@ -51,6 +53,12 @@ _VIEWS = (  # name, yaw and pitch in degrees: where the camera stands from the m
     ("Plan", -90.0, 89.9), ("Front", -90.0, 0.0), ("Rear", 90.0, 0.0),
     ("Left side", 180.0, 0.0), ("Right side", 0.0, 0.0), ("Isometric", -45.0, 35.264),
 )  # fmt: skip
+_DETAILS = {  # the color of what is on a device
+    "port": (0.10, 0.10, 0.11), "bay": (0.36, 0.38, 0.41), "inlet": (0.16, 0.16, 0.18),
+    "vent": (0.27, 0.29, 0.31), "connector": (0.16, 0.16, 0.18), "handle": (0.80, 0.82, 0.84),
+    "latch": (0.15, 0.45, 0.80), "light": (0.15, 0.75, 0.35), "button": (0.80, 0.82, 0.84),
+    "label": (0.95, 0.95, 0.93), "busbar-clip": (0.78, 0.45, 0.23),
+}  # fmt: skip
 
 
 def _id(key: str) -> str:
@@ -180,7 +188,7 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
             corners.extend(_world(e, [v * 1000 for v in p]) for p in face["vertices"])
         space = e.ifc_class == "IfcSpace"
         layer = ("Spaces" if space else systems.get(e.systems[0], "") if e.systems else "") or (
-            e.ifc_class.removeprefix("Ifc"))  # fmt: skip
+            (parent or e).ifc_class.removeprefix("Ifc"))  # fmt: skip
         layers.setdefault(layer, {"name": layer} | ({"visible": False} if space else {}))
         out: dict[str, Any] = {
             "proto": shared[key], "xform": _placed(e, parent), "component": not own,
@@ -192,12 +200,97 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
         }  # fmt: skip
         if t is not None:
             out["definition"] = t.name
-        kids = children.get(e.key, [])
-        if kids:
-            out["children"] = [group(k, e) for k in kids]
+        kids = {k.key: group(k, e) for k in children.get(e.key, [])}
+        inside = [] if t is None else [
+            detail(d, t.key, e, layer, (0.0, 0.0, 0.0), kids) for d in t.details]  # fmt: skip
+        if kids or inside:
+            held = [*kids.values()] if inside else nested(kids, children.get(e.key, []))
+            out["children"] = [*held, *inside]
         return out
 
-    groups = [group(e, None) for e in children.get("", [])]
+    def detail(d: Detail, type_key: str, e: Element, layer: str, base: Point3,
+               kids: dict[str, dict[str, Any]]) -> dict[str, Any]:  # fmt: skip
+        """Something on an element, with the element's part that is in it, taken from ``kids``. It
+        has no BIM tag, so that IngeTrazo's IFC export draws it as the element's own shape."""
+        key = d.key_on(type_key, e.key)
+        look: dict[str, Any] = {}
+        if not d.is_open:
+            name = f"front {d.kind}"
+            look = {"color": list(_DETAILS[d.kind])}
+            materials[name] = {"name": name} | look
+            look["mat"] = name
+        shape = (name if look else "", d.size if look else ())
+        if shape not in shared:
+            shared[shape] = len(protos)
+            box = (Geometry("box", (0.0, 0.0, 0.0, *d.size)),) if look else ()
+            protos.append(_shape(box, look))
+        x, y, z = _m([a - b for a, b in zip(d.at, base, strict=True)])
+        out: dict[str, Any] = {
+            "proto": shared[shape], "component": bool(look), "name": d.name, "layer": layer,
+            "xform": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, z, 1.0],
+            "uid": _id(key),
+            "ext": {"ictdesign": {"key": key, "kind": d.kind}},
+        }  # fmt: skip
+        if look:
+            wide, _, high = d.size
+            out["definition"] = f"{d.kind.capitalize()}, {wide:g} x {high:g} mm"
+        inside = [detail(p, type_key, e, layer, d.at, kids) for p in d.parts]
+        if held := kids.pop(part_key(key, "module", 1), None):
+            moved = _m(d.at)
+            held["xform"][12:15] = [
+                round(a - b, 6) + 0.0 for a, b in zip(held["xform"][12:15], moved, strict=True)
+            ]
+            inside.insert(0, held)
+        if inside:
+            out["children"] = inside
+        return out
+
+    members = {g.key: g.members for g in model.groups}
+
+    def leaves(key: str) -> set[str]:
+        """The elements in a collection, and in the ones it holds, less those part of another."""
+        found: set[str] = set()
+        for k in members[key]:
+            found |= leaves(k) if k in members else {k}
+        return {k for k in found if k in by_key and by_key[k].parent not in found}
+
+    def nested(made: dict[str, dict[str, Any]], those: list[Element]) -> list[dict[str, Any]]:
+        """Elements put in a plain group for each of the model's collections (a row, a pathway, a
+        module copy) and each room, the smaller within the larger one that holds all of it. The
+        groups have no BIM tag, so IngeTrazo's IFC export keeps to the elements."""
+        rooms: dict[str, set[str]] = {}
+        for e in those:
+            if e.space in by_key:
+                rooms.setdefault(e.space, set()).add(e.key)
+        sets = [(g.key, g.name, g.object_type.lower() or "group", leaves(g.key))
+                for g in model.groups if g.ifc_class == "IfcGroup"]  # fmt: skip
+        sets += [(part_key(k, "contents", 1), by_key[k].name, "contents", v)
+                 for k, v in rooms.items()]  # fmt: skip
+        sets = sorted((s for s in sets if s[3] and s[3] <= made.keys()), key=lambda s: len(s[3]))
+        out: list[dict[str, Any]] = []
+        inside: dict[str, list[dict[str, Any]]] = {s[0]: [] for s in sets}
+        for k, one in made.items():
+            home = next((s[0] for s in sets if k in s[3]), "")
+            (inside[home] if home else out).append(one)
+        for n, (key, name, kind, those_in) in enumerate(sets):
+            if not inside[key]:
+                continue
+            if ("", ()) not in shared:
+                shared[("", ())] = len(protos)
+                protos.append(_shape((), {}))
+            whole = {
+                "proto": shared[("", ())], "component": False, "name": name, "layer": "Layer 0",
+                "xform": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+                          0.0, 0.0, 0.0, 1.0],
+                "uid": _id(key), "ext": {"ictdesign": {"key": key, "kind": kind}},
+                "children": inside[key],
+            }  # fmt: skip
+            home = next((s[0] for s in sets[n + 1 :] if those_in <= s[3]), "")
+            (inside[home] if home else out).append(whole)
+        return out
+
+    top = children.get("", [])
+    groups = nested({e.key: group(e, None) for e in top}, top)
     name = model.story_key or model.project
     return {
         "igz_format": 1,

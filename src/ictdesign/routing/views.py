@@ -202,7 +202,7 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
     Drawing
         The drawing.
     """
-    d = floor_plan(layout, clearances=False, problems=False, title=title)
+    d = floor_plan(layout, grouped=False, clearances=False, problems=False, title=title)
     _styles(d, routes)
     if rules is not None:
         _rules_layer(d, graph, rules)
@@ -365,7 +365,7 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
     Drawing
         The drawing.
     """
-    d = floor_plan(layout, clearances=False, problems=False, title=title)
+    d = floor_plan(layout, grouped=False, clearances=False, problems=False, title=title)
     _styles(d, ())
     for e in graph.edges:
         d.add(Polyline(tuple(p[:2] for p in e.points), style="graph-run" if e.kind != "drop"
@@ -510,7 +510,7 @@ def congestion_map(layout: Layout, graph: Graph, assignment, *, cell_mm: float =
         The drawing.
     """
     name = layout.name or layout.floor.name
-    d = floor_plan(layout, clearances=False, problems=False,
+    d = floor_plan(layout, grouped=False, clearances=False, problems=False,
                    title=title or f"{name}: tray congestion")  # fmt: skip
     for n, (_, color) in enumerate(HEAT_BANDS):
         d.styles[f"heat-{n}"] = Style(fill=color, stroke=None, opacity=0.7, layer="routing/heat")
@@ -761,7 +761,7 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None,
     Drawing
         The drawing.
     """
-    d = floor_plan(layout, clearances=False, problems=False, title=title)
+    d = floor_plan(layout, grouped=False, clearances=False, problems=False, title=title)
     d.styles.update({
         "zone": Style(stroke="#1971c2", width=20.0, dash=True, layer="routing/zones"),
         "zone-hard": Style(fill="#ced4da", stroke="#495057", width=20.0, opacity=0.5,

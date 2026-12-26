@@ -494,6 +494,7 @@ nav = [
       { "draw.marks" = "reference/draw/marks.md" },
       { "draw.paginate" = "reference/draw/paginate.md" },
       { "draw.partmap" = "reference/draw/partmap.md" },
+      { "draw.parts" = "reference/draw/parts.md" },
       { "draw.pdf" = "reference/draw/pdf.md" },
       { "draw.pens" = "reference/draw/pens.md" },
       { "draw.png" = "reference/draw/png.md" },

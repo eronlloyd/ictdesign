@@ -168,7 +168,9 @@ def module_plan(module: Module, *, interfaces: bool = True, title: str | None = 
         The plan, in mm.
     """
     layout = module_layout(module)
-    d = floor_plan(layout, color_by, title=title or f"{module.name}: plan", clearances=False)
+    d = floor_plan(
+        layout, color_by, grouped=False, title=title or f"{module.name}: plan", clearances=False
+    )
     if interfaces and module.interfaces:
         _interfaces(d, stamp(module, module.slug), _size(module))
     d.fit()
@@ -206,7 +208,7 @@ def stamped_plan(layout: Layout, copies: Iterable[Occurrence], *, links: Sequenc
     copies = list(copies)
     lo = _copy.deepcopy(layout)
     flatten(lo, copies)
-    d = floor_plan(lo, color_by, title=title or f"{layout.floor.name}: stamped plan")
+    d = floor_plan(lo, color_by, grouped=False, title=title or f"{layout.floor.name}: stamped plan")
     size = max([_size(c.type) for c in copies] or [60.0])
     at = {}
     labels = len(d.items)

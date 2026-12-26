@@ -245,6 +245,7 @@ def test_a_floor_comes_with_its_model_to_read_furniture_and_ratings_from(tmp_pat
 
 def test_a_rooms_label_stays_clear_of_what_is_in_it():
     from ictdesign.draw import Text
+    from ictdesign.draw.parts import leaf_shapes
     from ictdesign.geometry.plan import bounding_box, boxes_overlap
 
     room = Space("work-area", "201", rect(0, 0, 5000, 4000), use="office", tenant="Acme")
@@ -252,7 +253,7 @@ def test_a_rooms_label_stays_clear_of_what_is_in_it():
     desk = bounding_box(rect(1000, 1000, 3000, 1600))
 
     def names(**options):
-        return [i for i in floor_plan(lay, spaces_by="use", **options).items
+        return [i for i, _ in leaf_shapes(floor_plan(lay, spaces_by="use", **options).items)
                 if isinstance(i, Text) and i.text in ("201", "Office")]  # fmt: skip
 
     def over(labels) -> bool:

@@ -8,6 +8,7 @@ import pytest
 
 from ictdesign.data import rows
 from ictdesign.draw import Rect, to_svg
+from ictdesign.draw.parts import leaf_shapes
 from ictdesign.spaces.fitted_racks import (
     RACK_VIEWS,
     FittedRack,
@@ -143,7 +144,7 @@ def test_bad_racks_are_refused():
 def test_drawings_hold_every_piece(slug):
     rack = fitted_rack(slug)
     front = fitted_elevation(rack)
-    names = [i.title for i in front.items if isinstance(i, Rect)]
+    names = [i.title for i, _ in leaf_shapes(front.items) if isinstance(i, Rect)]
     assert sum(names.count(n) for n in {p.item.name for p in rack.placed}) == len(rack.placed)
     assert "isometric" in to_svg(fitted_isometric(rack))
 

@@ -431,6 +431,32 @@ shapes, names and colors only. The whole catalog can go over at once:
 A cabled rack's model has its transceivers, and its cables along their paths, each connected to the
 ports at its ends.
 
+## Find one part in every file
+
+A rack breaks down into its frame and its devices, a device into its ports and module bays, and a
+bay into the module in it, as NetBox does it. Every drawing and model has the same breakdown, and
+a part has the same id in each: `data-id` in an SVG, the key its GlobalId is made from in IFC, and
+`ictdesign.key` in an IngeTrazo document. [`draw.parts`](../reference/draw/parts.md) lists the
+parts of a drawing:
+
+```pycon
+>>> from ictdesign.draw.parts import part_tree
+>>> from ictdesign.spaces.fitted_racks import fitted_elevation, fitted_rack
+>>> [whole] = part_tree(fitted_elevation(fitted_rack("mgx-1.2-cabled")))
+>>> tray = next(p for p in whole.parts if p.id == "rack:mgx-1.2-cabled/compute:10")
+>>> for part in tray.parts[-1].walk():
+...     print(part.kind, part.id)
+bay rack:mgx-1.2-cabled/compute:10/bay:Bay 4.B
+bay rack:mgx-1.2-cabled/compute:10/bay:PCIe 2
+port port:rack:mgx-1.2-cabled/compute:10:osfp3
+module port:rack:mgx-1.2-cabled/compute:10:osfp3/module:1
+port port:rack:mgx-1.2-cabled/compute:10:osfp4
+module port:rack:mgx-1.2-cabled/compute:10:osfp4/module:1
+```
+
+Alike devices are drawn once and placed many times, so in Inkscape a tray is a clone you can
+select, and in a DXF file a block.
+
 ## Hand it to operations
 
 `fitted_to_netbox` gives the same rack as NetBox objects, in the order they are created: rack,

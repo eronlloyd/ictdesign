@@ -2,12 +2,12 @@
 the leader that ties it to its subject."""
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from itertools import pairwise
 
 from .drawing import Drawing, shape_bounds
-from .shapes import Dim, Line, Polygon, Rect, Text
+from .shapes import Dim, Group, Line, Polygon, Rect, Text
 
 Box = tuple[float, float, float, float]
 
@@ -112,32 +112,60 @@ def outlines(d: Drawing, area: float, pad: float) -> list[Box]:
     return out
 
 
+def _swapped(items: Iterable, new: Mapping[int, tuple]) -> list:
+    """Items with others in place of those named by ``id``, in the groups they are in."""
+    out: list = []
+    for it in items:
+        if id(it) in new:
+            out += new[id(it)]
+        elif isinstance(it, Group):
+            inside = _swapped(it.items, new)
+            same = len(inside) == len(it.items) and all(
+                a is b for a, b in zip(inside, it.items, strict=True))  # fmt: skip
+            out.append(it if same else replace(it, items=tuple(inside)))
+        else:
+            out.append(it)
+    return out
+
+
+def _tags(items: Sequence, over: Sequence[Box]) -> Iterator[tuple[Rect, Text]]:
+    """The tags of pathways, a box and its text, that ``over`` would cover, in groups too."""
+    for a, b in pairwise(items):
+        if (isinstance(a, Rect) and isinstance(b, Text) and a.style == "pathway-tag"
+                and hits((a.x, a.y, a.x + a.w, a.y + a.h), over)):  # fmt: skip
+            yield a, b
+    for it in items:
+        if isinstance(it, Group) and it.transform.is_identity:
+            yield from _tags(it.items, over)
+
+
 def clear_tags(d: Drawing, over: Sequence[Box], pad: float, area: Box | None = None) -> None:
     """Move each pathway's tag that ``over`` would cover to a clear place in ``area`` (the view
-    when None), level, with a line from the tray it names. The drawing is changed."""
-    pairs = [(i, a, b) for i, (a, b) in enumerate(pairwise(d.items))
-             if isinstance(a, Rect) and isinstance(b, Text) and a.style == "pathway-tag"
-             and hits((a.x, a.y, a.x + a.w, a.y + a.h), over)]  # fmt: skip
+    when None), level, with a line from the tray it names. The drawing is changed. A tag stays in
+    the group it is in."""
+    pairs = list(_tags(d.items, over))
     if not pairs:
         return
-    moved = {j for i, *_ in pairs for j in (i, i + 1)}
-    kept = [it for i, it in enumerate(d.items) if i not in moved]
-    d.items[:] = kept
+    before = list(d.items)
+    new: dict[int, tuple] = {id(it): () for pair in pairs for it in pair}
+    d.items[:] = _swapped(before, new)
     if area is None:
         x, y, w, h = d.view
         area = (x, y, x + w, y + h)
     size = (area[2] - area[0]) * (area[3] - area[1])
     taken = [*over, *obstacles(d, size, pad, grid=False), *outlines(d, size, pad)]
     look = d.styles["pathway-tag"]
-    for _, tag, text in pairs:
+    for tag, text in pairs:
         wide, tall = max(tag.w, tag.h), min(tag.w, tag.h)
         near = (tag.x + tag.w / 2, tag.y + tag.h / 2)
         gap = pad * 0.3
         found = spot(wide + 2 * gap, tall + 2 * gap, near, taken, area, pad * 0.5)
         box = (found[0] + gap, found[1] + gap, found[2] - gap, found[3] - gap)
         taken.append(box)
-        d.add(Line(*near, *leader(near, box)[1], stroke=look.stroke, width=look.width,
-                   layer=look.layer or "labels"),
-              replace(tag, x=box[0], y=box[1], w=wide, h=tall),
-              replace(text, x=box[0] + tall / 4, y=(box[1] + box[3]) / 2, rotate=0.0,
-                      anchor="start"))  # fmt: skip
+        new[id(tag)] = (
+            Line(*near, *leader(near, box)[1], stroke=look.stroke, width=look.width,
+                 layer=look.layer or "labels"),
+            replace(tag, x=box[0], y=box[1], w=wide, h=tall),
+            replace(text, x=box[0] + tall / 4, y=(box[1] + box[3]) / 2, rotate=0.0,
+                    anchor="start"))  # fmt: skip
+    d.items[:] = _swapped(before, new)
