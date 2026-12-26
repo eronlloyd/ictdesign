@@ -428,7 +428,7 @@ Rev 5.2, sections 14.4.3 and 14.4.14)."""
 
 
 def _openings(t: Transceiver, width_mm: float,
-              height_mm: float) -> list[tuple[Component, Transform]]:  # fmt: skip
+              height_mm: float) -> "list[tuple[Component, Transform]]":  # fmt: skip
     """The empty ports on the module's face, centered on (0, 0), and where each goes. Two ports
     stand on end, back to back with their keys or latches outwards, as an OSFP module has them."""
     from ..draw import rotate, translate
