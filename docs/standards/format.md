@@ -335,17 +335,24 @@ A **markup**:
 | Field | Holds | |
 | --- | --- | --- |
 | `number` | its number in the design, from 1 | required |
-| `kind` | `dot`, `cloud`, `rectangle`, `highlight`, `callout`, `arrow`, `dimension` or `pen` | required |
+| `kind` | one point: `dot`, `text` or `stamp`; two corners: `cloud`, `rectangle`, `ellipse` or `highlight`; two ends: `line`, `arrow`, `dimension` or `callout`; two or more: `polyline` or `pen`; three or more: `polygon`; one or more: `count` | required |
 | `points_mm` | where it is in the drawing, x to the right and y down | required |
 | `comment` | what it says | |
 | `by` | who made it, in the words they gave | |
 | `revision` | the design's revision when it was made | |
+| `date` | when it was made, as ISO 8601 | |
 | `rack`, `face` | the rack elevation it is on; without a rack, the drawing of the whole design | |
+| `floor`, `building`, `building_id` | the floor plan it is on, the name of that building's file, and the id its model has | |
 | `parts` | what it is about: each part's `kind` and what the drawing said about it | |
 | `tail` | the same for what an arrow or a dimension starts on | |
-| `anchors` | the part each end moves with, and where that part was | |
-| `replies` | the answers, each with `by` and `text` | |
-| `open` | false once it is closed | |
+| `anchors` | the part each end, or each point of a count, moves with, and where that part was | |
+| `replies` | the answers, each with `by`, `text`, a `date`, and the `status` it set, if any | |
+| `status` | `open`; `waiting` for its author; `done`, as whoever did the work says; `closed`, as its author agrees; or `declined` | |
+| `open` | false once it is closed or declined | |
+| `to` | who it is for: `agent`, `self` (a reminder) or `others` (a marked-up copy) | |
+| `color`, `fill` | of its lines and its inside, as `#1257a8`; without them, the program's own | |
+| `opacity` | of the fill, from 0 to 1 | |
+| `weight` | how many times as heavy as usual its lines are | |
 
 An **anchor** has the `part` (its kind, then what names it) and `x_mm` and `y_mm`, the top left
 corner of that part's box in the drawing. A program that finds the part somewhere else MUST move
