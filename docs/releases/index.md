@@ -5,6 +5,8 @@ with a post on the [blog](../blog/index.md); patch versions carry the work in be
 1.0, any minor version may change the API. The [roadmap](../roadmap.md) has what's planned.
 
 <!-- releases: start (written by scripts/changelog.py) -->
+- [0.6.1](0.6.1.md) (2026-12-26): Version 0.6.1 runs on Python 3.12 and 3.13 as well as 3.14, so it
+  installs beside NetBox and in current QGIS.
 - [0.6.0](0.6.0.md) (2026-12-20): Version 0.6 takes the design into the building model.
 - [0.5.3](0.5.3.md) (2026-12-16): Version 0.5.3 serves the library to AI agents over MCP
   (`ictdesign.api`, `ictdesign.mcp`), with one `Problem` shape for every check and one error base

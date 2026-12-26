@@ -1,1 +1,0 @@
-New `pathways.breakouts`: `place_breakout` puts a breakout's fan-out on a straight run of tray, as far as its trunk reaches along the way its legs share, and finds legs or trunks too short for the racks they serve; `breakout_plan` draws it over the floor plan with each leg's spare.

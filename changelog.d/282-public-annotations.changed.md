@@ -1,1 +1,0 @@
-Every public function and method now has type annotations for its parameters and its return value, so an editor or type checker shows what each one takes, such as a `Layout`, a list of points or a `TwistedPair`. `copper.testing.certify` also takes any mapping, not only a `dict`, for `accuracy_db`.

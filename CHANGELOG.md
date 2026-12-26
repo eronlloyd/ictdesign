@@ -13,6 +13,211 @@ release. Work for a later milestone that is already in the package, such as the 
 and power work in 0.5.2, waits in that version's folder (`changelog.d/0.6/`) and is provisional
 until that version.
 
+## 0.6.1 (2026-12-26)
+
+<!-- --8<-- [start:v0-6-1] -->
+Version 0.6.1 runs on Python 3.12 and 3.13 as well as 3.14, so it installs beside NetBox and in
+current QGIS. It adds the tools to install and check an AI rack (cable validation workbooks,
+dressing plans, phase balance, link faults, cooling and a hall survey), three design guides of
+several pages, long drawings spread over pages, tray offsets, breakouts and route elevations,
+Wi-Fi channel plans and guides for perimeters, security VLANs and installed PONs. Assembly
+drawings now bend every cable at its least bend radius or wider. Before you upgrade, check two
+changes: TRACE records are marked `"trace": "0.1"` instead of `"1.0"`, and problem messages and
+drawing labels write quantities with each unit's own decimals (`1.2 dB`, not `1.20 dB`), so a
+test that compares their text needs new expected values.
+
+### Added
+- `schematic.Element.placement`: how a schematic placed an element, or an error that says it is not in
+  one yet, for code that reads `placed` and would otherwise meet `None` (#282).
+- ST and FC bulkhead adapters now have panel footprints in `data/connectors.toml` (round D-holes of 9.9 mm and 8 mm), so panels can draw ST and FC ports.
+- `av.acoustics.summary_sheet` draws a room's acoustic summary sheet: reverberation time by
+  octave band against the room type's target range, a results table for reverberation,
+  background noise, the speech transmission index and gain before feedback, and the working out.
+- Reference sheet [A door, wired](https://www.ictdesign.dev/resources/reference-sheets/#a-door-wired-devices-conductors-and-lock-power):
+  one access controlled door with each device's conductors, the points it takes on the panel, and
+  the longest lock run on 18 to 12 AWG at 12 and 24 V (#417).
+- How-to [Draw a perimeter security plan](https://www.ictdesign.dev/howto/perimeter-plan/): a fence
+  in detection zones, gates, crash-rated barriers, clear zones and standoff, checked, fixed and
+  drawn (#421).
+- How-to [Put security devices on their own VLANs](https://www.ictdesign.dev/howto/security-vlans/):
+  the controllers and cameras of a security system given their subnets in the site's address plan,
+  IPv4 and IPv6, and written to NetBox (#421).
+- Reference sheet
+  [Vehicle barrier ratings](https://www.ictdesign.dev/resources/reference-sheets/#vehicle-barrier-ratings-what-m50-p1-means):
+  the ASTM F2656 test vehicles with the energy each brings at each speed, how far past the barrier
+  each penetration rating allows, and the older K ratings (#421).
+- `network.wireless.wifi.channels` lists a Wi-Fi band's channels at 20 to 320 MHz with the ones that
+  need radar detection marked, and `assign_channels` gives each access point on a floor one, keeping
+  those that share a channel as far apart as it can (#423).
+- How-to [Count, channel and power a floor's Wi-Fi access
+  points](https://www.ictdesign.dev/howto/wifi-floor/): the count from people and from coverage, a
+  channel plan, cables and a PoE class for each access point, and the schedule (#423).
+- How-to [Draw an FDH and schedule a PON](https://www.ictdesign.dev/howto/pon-schedules/): a fiber
+  distribution hub filled, checked and drawn, then the port and ONT schedules, the bill of materials
+  and the NetBox export (#426).
+- A how-to guide, *Plan and check an XGS-PON serving area* (#426): the split ratio from homes,
+  take rate and distance, a cascaded ODN, the budget both ways with the attenuator check,
+  return loss and reach, the split plan and per-ONT budget charts, and a feeder shared with
+  G-PON and RF video.
+- How-to [Test an installed PON](https://www.ictdesign.dev/howto/pon-testing/): the OTDR events to
+  expect through splitters from each end, power meter limits for each ONT, and the acceptance of the
+  readings (#426).
+- How-to: size an IDF UPS from the closet's PoE budget, from each switch's `power.poe.budget`
+  to `power.ups.check`, its runtime and heat, and the one-line from `from_ups`.
+- How-to: power a rack the way NetBox records it, with `power.netbox.PowerPlan`: panels, A and
+  B feeds, PDU and power supply cables, the two-feed check, each feed's load and the NetBox
+  objects.
+- Topic guide *How the library maps to IFC*: what each part of a layout becomes, the IFC4 and
+  IFC4.3 schemas, types, property sets, keys and GlobalIds, the model's frame, and ports. The
+  IFC how-to gains a section on re-issuing after a change.
+- RF over fiber drawings and guide (#448, RFoF 2): `network.wireless.rfof.level_chart()` draws a
+  link's level diagram (one carrier and the noise floor in its channel from RF input to output,
+  and the mean optical power across the fiber), and the how-to guide *Plan an RF over fiber
+  link* takes an active DAS remote over campus fiber from the transmitter class to the DAS tree
+  and its block diagram.
+- New `pathways.breakouts`: `place_breakout` puts a breakout's fan-out on a straight run of tray, as far as its trunk reaches along the way its legs share, and finds legs or trunks too short for the racks they serve; `breakout_plan` draws it over the floor plan with each leg's spare.
+- An overhead riser taller than its tray's support span gets supports along its height, from the new `riser` rule in `data/support_rules.toml`.
+- New `pathways.elevation`: `route_elevation` draws one cable's route unrolled along its length at true heights, with its trays, bends, changes of level, supports, racks and a table of its legs, and `route_legs` gives the legs as data.
+- Trays that run on in line at levels too close for 90 degree vertical bends are joined by an offset: two 60, 45 or 30 degree bends, the steepest that fits, with a sloping riser between them, in `pathways.components`, the pathway plan, the routing graph, the bill of materials and IFC. Cable routes through one change, so `routing.ALGORITHM_VERSION` is 4.
+- `precision.round_up` and `round_down`: count whole parts, float noise forgiven (#497).
+- `draw.paginate` spreads a long drawing over pages of one paper size and orientation at a set
+  scale. It cuts the drawing only where nothing small is cut (plugs, parts, labels, bends,
+  dimension text) and makes the pages as even as it can. Portrait pages wrap the drawing into
+  rows. Each cut gets a lettered match line on both sides that names the other page (linked in
+  SVG and PDF) and, if you want, how far along the run the cut is (for a channel, also the
+  cable it cuts). Each page repeats the title, its number, the scale, a key of the whole drawing
+  with every page's part numbered, and the credit. `cabling.channels.channel_pages` draws a
+  channel, or a lone long assembly, with its cables to scale and spreads it over pages. A run
+  over 15 m (`coil_over_m`) shows 15 m and coils the rest, and a cord too short to read at the
+  scale is drawn at least 60 mm long (`min_cable_mm`) and never cut. See the how-to "Spread a long cable drawing over pages".
+- `cabling.channels.Part` takes a `tray`, the splice tray a splice sits in (`"Hub closure HC-2,
+  tray 3"`). Channel drawings outline the tray round the splice and name it under it, and
+  `Channel.problems()` reports a tray given to a part that isn't a splice.
+  `Part` also takes a `port`, the splitter or cassette port this channel takes: the drawing
+  labels it and draws every port at 1:1, the others with short tails grouped as other
+  channels, and `Channel.problems()` reports a port the part doesn't have. A short fiber
+  `Bulk` with a plug on one end is a pigtail, drawn as its 900 µm buffer in its TIA-598
+  `color` (Blue when not given), and `Channel.problems()` reports a color that isn't one.
+- The **Busbar and liquid loop** reference sheet: the current a 15 to 140 kW rack takes at each
+  supply voltage, the water that carries its heat, and what is left to the air (#925).
+- `network.cvt` writes a GPU cluster's cables as the workbook NVIDIA's Cable Validation Tool
+  checks an installed fabric against. `workbook(superpod_build("dgx-gb300"))` names every port as
+  its switch's operating system does, `check` lists what the tool would refuse, and `to_xlsx` and
+  `csv` save it. See
+  [Check an installed fabric against its design](https://www.ictdesign.dev/howto/cable-validation/) (#925).
+- A how-to guide follows a GPU cluster fabric's cables from the design to the load on each tray
+  hanger: [Follow a fabric's cable weight to the hanger](https://www.ictdesign.dev/howto/cable-weight/) (#925).
+- `spaces.survey` lists what to measure in a hall before a high-power rack arrives, each limit
+  worked out from the rack, and checks the answers; `spaces.cooling` gives the coolant and airflow
+  its heat needs. See [Survey a hall for 120 kW racks](https://www.ictdesign.dev/howto/hall-survey/) (#925).
+- `cabling.interconnects` picks a 400G or 800G link's cable by distance, with its power and bend
+  radius, and gives the cords' weight for a tray. The **AI interconnects** reference sheet shows
+  them on one page (#925).
+- `network.linkhealth` reads what a switch reports about a link and says what to check first, with
+  RS-FEC codeword loss and how long a clean test must run to prove a bit error rate. The **Link
+  down or high error rate** reference sheet has it on one page (#925).
+- `power.phases` works out each line's current on a wye or delta rack PDU, plugs a rack in evenly
+  checks each outlet bank's breaker, and
+  checks what each feed carries when the other fails. See [Balance a rack PDU and check its
+  failover](https://www.ictdesign.dev/howto/pdu-phases/) (#925).
+- `cabling.dressing` plans the cables of a GPU cluster's switch rack: half of each switch to each
+  side, a bundle for each far rack, numbered in the order to install them, with ties, straps,
+  labels, a spare count and a drawing of the rack's front. See [Dress the cables of an AI switch
+  rack](https://www.ictdesign.dev/howto/rack-dressing/) (#925).
+- The H100 design guide has
+  [a cable assembly catalog](https://www.ictdesign.dev/resources/design-guides/h100-cluster/cable-catalog/):
+  every cord of the cluster's four networks routed, rounded to a stocked length and listed under nine
+  part numbers, with a specification sheet for each, the order with spares, and the whole catalog as a
+  PDF (#976).
+- **Design guides:** the docs' [Resources](https://www.ictdesign.dev/resources/) section now has
+  detailed guides of several pages beside the one-page sheets. The first is
+  [Designing an NVIDIA H100 cluster](https://www.ictdesign.dev/resources/design-guides/h100-cluster/):
+  what a cluster, its components and a scalable unit are, then the fabric, racks, power, hall and
+  cabling of 248 GPUs and how it grows to 1,016, with every number and drawing made by code on the
+  page (#976).
+- A second design guide,
+  [Designing a GB300 NVL72 cluster](https://www.ictdesign.dev/resources/design-guides/gb300-cluster/):
+  its own fundamentals of rack-scale systems, then the fabrics, 132 kW racks, liquid cooling, hall and
+  cable catalog of eight racks and 576 GPUs, and how it grows to 9,216 (#976, #978).
+- Device types for the NVL72 rack's
+  [NVLink 5 switch tray and power shelf](https://www.ictdesign.dev/reference/data/racks/), and
+  `400gbase-dr4` as a [port optic](https://www.ictdesign.dev/reference/data/transceivers/) for a
+  fabric's links. The 800 Gb/s XDR DR4 optic is now sourced from NVIDIA's data sheet, no longer
+  assumed (#976).
+- A design guide, [Designing a telecommunications
+  room](https://www.ictdesign.dev/resources/design-guides/telecom-room/): the room behind an office floor of
+  84 outlets, with its own fundamentals, the floor plan, trays and firestop, bonding, the rack, Power over
+  Ethernet, the UPS, addresses in IPv4 and IPv6, certification, a PDF catalog of its cords, and the building
+  of four such floors (#978).
+
+### Changed
+- The [TRACE](https://www.ictdesign.dev/standards/trace/) draft is numbered 0.1 instead of 1.0, on the
+  way to a finished 1.0. `cabling.trace` writes and expects `"trace": "0.1"`; in a record marked
+  `"1.0"`, change the number, since the rules and keys are the same. The standard is also published
+  as a PDF (#49).
+- [TRACE 0.1](https://www.ictdesign.dev/standards/trace/): rule ID-3 no longer says that every
+  identifier passes through imports intact, and says how to handle the backslash in a cord's label;
+  sections 2 and 14 have different titles (#49).
+- Every public function and method now has type annotations for its parameters and its return value, so an editor or type checker shows what each one takes, such as a `Layout`, a list of points or a `TwistedPair`. `copper.testing.certify` also takes any mapping, not only a `dict`, for `accuracy_db`.
+- Drawing labels, OTDR results and planning reports write quantities with `precision.fmt`, like the problem messages: a unit's own decimals and no trailing zeros, so `2 dB` and `600 m` rather than `2.00 dB` and `600.0 m`. `fmt` takes `places` where a label needs fewer decimals than its unit. Four reference sheets that show library drawings have a new revision.
+- Problem messages in `av`, `cabling`, `network`, `optical`, `pathways`, `security` and `spaces`, and the
+  `ictutils budget` and `loss` reports, write each quantity to the decimals its unit calls for
+  (`precision.fmt`): `1.2 dB` instead of `1.20 dB`, `304.8 mm` instead of `305 mm`, `42.4 %` instead of
+  `42.4%` (#497).
+- The README and the docs home page say which license covers what, in a short table: the code, the
+  documentation and the reference sheets (#921).
+- The reference sheets have [a page of their own](https://www.ictdesign.dev/resources/reference-sheets/)
+  under Resources. Every download keeps its address, and links to a sheet on the old page still reach
+  it (#976).
+- Specification sheets credit ictdesign.dev in their footer, and a catalog's new `notice` prints there
+  and in the PDF's Subject. A long label is drawn smaller instead of cut, and a cable without
+  performance figures has no empty Performance table (#976).
+- **Python 3.12 and 3.13** are supported: the minimum is now 3.12 instead of 3.14, so the library
+  installs in the Python versions that NetBox and current QGIS installers run.
+
+### Fixed
+- A `draw.sheets.SheetSet` whose `paper` is changed to a size's name (`"ANSI B"`) after it was made
+  draws on that size, where it failed with an attribute error before (#282).
+- `planning.fit_layout` and the hall modules say which rack profile a plan lacks, where they failed
+  with an attribute error before (#282).
+- Errors that name what is missing, where a `None` failed with a type error before: `planning` options
+  that could not be composed (`Option.built`), a DOCSIS interface without RF levels in `copper.budget`,
+  and `optical.testing.inspect` without a table (#282).
+- `av.conferencing.camera_plan` and `av.audio.coverage_plot` draw the room's doors swinging,
+  as `av.drawings.plan` does, and say so in their legends.
+- `security.wiring.wiring_detail` feeds an electrified lock across the leaf from the power transfer
+  when the hardware set has one, instead of straight down through the leaf (#412).
+- The display size, leaf-spine and transceiver name reference sheets no longer print labels over
+  each other (#417).
+- Antenna names on a coverage heat map have a white halo, so they read over the darkest band (#423).
+- Ladder and runway vertical bends now have their rungs in IFC and 3D views; only their rails were written before.
+- `network.ipam.drawing.address_table` writes an IPv6 subnet's capacity as about a power of two
+  (≈2^64), which no longer runs into the hosts column (#758).
+- `Drawing.bounds()` now counts a group with a `clip` only as far as its clip, so a sheet with
+  cropped views or a paginated page no longer reports, or zooms to fit, the parts cut off it.
+- A `Curve` (a cord, a bundle's sweep) can be placed on a drawing sheet: it moves with its control
+  points and takes its own look, where it raised an error before (#925).
+- A graphic scale in feet is as long as it says: it was drawn 25.4 times too short. A drawing made in
+  inches is placed on a sheet at the scale the view states, where it also came out 25.4 times too
+  small (#954).
+- Assembly drawings draw every bend at no less than the cable's least bend radius at rest, to
+  scale with the plugs: a long cable's slack coil is drawn in loops of that radius (no longer
+  tight loops that read as macrobends), a duplex cord's split and a breakout's legs bend at the
+  cords' radius, and a hybrid cable's jacket, unit legs and power conductors likewise. Each
+  drawing notes the radii at rest and while pulled and dimensions the least one on the coil.
+  New in `cabling.assemblies`: `assembly_bend` and `bend_rule_for` (the `cabling.bends` rule an
+  assembly follows, by cable type and fiber count) and `bend_problems` (every drawn bend tighter
+  than its cable allows); in `draw.route`: `s_bend`, `s_bend_run_mm` and `least_radius_mm`.
+  New bend radius rule `twinax-dac` for direct attach cables.
+- The H100 guide's [cord order](https://www.ictdesign.dev/resources/design-guides/h100-cluster/cabling/)
+  rounded 34 routes of 10.03 m down to 10 m; they are now ordered as 15 m cords (#976).
+- [`cabling.build`](https://www.ictdesign.dev/reference/cabling/build/) and
+  [`cabling.catalog`](https://www.ictdesign.dev/reference/cabling/catalog/) take an angled (APC) MPO
+  plug on multimode fiber, which 400 Gb/s SR4 optics use: `MPO-12/APC/unpinned → MPO-12/APC/unpinned,
+  OM4, 10 m, type B`. An angled LC or SC on multimode is still refused. The sheet gives the end the
+  multimode return loss grade, not the single-mode one (#977).
+<!-- --8<-- [end:v0-6-1] -->
+
 ## 0.6.0 (2026-12-20)
 
 <!-- --8<-- [start:v0-6-0] -->

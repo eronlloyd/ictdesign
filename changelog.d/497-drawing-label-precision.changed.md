@@ -1,1 +1,0 @@
-Drawing labels, OTDR results and planning reports write quantities with `precision.fmt`, like the problem messages: a unit's own decimals and no trailing zeros, so `2 dB` and `600 m` rather than `2.00 dB` and `600.0 m`. `fmt` takes `places` where a label needs fewer decimals than its unit. Four reference sheets that show library drawings have a new revision.
