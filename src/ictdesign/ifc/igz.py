@@ -15,8 +15,9 @@ JSON, which every version since 0.2.4 opens. Compared with a mesh (``ifc.mesh``)
 * **properties**: kept as extension data under ``ictdesign``, for a plugin to read.
 
 Shapes are in meters with z up. A cable is its center line. Spaces go on a hidden layer. It takes
-any ``ifc.model.IfcModel``: a layout's, an outside plant's or a rack's. The writer follows the
-layout of the document that IngeTrazo 0.6 describes and holds none of its code.
+any ``ifc.model.IfcModel``: a layout's, an outside plant's or a rack's. IngeTrazo has no
+written specification of its files, so the layout was learned from the source of IngeTrazo 0.6. The
+writer is separate and holds none of that code.
 
 >>> from ictdesign.ifc.racks import rack_model
 >>> from ictdesign.spaces.fitted_racks import fitted_rack
