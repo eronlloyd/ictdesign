@@ -294,6 +294,7 @@ nav = [
       { "spaces.placing" = "reference/spaces/placing.md" },
       { "spaces.placing_layout" = "reference/spaces/placing_layout.md" },
       { "spaces.rack_cabling" = "reference/spaces/rack_cabling.md" },
+      { "spaces.rack_cooling" = "reference/spaces/rack_cooling.md" },
       { "spaces.rack_equipment" = "reference/spaces/rack_equipment.md" },
       { "spaces.rack_products" = "reference/spaces/rack_products.md" },
       { "spaces.rack_views" = "reference/spaces/rack_views.md" },

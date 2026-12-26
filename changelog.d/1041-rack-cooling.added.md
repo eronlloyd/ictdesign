@@ -1,0 +1,1 @@
+`spaces.rack_cooling` works out a fitted rack's liquid cooling: the coolant flow of the rack and each tray, checks against the MGX specification and the trays' quick disconnects, the pressure drop of couplings and of the Open Rack V3 manifold, and how many coolant distribution units racks need.

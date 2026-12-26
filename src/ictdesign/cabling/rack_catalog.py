@@ -30,6 +30,7 @@ from ..draw.text import truncate, wrap
 from ..spaces.device_faces import face_layout
 from ..spaces.fitted_racks import fitted_racks, fitted_views
 from ..spaces.rack_cabling import cabling_elevation, link_rows, uplinks
+from ..spaces.rack_cooling import rack_loop
 from ..spaces.rack_equipment import equipment_items, equipment_views, module_faces
 from ..spaces.rack_products import product_views, rack_frames, rack_parts, rack_product
 from .catalog import (
@@ -287,10 +288,19 @@ def rack_sheets(rack: FittedRack, catalog: Catalog | None = None, *, before: int
     if amps:
         rows.append(("Busbar current", f"{amps:,.0f} A at {rack.busbar_v:g} V"))
     joins = [(_words(k), str(n)) for k, n in rack.connections().items()]
+    cooling = []
+    if any(c.kind == "liquid" for p in rack.placed for c in p.item.connections) and rack.load_w():
+        loop = rack_loop(rack)
+        cooling = [("Coolant", loop.coolant.name),
+                   ("Heat to the coolant", f"{loop.liquid_kw:g} kW"),
+                   ("Heat to the air", f"{loop.air_kw:g} kW"),
+                   ("Flow", f"{loop.flow_lpm:g} L/min at a rise of {loop.rise_c:g} °C"),
+                   ("Least rise", f"{loop.least_rise_c:g} °C, for its couplings")]  # fmt: skip
     found = " ".join(str(p) for p in rack.check())
     total = total or before + 2 + bool(rack.links)
     out = [_sheet(f"{rack.slug}, views", fitted_views(rack),
-                  [("Specification", rows), ("Connections", joins)],
+                  [("Specification", rows), ("Connections", joins),
+                   ("Liquid cooling", cooling)],
                   [("Checks", found), ("Source", rack.source)], cat, rack.name, rack.slug,
                   f"{before + 1} of {total}", page)]  # fmt: skip
     if rack.links:

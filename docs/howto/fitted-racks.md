@@ -208,6 +208,48 @@ second cable in a port gives:
 A length starts from the port's place on [the device's face](device-faces.md). Some of those places are
 assumed, so confirm a length that is close.
 
+## Work out its liquid cooling
+
+[`rack_loop`](../reference/spaces/rack_cooling.md) shares the rack's heat between the coolant and
+the room's air, and gives the flow the rack and each tray need. The rise from supply to return is
+your choice: a larger one needs less flow. `check` holds the loop to the MGX specification and to
+each tray's quick disconnects ([`cooling.toml`](../reference/data/cooling.md)):
+
+```pycon
+>>> from ictdesign.spaces.rack_cooling import cdus_needed, coupling_drop_kpa, rack_loop
+>>> loop = rack_loop(mgx, rise_c=10, supply_c=30)
+>>> loop.liquid_kw, loop.air_kw, loop.flow_lpm, loop.return_c
+(417.1, 73.6, 618.1, 40)
+>>> loop.branches[0]
+Branch(unit=10, name='Compute tray, 1 RU, liquid cooled', liquid_kw=21.26, flow_lpm=31.5)
+>>> for problem in loop.check():
+...     print(problem)
+error (heat): The rack gives 490.7 kW: MGX rack, 48 RU, extended to 1200 mm is specified for 250 kW.
+error (flow): The rack needs 618.1 L/min at a rise of 10 °C: its loop is specified for 350 L/min. A rise of 17.7 °C needs no more.
+warning (coupling): 18 trays need more than the 17.79 L/min a UQD08 is rated for, up to 31.5 L/min. A rise of 17.8 °C needs no more.
+warning (air): 73.6 kW is left for the room's air, over the 15 kW a contained aisle cools in a rack.
+>>> loop.least_rise_c
+17.8
+```
+
+This example rack gives almost twice the heat of the specification's own cooling table, and at a
+rise of 10 °C it needs too much flow. A rise of 18 °C brings the flow within the loop and the
+couplings. The heat, and what is left for the air, stay over:
+
+```pycon
+>>> loop = rack_loop(mgx, rise_c=18, supply_c=30)
+>>> loop.flow_lpm, [p.kind for p in loop.check()]
+(343.4, ['heat', 'air'])
+>>> coupling_drop_kpa("uqd-08", loop.branches[0].flow_lpm)
+11.7
+>>> cdus_needed([loop] * 8, spare=1)
+3
+```
+
+`rear_door_kw` takes a rear door's rating off the heat left for the air. The specification of the
+door in the catalog gives no rating, so use its maker's. The pressure drop inside a tray is its
+maker's too.
+
 ## Build your own
 
 Pick a frame and place parts by their lowest unit. An Open Rack counts in 48 mm units, and here
