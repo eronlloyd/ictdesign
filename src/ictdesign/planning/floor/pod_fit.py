@@ -1,0 +1,315 @@
+"""The most pods a room can hold, and plans that come close (#994).
+
+``planning.floor.rows`` fits as many cabinets as it can, and ``planning.floor.pods`` deals pods
+onto them. The most cabinets are not always the most pods: a pod takes whole lines, so a row one
+cabinet too short can cost a pod in every corridor. ``fit_pods`` picks the rows for the pods they
+will hold, and says how many no layout can pass:
+
+1. The lines come from ``rows.fit_lines``: the most for each number of lines that columns touch.
+2. For two rows beside a main corridor, the most pods their lines can hold is worked out from how
+   many cabinets each row keeps on a line a column touches and on one it doesn't. Main corridors
+   are then set along the room, the most pods in the least length, for every number of pods.
+3. Each result is dealt with ``pods.pod_plans``, the most pods first, until none left could do
+   better.
+
+Step 2 leaves out rules that can only lower the count: that a pod's lines are next to each other,
+that the MDAs stand beside the middle corridors, how wide a corridor may be at most, and that the
+cross trays need an aisle. It is exact in all else, to the millimeter. So its count is a true limit
+(``PodFit.at_most``): when a plan reaches it, no layout under these sizes holds more. No cable is
+routed here, so neither the plans nor the limit know how full a tray gets. The how-to guide
+[Deal pods, MDAs and trays onto the rows](https://docs.ictdesign.dev/howto/pods-and-trays/) uses it.
+
+>>> from ictdesign.planning.floor.pods import PodRacks
+>>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
+>>> racks = PodRacks(su=("NET", "R1", "R2", "R3"), sus=8, network=(("SPINE", 4),), mda=4, mdas=1)
+>>> fit = fit_pods(Room(30_000, 20_000), sizes, racks)
+>>> len(fit.best.pods), fit.at_most, fit.proven
+(5, 5, True)
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from functools import cache
+from itertools import pairwise
+
+from .mirror import mirror_room
+from .pods import PodPlan, PodRacks, PodTrays, pod_plans
+from .rows import Room, Row, RowPlan, Spacing, Span, _gaps, _join, _less, _taken, fit_lines
+from .rows import row_plans as _row_plans
+from .rules import RuleError
+
+__all__ = ["PodFit", "fit_pods"]
+
+
+@dataclass(frozen=True)
+class PodFit:
+    """What ``fit_pods`` found: its ``plans``, the most pods first, and ``at_most``, the pods no
+    layout of the room can pass under the same sizes."""
+
+    plans: tuple[PodPlan, ...]
+    at_most: int
+
+    @property
+    def best(self) -> PodPlan:
+        """The first plan."""
+        return self.plans[0]
+
+    @property
+    def proven(self) -> bool:
+        """Whether no layout holds more pods than the best plan."""
+        return len(self.best.pods) >= self.at_most
+
+
+Beside = tuple[Row, Row]  # the rows either side of a main corridor
+Loss = tuple[int, ...]  # for each row, the most positions a touched line may lose in it
+
+
+@dataclass(frozen=True, slots=True)
+class _Way:
+    """Main corridors set so far: where the next row may start, and the rows with their losses."""
+
+    start: int
+    rows: tuple[Row, ...] = ()
+    losses: Loss = ()
+
+
+class _Along:
+    """Where rows can stand along the lines of a room."""
+
+    def __init__(self, room: Room, s: Spacing):
+        self.s, self.wide = s, s.cabinet_mm[0]
+        # every touched line loses at least what the columns common to all bands take
+        bands: dict[Span, set[Span]] = {}
+        for a, b, c, d in room.columns:
+            bands.setdefault((b, d), set()).add((a, c))
+        columns = sorted(set.intersection(*bands.values())) if bands else []
+        gaps = _gaps(room)
+        ends = [g for g in gaps if g[1] - g[0] >= s.wall_mm]
+        self.ways = [g for g in gaps if g[1] - g[0] >= s.corridor_mm[0]]
+        self.first = ends[0][0] + s.wall_mm if ends else room.length_mm
+        self.last = ends[-1][1] - s.wall_mm if ends else 0
+        doors = [d.span_mm for d in room.doors if not d.at_row_ends]
+        wide, gap = self.wide, s.column_gap_mm
+        turns = sorted({t % wide for a, b in columns for t in (a - gap + 1, b + gap)})
+        many = range(room.length_mm // wide + 1)
+        cuts = [0, *(at for m in many for t in turns if (at := m * wide + t)), room.length_mm + 1]
+        # spans[cabinets][loss]: the starts of a row that loses no more than that, off the doors
+        self.spans: dict[int, dict[int, list[Span]]] = {}
+        for k in range(max(1, s.row_cabinets[0]), s.row_cabinets[1] + 1):
+            free = _less([(self.first, self.last - k * wide)],
+                         [(a - k * wide + 1, b - 1) for a, b in doors])  # fmt: skip
+            lost = [(a, b - 1, len(_taken(columns, s, a, k))) for a, b in pairwise(cuts)]
+            self.spans[k] = {}
+            for most in sorted({n for *_, n in lost}):
+                may = _join((a, b) for a, b, n in lost if n <= most)
+                self.spans[k][most] = _meet(free, may)
+
+    def next(self, k: int, loss: int, start: int) -> int | None:
+        """The first start from ``start`` on for a row of ``k`` cabinets that loses no more than
+        ``loss``."""
+        spans = self.spans[k][loss]
+        i = bisect_left(spans, start, key=lambda s: s[1])
+        return max(start, spans[i][0]) if i < len(spans) else None
+
+    def past(self, end: int) -> int | None:
+        """Where the row after a corridor that begins at ``end`` can start at the earliest."""
+        least = self.s.corridor_mm[0]
+        return next((max(a, end) + least for a, b in self.ways if max(a, end) + least <= b), None)
+
+    def settle(self, way: _Way) -> tuple[Row, ...] | None:
+        """The rows moved along, from the last back, so that no corridor is wider than it may be.
+        None when one still is."""
+        least, most = self.s.corridor_mm
+        out = [way.rows[-1]]
+        for row, loss in zip(way.rows[-2::-1], way.losses[-2::-1], strict=True):
+            after, long = out[-1].x_mm, row.cabinets * self.wide
+            latest = max(min(b, after) - least for a, b in self.ways if a + least <= after) - long
+            spans = self.spans[row.cabinets][loss]
+            i = bisect_right(spans, latest, key=lambda s: s[0]) - 1
+            x = min(latest, spans[i][1])
+            if after - x - long > most:
+                return None
+            out.append(Row(x, row.cabinets))
+        return tuple(reversed(out))
+
+
+def _meet(one: Sequence[Span], two: Sequence[Span]) -> list[Span]:
+    """What two lists of spans, each in order, share."""
+    out, i, j = [], 0, 0
+    while i < len(one) and j < len(two):
+        a, b = max(one[i][0], two[j][0]), min(one[i][1], two[j][1])
+        if a <= b:
+            out.append((a, b))
+        if one[i][1] < two[j][1]:
+            i += 1
+        else:
+            j += 1
+    return out
+
+
+Side = tuple[int, int]  # one line beside a main corridor: its whole SUs and its positions
+
+
+class _Most:
+    """The most pods the lines beside one main corridor can hold, in any order."""
+
+    def __init__(self, racks: PodRacks, mda_lines: Sequence[int], clean: int, touched: int):
+        self.racks, self.mda_lines, self.clean, self.touched = racks, mda_lines, clean, touched
+        self.pods = cache(self._pods)
+
+    def _pods(self, whole: Side, less: Side) -> tuple[int, int | None]:
+        """The most pods, and the most beside an MDA (None where it doesn't fit), when a line no
+        column touches holds ``whole`` and one that a column does ``less``."""
+        r, clean, touched = self.racks, self.clean, self.touched
+        takes: list[tuple[int, int]] = []  # the fewest lines of each kind for one pod
+        for b in range(touched + 1):
+            for a in range(clean + 1):
+                if (a * whole[0] + b * less[0] >= r.sus
+                        and a * whole[1] + b * less[1] >= r.racks):  # fmt: skip
+                    if not takes or a < takes[-1][0]:
+                        takes.append((a, b))
+                    break
+        most = [[0] * (touched + 1) for _ in range(clean + 1)]
+        for a in range(clean + 1):
+            for b in range(touched + 1):
+                most[a][b] = max((1 + most[a - x][b - y] for x, y in takes if x <= a and y <= b),
+                                 default=0)  # fmt: skip
+        beside = max((most[clean - n + b][touched - b] for n in self.mda_lines
+                      for b in range(max(0, n - clean), min(n, touched) + 1)
+                      if (n - b) * whole[1] + b * less[1] >= r.mda), default=None)  # fmt: skip
+        return most[clean][touched], beside
+
+
+def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
+    """For each number of pods, the main corridors that may hold it in the least length."""
+    size = len(racks.su)
+    # (pods, MDAs) so far: the way that lets the next row start earliest
+    reach = {(0, 0): _Way(along.first)}
+    todo = dict(reach)
+    done: dict[int, _Way] = {}
+    while todo:
+        new: dict[tuple[int, int], _Way] = {}
+        for (pods, mdas), way in todo.items():
+            for one, l1 in _rows(along, way.start):
+                middle = along.past(one.x_mm + one.cabinets * along.wide)
+                if middle is None:
+                    continue
+                for two, l2 in _rows(along, middle):
+                    k1, k2 = one.cabinets, two.cabinets
+                    whole = (k1 // size + k2 // size, k1 + k2)
+                    less = ((k1 - l1) // size + (k2 - l2) // size, k1 + k2 - l1 - l2)
+                    plain, beside = most.pods(whole, less)
+                    rows, losses = (*way.rows, one, two), (*way.losses, l1, l2)
+                    end = two.x_mm + k2 * along.wide
+                    start = along.past(end)
+                    for more, m in ((plain, mdas), (beside, mdas + 1)):
+                        if more is None or m > racks.mdas:
+                            continue
+                        n = pods + more
+                        if m == racks.mdas and (n not in done or end < _end(done[n], along)):
+                            done[n] = _Way(end, rows, losses)
+                        if start is not None and (
+                                (n, m) not in new or start < new[n, m].start):  # fmt: skip
+                            new[n, m] = _Way(start, rows, losses)
+        todo = {k: w for k, w in new.items() if k not in reach or w.start < reach[k].start}
+        reach |= todo
+    return done
+
+
+def _end(way: _Way, along: _Along) -> int:
+    return way.rows[-1].x_mm + way.rows[-1].cabinets * along.wide
+
+
+def _rows(along: _Along, start: int) -> Iterator[tuple[Row, int]]:
+    """Every length of row from ``start`` on: where it can first stand for each loss."""
+    for k, spans in along.spans.items():
+        before = None
+        for loss in spans:
+            x = along.next(k, loss, start)
+            if x is not None and x != before:
+                yield Row(x, k), loss
+                before = x
+
+
+def _candidates(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int],
+                ) -> list[tuple[int, RowPlan | None]]:  # fmt: skip
+    """The most pods some rows may hold, and the rows (None when a corridor stays too wide), for
+    every number of pods, set out from either end of the room."""
+    out: list[tuple[int, RowPlan | None]] = []
+    other = mirror_room(room, "y" if room.turned else "x")
+    rooms = (_Along(room, s), False), (_Along(other, s), True)
+    for lines in fit_lines(room, s):
+        touched = sum(x.touched for x in lines)
+        most = _Most(racks, mda_lines, len(lines) - touched, touched)
+        for along, back in rooms:
+            for pods, way in _corridors(along, racks, most).items():
+                rows = along.settle(way)
+                if rows and back:
+                    rows = tuple(Row(room.length_mm - r.x_mm - r.cabinets * along.wide, r.cabinets)
+                                 for r in reversed(rows))  # fmt: skip
+                out.append((pods, RowPlan(room, s, lines, rows) if rows else None))
+    return sorted(out, key=lambda c: -c[0])
+
+
+def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | None = None, *,
+             mda_lines: Sequence[int] = (1, 2)) -> PodFit:  # fmt: skip
+    """Rows, pods, MDAs and trays for the most pods in a room, and the most it could ever hold.
+
+    Parameters
+    ----------
+    room
+        The room.
+    spacing
+        The sizes to keep.
+    racks
+        What a pod and an MDA are made of.
+    trays
+        The trays to lay; ``PodTrays()`` by default.
+    mda_lines
+        How many lines an MDA may take, each tried.
+
+    Returns
+    -------
+    PodFit
+        The plans, the most pods first, and the limit. The same room, sizes and racks always give
+        the same.
+
+    Raises
+    ------
+    RuleError
+        No pod fits. The message says why.
+    """
+    todo = _candidates(room, spacing, racks, mda_lines)
+    if not todo or not todo[0][0]:
+        raise RuleError(f"The room can't hold a pod: {racks.sus} SUs of {len(racks.su)} cabinets, "
+                        f"each in one row, {racks.network_racks} network racks and "
+                        f"{racks.mdas} MDAs.")  # fmt: skip
+    at_most = todo[0][0]
+    found: list[PodPlan] = []
+    why: RuleError | None = None
+
+    def deal(rows: RowPlan) -> None:
+        nonlocal why
+        try:
+            found.extend(pod_plans(rows, racks, trays, mda_lines=mda_lines))
+        except RuleError as e:
+            why = why or e
+
+    seen: list[RowPlan] = []
+    for pods, rows in todo:
+        if pods <= max((len(p.pods) for p in found), default=0):
+            break
+        if rows and rows not in seen:
+            seen.append(rows)
+            deal(rows)
+    if not found or max(len(p.pods) for p in found) < at_most:
+        for rows in _row_plans(room, spacing, pairs=True, worth=racks.worth):
+            deal(rows)
+    if not found:
+        raise why or RuleError("The rows that would hold a pod leave a corridor wider than "
+                               f"{spacing.corridor_mm[1]} mm: allow a wider one.")  # fmt: skip
+    return PodFit(tuple(sorted(found, key=lambda p: -len(p.pods))), at_most)

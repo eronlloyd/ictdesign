@@ -1,6 +1,6 @@
 ---
 index: 107
-summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, and all of it as a layout to draw, check and route cables in."
+summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, and all of it as a layout to draw, check and route cables in."
 ---
 
 # Deal pods, MDAs and trays onto the rows
@@ -122,6 +122,38 @@ the rows as the columns and the backbone tray's fittings allow:
 >>> [w.name for w in crossed.pathways()][-1]
 'Pod 1 row crossing A'
 ```
+
+## Find the most pods the hall can hold
+
+The rows with the most cabinets don't always hold the most pods: the hall above has 206 positions left
+over, but no whole pod's worth of lines beside either corridor.
+[`planning.floor.pod_fit`](../reference/planning/floor/pod_fit.md) picks the rows for the pods they will
+hold, and deals them:
+
+```pycon
+>>> from ictdesign.planning.floor.pod_fit import fit_pods
+>>> fit = fit_pods(Room.of(hall), sizes, racks)
+>>> best = fit.best
+>>> [q.cabinets for q in best.rows.rows], len(best.pods), best.open
+([10, 12, 18, 26], 8, 89)
+>>> fuller = best.place(hall, Rack(rack_type("generic-cabinet-42u-600x1070")))
+>>> d = floor_plan(fuller, clearances=False, problems=False)
+```
+
+<!-- output: d as most-pods.svg -->
+![The same hall with eight pods: two beside the short rows on the left and six beside the longer rows on the right, the MDAs on one line across the hall](images/most-pods.svg)
+
+It also gives a limit: how many pods no layout of this hall can pass under the same sizes.
+
+```pycon
+>>> fit.at_most, fit.proven
+(9, False)
+```
+
+Eight pods fit, and ten never will, whatever the arrangement. `proven` is True when the best plan
+reaches the limit, so there is nothing left to look for. When it is False, as here, one more pod may
+fit or may not: the limit leaves out a few rules that can only lower the count, such as that a pod's
+lines are next to each other. To raise the limit itself, change a size or the pod.
 
 ## When nothing fits
 
