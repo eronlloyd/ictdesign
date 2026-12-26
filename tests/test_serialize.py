@@ -210,6 +210,15 @@ def test_header_can_be_left_out_when_the_model_is_named():
         from_dict({"model": "Frame", "u_height": 45})
 
 
+def test_a_trace_record_is_told_apart_by_its_own_header():
+    from ictdesign.cabling import trace
+
+    text = trace.dumps(trace.Trace())
+    assert next(iter(json.loads(text))) == "trace"  # its own header comes first (format R-2)
+    with pytest.raises(SerializationError, match=r"^format: missing: this is a TRACE record"):
+        serialize.loads(text)
+
+
 # --- errors name the field ----------------------------------------------------------------------
 
 
