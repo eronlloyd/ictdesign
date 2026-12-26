@@ -37,7 +37,8 @@ another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto 
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
-the open floor left (#994).
+the open floor left. ``planning.floor.search`` tries hundreds of layouts against a rule file and
+returns the best (#994).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

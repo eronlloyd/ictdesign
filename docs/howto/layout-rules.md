@@ -8,7 +8,8 @@ summary: "keep what a hall must meet and what makes it better in one TOML file: 
 Several designs for the same trays could work. Which ones meet every limit, and which of those is
 best? A rule file answers the same way each time, whoever asks: a person, a script or an agent. It
 is read by [`planning.floor.rules`](../reference/planning/floor/rules.md). To place the rows of
-cabinets first, see [fit rows around a room's columns](rows-around-columns.md).
+cabinets first, see [fit rows around a room's columns](rows-around-columns.md). To have the library
+find the designs too, [search for a hall's best layout](search-a-hall.md).
 
 ## Write the rules
 
