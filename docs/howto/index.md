@@ -90,6 +90,9 @@ package covers.
   of materials, busbar current, checks, front and solid views.
 - [Lay out a device's face](device-faces.md): where each port, module bay and inlet sits on a
   device, kept as data and drawn by one function.
+- [Keep crossing cables apart with a cable bridge](cable-bridges.md): a plate in a cross fitting
+  that keeps two busy flows of cable apart: its fill over and under, routing spools, a drawing to
+  scale, and where a hall needs one.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against

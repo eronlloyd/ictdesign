@@ -36,6 +36,7 @@ cabinets around a room's columns, doors and walls, ``planning.floor.mirror`` mir
 another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto them.
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
+``planning.floor.pod_bridges`` proposes a cable bridge where busy flows cross in them.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
 the open floor left. ``planning.floor.search`` tries hundreds of layouts against a rule file and
 returns the best, and ``planning.floor.advice`` says which rule to change when that falls short of

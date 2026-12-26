@@ -1,0 +1,284 @@
+"""A cable bridge drawn to scale: its plan and a section along each tray (#994).
+
+``drawing`` takes a ``bridges.Bridge``. The plan shows the plate in its cross fitting, the
+routing spools and every flow, dashed where it runs under the plate. Section A-A is cut along the
+tray that runs west to east and B-B along the other, through the middle of the fitting, so cables
+that turn at a corner show in the plan alone. A table gives each side's fill against its limit.
+
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways.bridges import Cross, Flow, propose
+>>> cords = CableLine.custom(3.0, 2400, label="MPO cord", min_bend_radius_mm=30)
+>>> got = propose(Cross("Row 3", 762, 762, 152.4, 304.8),
+...               [Flow("Row cords", cords, "west", "east"),
+...                Flow("Backbone cords", cords, "north", "south")])
+>>> d = drawing(got.bridge)
+>>> d.title
+'Cable bridge in Row 3'
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+from ..draw import Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Text, text_width
+from ..draw.chart import PALETTE
+from ..draw.drawing import INK, MUTED
+from .bridges import ARMS, Bridge, Flow, Spool
+
+__all__ = ["drawing"]
+
+PLATE, TRAY, POST = "#8d99a6", "#f1f3f5", "#1b1b1b"
+MOST_LINES = 5  # a flow in plan is this many lines at most: the key says how many cables it is
+MOST_CIRCLES = 300  # past this, cables cut in section are drawn as the room they take
+Way = tuple[str, str]
+Points = list[tuple[float, float]]
+
+
+def drawing(bridge: Bridge, *, title: str = "", text_mm: float = 42.0) -> Drawing:
+    """A bridge in plan and in two sections, all at the same scale.
+
+    Parameters
+    ----------
+    bridge
+        The bridge.
+    title
+        The drawing's title; the cross's name when left out.
+    text_mm
+        The text size, at full size.
+
+    Returns
+    -------
+    Drawing
+        The drawing, the middle of the fitting in plan at (0, 0).
+    """
+    title = title or f"Cable bridge in {bridge.cross.name}"
+    d = Drawing(title=title, units="mm", stroke=text_mm * 0.05, font=text_mm * 0.8)
+    colors = {f: PALETTE[i % len(PALETTE)] for i, f in enumerate(bridge.flows)}
+    far_x, far_y = (r + text_mm * 7 for r in bridge.cross.reach_mm)  # a length of each tray
+    _plan(d, bridge, colors, far_x, far_y, text_mm)
+    d.add(Text(-far_x, -far_y - text_mm * 6.8, title, text_mm * 1.4, anchor="start"))
+    foot = far_y + text_mm * 8 + bridge.cross.depth_mm
+    right = far_x + text_mm * 11 + far_y
+    _section(d, bridge, colors, ("west", "east"), "A", 0, foot, far_x, text_mm)
+    _section(d, bridge, colors, ("north", "south"), "B", right, foot, far_y, text_mm)
+    _key(d, bridge, colors, far_x + text_mm * 11, -far_y, text_mm)
+    d.fit(text_mm * 1.5)
+    return d
+
+
+def _round(corner: tuple[int, int], x: float, y: float, r: float, far_x: float,
+           far_y: float) -> Points:  # fmt: skip
+    """A line along one arm, round a corner's center ``(x, y)`` at radius ``r``, on the side toward
+    the middle, and out along the other arm."""
+    sx, sy = corner
+    arc = [(x - sx * r * math.sin(t), y - sy * r * math.cos(t))
+           for t in (math.radians(a) for a in range(0, 91, 6))]  # fmt: skip
+    return [(sx * far_x, arc[0][1]), *arc, (arc[-1][0], sy * far_y)]
+
+
+def _corners(bridge: Bridge, far_x: float, far_y: float) -> list[Points]:
+    """The rails between the arms, each round its corner."""
+    x, y = bridge.cross.reach_mm
+    r = bridge.cross.radius_mm
+    return [_round((sx, sy), sx * x, sy * y, r, far_x, far_y)
+            for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]  # fmt: skip
+
+
+def _ring(corners: list[Points]) -> Points:
+    """The corners joined into one outline."""
+    a, b, c, e = corners
+    return [*a, *b[::-1], *c, *e[::-1]]
+
+
+def _spread(n: int, lo: float, hi: float, od: float) -> list[float]:
+    """Where up to ``MOST_LINES`` of ``n`` cables run between two edges."""
+    n = min(n, MOST_LINES)
+    step = min(max(od * 1.6, (hi - lo) / 12), (hi - lo) / (n + 1))
+    return [(lo + hi) / 2 + step * (i - (n - 1) / 2) for i in range(n)]
+
+
+def _lines(bridge: Bridge, f: Flow, far_x: float, far_y: float) -> list[Points]:
+    """A flow's cables in plan."""
+    od = f.cable.od_mm
+    if f.corner is None:
+        lo, hi = bridge.clear_mm(f.a) if f.side == "over" else (
+            -bridge.cross.width_mm(f.a) / 2, bridge.cross.width_mm(f.a) / 2)  # fmt: skip
+        flat = ARMS[f.a][1] == 0
+        # two flows that go the same way on the same side run side by side
+        same = [g for g in bridge.on(f.side) if g.straight and (ARMS[g.a][1] == 0) == flat]
+        i, wide = next(i for i, g in enumerate(same) if g is f), (hi - lo) / len(same)
+        at = _spread(f.cable.count, lo + i * wide, lo + (i + 1) * wide, od)
+        return [[(-far_x, v), (far_x, v)] if flat else [(v, -far_y), (v, far_y)] for v in at]
+    sx, sy = f.corner
+    x, y = bridge.cross.reach_mm
+    posts = [s for s in bridge.spools if s.corner == f.corner] if f.side == "over" else []
+    post = posts[0] if posts else Spool(sx * x, sy * y, bridge.cross.radius_mm)
+    step = max(od * 1.6, 12.0)
+    return [_round(f.corner, post.x_mm, post.y_mm, post.radius_mm + od / 2 + i * step, far_x, far_y)
+            for i in range(min(f.cable.count, MOST_LINES))]  # fmt: skip
+
+
+def _plan(d: Drawing, bridge: Bridge, colors: dict[Flow, str], far_x: float, far_y: float,
+          text: float) -> None:  # fmt: skip
+    cross = bridge.cross
+    x, y = cross.reach_mm
+    rails = _corners(bridge, far_x, far_y)
+    d.add(Polygon(tuple(_ring(rails)), fill=TRAY, stroke=None, title="Tray"))
+
+    def draw(f: Flow, dash: bool) -> None:
+        for pts in _lines(bridge, f, far_x, far_y):
+            d.add(Polyline(tuple(pts), stroke=colors[f], width=max(f.cable.od_mm, text * 0.09),
+                           dash=dash or None, title=f"{f.name}, {f.side} the plate"))  # fmt: skip
+
+    for f in bridge.on("under"):
+        draw(f, False)
+    d.add(Polygon(tuple(_ring(_corners(bridge, x, y))), fill=PLATE, stroke=INK, title="Plate"))
+    curl = _run_out(bridge)
+    for sign in (-1, 1):  # where the plate starts to curve down
+        a, b = cross.backbone_width_mm / 2, cross.row_width_mm / 2
+        for edge in (((sign * (x - curl), -b), (sign * (x - curl), b)),
+                    ((-a, sign * (y - curl)), (a, sign * (y - curl)))):  # fmt: skip
+            d.add(Polyline(edge, stroke="#ffffff", title="Curved edge"))
+    for f in bridge.on("under"):
+        draw(f, True)
+    for f in bridge.on("over"):
+        draw(f, False)
+    for i, s in enumerate(bridge.spools, 1):
+        d.add(Circle(s.x_mm, s.y_mm, s.radius_mm, fill=POST, stroke="#ffffff",
+                     title=f"Spool {i}, {s.radius_mm:g} mm radius"))  # fmt: skip
+        sx, sy = s.corner
+        lx, ly = sx * (x + text), sy * (y + text * 0.6)
+        far = math.dist((lx, ly), (s.x_mm, s.y_mm))
+        ux, uy = (lx - s.x_mm) / far, (ly - s.y_mm) / far
+        d.add(Line(lx, ly, s.x_mm + ux * s.radius_mm, s.y_mm + uy * s.radius_mm, stroke=INK,
+                   arrow="end"))  # fmt: skip
+        d.add(Text(lx + sx * text * 0.3, ly + sy * text * 0.6, f"spool {i}, R{s.radius_mm:g}",
+                   text * 0.85, anchor="start" if sx > 0 else "end"))  # fmt: skip
+    for pts in rails:
+        d.add(Polyline(tuple(pts), stroke=INK, width=text * 0.12, title="Rail"))
+    for arm, (ax, ay) in ARMS.items():
+        d.add(Text(ax * (far_x + text * 0.8), ay * (far_y + text * 0.8), arm[0].upper(), text,
+                   color=MUTED))  # fmt: skip
+    left, half = -far_x + text * 2, cross.row_width_mm / 2
+    d.add(Dim(left, -half, left, half, f"{2 * half:,.0f}", -text * 5.8, vertical=True))
+    d.add(Dim(-cross.backbone_width_mm / 2, -far_y + text, cross.backbone_width_mm / 2,
+              -far_y + text, f"{cross.backbone_width_mm:,.0f}", text * 4.6))  # fmt: skip
+    for name, (ax, ay) in (("A", (1, 0)), ("B", (0, 1))):  # where the sections are cut
+        for sign in (-1, 1):
+            px, py = sign * ax * (far_x + text * 2.2), sign * ay * (far_y + text * 2.2)
+            d.add(Text(px, py, name, text * 1.1))
+
+
+def _run_out(bridge: Bridge) -> float:
+    """How far in from its end the plate starts to curve down."""
+    r, top = bridge.edge_radius_mm, bridge.under_mm + bridge.thickness_mm
+    return r if r <= top else math.sqrt(r * r - (r - top) ** 2)
+
+
+def _profile(bridge: Bridge, reach: float, far: float, up: float) -> Points:
+    """The plate's top, or a line ``up`` above it, from one end of the section to the other, with
+    heights above the tray's floor."""
+    r, top = bridge.edge_radius_mm, bridge.under_mm + bridge.thickness_mm
+    turn = math.acos(max(0.0, 1 - top / r))
+    start = reach - _run_out(bridge)
+    half = []
+    for i in range(11):
+        t = turn * i / 10
+        half.append((start + (r + up) * math.sin(t), max(up, top - r + (r + up) * math.cos(t))))
+    if up:  # cables settle to the tray's floor past the plate
+        half.append((min(far, half[-1][0] + 2 * top), up))
+        half.append((far, up))
+    elif r < top:
+        half.append((reach, 0.0))
+    return [(-x, z) for x, z in half[::-1]] + half
+
+
+def _section(d: Drawing, bridge: Bridge, colors: dict[Flow, str], way: Way, name: str, x0: float,
+             foot: float, far: float, text: float) -> None:  # fmt: skip
+    cross, flat = bridge.cross, way[0] == "west"
+    reach = cross.reach_mm[0 if flat else 1]
+    half = (cross.backbone_width_mm if flat else cross.row_width_mm) / 2  # of the tray that is cut
+
+    def at(pts: Sequence[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
+        return tuple((x0 + x, foot - z) for x, z in pts)
+
+    d.add(Rect(x0 - far, foot - cross.depth_mm, 2 * far, cross.depth_mm, fill=TRAY, stroke=None))
+    for side in ("under", "over"):
+        z = 0.0 if side == "under" else bridge.under_mm + bridge.thickness_mm
+        base = z
+        here = [f for f in bridge.on(side) if f.straight]
+        for f in sorted(here, key=lambda f: f.a in way):  # cut cables lie below those along it
+            od, n = f.cable.od_mm, f.cable.count
+            per = max(1, int(cross.width_mm(f.a) / od))
+            rows = math.ceil(n / per)
+            says = f"{f.name}, {side} the plate"
+            color = colors[f]
+            if f.a in way or f.b in way:
+                for i in range(rows):
+                    up = z - base + od * (i + 0.5)
+                    pts = ([(-far, up), (far, up)] if side == "under"
+                           else _profile(bridge, reach, far, up))  # fmt: skip
+                    d.add(Polyline(at(pts), stroke=color, width=od * 0.8, title=says))
+            elif n <= MOST_CIRCLES:
+                pitch = 2 * half / min(n, per)
+                for i in range(n):
+                    row, k = divmod(i, per)
+                    d.add(Circle(x0 - half + pitch * (k + 0.5), foot - z - od * (row + 0.5), od / 2,
+                                 fill=color, title=says))  # fmt: skip
+            else:
+                d.add(Rect(x0 - half, foot - z - rows * od, 2 * half, rows * od, fill=color,
+                           title=says))  # fmt: skip
+            z += rows * od
+    mid = [(x, max(0.0, z - bridge.thickness_mm / 2)) for x, z in _profile(bridge, reach, far, 0.0)]
+    d.add(Polyline(at(mid), stroke=INK, width=max(bridge.thickness_mm, text * 0.1), title="Plate"))
+    d.add(Line(x0 - far, foot, x0 + far, foot, stroke=INK, width=text * 0.12, title="Tray floor"))
+    d.add(Line(x0 - far, foot - cross.depth_mm, x0 + far, foot - cross.depth_mm, stroke=INK,
+               title="Top of rail"))  # fmt: skip
+    top = bridge.under_mm + bridge.thickness_mm
+    for s in bridge.spools:
+        c = x0 + (s.x_mm if flat else s.y_mm)
+        high = bridge.over_mm
+        d.add(Rect(c - s.radius_mm, foot - top - high, 2 * s.radius_mm, high, fill=None, stroke=INK,
+                   dash=True, title="Spool, past the cut"))  # fmt: skip
+    x = x0 + far + text
+    for lo, hi, what in ((0, bridge.under_mm, "under"), (top, top + bridge.over_mm, "over")):
+        d.add(Line(x, foot - lo, x, foot - hi, stroke=MUTED, arrow="both"))
+        d.add(Text(x + text * 0.6, foot - (lo + hi) / 2, f"{hi - lo:.1f} {what}", text * 0.8,
+                   color=MUTED, anchor="start"))  # fmt: skip
+    d.add(Dim(x0 - far, foot, x0 - far, foot - cross.depth_mm, f"{cross.depth_mm:.1f}",
+              -text * 1.5, vertical=True))  # fmt: skip
+    d.add(Text(x0, foot + text * 1.8, f"{name}-{name}, along the tray from {way[0]} to {way[1]}",
+               text * 1.1))  # fmt: skip
+
+
+def _key(d: Drawing, bridge: Bridge, colors: dict[Flow, str], x: float, y: float,
+         text: float) -> None:  # fmt: skip
+    """The flows, the plate's sizes, and each side's fill."""
+    for f in bridge.flows:
+        d.add(Line(x, y, x + text * 2, y, stroke=colors[f], width=text * 0.3))
+        d.add(Text(x + text * 2.6, y, f"{f.name}: {f.cable.count:,} of {f.cable.od_mm:g} mm, "
+                   f"{f.a} to {f.b}, {f.side} the plate", text, anchor="start"))  # fmt: skip
+        y += text * 1.7
+    y += text * 0.6
+    says = (
+        f"Plate {bridge.thickness_mm:g} mm thick, {bridge.under_mm:.1f} mm under it, "
+        f"{bridge.over_mm:.1f} mm over it; edges round {bridge.edge_radius_mm:.0f} mm"
+    )
+    d.add(Text(x, y, says, text, anchor="start"))
+    y += text * 2.4
+    rows = [("Side", "Place", "Cables", "Fill", "Limit")]
+    rows += [(f.side.capitalize(), f.place, f"{f.cables:,}", f"{f.fill_pct:.1f} %",
+              f"{f.limit_pct:.0f} %") for f in bridge.fills()]  # fmt: skip
+    wide = [max(text_width(r[k], text) for r in rows) + text * 1.6 for k in range(5)]
+    for i, row in enumerate(rows):
+        across = x
+        for k, cell in enumerate(row):
+            right = k > 1
+            at = across + (wide[k] - text * 1.6 if right else 0)
+            color, anchor = MUTED if i == 0 else INK, "end" if right else "start"
+            d.add(Text(at, y, cell, text, color=color, anchor=anchor))
+            across += wide[k]
+        if i == 0:
+            d.add(Line(x, y + text * 0.9, across - text * 1.6, y + text * 0.9, stroke=MUTED))
+        y += text * (1.9 if i == 0 else 1.6)
