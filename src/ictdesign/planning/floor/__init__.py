@@ -35,7 +35,8 @@ to judge several designs and rank them (#980). ``planning.floor.rows`` fits line
 cabinets around a room's columns, doors and walls, ``planning.floor.mirror`` mirrors them into
 another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto them.
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
-hold (#994).
+hold. ``planning.floor.walks`` measures the walk to the nearest door, and
+``planning.floor.open_floor`` the open floor left (#994).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

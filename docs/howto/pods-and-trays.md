@@ -1,6 +1,6 @@
 ---
 index: 107
-summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, and all of it as a layout to draw, check and route cables in."
+summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, the walk out and the open floor, and all of it as a layout to draw, check and route cables in."
 ---
 
 # Deal pods, MDAs and trays onto the rows
@@ -154,6 +154,44 @@ Eight pods fit, and ten never will, whatever the arrangement. `proven` is True w
 reaches the limit, so there is nothing left to look for. When it is False, as here, one more pod may
 fit or may not: the limit leaves out a few rules that can only lower the count, such as that a pod's
 lines are next to each other. To raise the limit itself, change a size or the pod.
+
+## Measure the walk out and the open floor
+
+[`planning.floor.walks`](../reference/planning/floor/walks.md) measures how far people walk from the
+farthest place in the hall to the nearest door, square to the building and around everything that
+stands on the floor. It works on any layout, not only one made here:
+
+```pycon
+>>> from ictdesign.planning.floor.walks import add_walk, walks
+>>> out = walks(fuller)
+>>> f"{out.longest.length_m:.1f} m to the {out.longest.door}"
+'37.7 m to the Way in'
+>>> f"{out.without('Exit').longest.length_m:.1f} m with the exit blocked"
+'73.4 m with the exit blocked'
+>>> out.cut_off
+()
+>>> d = add_walk(floor_plan(fuller, clearances=False, problems=False), out.longest)
+```
+
+<!-- output: d as longest-walk.svg -->
+![The hall with eight pods and its longest walk dashed in orange: from the bottom wall under the left-hand rows, along the aisle and the west wall to the way in](images/longest-walk.svg)
+
+`cut_off` names any racks that no walk reaches. People need a way 915 mm wide here; `way_mm` changes
+it. A building code limits the longest walk by occupancy and sprinklers (IBC Table 1017.2), and the
+architect says which limit applies.
+
+[`open_floor`](../reference/planning/floor/open_floor.md) finds the largest rectangle that no rack,
+working floor, column, corridor or door needs, for a lift or a staging area. This one is asked to be at
+least 4 m each way:
+
+```pycon
+>>> from ictdesign.planning.floor.open_floor import open_floor
+>>> x0, y0, x1, y1 = open_floor(fuller, shortest_side_mm=4000)
+>>> f"{(x1 - x0) / 1000:.1f} by {(y1 - y0) / 1000:.1f} m"
+'7.2 by 6.4 m'
+```
+
+[A rule file](layout-rules.md#measure-something-new) can hold a limit or a goal for both.
 
 ## When nothing fits
 
