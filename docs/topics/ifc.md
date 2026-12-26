@@ -213,6 +213,8 @@ That matters in three places. A coordinator who reloads a revised file sees a mo
 the same cabinet, moved. The [floor plan](../howto/floor-plan.md) carries the same GlobalId as
 `data-ifc-guid` on each rack, space and pathway run, so a plan and a model point at the same
 thing. And [`draw.diff`](../reference/draw/diff.md) groups a revision's changes by key.
+A rack elevation and a cross-connect drawing use the same keys as `data-id` for their racks,
+devices, ports and cables: `device:PP-A01-1` is one panel in the model and in both drawings.
 
 A key is only as stable as what it is made of. A rack with no facility ID or name is keyed by
 its grid location, so it gets a new GlobalId when it moves: give it a facility ID to keep one.

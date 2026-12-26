@@ -47,12 +47,14 @@ from typing import TYPE_CHECKING
 from ..parts.assembly import parent_key, part_key
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from collections.abc import Sequence
+
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
-    from .racks import Device
+    from .racks import Device, Rack
 
 __all__ = ["rack_key", "rack_name", "row_key", "find_rack", "space_key", "keepout_key",
-           "pathway_key", "run_key", "device_key", "port_key", "cable_key", "part_key",
-           "parent_key", "keys", "duplicates"]  # fmt: skip
+           "pathway_key", "run_key", "device_key", "device_keys", "port_key", "cable_key",
+           "part_key", "parent_key", "unique_key", "keys", "duplicates"]  # fmt: skip
 
 
 def _source(element) -> str:
@@ -243,6 +245,61 @@ def device_key(rack: str, d: Device) -> str:
         return f"device:{d.name}"
     where = "0U" if d.position is None else f"U{d.position:g}"
     return f"device:{rack.removeprefix('rack:')}:{where}:{d.face}:{d.device_type.slug}"
+
+
+def device_keys(racks: Sequence[Rack]) -> list[tuple[str, ...]]:
+    """The key of every device of some racks, none twice, for a drawing that shows them.
+
+    Each is its ``device_key``. A name that comes again, which ``cabling.connections.Plant``
+    refuses, gets a number after it, so that every device can still be pointed at.
+
+    Parameters
+    ----------
+    racks
+        The racks, in order.
+
+    Returns
+    -------
+    list[tuple[str, ...]]
+        For each rack, a key for each of its devices.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
+    >>> switch, rt = device_type("switch-48-1u"), rack_type("generic-cabinet-42u-600x1070")
+    >>> a = Rack(rt, [Device(switch, 40, name="SW-1"), Device(switch, 39)], name="A")
+    >>> b = Rack(rt, [Device(switch, 40, name="SW-1")], name="B")
+    >>> device_keys([a, b])
+    [('device:SW-1', 'device:A:U39:front:switch-48-1u'), ('device:SW-1#2',)]
+    """
+    taken: set[str] = set()
+    return [
+        tuple(unique_key(device_key(f"rack:{r.name or f'#{n}'}", d), taken) for d in r.devices)
+        for n, r in enumerate(racks, 1)
+    ]
+
+
+def unique_key(key: str, taken: set[str]) -> str:
+    """``key``, with a number after it when it is among the ``taken`` ones, which it joins.
+
+    Parameters
+    ----------
+    key
+        The key.
+    taken
+        The keys in use; the result is added.
+
+    Returns
+    -------
+    str
+        The key to use.
+    """
+    out, n = key, 1
+    while out in taken:
+        n += 1
+        out = f"{key}#{n}"
+    taken.add(out)
+    return out
 
 
 def port_key(device: str, side: str, port: str) -> str:

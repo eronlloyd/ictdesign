@@ -7,6 +7,7 @@ from ictdesign.cabling.connections import Plant
 from ictdesign.cabling.crossconnect import cross_connect
 from ictdesign.draw import Polyline, to_svg
 from ictdesign.draw.dxf import to_dxf
+from ictdesign.draw.parts import part_tree
 from ictdesign.draw.pdf import to_reportlab
 from ictdesign.spaces.racks import (
     Device,
@@ -70,10 +71,32 @@ def test_cables_are_described_and_interactive():
     p, racks = plant()
     d = cross_connect(p, racks)
     first = cables(d)[0]
-    assert first.meta.id == "cable-0" and "LC-LC duplex OM4" in first.title
+    assert (
+        first.meta.id == "cable:SW-A1:front:1>FP-A1:front:1" and "LC-LC duplex OM4" in first.title
+    )
     svg = to_svg(d, interactive=True)
-    assert 'data-id="cable-0"' in svg or 'id="cable-0"' in svg
+    assert 'data-id="cable:SW-A1:front:1&gt;FP-A1:front:1"' in svg
     assert to_dxf(d) and to_reportlab(d, 500, 300) is not None
+
+
+def test_every_part_has_an_id_of_its_own():
+    p, racks = plant()
+    parts = [x for top in part_tree(cross_connect(p, racks)) for x in top.walk()]
+    ids = [x.id for x in parts]
+    assert len(set(ids)) == len(ids)
+    named = {x.id: dict(x.data).get("name") for x in parts if x.kind in ("rack", "device")}
+    assert named == {
+        "rack:A": "A", "device:FP-A1": "FP-A1", "device:SW-A1": "SW-A1",
+        "rack:B": "B", "device:FP-B1": "FP-B1", "device:SW-B1": "SW-B1",
+    }  # fmt: skip
+    assert {"port:FP-A1:front:12", "port:FP-B1:front:12"} <= set(ids)
+
+
+def test_racks_and_devices_without_a_name_still_have_ids_of_their_own():
+    rt = replace(rack_type("generic-4-post-42u"), u_height=12)
+    racks = [Rack(rt, [Device(SWITCH, 8), Device(SWITCH, 6)]) for _ in range(2)]
+    parts = [x for top in part_tree(cross_connect(Plant({}), racks)) for x in top.walk()]
+    assert len(parts) == 2 + 4 + 4 * 16  # racks, devices, ports: none folded into another
 
 
 def test_the_rear_face_draws_the_trunk():

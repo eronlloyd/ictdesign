@@ -1,10 +1,12 @@
 import pytest
 
 from ictdesign.draw import Use, to_svg
+from ictdesign.draw.parts import part_tree
 from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     Rack,
+    RackError,
     RackType,
     check,
     device_type,
@@ -126,6 +128,25 @@ class TestCheck:
 
 
 class TestElevation:
+    def test_a_device_keeps_its_id_when_others_are_added(self):
+        def ids(r):
+            return {p.id for p in part_tree(elevation(r, ports=True))}
+
+        panel = Device(device_type("patch-panel-24-1u"), 42, name="PP-A")
+        alone = ids(rack(panel))
+        with_more = ids(rack(Device(device_type("server-2u"), 20, name="Host 1"), panel))
+        assert "device:PP-A" in alone and "port:PP-A:front:24" in alone
+        assert alone < with_more
+
+    def test_two_devices_with_one_name_can_still_be_told_apart(self):
+        twins = [Device(device_type("server-2u"), u, name="Host") for u in (20, 30)]
+        found = {p.id for p in part_tree(elevation(rack(*twins))) if p.kind == "device"}
+        assert found == {"device:Host", "device:Host#2"}
+
+    def test_ids_given_must_be_one_for_each_device(self):
+        with pytest.raises(RackError, match="2 ids for 1 devices"):
+            elevation(rack(Device(device_type("server-2u"), 20)), ids=("a", "b"))
+
     def test_front_and_rear_with_devices(self):
         r = rack(
             Device(device_type("patch-panel-24-1u"), 42, name="PP-A"),
@@ -134,8 +155,8 @@ class TestElevation:
         )
         d = elevation(r)
         svg = to_svg(d, classes=True, interactive=True)
-        assert svg.count('data-id="device-1"') == 2  # full depth: on both faces
-        assert svg.count('data-id="device-0"') == 1
+        assert svg.count('data-id="device:Host 1"') == 2  # full depth: on both faces
+        assert svg.count('data-id="device:PP-A"') == 1
         assert (
             "Behind: Host 1" not in svg and "Host 1" in svg and ">Front<" in svg and ">Rear<" in svg
         )
