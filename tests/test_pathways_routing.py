@@ -425,7 +425,7 @@ def _trace(lay):
     conns.append({"a": ["FE-A1 rear MPO 1"], "b": ["FE-MDA rear MPO 1"],
                   "assembly": "mpo12-trunk-om4-15m"})  # fmt: skip
     conns.append({"a": ["PP-A1 front 1"], "b": ["FE-A1 front 1"], "assembly": "cat6a-8p8c-3m"})
-    return loads(json.dumps({"trace": "1.0", "racks": racks, "connections": conns}))
+    return loads(json.dumps({"trace": "0.1", "racks": racks, "connections": conns}))
 
 
 def test_cables_from_a_trace_record():

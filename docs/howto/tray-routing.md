@@ -492,7 +492,7 @@ premises fiber type to assume:
 >>> doc = loads(
 ...     json.dumps(
 ...         {
-...             "trace": "1.0",
+...             "trace": "0.1",
 ...             "racks": [
 ...                 {
 ...                     "id": p.facility_id,

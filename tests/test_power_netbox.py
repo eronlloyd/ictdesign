@@ -121,7 +121,7 @@ def test_network_build_carries_power_templates():
 
 
 RECORD = {
-    "trace": "1.0", "admin_class": 1,
+    "trace": "0.1", "admin_class": 1,
     "planes": [{"name": "power"}, {"name": "storage"}],
     "feeds": [{"name": "A-1", "power_panel": "PP-A", "voltage_v": 208, "amperage_a": 20},
               {"name": "B-1", "power_panel": "PP-B", "voltage_v": 208, "amperage_a": 20,
