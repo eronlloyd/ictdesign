@@ -51,14 +51,15 @@ if TYPE_CHECKING:
     from .tray_records import TrayCase
     from .tray_study import Load, Stretch, TierFill, TrayStudy
 
-__all__ = ["density_pages", "density_pdf"]
+__all__ = ["OVER_COLOR", "SHARE_COLORS", "density_pages", "density_pdf", "limit_share",
+           "share_color", "share_words"]  # fmt: skip
 
 PAGE_MM = (279.4, 215.9)  # US letter, landscape
 _MARGIN, _WIDTH = 12.7, 254.0
 _TOP, _FOOT = 14.0, 208.0  # the line under the header; the footer's baseline
 _INK, _MUTED, _RULE = "#191919", "#5c636a", "#d5d9dd"
-_OK, _DENSE, _OVER = (STATUS_COLORS[k] for k in ("ok", "dense", "over"))
-_RAMP = ((25.0, "#cde2fb"), (50.0, "#9ec5f4"), (75.0, "#5598e7"), (100.0, "#1c5cab"))
+_OK, _DENSE, OVER_COLOR = (STATUS_COLORS[k] for k in ("ok", "dense", "over"))
+SHARE_COLORS = ((25.0, "#cde2fb"), (50.0, "#9ec5f4"), (75.0, "#5598e7"), (100.0, "#1c5cab"))
 _CABLE = "#257de0"
 _REST = "Others"  # the cables of a grouped tray that do not end at the rack most of them share
 _MOST_SHARE = 250.0  # charts are cut off here; the figure beside the bar is not
@@ -117,14 +118,14 @@ class _Tray:
         return self.fill.status == "over"
 
 
-def _share(f: TierFill) -> float:
+def limit_share(f: TierFill) -> float:
     """The share of its limit a fill is, in percent; infinite where nothing more may pass."""
     if not f.fill_pct:
         return 0.0
     return 100 * f.fill_pct / f.limit_pct if f.limit_pct else math.inf
 
 
-def _said(share: float) -> str:
+def share_words(share: float) -> str:
     """A share in words: whole percents, but never 100% for one a little over or under."""
     if math.isinf(share):
         return "No room"
@@ -133,10 +134,11 @@ def _said(share: float) -> str:
     return f"{share:.1f}%" if round(share) == 100 and share != 100 else f"{share:,.0f}%"
 
 
-def _shade(share: float, over: bool) -> str:
+def share_color(share: float, over: bool) -> str:
+    """The color of a share of the limit, in percent: ``SHARE_COLORS``, or red when it is over."""
     if over:
-        return _OVER
-    return next((c for most, c in _RAMP if share <= most), _RAMP[-1][1])
+        return OVER_COLOR
+    return next((c for most, c in SHARE_COLORS if share <= most), SHARE_COLORS[-1][1])
 
 
 def _fill_color(f: TierFill) -> str:
@@ -163,7 +165,7 @@ def _trays(study: TrayStudy) -> list[_Tray]:
         if not f.fill_pct:  # nothing there, or a carrier with no fill rule
             continue
         name = f"{f.pathway}, tray tier {f.tier}" if stacks[f.pathway] > 1 else f.pathway
-        t = _Tray(name, s, _share(f))
+        t = _Tray(name, s, limit_share(f))
         was = worst.get((f.pathway, f.tier))
         if was is None or (t.over, t.share) > (was.over, was.share):
             worst[f.pathway, f.tier] = t
@@ -176,7 +178,7 @@ def _loads_at(study: TrayStudy, s: Stretch) -> list[tuple[Load, float]]:
     got = [x for x in study.loads if x.tier == s.fill.tier
            and any(_key(e) == here for e in study.routes[x.route].edges)]  # fmt: skip
     area = [study.assemblies[x.assembly].cable.area_total_mm2 * x.quantity for x in got]
-    each = _share(s.fill) / sum(area)
+    each = limit_share(s.fill) / sum(area)
     return [(x, a * each) for x, a in zip(got, area, strict=True)]
 
 
@@ -239,7 +241,7 @@ def _limit_page(case: TrayCase, trays: list[_Tray]) -> _Page:
          "Leaves as much room again for later.", _OK),
         (limit, f"{limit:g}%: the limit", "No cable may be added past this.", _DENSE),
         (limit + 15, f"{limit + 15:g}%: over the limit", "The next change has nowhere to go.",
-         _OVER),
+         OVER_COLOR),
     )  # fmt: skip
     y += 2.0
     for pct, head, says, color in rows:
@@ -332,7 +334,8 @@ def _summary_page(case: TrayCase, trays: list[_Tray]) -> _Page:
     else:
         title = "Every tray is within its limit"
         f = trays[0].fill
-        lede = (f"The fullest is {trays[0].name}, which uses {_said(trays[0].share)} of its limit "
+        used = share_words(trays[0].share)
+        lede = (f"The fullest is {trays[0].name}, which uses {used} of its limit "
                 f"with {_many(f.cables, 'cable')}.")  # fmt: skip
     p = _Page(title, lede, case.records.name)
     if not trays:
@@ -342,10 +345,10 @@ def _summary_page(case: TrayCase, trays: list[_Tray]) -> _Page:
                   if any(f.status == "over" for f in study.fills(phase=q))), None)  # fmt: skip
     worst = trays[0]
     tiles = [
-        (_said(worst.share), "of its limit used", truncate(worst.name, 2.7, 54.0),
-         _OVER if worst.over else _OK),
+        (share_words(worst.share), "of its limit used", truncate(worst.name, 2.7, 54.0),
+         OVER_COLOR if worst.over else _OK),
         (f"{len(over)} of {len(trays)}", f"tray{'' if len(trays) == 1 else 's'} over the limit",
-         "Counting each tray tier in use", _OVER if over else _OK),
+         "Counting each tray tier in use", OVER_COLOR if over else _OK),
     ]  # fmt: skip
     if len(phases) > 1 and over:
         tiles.append((f"Phase {first}", "is when one first goes over", "As each phase leaves them",
@@ -367,7 +370,7 @@ def _summary_page(case: TrayCase, trays: list[_Tray]) -> _Page:
             str(len(others)),
             f"other problem{'' if len(others) == 1 else 's'}",
             "Listed below" if others else "Every cable reaches",
-            _OVER if others else _OK,
+            OVER_COLOR if others else _OK,
         )
     )
     y = p.y - 2.0
@@ -405,12 +408,14 @@ def _summary_page(case: TrayCase, trays: list[_Tray]) -> _Page:
             a, at = at, min(at + by[phase], top)
             p.box(left + a * k, mid - 2.4, (at - a) * k, 4.8, shades[phase])
         if at > 100:
-            p.box(left + 100 * k, mid - 2.4, (at - 100) * k, 4.8, _OVER)
+            p.box(left + 100 * k, mid - 2.4, (at - 100) * k, 4.8, OVER_COLOR)
         f = t.fill
-        say = f"{_said(t.share)}{', OVER' if t.share > 100 else ', TOO DEEP' if t.over else ''}"
+        say = (
+            f"{share_words(t.share)}{', OVER' if t.share > 100 else ', TOO DEEP' if t.over else ''}"
+        )
         x = left + at * k + 2.0
         halo: dict[str, Any] = {"halo": "#ffffff", "halo_width": 0.7}
-        p.text(x, mid + 1.1, say, 2.9, _OVER if t.over else _INK, **halo)
+        p.text(x, mid + 1.1, say, 2.9, OVER_COLOR if t.over else _INK, **halo)
         p.text(x + text_width(say, 2.9) + 2.0, mid + 1.1,
                f"{f.fill_pct:.1f}% fill, {_many(f.cables, 'cable')}", 2.6, _MUTED,
                **halo)  # fmt: skip
@@ -418,14 +423,14 @@ def _summary_page(case: TrayCase, trays: list[_Tray]) -> _Page:
     if len(shown) < len(trays):
         rest = trays[len(shown)]
         p.text(_MARGIN, y + 4.5, f"And {_many(len(trays) - len(shown), 'more tray')}, none past "
-               f"{_said(rest.share)} of its limit.", 2.8, _MUTED)  # fmt: skip
+               f"{share_words(rest.share)} of its limit.", 2.8, _MUTED)  # fmt: skip
         y += pitch
     x = left
     y += 5.0
     if len(phases) > 1:
         x = _phase_key(p, x, y, shades)
     if any(t.share > 100 for t in shown):
-        p.box(x, y - 2.6, 3.4, 3.2, _OVER)
+        p.box(x, y - 2.6, 3.4, 3.2, OVER_COLOR)
         p.text(x + 4.8, y, "Past the limit", 2.7)
     if len(phases) > 1:
         y += 4.8
@@ -538,10 +543,10 @@ def _map_key(p: _Page, y: float) -> None:
     x = _MARGIN + text_width("Share of the tray’s own limit in use:", 2.7) + 4.0
     was = 0.0
     keys = [("#ffffff", "no cables, or a fitting")]
-    for most, color in _RAMP:
+    for most, color in SHARE_COLORS:
         keys.append((color, f"up to {most:g}%" if not was else f"{was:g} to {most:g}%"))
         was = most
-    for color, says in [*keys, (_OVER, "OVER the limit")]:
+    for color, says in [*keys, (OVER_COLOR, "OVER the limit")]:
         p.box(x, y - 2.6, 3.6, 3.2, color, stroke="#adb5bd", width=0.2, layer="legend")
         p.text(x + 5.0, y, says, 2.7, layer="legend")
         x += 10.0 + text_width(says, 2.7)
@@ -569,10 +574,10 @@ def _plan(p: _Page, case: TrayCase, here, stretches, trays, pieces, at: _View) -
         line, half = _plan_line([(s.edge, s.edge.a)]), wide[s.fill.pathway] / 2
         band = _ribbon(line, (-half, half), (-half, half)) if len(line) > 1 else []
         if band:
-            share = _share(s.fill)
-            tip = f"{s.fill.pathway}: {_said(share)} of its limit, {s.fill.cables:,} cables"
+            share = limit_share(s.fill)
+            tip = f"{s.fill.pathway}: {share_words(share)} of its limit, {s.fill.cables:,} cables"
             p.d.add(Polygon(tuple(at(q) for q in band), stroke="none", title=tip,
-                            fill=_shade(share, s.fill.status == "over")))  # fmt: skip
+                            fill=share_color(share, s.fill.status == "over")))  # fmt: skip
     taken: list[tuple[float, float, float, float]] = []
     things = [(*at(r.box_mm[:2]), *at(r.box_mm[2:])) for r in lay.racks]
     racks = len(things)
@@ -595,12 +600,12 @@ def _plan(p: _Page, case: TrayCase, here, stretches, trays, pieces, at: _View) -
     for t in trays:
         (ax, ay), *_, (bx, by) = (at(q) for q in _plan_line([(t.stretch.edge, t.stretch.edge.a)]))
         x, y, across = (ax + bx) / 2, (ay + by) / 2, wide[t.fill.pathway] * k
-        size, says = 2.9, _said(t.share)
+        size, says = 2.9, share_words(t.share)
         w, turn = text_width(says, size), 0.0
         upright = abs(by - ay) > abs(bx - ax)
         if upright and w > across - 0.8:
             turn = 90.0
-        color = _shade(t.share, t.over)
+        color = share_color(t.share, t.over)
         if (
             across < 1.05 * size
             or (w if turn or not upright else size) > math.dist((ax, ay), (bx, by)) - 0.4
@@ -610,7 +615,7 @@ def _plan(p: _Page, case: TrayCase, here, stretches, trays, pieces, at: _View) -
                 far = side * (across / 2 + (0.6 * w if upright else size) + 2.0)
                 lx, ly = (x + far, y + off) if upright else (x + off, y + far)
                 if clear(lx, ly, w, size, free=True):
-                    tone = _OVER if t.over else _INK
+                    tone = OVER_COLOR if t.over else _INK
                     near = far - side * ((w / 2 if upright else size / 2) + 0.4)
                     p.line(x, y, *((x + near, ly) if upright else (lx, y + near)), tone, 0.3)
                     p.d.add(Text(lx, ly, says, size, color=tone, title=t.name))
@@ -749,7 +754,7 @@ def _profile(p: _Page, case: TrayCase, tree, stops: list[_Stop], x: float, y: fl
         end = after.a if after else s.b
         high = min(s.share, most) * ky
         p.box(x + s.a * kx, base - high, (end - s.a) * kx - 0.2, high,
-              _OVER if s.over else "#86b6ef")  # fmt: skip
+              OVER_COLOR if s.over else "#86b6ef")  # fmt: skip
     p.line(x, base - 100 * ky, x + w, base - 100 * ky, _INK, 0.35)
     p.line(x, base, x + w, base, "#868e96")
     said: list[tuple[bool, float, _Stop]] = []  # the fullest stretch on each tray
@@ -766,13 +771,13 @@ def _profile(p: _Page, case: TrayCase, tree, stops: list[_Stop], x: float, y: fl
                 p.text((a + z) / 2, base + 3.6, name, 2.3, _MUTED, "middle")
     boxes: list[tuple[float, float, float, float]] = []
     for _, share, s in sorted(said, key=lambda q: (not q[0], -q[1])):
-        says, at = _said(share), x + s.a * kx + 0.4
+        says, at = share_words(share), x + s.a * kx + 0.4
         line = base - min(share, most) * ky - 1.0
         box = (at, line - 2.6, at + text_width(says, 2.8) + 0.6, line + 0.6)
         if not any(box[0] < o[2] and o[0] < box[2] and box[1] < o[3] and o[1] < box[3]
                    for o in boxes):  # fmt: skip
             boxes.append(box)
-            p.text(at, line, says, 2.8, _OVER if s.over else _INK, halo="#ffffff",
+            p.text(at, line, says, 2.8, OVER_COLOR if s.over else _INK, halo="#ffffff",
                    halo_width=0.5)  # fmt: skip
     start = tree.name(tree.start)
     p.text(x, base + 3.6, start, 2.5)
@@ -853,7 +858,9 @@ def _who_page(case: TrayCase, trays: list[_Tray]) -> _Page:
         hub, parts = _parts(study, t)
         kept = kept or parts
         mix = _listed([f"{n:,} × {c}" for c, n in t.fill.loads], 4)
-        p.text(_MARGIN, y, truncate(f"{t.name}: {_said(t.share)} of its limit", 3.7, _WIDTH), 3.7)
+        p.text(
+            _MARGIN, y, truncate(f"{t.name}: {share_words(t.share)} of its limit", 3.7, _WIDTH), 3.7
+        )
         p.text(_MARGIN, y + 4.6, truncate(f"{mix}. Each block is what goes to one place"
                f"{' from ' + hub if len(parts) > 1 else ''}, with its number of cables.", 2.7,
                _WIDTH), 2.7, _MUTED)  # fmt: skip
@@ -894,7 +901,7 @@ def _strip(p: _Page, t: _Tray, parts: list[_Part], shades, y: float) -> None:
             if text_width(text, size) < z - a - 0.6:
                 p.text((a + z) / 2, y + dy, text, size, ink, "middle")
         x += w
-    color = _OVER if t.over else _INK
+    color = OVER_COLOR if t.over else _INK
     p.line(limit, y - 2.5, limit, y + 14.5, color, 0.6)
     says = f"Limit: {t.fill.limit_pct:.1f}% fill"
     if t.share > 100:
@@ -987,12 +994,12 @@ def _options(p: _Page, case: TrayCase, t: _Tray, parts: list[_Part], y: float) -
         p.line(_MARGIN, y + 2.0, _MARGIN + _WIDTH, y + 2.0)
         y += 6.5
         p.text(_MARGIN, y, truncate(says, 2.9, 150.0), 2.9)
-        cells = (f"{fill:.1f}%", "" if limit is None else f"{limit:.1f}%", _said(share))
+        cells = (f"{fill:.1f}%", "" if limit is None else f"{limit:.1f}%", share_words(share))
         for x, cell in zip(cols, cells, strict=True):
             p.text(x, y, cell, 2.9, _INK, "end")
         p.text(cols[2] + 6.0, y, "Still OVER" if over and says != "As planned" else
                "OVER the limit" if over else "Under the limit", 2.9,
-               _OVER if over else _OK)  # fmt: skip
+               OVER_COLOR if over else _OK)  # fmt: skip
     p.block(_MARGIN, y + 6.0, f"Each row is {t.name} at its fullest point once that change is "
             "made, from the study run again"
             + (", except the wider tray, which is worked out by proportion" if wider else "")

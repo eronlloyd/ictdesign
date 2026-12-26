@@ -233,6 +233,80 @@ def _passes(graph: Graph, node: str) -> frozenset[str]:
     return frozenset(n for n in out if n in graph.nodes and graph.nodes[n].kind != "rack")
 
 
+class TrayFills:
+    """What cables do to the trays of a ``layout``, by the fill ``standard`` or a project's own
+    limit. The same cables in trays of the same make are measured once."""
+
+    def __init__(
+        self,
+        layout: Layout,
+        assemblies: Mapping[str, TrayAssembly],
+        standard: str = "tia",
+        fill_limit_pct: float | None = None,
+        conduits: Mapping | None = None,
+    ):
+        self.assemblies, self._goal = assemblies, STANDARDS[standard].target
+        self._state = _State(layout, standard, fill_limit_pct, conduits or {}, 0.0)
+        self._make = {w.name: w.name if w.carrier == "conduit" else (
+                          w.width_mm, w.depth_mm, w.carrier, w.product, w.divider)
+                      for w in reversed(layout.pathways)}  # fmt: skip
+        self._known: dict[tuple, tuple] = {}
+
+    def fill(self, pathway: str, tier: int, mix: Mapping[str, int], where: str = "",
+             pulled: Iterable[str] | None = None) -> TierFill:  # fmt: skip
+        """One tray tier with a ``mix`` of cables in it.
+
+        Parameters
+        ----------
+        pathway, tier, where
+            The tray, its tray tier and the place in it, to name in the result.
+        mix
+            How many of each assembly, by name.
+        pulled
+            The assemblies whose grips have to pass; all of them when None.
+
+        Returns
+        -------
+        TierFill
+            The fill against its limit.
+        """
+        loads = tuple(sorted(mix.items()))
+        through = mix if pulled is None else pulled
+        grip, who = max(((self.assemblies[c].grip_od_mm or 0.0, c) for c in through),
+                        default=(0.0, ""))  # fmt: skip
+        k = (self._make.get(pathway, pathway), tuple(mix.items()), grip)
+        if k not in self._known:
+            lines = [dataclasses.replace(self.assemblies[c].cable, count=n)
+                     for c, n in mix.items()]  # fmt: skip
+            rule = _judge(self._state, pathway, lines, self._goal)[1]
+            self._known[k] = (*_judge(self._state, pathway, lines, self._goal, grip), rule)
+        fill, limit, target, depth, status, rule = self._known[k]
+        return TierFill(pathway, tier, sum(mix.values()), loads, round(fill, 2), round(limit, 2),
+                        target, None if depth is None else round(depth, 1), status, where,
+                        who if limit < rule else "")  # fmt: skip
+
+
+def worst_fills(fills: Iterable[TierFill]) -> dict[tuple[str, int], TierFill]:
+    """Each tray tier at its worst stretch: over its limit before within it, then the fullest.
+
+    Parameters
+    ----------
+    fills
+        The fills, any number for each tray tier.
+
+    Returns
+    -------
+    dict[tuple[str, int], TierFill]
+        The worst, by pathway and tray tier.
+    """
+    worst: dict[tuple[str, int], TierFill] = {}
+    for f in fills:
+        k = (f.pathway, f.tier)
+        if k not in worst or _rank(f) > _rank(worst[k]):
+            worst[k] = f
+    return worst
+
+
 def _follow(
     layout: Layout, graph: Graph, nodes: Mapping[int, Node], r: TrayRoute, slack_mm: int
 ) -> Route:
@@ -456,8 +530,8 @@ class TrayStudy:
         """Every tray tier on a route, stretch by stretch: each run of tray from one drop, joint or
         fitting to the next that carries cables, by pathway, tray tier and place, as ``phase``
         leaves it, or with everything in."""
-        state = _State(self.layout, self.standard, self.fill_limit_pct, self.conduits, 0.0)
-        goal = STANDARDS[self.standard].target
+        measured = TrayFills(self.layout, self.assemblies, self.standard, self.fill_limit_pct,
+                             self.conduits)  # fmt: skip
         on: dict[tuple[str, int, tuple], dict[str, int]] = {}
         pulled: dict[tuple[str, int, tuple], set[str]] = {}  # what needs room for a grip there
         edges = {}
@@ -472,28 +546,14 @@ class TrayStudy:
                         pulled.setdefault(k, set()).add(x.assembly)
         out = []
         for (pathway, v, at), mix in sorted(on.items()):
-            lines = [dataclasses.replace(self.assemblies[c].cable, count=k)
-                     for c, k in mix.items()]  # fmt: skip
-            grip, who = max(((self.assemblies[c].grip_od_mm or 0.0, c)
-                             for c in pulled.get((pathway, v, at), ())),
-                            default=(0.0, ""))  # fmt: skip
-            rule = _judge(state, pathway, lines, goal)[1]
-            fill, limit, target, depth, status = _judge(state, pathway, lines, goal, grip)
-            now = TierFill(pathway, v, sum(mix.values()), tuple(sorted(mix.items())),
-                           round(fill, 2), round(limit, 2), target,
-                           None if depth is None else round(depth, 1), status, at[2],
-                           who if limit < rule else "")  # fmt: skip
-            out.append(Stretch(edges[at], now))
+            out.append(Stretch(edges[at], measured.fill(
+                pathway, v, mix, at[2], pulled.get((pathway, v, at), ()))))  # fmt: skip
         return tuple(out)
 
     def fills(self, *, phase: int | None = None) -> tuple[TierFill, ...]:
         """Every tray tier on a route, at its worst stretch, by pathway then tier: as ``phase``
         leaves it, or with everything in."""
-        worst: dict[tuple[str, int], TierFill] = {}
-        for s in self.stretches(phase=phase):
-            k = (s.fill.pathway, s.fill.tier)
-            if k not in worst or _rank(s.fill) > _rank(worst[k]):
-                worst[k] = s.fill
+        worst = worst_fills(s.fill for s in self.stretches(phase=phase))
         return tuple(
             worst.get((pathway, v)) or TierFill(pathway, v, 0, (), 0.0, None, None, 0.0, "ok", "")
             for pathway, n in sorted(self.stacks.items())
@@ -656,5 +716,5 @@ def compare(before: TrayStudy, after: TrayStudy) -> list[dict]:
     return out
 
 
-__all__ = ["Load", "Stretch", "TierFill", "TrayAssembly", "TrayRoute", "TrayStudy", "compare",
-           "tray_nodes", "tray_study"]  # fmt: skip
+__all__ = ["Load", "Stretch", "TierFill", "TrayAssembly", "TrayFills", "TrayRoute", "TrayStudy",
+           "compare", "tray_nodes", "tray_study", "worst_fills"]  # fmt: skip
