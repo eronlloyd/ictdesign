@@ -53,7 +53,8 @@ def test_the_halls_go_on_to_sheets_and_ifc():
     h = plan_halls(need(1152), POD)
     copies, layout = h.copies["DH-1"], h.layouts["DH-1"]
     assert stamped_plan(layout, copies).title == "DH-1: stamped plan"
-    assert [g.key for g in module_ifc(layout, copies).groups] == ["module:POD-1",
+    groups = [g.key for g in module_ifc(layout, copies).groups if g.object_type == "MODULE"]
+    assert groups == ["module:POD-1",
                                                                   "module:POD-2"]  # fmt: skip
     assert len(flatten(layout, copies)) == 20 and len(layout.racks) == 20
 

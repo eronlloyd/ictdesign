@@ -141,9 +141,12 @@ with its roll-up in an `ICT_Module` property set:
 ```pycon
 >>> from ictdesign.modules import module_ifc
 >>> model = module_ifc(hall, copies, project="Study", site="Campus", building="DC 1")
->>> len(model.groups), model.groups[0].name, len(model.groups[0].members)
+>>> pods = [g for g in model.groups if g.object_type == "MODULE"]
+>>> len(pods), pods[0].name, len(pods[0].members)
 (8, 'POD-1', 10)
 ```
+
+Each row of a pod is a group of its own as well, `POD-1 A` and `POD-1 B`.
 
 ## Plan halls in whole pods
 

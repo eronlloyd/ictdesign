@@ -466,6 +466,15 @@ def _shown_at(src: Drawing, it, k: float) -> bool:
     return lo - 1e-9 <= 1 / k <= hi + 1e-9
 
 
+def _legible(it, size: float):
+    """A placed shape with its text, or the text in its group, no smaller than ``size``."""
+    if isinstance(it, Text) and it.size < size:
+        return replace(it, size=size)
+    if isinstance(it, Group):  # folded, so its shapes are in the sheet's units
+        return replace(it, items=tuple(_legible(i, size) for i in it.items))
+    return it
+
+
 def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0,
          units: str = "", min_text: float = 0.0) -> list:  # fmt: skip
     """The shapes of ``src`` placed on a sheet by ``t`` (a similarity: move, scale, turn),
@@ -1132,9 +1141,7 @@ class View:
         items = fold(self.drawing, t, styles, min_width=min_width, units=units,
                      min_text=self.min_text_mm)  # fmt: skip
         if self.min_text_mm:
-            items = [replace(it, size=self.min_text_mm)
-                     if isinstance(it, Text) and it.size < self.min_text_mm else it
-                     for it in items]  # fmt: skip
+            items = [_legible(it, self.min_text_mm) for it in items]
         return items, s, placed
 
     def keynote_refs(self) -> list[KeynoteRef]:

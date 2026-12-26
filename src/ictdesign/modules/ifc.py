@@ -250,5 +250,5 @@ def module_ifc(layout: Layout, copies: Iterable[Occurrence], *, plant: Plant | N
     elements = [replace(e, parent=parent_of[e.key]) if e.key in parent_of else e
                 for e in model.elements]  # fmt: skip
     model.elements = assemblies + elements  # an assembly before the parts placed in it
-    model.groups = [replace(g, members=tuple(groups.get(g.key, ()))) for g in model.groups]
+    model.groups = [replace(g, members=tuple(groups.get(g.key, g.members))) for g in model.groups]
     return model

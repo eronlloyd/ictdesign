@@ -152,16 +152,23 @@ so a click on a cabinet in the plan can select it in a BIM viewer, and
 segments it is cut into, at fittings and into its sections (two here, the first one above):
 
 ```pycon
+>>> from ictdesign.draw.parts import part_tree
 >>> from ictdesign.spaces.floor import floor_plan
->>> by_id = {
-...     s.meta.id: dict(s.meta.data)
-...     for s in floor_plan(lay).items
-...     if getattr(s, "meta", None) and s.meta.id
-... }
+>>> by_id = {p.id: dict(p.data) for top in part_tree(floor_plan(lay)) for p in top.walk()}
 >>> by_id["rack:A01"]["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
 True
 >>> seg.global_id in by_id["pathway:Runway A:1"]["ifc_guid"].split()
 True
+```
+
+What belongs together is in one group in every file: a rack in its row
+(`PlacedRack.group`) and its room, and a pathway's runs, fittings and supports in the pathway. An
+IFC file has an `IfcGroup` for each row and each pathway, and an IngeTrazo document a group with
+the same name:
+
+```pycon
+>>> [(g.name, g.object_type, len(g.members)) for g in m.groups]
+[('Runway A', 'PATHWAY', 8), ('Feed', 'PATHWAY', 3)]
 ```
 
 A rack with no facility ID or name is keyed by its grid location, so it gets a new GlobalId

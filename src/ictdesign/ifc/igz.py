@@ -59,7 +59,6 @@ _DETAILS = {  # the color of what is on a device
     "latch": (0.15, 0.45, 0.80), "light": (0.15, 0.75, 0.35), "button": (0.80, 0.82, 0.84),
     "label": (0.95, 0.95, 0.93), "busbar-clip": (0.78, 0.45, 0.23),
 }  # fmt: skip
-_DETAIL_CLASS = "IfcBuildingElementProxy"
 
 
 def _id(key: str) -> str:
@@ -205,12 +204,14 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
         inside = [] if t is None else [
             detail(d, t.key, e, layer, (0.0, 0.0, 0.0), kids) for d in t.details]  # fmt: skip
         if kids or inside:
-            out["children"] = [*kids.values(), *inside]
+            held = [*kids.values()] if inside else nested(kids, children.get(e.key, []))
+            out["children"] = [*held, *inside]
         return out
 
     def detail(d: Detail, type_key: str, e: Element, layer: str, base: Point3,
                kids: dict[str, dict[str, Any]]) -> dict[str, Any]:  # fmt: skip
-        """Something on an element, with the element's part that is in it, taken from ``kids``."""
+        """Something on an element, with the element's part that is in it, taken from ``kids``. It
+        has no BIM tag, so that IngeTrazo's IFC export draws it as the element's own shape."""
         key = d.key_on(type_key, e.key)
         look: dict[str, Any] = {}
         if not d.is_open:
@@ -227,7 +228,7 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
         out: dict[str, Any] = {
             "proto": shared[shape], "component": bool(look), "name": d.name, "layer": layer,
             "xform": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, z, 1.0],
-            "ifc": {"class": _DETAIL_CLASS, "name": d.name}, "uid": _id(key),
+            "uid": _id(key),
             "ext": {"ictdesign": {"key": key, "kind": d.kind}},
         }  # fmt: skip
         if look:
@@ -244,7 +245,52 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
             out["children"] = inside
         return out
 
-    groups = [group(e, None) for e in children.get("", [])]
+    members = {g.key: g.members for g in model.groups}
+
+    def leaves(key: str) -> set[str]:
+        """The elements in a collection, and in the ones it holds, less those part of another."""
+        found: set[str] = set()
+        for k in members[key]:
+            found |= leaves(k) if k in members else {k}
+        return {k for k in found if k in by_key and by_key[k].parent not in found}
+
+    def nested(made: dict[str, dict[str, Any]], those: list[Element]) -> list[dict[str, Any]]:
+        """Elements put in a plain group for each of the model's collections (a row, a pathway, a
+        module copy) and each room, the smaller within the larger one that holds all of it. The
+        groups have no BIM tag, so IngeTrazo's IFC export keeps to the elements."""
+        rooms: dict[str, set[str]] = {}
+        for e in those:
+            if e.space in by_key:
+                rooms.setdefault(e.space, set()).add(e.key)
+        sets = [(g.key, g.name, g.object_type.lower() or "group", leaves(g.key))
+                for g in model.groups if g.ifc_class == "IfcGroup"]  # fmt: skip
+        sets += [(part_key(k, "contents", 1), by_key[k].name, "contents", v)
+                 for k, v in rooms.items()]  # fmt: skip
+        sets = sorted((s for s in sets if s[3] and s[3] <= made.keys()), key=lambda s: len(s[3]))
+        out: list[dict[str, Any]] = []
+        inside: dict[str, list[dict[str, Any]]] = {s[0]: [] for s in sets}
+        for k, one in made.items():
+            home = next((s[0] for s in sets if k in s[3]), "")
+            (inside[home] if home else out).append(one)
+        for n, (key, name, kind, those_in) in enumerate(sets):
+            if not inside[key]:
+                continue
+            if ("", ()) not in shared:
+                shared[("", ())] = len(protos)
+                protos.append(_shape((), {}))
+            whole = {
+                "proto": shared[("", ())], "component": False, "name": name, "layer": "Layer 0",
+                "xform": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+                          0.0, 0.0, 0.0, 1.0],
+                "uid": _id(key), "ext": {"ictdesign": {"key": key, "kind": kind}},
+                "children": inside[key],
+            }  # fmt: skip
+            home = next((s[0] for s in sets[n + 1 :] if those_in <= s[3]), "")
+            (inside[home] if home else out).append(whole)
+        return out
+
+    top = children.get("", [])
+    groups = nested({e.key: group(e, None) for e in top}, top)
     name = model.story_key or model.project
     return {
         "igz_format": 1,

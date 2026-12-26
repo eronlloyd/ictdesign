@@ -462,11 +462,17 @@ def _as_drawing(x) -> Drawing:
                     "method that returns one.")  # fmt: skip
 
 
+COLLECTIONS = frozenset({"row", "contents", "pathway-run"})
+
+
 def _owner(node, inherited: tuple[str, str, tuple]) -> tuple[str, str, tuple]:
     """The (key, label, data) of what a shape or group is: its Meta id, else its title. The
     data is what the model says of it (its Meta's kind and data), to tell a part that only
-    moved from one that changed."""
+    moved from one that changed. A collection (a row, a room's contents, a whole pathway) is
+    no owner: a change is named for the part in it."""
     meta = getattr(node, "meta", Meta())
+    if meta.kind in COLLECTIONS:
+        return inherited
     title = getattr(node, "title", "")
     if isinstance(node, Use):
         title = title or node.component.title

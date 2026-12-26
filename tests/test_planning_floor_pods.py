@@ -10,6 +10,7 @@ import pytest
 
 from ictdesign.cabling.cables import CableLine
 from ictdesign.draw import Text, text_width
+from ictdesign.draw.parts import leaf_shapes
 from ictdesign.pathways.components import check_fittings, check_waterfalls
 from ictdesign.planning.floor.mirror import mirror_room, row_plans_for_both
 from ictdesign.planning.floor.pods import (
@@ -442,7 +443,7 @@ def test_a_trays_tag_stays_clear_of_the_pods_and_rows_names():
         x = t.x - long if t.anchor == "end" else t.x
         return x, t.y - t.size / 2, x + long, t.y + t.size / 2
 
-    texts = [x for x in d.items if isinstance(x, Text)]
+    texts = [x for x, _ in leaf_shapes(d.items) if isinstance(x, Text)]
     tags = [x for x in texts if x.text.startswith("Row") and "AFF" in x.text]
     names = [x for x in texts if "Pod " in x.text or (x.text.startswith("Row") and x not in tags)]
     assert len(tags) == sum(w.name.startswith("Row") for w in placed.pathways)

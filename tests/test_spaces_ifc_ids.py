@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ictdesign.draw import diff, store
+from ictdesign.draw.parts import part_tree
 from ictdesign.draw.svg import svg_file
 from ictdesign.ifc import global_id, ifc_model
 from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
@@ -18,8 +19,9 @@ from .ifc_room import room
 
 
 def _ids(d) -> dict[str, tuple[str, str]]:
-    return {s.meta.id: (s.meta.kind, dict(s.meta.data).get("ifc_guid", ""))
-            for s in d.items if getattr(s, "meta", None) and s.meta.id}  # fmt: skip
+    return {p.id: (p.kind, dict(p.data).get("ifc_guid", ""))
+            for top in part_tree(d) for p in top.walk()
+            if p.kind not in {"pathway-run", "contents"}}  # fmt: skip
 
 
 def test_every_plan_part_names_the_ifc_element_it_becomes():

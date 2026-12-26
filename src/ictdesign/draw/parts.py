@@ -40,7 +40,7 @@ from .drawing import Drawing, _split
 from .shapes import Component, Group, Meta, Style, Use
 from .transform import IDENTITY, Transform, translate
 
-__all__ = ["Blocks", "DrawnPart", "leaf_shapes", "part_tree", "rekeyed"]
+__all__ = ["Blocks", "DrawnPart", "bundle", "leaf_shapes", "part_tree", "rekeyed"]
 
 
 class Blocks:
@@ -98,6 +98,49 @@ class Blocks:
         uses = tuple(Use(c, translate(*at), title, "" if layer == "0" else layer, meta)
                      for layer, c in self._drawn[own][1])  # fmt: skip
         return uses[0] if len(uses) == 1 else Group(uses)
+
+
+def bundle(items: Iterable, parts: Iterable[tuple[Meta, str, Iterable]]) -> list:
+    """Items with those of each part in a group of its own, where the first of them was.
+
+    Parameters
+    ----------
+    items
+        The items, such as ``Drawing.items``.
+    parts
+        What each part is, its title, and the items that are it, the very same ones. A part whose
+        items are already in groups made by an earlier one takes those groups whole. A shape
+        that has the part's own meta gives it up to the group, with its title when that is
+        the part's.
+
+    Returns
+    -------
+    list
+        The items, grouped.
+    """
+    out: list = list(items)
+    at = {id(it): i for i, it in enumerate(out)}
+    into: dict[int, Group] = {}  # an item, or a group, to the group that took it
+    for meta, title, mine in parts:
+        held = {}
+        for it in mine:
+            while id(it) in into:
+                it = into[id(it)]
+            if id(it) in at:
+                held[at[id(it)]] = it
+        if not held:
+            continue
+        first, *rest = sorted(held)
+        whole = Group(tuple(replace(h, meta=Meta(), title="" if h.title == title else h.title)
+                            if getattr(h, "meta", None) == meta else h
+                            for h in (held[i] for i in (first, *rest))),
+                      title=title, meta=meta)  # fmt: skip
+        out[first] = whole
+        for i in rest:
+            out[i] = None
+        into.update((id(h), whole) for h in held.values())
+        at[id(whole)] = first
+    return [it for it in out if it is not None]
 
 
 def leaf_shapes(items: Iterable, transform: Transform = IDENTITY) -> Iterator[tuple]:

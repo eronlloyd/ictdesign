@@ -26,6 +26,48 @@
     "type": "Polygon"
    },
    {
+    "items": [
+     {
+      "points": [
+       [
+        0,
+        0
+       ],
+       [
+        4800,
+        0
+       ],
+       [
+        4800,
+        3000
+       ],
+       [
+        0,
+        3000
+       ]
+      ],
+      "style": "space-entrance-room",
+      "type": "Polygon"
+     },
+     {
+      "anchor": "start",
+      "size": 200,
+      "style": "space-label",
+      "text": "ER · Entrance room",
+      "type": "Text",
+      "x": 150,
+      "y": 220
+     },
+     {
+      "anchor": "start",
+      "size": 160,
+      "style": "note",
+      "text": "14.4 m²",
+      "type": "Text",
+      "x": 150,
+      "y": 470
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -37,29 +79,52 @@
      "kind": "space",
      "type": "Meta"
     },
-    "points": [
-     [
-      0,
-      0
-     ],
-     [
-      4800,
-      0
-     ],
-     [
-      4800,
-      3000
-     ],
-     [
-      0,
-      3000
-     ]
-    ],
-    "style": "space-entrance-room",
     "title": "ER Entrance room",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
+    "items": [
+     {
+      "points": [
+       [
+        0,
+        3000
+       ],
+       [
+        4800,
+        3000
+       ],
+       [
+        4800,
+        10200
+       ],
+       [
+        0,
+        10200
+       ]
+      ],
+      "style": "space-mda",
+      "type": "Polygon"
+     },
+     {
+      "anchor": "start",
+      "size": 200,
+      "style": "space-label",
+      "text": "MDA · Main distribution area",
+      "type": "Text",
+      "x": 150,
+      "y": 3220
+     },
+     {
+      "anchor": "start",
+      "size": 160,
+      "style": "note",
+      "text": "34.56 m²",
+      "type": "Text",
+      "x": 150,
+      "y": 3470
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -71,29 +136,52 @@
      "kind": "space",
      "type": "Meta"
     },
-    "points": [
-     [
-      0,
-      3000
-     ],
-     [
-      4800,
-      3000
-     ],
-     [
-      4800,
-      10200
-     ],
-     [
-      0,
-      10200
-     ]
-    ],
-    "style": "space-mda",
     "title": "MDA Main distribution area",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
+    "items": [
+     {
+      "points": [
+       [
+        4800,
+        0
+       ],
+       [
+        18300,
+        0
+       ],
+       [
+        18300,
+        13200
+       ],
+       [
+        4800,
+        13200
+       ]
+      ],
+      "style": "space-eda",
+      "type": "Polygon"
+     },
+     {
+      "anchor": "start",
+      "size": 200,
+      "style": "space-label",
+      "text": "EDA · Equipment distribution area",
+      "type": "Text",
+      "x": 4950,
+      "y": 220
+     },
+     {
+      "anchor": "start",
+      "size": 160,
+      "style": "note",
+      "text": "178.2 m²",
+      "type": "Text",
+      "x": 4950,
+      "y": 470
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -105,27 +193,8 @@
      "kind": "space",
      "type": "Meta"
     },
-    "points": [
-     [
-      4800,
-      0
-     ],
-     [
-      18300,
-      0
-     ],
-     [
-      18300,
-      13200
-     ],
-     [
-      4800,
-      13200
-     ]
-    ],
-    "style": "space-eda",
     "title": "EDA Equipment distribution area",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
     "style": "tile",
@@ -990,60 +1059,6 @@
     "type": "Text",
     "x": -250,
     "y": 12900
-   },
-   {
-    "anchor": "start",
-    "size": 200,
-    "style": "space-label",
-    "text": "ER · Entrance room",
-    "type": "Text",
-    "x": 150,
-    "y": 220
-   },
-   {
-    "anchor": "start",
-    "size": 160,
-    "style": "note",
-    "text": "14.4 m²",
-    "type": "Text",
-    "x": 150,
-    "y": 470
-   },
-   {
-    "anchor": "start",
-    "size": 200,
-    "style": "space-label",
-    "text": "MDA · Main distribution area",
-    "type": "Text",
-    "x": 150,
-    "y": 3220
-   },
-   {
-    "anchor": "start",
-    "size": 160,
-    "style": "note",
-    "text": "34.56 m²",
-    "type": "Text",
-    "x": 150,
-    "y": 3470
-   },
-   {
-    "anchor": "start",
-    "size": 200,
-    "style": "space-label",
-    "text": "EDA · Equipment distribution area",
-    "type": "Text",
-    "x": 4950,
-    "y": 220
-   },
-   {
-    "anchor": "start",
-    "size": 160,
-    "style": "note",
-    "text": "178.2 m²",
-    "type": "Text",
-    "x": 4950,
-    "y": 470
    },
    {
     "h": 900,
@@ -8198,26 +8213,87 @@
     "type": "Circle"
    },
    {
-    "h": 300,
+    "items": [
+     {
+      "h": 300,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "0CB2WssJ1Nqe_squlDlAbc 15k$5K$crNewcOkqoWQYoM 2t0nzAMILMOAEkbXAK35Vh"
+        ]
+       ],
+       "id": "pathway:Power, under the hot aisle:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "power",
+      "title": "Power, under the hot aisle",
+      "type": "Rect",
+      "w": 10500,
+      "x": 5250,
+      "y": 6450
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 3007.441406,
+      "x": 12592.558594,
+      "y": 6490
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Power, under the hot aisle · 300 wide · -300 AFF",
+      "type": "Text",
+      "x": 12652.558594,
+      "y": 6600
+     }
+    ],
     "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0CB2WssJ1Nqe_squlDlAbc 15k$5K$crNewcOkqoWQYoM 2t0nzAMILMOAEkbXAK35Vh"
-      ]
-     ],
-     "id": "pathway:Power, under the hot aisle:1",
-     "kind": "pathway",
+     "id": "pathway:Power, under the hot aisle",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "power",
     "title": "Power, under the hot aisle",
-    "type": "Rect",
-    "w": 10500,
-    "x": 5250,
-    "y": 6450
+    "type": "Group"
    },
    {
+    "items": [
+     {
+      "points": [
+       [
+        6900,
+        6300
+       ],
+       [
+        7500,
+        6300
+       ],
+       [
+        7500,
+        6900
+       ],
+       [
+        6900,
+        6900
+       ]
+      ],
+      "style": "keepout",
+      "type": "Polygon"
+     },
+     {
+      "size": 92.615359,
+      "style": "keepout-label",
+      "text": "Column B-2",
+      "type": "Text",
+      "x": 7200,
+      "y": 6600
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -8229,37 +8305,42 @@
      "kind": "keepout",
      "type": "Meta"
     },
-    "points": [
-     [
-      6900,
-      6300
-     ],
-     [
-      7500,
-      6300
-     ],
-     [
-      7500,
-      6900
-     ],
-     [
-      6900,
-      6900
-     ]
-    ],
-    "style": "keepout",
     "title": "Column B-2",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
-    "size": 92.615359,
-    "style": "keepout-label",
-    "text": "Column B-2",
-    "type": "Text",
-    "x": 7200,
-    "y": 6600
-   },
-   {
+    "items": [
+     {
+      "points": [
+       [
+        14100,
+        6300
+       ],
+       [
+        14700,
+        6300
+       ],
+       [
+        14700,
+        6900
+       ],
+       [
+        14100,
+        6900
+       ]
+      ],
+      "style": "keepout",
+      "type": "Polygon"
+     },
+     {
+      "size": 92.615359,
+      "style": "keepout-label",
+      "text": "Column B-3",
+      "type": "Text",
+      "x": 14400,
+      "y": 6600
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -8271,37 +8352,43 @@
      "kind": "keepout",
      "type": "Meta"
     },
-    "points": [
-     [
-      14100,
-      6300
-     ],
-     [
-      14700,
-      6300
-     ],
-     [
-      14700,
-      6900
-     ],
-     [
-      14100,
-      6900
-     ]
-    ],
-    "style": "keepout",
     "title": "Column B-3",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
-    "size": 92.615359,
-    "style": "keepout-label",
-    "text": "Column B-3",
-    "type": "Text",
-    "x": 14400,
-    "y": 6600
-   },
-   {
+    "items": [
+     {
+      "points": [
+       [
+        18300,
+        1200
+       ],
+       [
+        19200,
+        1200
+       ],
+       [
+        19200,
+        3600
+       ],
+       [
+        18300,
+        3600
+       ]
+      ],
+      "style": "keepout-equipment",
+      "type": "Polygon"
+     },
+     {
+      "rotate": 90,
+      "size": 150,
+      "style": "keepout-label",
+      "text": "CRAH-1",
+      "type": "Text",
+      "x": 18750,
+      "y": 2400
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -8313,38 +8400,43 @@
      "kind": "keepout",
      "type": "Meta"
     },
-    "points": [
-     [
-      18300,
-      1200
-     ],
-     [
-      19200,
-      1200
-     ],
-     [
-      19200,
-      3600
-     ],
-     [
-      18300,
-      3600
-     ]
-    ],
-    "style": "keepout-equipment",
     "title": "CRAH-1",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
-    "rotate": 90,
-    "size": 150,
-    "style": "keepout-label",
-    "text": "CRAH-1",
-    "type": "Text",
-    "x": 18750,
-    "y": 2400
-   },
-   {
+    "items": [
+     {
+      "points": [
+       [
+        18300,
+        5400
+       ],
+       [
+        19200,
+        5400
+       ],
+       [
+        19200,
+        7800
+       ],
+       [
+        18300,
+        7800
+       ]
+      ],
+      "style": "keepout-equipment",
+      "type": "Polygon"
+     },
+     {
+      "rotate": 90,
+      "size": 150,
+      "style": "keepout-label",
+      "text": "CRAH-2",
+      "type": "Text",
+      "x": 18750,
+      "y": 6600
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -8356,38 +8448,42 @@
      "kind": "keepout",
      "type": "Meta"
     },
-    "points": [
-     [
-      18300,
-      5400
-     ],
-     [
-      19200,
-      5400
-     ],
-     [
-      19200,
-      7800
-     ],
-     [
-      18300,
-      7800
-     ]
-    ],
-    "style": "keepout-equipment",
     "title": "CRAH-2",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
-    "rotate": 90,
-    "size": 150,
-    "style": "keepout-label",
-    "text": "CRAH-2",
-    "type": "Text",
-    "x": 18750,
-    "y": 6600
-   },
-   {
+    "items": [
+     {
+      "points": [
+       [
+        15600,
+        12300
+       ],
+       [
+        17400,
+        12300
+       ],
+       [
+        17400,
+        13200
+       ],
+       [
+        15600,
+        13200
+       ]
+      ],
+      "style": "keepout",
+      "type": "Polygon"
+     },
+     {
+      "size": 150,
+      "style": "keepout-label",
+      "text": "PDU-1",
+      "type": "Text",
+      "x": 16500,
+      "y": 12750
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -8399,37 +8495,42 @@
      "kind": "keepout",
      "type": "Meta"
     },
-    "points": [
-     [
-      15600,
-      12300
-     ],
-     [
-      17400,
-      12300
-     ],
-     [
-      17400,
-      13200
-     ],
-     [
-      15600,
-      13200
-     ]
-    ],
-    "style": "keepout",
     "title": "PDU-1",
-    "type": "Polygon"
+    "type": "Group"
    },
    {
-    "size": 150,
-    "style": "keepout-label",
-    "text": "PDU-1",
-    "type": "Text",
-    "x": 16500,
-    "y": 12750
-   },
-   {
+    "items": [
+     {
+      "points": [
+       [
+        15600,
+        11300
+       ],
+       [
+        17400,
+        11300
+       ],
+       [
+        17400,
+        12300
+       ],
+       [
+        15600,
+        12300
+       ]
+      ],
+      "style": "keepout-working-space",
+      "type": "Polygon"
+     },
+     {
+      "size": 91.884347,
+      "style": "keepout-label",
+      "text": "PDU-1 working space (NEC 110.26)",
+      "type": "Text",
+      "x": 16500,
+      "y": 11800
+     }
+    ],
     "meta": {
      "data": [
       [
@@ -8441,35 +8542,8 @@
      "kind": "keepout",
      "type": "Meta"
     },
-    "points": [
-     [
-      15600,
-      11300
-     ],
-     [
-      17400,
-      11300
-     ],
-     [
-      17400,
-      12300
-     ],
-     [
-      15600,
-      12300
-     ]
-    ],
-    "style": "keepout-working-space",
     "title": "PDU-1 working space (NEC 110.26)",
-    "type": "Polygon"
-   },
-   {
-    "size": 91.884347,
-    "style": "keepout-label",
-    "text": "PDU-1 working space (NEC 110.26)",
-    "type": "Text",
-    "x": 16500,
-    "y": 11800
+    "type": "Group"
    },
    {
     "style": "column-grid",
@@ -8616,3697 +8690,4343 @@
     "y": 13200
    },
    {
-    "h": 380,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1aX7IFg45GOuxXBgKgMAxm"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-eda100",
-    "title": "AC03 · 2-post rack, 45U · planned",
-    "type": "Rect",
-    "w": 520,
-    "x": 1200,
-    "y": 1420
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 1200,
-    "x2": 1720,
-    "y1": 1800,
-    "y2": 1800
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "AC03",
-    "type": "Text",
-    "x": 1460,
-    "y": 1610
-   },
-   {
-    "h": 380,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3QfblUvSjRnQqP3_opmF4X"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-eda100",
-    "title": "AD03 · 2-post rack, 45U · planned",
-    "type": "Rect",
-    "w": 520,
-    "x": 1720,
-    "y": 1420
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 1720,
-    "x2": 2240,
-    "y1": 1800,
-    "y2": 1800
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "AD03",
-    "type": "Text",
-    "x": 1980,
-    "y": 1610
-   },
-   {
-    "h": 800,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2ZNaSxrvXVeg5RaZeYoZAk"
-      ]
-     ],
-     "id": "rack:MDA-01",
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-1baf7a",
-    "title": "MDA-01 · Cabinet, 45U, 800 × 1200 mm · active",
-    "type": "Rect",
-    "w": 1200,
-    "x": 1200,
-    "y": 4200
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 2400,
-    "x2": 2400,
-    "y1": 5000,
-    "y2": 4200
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "MDA-01",
-    "type": "Text",
-    "x": 1800,
-    "y": 4600
-   },
-   {
-    "h": 800,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "33W4WHo49LT849faqC5D5l"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-1baf7a",
-    "title": "AD09 · Cabinet, 45U, 800 × 1200 mm · active",
-    "type": "Rect",
-    "w": 1200,
-    "x": 1200,
-    "y": 5000
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 2400,
-    "x2": 2400,
-    "y1": 5800,
-    "y2": 5000
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "AD09",
-    "type": "Text",
-    "x": 1800,
-    "y": 5400
-   },
-   {
-    "h": 800,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3bNF5i5pzILAnHlx_7s9XS"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-1baf7a",
-    "title": "AD10 · Cabinet, 45U, 800 × 1200 mm · active",
-    "type": "Rect",
-    "w": 1200,
-    "x": 1200,
-    "y": 5800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 2400,
-    "x2": 2400,
-    "y1": 6600,
-    "y2": 5800
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "AD10",
-    "type": "Text",
-    "x": 1800,
-    "y": 6200
-   },
-   {
-    "h": 800,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3EKIfnt7rTcvGtkqZN5qt$"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-1baf7a",
-    "title": "AD12 · Cabinet, 45U, 800 × 1200 mm · active",
-    "type": "Rect",
-    "w": 1200,
-    "x": 1200,
-    "y": 6600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 2400,
-    "x2": 2400,
-    "y1": 7400,
-    "y2": 6600
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "AD12",
-    "type": "Text",
-    "x": 1800,
-    "y": 7000
-   },
-   {
-    "h": 800,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "04Psv0T2HIUQ4Yey5DlREO"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-1baf7a",
-    "title": "AD13 · Cabinet, 45U, 800 × 1200 mm · active",
-    "type": "Rect",
-    "w": 1200,
-    "x": 1200,
-    "y": 7400
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 2400,
-    "x2": 2400,
-    "y1": 8200,
-    "y2": 7400
-   },
-   {
-    "size": 150,
-    "style": "rack-label",
-    "text": "AD13",
-    "type": "Text",
-    "x": 1800,
-    "y": 7800
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0Z5mEMKirSxAolfpq75bm3"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AJ06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 5400,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 5400,
-    "x2": 6000,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AJ06",
-    "type": "Text",
-    "x": 5700,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2oT09ASF9RCfMewtL9h_xj"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AK06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6000,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6000,
-    "x2": 6600,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AK06",
-    "type": "Text",
-    "x": 6300,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2607B06RrPhO0m09HHm$Jh"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AL06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6600,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6600,
-    "x2": 7200,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AL06",
-    "type": "Text",
-    "x": 6900,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1Smus$SynHmOCT3zl7VVDg"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AM06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7200,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7200,
-    "x2": 7800,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AM06",
-    "type": "Text",
-    "x": 7500,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2v6KuNRcvQZ89h92bomRP0"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AN06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7800,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7800,
-    "x2": 8400,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AN06",
-    "type": "Text",
-    "x": 8100,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1c7Jz8ZDbRHxjzQ08u7_Qz"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AO06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 8400,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 8400,
-    "x2": 9000,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AO06",
-    "type": "Text",
-    "x": 8700,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1xaAJCc9TS9h9JKiKBLO88"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AP06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9000,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9000,
-    "x2": 9600,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AP06",
-    "type": "Text",
-    "x": 9300,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0YHNPTABPS6Qw605JogLmD"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AQ06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9600,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9600,
-    "x2": 10200,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AQ06",
-    "type": "Text",
-    "x": 9900,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2PCV$NMubKrvfwobd_GKJR"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AR06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10200,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10200,
-    "x2": 10800,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AR06",
-    "type": "Text",
-    "x": 10500,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1mQfTYLerOmvA1XU_ThMt0"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AS06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10800,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10800,
-    "x2": 11400,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AS06",
-    "type": "Text",
-    "x": 11100,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0_pTEdFH9NRQwBSf9KkwBb"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AT06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 11400,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 11400,
-    "x2": 12000,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AT06",
-    "type": "Text",
-    "x": 11700,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0EETNbrePH3wWf0ZG7yAkh"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AU06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12000,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12000,
-    "x2": 12600,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AU06",
-    "type": "Text",
-    "x": 12300,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2R7pVxFkzQoeTNFHu7OnMI"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AV06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12600,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12600,
-    "x2": 13200,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AV06",
-    "type": "Text",
-    "x": 12900,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3CyrZSu1bTPPWUYJcZBOkm"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AW06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13200,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13200,
-    "x2": 13800,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AW06",
-    "type": "Text",
-    "x": 13500,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3eRdioXEvNcAJDHJijNwF5"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AX06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13800,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13800,
-    "x2": 14400,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AX06",
-    "type": "Text",
-    "x": 14100,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "37NENM_pbI3RRaH$3v$PMK"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AY06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 14400,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 14400,
-    "x2": 15000,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AY06",
-    "type": "Text",
-    "x": 14700,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3tNj4iQDDNA8Won3RICY7b"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AZ06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15000,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15000,
-    "x2": 15600,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AZ06",
-    "type": "Text",
-    "x": 15300,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1vsg1WiEzI0R5VaJCpYwz3"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BA06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15600,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15600,
-    "x2": 16200,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BA06",
-    "type": "Text",
-    "x": 15900,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1nuJQCQxfJpABpj0c7YWhM"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BB06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16200,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16200,
-    "x2": 16800,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BB06",
-    "type": "Text",
-    "x": 16500,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0fqj_ImxvILvHzymKCVTMD"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BC06 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16800,
-    "y": 2530
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16800,
-    "x2": 17400,
-    "y1": 3600,
-    "y2": 3600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BC06",
-    "type": "Text",
-    "x": 17100,
-    "y": 3065
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "37PkHY0_vI09PRbqwt$7GQ"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AJ09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 5400,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6000,
-    "x2": 5400,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AJ09",
-    "type": "Text",
-    "x": 5700,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0AUHXkSxXHp958bVPdQEuc"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AK09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6000,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6600,
-    "x2": 6000,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AK09",
-    "type": "Text",
-    "x": 6300,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0zVHR1dXjHzuSQvoa50oDm"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AL09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6600,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7200,
-    "x2": 6600,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AL09",
-    "type": "Text",
-    "x": 6900,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0GF20kg1LVFhyTCnbCl5dp"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AM09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7200,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7800,
-    "x2": 7200,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AM09",
-    "type": "Text",
-    "x": 7500,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3QocVOGCrPBR1kc3OlE6RV"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AN09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7800,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 8400,
-    "x2": 7800,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AN09",
-    "type": "Text",
-    "x": 8100,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2iFJ92z9XHZO5_WhHFXVZR"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AO09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 8400,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9000,
-    "x2": 8400,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AO09",
-    "type": "Text",
-    "x": 8700,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3fWS5JLLDHtQEE4RbfQ39z"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AP09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9000,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9600,
-    "x2": 9000,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AP09",
-    "type": "Text",
-    "x": 9300,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3vYvUoXwPKiRrsI4oPM3Dv"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AQ09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9600,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10200,
-    "x2": 9600,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AQ09",
-    "type": "Text",
-    "x": 9900,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2$Dv96AJzMmQjSnovNIzjG"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AR09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10200,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10800,
-    "x2": 10200,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AR09",
-    "type": "Text",
-    "x": 10500,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2nhWTZV9LII98jmoVURwLi"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AS09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10800,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 11400,
-    "x2": 10800,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AS09",
-    "type": "Text",
-    "x": 11100,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1rYDReJuLQ0hbOHtcUTJPq"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AT09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 11400,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12000,
-    "x2": 11400,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AT09",
-    "type": "Text",
-    "x": 11700,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1ba4KygCLMngIVxLgx7bx1"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AU09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12000,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12600,
-    "x2": 12000,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AU09",
-    "type": "Text",
-    "x": 12300,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1cALg72ibQ5OEYJphQSVoj"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AV09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12600,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13200,
-    "x2": 12600,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AV09",
-    "type": "Text",
-    "x": 12900,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0FC54FI0PSGum87Q2sjmcB"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AW09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13200,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13800,
-    "x2": 13200,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AW09",
-    "type": "Text",
-    "x": 13500,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3K4PQYNwnGcxjghwySOpss"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AX09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13800,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 14400,
-    "x2": 13800,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AX09",
-    "type": "Text",
-    "x": 14100,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2b4urJKRXHrBwNmfTb38vw"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AY09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 14400,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15000,
-    "x2": 14400,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AY09",
-    "type": "Text",
-    "x": 14700,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "34B5kIlVnKjRpaalyFCXJ9"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AZ09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15000,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15600,
-    "x2": 15000,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AZ09",
-    "type": "Text",
-    "x": 15300,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "01V9VlGy5T8eAab9FgctG3"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BA09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15600,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16200,
-    "x2": 15600,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BA09",
-    "type": "Text",
-    "x": 15900,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1ULoLBIhDPRgPZMmT4oJ5E"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BB09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16200,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16800,
-    "x2": 16200,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BB09",
-    "type": "Text",
-    "x": 16500,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3lj9q1Cz9Hr8C2Kp1yImHN"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BC09 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16800,
-    "y": 4800
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 17400,
-    "x2": 16800,
-    "y1": 4800,
-    "y2": 4800
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BC09",
-    "type": "Text",
-    "x": 17100,
-    "y": 5335
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "33UTZVrXjUO9KhH2xXzvEh"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AJ14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 5400,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 5400,
-    "x2": 6000,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AJ14",
-    "type": "Text",
-    "x": 5700,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3Og7vXIW1TogSl2K4KW9jQ"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AK14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6000,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6000,
-    "x2": 6600,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AK14",
-    "type": "Text",
-    "x": 6300,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0iUE$jJF1QXOEyHDXaAUG$"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AL14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6600,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6600,
-    "x2": 7200,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AL14",
-    "type": "Text",
-    "x": 6900,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "04wm16NIjIaA3r5asDCZTv"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AM14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7200,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7200,
-    "x2": 7800,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AM14",
-    "type": "Text",
-    "x": 7500,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0$TnYDk8bQe9HLXEBHCmSt"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AN14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7800,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7800,
-    "x2": 8400,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AN14",
-    "type": "Text",
-    "x": 8100,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0lXhvuKsjO0PVX$FrokiaM"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AO14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 8400,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 8400,
-    "x2": 9000,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AO14",
-    "type": "Text",
-    "x": 8700,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "18zKBTMNHT4QOpTBvRcPHF"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AP14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9000,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9000,
-    "x2": 9600,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AP14",
-    "type": "Text",
-    "x": 9300,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1T8_giC8XLKQmco9D9UGx_"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AQ14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9600,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9600,
-    "x2": 10200,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AQ14",
-    "type": "Text",
-    "x": 9900,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "19688Mjh1QkRvBrVocYxcb"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AR14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10200,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10200,
-    "x2": 10800,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AR14",
-    "type": "Text",
-    "x": 10500,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2o$rLucQPMt9yTaoOC3R_A"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AS14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10800,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10800,
-    "x2": 11400,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AS14",
-    "type": "Text",
-    "x": 11100,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "34u04K4iTNuRCLYnaENi5X"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AT14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 11400,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 11400,
-    "x2": 12000,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AT14",
-    "type": "Text",
-    "x": 11700,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "21Et6SxL1PzAfa7na$93H_"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AU14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12000,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12000,
-    "x2": 12600,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AU14",
-    "type": "Text",
-    "x": 12300,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1TQmZeNg9IswYWJMGJ2mLX"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AV14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12600,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12600,
-    "x2": 13200,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AV14",
-    "type": "Text",
-    "x": 12900,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3ioYq4oeDVshbBoMXAZc3P"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AW14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13200,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13200,
-    "x2": 13800,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AW14",
-    "type": "Text",
-    "x": 13500,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2yMdpoK5jPL8a69g1CAI5P"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AX14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13800,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13800,
-    "x2": 14400,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AX14",
-    "type": "Text",
-    "x": 14100,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3xWBzAVTnGbR6ay1L0puni"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AY14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 14400,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 14400,
-    "x2": 15000,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AY14",
-    "type": "Text",
-    "x": 14700,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1TNiZYfsnMn8kjQVMEbfTN"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AZ14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15000,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15000,
-    "x2": 15600,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AZ14",
-    "type": "Text",
-    "x": 15300,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0lmPI5IiTHPvCY1ScQkBam"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BA14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15600,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15600,
-    "x2": 16200,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BA14",
-    "type": "Text",
-    "x": 15900,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2KtEDj5vLNmPqJhorc6tz6"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BB14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16200,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16200,
-    "x2": 16800,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BB14",
-    "type": "Text",
-    "x": 16500,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3f6XE92SvJ3BqK25nDvcAS"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BC14 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16800,
-    "y": 7330
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16800,
-    "x2": 17400,
-    "y1": 8400,
-    "y2": 8400
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BC14",
-    "type": "Text",
-    "x": 17100,
-    "y": 7865
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2$ca6SrM5StgzoWBmc1xQM"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AJ17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 5400,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6000,
-    "x2": 5400,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AJ17",
-    "type": "Text",
-    "x": 5700,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "35lN8tB8HMf8KD7IXus_9$"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AK17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6000,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 6600,
-    "x2": 6000,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AK17",
-    "type": "Text",
-    "x": 6300,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2dbxkUddPHx8lSm1rtga0Q"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AL17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 6600,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7200,
-    "x2": 6600,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AL17",
-    "type": "Text",
-    "x": 6900,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3mobAFIPvLS9uVSp0l73dy"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AM17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7200,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 7800,
-    "x2": 7200,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AM17",
-    "type": "Text",
-    "x": 7500,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3vNa0Ln6rGigcVoJRi_pJw"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AN17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 7800,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 8400,
-    "x2": 7800,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AN17",
-    "type": "Text",
-    "x": 8100,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3W9wqAfUXMawQdfoS0IWE8"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AO17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 8400,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9000,
-    "x2": 8400,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AO17",
-    "type": "Text",
-    "x": 8700,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1KXMxsBeXHXhEGSt0lj7b4"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AP17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9000,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 9600,
-    "x2": 9000,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AP17",
-    "type": "Text",
-    "x": 9300,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2YNefNOvXQOPmTRYTvXq95"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AQ17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 9600,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10200,
-    "x2": 9600,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AQ17",
-    "type": "Text",
-    "x": 9900,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3WHbpIpl5JL8FV20TG7782"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AR17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10200,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 10800,
-    "x2": 10200,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AR17",
-    "type": "Text",
-    "x": 10500,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1ctlLDknfU7hS3$u4Xtf2v"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AS17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 10800,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 11400,
-    "x2": 10800,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AS17",
-    "type": "Text",
-    "x": 11100,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "20C5cFJZDQT8$UAj$N$Xoq"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AT17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 11400,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12000,
-    "x2": 11400,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AT17",
-    "type": "Text",
-    "x": 11700,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3NYqG_UlDHxPrGU5RiwzMB"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AU17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12000,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 12600,
-    "x2": 12000,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AU17",
-    "type": "Text",
-    "x": 12300,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3ln374cKfRkwYrXzaC$$6I"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AV17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 12600,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13200,
-    "x2": 12600,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AV17",
-    "type": "Text",
-    "x": 12900,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1qDH1x29zS18bC_u2rsQ7D"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AW17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13200,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 13800,
-    "x2": 13200,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AW17",
-    "type": "Text",
-    "x": 13500,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3L8$GXRmHNoh3P5DzGQMU_"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AX17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 13800,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 14400,
-    "x2": 13800,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AX17",
-    "type": "Text",
-    "x": 14100,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0Dyvk5mJ1TC9eMbXS2B0LE"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AY17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 14400,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15000,
-    "x2": 14400,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AY17",
-    "type": "Text",
-    "x": 14700,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "36lr2bS19Ryg07h2jrQzV6"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "AZ17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15000,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 15600,
-    "x2": 15000,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "AZ17",
-    "type": "Text",
-    "x": 15300,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0MQafKUePJBPnNsRQ$Z1NS"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BA17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 15600,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16200,
-    "x2": 15600,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BA17",
-    "type": "Text",
-    "x": 15900,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2HlcSua5nJ_hO70f3wdQXC"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BB17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16200,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 16800,
-    "x2": 16200,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BB17",
-    "type": "Text",
-    "x": 16500,
-    "y": 10135
-   },
-   {
-    "h": 1070,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3$vAlbnQDQqvekCqxQ5LJO"
-      ]
-     ],
-     "kind": "rack",
-     "type": "Meta"
-    },
-    "style": "rack-6250d6",
-    "title": "BC17 · Cabinet, 42U, 600 × 1070 mm · planned",
-    "type": "Rect",
-    "w": 600,
-    "x": 16800,
-    "y": 9600
-   },
-   {
-    "style": "rack-front",
-    "type": "Line",
-    "x1": 17400,
-    "x2": 16800,
-    "y1": 9600,
-    "y2": 9600
-   },
-   {
-    "rotate": 90,
-    "size": 150,
-    "style": "rack-label",
-    "text": "BC17",
-    "type": "Text",
-    "x": 17100,
-    "y": 10135
-   },
-   {
-    "h": 5825.4,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "2wMHL1AKjHsQl$yOk8YlAC 0ytb9g2QfK7vpHg3NBPgzv 2at2oPPgvVv8GqDam$pmUK"
-      ]
-     ],
-     "id": "pathway:Spine tray:1",
-     "kind": "pathway",
+    "items": [
+     {
+      "items": [
+       {
+        "items": [
+         {
+          "h": 380,
+          "style": "rack-eda100",
+          "type": "Rect",
+          "w": 520,
+          "x": 1200,
+          "y": 1420
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 1200,
+          "x2": 1720,
+          "y1": 1800,
+          "y2": 1800
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "AC03",
+          "type": "Text",
+          "x": 1460,
+          "y": 1610
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1aX7IFg45GOuxXBgKgMAxm"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AC03 · 2-post rack, 45U · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 380,
+          "style": "rack-eda100",
+          "type": "Rect",
+          "w": 520,
+          "x": 1720,
+          "y": 1420
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 1720,
+          "x2": 2240,
+          "y1": 1800,
+          "y2": 1800
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "AD03",
+          "type": "Text",
+          "x": 1980,
+          "y": 1610
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3QfblUvSjRnQqP3_opmF4X"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AD03 · 2-post rack, 45U · planned",
+        "type": "Group"
+       },
+       {
+        "anchor": "end",
+        "size": 170,
+        "style": "row-label",
+        "text": "Entrance racks",
+        "type": "Text",
+        "x": 1080,
+        "y": 1610
+       }
+      ],
+      "meta": {
+       "id": "rack-group:Entrance racks",
+       "kind": "row",
+       "type": "Meta"
+      },
+      "title": "Entrance racks",
+      "type": "Group"
+     }
+    ],
+    "meta": {
+     "id": "space:Entrance room/contents:1",
+     "kind": "contents",
+     "type": "Meta"
+    },
+    "title": "Entrance room",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "items": [
+       {
+        "items": [
+         {
+          "h": 800,
+          "style": "rack-1baf7a",
+          "type": "Rect",
+          "w": 1200,
+          "x": 1200,
+          "y": 4200
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 2400,
+          "x2": 2400,
+          "y1": 5000,
+          "y2": 4200
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "MDA-01",
+          "type": "Text",
+          "x": 1800,
+          "y": 4600
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2ZNaSxrvXVeg5RaZeYoZAk"
+          ]
+         ],
+         "id": "rack:MDA-01",
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "MDA-01 · Cabinet, 45U, 800 × 1200 mm · active",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 800,
+          "style": "rack-1baf7a",
+          "type": "Rect",
+          "w": 1200,
+          "x": 1200,
+          "y": 5000
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 2400,
+          "x2": 2400,
+          "y1": 5800,
+          "y2": 5000
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "AD09",
+          "type": "Text",
+          "x": 1800,
+          "y": 5400
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "33W4WHo49LT849faqC5D5l"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AD09 · Cabinet, 45U, 800 × 1200 mm · active",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 800,
+          "style": "rack-1baf7a",
+          "type": "Rect",
+          "w": 1200,
+          "x": 1200,
+          "y": 5800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 2400,
+          "x2": 2400,
+          "y1": 6600,
+          "y2": 5800
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "AD10",
+          "type": "Text",
+          "x": 1800,
+          "y": 6200
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3bNF5i5pzILAnHlx_7s9XS"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AD10 · Cabinet, 45U, 800 × 1200 mm · active",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 800,
+          "style": "rack-1baf7a",
+          "type": "Rect",
+          "w": 1200,
+          "x": 1200,
+          "y": 6600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 2400,
+          "x2": 2400,
+          "y1": 7400,
+          "y2": 6600
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "AD12",
+          "type": "Text",
+          "x": 1800,
+          "y": 7000
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3EKIfnt7rTcvGtkqZN5qt$"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AD12 · Cabinet, 45U, 800 × 1200 mm · active",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 800,
+          "style": "rack-1baf7a",
+          "type": "Rect",
+          "w": 1200,
+          "x": 1200,
+          "y": 7400
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 2400,
+          "x2": 2400,
+          "y1": 8200,
+          "y2": 7400
+         },
+         {
+          "size": 150,
+          "style": "rack-label",
+          "text": "AD13",
+          "type": "Text",
+          "x": 1800,
+          "y": 7800
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "04Psv0T2HIUQ4Yey5DlREO"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AD13 · Cabinet, 45U, 800 × 1200 mm · active",
+        "type": "Group"
+       },
+       {
+        "size": 170,
+        "style": "row-label",
+        "text": "MDA row",
+        "type": "Text",
+        "x": 1800,
+        "y": 4040
+       }
+      ],
+      "meta": {
+       "id": "rack-group:MDA row",
+       "kind": "row",
+       "type": "Meta"
+      },
+      "title": "MDA row",
+      "type": "Group"
+     }
+    ],
+    "meta": {
+     "id": "space:Main distribution area/contents:1",
+     "kind": "contents",
+     "type": "Meta"
+    },
+    "title": "Main distribution area",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "items": [
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 5400,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 5400,
+          "x2": 6000,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AJ06",
+          "type": "Text",
+          "x": 5700,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0Z5mEMKirSxAolfpq75bm3"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AJ06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6000,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6000,
+          "x2": 6600,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AK06",
+          "type": "Text",
+          "x": 6300,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2oT09ASF9RCfMewtL9h_xj"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AK06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6600,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6600,
+          "x2": 7200,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AL06",
+          "type": "Text",
+          "x": 6900,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2607B06RrPhO0m09HHm$Jh"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AL06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7200,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7200,
+          "x2": 7800,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AM06",
+          "type": "Text",
+          "x": 7500,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1Smus$SynHmOCT3zl7VVDg"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AM06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7800,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7800,
+          "x2": 8400,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AN06",
+          "type": "Text",
+          "x": 8100,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2v6KuNRcvQZ89h92bomRP0"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AN06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 8400,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 8400,
+          "x2": 9000,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AO06",
+          "type": "Text",
+          "x": 8700,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1c7Jz8ZDbRHxjzQ08u7_Qz"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AO06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9000,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9000,
+          "x2": 9600,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AP06",
+          "type": "Text",
+          "x": 9300,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1xaAJCc9TS9h9JKiKBLO88"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AP06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9600,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9600,
+          "x2": 10200,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AQ06",
+          "type": "Text",
+          "x": 9900,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0YHNPTABPS6Qw605JogLmD"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AQ06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10200,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10200,
+          "x2": 10800,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AR06",
+          "type": "Text",
+          "x": 10500,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2PCV$NMubKrvfwobd_GKJR"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AR06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10800,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10800,
+          "x2": 11400,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AS06",
+          "type": "Text",
+          "x": 11100,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1mQfTYLerOmvA1XU_ThMt0"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AS06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 11400,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 11400,
+          "x2": 12000,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AT06",
+          "type": "Text",
+          "x": 11700,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0_pTEdFH9NRQwBSf9KkwBb"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AT06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12000,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12000,
+          "x2": 12600,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AU06",
+          "type": "Text",
+          "x": 12300,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0EETNbrePH3wWf0ZG7yAkh"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AU06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12600,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12600,
+          "x2": 13200,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AV06",
+          "type": "Text",
+          "x": 12900,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2R7pVxFkzQoeTNFHu7OnMI"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AV06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13200,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13200,
+          "x2": 13800,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AW06",
+          "type": "Text",
+          "x": 13500,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3CyrZSu1bTPPWUYJcZBOkm"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AW06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13800,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13800,
+          "x2": 14400,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AX06",
+          "type": "Text",
+          "x": 14100,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3eRdioXEvNcAJDHJijNwF5"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AX06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 14400,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 14400,
+          "x2": 15000,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AY06",
+          "type": "Text",
+          "x": 14700,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "37NENM_pbI3RRaH$3v$PMK"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AY06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15000,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15000,
+          "x2": 15600,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AZ06",
+          "type": "Text",
+          "x": 15300,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3tNj4iQDDNA8Won3RICY7b"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AZ06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15600,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15600,
+          "x2": 16200,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BA06",
+          "type": "Text",
+          "x": 15900,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1vsg1WiEzI0R5VaJCpYwz3"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BA06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16200,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16200,
+          "x2": 16800,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BB06",
+          "type": "Text",
+          "x": 16500,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1nuJQCQxfJpABpj0c7YWhM"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BB06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16800,
+          "y": 2530
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16800,
+          "x2": 17400,
+          "y1": 3600,
+          "y2": 3600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BC06",
+          "type": "Text",
+          "x": 17100,
+          "y": 3065
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0fqj_ImxvILvHzymKCVTMD"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BC06 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "anchor": "end",
+        "size": 170,
+        "style": "row-label",
+        "text": "Row A",
+        "type": "Text",
+        "x": 5280,
+        "y": 3065
+       }
+      ],
+      "meta": {
+       "id": "rack-group:Row A",
+       "kind": "row",
+       "type": "Meta"
+      },
+      "title": "Row A",
+      "type": "Group"
+     },
+     {
+      "items": [
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 5400,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6000,
+          "x2": 5400,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AJ09",
+          "type": "Text",
+          "x": 5700,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "37PkHY0_vI09PRbqwt$7GQ"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AJ09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6000,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6600,
+          "x2": 6000,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AK09",
+          "type": "Text",
+          "x": 6300,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0AUHXkSxXHp958bVPdQEuc"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AK09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6600,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7200,
+          "x2": 6600,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AL09",
+          "type": "Text",
+          "x": 6900,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0zVHR1dXjHzuSQvoa50oDm"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AL09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7200,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7800,
+          "x2": 7200,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AM09",
+          "type": "Text",
+          "x": 7500,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0GF20kg1LVFhyTCnbCl5dp"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AM09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7800,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 8400,
+          "x2": 7800,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AN09",
+          "type": "Text",
+          "x": 8100,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3QocVOGCrPBR1kc3OlE6RV"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AN09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 8400,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9000,
+          "x2": 8400,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AO09",
+          "type": "Text",
+          "x": 8700,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2iFJ92z9XHZO5_WhHFXVZR"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AO09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9000,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9600,
+          "x2": 9000,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AP09",
+          "type": "Text",
+          "x": 9300,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3fWS5JLLDHtQEE4RbfQ39z"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AP09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9600,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10200,
+          "x2": 9600,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AQ09",
+          "type": "Text",
+          "x": 9900,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3vYvUoXwPKiRrsI4oPM3Dv"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AQ09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10200,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10800,
+          "x2": 10200,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AR09",
+          "type": "Text",
+          "x": 10500,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2$Dv96AJzMmQjSnovNIzjG"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AR09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10800,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 11400,
+          "x2": 10800,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AS09",
+          "type": "Text",
+          "x": 11100,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2nhWTZV9LII98jmoVURwLi"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AS09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 11400,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12000,
+          "x2": 11400,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AT09",
+          "type": "Text",
+          "x": 11700,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1rYDReJuLQ0hbOHtcUTJPq"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AT09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12000,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12600,
+          "x2": 12000,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AU09",
+          "type": "Text",
+          "x": 12300,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1ba4KygCLMngIVxLgx7bx1"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AU09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12600,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13200,
+          "x2": 12600,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AV09",
+          "type": "Text",
+          "x": 12900,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1cALg72ibQ5OEYJphQSVoj"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AV09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13200,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13800,
+          "x2": 13200,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AW09",
+          "type": "Text",
+          "x": 13500,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0FC54FI0PSGum87Q2sjmcB"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AW09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13800,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 14400,
+          "x2": 13800,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AX09",
+          "type": "Text",
+          "x": 14100,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3K4PQYNwnGcxjghwySOpss"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AX09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 14400,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15000,
+          "x2": 14400,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AY09",
+          "type": "Text",
+          "x": 14700,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2b4urJKRXHrBwNmfTb38vw"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AY09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15000,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15600,
+          "x2": 15000,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AZ09",
+          "type": "Text",
+          "x": 15300,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "34B5kIlVnKjRpaalyFCXJ9"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AZ09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15600,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16200,
+          "x2": 15600,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BA09",
+          "type": "Text",
+          "x": 15900,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "01V9VlGy5T8eAab9FgctG3"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BA09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16200,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16800,
+          "x2": 16200,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BB09",
+          "type": "Text",
+          "x": 16500,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1ULoLBIhDPRgPZMmT4oJ5E"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BB09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16800,
+          "y": 4800
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 17400,
+          "x2": 16800,
+          "y1": 4800,
+          "y2": 4800
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BC09",
+          "type": "Text",
+          "x": 17100,
+          "y": 5335
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3lj9q1Cz9Hr8C2Kp1yImHN"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BC09 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "anchor": "end",
+        "size": 170,
+        "style": "row-label",
+        "text": "Row B",
+        "type": "Text",
+        "x": 5280,
+        "y": 5335
+       }
+      ],
+      "meta": {
+       "id": "rack-group:Row B",
+       "kind": "row",
+       "type": "Meta"
+      },
+      "title": "Row B",
+      "type": "Group"
+     },
+     {
+      "items": [
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 5400,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 5400,
+          "x2": 6000,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AJ14",
+          "type": "Text",
+          "x": 5700,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "33UTZVrXjUO9KhH2xXzvEh"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AJ14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6000,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6000,
+          "x2": 6600,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AK14",
+          "type": "Text",
+          "x": 6300,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3Og7vXIW1TogSl2K4KW9jQ"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AK14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6600,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6600,
+          "x2": 7200,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AL14",
+          "type": "Text",
+          "x": 6900,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0iUE$jJF1QXOEyHDXaAUG$"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AL14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7200,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7200,
+          "x2": 7800,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AM14",
+          "type": "Text",
+          "x": 7500,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "04wm16NIjIaA3r5asDCZTv"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AM14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7800,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7800,
+          "x2": 8400,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AN14",
+          "type": "Text",
+          "x": 8100,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0$TnYDk8bQe9HLXEBHCmSt"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AN14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 8400,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 8400,
+          "x2": 9000,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AO14",
+          "type": "Text",
+          "x": 8700,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0lXhvuKsjO0PVX$FrokiaM"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AO14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9000,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9000,
+          "x2": 9600,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AP14",
+          "type": "Text",
+          "x": 9300,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "18zKBTMNHT4QOpTBvRcPHF"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AP14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9600,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9600,
+          "x2": 10200,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AQ14",
+          "type": "Text",
+          "x": 9900,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1T8_giC8XLKQmco9D9UGx_"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AQ14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10200,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10200,
+          "x2": 10800,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AR14",
+          "type": "Text",
+          "x": 10500,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "19688Mjh1QkRvBrVocYxcb"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AR14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10800,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10800,
+          "x2": 11400,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AS14",
+          "type": "Text",
+          "x": 11100,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2o$rLucQPMt9yTaoOC3R_A"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AS14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 11400,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 11400,
+          "x2": 12000,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AT14",
+          "type": "Text",
+          "x": 11700,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "34u04K4iTNuRCLYnaENi5X"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AT14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12000,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12000,
+          "x2": 12600,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AU14",
+          "type": "Text",
+          "x": 12300,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "21Et6SxL1PzAfa7na$93H_"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AU14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12600,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12600,
+          "x2": 13200,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AV14",
+          "type": "Text",
+          "x": 12900,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1TQmZeNg9IswYWJMGJ2mLX"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AV14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13200,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13200,
+          "x2": 13800,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AW14",
+          "type": "Text",
+          "x": 13500,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3ioYq4oeDVshbBoMXAZc3P"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AW14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13800,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13800,
+          "x2": 14400,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AX14",
+          "type": "Text",
+          "x": 14100,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2yMdpoK5jPL8a69g1CAI5P"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AX14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 14400,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 14400,
+          "x2": 15000,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AY14",
+          "type": "Text",
+          "x": 14700,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3xWBzAVTnGbR6ay1L0puni"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AY14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15000,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15000,
+          "x2": 15600,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AZ14",
+          "type": "Text",
+          "x": 15300,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1TNiZYfsnMn8kjQVMEbfTN"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AZ14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15600,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15600,
+          "x2": 16200,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BA14",
+          "type": "Text",
+          "x": 15900,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0lmPI5IiTHPvCY1ScQkBam"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BA14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16200,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16200,
+          "x2": 16800,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BB14",
+          "type": "Text",
+          "x": 16500,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2KtEDj5vLNmPqJhorc6tz6"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BB14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16800,
+          "y": 7330
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16800,
+          "x2": 17400,
+          "y1": 8400,
+          "y2": 8400
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BC14",
+          "type": "Text",
+          "x": 17100,
+          "y": 7865
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3f6XE92SvJ3BqK25nDvcAS"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BC14 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "anchor": "end",
+        "size": 170,
+        "style": "row-label",
+        "text": "Row C",
+        "type": "Text",
+        "x": 5280,
+        "y": 7865
+       }
+      ],
+      "meta": {
+       "id": "rack-group:Row C",
+       "kind": "row",
+       "type": "Meta"
+      },
+      "title": "Row C",
+      "type": "Group"
+     },
+     {
+      "items": [
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 5400,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6000,
+          "x2": 5400,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AJ17",
+          "type": "Text",
+          "x": 5700,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2$ca6SrM5StgzoWBmc1xQM"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AJ17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6000,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 6600,
+          "x2": 6000,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AK17",
+          "type": "Text",
+          "x": 6300,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "35lN8tB8HMf8KD7IXus_9$"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AK17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 6600,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7200,
+          "x2": 6600,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AL17",
+          "type": "Text",
+          "x": 6900,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2dbxkUddPHx8lSm1rtga0Q"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AL17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7200,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 7800,
+          "x2": 7200,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AM17",
+          "type": "Text",
+          "x": 7500,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3mobAFIPvLS9uVSp0l73dy"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AM17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 7800,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 8400,
+          "x2": 7800,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AN17",
+          "type": "Text",
+          "x": 8100,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3vNa0Ln6rGigcVoJRi_pJw"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AN17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 8400,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9000,
+          "x2": 8400,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AO17",
+          "type": "Text",
+          "x": 8700,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3W9wqAfUXMawQdfoS0IWE8"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AO17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9000,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 9600,
+          "x2": 9000,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AP17",
+          "type": "Text",
+          "x": 9300,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1KXMxsBeXHXhEGSt0lj7b4"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AP17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 9600,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10200,
+          "x2": 9600,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AQ17",
+          "type": "Text",
+          "x": 9900,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2YNefNOvXQOPmTRYTvXq95"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AQ17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10200,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 10800,
+          "x2": 10200,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AR17",
+          "type": "Text",
+          "x": 10500,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3WHbpIpl5JL8FV20TG7782"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AR17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 10800,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 11400,
+          "x2": 10800,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AS17",
+          "type": "Text",
+          "x": 11100,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1ctlLDknfU7hS3$u4Xtf2v"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AS17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 11400,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12000,
+          "x2": 11400,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AT17",
+          "type": "Text",
+          "x": 11700,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "20C5cFJZDQT8$UAj$N$Xoq"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AT17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12000,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 12600,
+          "x2": 12000,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AU17",
+          "type": "Text",
+          "x": 12300,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3NYqG_UlDHxPrGU5RiwzMB"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AU17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 12600,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13200,
+          "x2": 12600,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AV17",
+          "type": "Text",
+          "x": 12900,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3ln374cKfRkwYrXzaC$$6I"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AV17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13200,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 13800,
+          "x2": 13200,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AW17",
+          "type": "Text",
+          "x": 13500,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "1qDH1x29zS18bC_u2rsQ7D"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AW17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 13800,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 14400,
+          "x2": 13800,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AX17",
+          "type": "Text",
+          "x": 14100,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3L8$GXRmHNoh3P5DzGQMU_"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AX17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 14400,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15000,
+          "x2": 14400,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AY17",
+          "type": "Text",
+          "x": 14700,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0Dyvk5mJ1TC9eMbXS2B0LE"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AY17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15000,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 15600,
+          "x2": 15000,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "AZ17",
+          "type": "Text",
+          "x": 15300,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "36lr2bS19Ryg07h2jrQzV6"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "AZ17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 15600,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16200,
+          "x2": 15600,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BA17",
+          "type": "Text",
+          "x": 15900,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "0MQafKUePJBPnNsRQ$Z1NS"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BA17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16200,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 16800,
+          "x2": 16200,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BB17",
+          "type": "Text",
+          "x": 16500,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "2HlcSua5nJ_hO70f3wdQXC"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BB17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "items": [
+         {
+          "h": 1070,
+          "style": "rack-6250d6",
+          "type": "Rect",
+          "w": 600,
+          "x": 16800,
+          "y": 9600
+         },
+         {
+          "style": "rack-front",
+          "type": "Line",
+          "x1": 17400,
+          "x2": 16800,
+          "y1": 9600,
+          "y2": 9600
+         },
+         {
+          "rotate": 90,
+          "size": 150,
+          "style": "rack-label",
+          "text": "BC17",
+          "type": "Text",
+          "x": 17100,
+          "y": 10135
+         }
+        ],
+        "meta": {
+         "data": [
+          [
+           "ifc_guid",
+           "3$vAlbnQDQqvekCqxQ5LJO"
+          ]
+         ],
+         "kind": "rack",
+         "type": "Meta"
+        },
+        "title": "BC17 · Cabinet, 42U, 600 × 1070 mm · planned",
+        "type": "Group"
+       },
+       {
+        "anchor": "end",
+        "size": 170,
+        "style": "row-label",
+        "text": "Row D",
+        "type": "Text",
+        "x": 5280,
+        "y": 10135
+       }
+      ],
+      "meta": {
+       "id": "rack-group:Row D",
+       "kind": "row",
+       "type": "Meta"
+      },
+      "title": "Row D",
+      "type": "Group"
+     }
+    ],
+    "meta": {
+     "id": "space:Equipment distribution area/contents:1",
+     "kind": "contents",
+     "type": "Meta"
+    },
+    "title": "Equipment distribution area",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 5825.4,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "2wMHL1AKjHsQl$yOk8YlAC 0ytb9g2QfK7vpHg3NBPgzv 2at2oPPgvVv8GqDam$pmUK"
+        ]
+       ],
+       "id": "pathway:Spine tray:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Spine tray",
+      "type": "Rect",
+      "w": 600,
+      "x": 4200,
+      "y": 3954.8
+     },
+     {
+      "points": [
+       [
+        4275,
+        2129.8
+       ],
+       [
+        4275,
+        2129.8
+       ],
+       [
+        4272.392,
+        2090.016
+       ],
+       [
+        4264.614,
+        2050.912
+       ],
+       [
+        4251.798,
+        2013.158
+       ],
+       [
+        4234.165,
+        1977.4
+       ],
+       [
+        4212.014,
+        1944.25
+       ],
+       [
+        4185.726,
+        1914.274
+       ],
+       [
+        4155.75,
+        1887.986
+       ],
+       [
+        4122.6,
+        1865.835
+       ],
+       [
+        4086.842,
+        1848.202
+       ],
+       [
+        4049.088,
+        1835.386
+       ],
+       [
+        4009.984,
+        1827.608
+       ],
+       [
+        3970.2,
+        1825
+       ],
+       [
+        3970.2,
+        1825
+       ],
+       [
+        3970.2,
+        1375
+       ],
+       [
+        4068.721,
+        1381.457
+       ],
+       [
+        4165.557,
+        1400.719
+       ],
+       [
+        4259.049,
+        1432.456
+       ],
+       [
+        4347.6,
+        1476.124
+       ],
+       [
+        4429.693,
+        1530.977
+       ],
+       [
+        4503.924,
+        1596.076
+       ],
+       [
+        4569.023,
+        1670.307
+       ],
+       [
+        4623.876,
+        1752.4
+       ],
+       [
+        4667.544,
+        1840.951
+       ],
+       [
+        4699.281,
+        1934.443
+       ],
+       [
+        4718.543,
+        2031.279
+       ],
+       [
+        4725,
+        2129.8
+       ]
+      ],
+      "style": "overhead",
+      "title": "Spine tray: fitting:Entrance tray:v1+Spine tray:v0",
+      "type": "Polygon"
+     },
+     {
+      "points": [
+       [
+        4725,
+        2129.8
+       ],
+       [
+        4800,
+        2729.8
+       ],
+       [
+        4200,
+        2729.8
+       ],
+       [
+        4275,
+        2129.8
+       ]
+      ],
+      "style": "overhead",
+      "title": "Spine tray: fitting:Entrance tray:v1+Spine tray:v0:reducer",
+      "type": "Polygon"
+     },
+     {
+      "h": 2075.859375,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 220,
+      "x": 4390,
+      "y": 8124.140625
+     },
+     {
+      "anchor": "start",
+      "rotate": 90,
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Spine tray · 600 wide · 2900 AFF",
+      "type": "Text",
+      "x": 4500,
+      "y": 10140
+     }
+    ],
+    "meta": {
+     "id": "pathway:Spine tray",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "overhead",
     "title": "Spine tray",
-    "type": "Rect",
-    "w": 600,
-    "x": 4200,
-    "y": 3954.8
+    "type": "Group"
    },
    {
-    "points": [
-     [
-      4275,
-      2129.8
-     ],
-     [
-      4275,
-      2129.8
-     ],
-     [
-      4272.392,
-      2090.016
-     ],
-     [
-      4264.614,
-      2050.912
-     ],
-     [
-      4251.798,
-      2013.158
-     ],
-     [
-      4234.165,
-      1977.4
-     ],
-     [
-      4212.014,
-      1944.25
-     ],
-     [
-      4185.726,
-      1914.274
-     ],
-     [
-      4155.75,
-      1887.986
-     ],
-     [
-      4122.6,
-      1865.835
-     ],
-     [
-      4086.842,
-      1848.202
-     ],
-     [
-      4049.088,
-      1835.386
-     ],
-     [
-      4009.984,
-      1827.608
-     ],
-     [
-      3970.2,
-      1825
-     ],
-     [
-      3970.2,
-      1825
-     ],
-     [
-      3970.2,
-      1375
-     ],
-     [
-      4068.721,
-      1381.457
-     ],
-     [
-      4165.557,
-      1400.719
-     ],
-     [
-      4259.049,
-      1432.456
-     ],
-     [
-      4347.6,
-      1476.124
-     ],
-     [
-      4429.693,
-      1530.977
-     ],
-     [
-      4503.924,
-      1596.076
-     ],
-     [
-      4569.023,
-      1670.307
-     ],
-     [
-      4623.876,
-      1752.4
-     ],
-     [
-      4667.544,
-      1840.951
-     ],
-     [
-      4699.281,
-      1934.443
-     ],
-     [
-      4718.543,
-      2031.279
-     ],
-     [
-      4725,
-      2129.8
-     ]
+    "items": [
+     {
+      "h": 450,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "0k662CHhnPIv1IF6jdBsvG"
+        ]
+       ],
+       "id": "pathway:Entrance tray:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Entrance tray",
+      "type": "Rect",
+      "w": 2970.2,
+      "x": 1000,
+      "y": 1375
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 2277.949219,
+      "x": 2222.050781,
+      "y": 1490
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Entrance tray · 450 wide · 2900 AFF",
+      "type": "Text",
+      "x": 2282.050781,
+      "y": 1600
+     }
     ],
-    "style": "overhead",
-    "title": "Spine tray: fitting:Entrance tray:v1+Spine tray:v0",
-    "type": "Polygon"
-   },
-   {
-    "points": [
-     [
-      4725,
-      2129.8
-     ],
-     [
-      4800,
-      2729.8
-     ],
-     [
-      4200,
-      2729.8
-     ],
-     [
-      4275,
-      2129.8
-     ]
-    ],
-    "style": "overhead",
-    "title": "Spine tray: fitting:Entrance tray:v1+Spine tray:v0:reducer",
-    "type": "Polygon"
-   },
-   {
-    "h": 2075.859375,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 220,
-    "x": 4390,
-    "y": 8124.140625
-   },
-   {
-    "anchor": "start",
-    "rotate": 90,
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Spine tray · 600 wide · 2900 AFF",
-    "type": "Text",
-    "x": 4500,
-    "y": 10140
-   },
-   {
-    "h": 450,
     "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0k662CHhnPIv1IF6jdBsvG"
-      ]
-     ],
-     "id": "pathway:Entrance tray:1",
-     "kind": "pathway",
+     "id": "pathway:Entrance tray",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "overhead",
     "title": "Entrance tray",
-    "type": "Rect",
-    "w": 2970.2,
-    "x": 1000,
-    "y": 1375
+    "type": "Group"
    },
    {
-    "h": 220,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 2277.949219,
-    "x": 2222.050781,
-    "y": 1490
-   },
-   {
-    "anchor": "start",
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Entrance tray · 450 wide · 2900 AFF",
-    "type": "Text",
-    "x": 2282.050781,
-    "y": 1600
-   },
-   {
-    "h": 450,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "0bSNTkP8zJyBgfgJS$6Z$I"
-      ]
-     ],
-     "id": "pathway:MDA tray:1",
-     "kind": "pathway",
-     "type": "Meta"
-    },
-    "style": "overhead",
-    "title": "MDA tray",
-    "type": "Rect",
-    "w": 1815.4,
-    "x": 2329.8,
-    "y": 3375
-   },
-   {
-    "h": 4470.2,
-    "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3YWfpo4FbKt9Qtar0daZ68 3aW1tD679VUwm$Fn53HWn_"
-      ]
-     ],
-     "id": "pathway:MDA tray:2",
-     "kind": "pathway",
-     "type": "Meta"
-    },
-    "style": "overhead",
-    "title": "MDA tray",
-    "type": "Rect",
-    "w": 450,
-    "x": 1575,
-    "y": 4129.8
-   },
-   {
-    "points": [
-     [
-      2329.8,
-      3825
-     ],
-     [
-      2329.8,
-      3825
-     ],
-     [
-      2290.016,
-      3827.608
-     ],
-     [
-      2250.912,
-      3835.386
-     ],
-     [
-      2213.158,
-      3848.202
-     ],
-     [
-      2177.4,
-      3865.835
-     ],
-     [
-      2144.25,
-      3887.986
-     ],
-     [
-      2114.274,
-      3914.274
-     ],
-     [
-      2087.986,
-      3944.25
-     ],
-     [
-      2065.835,
-      3977.4
-     ],
-     [
-      2048.202,
-      4013.158
-     ],
-     [
-      2035.386,
-      4050.912
-     ],
-     [
-      2027.608,
-      4090.016
-     ],
-     [
-      2025,
-      4129.8
-     ],
-     [
-      2025,
-      4129.8
-     ],
-     [
-      1575,
-      4129.8
-     ],
-     [
-      1581.457,
-      4031.279
-     ],
-     [
-      1600.719,
-      3934.443
-     ],
-     [
-      1632.456,
-      3840.951
-     ],
-     [
-      1676.124,
-      3752.4
-     ],
-     [
-      1730.977,
-      3670.307
-     ],
-     [
-      1796.076,
-      3596.076
-     ],
-     [
-      1870.307,
-      3530.977
-     ],
-     [
-      1952.4,
-      3476.124
-     ],
-     [
-      2040.951,
-      3432.456
-     ],
-     [
-      2134.443,
-      3400.719
-     ],
-     [
-      2231.279,
-      3381.457
-     ],
-     [
-      2329.8,
-      3375
-     ]
+    "items": [
+     {
+      "h": 450,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "0bSNTkP8zJyBgfgJS$6Z$I"
+        ]
+       ],
+       "id": "pathway:MDA tray:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "MDA tray",
+      "type": "Rect",
+      "w": 1815.4,
+      "x": 2329.8,
+      "y": 3375
+     },
+     {
+      "h": 4470.2,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "3YWfpo4FbKt9Qtar0daZ68 3aW1tD679VUwm$Fn53HWn_"
+        ]
+       ],
+       "id": "pathway:MDA tray:2",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "MDA tray",
+      "type": "Rect",
+      "w": 450,
+      "x": 1575,
+      "y": 4129.8
+     },
+     {
+      "points": [
+       [
+        2329.8,
+        3825
+       ],
+       [
+        2329.8,
+        3825
+       ],
+       [
+        2290.016,
+        3827.608
+       ],
+       [
+        2250.912,
+        3835.386
+       ],
+       [
+        2213.158,
+        3848.202
+       ],
+       [
+        2177.4,
+        3865.835
+       ],
+       [
+        2144.25,
+        3887.986
+       ],
+       [
+        2114.274,
+        3914.274
+       ],
+       [
+        2087.986,
+        3944.25
+       ],
+       [
+        2065.835,
+        3977.4
+       ],
+       [
+        2048.202,
+        4013.158
+       ],
+       [
+        2035.386,
+        4050.912
+       ],
+       [
+        2027.608,
+        4090.016
+       ],
+       [
+        2025,
+        4129.8
+       ],
+       [
+        2025,
+        4129.8
+       ],
+       [
+        1575,
+        4129.8
+       ],
+       [
+        1581.457,
+        4031.279
+       ],
+       [
+        1600.719,
+        3934.443
+       ],
+       [
+        1632.456,
+        3840.951
+       ],
+       [
+        1676.124,
+        3752.4
+       ],
+       [
+        1730.977,
+        3670.307
+       ],
+       [
+        1796.076,
+        3596.076
+       ],
+       [
+        1870.307,
+        3530.977
+       ],
+       [
+        1952.4,
+        3476.124
+       ],
+       [
+        2040.951,
+        3432.456
+       ],
+       [
+        2134.443,
+        3400.719
+       ],
+       [
+        2231.279,
+        3381.457
+       ],
+       [
+        2329.8,
+        3375
+       ]
+      ],
+      "style": "overhead",
+      "title": "MDA tray: fitting:MDA tray:v1",
+      "type": "Polygon"
+     },
+     {
+      "h": 2018.320312,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 220,
+      "x": 1690,
+      "y": 6581.679688
+     },
+     {
+      "anchor": "start",
+      "rotate": 90,
+      "size": 120,
+      "style": "pathway-label",
+      "text": "MDA tray · 450 wide · 2700 AFF",
+      "type": "Text",
+      "x": 1800,
+      "y": 8540
+     }
     ],
-    "style": "overhead",
-    "title": "MDA tray: fitting:MDA tray:v1",
-    "type": "Polygon"
-   },
-   {
-    "h": 2018.320312,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 220,
-    "x": 1690,
-    "y": 6581.679688
-   },
-   {
-    "anchor": "start",
-    "rotate": 90,
-    "size": 120,
-    "style": "pathway-label",
-    "text": "MDA tray · 450 wide · 2700 AFF",
-    "type": "Text",
-    "x": 1800,
-    "y": 8540
-   },
-   {
-    "h": 450,
     "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "215v6Vl4fHZfqx3KTxIREr 2oFWhIHRrM3f28Q$23sstP 1gW4J4xIjHJQoOHqLuHVxj 03aQkRkfnHTfodRc57vuXd"
-      ]
-     ],
-     "id": "pathway:Row A ladder:1",
-     "kind": "pathway",
+     "id": "pathway:MDA tray",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "overhead",
+    "title": "MDA tray",
+    "type": "Group"
+   },
+   {
+    "items": [
+     {
+      "h": 450,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "215v6Vl4fHZfqx3KTxIREr 2oFWhIHRrM3f28Q$23sstP 1gW4J4xIjHJQoOHqLuHVxj 03aQkRkfnHTfodRc57vuXd"
+        ]
+       ],
+       "id": "pathway:Row A ladder:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Row A ladder",
+      "type": "Rect",
+      "w": 12545.2,
+      "x": 4854.8,
+      "y": 2840
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 2256.914062,
+      "x": 15143.085938,
+      "y": 2955
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Row A ladder · 450 wide · 2700 AFF",
+      "type": "Text",
+      "x": 15203.085938,
+      "y": 3065
+     }
+    ],
+    "meta": {
+     "id": "pathway:Row A ladder",
+     "kind": "pathway-run",
+     "type": "Meta"
+    },
     "title": "Row A ladder",
-    "type": "Rect",
-    "w": 12545.2,
-    "x": 4854.8,
-    "y": 2840
+    "type": "Group"
    },
    {
-    "h": 220,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 2256.914062,
-    "x": 15143.085938,
-    "y": 2955
-   },
-   {
-    "anchor": "start",
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Row A ladder · 450 wide · 2700 AFF",
-    "type": "Text",
-    "x": 15203.085938,
-    "y": 3065
-   },
-   {
-    "h": 450,
+    "items": [
+     {
+      "h": 450,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "3sQaE_4KTHV99NSmMwlpar 1_zybnJgvH2BXCDQ7t8pDn 3A1knZKp9NKAP0NbCRVwNg 2oyMUhmbbVmPc09ba8YccZ"
+        ]
+       ],
+       "id": "pathway:Row B ladder:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Row B ladder",
+      "type": "Rect",
+      "w": 12545.2,
+      "x": 4854.8,
+      "y": 5110
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 2257.148438,
+      "x": 15142.851562,
+      "y": 5225
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Row B ladder · 450 wide · 2700 AFF",
+      "type": "Text",
+      "x": 15202.851562,
+      "y": 5335
+     }
+    ],
     "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "3sQaE_4KTHV99NSmMwlpar 1_zybnJgvH2BXCDQ7t8pDn 3A1knZKp9NKAP0NbCRVwNg 2oyMUhmbbVmPc09ba8YccZ"
-      ]
-     ],
-     "id": "pathway:Row B ladder:1",
-     "kind": "pathway",
+     "id": "pathway:Row B ladder",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "overhead",
     "title": "Row B ladder",
-    "type": "Rect",
-    "w": 12545.2,
-    "x": 4854.8,
-    "y": 5110
+    "type": "Group"
    },
    {
-    "h": 220,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 2257.148438,
-    "x": 15142.851562,
-    "y": 5225
-   },
-   {
-    "anchor": "start",
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Row B ladder · 450 wide · 2700 AFF",
-    "type": "Text",
-    "x": 15202.851562,
-    "y": 5335
-   },
-   {
-    "h": 450,
+    "items": [
+     {
+      "h": 450,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "1x4QweMrbS3QPm3kEglUZ9 1yad$AIpfQzvCTNkxFy1eE 3_Hm2U2gjNQ8HZivajWE9D 1h90NTNpHOkx33OVNibu5W"
+        ]
+       ],
+       "id": "pathway:Row C ladder:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Row C ladder",
+      "type": "Rect",
+      "w": 12545.2,
+      "x": 4854.8,
+      "y": 7640
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 2258.613281,
+      "x": 15141.386719,
+      "y": 7755
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Row C ladder · 450 wide · 2700 AFF",
+      "type": "Text",
+      "x": 15201.386719,
+      "y": 7865
+     }
+    ],
     "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "1x4QweMrbS3QPm3kEglUZ9 1yad$AIpfQzvCTNkxFy1eE 3_Hm2U2gjNQ8HZivajWE9D 1h90NTNpHOkx33OVNibu5W"
-      ]
-     ],
-     "id": "pathway:Row C ladder:1",
-     "kind": "pathway",
+     "id": "pathway:Row C ladder",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "overhead",
     "title": "Row C ladder",
-    "type": "Rect",
-    "w": 12545.2,
-    "x": 4854.8,
-    "y": 7640
+    "type": "Group"
    },
    {
-    "h": 220,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 2258.613281,
-    "x": 15141.386719,
-    "y": 7755
-   },
-   {
-    "anchor": "start",
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Row C ladder · 450 wide · 2700 AFF",
-    "type": "Text",
-    "x": 15201.386719,
-    "y": 7865
-   },
-   {
-    "h": 450,
+    "items": [
+     {
+      "h": 450,
+      "meta": {
+       "data": [
+        [
+         "ifc_guid",
+         "37QuSDvqHHaxTpIn7EwXNH 05azh8pcLH$PHfFPoE35Bx 2Yq9TXqRTNfQmsh$fzPJdh 28UFwJOl5RDB8G5yiYeaeP"
+        ]
+       ],
+       "id": "pathway:Row D ladder:1",
+       "kind": "pathway",
+       "type": "Meta"
+      },
+      "style": "overhead",
+      "title": "Row D ladder",
+      "type": "Rect",
+      "w": 12545.2,
+      "x": 4854.8,
+      "y": 9910
+     },
+     {
+      "h": 220,
+      "rx": 40,
+      "style": "pathway-tag",
+      "type": "Rect",
+      "w": 2267.226562,
+      "x": 15132.773438,
+      "y": 10025
+     },
+     {
+      "anchor": "start",
+      "size": 120,
+      "style": "pathway-label",
+      "text": "Row D ladder · 450 wide · 2700 AFF",
+      "type": "Text",
+      "x": 15192.773438,
+      "y": 10135
+     }
+    ],
     "meta": {
-     "data": [
-      [
-       "ifc_guid",
-       "37QuSDvqHHaxTpIn7EwXNH 05azh8pcLH$PHfFPoE35Bx 2Yq9TXqRTNfQmsh$fzPJdh 28UFwJOl5RDB8G5yiYeaeP"
-      ]
-     ],
-     "id": "pathway:Row D ladder:1",
-     "kind": "pathway",
+     "id": "pathway:Row D ladder",
+     "kind": "pathway-run",
      "type": "Meta"
     },
-    "style": "overhead",
     "title": "Row D ladder",
-    "type": "Rect",
-    "w": 12545.2,
-    "x": 4854.8,
-    "y": 9910
-   },
-   {
-    "h": 220,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 2267.226562,
-    "x": 15132.773438,
-    "y": 10025
-   },
-   {
-    "anchor": "start",
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Row D ladder · 450 wide · 2700 AFF",
-    "type": "Text",
-    "x": 15192.773438,
-    "y": 10135
-   },
-   {
-    "h": 220,
-    "rx": 40,
-    "style": "pathway-tag",
-    "type": "Rect",
-    "w": 3007.441406,
-    "x": 12592.558594,
-    "y": 6490
-   },
-   {
-    "anchor": "start",
-    "size": 120,
-    "style": "pathway-label",
-    "text": "Power, under the hot aisle · 300 wide · -300 AFF",
-    "type": "Text",
-    "x": 12652.558594,
-    "y": 6600
+    "type": "Group"
    },
    {
     "layer": "spaces/dimensions",
@@ -12364,59 +13084,6 @@
     "type": "Text",
     "x": 11400,
     "y": 9000
-   },
-   {
-    "anchor": "end",
-    "size": 170,
-    "style": "row-label",
-    "text": "Entrance racks",
-    "type": "Text",
-    "x": 1080,
-    "y": 1610
-   },
-   {
-    "size": 170,
-    "style": "row-label",
-    "text": "MDA row",
-    "type": "Text",
-    "x": 1800,
-    "y": 4040
-   },
-   {
-    "anchor": "end",
-    "size": 170,
-    "style": "row-label",
-    "text": "Row A",
-    "type": "Text",
-    "x": 5280,
-    "y": 3065
-   },
-   {
-    "anchor": "end",
-    "size": 170,
-    "style": "row-label",
-    "text": "Row B",
-    "type": "Text",
-    "x": 5280,
-    "y": 5335
-   },
-   {
-    "anchor": "end",
-    "size": 170,
-    "style": "row-label",
-    "text": "Row C",
-    "type": "Text",
-    "x": 5280,
-    "y": 7865
-   },
-   {
-    "anchor": "end",
-    "size": 170,
-    "style": "row-label",
-    "text": "Row D",
-    "type": "Text",
-    "x": 5280,
-    "y": 10135
    },
    {
     "layer": "spaces/dimensions",
@@ -13395,7 +14062,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:8ade91b1e2a5ab560ada32ff6a85383348eae2720cb9cb3a8088b3172645985b",
+ "hash": "sha256:18132707c86bdf8a82bbcba2c145d6c486ef6874c7be13d2ebefa42c7d75152c",
  "library": "0.6.0",
  "revision": {
   "by": "EL",

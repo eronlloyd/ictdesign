@@ -60,7 +60,7 @@ def test_the_copy_records_its_rollup():
 def test_logical_copies_are_groups_and_nest():
     m = module_ifc(hall(), grid(pod(), 1, 2, start=(500, 500), pitch_mm=(3500, 0),
                                 names="POD-{n}"))  # fmt: skip
-    groups = {g.key: g for g in m.groups}
+    groups = {g.key: g for g in m.groups if g.object_type == "MODULE"}
     assert list(groups) == ["module:POD-1", "module:POD-2"]
     g = groups["module:POD-1"]
     assert isinstance(g, Group) and g.object_type == "MODULE"
@@ -104,7 +104,9 @@ def test_written_file_is_valid_and_reads_back(schema):
     validate.validate(f, log, express_rules=True)
     assert log.statements == []
     groups = {g.Name: g for g in f.by_type("IfcGroup") if g.is_a() == "IfcGroup"}
-    assert len(groups["POD-1"].IsGroupedBy[0].RelatedObjects) == len(m.groups[0].members)
+    assert len(groups["POD-1"].IsGroupedBy[0].RelatedObjects) == len(
+        next(g for g in m.groups if g.key == "module:POD-1").members
+    )
     s2 = next(a for a in f.by_type("IfcElementAssembly") if a.Name == "POD-2/S2")
     assert len(s2.IsDecomposedBy[0].RelatedObjects) == 5  # four racks and the keepout
     assert s2.IsTypedBy[0].RelatingType.Name == "Compute skid"

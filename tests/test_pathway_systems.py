@@ -135,18 +135,18 @@ def test_errors():
 
 
 def test_plan_carries_system_data_and_styles_pick_it():
+    from ictdesign.draw.parts import leaf_shapes, part_tree
     from ictdesign.draw.styles import apply_style
 
     lay = _hall()
     plain = floor_plan(lay)
     t = ps.create(lay, "T-1", connected_to="Main", style=Style(stroke="#1971c2"))
     d = floor_plan(lay)
-    metas = [it.meta for it in d.items if getattr(it, "meta", None) and it.meta.kind == "pathway"]
-    data = {m.id: dict(m.data) for m in metas}
+    data = {p.id: dict(p.data) for top in part_tree(d) for p in top.walk() if p.kind == "pathway"}
     assert data["pathway:Main:1"]["system"] == "T-1"
     assert "system" not in data["pathway:Power:1"]
     styled = apply_style(d, ps.style_sheet(lay, highlight={"pick": (t[1:3], Style(stroke="red"))}))
-    names = {getattr(it, "style", "") for it in styled.items}
+    names = {getattr(it, "style", "") for it, _ in leaf_shapes(styled.items)}
     assert {"systems.T-1", "systems.pick"} <= names
     # A style with no layer stays on the pathways' layer, so the floor's fill can't hide it.
     assert styled.styles["systems.T-1"].layer == ps.PLAN_LAYER

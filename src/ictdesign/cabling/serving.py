@@ -428,7 +428,7 @@ def plan(layout: Layout, *, rules: str = "commercial", **options) -> Drawing:
     """
     from ..spaces.floor_plan import floor_plan
 
-    d = floor_plan(layout, **{"spaces_by": "use", **options})
+    d = floor_plan(layout, **{"spaces_by": "use", "grouped": False, **options})
     x0, _, x1, _ = bounding_box(layout.floor.outline)
     wide = x1 - x0
     text = min(1000.0, max(300.0, wide / 120))

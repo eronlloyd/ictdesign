@@ -26,6 +26,7 @@ from ..draw import (
     text_width,
 )
 from ..draw._clear import clear_tags
+from ..draw.parts import bundle
 from ..errors import ICTDesignError
 from ..geometry.plan import (
     Box,
@@ -864,6 +865,23 @@ def _open_box(outline) -> Box:
     return max(boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), default=around)
 
 
+def _racks_in(layout: Layout, s: Space, racked: dict[str, list], rows: dict[str, list]) -> list:
+    """What is drawn of the racks in a space, and of the rows that are wholly in it."""
+    from .keys import rack_key
+
+    out: list = []
+    whole: dict[str, bool] = {}
+    for p in layout.racks:
+        if p.group:
+            whole[p.group.name] = whole.get(p.group.name, True) and p.space == s
+    for p in layout.racks:
+        if p.space == s and not p.group:
+            out += racked[rack_key(layout, p)]
+    for name, here in whole.items():
+        out += rows[name] if here else []
+    return out
+
+
 def floor_plan(
     layout: Layout,
     color_by: str = "role",
@@ -893,6 +911,7 @@ def floor_plan(
     risers: bool = True,
     spaces_by: str = "kind",
     avoid: Iterable[Box] = (),
+    grouped: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -994,6 +1013,10 @@ def floor_plan(
     avoid
         Boxes, such as furniture, that a room's label stays clear of where it can. By use or by
         tenant only.
+    grouped
+        Whether what belongs together is a ``Group`` (``draw.parts``): a space and its name, a rack
+        and its front, a row of racks (``PlacedRack.group``), a pathway with its runs, fittings
+        and tag. Without it every shape stands on its own, for code that moves or replaces some.
 
     Returns
     -------
@@ -1009,9 +1032,12 @@ def floor_plan(
                 layers=standard_layers(), title=title or layout.name or fl.name,
                 desc=f"Floor plan of {fl.name}: {len(layout.racks)} racks.")  # fmt: skip
     d.add(Polygon(fl.outline, style="floor"))
-    from .keys import keepout_key, rack_key, run_key, space_key
+    from .keys import keepout_key, part_key, pathway_key, rack_key, row_key, run_key, space_key
 
     ids = _IfcIds(layout)
+    parts: list[tuple[Meta, str, list]] = []  # what each part is, its title and its items
+    rows: dict[str, list] = {}
+    racked: dict[str, list] = {}
     looks = _space_looks(layout, spaces_by)
     for s, (key, fill, said) in zip(layout.spaces, looks, strict=True):
         d.styles[key] = Style(fill=fill, stroke="#9b9a93", width=10.0,
@@ -1019,6 +1045,7 @@ def floor_plan(
         d.add(Polygon(s.outline, style=key,
                       title=f"{s.abbreviation if spaces_by == 'kind' else said} {s.name}",
                       meta=ids.meta(space_key(s), "space")))  # fmt: skip
+        parts.append((d.items[-1].meta, d.items[-1].title, d.items[-1:]))
     if coverage is not None:
         d.add(coverage)
     for g in fl.grids:
@@ -1038,9 +1065,11 @@ def floor_plan(
     if busy:  # and the doors' numbers
         busy += [grow_box(bounding_box(k.outline), 420.0) for k in fl.keepouts if k.kind == "door"]
     named: list[Box] = []  # where the spaces' names are written
-    for s, (_, _, said) in zip(layout.spaces, looks, strict=True):
+    for (_, _, its), s, (_, _, said) in zip(parts, layout.spaces, looks, strict=True):
+        at = len(d.items)
         if spaces_by != "kind":
             _room_label(d, s, said, busy)
+            its += d.items[at:]
             continue
         bx = bounding_box(s.outline)
         name = f"{s.abbreviation} · {s.name}"
@@ -1049,6 +1078,7 @@ def floor_plan(
         named.append((bx[0] + 150, bx[1] + 120, bx[0] + 150 + text_width(name, 200), bx[1] + 620))
         d.add(Text(bx[0] + 150, bx[1] + 470, f"{s.area_m2:g} m²", 160, anchor="start",
                    style="note"))  # fmt: skip
+        its += d.items[at:]
     racks = layout.racks if show is None else show
     if clearances:
         for p in racks:
@@ -1063,12 +1093,15 @@ def floor_plan(
             for u in (0.25, 0.5, 0.75):
                 for v in (0.25, 0.5, 0.75):
                     d.add(Circle(tx + u * g0.pitch_mm, ty + v * g0.py, 28, style="perforation"))
+    ways: dict[str, list] = {}
     for w in layout.pathways:
         if w.kind == "underfloor":
+            at = len(d.items)
             style = "power" if w.service == "power" else w.kind
             for n, pb in enumerate(w.boxes(), 1):
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
+            ways[w.name] = d.items[at:]
     for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
         if k.kind == "door" and k.on_floor:
             _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
@@ -1078,6 +1111,7 @@ def floor_plan(
             style = "keepout-overhead"
         d.add(Polygon(k.outline, style=style, title=k.name,
                       meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
+        parts.append((d.items[-1].meta, k.name, d.items[-1:]))
         if not k.on_floor:
             continue
         bx = bounding_box(k.outline)
@@ -1086,6 +1120,7 @@ def floor_plan(
         if size and min(kw, kh) > size * 1.4:
             d.add(Text((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, k.name, size,
                        rotate=90.0 if kh > kw else 0.0, style="keepout-label"))  # fmt: skip
+            parts[-1][2].append(d.items[-1])
     for g in fl.grids:
         if g.kind != "columns":
             continue
@@ -1124,6 +1159,7 @@ def floor_plan(
         key = f"rack-{color.lstrip('#')}" if color else "rack"
         if color:
             d.styles[key] = Style(fill=color, stroke=INK, width=10.0, layer="equipment")
+        at = len(d.items)
         label = (p.rack.name or layout.identifier(p)) if labels == "identifier" else layout.label(p)
         d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=key,
                    title=f"{label} · {p.rack.rack_type.model} · {p.status}",
@@ -1132,14 +1168,19 @@ def floor_plan(
                                             or p.source_id.startswith("ifc:")))))  # fmt: skip
         (ax, ay), (bx_, by_) = p.front_edge
         d.add(Line(ax, ay, bx_, by_, style="rack-front"))
-        if i in flagged:
-            d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style="problem"))
         rw, rh = b[2] - b[0], b[3] - b[1]
         size = fit_size(label, 150, min(rw, rh) * 0.9 if rw < rh else rw * 0.9, smallest=60)
         rot = 90.0 if rh > rw else 0.0
         if size:
             d.add(Text((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, label, size, rotate=rot,
                        style="rack-label"))  # fmt: skip
+        its = d.items[at:]
+        parts.append((its[0].meta, its[0].title, its))
+        if i in flagged:  # a mark over the rack, not a part of it
+            d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style="problem"))
+        racked[rack_key(layout, p)] = its
+        if p.group:
+            rows.setdefault(p.group.name, []).extend(its)
     runs, fittings = _swept_outlines(layout)
     drawn: set[str] = set()
     groups: dict[str, list[PlacedRack]] = {}
@@ -1153,6 +1194,7 @@ def floor_plan(
             mid = (bx[1] + bx[3]) / 2
             named.append((bx[0] - 120 - text_width(name, 170), mid - 85, bx[0] - 120, mid + 85))
     for w in layout.pathways:  # overhead ones over the racks, outlined; every one labeled
+        at = len(d.items)
         if w.kind == "overhead":
             style = "power" if w.service == "power" else "overhead"
             for n, plain in enumerate(w.boxes(), 1):
@@ -1181,6 +1223,7 @@ def floor_plan(
             d.add(Rect(bx_ - th / 2, ty - tw, th, tw, rx=40, style="pathway-tag"))
             d.add(Text(bx_, ty - 60, text, 120, anchor="start", rotate=90.0,
                        style="pathway-label"))  # fmt: skip
+        ways.setdefault(w.name, []).extend(d.items[at:])
     if links and layout.outlets:
         from ..cabling.horizontal import links as find_links
 
@@ -1307,6 +1350,7 @@ def floor_plan(
                        style="row-label"))  # fmt: skip
         else:
             d.add(Text((bx[0] + bx[2]) / 2, bx[1] - 160, name, 170, style="row-label"))
+        rows[name].append(d.items[-1])
     # dimensions, north arrow, scale bar and title
     d.add(Dim(x0, y1, x1, y1, f"{x1 - x0:g}", -900, layer="spaces/dimensions"))
     d.add(Dim(x1, y0, x1, y1, f"{y1 - y0:g}", 900, vertical=True, layer="spaces/dimensions"))
@@ -1374,6 +1418,13 @@ def floor_plan(
             + (f" · raised floor {st.raised_floor_mm:g} mm" if st.raised_floor_mm else "")
             + f" · ceiling {fl.ceiling_mm:g} mm")  # fmt: skip
     d.add(Text(x0 + 6000, y1 + 1760, info, 150, anchor="start", style="note"))
+    if grouped:
+        parts += [(Meta.of(row_key(name), "row"), name, its) for name, its in rows.items()]
+        parts += [(Meta.of(part_key(space_key(s), "contents", 1), "contents"), s.name,
+                   _racks_in(layout, s, racked, rows)) for s in layout.spaces]  # fmt: skip
+        parts += [(Meta.of(pathway_key(w), "pathway-run"), w.name, ways[w.name])
+                  for w in layout.pathways]  # fmt: skip
+        d.items[:] = bundle(d.items, parts)
     if routes:  # the cables lie along the trays: no tray's tag stays under them
         half = 45.0 / 2
         over = [(min(ax, bx) - half, min(ay, by) - half, max(ax, bx) + half, max(ay, by) + half)
