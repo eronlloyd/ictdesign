@@ -254,10 +254,13 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
             out.append(Rect(x_mm + 10 + i * bay + 2, y_mm + h * 0.1, bay - 4, h * 0.8,
                             style="power-top"))  # fmt: skip
     elif e.kind in _FLOOR_KINDS:
-        out += [Stroke(x_mm + w / 2, y_mm + 60, x_mm + w / 2, y_mm + h - 100, style="detail"),
-                Rect(x_mm + 40, y_mm + 60, w - 80, h - 160, style="detail"),
-                Rect(x_mm + w / 2 - 45, y_mm + h / 2 - 90, 20, 180, rx=8, style="vent"),
-                Rect(x_mm + w / 2 + 25, y_mm + h / 2 - 90, 20, 180, rx=8, style="vent")]  # fmt: skip
+        middle = x_mm + w / 2
+        out += [
+            Stroke(middle, y_mm + 60, middle, y_mm + h - 100, style="detail"),
+            Rect(x_mm + 40, y_mm + 60, w - 80, h - 160, style="detail"),
+            Rect(middle - 45, y_mm + h / 2 - 90, 20, 180, rx=8, style="vent"),
+            Rect(middle + 25, y_mm + h / 2 - 90, 20, 180, rx=8, style="vent"),
+        ]
         size = 60.0
     elif e.kind == "rear-door":
         for i in range(int((h - 200) // 60)):
