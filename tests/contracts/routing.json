@@ -1098,6 +1098,60 @@
    },
    "stamp": "1f6829cfaf30587cbef387835f588c33cd43b91068908b267c48c159e7a64af2"
   },
+  "M1": {
+   "graph": "ba36fc3fbb4ee5f5ac4998190b1082ab4a54b0be97b92438c9a879cf9f64731b",
+   "route": {
+    "cost": [
+     0,
+     14274,
+     14274,
+     0,
+     0,
+     20
+    ],
+    "keys": [
+     "rack:A01",
+     "pathway:Row A:1",
+     "fitting:Row A:v1+Spine:v0",
+     "pathway:Spine:1:1",
+     "fitting:Feed:v1+Spine:r1:bottom",
+     "riser:Feed:v1+Spine:r1",
+     "fitting:Feed:v1+Spine:r1:top",
+     "pathway:Feed:1:s2",
+     "pathway:Feed:1:s1",
+     "rack:MDA"
+    ],
+    "length_mm": 14274,
+    "stamp": "39f7ba34587039ec350723736307f2350c62cec1973fb4c68a2e5b14a21f358c"
+   }
+  },
+  "M2": {
+   "graph": "548e42672b5e2c0699a8e65aa2af735c2e7d65bc41e871fe809f29ec741a2dc9",
+   "route": {
+    "cost": [
+     0,
+     14274,
+     14274,
+     0,
+     0,
+     20
+    ],
+    "keys": [
+     "rack:A01",
+     "pathway:Row A:1",
+     "fitting:Row A:v1+Spine:v0",
+     "pathway:Spine:1:1",
+     "fitting:Feed:v1+Spine:r1:bottom",
+     "riser:Feed:v1+Spine:r1",
+     "fitting:Feed:v1+Spine:r1:top",
+     "pathway:Feed:1:s2",
+     "pathway:Feed:1:s1",
+     "rack:MDA"
+    ],
+    "length_mm": 14274,
+    "stamp": "d48753f847fc24d2445965d01985511c921385e04ac249de2fa6b0dceab3275e"
+   }
+  },
   "S1": {
    "graph": "64a92e706ceb2472042b3db8d30798860d45d813845bfba5c53f950c803add63",
    "route": {

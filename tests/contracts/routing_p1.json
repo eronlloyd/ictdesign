@@ -1,0 +1,16 @@
+{
+ "algorithm_version": 9,
+ "assign_relaxed": 6794252,
+ "assign_settled": 6722044,
+ "cabinets": 800,
+ "cables": 1000,
+ "edges": 5838,
+ "nodes": 5020,
+ "per": 40,
+ "placed": 779,
+ "route_length_mm": 56600,
+ "route_relaxed": 1239,
+ "route_settled": 1230,
+ "rows": 20,
+ "stamp": "0f366af197f11e4b3381e7a8793061298351e72a0d2cf275df701329e497e4dc"
+}

@@ -10,9 +10,11 @@ import sys
 import pytest
 
 from ictdesign.cabling.cables import CableLine
+from ictdesign.errors import ICTDesignError
 from ictdesign.pathways.components import components
 from ictdesign.routing import ALGORITHM_VERSION, Cost, RoutingError, build, iso, plan, shortest
-from ictdesign.routing.catalog import Fixture, fixture, ids
+from ictdesign.routing.assign import assign
+from ictdesign.routing.catalog import Fixture, fixture, ids, turned
 from ictdesign.routing.graph import Edge
 from ictdesign.spaces.floor import Pathway
 
@@ -170,6 +172,48 @@ def test_x2_moving_a_rack_a_tenth_of_a_mm_changes_the_stamp_not_the_route():
     ra, rb = _route(a), _route(b)
     assert ra.nodes == rb.nodes and ra.cost == rb.cost
     assert ra.stamp != rb.stamp
+
+
+RACK_TO_RACK = [i for i in ids() if not (fixture(i).zones or fixture(i).hook_runs)]
+
+
+def _outcome(f) -> tuple:
+    """What a fixture's routes come to, free of which way it faces: costs, turns, findings."""
+    g = build(f.layout)
+    if f.requests:
+        a = assign(g, f.layout, f.requests, **f.options)
+        return tuple((p.request.name, p.route.cost if p.route else p.conflict) for p in a.placed)
+    try:
+        r = shortest(g, f.a, f.b, slack_mm=f.slack_mm, rules=f.make_rules())
+    except RoutingError as e:
+        return (str(e),)
+    turns = [(e.turn_deg, e.radius_mm) for e in r.edges if e.turn_deg]
+    return r.cost, r.length_mm, turns, [(x.rule, x.action, x.key) for x in r.findings]
+
+
+@pytest.mark.parametrize("fid", RACK_TO_RACK)
+def test_m1_a_mirrored_and_turned_fixture_routes_the_same(fid):
+    f = fixture(fid)
+    assert _outcome(turned(f)) == _outcome(f)
+
+
+def test_m1_is_the_determinism_hall_turned():
+    a, b = fixture("X0"), fixture("M1")
+    assert b.layout.pathways[0].points == tuple((y, x) for x, y in a.layout.pathways[0].points)
+    assert _outcome(a) == _outcome(b)
+    with pytest.raises(ICTDesignError, match="horizontal cabling"):
+        turned(fixture("H1"))
+
+
+def test_m2_an_unreachable_tray_changes_no_route():
+    a, b = fixture("X0"), fixture("M2")
+    ga, gb = build(a.layout), build(b.layout)
+    assert any("Island" in n for n in gb.nodes)  # it is in the graph, joined to nothing
+    assert not any("Island" in n for n in ga.nodes)
+    for x, y in itertools.combinations(ga.racks, 2):
+        ra, rb = shortest(ga, x, y), shortest(gb, x, y)
+        assert (ra.nodes, ra.edges, ra.cost) == (rb.nodes, rb.edges, rb.cost)
+    assert ga.stamp != gb.stamp
 
 
 def test_x3_equal_cost_paths_break_ties_by_node_ids():

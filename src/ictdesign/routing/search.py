@@ -353,7 +353,7 @@ def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: 
     heap = [(_key(first, bound(first, (Cost(), (a,)))), 0, first, Cost(), (a,), ())]
     seq = 0
     shortest_at: dict = {}  # the shortest label settled at each state
-    settled = 0
+    settled = tried = 0
     try:
         while heap:
             _, _, state, cost, path, taken = heapq.heappop(heap)
@@ -364,6 +364,7 @@ def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: 
             if state[0] == b:
                 return cost, path, taken
             for state2, (cost2, path2), more in expand(state, (cost, path)):
+                tried += 1
                 if cost2.length_mm + left(state2[0]) > limit_mm:
                     continue
                 if shortest_at.get(state2, limit_mm + 1) <= cost2.length_mm:
@@ -373,7 +374,7 @@ def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: 
                 heapq.heappush(heap, (order, seq, state2, cost2, path2, (*taken, *more)))
         return None
     finally:
-        core._tally(settled)
+        core._tally(settled, tried)
 
 
 def _chain_nodes(graph: Graph) -> frozenset[str]:
