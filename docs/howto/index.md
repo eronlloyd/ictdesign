@@ -235,6 +235,9 @@ package covers.
 - [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
   find its racks from one example, settle the scale, rebuild the room as a native layout, check the
   clearance in front of each rack and mark up the sheet.
+- [Draw flows as a Sankey diagram, or on the plan](flows.md): power, heat and fiber as bands as wide
+  as their amounts, checked so that what goes into a step comes out, and laid along their routes on
+  a plan or an elevation.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.

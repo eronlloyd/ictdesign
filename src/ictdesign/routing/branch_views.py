@@ -25,11 +25,11 @@ cable lies on is ``routing.dressing``'s work. A conduit is drawn as a closed box
 import dataclasses
 import itertools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
-from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text
+from ..draw import Circle, Drawing, Line, Polygon, Rect, Style, Text
+from ..draw._clear import Box, hits, leader, obstacles, spot
 from ..draw.chart import nice_ticks
-from ..draw.drawing import shape_bounds
 from ..draw.text import text_width, truncate
 from ..pathways.components import Component, components, fitting_outline, runs
 from ..precision import EPS, at_least, close
@@ -639,57 +639,6 @@ def _draw_flows(
     return boxes
 
 
-Box = tuple[float, float, float, float]
-
-
-def _hits(a: Box, boxes) -> bool:
-    return any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for b in boxes)
-
-
-def _leader(near, box: Box) -> tuple[tuple[float, float], tuple[float, float]]:
-    """The line from ``near`` to the closest point of ``box``."""
-    return near, (min(max(near[0], box[0]), box[2]), min(max(near[1], box[1]), box[3]))
-
-
-def _meets(line, box: Box) -> bool:
-    """Whether a leader runs under ``box``, by points along it."""
-    (ax, ay), (bx, by) = line
-    points = ((ax + (bx - ax) * k / 24, ay + (by - ay) * k / 24) for k in range(1, 24))
-    return any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in points)
-
-
-def _spot(w: float, h: float, near, taken: list[Box], area: Box, step: float,
-          cards: Sequence[tuple[Box, tuple]] = ()) -> Box:  # fmt: skip
-    """The clear ``w`` by ``h`` box nearest to ``near``, better inside ``area`` than in the
-    margin round it by ten steps, with a margin that grows until there is one. One whose
-    leader would run under one of the ``cards`` (each with its own leader), or that would
-    cover theirs, counts as forty steps farther."""
-    x0, y0, x1, y1 = area
-    grow = max(w, h) + step
-    while True:
-        best = None
-        nx, ny = math.floor((x1 - x0 + 2 * grow - w) / step), math.floor(
-            (y1 - y0 + 2 * grow - h) / step)  # fmt: skip
-        for i in range(max(nx, 0) + 1):
-            for j in range(max(ny, 0) + 1):
-                x, y = x0 - grow + i * step, y0 - grow + j * step
-                dx = max(x - near[0], near[0] - x - w, 0.0)
-                dy = max(y - near[1], near[1] - y - h, 0.0)
-                out = x < x0 or y < y0 or x + w > x1 or y + h > y1
-                got = (round(math.hypot(dx, dy) + 10 * step * out), y, x)
-                box = (x, y, x + w, y + h)
-                if (best is None or got < best) and not _hits(box, taken):
-                    line = _leader(near, box)
-                    if any(_meets(line, other) or _meets(its, box) for other, its in cards):
-                        got = (round(got[0] + 40 * step), y, x)
-                    if best is None or got < best:
-                        best = got
-        if best is not None:
-            _, y, x = best
-            return x, y, x + w, y + h
-        grow += max(w, h) + step
-
-
 def _densities(d: Drawing, lay: _Plan, b: Branch, u: float) -> list[Box]:
     """The fill of branch ``b`` from each drop to the next, as bands beside its tray on the side
     away from the drops, one for each tray tier, the lowest nearest the tray; returns their
@@ -727,23 +676,6 @@ def _densities(d: Drawing, lay: _Plan, b: Branch, u: float) -> list[Box]:
             xs, ys = [p[0] for p in shape], [p[1] for p in shape]
             boxes.append((min(xs), min(ys), max(xs), max(ys)))
     return boxes
-
-
-def _obstacles(d: Drawing, area: float) -> list[Box]:
-    """The boxes of what a card must not cover on the plan: racks, labels and symbols, not the
-    floor, the spaces or the grid lines behind them."""
-    out = []
-    for it, t, _ in d.walk():
-        box = shape_bounds(it, t, d.font)
-        if box is None or isinstance(it, Line):
-            continue
-        if (box[2] - box[0]) * (box[3] - box[1]) < area / 12:
-            out.append(box)
-        elif isinstance(it, Dim) and it.vertical:  # a long dimension: its line and figure
-            out.append((it.x1 + it.offset - 200, box[1], it.x1 + it.offset + 200, box[3]))
-        elif isinstance(it, Dim):
-            out.append((box[0], it.y1 - it.offset - 200, box[2], it.y1 - it.offset + 200))
-    return out
 
 
 def _overlaid(tree: Branches) -> bool:
@@ -887,7 +819,7 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         not in ("rack-label", "pathway-label", "pathway-tag", "overhead")
         or getattr(it, "layer", "") == "notes"  # the key's own swatch
     ]
-    taken = _obstacles(d, (x1 - x0) * (y1 - y0))
+    taken = obstacles(d, (x1 - x0) * (y1 - y0))
     lay = _Plan(tree, width_factor, 0.12 * u)
     over = {w.name for w in layout.pathways if w.kind == "overhead" and w.service != "power"}
     pieces = [c for c in runs(components(layout)) if c.pathway in over or over & set(c.pathways)]
@@ -912,7 +844,7 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         ends = sorted([(cx - uy * out, cy + ux * out), (cx + uy * out, cy - ux * out)],
                       key=lambda p: (round(p[1]), -p[0]))  # fmt: skip
         beside = [(x - u, y - u, x + u, y + u) for x, y in ends]
-        clear = [p for p, box in zip(ends, beside, strict=True) if not _hits(box, bands)]
+        clear = [p for p, box in zip(ends, beside, strict=True) if not hits(box, bands)]
         bx, by = next((p for p in clear or ends
                        if all(math.dist(p, c[1:]) > 2 * u for c in cuts)), ends[0])  # fmt: skip
         d.add(Line(cx + uy * half, cy - ux * half, cx - uy * half, cy + ux * half,
@@ -928,9 +860,9 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         placed: list[tuple[Box, tuple]] = []
         for b, bx, by in cuts:
             w, h = cards.w + 2 * pad, cards.height(b) + 2 * pad
-            box = _spot(w, h, (bx, by), taken, (x0, y0, x1, y1), 0.75 * u, placed)
+            box = spot(w, h, (bx, by), taken, (x0, y0, x1, y1), 0.75 * u, placed)
             taken.append(box)
-            placed.append((box, _leader((bx, by), box)))
+            placed.append((box, leader((bx, by), box)))
             spots.append((b, bx, by, box[0] + pad, box[1] + pad))
         for b, bx, by, cx, cy in spots:
             ex = min(max(bx, cx), cx + cards.w)
@@ -960,10 +892,10 @@ def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = 
         notes.append(f"Trays drawn {width_factor:.1f} times their width.")
 
     def place(w: float, h: float):
-        box = _spot(w + u, h + u, (x1, y1), taken, (x0, y0, x1, y1), 1.5 * u)
+        box = spot(w + u, h + u, (x1, y1), taken, (x0, y0, x1, y1), 1.5 * u)
         if box[0] < x0 or box[1] < y0 or box[2] > x1 or box[3] > y1:  # no room: clear of the walls
             floor = (x0 - u, y0 - u, x1 + u, y1 + u)
-            box = _spot(w + u, h + u, (x1, y1), [*taken, floor], (x0, y0, x1, y1), 1.5 * u)
+            box = spot(w + u, h + u, (x1, y1), [*taken, floor], (x0, y0, x1, y1), 1.5 * u)
         return box[0] + u / 2, box[1] + u / 2
 
     _key_box(d, tree, colors, u, notes, place)
@@ -999,7 +931,7 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
                if getattr(it, "style", "") not in ("pathway-label", "pathway-tag")]  # fmt: skip
     dots = [(n.at[0], n.at[1]) for n in nodes.values()]
     marks = [(x - 0.4 * u, y - 0.4 * u, x + 0.4 * u, y + 0.4 * u) for x, y in dots]
-    plan = _obstacles(d, (x1 - x0) * (y1 - y0))
+    plan = obstacles(d, (x1 - x0) * (y1 - y0))
     key = [("dot", "Tray node: end of a section or fitting")]
     if any(n.kind == "drop" for n in nodes.values()):
         key.append(("fall", "Waterfall node: over a rack"))
@@ -1013,17 +945,17 @@ def tray_node_plan(layout: Layout, nodes: Mapping[int, Node], *,
         near = [(x + dx * (w / 2 + 0.6 * u), y + dy * (h / 2 + 0.6 * u)) for dx, dy in sides]
         boxes = [(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2) for cx, cy in near]
         # clear of everything, or else at least of the other nodes and their numbers
-        clear = [i for i, box in enumerate(boxes) if not _hits(box, marks)]
-        k = next((i for i in clear if not _hits(boxes[i], plan)), clear[0] if clear else 0)
+        clear = [i for i, box in enumerate(boxes) if not hits(box, marks)]
+        k = next((i for i in clear if not hits(boxes[i], plan)), clear[0] if clear else 0)
         marks.append(boxes[k])
         d.add(Text(*near[k], str(n), 1.2 * u, style="branch-fall" if fall else "branch-label"))
     taken = plan + marks
     for way in layout.pathways:
         (ax, ay), (bx, by) = way.points[0], way.points[1]
-        spot = _spot(text_width(way.name, u) + u, 1.6 * u, ((ax + bx) / 2, (ay + by) / 2), taken,
-                     (x0, y0, x1, y1), 0.5 * u)  # fmt: skip
-        taken.append(spot)
-        d.add(Text((spot[0] + spot[2]) / 2, (spot[1] + spot[3]) / 2, way.name, u,
+        box = spot(text_width(way.name, u) + u, 1.6 * u, ((ax + bx) / 2, (ay + by) / 2), taken,
+                    (x0, y0, x1, y1), 0.5 * u)  # fmt: skip
+        taken.append(box)
+        d.add(Text((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, way.name, u,
                    style="branch-label"))  # fmt: skip
     left, top = x1 + 1380, max(b[3] for b in plan if b[0] > x1 + 1000 and b[1] < y0 + 5000) + 300
     for k, (kind, text) in enumerate(key):  # under the plan's own legend
