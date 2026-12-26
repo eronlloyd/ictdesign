@@ -310,12 +310,38 @@ class Closure:
 
 
 @dataclass(frozen=True, slots=True)
+class Mark:
+    """Where a placed cable passes a structure or pole (``at``): its sequential length marking
+    as it arrives (``arrive_m``) and as it leaves, past the slack stored there (``leave_m``)."""
+
+    at: str
+    arrive_m: float
+    leave_m: float
+
+
+@dataclass(frozen=True, slots=True)
 class Placement:
     """An outside plant cable placed on the site: its ``name``, its ``cable`` type (a row of
     ``osp_cables``), the site pathways it runs through in order (``path``: duct routes and
     spans), the structure or pole it starts at (``a``; empty: worked out from the path), the
     ``slack`` stored on it, the longest length a reel holds (``reel_m``; None: one reel) and
-    its sequential length marking where it starts (``start_m``)."""
+    its sequential length marking where it starts (``start_m``).
+
+    A cable whose pathways aren't on the site, such as one read from an inventory that records
+    only lengths, gives its ``stations`` instead of a ``path``: the places it passes in order,
+    each with the sheath marks it was measured at (`Mark`). Then `marks` returns them as given,
+    `segments` gives no pathways, `length_m` and `reels` follow the marks, and slack lies
+    between each station's two marks. `from_length` makes one from a single length.
+
+    Examples
+    --------
+    >>> p = Placement("F-9", "loose-tube-72", (), stations=(
+    ...     Mark("HQ", 1000.0, 1000.0), Mark("HH-4", 1180.0, 1195.0), Mark("Lab", 1240.0, 1240.0)))
+    >>> marks(None, p)[1], length_m(None, p)
+    (Mark(at='HH-4', arrive_m=1180.0, leave_m=1195.0), 240.0)
+    >>> Placement.from_length("F-10", "loose-tube-72", "HQ", "Lab", 312.5).stations
+    (Mark(at='HQ', arrive_m=0.0, leave_m=0.0), Mark(at='Lab', arrive_m=312.5, leave_m=312.5))
+    """
 
     name: str
     cable: str
@@ -324,13 +350,53 @@ class Placement:
     slack: tuple[Slack, ...] = ()
     reel_m: float | None = None
     start_m: float = 0.0
+    stations: tuple[Mark, ...] = ()
 
     def __post_init__(self):
         osp_cable(self.cable)
-        if not self.path:
-            raise OspCableError(f"{self.name}: a placement runs through at least one pathway.")
         if self.reel_m is not None and self.reel_m <= 0:
             raise OspCableError(f"{self.name}: reel_m must be more than 0 m.")
+        if not self.stations:
+            if not self.path:
+                raise OspCableError(f"{self.name}: a placement runs through at least one "
+                                    "pathway, or gives its stations.")  # fmt: skip
+            return
+        if self.path or self.slack or self.a:
+            raise OspCableError(f"{self.name}: a placement measured at its stations has no path, "
+                                "start or slack; its slack lies between a station's two "
+                                "marks.")  # fmt: skip
+        if len(self.stations) < 2:
+            raise OspCableError(f"{self.name}: give at least two stations, its two ends.")
+        at = self.stations[0].arrive_m
+        for m in self.stations:
+            if m.arrive_m + EPS < at or m.leave_m + EPS < m.arrive_m:
+                raise OspCableError(f"{self.name}: its marks must count up along the cable; "
+                                    f"at {m.at} they run {m.arrive_m:g} to {m.leave_m:g} m "
+                                    f"after {at:g} m.")  # fmt: skip
+            at = m.leave_m
+        for one, two in pairwise(self.stations):
+            if one.at == two.at:
+                raise OspCableError(f"{self.name}: {one.at} is given twice in a row.")
+
+    @classmethod
+    def from_length(
+        cls,
+        name: str,
+        cable: str,
+        a: str,
+        b: str,
+        length_m: float,
+        *,
+        start_m: float = 0.0,
+        reel_m: float | None = None,
+    ) -> Placement:
+        """A placement known only by its ends and its length: two stations, ``a`` at
+        ``start_m`` and ``b`` ``length_m`` on."""
+        if length_m <= 0:
+            raise OspCableError(f"{name}: a cable is longer than 0 m.")
+        end = round(start_m + length_m, 3)
+        return cls(name, cable, (), reel_m=reel_m,
+                   stations=(Mark(a, start_m, start_m), Mark(b, end, end)))  # fmt: skip
 
     @property
     def type(self) -> OspCable:
@@ -381,6 +447,8 @@ def segments(site, placement: Placement) -> list[Segment]:
     OspCableError
         A pathway is not on the site, or does not start where the one before it ends.
     """
+    if placement.stations:
+        return []
     ways = _pathways(site)
     missing = [n for n in placement.path if n not in ways]
     if missing:
@@ -408,16 +476,6 @@ def segments(site, placement: Placement) -> list[Segment]:
     return out
 
 
-@dataclass(frozen=True, slots=True)
-class Mark:
-    """Where a placed cable passes a structure or pole (``at``): its sequential length marking
-    as it arrives (``arrive_m``) and as it leaves, past the slack stored there (``leave_m``)."""
-
-    at: str
-    arrive_m: float
-    leave_m: float
-
-
 def marks(site, placement: Placement) -> list[Mark]:
     """The placement's sequential length markings at each structure on its way, from
     ``start_m`` at its start; slack stored at a structure lies between its two marks.
@@ -434,6 +492,8 @@ def marks(site, placement: Placement) -> list[Mark]:
     list[Mark]
         One per structure, in order.
     """
+    if placement.stations:
+        return list(placement.stations)
     segs = segments(site, placement)
     stops = [segs[0].start, *(s.end for s in segs)]
     runs = [0.0, *(s.length_m for s in segs)]
@@ -462,7 +522,7 @@ def length_m(site, placement: Placement) -> float:
         The length, m.
     """
     m = marks(site, placement)
-    return round(m[-1].leave_m - placement.start_m, 3)
+    return round(m[-1].leave_m - m[0].arrive_m, 3)
 
 
 @dataclass(frozen=True, slots=True)
@@ -623,6 +683,8 @@ def _check_placement(site, p: Placement) -> list[Problem]:
         segs = segments(site, p)
     except OspCableError as e:
         return [Problem("path", str(e), (p.name,))]
+    if p.stations:
+        return _check_stations(site, p)
     c = p.type
     ways = _pathways(site)
     for s in segs:
@@ -655,13 +717,23 @@ def _check_placement(site, p: Placement) -> list[Problem]:
                 out.append(Problem("slack", f"{p.name}'s {coil:.0f} mm coil does not fit in "
                                    f"{sl.at}, {room:.0f} mm across inside.",
                                    (p.name, sl.at)))  # fmt: skip
-    for r in reels(site, p):
-        if p.reel_m is not None and r.length_m > p.reel_m + EPS:
-            out.append(Problem("reel", f"{p.name} reel {r.index} ({r.a} to {r.b}) is "
-                               f"{r.length_m:.0f} m, longer than its {p.reel_m:g} m reel, with no "
-                               "splice closure on the way to break it at. Place a closure.",
-                               (p.name, r.a, r.b)))  # fmt: skip
-    return out
+    return out + _reel_problems(site, p)
+
+
+def _reel_problems(site, p: Placement) -> list[Problem]:
+    return [Problem("reel", f"{p.name} reel {r.index} ({r.a} to {r.b}) is {r.length_m:.0f} m, "
+                    f"longer than its {p.reel_m:g} m reel, with no splice closure on the way to "
+                    "break it at. Place a closure.", (p.name, r.a, r.b))
+            for r in reels(site, p)
+            if p.reel_m is not None and r.length_m > p.reel_m + EPS]  # fmt: skip
+
+
+def _check_stations(site, p: Placement) -> list[Problem]:
+    places = {s.tag for s in site.structures} | {q.tag for q in site.poles}
+    places |= {b.name for b in site.buildings} | {s.name for s in site.spaces}
+    out = [Problem("path", f"{p.name} is measured at {m.at}, which is not on the site.",
+                   (p.name, m.at)) for m in p.stations if m.at not in places]  # fmt: skip
+    return out + _reel_problems(site, p)
 
 
 def check(site) -> list[Problem]:
@@ -739,9 +811,10 @@ def schedule(site) -> list[tuple]:
     for p in getattr(site, "cables", ()):
         c, ms = p.type, marks(site, p)
         count = f"{c.fibers}F" if c.fibers else f"{c.pairs} pr"
-        slack = sum(s.length_m for s in p.slack)
+        slack = sum(m.leave_m - m.arrive_m for m in ms)
         rs = " + ".join(f"{r.length_m:.0f}" for r in reels(site, p))
-        rows.append((p.name, c.label, count, ms[0].at, ms[-1].at, ", ".join(p.path),
+        route = ", ".join(p.path) or "measured: " + " – ".join(m.at for m in ms)
+        rows.append((p.name, c.label, count, ms[0].at, ms[-1].at, route,
                      f"{length_m(site, p):.1f}", f"{slack:.1f}", rs,
                      f"{ms[0].arrive_m:.0f} to {ms[-1].leave_m:.0f}"))  # fmt: skip
     return rows
