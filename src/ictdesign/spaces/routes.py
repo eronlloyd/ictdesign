@@ -30,6 +30,7 @@ import heapq
 import itertools
 import math
 from dataclasses import dataclass
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -261,8 +262,13 @@ def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
     return ways, path, start, targets[goal]
 
 
-def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
-          _cache=None) -> Route:  # fmt: skip
+def route(
+    layout: Layout,
+    a: PlacedRack | int,
+    b: PlacedRack | int,
+    slack_m: float = 0.0,
+    _cache: Any = None,
+) -> Route:
     """The shortest route between racks ``a`` and ``b`` through the pathways, with ``slack_m``
     at each end.
 
@@ -330,15 +336,21 @@ class Leg:
     end: Point
 
 
-def network(layout: Layout):
+def network(layout: Layout) -> Any:
     """The layout's pathway network, worked out once, for ``legs`` to reuse over many routes
     in a layout that does not change."""
     return _graph(layout)
 
 
 @keywords("slack_m", "net")
-def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: float = 0.0,
-         net=None) -> tuple[Route, tuple[Leg, ...]]:  # fmt: skip
+def legs(
+    layout: Layout,
+    a: PlacedRack | int,
+    b: PlacedRack | int,
+    *,
+    slack_m: float = 0.0,
+    net: Any = None,
+) -> tuple[Route, tuple[Leg, ...]]:
     """The shortest route between racks ``a`` and ``b``, as ``route`` gives it, and its straight
     runs along the pathways in order, one a pathway's run from turn to turn (rises and drops
     between tiers left out). ``net`` is the

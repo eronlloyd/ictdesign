@@ -280,3 +280,4 @@ connectors, a lower composite or a separate path for one band clears it.
 - [`schematic.rf`](../reference/schematic/rf.md) and
   [`network.wireless.heatmap`](../reference/network/wireless/heatmap.md): the drawings
 - [Lay out a data hall](floor-plan.md): the floor plan the heat map lays over
+- [Plan an RF over fiber link](rf-over-fiber.md): an active DAS remote fed over fiber

@@ -15,6 +15,8 @@ name as ``data-layer`` (for a page's script or stylesheet) and an id from its na
 nested inside their parent. Other SVG viewers draw the groups as usual.
 """
 
+from __future__ import annotations
+
 import math
 import re
 from xml.sax.saxutils import escape, quoteattr
@@ -567,6 +569,8 @@ class _Renderer:
         """An Inkscape layer: hidden ones get ``display="none"`` (an attribute, not a style, for
         a strict Content-Security-Policy) and locked ones ``sodipodi:insensitive``."""
         node = op.node
+        if node is None:  # pragma: no cover - lowering gives every layer group its node
+            raise ICTDesignError("A layer group without its layer.")
         out.append(
             f'<g id="{self.layer_id(node.name)}" inkscape:groupmode="layer"'
             f" inkscape:label={quoteattr(node.label)} data-layer={quoteattr(node.name)}"
@@ -686,8 +690,19 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
 
 
 @keywords("attrs", "valign", "line_spacing")
-def svg_text(x, y, text, size, color, anchor, rotate, *, attrs: str = "", valign: str = "middle",
-             line_spacing: float = LINE_SPACING) -> str:  # fmt: skip
+def svg_text(
+    x: float,
+    y: float,
+    text: str,
+    size: float,
+    color: str,
+    anchor: str,
+    rotate: float,
+    *,
+    attrs: str = "",
+    valign: str = "middle",
+    line_spacing: float = LINE_SPACING,
+) -> str:
     """A ``<text>`` element set on its baselines (``draw.text.baselines``), so it lines up
     with the PDF and PNG; one ``<tspan>`` a line when there are more than one.
 

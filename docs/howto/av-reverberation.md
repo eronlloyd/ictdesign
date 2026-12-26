@@ -1,6 +1,6 @@
 ---
 index: 393
-summary: "absorption by octave band, Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate and the acoustic summary table."
+summary: "absorption by octave band, Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate and the acoustic summary table and sheet."
 ---
 
 # Estimate reverberation time from finishes
@@ -131,3 +131,22 @@ room before relying on a value near a requirement. The reference sheet
 [*Room acoustics at a glance*](../resources/reference-sheets.md#room-acoustics-at-a-glance) puts the room
 type targets, the finishes' coefficients and the STI estimate on one page, and the
 [A/V topic guide](../topics/av.md) shows how acoustics fits with the rest of the room.
+
+## The acoustic summary sheet
+
+`summary_sheet` puts the room's acoustics on one sheet for a design review: the reverberation
+time in each band against the room type's target range, a results table that says whether each
+check meets its target, and the working out from `rt60_table` below. Give it the background
+noise and, from [`av.microphones`](../reference/av/microphones.md), the potential and needed
+acoustic gain of the room's worst microphone, and it adds those results too:
+
+```pycon
+>>> from ictdesign.av.acoustics import summary_sheet
+>>> from ictdesign.av.microphones import nag_db, pag_db
+>>> gain = pag_db(d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.3), nag_db(d0_m=12, ead_m=2)
+>>> d = summary_sheet(room, people=30, nc_value=35, gain_db=gain)
+
+```
+
+<!-- output: d as av-acoustic-summary-sheet.svg -->
+![The acoustic summary sheet of Training 1.20 with 30 seated: a chart of reverberation time from 125 to 4000 Hz by Sabine and Eyring between dashed target lines at 0.3 and 0.6 s; a results table where reverberation of 0.51 s meets the 0.3 to 0.6 s target, background noise of NC 35 is over the NC 30 target by 5, the speech transmission index is 0.70, good, and 25.0 dB of potential acoustic gain meets the 15.6 dB needed; and the absorption table by surface and band below](images/av-acoustic-summary-sheet.svg)

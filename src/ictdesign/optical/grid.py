@@ -27,13 +27,21 @@ Slot(n=6, m=6)
 42
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import fmt, round_down, round_up
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 LIGHT = 299_792_458.0  # m/s
 ANCHOR_THZ = 193.1
@@ -224,8 +232,8 @@ def fixed_grid(spacing_ghz: float = 100.0, band_name: str = "C",
     lo = lo if lower_thz is None else lower_thz
     hi = hi if upper_thz is None else upper_thz
     half = spacing_ghz / 2000
-    first = math.ceil((lo + half - ANCHOR_THZ) * 1000 / spacing_ghz - 1e-9)
-    last = math.floor((hi - half - ANCHOR_THZ) * 1000 / spacing_ghz + 1e-9)
+    first = round_up((lo + half - ANCHOR_THZ) * 1000 / spacing_ghz)
+    last = round_down((hi - half - ANCHOR_THZ) * 1000 / spacing_ghz)
     return tuple(frequency_thz(n, spacing_ghz) for n in range(first, last + 1))
 
 
@@ -345,9 +353,13 @@ def cwdm_channel(wavelength_nm_: float) -> int:
 
 
 @keywords("lower_thz", "upper_thz")
-def check_plan(slots, band_name: str | None = "C",
-               *, lower_thz: float | None = None,
-               upper_thz: float | None = None) -> list[str]:  # fmt: skip
+def check_plan(
+    slots: Sequence[Slot],
+    band_name: str | None = "C",
+    *,
+    lower_thz: float | None = None,
+    upper_thz: float | None = None,
+) -> list[str]:
     """Problems with a DWDM channel plan: slots that overlap, or that fall outside the band
     (or the ``lower_thz``/``upper_thz`` limits). An empty list means the plan fits.
 
@@ -378,20 +390,30 @@ def check_plan(slots, band_name: str | None = "C",
     ordered = sorted(slots, key=lambda s: s.lower_thz)
     for a, b in combinations(ordered, 2):
         if a.overlaps(b):
-            problems.append(f"Slots at {a.center_thz:.5f} and {b.center_thz:.5f} THz overlap.")
+            problems.append(
+                f"Slots at {fmt(a.center_thz, 'center_thz', unit=False)} and "
+                f"{fmt(b.center_thz, 'center_thz')} overlap."
+            )
     for s in ordered:
         below = lo is not None and s.lower_thz < lo - _TOL
         above = hi is not None and s.upper_thz > hi + _TOL
         if below or above:
-            problems.append(f"The slot at {s.center_thz:.5f} THz falls outside {where}.")
+            problems.append(f"The slot at {fmt(s.center_thz, 'center_thz')} falls outside {where}.")
     return problems
 
 
 # --- drawing --------------------------------------------------------------------------------
 
 
-def plan_drawing(slots, *, lower_thz: float | None = None, upper_thz: float | None = None,
-                 names: Sequence[str] = (), width_mm: float = 180.0, title: str = ""):  # fmt: skip
+def plan_drawing(
+    slots: Sequence[Slot],
+    *,
+    lower_thz: float | None = None,
+    upper_thz: float | None = None,
+    names: Sequence[str] = (),
+    width_mm: float = 180.0,
+    title: str = "",
+) -> Drawing:
     """A DWDM channel plan as a spectrum chart, in mm: each slot as a block across the
     frequencies it takes, over the flexible grid's 6.25 GHz center steps and 12.5 GHz width
     steps, with frequency (THz) above and wavelength (nm) below. Where two slots overlap, the
@@ -501,7 +523,7 @@ def plan_drawing(slots, *, lower_thz: float | None = None, upper_thz: float | No
         h = band_h - 3 if not any(s.overlaps(t) for t in slots if t is not s) else (
             band_h - 3) / 2  # fmt: skip
         name = names[i] if i < len(names) else f"{s.center_thz:.5f}".rstrip("0") + " THz"
-        tip = f"{name}: n={s.n}, m={s.m}, {s.width_ghz:g} GHz, {s.center_nm:.2f} nm"
+        tip = f"{name}: n={s.n}, m={s.m}, {s.width_ghz:g} GHz, {fmt(s.center_nm, 'center_nm')}"
         d.add(Rect(x0, y0, x1 - x0, h, style="slot:fault" if outside else "slot", title=tip))
         if lo <= s.center_thz <= hi:  # the center, ticked at both edges of the block
             xc = x_at(s.center_thz)

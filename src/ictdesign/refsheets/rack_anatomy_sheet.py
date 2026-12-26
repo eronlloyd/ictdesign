@@ -3,6 +3,8 @@ the panel and hole spacing across the rails, a cabinet's depth zones, and the li
 generic racks, from ``spaces.rails``, ``spaces.racks`` and ``spaces.rack_views``.
 """
 
+from typing import TYPE_CHECKING
+
 from ..draw import Line, Rect, Text
 from ..draw.drawing import INK, MUTED
 from ..draw.sheets import Column, Table
@@ -14,6 +16,10 @@ from .blocks import GAP_MM, Block, column, compose, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 SMALL = FONT_MM * 0.85
@@ -232,7 +238,7 @@ def rack_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def anatomy_drawing():
+def anatomy_drawing() -> "Drawing":
     """The full-size rail on the left, the two views beside it, the tables on the right."""
     dims = Table("EIA/ECA-310 dimensions", [Column("Dimension", 66), Column("mm", 16, "end"),
                                             Column("in", 16, "end")],

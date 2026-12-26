@@ -1,0 +1,159 @@
+{
+  "sheet": "a-door-wired",
+  "title": "A door, wired: devices, conductors and lock power",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.1",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.1",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Common access control practice; size it for the voltage at the lock (security.lock_power)",
+    "SIA OSDP v2.2 over TIA-485-A: a twisted pair for data and a pair for power, shielded, by reference",
+    "Common access control practice: a supervised two-wire contact",
+    "Common access control practice: power and a dry contact output"
+  ],
+  "verify": [
+    "conductor counts, lock loads and voltage limits in security_access (#412)"
+  ],
+  "tables": [
+    {
+      "name": "runs",
+      "title": "Runs at the door",
+      "fields": [
+        {
+          "name": "device",
+          "label": "Device",
+          "unit": ""
+        },
+        {
+          "name": "conductors",
+          "label": "Conductors",
+          "unit": ""
+        },
+        {
+          "name": "awg",
+          "label": "Gauge",
+          "unit": "AWG"
+        },
+        {
+          "name": "shielded",
+          "label": "Shielded",
+          "unit": ""
+        },
+        {
+          "name": "runs_to",
+          "label": "Runs to",
+          "unit": ""
+        },
+        {
+          "name": "points",
+          "label": "Panel points",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "lock-power",
+          "path": "a-door-wired/lock-power",
+          "device": "Lock power",
+          "conductors": 2,
+          "awg": 18,
+          "shielded": false,
+          "runs_to": "Lock power supply",
+          "points": "1 output",
+          "source": "Common access control practice; size it for the voltage at the lock (security.lock_power)"
+        },
+        {
+          "id": "reader-osdp",
+          "path": "a-door-wired/reader-osdp",
+          "device": "Reader, OSDP",
+          "conductors": 4,
+          "awg": 22,
+          "shielded": true,
+          "runs_to": "Access control panel",
+          "points": "1 reader port",
+          "source": "SIA OSDP v2.2 over TIA-485-A: a twisted pair for data and a pair for power, shielded, by reference"
+        },
+        {
+          "id": "door-position-switch",
+          "path": "a-door-wired/door-position-switch",
+          "device": "Door position switch",
+          "conductors": 2,
+          "awg": 22,
+          "shielded": false,
+          "runs_to": "Access control panel",
+          "points": "1 input",
+          "source": "Common access control practice: a supervised two-wire contact"
+        },
+        {
+          "id": "request-to-exit",
+          "path": "a-door-wired/request-to-exit",
+          "device": "Request to exit",
+          "conductors": 4,
+          "awg": 22,
+          "shielded": false,
+          "runs_to": "Access control panel",
+          "points": "1 input",
+          "source": "Common access control practice: power and a dry contact output"
+        }
+      ]
+    },
+    {
+      "name": "reach",
+      "title": "Longest lock run",
+      "fields": [
+        {
+          "name": "wire",
+          "label": "Wire",
+          "unit": ""
+        },
+        {
+          "name": "at_24_v_m",
+          "label": "At 24 V",
+          "unit": "m"
+        },
+        {
+          "name": "at_12_v_m",
+          "label": "At 12 V",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "18awg",
+          "path": "a-door-wired/18awg",
+          "wire": "18 AWG Cu",
+          "at_24_v_m": 57,
+          "at_12_v_m": 14,
+          "source": "security.lock_power.check, with the generic electrified lock load"
+        },
+        {
+          "id": "16awg",
+          "path": "a-door-wired/16awg",
+          "wire": "16 AWG Cu",
+          "at_24_v_m": 91,
+          "at_12_v_m": 23,
+          "source": "security.lock_power.check, with the generic electrified lock load"
+        },
+        {
+          "id": "14awg",
+          "path": "a-door-wired/14awg",
+          "wire": "14 AWG Cu",
+          "at_24_v_m": 146,
+          "at_12_v_m": 36,
+          "source": "security.lock_power.check, with the generic electrified lock load"
+        },
+        {
+          "id": "12awg",
+          "path": "a-door-wired/12awg",
+          "wire": "12 AWG Cu",
+          "at_24_v_m": 232,
+          "at_12_v_m": 58,
+          "source": "security.lock_power.check, with the generic electrified lock load"
+        }
+      ]
+    }
+  ]
+}

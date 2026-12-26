@@ -21,8 +21,11 @@ plan drawn on its own, with bubbles that name sheets of a set, still writes. Dra
 no links give the same bytes as before.
 """
 
+from __future__ import annotations
+
 import functools
 import math
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -89,9 +92,15 @@ def _t(t: Transform) -> tuple[float, ...]:
 
 
 @keywords("theme", "layers", "anchors")
-def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
-                 *, theme: dict[str, Style] | None = None, layers: bool = True,
-                 anchors: frozenset[str] | set[str] = frozenset()):  # fmt: skip
+def to_reportlab(
+    drawing: Drawing,
+    max_width: float,
+    max_height: float,
+    *,
+    theme: dict[str, Style] | None = None,
+    layers: bool = True,
+    anchors: frozenset[str] | set[str] = frozenset(),
+) -> Any:
     """A reportlab ``Drawing`` of ``drawing``, scaled to fit ``max_width`` × ``max_height``
     points. ``layers`` writes the drawing's layers as optional content when it is drawn on a
     PDF canvas; ``False`` draws everything, in drawing order, without them.

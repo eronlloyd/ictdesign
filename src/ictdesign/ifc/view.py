@@ -21,6 +21,7 @@ middles, which is right for the boxes and runs of a telecom room.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from itertools import pairwise
 
 from ..draw import Drawing, Polygon, Polyline, Style, Text
@@ -94,7 +95,9 @@ def _pieces(face):
     return out
 
 
-def projection(azimuth_deg: float = 30.0, elevation_deg: float = 35.0, *, plan: bool = False):
+def projection(
+    azimuth_deg: float = 30.0, elevation_deg: float = 35.0, *, plan: bool = False
+) -> Callable[[tuple[float, float, float]], tuple[float, float, float]]:
     """The function ``model_view`` places points with, for the same view: it takes a point
     (x, y, z) in millimeters and gives where it lands in the view, (x, y, depth), with y down
     the page and depth growing away from the viewer. Use it to draw over a view: analysis,

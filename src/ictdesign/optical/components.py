@@ -30,6 +30,7 @@
 """
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from typing import Literal
@@ -357,7 +358,7 @@ TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB = loss_allowance("tia-568-3
 PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB = loss_allowance("planning")
 
 
-def combined_return_loss_db(return_losses_db) -> float:
+def combined_return_loss_db(return_losses_db: Iterable[float]) -> float:
     """The return loss of several reflections seen together, adding their powers and ignoring
     the loss between them (the worst case): ``-10·log10(Σ 10^(-RL/10))``.
 

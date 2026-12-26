@@ -147,6 +147,7 @@ def otdr_event_signatures() -> ReferenceSheet:
             "fiber."
         ),
         body=signatures_drawing(),
+        revision=2,  # r2: readings without trailing zeros (precision.fmt)
         alt=alt,
         notes=(
             "The events are planted in a synthetic trace with illustrative values; a real "
@@ -311,6 +312,7 @@ def tier1_testing() -> ReferenceSheet:
             "limit changes with the method."
         ),
         body=tier1_drawing(),
+        revision=2,  # r2: readings without trailing zeros (precision.fmt)
         alt=alt,
         notes=("Test both wavelengths of the fiber's use; record the method with the result.",),
         sources=(

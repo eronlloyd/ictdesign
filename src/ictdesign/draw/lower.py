@@ -22,11 +22,13 @@ Coordinates are drawing units, y down, in the coordinates of the enclosing ``Gro
 
 import functools
 import math
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
 from .._compat import keywords
 from ..geometry.plan import line_length, point_along
+from ..precision import round_up
 from .drawing import (
     MUTED,
     SOIL,
@@ -214,8 +216,15 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bo
 
 
 @keywords("theme", "layer", "hidden", "state")
-def lower_items(drawing: Drawing, items, *, theme: dict[str, Style] | None = None,
-                layer: str = "0", hidden: bool = False, state: str = "") -> tuple:  # fmt: skip
+def lower_items(
+    drawing: Drawing,
+    items: Iterable[Any],
+    *,
+    theme: dict[str, Style] | None = None,
+    layer: str = "0",
+    hidden: bool = False,
+    state: str = "",
+) -> tuple:
     """``items`` of ``drawing`` (a component's, say) as primitives, on ``layer`` unless they
     name their own, in ``state``; ``hidden`` as for ``lower``.
 
@@ -244,7 +253,9 @@ def lower_items(drawing: Drawing, items, *, theme: dict[str, Style] | None = Non
     return lowering.items(items, layer)
 
 
-def leaves(ops, transform: Transform = IDENTITY) -> Iterator[tuple[object, Transform]]:
+def leaves(
+    ops: Iterable[object], transform: Transform = IDENTITY
+) -> Iterator[tuple[object, Transform]]:
     """Every ``PathOp`` and ``TextOp`` in ``ops`` with its transform to the drawing, in
     drawing order, through groups and clips.
 
@@ -271,8 +282,9 @@ def leaves(ops, transform: Transform = IDENTITY) -> Iterator[tuple[object, Trans
 
 
 @keywords("tolerance")
-def flatten(segments, steps_per_turn: int = 72,
-            *, tolerance: float = 0.0) -> list[tuple[list[tuple[float, float]], bool]]:  # fmt: skip
+def flatten(
+    segments: Sequence[Segment], steps_per_turn: int = 72, *, tolerance: float = 0.0
+) -> list[tuple[list[tuple[float, float]], bool]]:
     """A path's subpaths as points, each with whether it is closed. An arc takes
     ``steps_per_turn`` straight steps a full turn (at least two), as ``arc_points``; given a
     ``tolerance`` (in drawing units) it takes as few as keep its segments within that of the
@@ -352,7 +364,7 @@ def _curve_steps(p0, p1, p2, p3, steps_per_turn: int, tolerance: float) -> int:
     return max(2, min(512, math.ceil(math.sqrt(0.75 * d / tolerance))))
 
 
-def as_line(segments) -> tuple[float, float, float, float] | None:
+def as_line(segments: Sequence[Segment]) -> tuple[float, float, float, float] | None:
     """(x1, y1, x2, y2) if the path is one straight line, for outputs with a line element.
 
     Parameters
@@ -370,7 +382,7 @@ def as_line(segments) -> tuple[float, float, float, float] | None:
     return None
 
 
-def as_circle(segments) -> tuple[float, float, float] | None:
+def as_circle(segments: Sequence[Segment]) -> tuple[float, float, float] | None:
     """(cx, cy, r) if the path is a whole circle, as ``circle`` makes it.
 
     Parameters
@@ -388,7 +400,7 @@ def as_circle(segments) -> tuple[float, float, float] | None:
     return None
 
 
-def as_rect(segments) -> tuple[float, float, float, float, float] | None:
+def as_rect(segments: Sequence[Segment]) -> tuple[float, float, float, float, float] | None:
     """(x, y, w, h, rx) if the path is an upright rectangle as ``rect`` makes it, its corners
     rounded to ``rx``, for outputs with a rectangle element.
 
@@ -463,7 +475,7 @@ def arc_curves(cx: float, cy: float, r: float, start: float,
 def _unit_curves(start: float, sweep: float) -> tuple[tuple[tuple[float, float], ...], ...]:
     """``arc_curves`` on the unit circle about the origin: a drawing's arcs mostly start and
     turn by the same few angles (rounded corners, circles), so these are worked out once."""
-    n = max(1, math.ceil(abs(sweep) / 90 - 1e-9))
+    n = max(1, round_up(abs(sweep) / 90))
     step = math.radians(sweep / n)
     k = 4 / 3 * math.tan(step / 4)
     out = []
@@ -520,7 +532,7 @@ def label_box(op: TextOp, background: TextBackground) -> list[tuple[float, float
     return [(op.x + px + 0.0, op.y + py + 0.0) for px, py in (rot.vector(x, y) for x, y in local)]
 
 
-def polyline(points, closed: bool = False) -> tuple[Segment, ...]:
+def polyline(points: Iterable[tuple[float, float]], closed: bool = False) -> tuple[Segment, ...]:
     """The segments through ``points``, closed back to the first if ``closed``.
 
     Parameters
@@ -607,7 +619,7 @@ class _Lowering:
     def __init__(self, drawing: Drawing, theme: dict[str, Style] | None, hidden: bool = False):
         self.d, self.theme, self.sw = drawing, theme, drawing.stroke
         self.components: dict[tuple[int, str, str], tuple] = {}
-        self.looks: dict[Style, tuple] = {}
+        self.looks: dict[int, tuple] = {}  # by id()
         self.keep_hidden = hidden
         self.state = ""  # the state of the part being lowered (``Meta.state``)
 
@@ -825,7 +837,8 @@ class _Lowering:
         segs = tuple(s for a, b, c, e in strokes for s in (("M", a, b), ("L", c, e)))
         base = self.named(it)
         if base is None:
-            stroke, width, dash, color = MUTED, self.sw, (), MUTED
+            stroke, width, color = MUTED, self.sw, MUTED
+            dash: tuple[float, ...] = ()
         else:
             stroke = base.stroke or MUTED
             width = base.width if base.width is not None else self.sw
@@ -877,7 +890,7 @@ class _Lowering:
 
 
 def gap_stations(
-    points, pattern: tuple[float, ...], width: float
+    points: Sequence[tuple[float, float]], pattern: tuple[float, ...], width: float
 ) -> list[tuple[float, float, float]]:
     """Where a line type's text goes along a line: the middle of the first gap of each repeat
     of ``pattern`` (in multiples of ``width``) that the line holds whole, as x, y and the

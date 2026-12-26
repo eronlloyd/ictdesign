@@ -2,7 +2,8 @@
 # slug: the `kind` of each Component, the predefined type it is written as in IFC
 # (ictdesign.ifc), and its label in plans and schedules. `plane` is the plane a fitting turns
 # in (horizontal or vertical), `arms` how many runs it joins, `angles_deg` the angles makers
-# commonly offer (components builds 90 degree vertical bends; other angles are pending), and
+# commonly offer (components builds a change of level with 90 degree vertical bends, or an
+# offset at one of the vertical bends' smaller angles where the levels are too close), and
 # `carriers` the carriers it applies to. Generic names only. Typical values that a project
 # should confirm against the product it buys (needs validation, pending).
 

@@ -35,6 +35,7 @@ The headroom and link load defaults are planning choices, not values from a stan
 per project.
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import KW_ONLY, dataclass
 
 from ..errors import ICTDesignError
@@ -104,12 +105,12 @@ class Stream:
         return round(self.gb_per_day * self.retention_days / 1000, 6)
 
 
-def total_tb(streams) -> float:
+def total_tb(streams: Iterable[Stream]) -> float:
     """The storage the streams fill over their retention, in TB."""
     return sum(s.storage_tb for s in streams)
 
 
-def total_mbps(streams) -> float:
+def total_mbps(streams: Iterable[Stream]) -> float:
     """The streams' bit rate together, in Mb/s."""
     return sum(s.mbps for s in streams)
 
@@ -149,7 +150,7 @@ class Recorder:
 
 def check(
     recorder: Recorder,
-    streams,
+    streams: Sequence[Stream],
     *,
     headroom_pct: float = 20.0,
     max_link_pct: float = 70.0,

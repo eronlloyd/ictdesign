@@ -200,7 +200,7 @@ def test_otdr_names_a_bend_and_fails(shots):
                          "-c", str(shots / "link.toml"))  # fmt: skip
     assert code == FAIL
     assert "OTDR acceptance at 1550 nm: FAIL" in out
-    assert "a bend at 600.0 m: 0.80 dB at the longer wavelength against 0.15 dB" in err
+    assert "a bend at 600 m: 0.8 dB at the longer wavelength against 0.15 dB" in err
 
 
 def test_otdr_input_errors_exit_2(shots, tmp_path):

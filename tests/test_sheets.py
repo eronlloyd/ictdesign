@@ -70,6 +70,27 @@ def test_scale_bar_reads_in_meters_or_feet():
     assert scale_bar(NTS, 0, 0) == []
 
 
+@pytest.mark.parametrize(
+    ("label", "units", "block_mm"), [('1/4" = 1\'-0"', "in", 304.8), ("1:50", "mm", 1000)]
+)
+def test_a_scale_bar_is_as_long_as_it_says(label, units, block_mm):
+    s = sheet_scale(label)
+    shapes = scale_bar(s, 0, 0, units=units)
+    bar = sum(r.w for r in shapes if isinstance(r, Rect))
+    states = max(float(t.text) for t in shapes if isinstance(t, Text) and t.text[0].isdigit())
+    assert bar == pytest.approx(states * block_mm / s.ratio)
+
+
+@pytest.mark.parametrize(("units", "unit_mm"), [("mm", 1.0), ("in", 25.4)])
+def test_a_view_prints_at_its_scale_whatever_its_units(units, unit_mm):
+    w, h = 3657.6 / unit_mm, 3048 / unit_mm  # 12 ft by 10 ft
+    room = Drawing(view=(0, 0, w, h), units=units)
+    room.add(Rect(0, 0, w, h, stroke="#000", width=20 / unit_mm))
+    _, _, box = View(room, (0, 0, 200, 200), '1/4" = 1\'-0"').place("imperial", {})
+    assert box[2] == pytest.approx(3657.6 / 48)  # 12 ft at 1/4 in to the foot is 3 in
+    assert View(room, (0, 0, 200, 200)).resolved("imperial").ratio == 24
+
+
 def test_sheet_numbers():
     assert sheet_number("T", 1, 1) == "T-101"
     assert sheet_number("E", 6, 12, modifier="P") == "EP-612"
@@ -492,3 +513,22 @@ class TestSpecSections:
         ss = self._set()
         assert ss.specs_used() == {"27 05 53": ""}
         assert [p for p in ss.check() if p.kind == "specs"] == []
+
+
+def test_a_curve_is_placed_on_a_sheet_with_its_look():
+    from ictdesign.draw import Curve, Drawing, Transform
+    from ictdesign.draw.sheets import fold
+
+    src = Drawing(stroke=2.0)
+    src.add(Curve(((0, 0), (10, 0), (20, 10), (20, 20)), stroke="#123456", width=4.0, title="cord"))
+    [c] = fold(src, Transform.scale(0.5, 0.5), {})
+    assert isinstance(c, Curve)
+    assert c.points == ((0, 0), (5, 0), (10, 5), (10, 10))
+    assert (c.stroke, c.width, c.title) == ("#123456", 2.0, "cord")
+
+
+def test_a_set_s_paper_can_be_changed_to_a_size_by_name():
+    ss = SheetSet(Project("P"), [], "ARCH D")
+    wide = ss.area
+    ss.paper = "ANSI B"
+    assert ss.area[2] < wide[2]

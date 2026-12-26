@@ -19,8 +19,13 @@ CSI's, so the project's own specification gives them.
 """
 
 import re
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .sheets import Column
+
 
 __all__ = ["SPEC_PATTERN", "SpecError", "find_specs", "spec_column", "spec_number"]
 
@@ -90,7 +95,7 @@ def find_specs(text: str) -> list[str]:
     return out
 
 
-def spec_column(width_mm: float = 24.0, *, key: str = "spec"):
+def spec_column(width_mm: float = 24.0, *, key: str = "spec") -> "Column":
     """A schedule column for the specification section each row cites, reading ``key``.
 
     Parameters

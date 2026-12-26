@@ -156,7 +156,7 @@ def _refusing(fn, error: type[Exception]):
     return call
 
 
-def server():
+def server() -> Any:
     """The MCP server, with every tool, resource and prompt registered; ``run()`` serves it
     over stdio. Raises ImportError without the ``mcp`` extra."""
     try:

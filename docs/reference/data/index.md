@@ -36,35 +36,42 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
-| [`connectors.toml`](connectors.md) | connector | 10 |  |
+| [`connectors.toml`](connectors.md) | connector | 12 |  |
+| [`cooling.toml`](cooling.md) | fluid, limit | 5 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
 | [`copper_links.toml`](copper_links.md) | link | 6 | provisional |
 | [`copper_pinouts.toml`](copper_pinouts.md) | pair, scheme, signal, poe | 11 | provisional |
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
+| [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 | provisional |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
+| [`dressing.toml`](dressing.md) | rule | 7 |  |
 | [`drops.toml`](drops.md) | rule, media_cable | 6 |  |
 | [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
 | [`enclosures.toml`](enclosures.md) | enclosure, rule | 8 |  |
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd, code | 31 |  |
+| [`fabric_cords.toml`](fabric_cords.md) | cord | 3 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
 | [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
+| [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
+| [`interconnects.toml`](interconnects.md) | interconnect, rule | 9 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |
+| [`linkhealth.toml`](linkhealth.md) | ber, fec, limit, cause | 17 | provisional |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |
@@ -82,7 +89,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 45 |  |
-| [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
+| [`rf_bands.toml`](rf_bands.md) | band, wifi_channels | 27 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
@@ -100,7 +107,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`standards.toml`](standards.md) | topic | 24 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 6 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |

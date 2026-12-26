@@ -129,7 +129,7 @@ def test_check_pairs_takes_the_higher_reflectance():
     b = otdr.synthesize([E(1000.0, 0.3, reflectance_db=-42.0)], 2000.0, seed=2)
     (ck,) = check_pairs(otdr.bidirectional(a, b), Limits(reflectance_db=-45.0))
     assert ck.passed is False
-    assert ck.reasons == ("reflectance -42.00 dB is over -45.00 dB",)
+    assert ck.reasons == ("reflectance -42 dB is over -45 dB",)
 
 
 def test_the_table_lists_both_readings_and_marks_fails():

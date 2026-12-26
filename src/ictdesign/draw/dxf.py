@@ -11,6 +11,7 @@ DXF has y up, so the drawing is flipped on the way out. Circles must not be scal
 """
 
 import io
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from ..data import rows
@@ -56,7 +57,7 @@ _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baselin
 _ATTACH = {"start": 1, "middle": 2, "end": 3}  # MTEXT top left, center and right
 
 
-def complex_pattern(pattern, text: str, size: float) -> str:
+def complex_pattern(pattern: Sequence[float], text: str, size: float) -> str:
     """A complex line type's pattern, in AutoCAD's form: ``text`` ``size`` high centered in
     the first gap of ``pattern`` (lengths in the line's widths), kept upright (``U=0``).
 
@@ -117,8 +118,12 @@ def block_name(c: Component) -> str:
     return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.name)
 
 
-def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-           layer_names=None) -> bytes:  # fmt: skip
+def to_dxf(
+    drawing: Drawing,
+    theme: dict[str, Style] | None = None,
+    *,
+    layer_names: Mapping[str, str] | Callable[[str], str | None] | None = None,
+) -> bytes:
     """The drawing as DXF text, encoded UTF-8. ``layer_names`` maps a layer to the name it
     takes in CAD (a dict, or a function returning ``None`` to keep the usual name), for a
     project's layer standard.
@@ -296,7 +301,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             own hatch."""
             closed = isinstance(it, (Rect, Circle, Polygon))
             points = shape_points(it)
-            for sym, moved in symbol_parts(s.symbol, points, closed, type(it).__name__):
+            for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
                 look = layer_style(sym)
                 if isinstance(moved, Pieces):
                     for run, shut in moved.runs:
@@ -306,7 +311,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                           closed)  # fmt: skip
             if isinstance(it, Line) and it.arrow:
                 width = s.width if s.width is not None else drawing.stroke
-                tip = next((lay.stroke for lay in reversed(s.symbol) if lay.stroke), s.stroke)
+                tip = next((lay.stroke for lay in reversed(s.symbol or ()) if lay.stroke), s.stroke)
                 for head in arrowheads(it, max(width * 6, font * 0.6)):
                     e = space.add_hatch(dxfattribs=attrs(it, None, tip))
                     e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)

@@ -92,7 +92,7 @@ def ruler(x: float, y: float) -> list:
     length = marks[-1][0] * SCALE_MM_PER_M + 6
     # The panel on its wall, then the floor as a ruler in meters.
     out.append(Rect(x - 3, top, 3, 14, fill=INK, stroke=INK, width=0.2, layer="notes"))
-    out.append(Text(x - 1.5, top + 30, "Panel", FONT_MM * 0.7, color=INK, layer="notes"))
+    out.append(Text(x - 1.5, top + 26, "Panel", FONT_MM * 0.7, color=INK, layer="notes"))
     out.append(Line(x, top + 14, x + length, top + 14, stroke=INK, width=0.3, layer="notes"))
     for m in range(int(marks[-1][0]) + 1):
         mx = x + m * SCALE_MM_PER_M
@@ -125,7 +125,7 @@ def display_drawing() -> Drawing:
     gap = 12.0
     width = distances.width + gap + cats.width
     top = max(distances.height(), cats.height()) + gap
-    d = Drawing(view=(0, 0, width, top + 36), units="mm", stroke=0.25, font=FONT_MM,
+    d = Drawing(view=(0, 0, width, top + 38), units="mm", stroke=0.25, font=FONT_MM,
                 title="Display size from viewing distance")  # fmt: skip
     d.add(*distances.draw(0, 0))
     d.add(*cats.draw(distances.width + gap, 0))
@@ -156,6 +156,7 @@ def display_size() -> ReferenceSheet:
     biggest = panels()[-1]
     return ReferenceSheet(
         slug="display-size",
+        revision=2,  # r2: the ruler's Panel label clear of the notes
         title="Display size from viewing distance: DISCAS at a glance",
         lede=(
             "Size an image from its farthest viewer. To read it (basic decision making) the "

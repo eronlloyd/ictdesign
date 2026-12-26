@@ -39,7 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -398,6 +398,9 @@ def _vertical_shape(c: Component) -> tuple[Geometry, ...]:
         out += [_across(ring, -w / 2 - t, -w / 2), _across(ring, w / 2, w / 2 + t)]
         if floor:
             out.append(_across([(flip * x, z) for x, z in floor[i]], -w / 2, w / 2))
+        if ladder:
+            out += [_across([(flip * x, z) for x, z in rung], -w / 2, w / 2)
+                    for rung in _swept_rungs(c)]  # fmt: skip
     if c.kind == "vertical-tee":
         r = c.reach_mm
         out += [Geometry("box", (_r(-r), _r(-w / 2 - t), 0.0, _r(2 * r), _r(t), _r(d))),
@@ -408,11 +411,34 @@ def _vertical_shape(c: Component) -> tuple[Geometry, ...]:
     return tuple(out)
 
 
+def _swept_rungs(c: Component) -> list[list[tuple[float, float]]]:
+    """A vertical ladder bend's rungs in its side view, each a square on the tray's bottom,
+    spread evenly round the sweep at about the rung pitch."""
+    pitch = 228.6 if c.carrier == "runway" else 304.8
+    up = 1.0 if c.vertical == "up" else -1.0
+    inside, d = c.radius_mm or 0.0, c.depth_mm
+    turn = math.radians(c.angle_deg or 90.0)
+    cx, cz = c.reach_mm, d / 2 + up * (inside + d / 2)
+    bottom = inside + d if up > 0 else inside  # the bottom sweeps round the outside, or inside
+    count = max(1, round(bottom * turn / pitch))
+    out = []
+    for k in range(count):
+        a = (k + 0.5) / count * turn
+        rx, rz = -math.sin(a), -up * math.cos(a)  # from the sweep's center to the rung
+        x, z = cx + rx * (bottom - up * RUNG_MM / 2), cz + rz * (bottom - up * RUNG_MM / 2)
+        h = RUNG_MM / 2
+        out.append([(x + rx * p - rz * q, z + rz * p + rx * q)
+                    for p, q in ((-h, -h), (h, -h), (h, h), (-h, h))])  # fmt: skip
+    return out
+
+
 def _riser_shape(c: Component) -> tuple[Geometry, ...]:
     """A riser in its frame (x along the upper fitting's arm, z up from its foot): its side
     walls (rails) and its bottom on the side toward that arm, or a ladder's rungs."""
     w, d, length = c.product.width_mm, c.depth_mm, c.length_mm
     t = SHEET_MM * 2
+    if c.sloped:
+        return _slope_shape(c)
     out = [Geometry("box", (_r(-d / 2), _r(-w / 2 - t), 0.0, _r(d), _r(t), _r(length))),
            Geometry("box", (_r(-d / 2), _r(w / 2), 0.0, _r(d), _r(t), _r(length)))]  # fmt: skip
     if c.carrier in ("ladder", "runway"):
@@ -425,6 +451,32 @@ def _riser_shape(c: Component) -> tuple[Geometry, ...]:
     else:
         out.append(Geometry("box", (_r(d / 2 - SHEET_MM * 1.5), _r(-w / 2), 0.0,
                                     _r(SHEET_MM * 1.5), _r(w), _r(length))))  # fmt: skip
+    return tuple(out)
+
+
+def _slope_shape(c: Component) -> tuple[Geometry, ...]:
+    """A sloping riser in its frame (x along the upper fitting's arm, which it climbs toward):
+    its side walls (rails) and its bottom, or a ladder's rungs, square to the slope."""
+    w, d, length = c.product.width_mm, c.depth_mm, c.length_mm
+    t = SHEET_MM * 2
+    turn = math.radians(c.angle_deg or 0.0)
+    ex, ez = math.cos(turn), math.sin(turn)
+
+    def ring(s0: float, s1: float, n0: float, n1: float):  # along the slope, and square to it
+        return [(s * ex - n * ez, s * ez + n * ex)
+                for s, n in ((s0, n0), (s1, n0), (s1, n1), (s0, n1))]  # fmt: skip
+
+    rail = RAIL_MM[0] if c.carrier == "runway" else d
+    side = ring(0.0, length, -d / 2, -d / 2 + rail)
+    out = [_across(side, -w / 2 - t, -w / 2), _across(side, w / 2, w / 2 + t)]
+    if c.carrier in ("ladder", "runway"):
+        pitch = 228.6 if c.carrier == "runway" else 304.8
+        for i in range(n := int(length // pitch)):
+            s = (length - (n - 1) * pitch) / 2 + i * pitch
+            rung = ring(s - RUNG_MM / 2, s + RUNG_MM / 2, -d / 2, -d / 2 + RUNG_MM)
+            out.append(_across(rung, -w / 2, w / 2))
+    else:
+        out.append(_across(ring(0.0, length, -d / 2, -d / 2 + SHEET_MM * 1.5), -w / 2, w / 2))
     return tuple(out)
 
 
@@ -516,15 +568,17 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
             ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
             fports = []
             if c.kind != "waterfall":
-                h = max(c.reach_mm, c.width_mm / 2)  # each arm's mouth, where a segment joins
+                h = c.reach_mm if c.vertical else max(c.reach_mm, c.width_mm / 2)
+                # h: each arm's mouth, where a segment joins
                 for n, (ux, uy) in enumerate(c.arms, 1):
                     wx, wy = x + ux * h, y + uy * h
                     lx, ly = _local(ax, (ux * h, -uy * h))
                     fports.append(port(c.key, n, (_r(lx), _r(ly), 0.0), _xyz(wx, wy, z), c))
                 if c.vertical:  # where the riser joins, on its centerline
-                    up = c.depth_mm / 2 + (c.reach_mm if c.vertical == "up" else -c.reach_mm)
-                    fports.append(port(c.key, len(c.arms) + 1, (0.0, 0.0, _r(up)),
-                                       _xyz(x, y, z + up), c))  # fmt: skip
+                    mx, my, mz = c.mouth
+                    lx, ly = _local(ax, (mx - x, -(my - y)))
+                    fports.append(port(c.key, len(c.arms) + 1, (_r(lx), _r(ly), _r(mz - z)),
+                                       _xyz(mx, my, mz), c))  # fmt: skip
             name = {"waterfall": f"Waterfall over {c.mount.removeprefix('rack:')}"}.get(
                 c.kind, f"{_kind_label(c.kind)}, {' and '.join(c.pathways or (c.pathway,))}"
             )
@@ -539,12 +593,13 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                psets=(_pset("ICT_PathwayFitting", *props),),
                                ports=tuple(fports), systems=(system, *named)))  # fmt: skip
         elif c.kind == "riser":
-            (x, y, z0), (_, _, z1) = c.points
+            (x, y, z0), (x1, y1, z1) = c.points
             pre, obj = _SEGMENT[c.carrier]
             p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
             length = c.length_mm
             rports = (port(c.key, 1, (0.0, 0.0, 0.0), _xyz(x, y, z0), c),
-                      port(c.key, 2, (0.0, 0.0, _r(length)), _xyz(x, y, z1), c))  # fmt: skip
+                      port(c.key, 2, (_r(math.dist((x, y), (x1, y1))), 0.0, _r(z1 - z0)),
+                           _xyz(x1, y1, z1), c))  # fmt: skip
             out.append(Element(c.key, "IfcCableCarrierSegment", p, o,
                                f"Riser, {' and '.join(c.pathways)}", _xyz(x, y, z0),
                                _dir(*c.arms[0]),
@@ -660,7 +715,7 @@ def _num(v: float) -> str:
     return f"{_r(v):.3f}".rstrip("0").rstrip(".")
 
 
-def route_text(points) -> str:
+def route_text(points: Iterable[tuple[float, float]]) -> str:
     """Plan points (y south, as a layout has them) as ``ICT_PathwayDesign.Route`` text: each
     point's x and y in the story's frame (y north), in mm.
 
@@ -1202,6 +1257,7 @@ def _fill_psets(layout: Layout, cables: list[Element]) -> dict[str, tuple[str, t
     support span. A wireway or J-hooks get the count alone."""
     from ..cabling.cables import CABLE_TYPES, CableLine
     from ..pathways.components import components, fill
+    from ..pathways.tray import TrayFillResult
 
     by_segment: dict[str, list[Element]] = {}
     for c in cables:
@@ -1229,7 +1285,7 @@ def _fill_psets(layout: Layout, cables: list[Element]) -> dict[str, tuple[str, t
             props += [("Fill", ("IfcRatioMeasure", round(r.fill_pct / 100, 4))),
                       ("FillLimit", ("IfcRatioMeasure", round(r.limit_pct / 100, 4))),
                       ("Basis", _label(basis)), ("Passes", ("IfcBoolean", r.passes))]  # fmt: skip
-            if hasattr(r, "load_rating_kg_per_m"):
+            if isinstance(r, TrayFillResult):
                 props += [("CableLoad", ("IfcMassPerLengthMeasure",
                                          round(r.cable_weight_kg_per_m, 3))),
                           ("WorkingLoad", ("IfcMassPerLengthMeasure",

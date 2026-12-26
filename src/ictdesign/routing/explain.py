@@ -23,7 +23,9 @@ Route from rack:A01 to rack:A02: 10.90 m, 10 hops, 0 violations.
 
 import dataclasses
 from dataclasses import dataclass, fields
+from typing import Any
 
+from ..precision import fmt
 from .graph import Graph, RoutingError
 from .search import Cost, Route, edge_cost, shortest
 
@@ -70,7 +72,8 @@ class Narrative:
     def text(self) -> str:
         """The narrative in sentences, one fact to a line."""
         r = self.route
-        lines = [f"Route from {r.a} to {r.b}: {r.length_mm / 1000:.2f} m, {r.cost.hops} hops, "
+        lines = [f"Route from {r.a} to {r.b}: {fmt(r.length_mm / 1000, 'length_m')}, "
+                 f"{r.cost.hops} hops, "
                  f"{r.cost.violations} violations."]  # fmt: skip
         lines.append("Through " + ", ".join(k for k in r.keys if not k.startswith("rack:")) + ".")
         if self.rules:
@@ -86,11 +89,12 @@ class Narrative:
             elif x.route is None:
                 lines.append(f"Avoiding {x.avoids}: no route.")
             elif x.lost_on == "pruned":
-                lines.append(f"Without its rules: {x.route.length_mm / 1000:.2f} m, ruled out at "
+                lines.append(f"Without its rules: {fmt(x.route.length_mm / 1000, 'length_m')}, "
+                             f"ruled out at "
                              f"{x.avoids}.")  # fmt: skip
             else:
                 what = "The shortest" if x.avoids == "nothing" else f"Avoiding {x.avoids}"
-                lines.append(f"{what}: {x.route.length_mm / 1000:.2f} m, lost on "
+                lines.append(f"{what}: {fmt(x.route.length_mm / 1000, 'length_m')}, lost on "
                              f"{x.lost_on.replace('_', ' ')} by {x.by}.")  # fmt: skip
                 lines += [f"  {f.action.capitalize()}: {f.message}" for f in x.route.findings]
         return "\n".join(lines)
@@ -104,7 +108,7 @@ def _lost_on(win: Route, alt: Route) -> tuple[str, int]:
     return "node_ids", 0
 
 
-def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw) -> Narrative:
+def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw: Any) -> Narrative:
     """Route from rack ``a`` to rack ``b`` as ``shortest`` does (``kw`` goes to it) and say
     why: the rules, what they pruned, and up to ``alternatives`` routes it beat.
 

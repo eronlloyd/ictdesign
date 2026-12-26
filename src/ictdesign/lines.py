@@ -15,6 +15,7 @@ them.
 """
 
 import difflib
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from .errors import ICTDesignError
@@ -110,7 +111,7 @@ def unquote(value: str) -> str:
     return value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value
 
 
-def suggest(word: str, choices) -> str:
+def suggest(word: str, choices: Iterable[str]) -> str:
     """``Did you mean …?`` with the closest of the choices, case ignored, or "" for none.
 
     Parameters

@@ -30,6 +30,7 @@ minor version may change the API.
 | 0.5.2 | 2026-12-13 | [Connectors and pluggable form factors](blog/posts/2026-12-13-0-5-2-connectors-and-form-factors.md): six more connectors, form factors from SFP to OSFP-XD, each with a reference sheet |
 | 0.5.3 | 2026-12-16 | [Agents, wireless, IP plans and the physical channel](blog/posts/2026-12-16-0-5-3-wireless-ip-plans-problems.md): an [MCP server](howto/mcp-server.md), one `Problem` type for every check, passive DAS and ERCES coverage, an IP address planner, and cabling from the outlet to the entrance |
 | 0.6 | 2026-12-20 | [IFC, pathways in 3D, security and A/V](blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md): layouts written and read as IFC, cables routed through tray, physical security and A/V packages, PON design, the rest of the power package and style files ([press kit](press/0.6/ictdesign-0.6-feature-catalog.pdf)) |
+| 0.6.1 | 2026-12-26 | [Python 3.12, AI racks and design guides](blog/posts/2026-12-26-0-6-1-python-3-12-ai-racks.md): Python 3.12 and 3.13, the tools to install and check AI racks, three [design guides](resources/design-guides/index.md), long drawings over pages, tray offsets and route elevations, and Wi-Fi channel plans |
 
 **OTDR traces** ([`optical.otdr`](reference/optical/otdr.md), #153), written clean-room
 from a cited field table, and introduced in
@@ -51,19 +52,16 @@ the table's fields and check the analysis against a second instrument's.
 Each milestone lists its open and closed issues on GitHub. The order is open for discussion in
 [the roadmap issue](https://github.com/eronlloyd/ictdesign/issues/149).
 
-**0.6.1: what missed the 0.6.0 cutoff** ([milestone](https://github.com/eronlloyd/ictdesign/milestone/11)).
+**Carried over from 0.6.1.** Open work that 0.6.1 leaves for the releases after it:
 
-- **Python 3.12 and 3.13:** the library runs on them as well as 3.14 (PR 930, merged for 0.6.1),
-  so it can work inside QGIS, NetBox and other hosts that carry an older Python.
-- **AI racks and halls:** installing and checking AI racks (#925), Open Rack frames and the OCP
-  hall profiles (#935, #181), DC power for AI halls (#936) and liquid cooling (#937).
+- **AI halls:** Open Rack frames and the OCP hall profiles (#935, #181), DC power for AI halls
+  (#936) and liquid cooling (#937).
 - **IFC:** adding a design to an architect's model without losing any of the building (#945).
-- **Drawings:** long assembly drawings spread over pages (#918).
+- **Drawings:** long assembly drawings paginated by default, in sheet sets too (#918).
 - **Validation:** the ERCES clauses against IFC 510, NFPA 1225 and BICSI 006 (#565).
-- **Docs:** [design guides](resources/design-guides/index.md) of several pages, the first on an
-  NVIDIA H100 cluster (#976), the how-to guides grouped by discipline (#920), when the library raises an error and
-  when a check reports a problem (#919), and the posts, how-tos and reference sheets of the
-  content plans (#417, #420 to #424, #426 to #428).
+- **Docs:** the how-to guides grouped by discipline (#920), when the library raises an error and
+  when a check reports a problem (#919), and the rest of the content plans
+  (#421 to #423, #426 to #428, #978).
 
 **0.6.x: wireless design, refined.** A series of 0.6 releases, five or more, each taking
 wireless design further: RF over fiber and active and hybrid DAS; Wi-Fi access point counts,

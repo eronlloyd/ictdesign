@@ -1,6 +1,8 @@
 """Affine transforms for drawings, in the SVG convention: x to the right, y down, and a point
 mapped as ``(a*x + c*y + e, b*x + d*y + f)``."""
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 

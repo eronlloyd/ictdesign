@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN_DB, WAVELENGTHS
-from ...precision import at_least, within
+from ...precision import at_least, fmt, within
 from .budget import ont_budgets
 from .classes import (
     DifferentialDistance,
@@ -87,15 +87,15 @@ class PortReach:
         out = []
         if self.category is None:
             largest = max(d.max_km for d in differential_distances(self.pon_class.system.slug))
-            out.append(f"The ONTs differ by {self.differential_km:.2f} km of fiber, more than the "
-                       f"largest differential distance of {largest:g} km.")  # fmt: skip
+            out.append(f"The ONTs differ by {fmt(self.differential_km, 'km')} of fiber, more than "
+                       f"the largest differential distance of {largest:g} km.")  # fmt: skip
         elif not within(self.differential_km, self.category.max_km):
             cat = self.category
-            out.append(f"The ONTs differ by {self.differential_km:.2f} km of fiber, more than "
+            out.append(f"The ONTs differ by {fmt(self.differential_km, 'km')} of fiber, more than "
                        f"{cat.slug.upper()} allows ({cat.max_km:g} km).")  # fmt: skip
         for o in self.onts.values():
             if not o.passes:
-                out.append(f"{o.ont} at {o.fiber_km:g} km is {-o.spare_km:.2f} km past its "
+                out.append(f"{o.ont} at {o.fiber_km:g} km is {fmt(-o.spare_km, 'km')} past its "
                            f"{o.limit}.")  # fmt: skip
         return tuple(out)
 

@@ -29,16 +29,18 @@ availability=F4, Hall.racks_per_row=8 True 1204 4.0
 {'utility_kw': 2600}
 """
 
+from __future__ import annotations
+
 import csv as _csv
 import io
 import itertools
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, fields, replace
-from typing import Protocol
+from typing import Any, Protocol, cast
 
 from .._compat import keywords
 from ..problems import Problem as BaseProblem
-from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
+from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, number, report
 from .fit import Fit, fit_layout
 from .modules import DEFAULT_MODULES, Module, Requirement, compose
 from .reference import PlanningError
@@ -69,32 +71,38 @@ class Scored(Protocol):
 
 
 def _floor_m2(o: Option) -> float:
-    return sum(f.area_m2.value for f in o.plan.floors if f.area_m2 is not None)
+    return sum(number(f.area_m2) for f in o.built()[0].floors if f.area_m2 is not None)
 
 
 def _halls(o: Option) -> list:
-    return [s for s in o.plan.spaces if s.kind == "computer-room"]
+    return [s for s in o.built()[0].spaces if s.kind == "computer-room"]
 
 
 def _stranded(o: Option, names: tuple[str, ...], load) -> float:
     """Capacity provided to the spaces with racks less the load on them at the phase."""
-    loads = {s.name: s for s in o.report.spaces}
+    plan, r = o.built()
+    loads = {s.name: s for s in r.spaces}
     total = 0.0
-    for s in o.plan.spaces:
+    for s in plan.spaces:
         if s.name not in loads or not s.rows:
             continue
-        provided = sum(getattr(s, n).value for n in names if getattr(s, n) is not None)
+        provided = sum(number(getattr(s, n)) for n in names if getattr(s, n) is not None)
         total += max(0.0, provided - load(loads[s.name]))
     return total
 
 
+def _m2_per_mw(o: Option) -> float:
+    it_kw = o.built()[1].it_kw
+    return _floor_m2(o) / (it_kw / 1000) if it_kw else 0.0
+
+
 OBJECTIVES: dict[str, Callable[[Option], float]] = {
     "floor_m2": _floor_m2,
-    "white_space_m2": lambda o: sum(s.area_m2.value for s in _halls(o) if s.area_m2),
-    "m2_per_mw": lambda o: _floor_m2(o) / (o.report.it_kw / 1000) if o.report.it_kw else 0.0,
-    "facility_kw": lambda o: o.report.facility_kw or 0.0,
-    "ups_modules": lambda o: o.report.ups_modules or 0,
-    "cdu_modules": lambda o: o.report.cdu_modules or 0,
+    "white_space_m2": lambda o: sum(number(s.area_m2) for s in _halls(o) if s.area_m2),
+    "m2_per_mw": _m2_per_mw,
+    "facility_kw": lambda o: o.built()[1].facility_kw or 0.0,
+    "ups_modules": lambda o: o.built()[1].ups_modules or 0,
+    "cdu_modules": lambda o: o.built()[1].cdu_modules or 0,
     "stranded_power_kw": lambda o: _stranded(o, ("power_kw",), lambda s: s.it_kw),
     "stranded_cooling_kw": lambda o: _stranded(o, ("air_cooling_kw", "liquid_cooling_kw"),
                                                lambda s: s.air_kw + s.liquid_kw),
@@ -123,6 +131,12 @@ class Option:
         """Composed, with no problem of severity ``error``."""
         return not self.error and not any(p.severity == "error" for p in self.problems)
 
+    def built(self) -> tuple[CapacityPlan, CapacityReport]:
+        """The plan and its report, or a ``PlanningError`` that says why there are none."""
+        if self.plan is None or self.report is None:
+            raise PlanningError(f"This option was not composed: {self.error or 'no plan'}.")
+        return self.plan, self.report
+
     def label(self) -> str:
         """The settings as ``key=value`` pairs."""
         return ", ".join(f"{k}={v}" for k, v in self.settings.items())
@@ -130,7 +144,7 @@ class Option:
 
 def _split(settings: dict, modules: Sequence[Module]) -> tuple[dict, list[Module]]:
     """The settings for the requirement, and the modules with theirs applied."""
-    names = {cls.__name__: cls for cls in DEFAULT_MODULES}
+    names: dict[str, type[Any]] = {cls.__name__: cls for cls in DEFAULT_MODULES}
     names.update({type(m).__name__: type(m) for m in modules})
     req: dict = {}
     by_module: dict[str, dict] = {}
@@ -147,9 +161,9 @@ def _split(settings: dict, modules: Sequence[Module]) -> tuple[dict, list[Module
             if key not in {f.name for f in fields(Requirement)}:
                 raise PlanningError(f"“{key}” is not a field of Requirement.")
             req[key] = value
-    out = []
+    out: list[Module] = []
     for m in modules:
-        out.append(replace(m, **by_module.pop(type(m).__name__, {})))
+        out.append(replace(cast(Any, m), **by_module.pop(type(m).__name__, {})))
     out += [names[name](**attrs) for name, attrs in by_module.items()]
     return req, out
 

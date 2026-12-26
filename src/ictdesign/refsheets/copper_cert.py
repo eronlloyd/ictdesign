@@ -4,6 +4,8 @@ category's channel limits across frequency, ``data/copper_links.toml``) and ``co
 frequency axes (``draw.chart``), the way a field tester plots them.
 """
 
+from typing import TYPE_CHECKING
+
 from ..copper.testing import Reading, accuracy_level, certify
 from ..copper.transmission import limits
 from ..draw.chart import Axis, LineChart, Series
@@ -12,6 +14,10 @@ from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.4
 CATEGORIES = ("Cat 5e", "Cat 6", "Cat 6A")
@@ -88,7 +94,7 @@ def level_rows() -> list[tuple[str, str, str]]:
     return out
 
 
-def cert_drawing():
+def cert_drawing() -> "Drawing":
     """The three charts across the top; the parameters, levels and a worked report under."""
     params = Table("What a certification measures",
                    [Column("Parameter", 34), Column("What it is", 104), Column("Passes", 34)],

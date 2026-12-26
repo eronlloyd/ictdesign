@@ -47,9 +47,11 @@ The mode names and their IEC 62040-3 classes are as a maker's white paper gives 
 efficiency curve and the battery's table are the maker's (needs validation).
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..copper.poe import DEFAULT_POWER_FACTOR
@@ -58,6 +60,12 @@ from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..spaces.capacity import REDUNDANCY
 from .batteries import Battery, runtime_min
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..spaces.racks import Rack
+    from .circuits import CircuitResult
+    from .poe import BudgetResult
+
 
 __all__ = ["UpsError", "Mode", "mode", "modes", "Ups", "UpsResult", "load_w", "check",
            "W_TO_BTU_PER_H"]  # fmt: skip
@@ -178,7 +186,7 @@ class Ups:
         return pts[-1][1]
 
 
-def load_w(item) -> float:
+def load_w(item: "float | Rack | BudgetResult | CircuitResult") -> float:
     """The watts a load stands for: a number, or a rack's planned draw, a PoE budget's AC
     input, or a circuit's load.
 
@@ -246,7 +254,7 @@ class UpsResult:
 @keywords("power_factor", "runtime_target_min", "temperature_c")
 def check(
     u: Ups,
-    loads,
+    loads: "Iterable[float | Rack | BudgetResult | CircuitResult]",
     *,
     power_factor: float = DEFAULT_POWER_FACTOR,
     runtime_target_min: float | None = None,

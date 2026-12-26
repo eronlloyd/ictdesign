@@ -1,6 +1,6 @@
 [project]
 name = "ictdesign"
-version = "0.6.0"
+version = "0.6.1"
 description = "Calculations and reference data for ICT design: pathways, cabling, optical links and networks."
 readme = "README.md"
 license = "Apache-2.0"
@@ -11,7 +11,7 @@ license-files = [
     "src/ictdesign/draw/fonts/LICENSE-DejaVu.txt",
 ]
 authors = [{ name = "Eron Lloyd" }]
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = []
 keywords = ["ICT", "telecommunications", "structured cabling", "conduit fill", "cable tray", "fiber optics", "AEC"]
 classifiers = [
@@ -21,6 +21,8 @@ classifiers = [
     "Intended Audience :: Other Audience",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering",
@@ -89,7 +91,7 @@ source = ["src/ictdesign"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+target-version = "py312"
 extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
@@ -146,7 +148,7 @@ banned-module-level-imports = [
 [tool.mypy]
 # CI compares the errors with scripts/mypy_baseline.txt, which may only shrink: see
 # scripts/typecheck.py and the coding standard.
-python_version = "3.14"
+python_version = "3.12"
 files = ["src/ictdesign"]
 warn_unused_ignores = true
 warn_redundant_casts = true

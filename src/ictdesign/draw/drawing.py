@@ -1,10 +1,13 @@
 """A drawing: its frame, shapes, layers and named styles, and the walk every output shares."""
 
+from __future__ import annotations
+
 import functools
 import math
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from operator import attrgetter
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -472,12 +475,12 @@ class Drawing:
 
             check_anchor(self.anchor)
 
-    def add(self, *items) -> Drawing:
+    def add(self, *items: Any) -> Drawing:
         self.items.extend(items)
         return self
 
     @keywords("state")
-    def style(self, it, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
+    def style(self, it: Any, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
         then the drawing's), then the defaults.
 
@@ -528,7 +531,7 @@ class Drawing:
         visit(self.items)
         return list(found.values())
 
-    def layer_of(self, it, inherited: str = "0") -> str:
+    def layer_of(self, it: Any, inherited: str = "0") -> str:
         """The layer a shape is on: its own ``layer`` unless that is "0", else its named
         style's ``layer`` (the drawing's styles), else ``inherited``, its group's. A group or
         a placed component is on its own layer, else ``inherited``."""
@@ -605,8 +608,9 @@ class Drawing:
         yield from walk(self.items, drawing=self)
 
     def bounds(self) -> tuple[float, float, float, float] | None:
-        """The content's extent (x0, y0, x1, y1), or None when empty."""
-        boxes = [b for it, t, _ in self.walk() if (b := shape_bounds(it, t, self.font))]
+        """The content's extent (x0, y0, x1, y1), or None when empty. A group with a ``clip``
+        reaches no further than its clip."""
+        boxes = list(_boxes(self, self.items, IDENTITY))
         if not boxes:
             return None
         return (min(b[0] for b in boxes), min(b[1] for b in boxes),
@@ -621,10 +625,38 @@ class Drawing:
         return self
 
 
+def _boxes(d: Drawing, items, t: Transform):
+    """The bounding box of each shape in ``items`` after ``t``, a clipped group's cut to its
+    clip."""
+    for it in items:
+        if isinstance(it, Group) and it.clip:
+            inner = list(_boxes(d, it.items, t @ it.transform))
+            if not inner:
+                continue
+            cx, cy, cw, ch = it.clip
+            c = shape_bounds(Rect(cx, cy, cw, ch), t @ it.transform, d.font)
+            if c is None:
+                continue
+            x0, y0 = max(min(b[0] for b in inner), c[0]), max(min(b[1] for b in inner), c[1])
+            x1, y1 = min(max(b[2] for b in inner), c[2]), min(max(b[3] for b in inner), c[3])
+            if x0 <= x1 and y0 <= y1:
+                yield (x0, y0, x1, y1)
+        elif isinstance(it, Group):
+            yield from _boxes(d, it.items, t @ it.transform)
+        elif isinstance(it, Use):
+            yield from _boxes(d, it.component.items, t @ it.transform)
+        elif b := shape_bounds(it, t, d.font):
+            yield b
+
+
 @keywords("layer", "drawing")
 def walk(
-    items, transform: Transform = IDENTITY, *, layer: str = "0", drawing: Drawing | None = None
-):
+    items: Iterable[Any],
+    transform: Transform = IDENTITY,
+    *,
+    layer: str = "0",
+    drawing: Drawing | None = None,
+) -> Iterator[tuple[Any, Transform, str]]:
     """Every shape in ``items`` with its transform and layer (by ``drawing.layer_of`` when a
     drawing is given, which knows its styles' layers).
 
@@ -708,7 +740,13 @@ def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
     return heads
 
 
-def bezier(p0, p1, p2, p3, t: float) -> tuple[float, float]:
+def bezier(
+    p0: tuple[float, float],
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    p3: tuple[float, float],
+    t: float,
+) -> tuple[float, float]:
     """The point at ``t`` (0 to 1) along the cubic Bézier curve from ``p0`` to ``p3`` with
     control points ``p1`` and ``p2``.
 
@@ -736,7 +774,9 @@ def bezier(p0, p1, p2, p3, t: float) -> tuple[float, float]:
             a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1])  # fmt: skip
 
 
-def curve_points(points, steps: int = 24) -> list[tuple[float, float]]:
+def curve_points(
+    points: Sequence[tuple[float, float]], steps: int = 24
+) -> list[tuple[float, float]]:
     """A ``Curve``'s points (1 + 3n) as ``steps`` straight steps a piece.
 
     Parameters
@@ -867,7 +907,14 @@ def earth_pieces(e: Earth) -> list[tuple[float, float, float, float]]:
     return pieces
 
 
-def dim_geometry(d: Dim, font: float):
+def dim_geometry(
+    d: Dim, font: float
+) -> tuple[
+    tuple[float, float, float, float],
+    list[tuple[float, float, float, float]],
+    list[tuple[float, float, float, float]],
+    tuple[float, float, float],
+]:
     """Dimension line, extension lines, tick marks and text position (x, y, rotation); the
     dimension's own ``size`` replaces ``font``.
 
@@ -957,7 +1004,7 @@ def text_box(it: Text) -> list[tuple[float, float]]:
     ]
 
 
-def outline(it, font: float) -> list[tuple[float, float]]:
+def outline(it: Any, font: float) -> list[tuple[float, float]]:
     """Points that bound a shape in its own coordinates (circles as their bounding square).
 
     Parameters
@@ -998,7 +1045,7 @@ def outline(it, font: float) -> list[tuple[float, float]]:
     return []
 
 
-def shape_bounds(it, t: Transform, font: float) -> tuple[float, float, float, float] | None:
+def shape_bounds(it: Any, t: Transform, font: float) -> tuple[float, float, float, float] | None:
     """The bounding box of a shape after a transform.
 
     Parameters
@@ -1049,7 +1096,7 @@ def hatches() -> tuple[str, ...]:
     return ("SOLID", *_hatches())
 
 
-def hatch_outline(it) -> list[tuple[float, float]]:
+def hatch_outline(it: Any) -> list[tuple[float, float]]:
     """The closed outline a hatch fills, for the shapes that take one.
 
     Parameters
@@ -1073,8 +1120,9 @@ def hatch_outline(it) -> list[tuple[float, float]]:
 
 
 @keywords("units", "dot")
-def hatch_segments(points, h: Hatch, *, units: str = "mm",
-                   dot: float = 0.1) -> list[tuple[float, float, float, float]]:  # fmt: skip
+def hatch_segments(
+    points: Sequence[tuple[float, float]], h: Hatch, *, units: str = "mm", dot: float = 0.1
+) -> list[tuple[float, float, float, float]]:
     """The strokes of hatch ``h`` across the closed outline ``points`` (drawing coordinates,
     y down), cut to it: each (x1, y1, x2, y2). Inside is by the even-odd rule. A pattern's dots
     are strokes ``dot`` long. ``SOLID``, and a name not in ``hatches()``, give none: the fill

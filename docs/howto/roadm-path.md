@@ -48,7 +48,7 @@ share:
 ```pycon
 >>> crowded = [slot, grid.slot_at(193.15, 75)]
 >>> grid.check_plan(crowded)
-['Slots at 193.10000 and 193.15000 THz overlap.']
+['Slots at 193.1 and 193.15 THz overlap.']
 >>> chart = grid.plan_drawing(crowded)
 ```
 

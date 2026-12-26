@@ -4,7 +4,7 @@ on:
     branches: [main, "release/**"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # Nightly on main, so the newest Python is tested at least daily (pull requests test 3.14).
+  # Nightly on main, so every supported Python is tested daily, whatever merged.
   schedule:
     - cron: "41 5 * * *"
 permissions:
@@ -47,25 +47,28 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ["3.14", "3.15"]
+        # Pull requests test the oldest supported Python, pushes to main and release/** the
+        # oldest and the newest, and the nightly run on main every one (docs-tests runs on 3.14
+        # everywhere). "test (3.14)" is still a required check, so on a pull request that job
+        # reports success without testing until the ruleset requires "test (3.12)" instead.
+        python: ${{ fromJSON(github.event_name == 'schedule' && '["3.12", "3.14", "3.15"]' || github.event_name == 'push' && '["3.12", "3.15"]' || '["3.12", "3.14"]') }}
     steps:
-      # Pull requests test the oldest supported Python only; 3.15 runs on every push to main
-      # and release/** and nightly. "test (3.15)" is still a required check, so on a pull request
-      # the job reports success without testing until the ruleset drops it.
-      - if: github.event_name == 'pull_request' && matrix.python != '3.14'
-        run: echo "::notice::Python ${{ matrix.python }} is tested after merge, not on pull requests."
-      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+      - if: github.event_name == 'pull_request' && matrix.python != '3.12'
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: echo "::notice::Python $PYTHON is tested nightly, not on pull requests."
+      - if: github.event_name != 'pull_request' || matrix.python == '3.12'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+      - if: github.event_name != 'pull_request' || matrix.python == '3.12'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+      - if: github.event_name != 'pull_request' || matrix.python == '3.12'
         run: uv sync --locked
       # In parallel (pytest-xdist); the docs tests run in their own job below.
-      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+      - if: github.event_name != 'pull_request' || matrix.python == '3.12'
         run: uv run pytest -q -n auto --ignore-glob="tests/test_docs*.py" --ignore=tests/test_blog_titles.py --ignore=tests/test_markdown_lines.py
   docs-tests:
     # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).

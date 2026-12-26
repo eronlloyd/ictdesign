@@ -19,11 +19,16 @@ in front of the set's PDF.
 """
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
 from .drawing import INK, MUTED, Drawing, Layer, standard_layers
 from .shapes import Line, Rect, Text
 from .text import text_width, wrap
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .sheets import SheetSet
+
 
 PURPOSES = ("For review", "For approval", "For bid", "For construction", "For record",
             "As requested")  # fmt: skip
@@ -66,7 +71,7 @@ def _revision(ss, name: str):
                            f"{', '.join(r.name for r in ss.revisions)}.")  # fmt: skip
 
 
-def transmittal_rows(ss, revision: str = "") -> list[tuple[str, str, str]]:
+def transmittal_rows(ss: "SheetSet", revision: str = "") -> list[tuple[str, str, str]]:
     """The sheets of ``ss`` issued at ``revision`` (the latest when empty), in set order: each
     sheet's number, title and that revision's name."""
     r = _revision(ss, revision)
@@ -89,7 +94,7 @@ def _field(x: float, y: float, label: str, value: str, width: float) -> tuple[li
     return out, yy - y
 
 
-def transmittal(ss, t: Transmittal) -> list[Drawing]:
+def transmittal(ss: "SheetSet", t: Transmittal) -> list[Drawing]:
     """The pages of transmittal ``t`` for sheet set ``ss``: a heading with the project, who it
     goes to and from, the purpose checked, the sheets issued, the remarks, and lines to sign."""
     from .sheets import Column, Table, notes_block

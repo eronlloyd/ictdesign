@@ -1,0 +1,93 @@
+{
+  "sheet": "busbar-and-liquid-loop",
+  "title": "Busbar and liquid loop: current and coolant for a high-power rack",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.1",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.1",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "OCP Open Rack V3 Base Specification, section 12.1, data/ocp.toml",
+    "Water and air properties and the 15 kW limit of contained room air: data/cooling.toml"
+  ],
+  "verify": [
+    "the rack maker's busbar rating, flow and share of heat to liquid"
+  ],
+  "tables": [
+    {
+      "name": "racks",
+      "title": "Busbar current and water flow by rack power",
+      "fields": [
+        {
+          "name": "rack",
+          "label": "Rack",
+          "unit": ""
+        },
+        {
+          "name": "bus_51v_a",
+          "label": "Busbar at 46 V",
+          "unit": "A"
+        },
+        {
+          "name": "bus_54v_a",
+          "label": "Busbar at 52 V",
+          "unit": "A"
+        },
+        {
+          "name": "flow_10c_lpm",
+          "label": "Water at a 10 °C rise",
+          "unit": "L/min"
+        }
+      ],
+      "items": [
+        {
+          "id": "rack-15kw",
+          "path": "busbar-and-liquid-loop/rack-15kw",
+          "rack": "15 kW rack",
+          "bus_51v_a": 326,
+          "bus_54v_a": 288,
+          "flow_10c_lpm": 21.6,
+          "source": "Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+        },
+        {
+          "id": "rack-40kw",
+          "path": "busbar-and-liquid-loop/rack-40kw",
+          "rack": "40 kW rack",
+          "bus_51v_a": 870,
+          "bus_54v_a": 769,
+          "flow_10c_lpm": 57.6,
+          "source": "Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+        },
+        {
+          "id": "rack-80kw",
+          "path": "busbar-and-liquid-loop/rack-80kw",
+          "rack": "80 kW rack",
+          "bus_51v_a": 1739,
+          "bus_54v_a": 1538,
+          "flow_10c_lpm": 115.2,
+          "source": "Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+        },
+        {
+          "id": "rack-120kw",
+          "path": "busbar-and-liquid-loop/rack-120kw",
+          "rack": "120 kW rack",
+          "bus_51v_a": 2609,
+          "bus_54v_a": 2308,
+          "flow_10c_lpm": 172.8,
+          "source": "Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+        },
+        {
+          "id": "rack-140kw",
+          "path": "busbar-and-liquid-loop/rack-140kw",
+          "rack": "140 kW rack",
+          "bus_51v_a": 3043,
+          "bus_54v_a": 2692,
+          "flow_10c_lpm": 201.6,
+          "source": "Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+        }
+      ]
+    }
+  ]
+}

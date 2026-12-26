@@ -213,7 +213,7 @@ def test_performance_rows():
     assert rows["Connector housing"] == "Green / Blue"
     assert rows["Cable attenuation"] == "1 dB/km at 1310 and 1550 nm"
     mm = dict(performance(assembly("lc-lc-duplex-om4-2m")))
-    assert mm["Insertion loss, per mated pair"].startswith("≤ 1.00 dB")
+    assert mm["Insertion loss, per mated pair"].startswith("≤ 1 dB")
     assert mm["Cable attenuation"] == "3.5 / 1.5 dB/km at 850 / 1300 nm"
     copper = dict(performance(assembly("cat6a-8p8c-3m")))
     assert list(copper) == ["Cable diameter"]

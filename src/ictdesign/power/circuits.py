@@ -56,9 +56,12 @@ values are from published summaries and are to be checked against the code (need
 validation).
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, field
 from functools import cache
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..data import by_slug, rows
@@ -66,6 +69,10 @@ from ..errors import ICTDesignError
 from ..precision import at_least, fmt, within
 from .ampacity import Ampacity, AmpacityError, ampacity
 from .conductors import Conductor, loop_ohm
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..spaces.racks import Rack
+
 
 __all__ = ["CircuitError", "PHASES", "SUPPLIES", "EDITIONS", "standard_ratings",
            "protection_for", "Feed", "Load", "Circuit", "CircuitResult", "FeedLoad",
@@ -378,7 +385,7 @@ class FeedLoad:
 
 
 @keywords("redundant")
-def rack_feeds(rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
+def rack_feeds(rack: Rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
     """A rack's planned draw (``spaces.racks.check``) on its ``feeds``. ``redundant`` (by
     default, when any feed is NetBox's *redundant* type) has each feed carry the whole rack, as
     A and B feeds do when one fails; otherwise the feeds share it evenly.

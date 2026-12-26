@@ -31,6 +31,7 @@ through the same chain backwards:
 (29.39, True)
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from .._compat import keywords
@@ -141,7 +142,9 @@ class Level:
 
 
 @keywords("source_dbmv")
-def chain_loss(chain, mhz: float, *, source_dbmv: float = 0.0) -> Level:
+def chain_loss(
+    chain: Iterable[Run | Split | Loss | Gain], mhz: float, *, source_dbmv: float = 0.0
+) -> Level:
     """Each part's loss at ``mhz``, and the level ``source_dbmv`` leaves after them all.
 
     Parameters
@@ -172,6 +175,12 @@ def _docsis(name: str | Interface) -> Interface:
     return i
 
 
+def _level[T](i: Interface, level: T | None, what: str) -> T:
+    if level is None:
+        raise BudgetError(f"{i.name} has no {what}.")
+    return level
+
+
 @dataclass(frozen=True, slots=True)
 class Downstream:
     """The levels at the outlet across the band, against a device's receive window."""
@@ -187,7 +196,7 @@ class Downstream:
 
     @property
     def failures(self) -> tuple[str, ...]:
-        lo, hi = self.interface.rx_dbmv
+        lo, hi = _level(self.interface, self.interface.rx_dbmv, "receive window")
         return tuple(
             f"At {v.mhz:g} MHz the outlet gets {v.level_dbmv:g} dBmV; {self.interface.name} "
             f"accepts {lo:g} to {hi:g} dBmV."
@@ -200,8 +209,14 @@ class Downstream:
 
 
 @keywords("mhz", "device", "source_tilt_db")
-def downstream(source_dbmv: float, chain, *, mhz=(54, 1000), device: str = "docsis-3.0",
-               source_tilt_db: float = 0.0) -> Downstream:  # fmt: skip
+def downstream(
+    source_dbmv: float,
+    chain: Sequence[Run | Split | Loss | Gain],
+    *,
+    mhz: Sequence[float] = (54, 1000),
+    device: str = "docsis-3.0",
+    source_tilt_db: float = 0.0,
+) -> Downstream:
     """The level at the outlet at each frequency in ``mhz`` (by default the band's ends, as far
     as the drop cables' data sheets go: 54 and 1000 MHz), from
     ``source_dbmv`` at the lowest frequency. ``source_tilt_db`` is how much higher the source
@@ -257,7 +272,8 @@ class Upstream:
 
     @property
     def headroom_db(self) -> float:
-        return round(self.interface.tx_max_dbmv - self.transmit_dbmv, 2)
+        most = _level(self.interface, self.interface.tx_max_dbmv, "transmit limit")
+        return round(most - self.transmit_dbmv, 2)
 
     @property
     def failures(self) -> tuple[str, ...]:
@@ -273,7 +289,13 @@ class Upstream:
 
 
 @keywords("mhz", "device")
-def upstream(target_dbmv: float, chain, *, mhz: float = 40, device: str = "docsis-3.0") -> Upstream:
+def upstream(
+    target_dbmv: float,
+    chain: Iterable[Run | Split | Loss | Gain],
+    *,
+    mhz: float = 40,
+    device: str = "docsis-3.0",
+) -> Upstream:
     """What the modem must transmit at ``mhz`` for its signal to reach the head of ``chain`` at
     ``target_dbmv``: the target plus the chain's loss there (gains are taken as passive
     upstream only if the amplifier passes the return band; give them as ``Loss`` otherwise).
@@ -300,7 +322,7 @@ def upstream(target_dbmv: float, chain, *, mhz: float = 40, device: str = "docsi
         The frequency is outside the device's upstream band.
     """
     i = _docsis(device)
-    lo, hi = i.upstream_mhz
+    lo, hi = _level(i, i.upstream_mhz, "upstream band")
     if not lo <= mhz <= hi:
         raise BudgetError(f"{i.name}'s upstream is {lo:g} to {hi:g} MHz.")
     return Upstream(i, target_dbmv, chain_loss(chain, mhz))
