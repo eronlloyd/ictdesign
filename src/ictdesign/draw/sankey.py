@@ -36,7 +36,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import KW_ONLY, dataclass
 
 from ..precision import at_least, close, within
-from ._clear import Box, leader, obstacles, spot
+from ._clear import Box, clear_tags, leader, obstacles, outlines, spot
 from .chart import PALETTE, ChartError, Series, _Chart, _slug, _tidy, nice_ticks
 from .drawing import INK, MUTED, Drawing, Layer, annotation, hex6
 from .shapes import Line, Meta, Polygon, Rect, Text
@@ -636,11 +636,15 @@ class FlowMap(_Amounts):
     The bands are to one scale: the most that passes any one place is ``widest`` wide, in the
     drawing's units (a 30th of its longer side when None). Flows that share a stretch lie side by
     side, centered on it, and those that turn off first lie outermost. ``font`` is the size of the
-    labels (an 85th of the longer side when None).
+    labels (an 85th of the longer side when None). ``bend`` is the radius that a band turns at,
+    measured on the middle of its way (one and a half times ``widest`` when None): give it the
+    trays' own (``pathways.components.sweep_radius`` and half a tray's width) and the bands
+    follow their fittings. A turn with less room is tighter.
 
     ``onto`` puts it on a drawing, with a label at each place a flow starts or ends, laid in the
-    clear, and a key. The bands of each kind go on a layer of their own (``"flows/<kind>"``) and
-    the labels and the key on ``"flows/labels"``.
+    clear, and a key. A pathway's tag that a band would cover moves to a clear place beside it,
+    with a line back to its tray. The bands of each kind go on a layer of their own
+    (``"flows/<kind>"``) and the labels and the key on ``"flows/labels"``.
 
     >>> from ictdesign.draw import Drawing
     >>> feed = Flow("PDU 1", "Row A", 120, points=((0, 0), (4000, 0), (4000, 3000)))
@@ -659,6 +663,7 @@ class FlowMap(_Amounts):
     title: str = ""
     widest: float | None = None
     font: float | None = None
+    bend: float | None = None
     format: str = "{:,g}"
     labels: bool = True
     key: bool = True
@@ -671,7 +676,7 @@ class FlowMap(_Amounts):
             if len(_flat(f.points)) < 2:
                 raise ChartError(f"The flow from {f.source!r} to {f.target!r} needs the points it "
                                  "goes along, two or more.")  # fmt: skip
-        for name in ("widest", "font"):
+        for name in ("widest", "font", "bend"):
             value = getattr(self, name)
             if value is not None and value <= 0:
                 raise ChartError(f"{name} is above zero, not {value:g}.")
@@ -716,14 +721,17 @@ class FlowMap(_Amounts):
             slugs[k] = _slug(k or "Flows", taken)
             d.layers[f"flows/{slugs[k]}"] = Layer(3, label=k or "Flows")
         d.layers["flows/labels"] = Layer(7, label="Labels and key")
-        blocked = [*avoid, *obstacles(d, w * h, font)] if self.labels or self.key else []
+        bend = self.bend or 1.5 * widest
         ways = _Ways(self.flows)
         scale = widest / self.most()
         hair = font * _HAIR
         thin = False
+        shapes = {i: ways.band(i, scale, bend) for i in range(len(self.flows))}
+        clear_tags(d, [*avoid, *(b for _, boxes in shapes.values() for b in boxes)], font)
+        blocked = [*avoid, *obstacles(d, w * h, font), *outlines(d, w * h, font)]
         for i in sorted(range(len(self.flows)), key=lambda i: -self.flows[i].amount):
             f = self.flows[i]
-            shape, boxes = ways.band(i, scale)
+            shape, boxes = shapes[i]
             blocked += boxes
             fine = f.amount * scale < hair
             thin = thin or fine
@@ -901,14 +909,15 @@ class _Ways:
             out.append((p, q, lo, hi, whole / 2))
         return out
 
-    def band(self, i: int, scale: float) -> tuple[tuple[Point, ...], list[Box]]:
-        """The outline of flow ``i``, and the boxes of its stretches."""
+    def band(self, i: int, scale: float, bend: float) -> tuple[tuple[Point, ...], list[Box]]:
+        """The outline of flow ``i``, which turns at the radius ``bend``, and the boxes of its
+        stretches."""
         spans = self._spans(i, scale)
         p, q, lo, hi, _ = spans[-1]
         long = math.dist(p, q)
         tip = min((hi - lo) * 0.6, long * 0.5)
-        left = _side(spans, 2, tip)
-        right = _side(spans, 3, tip)
+        left = _side(spans, 2, tip, bend)
+        right = _side(spans, 3, tip, bend)
         point = _at(p, q, long, (lo + hi) / 2)
         boxes = []
         for p, q, lo, hi, _ in spans:
@@ -935,11 +944,12 @@ def _at(p: Point, q: Point, along: float, off: float) -> Point:
     return p[0] + ux * along - uy * off, p[1] + uy * along + ux * off
 
 
-def _side(spans, edge: int, tip: float) -> list[Point]:
-    """One edge of a band: straight along each stretch, mitered where it turns, and eased across
-    where the band moves over because others joined or left."""
+def _side(spans, edge: int, tip: float, bend: float) -> list[Point]:
+    """One edge of a band: straight along each stretch, round the middle of the bend where it
+    turns, and eased across where the band moves over because others joined or left."""
     p, q, *_ = spans[0]
     out = [_at(p, q, 0, spans[0][edge])]
+    room = 0.5  # how much of the stretch a turn at its end may take
     for one, two in itertools.pairwise(spans):
         (p, q), (_, r) = one[:2], two[:2]
         a, b = one[edge], two[edge]
@@ -947,17 +957,38 @@ def _side(spans, edge: int, tip: float) -> list[Point]:
         ux, uy, vx, vy = ((q[0] - p[0]) / long, (q[1] - p[1]) / long,
                           (r[0] - q[0]) / on, (r[1] - q[1]) / on)  # fmt: skip
         cross = ux * vy - uy * vx
-        if abs(cross) > 0.05:  # a turn: where the two edges meet
-            # q + a·n1 + s·u = q + b·n2 + t·v, with n = (-uy, ux)
+        if abs(cross) > 0.05:  # a turn: an arc that touches both edges
+            # they meet where q + a·n1 + s·u = q + b·n2 + t·v, with n = (-uy, ux)
             dx, dy = b * -vy + a * uy, b * vx - a * ux
             s = (dx * vy - dy * vx) / cross
-            out.append((q[0] - uy * a + ux * s, q[1] + ux * a + uy * s))
+            meet = (q[0] - uy * a + ux * s, q[1] + ux * a + uy * s)
+            half = math.tan(math.atan2(abs(cross), ux * vx + uy * vy) / 2)
+            middle = min(bend, long * room / half, on * 0.5 / half)
+            inside = (a + b) / 2 * math.copysign(1, cross)  # how far this edge is toward it
+            out += _arc(meet, (ux, uy), (vx, vy), max(middle - inside, 0.0) * half)
+            room = 0.5
         elif close(a, b):
             out.append(_at(q, r, 0, b))
         else:
             start = min(one[4], on * 0.25)
             ease = min(max(abs(a - b) * 4, one[4]), on * 0.5)
             out += [_at(q, r, start + ease * k / 8, a + (b - a) * _smooth(k / 8)) for k in range(9)]
+            room = 0.25
     p, q, *_ = spans[-1]
     out.append(_at(p, q, math.dist(p, q) - tip, spans[-1][edge]))
     return out
+
+
+def _arc(meet: Point, u: Point, v: Point, reach: float, steps: int = 12) -> list[Point]:
+    """The arc that leaves the direction ``u`` and joins ``v``, touching each ``reach`` from where
+    they ``meet``."""
+    if close(reach, 0):
+        return [meet]
+    turn = math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])
+    radius = reach / math.tan(abs(turn) / 2)
+    x, y = meet[0] - u[0] * reach, meet[1] - u[1] * reach
+    side = math.copysign(radius, turn)
+    cx, cy = x - u[1] * side, y + u[0] * side
+    return [(cx + (x - cx) * math.cos(t) - (y - cy) * math.sin(t),
+             cy + (x - cx) * math.sin(t) + (y - cy) * math.cos(t))
+            for t in (turn * k / steps for k in range(steps + 1))]  # fmt: skip

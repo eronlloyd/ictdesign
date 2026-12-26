@@ -942,12 +942,13 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
 
     d = floor_plan(layout, routes=_swept_routes(layout, plan) if routes else None,
                    title=title or f"{layout.name or layout.floor.name}: tray fill")  # fmt: skip
+    tags = "cabling/labels" if routes else "pathways/fill"  # over the cables, to be read
     for status, color in FILL_COLORS.items():
         d.styles[f"fill-{status}"] = Style(fill=color, stroke=color, width=12.0, opacity=0.35,
                                            layer="pathways/fill")  # fmt: skip
         d.styles[f"fill-{status}-tag"] = Style(fill="#ffffff", stroke=color, width=14.0,
-                                               layer="pathways/fill")  # fmt: skip
-    d.styles["fill-label"] = Style(color="#1b1b1b", layer="pathways/fill")
+                                               layer=tags)  # fmt: skip
+    d.styles["fill-label"] = Style(color="#1b1b1b", layer=tags)
     d.styles["lane-divider"] = Style(stroke="#1b1b1b", width=14.0, dash=True,
                                      layer="pathways/fill")  # fmt: skip
     d.styles["lane-label"] = Style(color="#1b1b1b", layer="pathways/fill")

@@ -110,6 +110,7 @@ fittings, into the corners of its way.
 
 ```pycon
 >>> from ictdesign.draw.sankey import FlowMap, corners
+>>> from ictdesign.pathways.components import sweep_radius
 >>> from ictdesign.routing import build
 >>> from ictdesign.routing.search import shortest
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
@@ -123,11 +124,11 @@ fittings, into the corners of its way.
 ...     for k in range(1, 5):
 ...         _ = hall.place(Rack(cabinet, name=f"{row}{k}"), 2200 + 1700 * k, y_mm, facing="south")
 >>> hall.pathways += [
-...     Pathway("Feed", ((700, 4800), (2600, 4800)), 600),
-...     Pathway("Main", ((2600, 1800), (2600, 7800)), 600),
-...     Pathway("Row A", ((2600, 1800), (10300, 1800)), 300),
-...     Pathway("Row B", ((2600, 4800), (10300, 4800)), 300),
-...     Pathway("Row C", ((2600, 7800), (10300, 7800)), 300),
+...     Pathway("Feed", ((700, 4570), (2600, 4570)), 600),
+...     Pathway("Main", ((2600, 1570), (2600, 7570)), 600),
+...     Pathway("Row A", ((2600, 1570), (10300, 1570)), 600),
+...     Pathway("Row B", ((2600, 4570), (10300, 4570)), 600),
+...     Pathway("Row C", ((2600, 7570), (10300, 7570)), 600),
 ... ]
 >>> graph = build(hall)
 >>> fibers = {"A": (24, 24, 48, 48), "B": (24, 48, 48, 96), "C": (12, 12, 24, 24)}
@@ -138,8 +139,9 @@ fittings, into the corners of its way.
 ...         way = corners(route.points(), 500)
 ...         flows.append(Flow("MDA", f"{row}{k}", n, kind=f"Row {row}", points=way))
 >>> flows[0].points
-((1000, 4398), (1000, 4800), (2600, 4800), (2600, 1800), (4200, 1800), (4200, 1970))
->>> fiber_map = FlowMap(flows, unit="fibers", title="Fibers from the MDA")
+((1000, 4970), (1000, 4570), (2600, 4570), (2600, 1570), (4200, 1570), (4200, 1970))
+>>> bend_mm = sweep_radius(hall.pathways[0])[0] + 600 / 2
+>>> fiber_map = FlowMap(flows, unit="fibers", title="Fibers from the MDA", bend=bend_mm)
 >>> fiber_map.most()
 432
 >>> d = fiber_map.onto(floor_plan(hall, clearances=False, problems=False))
@@ -149,6 +151,11 @@ fittings, into the corners of its way.
 ![The hall in plan with fiber bands from the MDA along the trays to twelve cabinets, one color to a row, each narrower as cabinets take their share, with a label at each end and a key](images/flows-plan.svg)
 
 Flows that share a tray lie side by side, the first to turn off outermost, so none crosses another.
+They turn at `bend`, measured on the middle of the way: here the radius that the
+[trays' own bends](tray-routing.md) sweep at, plus half a tray's width. A tray's tag that the bands
+would cover moves beside it. All the trays are one width, so no bend needs a reducer;
+[`check_widths`](../reference/pathways/components.md) warns of one that nobody asked for.
+
 The bands are to one scale, given in the key, not to the trays': to see how full each tray is, use
 the [branch plans](tray-branches.md). `onto` leaves the plan as it was and returns a new drawing,
 with the bands of each kind on a layer of their own.

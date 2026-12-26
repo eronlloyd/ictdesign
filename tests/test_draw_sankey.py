@@ -1,10 +1,11 @@
 """Tests for ictdesign.draw.sankey: the chart, and flows laid along their routes."""
 
+import itertools
 import math
 
 import pytest
 
-from ictdesign.draw import Drawing, Polygon, Rect, Text, to_svg
+from ictdesign.draw import Drawing, Polygon, Rect, Style, Text, to_svg
 from ictdesign.draw.chart import ChartError
 from ictdesign.draw.sankey import Flow, FlowMap, SankeyChart, corners, differences
 
@@ -146,6 +147,36 @@ def test_a_band_keeps_its_width_round_a_corner_and_points_at_its_end():
     assert max(y for _, y in band.points) == 50 and (100.0, 50.0) in band.points
     xs = [x for x, y in band.points if y > 20 and y < 50]
     assert max(xs) - min(xs) == pytest.approx(4)
+
+
+def test_the_edges_of_a_turn_have_one_center():
+    way = ((0, 0), (100, 0), (100, 70))
+    band = laid([Flow("a", "b", 1, points=way)], bend=30)["a", "b"]
+    center = [math.dist(p, (70, 30)) for p in band.points if p[0] > 70 and p[1] < 30]
+    assert {round(r, 6) for r in center} == {26, 34}  # 8 wide, round the middle's 30
+
+
+def test_a_turn_with_less_room_is_tighter():
+    flow = Flow("a", "b", 1, points=((0, 0), (100, 0), (100, 20)))
+    band = laid([flow], bend=500)["a", "b"]
+    assert max(x for x, _ in band.points) == pytest.approx(104)
+    assert min(x for x, y in band.points if y > 5) >= 80
+
+
+def test_a_tray_tag_moves_out_from_under_the_bands():
+    plan = Drawing(view=(-20, -80, 260, 160), styles={
+        "pathway-tag": Style(fill="#fff", stroke="#c27c00"), "pathway-label": Style()})  # fmt: skip
+    plan.add(Rect(40, -5, 50, 10, style="pathway-tag"),
+             Text(42, 0, "Main", 5, anchor="start", style="pathway-label"),
+             Rect(0, 60, 50, 10, style="pathway-tag"),
+             Text(2, 65, "Other", 5, anchor="start", style="pathway-label"))  # fmt: skip
+    d = FlowMap(TREE, widest=8, font=4).onto(plan)
+    tags = {b.text: a for a, b in itertools.pairwise(d.items)
+            if isinstance(a, Rect) and a.style == "pathway-tag"}  # fmt: skip
+    assert (tags["Other"].x, tags["Other"].y) == (0, 60)
+    main = tags["Main"]
+    assert (main.w, main.h) == (50, 10) and (main.y >= 4 or main.y + 10 <= -4)
+    assert len(plan.items) == 4 and plan.items[0].x == 40
 
 
 def test_flows_going_opposite_ways_lie_side_by_side():

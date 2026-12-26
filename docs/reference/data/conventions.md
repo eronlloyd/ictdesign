@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-31 rows.
+32 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -46,6 +46,7 @@ design it checks, matched against applies_to.
 | radius-tags-and-centerlines | pathways | Tray detail drawings show each fitting's radius tag and the centerlines, with… | convention | warning | [] | [] | radii=False or centerlines=False turns them off for a cleaner sheet. | [ictdesign.pathways.detail.add_pathways, tests/test_pathways_detail.py::test_… | [] | 2026-12-14 | [1] |
 | waterfall-front | pathways | A row tray sits over its cabinets with the waterfall on its front (patching) … | convention | warning | [waterfall-front] | [data-hall] | Rows with vertical cable managers land the waterfall over the manager. | [ictdesign.pathways.components.check_waterfalls, tests/test_pathways_detail.p… | [] | 2026-12-14 | [1] |
 | junction-fittings | pathways | Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each… | convention | warning | [] | [] |  | [ictdesign.pathways.components.fitting_outline, tests/test_routing_branches.p… | [tray_fittings] | 2026-12-23 | [1] |
+| one-tray-width | pathways | A tray keeps one width through its whole run and round its bends; it changes … | convention | warning | [tray-reducer] | [] | Where a reducer is specified, override the convention with the reason. | [ictdesign.pathways.components.check_widths, tests/test_pathways_detail.py::t… | [] | 2026-12-26 | [1] |
 | tray-supports | pathways | Tray is supported at its ends, near every fitting and splice and within the s… | convention | warning | [support-clash, support-fitting, support-span, support-end, support-splice] | [] | Double hangers where a code or the load requires them. | [ictdesign.pathways.components.check_supports, tests/test_pathways_detail.py:… | [support_rules] | 2026-12-14 | [2] |
 | no-square-turns | routing | Every turn of a route is a bend at the cable's radius, J-hook runs included; … | standard | error | [] | [] |  | [ictdesign.routing.verify.verify, tests/test_routing_verify.py::test_the_chec… | [bend_radius] | 2026-12-14 | [3] |
 | deterministic-routes | routing | The same layout and cables always give the same routes and dressing, with a f… | convention | error | [] | [] |  | [tests/test_routing_golden.py::test_routes_match_their_goldens, tests/test_ro… | [routing_rules] | 2026-12-14 | [1] |

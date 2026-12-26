@@ -3,9 +3,11 @@ the leader that ties it to its subject."""
 
 import math
 from collections.abc import Sequence
+from dataclasses import replace
+from itertools import pairwise
 
 from .drawing import Drawing, shape_bounds
-from .shapes import Dim, Line
+from .shapes import Dim, Line, Polygon, Rect, Text
 
 Box = tuple[float, float, float, float]
 
@@ -58,12 +60,14 @@ def spot(w: float, h: float, near, taken: list[Box], area: Box, step: float,
         grow += max(w, h) + step
 
 
-def obstacles(d: Drawing, area: float, pad: float = 200.0) -> list[Box]:
+def obstacles(d: Drawing, area: float, pad: float = 200.0, *, grid: bool = True) -> list[Box]:
     """The boxes of what a card must not cover on a plan of ``area``: racks, labels and symbols,
     not the floor, the spaces or the grid lines behind them. A long dimension counts as its line
-    and figure, ``pad`` to each side."""
+    and figure, ``pad`` to each side. ``grid`` counts the floor's tiles too."""
     out = []
-    for it, t, _ in d.walk():
+    for it, t, layer in d.walk():
+        if not grid and layer.startswith("grid"):
+            continue
         box = shape_bounds(it, t, d.font)
         if box is None or isinstance(it, Line):
             continue
@@ -74,3 +78,66 @@ def obstacles(d: Drawing, area: float, pad: float = 200.0) -> list[Box]:
         elif isinstance(it, Dim):
             out.append((box[0], it.y1 - it.offset - pad, box[2], it.y1 - it.offset + pad))
     return out
+
+
+def outlines(d: Drawing, area: float, pad: float) -> list[Box]:
+    """Boxes ``pad`` wide along the upright and level edges of what ``obstacles`` leaves out for
+    its size, such as a floor's walls, and along long lines, so that no label lies across them."""
+
+    def along(a: tuple[float, float], b: tuple[float, float]) -> None:
+        if min(abs(a[0] - b[0]), abs(a[1] - b[1])) < pad / 2:
+            out.append((min(a[0], b[0]) - pad / 2, min(a[1], b[1]) - pad / 2,
+                        max(a[0], b[0]) + pad / 2, max(a[1], b[1]) + pad / 2))  # fmt: skip
+
+    out: list[Box] = []
+    for it, t, layer in d.walk():
+        if layer.startswith("grid"):
+            continue
+        if isinstance(it, Line):
+            a, b = t.apply(it.x1, it.y1), t.apply(it.x2, it.y2)
+            if math.dist(a, b) > math.sqrt(area) / 4:
+                along(a, b)
+            continue
+        if not isinstance(it, Rect | Polygon):
+            continue
+        box = shape_bounds(it, t, d.font)
+        if box is None or (box[2] - box[0]) * (box[3] - box[1]) < area / 12:
+            continue
+        x0, y0, x1, y1 = box
+        ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        if isinstance(it, Polygon):
+            ring = [t.apply(x, y) for x, y in it.points]
+        for a, b in pairwise([*ring, ring[0]]):
+            along(a, b)
+    return out
+
+
+def clear_tags(d: Drawing, over: Sequence[Box], pad: float, area: Box | None = None) -> None:
+    """Move each pathway's tag that ``over`` would cover to a clear place in ``area`` (the view
+    when None), level, with a line from the tray it names. The drawing is changed."""
+    pairs = [(i, a, b) for i, (a, b) in enumerate(pairwise(d.items))
+             if isinstance(a, Rect) and isinstance(b, Text) and a.style == "pathway-tag"
+             and hits((a.x, a.y, a.x + a.w, a.y + a.h), over)]  # fmt: skip
+    if not pairs:
+        return
+    moved = {j for i, *_ in pairs for j in (i, i + 1)}
+    kept = [it for i, it in enumerate(d.items) if i not in moved]
+    d.items[:] = kept
+    if area is None:
+        x, y, w, h = d.view
+        area = (x, y, x + w, y + h)
+    size = (area[2] - area[0]) * (area[3] - area[1])
+    taken = [*over, *obstacles(d, size, pad, grid=False), *outlines(d, size, pad)]
+    look = d.styles["pathway-tag"]
+    for _, tag, text in pairs:
+        wide, tall = max(tag.w, tag.h), min(tag.w, tag.h)
+        near = (tag.x + tag.w / 2, tag.y + tag.h / 2)
+        gap = pad * 0.3
+        found = spot(wide + 2 * gap, tall + 2 * gap, near, taken, area, pad * 0.5)
+        box = (found[0] + gap, found[1] + gap, found[2] - gap, found[3] - gap)
+        taken.append(box)
+        d.add(Line(*near, *leader(near, box)[1], stroke=look.stroke, width=look.width,
+                   layer=look.layer or "labels"),
+              replace(tag, x=box[0], y=box[1], w=wide, h=tall),
+              replace(text, x=box[0] + tall / 4, y=(box[1] + box[3]) / 2, rotate=0.0,
+                      anchor="start"))  # fmt: skip
