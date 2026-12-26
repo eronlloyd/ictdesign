@@ -238,6 +238,8 @@ package covers.
 - [Draw flows as a Sankey diagram, or on the plan](flows.md): power, heat and fiber as bands as wide
   as their amounts, checked so that what goes into a step comes out, and laid along their routes on
   a plan or an elevation.
+- [Build an IngeTrazo component library](ingetrazo-library.md): every cataloged part as an IngeTrazo
+  component, some with options, formulas and doors that open on a click.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.
