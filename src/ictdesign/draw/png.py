@@ -4,7 +4,7 @@
 ``png_file`` the bytes of a PNG file, and ``png_files`` those of many drawings (a sheet
 set's pages), drawn side by side in worker processes. Shapes are drawn at ``supersample``
 times the size and scaled down, so lines and text come out smooth. Text is set in the bundled
-DejaVu Sans (``draw.text``), as in the SVG and PDF, unless ``font`` names another file.
+the bundled fonts (``draw.text``), as in the SVG and PDF, unless ``font`` names another file.
 
 >>> from ictdesign.draw import Drawing, Rect, Text
 >>> from ictdesign.draw.png import png_file
@@ -22,7 +22,7 @@ from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, hex6
 from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
 from .shapes import Style
-from .text import FONT_FILE
+from .text import FONT_FILE, runs, text_width
 from .transform import Transform
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -74,8 +74,8 @@ def to_image(
         The image's width in pixels, its height in proportion; ``dpi`` is then only recorded
         in the file.
     font
-        A TrueType or OpenType font file for text, by default the bundled DejaVu Sans
-        (``draw.text.FONT_FILE``), whose widths labels are fitted to.
+        A TrueType or OpenType font file for text, by default the bundled fonts of
+        ``draw.text``, whose widths labels are fitted to.
 
     Raises
     ------
@@ -104,16 +104,30 @@ def to_image(
         raise PngError(f"The image would be {out_w} × {out_h} pixels; lower dpi ({dpi:g}) "
                          "or give width_px.")  # fmt: skip
     paper = _rgba(background) if background else (0, 0, 0, 0)
-    fonts: dict[float, object] = {}
+    fonts: dict[tuple[str, float], object] = {}
     turned: dict[tuple, tuple] = {}  # rotated labels, drawn once each
-    face = font or FONT_FILE
 
-    def get_font(px: float):
+    def get_font(face: str, px: float):
         size = max(1.0, round(px * 4) / 4)  # to a quarter pixel, so widths stay true
-        if size not in fonts:
+        if (face, size) not in fonts:
             # Basic layout, which doesn't kern, sets text to the widths draw.text gives.
-            fonts[size] = ImageFont.truetype(face, size, layout_engine=ImageFont.Layout.BASIC)
-        return fonts[size]
+            basic = ImageFont.Layout.BASIC
+            fonts[face, size] = ImageFont.truetype(face, size, layout_engine=basic)
+        return fonts[face, size]
+
+    def pieces(op: TextOp):
+        """Each piece of a label that one font draws: the font file, the text, how far across
+        and below the label's point it goes, and its anchor there."""
+        for row, below in op.rows:
+            parts = [(font, row)] if font else runs(row, op.face)
+            if len(parts) < 2:
+                yield (parts[0][0] if parts else FONT_FILE), row, 0.0, below, op.anchor
+                continue
+            width = text_width(row, op.size, face=op.face)
+            x = {"start": 0.0, "middle": -width / 2, "end": -width}[op.anchor]
+            for file, piece in parts:
+                yield file, piece, x, below, "start"
+                x += text_width(piece, op.size, face=op.face)
 
     hidden: dict[str, bool] = {}
 
@@ -204,12 +218,12 @@ def to_image(
             turn = Transform.rotate(op.rotate)
             dx, dy = t.vector(*turn.vector(1.0, 0.0))
             angle = math.degrees(math.atan2(-dy, dx))
-            f = get_font(op.size * t.scale_factor)
-            a = {"start": "ls", "middle": "ms", "end": "rs"}[op.anchor]
             fill = _rgba(op.color)
             halo = max(1, round(op.halo_width * t.scale_factor)) if op.halo else 0
-            for row, below in op.rows:
-                bx, by = turn.vector(0.0, below)
+            for file, row, across, below, anchor in pieces(op):
+                f = get_font(file, op.size * t.scale_factor)
+                a = {"start": "ls", "middle": "ms", "end": "rs"}[anchor]
+                bx, by = turn.vector(across, below)
                 ox, oy = t.apply(op.x + bx, op.y + by)
                 if abs(angle) < 0.01:
                     canvas.text(

@@ -213,4 +213,5 @@ def av_transports() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(transport_table(),),
         category="Physical security and A/V",
+        revision=2,  # r2: set in IBM Plex
     )

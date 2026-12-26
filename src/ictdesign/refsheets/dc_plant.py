@@ -149,4 +149,5 @@ def dc_plants() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(reach_table(),),
         category="Power",
+        revision=2,  # r2: set in IBM Plex
     )

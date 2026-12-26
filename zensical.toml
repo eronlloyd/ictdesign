@@ -398,6 +398,7 @@ nav = [
       { "draw.text" = "reference/draw/text.md" },
       { "draw.transform" = "reference/draw/transform.md" },
       { "draw.transmittal" = "reference/draw/transmittal.md" },
+      { "draw.truetype" = "reference/draw/truetype.md" },
     ] },
     { "Schematics" = [
       "reference/schematic/index.md",

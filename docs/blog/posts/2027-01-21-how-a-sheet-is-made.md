@@ -101,7 +101,7 @@ test fails until the author looks at it and raises the revision in the footer:
 
 ```pycon
 >>> len(s.digest("wide")), s.revision
-(64, 1)
+(64, 2)
 ```
 
 That catches the change nobody meant to make. A second test checks one number by hand, from

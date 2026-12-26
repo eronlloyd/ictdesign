@@ -20,11 +20,12 @@ Version 0.6.1 runs on Python 3.12 and 3.13 as well as 3.14, so it installs besid
 current QGIS. It adds the tools to install and check an AI rack (cable validation workbooks,
 dressing plans, phase balance, link faults, cooling and a hall survey), three design guides of
 several pages, long drawings spread over pages, tray offsets, breakouts and route elevations,
-Wi-Fi channel plans and guides for perimeters, security VLANs and installed PONs. Assembly
-drawings now bend every cable at its least bend radius or wider. Before you upgrade, check two
-changes: TRACE records are marked `"trace": "0.1"` instead of `"1.0"`, and problem messages and
-drawing labels write quantities with each unit's own decimals (`1.2 dB`, not `1.20 dB`), so a
-test that compares their text needs new expected values.
+Wi-Fi channel plans and guides for perimeters, security VLANs and installed PONs. Drawings are
+set in IBM Plex, and assembly drawings bend every cable at its least bend radius or wider. Before
+you upgrade, check three changes: TRACE records are marked `"trace": "0.1"` instead of `"1.0"`;
+problem messages and drawing labels write quantities with each unit's own decimals (`1.2 dB`, not
+`1.20 dB`); and every drawing changes a little with the new font, so a test that compares text or
+images needs new expected values.
 
 ### Added
 - `schematic.Element.placement`: how a schematic placed an element, or an error that says it is not in
@@ -149,6 +150,9 @@ test that compares their text needs new expected values.
   84 outlets, with its own fundamentals, the floor plan, trays and firestop, bonding, the rack, Power over
   Ethernet, the UPS, addresses in IPv4 and IPv6, certification, a PDF catalog of its cords, and the building
   of four such floors (#978).
+- SVG files carry the characters they use from the bundled fonts (#1050), so they look the same where
+  the fonts aren't installed. That adds some kilobytes to a file: `svg_file(fonts=False)` leaves them
+  out, `to_svg(fonts=True)` puts them in, and `draw.truetype` makes the small fonts.
 
 ### Changed
 - The [TRACE](https://www.ictdesign.dev/standards/trace/) draft is numbered 0.1 instead of 1.0, on the
@@ -174,6 +178,14 @@ test that compares their text needs new expected values.
   performance figures has no empty Performance table (#976).
 - **Python 3.12 and 3.13** are supported: the minimum is now 3.12 instead of 3.14, so the library
   installs in the Python versions that NetBox and current QGIS installers run.
+- `draw.equations` sets equations in IBM Plex Math (#1050): variables in italics, labels, numbers and
+  units upright, and the spacing, radicals and tall parentheses of the font's own math table.
+  `Sym(upright=True)` keeps a letter upright, and `Text(face="math")` sets any text in the math font.
+- Every output sets text in IBM Plex Sans instead of DejaVu Sans (#1050). It is about 9% narrower,
+  so labels, wrapped notes and tables take less room and drawings change a little; a character it
+  lacks is drawn from IBM Plex Math, then from DejaVu Sans. All three fonts come with the package.
+  `draw.text.FONT_FILE` is now Plex Sans, `MATH_FILE` and `SYMBOL_FILE` name the others, and a DXF
+  names `IBMPlexSans-Regular.ttf`. Every reference sheet is at a new revision.
 
 ### Fixed
 - A `draw.sheets.SheetSet` whose `paper` is changed to a size's name (`"ANSI B"`) after it was made
@@ -216,6 +228,10 @@ test that compares their text needs new expected values.
   plug on multimode fiber, which 400 Gb/s SR4 optics use: `MPO-12/APC/unpinned → MPO-12/APC/unpinned,
   OM4, 10 m, type B`. An angled LC or SC on multimode is still refused. The sheet gives the end the
   multimode return loss grade, not the single-mode one (#977).
+- A label placed on a sheet through a view keeps its vertical anchor, line spacing and halo (#1050).
+  They were dropped, so text set by its baseline or top sat about a third of its height off, which
+  pushed the numbers of a fraction toward its bar on the reference sheets.
+
 <!-- --8<-- [end:v0-6-1] -->
 
 ## 0.6.0 (2026-12-20)

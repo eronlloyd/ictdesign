@@ -11,7 +11,7 @@ a style gives it a color and halo as it gives any label.
 >>> [t.text for t in g.items]
 ['F', 'I', 'B', 'E', 'R']
 >>> [round(t.rotate) for t in g.items]  # the R, across the corner, starts to turn down
-[0, 0, 0, 0, 339]
+[0, 0, 0, 0, 340]
 
 ``place_labels(drawing, labels)`` places ``Label``\\s for points, lines and areas where they
 touch nothing: no text, no line, no shape's edge, and no shape of a kind to ``avoid``

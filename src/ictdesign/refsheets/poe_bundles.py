@@ -139,4 +139,5 @@ def poe_bundle_limits() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(bundle_table(),),
         category="Copper",
+        revision=2,  # r2: set in IBM Plex
     )

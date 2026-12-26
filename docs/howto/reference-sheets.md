@@ -267,7 +267,7 @@ read on one, which is why the RJ45 sheet, with its wide pin table, isn't offered
 >>> s.check("wide")
 []
 >>> s.check("square")[0].message
-"93 text item(s) under 11 px, the smallest 5.6 px ('1')."
+"93 text item(s) under 11 px, the smallest 5.8 px ('1')."
 ```
 
 ## Write it out
@@ -314,7 +314,7 @@ all. Its Producer and Author are ictdesign.dev.
 
 ```pycon
 >>> s.revision, s.pages
-(1, 1)
+(2, 1)
 ```
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:

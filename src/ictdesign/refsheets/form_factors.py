@@ -207,7 +207,7 @@ def pluggable_form_factors() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="pluggable-form-factors",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # r3: set in IBM Plex
         title="Pluggable form factors: SFP, QSFP and OSFP families",
         lede=(
             "Every module to one scale, front (the cable end) to the left. Sizes from the MSA "

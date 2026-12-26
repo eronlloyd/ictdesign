@@ -159,4 +159,5 @@ def cable_listings() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(listing_table(),),
         category="Standards and units",
+        revision=2,  # r2: set in IBM Plex
     )

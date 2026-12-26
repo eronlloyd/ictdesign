@@ -21,7 +21,12 @@ The OTDR field table (src/ictdesign/data/sor.toml) draws on:
 - OTDRFile, Copyright BaldrAI Ltd., Apache License 2.0 (https://github.com/BaldrAI/OTDRFile)
 - sor-format by otdrmaster, CC BY 4.0 (https://github.com/otdrmaster/sor-format)
 
-The drawing font (src/ictdesign/draw/fonts/DejaVuSans.ttf) is DejaVu Sans 2.37, unmodified:
+The drawing fonts are in src/ictdesign/draw/fonts. IBMPlexSans-Regular.ttf (version 3.006) and
+IBMPlexMath-Regular.ttf (version 1.000) are IBM Plex as IBM publishes it, unpacked from WOFF2:
+- Copyright 2017 IBM Corp. with Reserved Font Name "Plex", SIL Open Font License 1.1, in
+  src/ictdesign/draw/fonts/LICENSE-IBM-Plex.txt (https://github.com/IBM/plex)
+
+DejaVuSans.ttf, for characters IBM Plex lacks, is DejaVu Sans 2.37, unmodified:
 - DejaVu fonts, changes in the public domain; Bitstream Vera Fonts, Copyright 2003 Bitstream,
   Inc.; Arev Fonts, Copyright 2006 Tavmjong Bah. Under the license in
   src/ictdesign/draw/fonts/LICENSE-DejaVu.txt (https://dejavu-fonts.github.io/)
