@@ -132,9 +132,31 @@ class Port:
 
 
 @dataclass(frozen=True, slots=True)
+class Detail:
+    """Something on a product that is too small to be an element of its own: a port, a bay, a
+    handle, a vent. It is a box ``at`` its lower left front corner in the type's frame, of
+    ``size`` (width, depth, height), and ``parts`` are in it or on it. ``is_open`` is a bay with
+    nothing in front of it. ``key`` starts with the type's key; ``key_on`` gives it on an
+    element."""
+
+    key: str
+    kind: str
+    name: str
+    at: Point3
+    size: Point3
+    is_open: bool = False
+    parts: tuple[Detail, ...] = ()
+
+    def key_on(self, type_key: str, element_key: str) -> str:
+        """Its key on an element of the type: ``port:rack:A1/switch:4:12``."""
+        return self.key.replace(type_key, element_key, 1)
+
+
+@dataclass(frozen=True, slots=True)
 class ElementType:
     """A product type: its key, IFC class and predefined type, name, property sets and, when
-    its occurrences share one shape, that shape (a representation map)."""
+    its occurrences share one shape, that shape (a representation map). ``details`` are what is
+    on it: an IngeTrazo file has a component for each, an IFC file the ports of its elements."""
 
     key: str
     ifc_class: str
@@ -144,6 +166,7 @@ class ElementType:
     psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
     geometry: tuple[Geometry, ...] = ()
     style: str = ""
+    details: tuple[Detail, ...] = ()
 
     @property
     def global_id(self) -> str:

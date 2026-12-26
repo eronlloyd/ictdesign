@@ -36,6 +36,7 @@ def test_every_part_with_a_size_has_a_model_at_that_size(slug):
     assert len(model.elements) == 1 + sum(n for _, n in e.holds)
     doc = igz_document(model)["scene"]
     points = [[a + b for a, b in zip(at, p, strict=True)] for g, at in _walk(doc["groups"])
+              if "kind" not in g["ext"]["ictdesign"]  # not what stands out on its faces
               for f in doc["protos"][g["proto"]]["faces"] for p in f["vertices"]]  # fmt: skip
     w, h, d = e.size_mm()
     for (low, high), size in zip(_bounds(points), (w, d, h), strict=True):
@@ -46,7 +47,7 @@ def test_every_part_with_a_size_has_a_model_at_that_size(slug):
 def test_rack_model_has_unique_keys_and_known_parents():
     model = rack_model(fitted_rack(MGX))
     keys = [e.key for e in model.elements]
-    assert len(set(keys)) == len(keys) == 45
+    assert len(set(keys)) == len(keys) == 49
     assert {e.parent for e in model.elements} == {"", keys[0]}
     assert {e.type_key for e in model.elements if e.type_key} == {t.key for t in model.types}
 
@@ -76,12 +77,15 @@ def test_files_are_valid_ifc(tmp_path, schema, what):
 def test_igz_shares_shapes_and_keeps_classes_and_ids():
     model = rack_model(fitted_rack(MGX))
     scene = igz_document(model)["scene"]
-    groups = [g for g, _ in _walk(scene["groups"])]
+    every = [g for g, _ in _walk(scene["groups"])]
+    groups = [g for g in every if "kind" not in g["ext"]["ictdesign"]]
     assert len(groups) == len(model.elements)
-    assert len(scene["protos"]) == 8  # the rack, four parts, the busbar and two manifolds
+    used = {g["proto"] for g in groups}
+    assert len(used) == 12  # the rack, its frame's four, four parts, the busbar, two manifolds
     assert [g["ifc"] for g in groups] == [
         {"class": e.ifc_class, "name": e.name} for e in model.elements
     ]
+    groups = every
     assert len({g["uid"] for g in groups}) == len(groups)
     assert igz_document(rack_model(fitted_rack(MGX)))["scene"] == scene
     layers = {layer["name"] for layer in scene["layers"]}
@@ -131,4 +135,6 @@ def test_obj_names_its_materials_and_parts(tmp_path):
     used = {r.split()[1] for r in obj.splitlines() if r.startswith("usemtl")}
     assert used == {r.split()[1] for r in mtl.splitlines() if r.startswith("newmtl")}
     names = [r for r in obj.splitlines() if r.startswith("o ")]
-    assert len(set(names)) == len(names) == 45
+    assert (
+        len(set(names)) == len(names) == 48
+    )  # all but the rack, which is its frame and what is in it

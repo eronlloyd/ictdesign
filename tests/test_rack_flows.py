@@ -72,4 +72,6 @@ def test_equipment_hangs_from_a_two_post_channel():
     assert "depth" not in {p.kind for p in rack.check()}  # it is open at the rear
     svg = to_svg(fitted_views(rack))
     assert "base angle" in svg and "top angle" in svg
-    assert len(rack_model(rack).types[0].geometry) == 8
+    assert (
+        sum(len(e.geometry) for e in rack_model(rack).elements if e.ifc_class == "IfcMember") == 8
+    )

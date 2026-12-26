@@ -66,6 +66,10 @@ compared by their normals. That is a common method in 3D graphics, and the code 
 `ifc/igz.py` was merged into `release/0.7` before this review. It was checked the same way, and
 nothing in it had to change but its description of where the format was learned.
 
+`ifc/igz.py` has since gained the ports, bays and handles on a device (#1061). It was compared
+again: the longest run as written is still the identity matrix, and the only new long run with
+names made alike is a table of colors, which has other names and other values.
+
 ## If it has to change
 
 The two modules stand alone: no other module of the library needs them, so they can be moved to a

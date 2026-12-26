@@ -75,12 +75,12 @@ import json
 from pathlib import Path
 
 from ictdesign.ifc.igz import igz_document
-from ictdesign.ifc.igz_library import Attribute, make_dynamic, with_fronts
+from ictdesign.ifc.igz_library import Attribute, make_dynamic
 from ictdesign.ifc.racks import equipment_model
 from ictdesign.spaces.rack_equipment import equipment
 
 switch = equipment("management-switch-1ru")
-doc = with_fronts(igz_document(equipment_model(switch)))
+doc = igz_document(equipment_model(switch))
 top = doc["scene"]["groups"][0]
 top["component"] = True
 make_dynamic(

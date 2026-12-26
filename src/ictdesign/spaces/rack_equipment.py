@@ -29,26 +29,45 @@ from __future__ import annotations
 import math
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, partial
 from typing import Any, Literal
 
 from ..data import rows
-from ..draw import INK, MUTED, Circle, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
+from ..draw import (
+    INK,
+    MUTED,
+    Circle,
+    Dim,
+    Drawing,
+    Group,
+    Meta,
+    Polygon,
+    Rect,
+    Style,
+    Text,
+    Use,
+    standard_layers,
+    translate,
+)
 from ..draw import Line as Stroke
+from ..draw.parts import Blocks, leaf_shapes, rekeyed
 from ..parts.assembly import Line, PartType
 from .device_faces import (
     FACE_STYLES,
     Slot,
+    bay_module_key,
     face_callouts,
     face_items,
     face_layout,
+    face_tree,
 )
 from .racks import InterfaceTemplate, RackError
 
 __all__ = ["VIEWS", "Connection", "ControlPort", "Equipment", "PowerSpec",
-           "equipment", "equipment_items", "equipment_face",
+           "busbar_clip_mm", "equipment", "equipment_items", "equipment_face",
            "equipment_rear", "equipment_side_style", "equipment_isometric", "equipment_view",
-           "equipment_views", "isometric_box", "module_faces", "port_places",
+           "equipment_views", "isometric_box", "isometric_point", "module_faces", "part_key_of",
+           "port_places",
            "EQUIPMENT_STYLES"]  # fmt: skip
 
 
@@ -375,17 +394,22 @@ def _vents(x: float, y: float, w: float, h: float, pitch: float = 9.0) -> Iterab
                    style="vent")  # fmt: skip
 
 
-def _module_face(m: Equipment, x: float, y: float, w: float, h: float) -> list:
+def part_key_of(e: Equipment) -> str:
+    """The key of a part that stands on its own, not in a rack: ``rack-equipment:psu-3kw``."""
+    return f"rack-equipment:{e.slug}"
+
+
+def _module_face(m: Equipment, w: float, h: float, key: str) -> list:
     """A module in its bay: what its ``device_faces`` rows put on its front, else a handle, and a
     vent when it is wide enough."""
     g = _group(m)
-    out: list = [Rect(x, y, w, h, style=f"{g}-front", title=m.name)]
+    out: list = [Rect(0, 0, w, h, style=f"{g}-front", title=m.name)]
     layout = face_layout(m)
     if layout.slots:
-        out += face_items(layout, x, y, styles=_slot_styles(g))
+        out += face_items(layout, styles=_slot_styles(g), key=key)
     elif w >= 40:
-        out += _vents(x + w * 0.12, y + h * 0.18, w * 0.76, h * 0.28)
-        out.append(Rect(x + w * 0.25, y + h * 0.62, w * 0.5, h * 0.18, rx=h * 0.06,
+        out += _vents(w * 0.12, h * 0.18, w * 0.76, h * 0.28)
+        out.append(Rect(w * 0.25, h * 0.62, w * 0.5, h * 0.18, rx=h * 0.06,
                         style="plain-top"))  # fmt: skip
     return out
 
@@ -422,14 +446,16 @@ def _label_x(e: Equipment, width_mm: float) -> float | None:
 
 
 def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: bool = True,
-                   seated: Collection[str] = ()) -> list:  # fmt: skip
+                   seated: Collection[str] = (), key: str = "",
+                   blocks: Blocks | None = None) -> list:  # fmt: skip
     """The front of a part at full size in mm, its top left corner at ``x_mm``, ``y_mm``: its
     modules side by side in their bays, or the bays, vents and doors that tell one kind from
-    another.
+    another. The outline comes first, then a group for each thing on it (``draw.parts``).
     What is on it and where comes from its ``device_faces`` layout. ``seated`` names the cages
-    with a transceiver in them."""
+    with a transceiver in them. ``key`` is the part's own, which the ids of what is on it start
+    from, and ``blocks`` the drawing's components, so that alike modules are drawn once."""
     w, h, _ = e.size_mm()
-    g = _group(e)
+    g, key, blocks = _group(e), key or part_key_of(e), blocks or Blocks(EQUIPMENT_STYLES)
     layout = face_layout(e)
     out: list = [Rect(x_mm, y_mm, w, h, style=f"{g}-front", title=e.name)]
     size = min(h * 0.42, 26.0)
@@ -437,29 +463,37 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
         modules = [m for m, n in e.holds for _ in range(n)]
         for m, p in zip(modules, layout.places("bay").values(), strict=False):
             left, _, _, top = p.box_mm
-            out += _module_face(m, x_mm + left, y_mm + h - top, p.width_mm, p.height_mm)
+            of, wide, high = bay_module_key(key, p.name), p.width_mm, p.height_mm
+            out.append(Group((blocks.place(
+                f"{m.slug}-front", partial(_module_face, m, wide, high),
+                (x_mm + left, y_mm + h - top), Meta.of(of, "module", type=m.slug),
+                title=m.name, like=(m, wide, high)),), title=p.name,
+                meta=Meta.of(f"{key}/bay:{p.name}", "bay", name=p.name)))  # fmt: skip
         layout = replace(layout, slots=tuple(s for s in layout.slots if s.kind != "bay"))
     elif e.kind in _FLOOR_KINDS:
         middle = x_mm + w / 2
-        out += [
+        out.append(Group((
             Stroke(middle, y_mm + 60, middle, y_mm + h - 100, style="detail"),
             Rect(x_mm + 40, y_mm + 60, w - 80, h - 160, style="detail"),
             Rect(middle - 45, y_mm + h / 2 - 90, 20, 180, rx=8, style="vent"),
             Rect(middle + 25, y_mm + h / 2 - 90, 20, 180, rx=8, style="vent"),
-        ]
+        ), title="doors", meta=Meta.of(f"{key}/doors:1", "doors")))  # fmt: skip
         size = 60.0
     elif e.kind == "rear-door":
-        for i in range(int((h - 200) // 60)):
-            out.append(Stroke(x_mm + 50, y_mm + 100 + i * 60, x_mm + w - 50, y_mm + 100 + i * 60,
-                              style="detail"))  # fmt: skip
+        out.append(Group(tuple(
+            Stroke(x_mm + 50, y_mm + 100 + i * 60, x_mm + w - 50, y_mm + 100 + i * 60,
+                   style="detail") for i in range(int((h - 200) // 60))),
+            title="coil", meta=Meta.of(f"{key}/coil:1", "coil")))  # fmt: skip
         size = 60.0
     elif e.kind == "manifold":
-        for p in layout.places().values():
+        for part in face_tree(layout, key):
+            p = part.place
             left, _, _, top = p.box_mm
             out.append(Rect(x_mm + left, y_mm + h - top, p.width_mm, p.height_mm,
-                            rx=p.width_mm / 2, style="cooling-top", title=p.name))  # fmt: skip
+                            rx=p.width_mm / 2, style="cooling-top", title=p.name,
+                            meta=Meta.of(part.key, p.kind, name=p.name)))  # fmt: skip
         return out
-    out += face_items(layout, x_mm, y_mm, seated=seated, styles=_slot_styles(g))
+    out += face_items(layout, x_mm, y_mm, seated=seated, styles=_slot_styles(g), key=key)
     across = _label_x(e, w)
     if label and across is not None:
         down = h * (0.25 if e.floor_standing else 0.5)
@@ -468,27 +502,41 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
     return out
 
 
-def equipment_rear(e: Equipment, x_mm: float = 0, y_mm: float = 0) -> list:
+def busbar_clip_mm(e: Equipment) -> tuple[float, float, float, float]:
+    """Where a part's busbar clip is drawn on its rear, at the middle: its left edge and lower
+    edge, its width and its height. The size is schematic."""
+    w, h, _ = e.size_mm()
+    high = min(h * 0.7, 34.0)
+    return w / 2 - 20, (h - high) / 2, 40.0, high
+
+
+def equipment_rear(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, key: str = "") -> list:
     """The rear of a part at full size in mm, its top left corner at ``x_mm``, ``y_mm``: its
     outline to size, and what has to be connected there (``Equipment.connections``). The busbar
     clip is at the middle; the inlets and couplings are where the part's ``device_faces`` layout
-    has them, spread evenly and schematic when it has none."""
+    has them, spread evenly and schematic when it has none. ``key`` is as for
+    ``equipment_face``."""
     w, h, _ = e.size_mm()
+    key = key or part_key_of(e)
     out: list = [Rect(x_mm, y_mm, w, h, style=f"{_group(e)}-front", title=f"{e.name}, rear")]
-    clip = min(h * 0.7, 34.0)
     if any(c.kind == "busbar" and c.face == "rear" for c in e.connections):
-        out.append(Rect(x_mm + w / 2 - 20, y_mm + (h - clip) / 2, 40, clip, style="copper",
-                        title="busbar clip"))  # fmt: skip
+        left, low, wide, high = busbar_clip_mm(e)
+        out.append(Rect(x_mm + left, y_mm + low, wide, high, style="copper",
+                        title="busbar clip",
+                        meta=Meta.of(f"{key}/busbar-clip:1", "busbar-clip")))  # fmt: skip
     layout = face_layout(e, "rear")
+    inlets = tuple(s for s in layout.slots if s.kind == "inlet")
     others = tuple(s for s in layout.slots if s.kind != "inlet")
     out += face_items(replace(layout, slots=others), x_mm, y_mm,
-                      styles=_slot_styles(_group(e)))  # fmt: skip
-    for p in layout.places("inlet").values():
+                      styles=_slot_styles(_group(e)), key=key)  # fmt: skip
+    for part in face_tree(replace(layout, slots=inlets), key):
+        p = part.place
         left, _, _, top = p.box_mm
         liquid = p.name.startswith("liquid")
         out.append(Rect(x_mm + left, y_mm + h - top, p.width_mm, p.height_mm,
                         rx=p.height_mm / 2 if liquid else 3,
-                        style="coolant" if liquid else "vent", title=p.name))  # fmt: skip
+                        style="coolant" if liquid else "vent", title=p.name,
+                        meta=Meta.of(part.key, p.kind, name=p.name)))  # fmt: skip
     return out
 
 
@@ -496,28 +544,31 @@ VIEWS = ("front", "rear", "left", "right", "top", "bottom", "isometric")
 """The views ``equipment_view`` draws."""
 
 
-def _view_items(e: Equipment, view: str, x: float, y: float) -> list:
-    """One flat view of a part with its top left corner at ``x``, ``y``."""
+def _view_items(e: Equipment, view: str, x: float, y: float,
+                blocks: Blocks | None = None) -> list:  # fmt: skip
+    """One flat view of a part with its top left corner at ``x``, ``y``, as one group."""
     w, h, d = e.size_mm()
-    g = _group(e)
+    g, key = _group(e), part_key_of(e)
     if view == "front":
-        return equipment_face(e, x, y, label=e.floor_standing)
-    if view == "rear":
-        return equipment_rear(e, x, y)
-    if view in ("left", "right"):
-        return [Rect(x, y, d, h, style=f"{g}-side", title=f"{view} side")]
-    out: list = [Rect(x, y, w, d, style=f"{g}-top", title=view)]
-    if view == "top" and e.holds:  # modules slide in from the front, the lower edge
+        out = equipment_face(e, x, y, label=e.floor_standing, blocks=blocks)
+    elif view == "rear":
+        out = equipment_rear(e, x, y)
+    elif view in ("left", "right"):
+        out = [Rect(x, y, d, h, style=f"{g}-side", title=f"{view} side")]
+    else:
+        out = [Rect(x, y, w, d, style=f"{g}-top", title=view)]
+    if view == "top":  # modules, bays and what is in them go in from the front, the lower edge
+        bays = list(face_layout(e).places("bay").values())
         modules = [m for m, n in e.holds for _ in range(n)]
-        for m, p in zip(modules, face_layout(e).places("bay").values(), strict=False):
-            mw, _, md = m.size_mm()
-            out.append(Rect(x + p.x_mm - mw / 2, y + d - md, mw, md, style="detail",
-                            title=m.name))  # fmt: skip
-    elif view == "top":  # bays, and what is in them, go in from the front
-        bays = [p for p in face_layout(e).places("bay").values() if p.depth_mm]
-        out += [Rect(x + p.x_mm - p.width_mm / 2, y + d - p.depth_mm, p.width_mm, p.depth_mm,
-                     style="detail", title=p.name) for p in bays]  # fmt: skip
-    return out
+        inside = (
+            [(p, m.name, *m.size_mm()[::2]) for m, p in zip(modules, bays, strict=False)]
+            if (e.holds)
+            else [(p, p.name, p.width_mm, p.depth_mm) for p in bays if p.depth_mm]
+        )
+        out += [Rect(x + p.x_mm - pw / 2, y + d - pd, pw, pd, style="detail", title=name,
+                     meta=Meta.of(f"{key}/bay:{p.name}", "bay", name=p.name))
+                for p, name, pw, pd in inside]  # fmt: skip
+    return [Group(tuple(out), title=e.name, meta=Meta.of(key, "device", type=e.slug))]
 
 
 def equipment_view(e: Equipment, view: str = "front") -> Drawing:
@@ -532,7 +583,9 @@ def equipment_view(e: Equipment, view: str = "front") -> Drawing:
                  font=font, stroke=1.0, styles=dict(EQUIPMENT_STYLES),
                  layers=standard_layers())  # fmt: skip
     if view == "isometric":
-        return dr.add(*equipment_isometric(e)).fit(font)
+        whole = Group(tuple(equipment_isometric(e)), title=e.name,
+                      meta=Meta.of(part_key_of(e), "device", type=e.slug))  # fmt: skip
+        return dr.add(whole).fit(font)
     across = d if view in ("left", "right") else w
     down = d if view in ("top", "bottom") else h
     dr.add(*_view_items(e, view, 0, 0),
@@ -542,11 +595,11 @@ def equipment_view(e: Equipment, view: str = "front") -> Drawing:
     return dr.fit(font)
 
 
-def _iso(x: float, y: float, z: float) -> tuple[float, float]:
-    """A point ``x`` to the right along the front, ``y`` back from it and ``z`` up, seen from
-    the front, the right and above."""
+def isometric_point(x_mm: float, y_mm: float, z_mm: float) -> tuple[float, float]:
+    """Where a point is in the isometric views: ``x_mm`` to the right along the front, ``y_mm``
+    back from it and ``z_mm`` up, seen from the front, the right and above."""
     c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
-    return round((x + y) * c, 3), round(x * s - y * s - z, 3)
+    return round((x_mm + y_mm) * c, 3), round(x_mm * s - y_mm * s - z_mm, 3)
 
 
 def isometric_box(size_mm: tuple[float, float, float], at: tuple[float, float, float],
@@ -561,20 +614,31 @@ def isometric_box(size_mm: tuple[float, float, float], at: tuple[float, float, f
         ((0, 0, h), (w, 0, h), (w, d, h), (0, d, h)),
     )
     return [
-        Polygon(tuple(_iso(x + a, y + b, z + c) for a, b, c in face), style=style, title=title)
+        Polygon(
+            tuple(isometric_point(x + a, y + b, z + c) for a, b, c in face),
+            style=style,
+            title=title,
+        )
         for face, style in zip(corners, styles, strict=True)
     ]
 
 
-def _on_front(item: Rect | Stroke | Polygon | Circle, h: float,
-              at: tuple[float, float, float]) -> Polygon | Stroke:  # fmt: skip
-    """A shape of a front ``h`` high, turned onto the front of a solid at ``at`` in isometric
-    view."""
+def _on_front(item, h: float, at: tuple[float, float, float], blocks: Blocks):
+    """An item of a front ``h`` high, turned onto the front of a solid at ``at`` in isometric
+    view, with what it groups. None for text, which is left out."""
     x, y, z = at
 
     def turn(u: float, v: float) -> tuple[float, float]:
-        return _iso(x + u, y, z + h - v)
+        return isometric_point(x + u, y, z + h - v)
 
+    if isinstance(item, Use):  # drawn once here too, about its own 0, 0
+        c, (u, v) = item.component, item.transform.apply(0, 0)
+        if not (inside := _turned(c.items, 0.0, (0, 0, 0), blocks)):
+            return None
+        return blocks.place(f"{c.name}-isometric", lambda own: rekeyed(inside, c.name, own),
+                            turn(u, v), item.meta, title=item.title, like=c)  # fmt: skip
+    if isinstance(item, Group):
+        return replace(item, items=_turned(item.items, h, at, blocks))
     if isinstance(item, Stroke):
         return Stroke(*turn(item.x1, item.y1), *turn(item.x2, item.y2), style=item.style)
     if isinstance(item, Polygon):
@@ -582,6 +646,8 @@ def _on_front(item: Rect | Stroke | Polygon | Circle, h: float,
     if isinstance(item, Circle):
         item = Rect(item.cx - item.r, item.cy - item.r, item.r * 2, item.r * 2, rx=item.r,
                     style=item.style)  # fmt: skip
+    if not isinstance(item, Rect):
+        return None
     left, top, w, tall = item.x, item.y, item.w, item.h
     if item.rx and item.rx * 2 >= max(w, tall):  # a circle
         rim = [math.radians(15 * i) for i in range(24)]
@@ -589,23 +655,27 @@ def _on_front(item: Rect | Stroke | Polygon | Circle, h: float,
                   for a in rim]  # fmt: skip
     else:
         points = [(left, top), (left + w, top), (left + w, top + tall), (left, top + tall)]
-    return Polygon(tuple(turn(u, v) for u, v in points), style=item.style, title=item.title)
+    return Polygon(tuple(turn(u, v) for u, v in points), style=item.style, title=item.title,
+                   meta=item.meta)  # fmt: skip
+
+
+def _turned(items: Iterable, h: float, at: tuple[float, float, float], blocks: Blocks) -> tuple:
+    turned = (_on_front(i, h, at, blocks) for i in items)
+    return tuple(i for i in turned if i is not None and (not isinstance(i, Group) or i.items))
 
 
 def equipment_isometric(e: Equipment, at: tuple[float, float, float] = (0, 0, 0), *,
-                        face: bool = True) -> list:  # fmt: skip
+                        face: bool = True, key: str = "",
+                        blocks: Blocks | None = None) -> list:  # fmt: skip
     """A part as a solid in isometric view, seen from the front, the right and above, with its
     lower front left corner at ``at`` (right, back and up, mm). What is on its front is drawn
-    too, without the names; ``face=False`` leaves the front plain."""
-    g = _group(e)
+    too, without the names; ``face=False`` leaves the front plain. ``key`` and ``blocks`` are as
+    for ``equipment_face``."""
+    g, blocks = _group(e), blocks or Blocks(EQUIPMENT_STYLES)
     out = isometric_box(e.size_mm(), at, (f"{g}-front", f"{g}-side", f"{g}-top"), e.name)
     if face:
-        front = equipment_face(e, label=False)[1:]  # the first is the outline
-        out += [
-            _on_front(i, e.size_mm()[1], at)
-            for i in front
-            if isinstance(i, Rect | Stroke | Polygon | Circle)
-        ]
+        front = equipment_face(e, label=False, key=key)[1:]  # the first is the outline
+        out += _turned(front, e.size_mm()[1], at, blocks)
     return out
 
 
@@ -634,7 +704,9 @@ def module_faces(e: Equipment) -> Drawing:
             named = face_callouts(layout, at, down, size_mm=font, style="view-label")
         items = equipment_face(e, at, down, label=False) if layout.side == "front" else (
             equipment_rear(e, at, down))  # fmt: skip
-        dr.add(*items, *named.items,
+        whole = Group(tuple(items), title=e.name,
+                      meta=Meta.of(part_key_of(e), "device", type=e.slug))  # fmt: skip
+        dr.add(whole, *named.items,
                Text(at, down - named.above_mm - font * 1.2, layout.side.upper(), font,
                     anchor="start", style="view-label"))  # fmt: skip
         if wide:
@@ -703,15 +775,11 @@ def equipment_views(e: Equipment) -> Drawing:
         Dim(0, top_y, 0, top_y + d, f"{d:g}", -font * 1.5, vertical=True,
             layer="equipment/dimensions"),
     ]  # fmt: skip
-    iso = equipment_isometric(e)
-    pts = [p for s in iso if isinstance(s, Polygon) for p in s.points]
+    iso = Group(tuple(equipment_isometric(e)), title=e.name,
+                meta=Meta.of(part_key_of(e), "device", type=e.slug))  # fmt: skip
+    pts = [t.apply(*p) for s, t in leaf_shapes([iso]) if isinstance(s, Polygon) for p in s.points]
     dx, dy = w + gap - min(p[0] for p in pts), -gap - max(p[1] for p in pts)
-    for s in iso:
-        if isinstance(s, Stroke):
-            items.append(Stroke(s.x1 + dx, s.y1 + dy, s.x2 + dx, s.y2 + dy, style=s.style))
-        else:
-            items.append(Polygon(tuple((px + dx, py + dy) for px, py in s.points),
-                                 style=s.style, title=s.title))  # fmt: skip
+    items.append(replace(iso, transform=translate(dx, dy)))
     items += [
         Text(w + gap, low_y + d / 2, e.name, font * 1.2, anchor="start"),
         Text(w + gap, low_y + d / 2 + font * 1.6, _view_note(e), font * 0.8,

@@ -5,6 +5,7 @@ import pytest
 from ictdesign.cabling.rack_catalog import part_sheet
 from ictdesign.data import rows
 from ictdesign.draw import to_svg
+from ictdesign.draw.parts import leaf_shapes
 from ictdesign.spaces.device_faces import FaceError, FaceLayout, Slot, face_items, face_layout
 from ictdesign.spaces.fitted_racks import (
     FittedRack,
@@ -115,7 +116,7 @@ def test_module_faces_name_everything_and_mark_what_is_assumed():
 def test_contacts_and_lights():
     face = FaceLayout(80, 40, (Slot("connector", 40, 20, "power", width_mm=60, height_mm=12,
                                     contacts="HHSL"),))  # fmt: skip
-    assert len(face_items(face)) == 1 + 3 + 12
+    assert len([*leaf_shapes(face_items(face))]) == 1 + 3 + 12
     with pytest.raises(FaceError, match="contacts"):
         Slot("connector", 1, 1, "x", width_mm=1, height_mm=1, contacts="Q")
     with pytest.raises(FaceError, match="light"):
@@ -205,7 +206,8 @@ def test_an_isometric_view_shows_what_is_on_the_front(slug):
 
 def test_the_fitted_rack_shows_its_fronts_in_isometric():
     plain = 3 * (41 + 6)
-    assert len(fitted_isometric(fitted_rack("mgx-1.2-example"), title=False).items) > 5 * plain
+    d = fitted_isometric(fitted_rack("mgx-1.2-example"), title=False)
+    assert len([*leaf_shapes(d.items)]) > 5 * plain
 
 
 def test_the_cartridges_and_the_trays_have_the_same_interconnect():
