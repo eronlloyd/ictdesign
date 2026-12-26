@@ -197,16 +197,19 @@ class TestText:
         ttlib = pytest.importorskip("fontTools.ttLib")
         font = ttlib.TTFont(text.FONT_FILE)
         cmap, hmtx, em = font.getBestCmap(), font["hmtx"], font["head"].unitsPerEm
+        behind = ttlib.TTFont(text.MATH_FILE)  # draws the ⌀ the text font lacks
         for s in (
             "24-port patch panel",
             "WWW",
             "il1",
             "Cat 6A · 23 AWG",
             "4 × 1¼ in – 90°",
-            "⌀ 25",
         ):
             expected = sum(hmtx[cmap[ord(c)]][0] for c in s) * 10 / em
             assert math.isclose(text_width(s, 10), expected)
+        diameter = behind["hmtx"][behind.getBestCmap()[ord("⌀")]][0]
+        assert behind["head"].unitsPerEm == em
+        assert math.isclose(text_width("⌀", 10), diameter * 10 / em)
         assert math.isclose(text.CAP_HEIGHT, font["glyf"]["H"].yMax / em)
         assert math.isclose(text.DESCENT, -font["hhea"].descent / em)
 

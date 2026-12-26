@@ -993,7 +993,7 @@ def text_box(it: Text) -> list[tuple[float, float]]:
     """
     from .text import CAP_HEIGHT, DESCENT, baselines, text_width
 
-    w = text_width(it.text, it.size)
+    w = text_width(it.text, it.size, face=it.face)
     x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[it.anchor]
     rows = baselines(it.text, it.size, valign=it.valign, line_spacing=it.line_spacing)
     top, bottom = rows[0][1] - it.size * CAP_HEIGHT, rows[-1][1] + it.size * DESCENT

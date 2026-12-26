@@ -4,7 +4,9 @@ Shapes carry their ``Meta`` as ``data-id``, ``data-kind`` and ``data-<key>`` att
 their titles as ``<title>`` (hover text and an accessible name), so a page can make parts
 interactive with a small script and no framework. Components are written once in ``<defs>``
 and placed with ``<use>``. Nothing is styled inline, so the SVG works under a strict
-Content-Security-Policy.
+Content-Security-Policy. A file (``svg_file``) carries the characters it uses from the bundled
+fonts (``draw.text``) in a ``<style>``, so it looks the same on every machine; an editor such as
+Inkscape doesn't read them there and shows IBM Plex if it is installed.
 
 A part with a link (``Meta.href``, see ``draw.links``) is wrapped in ``<a href="…">``, and a
 drawing with an ``anchor`` takes it as the root's ``id``.
@@ -17,6 +19,8 @@ nested inside their parent. Other SVG viewers draw the groups as usual.
 
 from __future__ import annotations
 
+import base64
+import functools
 import math
 import re
 from xml.sax.saxutils import escape, quoteattr
@@ -35,15 +39,27 @@ from .lower import (
     lower_items,
 )
 from .shapes import Anchor, Component, Meta, Slot, Style
-from .text import FONT_NAME, LINE_SPACING, baselines
+from .text import (
+    FONT_FILE,
+    FONT_NAME,
+    LINE_SPACING,
+    MATH_FILE,
+    MATH_NAME,
+    SYMBOL_FILE,
+    baselines,
+    font_of,
+)
 from .transform import _f
+from .truetype import font
 
 
-@keywords("standalone", "theme", "id_prefix", "classes", "class_prefix", "interactive", "layers")
+@keywords(
+    "standalone", "theme", "id_prefix", "classes", "class_prefix", "interactive", "layers", "fonts"
+)
 def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
            theme: dict[str, Style] | None = None, id_prefix: str = "", classes: bool = False,
            class_prefix: str = "d-", interactive: bool = False,
-           layers: bool = True) -> str:  # fmt: skip
+           layers: bool = True, fonts: bool = False) -> str:  # fmt: skip
     """The drawing as an ``<svg>`` element.
 
     ``standalone`` adds the namespace and a physical size for a file; ``id_prefix`` keeps
@@ -54,6 +70,8 @@ def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
     script (``interactive_script()``): hover, select, keyboard focus and a ``draw:select``
     event for parts that carry a ``Meta`` id. ``layers`` writes the drawing's layers as
     Inkscape layers; ``False`` keeps the content in drawing order, without them.
+    ``fonts`` embeds the characters the drawing uses, so it looks the same where the fonts
+    aren't installed; a page that holds several drawings can serve the fonts once instead.
 
     Parameters
     ----------
@@ -75,14 +93,51 @@ def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
         Whether to mark the drawing for the interactive script.
     layers
         Whether to write the layers as Inkscape layers.
+    fonts
+        Whether to embed the characters of the bundled fonts that the drawing uses.
 
     Returns
     -------
     str
         The SVG text.
     """
-    return "".join(_write(drawing, css_class, standalone, theme, id_prefix, classes,
-                          class_prefix, interactive, layers)[0])  # fmt: skip
+    out, r = _write(drawing, css_class, standalone, theme, id_prefix, classes, class_prefix,
+                    interactive, layers)  # fmt: skip
+    svg = "".join(out)
+    css = font_css(r.used) if fonts else ""
+    return _with_style(svg, css) if css else svg
+
+
+def font_css(used: dict[str, set[str]]) -> str:
+    """``@font-face`` rules that embed characters of the bundled fonts, as ``to_svg`` writes
+    them: a small font of each file's characters, as a ``data:`` address.
+
+    Parameters
+    ----------
+    used
+        A font file of ``draw.text`` to the characters to embed from it.
+
+    Returns
+    -------
+    str
+        The CSS, empty for no characters.
+
+    Examples
+    --------
+    >>> from ictdesign.draw.text import FONT_FILE
+    >>> font_css({FONT_FILE: set("Rack")})[:44]
+    "@font-face{font-family:'ictdesign Sans';src:"
+    """
+    return "".join(
+        f"@font-face{{font-family:'{name}';src:url(data:font/ttf;base64,"
+        f"{_embedded(file, ''.join(sorted(used[file])))}) format('truetype')}}"
+        for file, name in _FAMILIES.items() if used.get(file))  # fmt: skip
+
+
+@functools.lru_cache(maxsize=256)
+def _embedded(file: str, chars: str) -> str:
+    small = font(file).subset(chars, _FAMILIES[file], _NOTICES[file])
+    return base64.b64encode(small).decode("ascii")
 
 
 def to_svg_fragment(drawing: Drawing, part: str, *, wrap: bool = False,
@@ -188,7 +243,8 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
 
 
 def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-             animate: bool = False, metadata: str | dict[str, str] = "") -> bytes:  # fmt: skip
+             animate: bool = False, metadata: str | dict[str, str] = "",
+             fonts: bool = True) -> bytes:  # fmt: skip
     """A standalone SVG file, at full size in the drawing's units.
 
     ``metadata`` is written as the file's ``<metadata>``: text, or Dublin Core terms in RDF
@@ -205,6 +261,9 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         Whether to write the parts' state animations in the file.
     metadata
         Text, or a dict of Dublin Core terms and ``license``, for the file's ``<metadata>``.
+    fonts
+        Whether to embed the characters of the bundled fonts that the drawing uses, some
+        kilobytes, so the file looks the same where the fonts aren't installed.
 
     Returns
     -------
@@ -232,12 +291,12 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     True
     """
     if not animate:
-        body = to_svg(drawing, standalone=True, theme=theme)
+        body = to_svg(drawing, standalone=True, theme=theme, fonts=fonts)
     else:
         from .states import state_css
 
         css = state_css(drawing, theme)
-        body = to_svg(drawing, standalone=True, theme=theme, classes=True)
+        body = to_svg(drawing, standalone=True, theme=theme, classes=True, fonts=fonts)
         if css:
             body = _with_style(body, css)
     if metadata:
@@ -313,13 +372,17 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
     total = sum(times)
     x, y, w, h = frames[0].view
     units = frames[0].units
+    used: dict[str, set[str]] = {}
     keyframes, shown, states, body = [], [], [], []
     start = 0.0
     for i, d in enumerate(frames):
         # Each frame's own ids and classes, so frames with different styles can't clash.
         prefix = f"f{i}-"
-        body.append(to_svg(d, css_class=f"ictdraw-frame ictdraw-frame-{i}", theme=theme,
-                           id_prefix=prefix, classes=True, class_prefix=prefix))  # fmt: skip
+        out, r = _write(d, f"ictdraw-frame ictdraw-frame-{i}", False, theme, prefix, True,
+                        prefix, False, True)  # fmt: skip
+        body.append("".join(out))
+        for file, chars in r.used.items():
+            used.setdefault(file, set()).update(chars)
         states += state_css(d, theme, class_prefix=prefix).splitlines()
         a, b = 100 * start / total, 100 * (start + times[i]) / total
         steps = ["0% { visibility: hidden; }"] if a > 0 else []
@@ -339,7 +402,7 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
         f'<svg viewBox="{_f(x)} {_f(y)} {_f(w)} {_f(h)}" role="img"'
         f' xmlns="http://www.w3.org/2000/svg" width="{_f(w)}{units}" height="{_f(h)}{units}">',
         f"<title>{escape(label)}</title>" if label else "",
-        "<style>" + escape("\n".join(css)) + "</style>",
+        "<style>" + font_css(used) + escape("\n".join(css)) + "</style>",
         *body,
         "</svg>",
     ]
@@ -371,8 +434,20 @@ def _with_style(svg: str, css: str) -> str:
 
 
 _KEY = re.compile(r"[^a-z0-9-]+")
-# The bundled font first, then faces as wide or narrower, so fitted labels still fit.
-FONT_FAMILY = f"'{FONT_NAME}', Helvetica, Arial, sans-serif"
+# The names the embedded fonts have in an SVG. They are not the fonts' own, which their license
+# reserves for the fonts as published, and so never pick up another version that is installed.
+_FAMILIES = {FONT_FILE: "ictdesign Sans", MATH_FILE: "ictdesign Math",
+             SYMBOL_FILE: "ictdesign Symbols"}  # fmt: skip
+_PLEX = (
+    "Copyright IBM Corp. A subset of {}, SIL Open Font License 1.1 (https://openfontlicense.org)"
+)
+_NOTICES = {FONT_FILE: _PLEX.format(FONT_NAME), MATH_FILE: _PLEX.format(MATH_NAME),
+            SYMBOL_FILE: "Copyright Bitstream, Inc. A subset of DejaVu Sans, "
+                         "https://dejavu-fonts.github.io/License.html"}  # fmt: skip
+# The embedded fonts first, then the installed ones, then what most machines have.
+_BEHIND = f"'ictdesign Symbols', '{FONT_NAME}'"
+FONT_FAMILY = f"'ictdesign Sans', 'ictdesign Math', {_BEHIND}, Helvetica, Arial, sans-serif"
+MATH_FAMILY = f"'ictdesign Math', 'ictdesign Sans', '{MATH_NAME}', serif"
 _HIDDEN = ("", ' display="none"')  # a shape whose style isn't visible, for a state to show
 INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
 SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -493,6 +568,7 @@ class _Renderer:
         self.clips = 0
         self.part = part  # a part's id, to note where it is written (``to_svg_fragment``)
         self.spans: list[tuple[int, int]] = []
+        self.used: dict[str, set[str]] = {}  # each font file's characters, to embed
 
     def cls(self, source) -> str:
         """The class attribute for a shape's named style, when classes are on."""
@@ -516,6 +592,8 @@ class _Renderer:
             if isinstance(op, PathOp):
                 out.append(self.path(op))
             elif isinstance(op, TextOp):
+                for ch in set(op.text) - {"\n"}:
+                    self.used.setdefault(font_of(ch, op.face), set()).add(ch)
                 meta = getattr(op.source, "meta", NO_META)
                 attrs = self.cls(op.source) + meta_attrs(meta) + _HIDDEN[op.hidden]
                 out.append(_text(op, attrs, titled(getattr(op.source, "title", ""), meta)))
@@ -675,6 +753,8 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
     x, y, rows = op.x, op.y, op.rows
     transform = f' transform="rotate({_f(-op.rotate)} {_f(x)} {_f(y)})"' if op.rotate else ""
     head = f'<text x="{_f(x)}" y="{_f(y + rows[0][1])}" font-size="{_f(op.size)}"'
+    if op.face == "math":
+        head += f' font-family="{MATH_FAMILY}"'
     head += f' fill="{op.color}" text-anchor="{op.anchor}"{transform}{attrs}'
     if op.halo:  # stroked under the fill: half the stroke shows past the letters
         head += (f' stroke="{op.halo}" stroke-width="{_f(2 * op.halo_width)}"'

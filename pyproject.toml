@@ -9,6 +9,7 @@ license-files = [
     "NOTICE",
     "src/ictdesign/data/LICENSE-ezdxf.txt",
     "src/ictdesign/draw/fonts/LICENSE-DejaVu.txt",
+    "src/ictdesign/draw/fonts/LICENSE-IBM-Plex.txt",
 ]
 authors = [{ name = "Eron Lloyd" }]
 requires-python = ">=3.12"

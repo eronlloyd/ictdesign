@@ -137,7 +137,7 @@ def screen_text(lines: list[str], box: tuple[float, float, float, float], rows: 
     ...                              rows=2)]
     ['RANGE 2 km', 'PULSE 30 ns']
     >>> screen_text(["1550 nm  0.19 dB/km"], (0, 0, 20, 4))[0].text
-    '1550 nm…'
+    '1550 nm  0…'
     """
     x, y, w, h = box
     rows = rows or len(lines) or 1

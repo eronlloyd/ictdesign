@@ -125,6 +125,14 @@ def test_fold_carries_the_look_into_sheet_units():
     assert thick[1].width == pytest.approx(0.13)
 
 
+def test_fold_keeps_how_a_label_sits_on_its_point():
+    label = Text(100, 50, "a\nb", 200, valign="baseline", line_spacing=1.5, halo="#ffffff",
+                 halo_width=30, face="math")  # fmt: skip
+    (out,) = fold(Drawing().add(label), Transform(0.01, 0, 0, 0.01), {})
+    assert (out.valign, out.line_spacing, out.face) == ("baseline", 1.5, "math")
+    assert out.halo == "#ffffff" and out.halo_width == pytest.approx(0.3)
+
+
 def test_fold_turns_and_mirrors():
     src = Drawing().add(Group((Rect(0, 0, 10, 5), Text(0, 0, "A", 2)), Transform.rotate(90)))
     out = fold(src, Transform(), {})
