@@ -192,7 +192,7 @@ UPS, and OCP battery backup units.
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance
 reports (#70).
 
-**Drawings and construction documents.** TRACE 1.0 draft 2, from an outside review of the draft (#258 to #264), then TRACE detail sheets and row bedsheets (#53, #54).
+**Drawings and construction documents.** The next TRACE draft, from an outside review of the draft (#258 to #264), then TRACE detail sheets and row bedsheets (#53, #54).
 Sheets with scales, title blocks and numbering (#55) are in: [`draw.sheets`](reference/draw/sheets.md)
 puts any drawing on ISO, ANSI or ARCH sheets at standard scales, with a UDS title block,
 revisions, sheet numbers, a cover sheet and index, and print checks, shown in a

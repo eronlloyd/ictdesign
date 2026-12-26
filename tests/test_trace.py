@@ -40,7 +40,7 @@ def test_json_round_trip_is_byte_stable():
 
 def test_json_is_plain_data_without_defaults(doc):
     data = json.loads(trace.dumps(doc))
-    assert data["trace"] == "1.0"
+    assert data["trace"] == "0.1"
     assert "gutters" not in data  # the default
     assert data["connections"][1] == {
         "a": ["LEAF-1 front Eth1"],
@@ -165,9 +165,9 @@ def test_loading_refuses_what_is_not_a_record():
     with pytest.raises(ValueError, match="version"):
         trace.loads('{"title": "x"}')
     with pytest.raises(ValueError, match="Unknown keys"):
-        trace.loads('{"trace": "1.0", "shade": "red"}')
+        trace.loads('{"trace": "0.1", "shade": "red"}')
     with pytest.raises(ValueError):  # TOML and other text is not a record
-        trace.loads('trace = "1.0"')
+        trace.loads('trace = "0.1"')
     with pytest.raises(ValueError, match="not a port"):
         trace.port("PP-A MPO 1")
 
@@ -186,11 +186,16 @@ def test_schema_describes_the_json_form(doc):
     assert json.loads(json.dumps(s)) == s
 
 
+def test_a_record_of_another_version_is_reported(doc):
+    other = trace.loads(trace.dumps(doc).replace('"trace": "0.1"', '"trace": "1.0"'))
+    assert rules(other) == ["R-7"]
+
+
 def test_the_published_schema_is_up_to_date():
-    published = Path(__file__).parents[1] / "docs" / "standards" / "trace-1.0.schema.json"
+    published = Path(__file__).parents[1] / "docs" / "standards" / "trace-0.1.schema.json"
     assert json.loads(published.read_text()) == trace.schema(), (
         "Run: uv run python -c 'from ictdesign.cabling import trace; import json; "
-        "print(json.dumps(trace.schema(), indent=2))' > docs/standards/trace-1.0.schema.json"
+        "print(json.dumps(trace.schema(), indent=2))' > docs/standards/trace-0.1.schema.json"
     )
 
 

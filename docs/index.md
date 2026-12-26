@@ -39,6 +39,9 @@ share the building with them: [physical security](topics/security.md) and
 [A/V rooms](topics/av.md). It works in metric units, and cites a public standard or data sheet
 for every value it uses.
 
+The code is free to use, in commercial work too, under the Apache License 2.0; the documentation
+and reference sheets are CC BY 4.0. [License](#license) says which covers what.
+
 ## Infrastructure as code, for the physical layer
 
 Servers and networks have been described as code for years. The cabling, racks, pathways and
@@ -56,7 +59,7 @@ and everything else a function of it:
   design becomes the test plan: an OTDR trace is accepted against the channel it was built
   from.
 - **Open formats to build on.** Versioned JSON records with published schemas,
-  [TRACE 1.0](standards/trace.md) for rack connections, one-line assembly descriptions and a
+  [TRACE 0.1](standards/trace.md) for rack connections, one-line assembly descriptions and a
   NetBox mapping, so tools, apps and agents can share a design without retyping it.
 
 Read why it matters, and why design made entirely by generative AI isn't the answer, in
@@ -229,7 +232,7 @@ The documentation has four kinds of page, each with its own job:
   [sightlines](reference/av/sightlines.md) · [devices](reference/av/devices.md) ·
   [drawings](reference/av/drawings.md)
 - **Command line:** [`ictutils`](reference/cli.md)
-- **Standards:** [TRACE 1.0](standards/trace.md), for documenting rack connections
+- **Standards:** [TRACE 0.1](standards/trace.md), for documenting rack connections
 - **Drawings:** [the drawing engine](reference/draw/index.md) ·
   [network topologies](reference/draw/graph.md) · [reference sheets](resources/reference-sheets.md)
 - **Schematics:** [topic guide](topics/schematics.md) ·
@@ -237,6 +240,19 @@ The documentation has four kinds of page, each with its own job:
   [power symbols](reference/schematic/power.md) · [telecom symbols](reference/schematic/telecom.md)
 - **IFC models:** [write a layout](reference/ifc/write.md) · [read a model](reference/ifc/read.md) ·
   [3D views](reference/ifc/view.md) · [how-to](howto/ifc.md)
+
+## License
+
+| What | License |
+| --- | --- |
+| The library's code, and the code examples in the documentation | Apache License 2.0 ([LICENSE](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE), [NOTICE](https://github.com/eronlloyd/ictdesign/blob/main/NOTICE)) |
+| The documentation's text and drawings | CC BY 4.0 ([LICENSE-docs.md](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-docs.md)) |
+| The project's reference sheets and their data | CC BY 4.0 ([LICENSE-sheets.md](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md)) |
+
+Drawings and sheets you make from your own designs are yours, under your own terms. To reuse
+the documentation or a reference sheet, credit "ictdesign.dev" as its license file says. The
+optional `ifc` extra installs IfcOpenShell, which is LGPL-3.0-or-later and not part of the
+library. Versions 0.3.1 and earlier were released under the MIT License.
 
 ## Getting help
 

@@ -26,6 +26,13 @@ the answer needs a shared library with open data formats that anyone can build o
 
 <!-- more -->
 
+!!! info "Update, December 25, 2026"
+
+    The MCP server this article calls a roadmap item shipped in 0.5.3, so agents can now call the
+    library directly: see [the MCP server post](2026-12-17-mcp-server.md) and the
+    [how-to guide](../../howto/mcp-server.md). The TRACE draft, 1.0 when this was written, is now
+    numbered 0.1.
+
 !!! note "About the examples"
 
     Every code block in this post runs as a test each time the documentation is built, and
@@ -285,7 +292,7 @@ written down as open formats, with versions and published schemas, that anything
   splice plans and topologies as JSON, each naming its format and schema version, with a
   [JSON Schema](../../standards/records.md#json-schemas) for each so programs in any language
   can check them.
-- **TRACE 1.0.** [TRACE](../../standards/trace.md) documents every connection in a rack, port
+- **TRACE 0.1.** [TRACE](../../standards/trace.md) documents every connection in a rack, port
   to port, with the assembly, polarity and plane, so a patching record can travel between
   tools and be checked on the way.
 - **The assembly line.** One line of text names an assembly the same way in a catalog, a
@@ -343,7 +350,7 @@ person who signs the drawings is still responsible for them.
 - [Overview](../../intro/overview.md) and the [tutorial](../../intro/tutorial01.md): design a
   point-to-point fiber link from scratch.
 - [Reference data and citations](../../topics/data.md): how every value is sourced.
-- [TRACE 1.0](../../standards/trace.md) and [records](../../standards/records.md): the open
+- [TRACE 0.1](../../standards/trace.md) and [records](../../standards/records.md): the open
   formats.
 - [Cable assemblies in one line of text](2026-12-12-assembly-lines.md),
   [compare two revisions of a drawing](2026-12-09-visual-diff.md) and

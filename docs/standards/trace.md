@@ -1,7 +1,7 @@
-# TRACE 1.0: documenting rack connections
+# Telecom Rack And Cabling Exchange (TRACE) 0.1
 
-**Telecom Rack And Cabling Exchange** · Draft 1.0 · December 2026 ·
-[Discuss on GitHub](https://github.com/eronlloyd/ictdesign/issues/49)
+**Documenting rack connections** · Draft 0.1 · December 2026 ·
+[PDF](trace-0.1.pdf) · [Discuss on GitHub](https://github.com/eronlloyd/ictdesign/issues/49)
 
 TRACE is a way to document the connections in and between racks that people can read on a
 drawing and programs can read as data. Both come from one record of every port, cord, cable
@@ -17,6 +17,9 @@ end, from one piece of equipment to the other, through every panel, trunk and co
     builds where rack and interconnect drawings become construction documents. It is not an
     ANSI/TIA document and claims no TIA compliance. Comments and corrections are welcome on
     [issue #49](https://github.com/eronlloyd/ictdesign/issues/49).
+
+    Until December 25, 2026 this draft was numbered 1.0. It is now 0.1, on the way to a finished
+    1.0; the numbering changed no rule and no key of the record.
 
 ## 1. Scope
 
@@ -35,7 +38,7 @@ cabinet zones), the pathways between rooms, or the logical network. Other parts 
 draw those; a TRACE set refers to them. A record may also hold the rack's power cables, on an
 optional power plane ([Annex C](#annex-c-normative-optional-the-power-plane)).
 
-## 2. Conformance
+## 2. Conformance targets
 
 The words **shall**, **should** and **may** state a requirement, a recommendation and a
 permission. Each rule has an identifier (such as **C-2**) so a review, a check or an issue can
@@ -127,7 +130,7 @@ read and edit, with a version key, in one canonical format, and shall load and s
 loss.
 
 [TRACE records](trace-format.md) specifies the record's format: one canonical JSON file (`*.trace.json`), checked by a
-[JSON Schema](trace-1.0.schema.json).
+[JSON Schema](trace-0.1.schema.json).
 
 ## 5. Identifiers
 
@@ -151,7 +154,14 @@ shall take their identifiers from the record, so the same object reads the same 
 4), and every space shall carry the building and campus that class needs.
 
 **ID-3. Parse-safe characters.** Identifiers shall use only ASCII letters, digits and the
-delimiters `-`, `.`, `:`, `_`, `/` and `\`, so they pass through CSV and DCIM imports intact.
+delimiters `-`, `.`, `:`, `_`, `/` and `\`. None of these is a comma, a quotation mark or a line
+break, so an identifier needs no quoting in a CSV file.
+
+The backslash, which TIA-606 puts between the two ends of a cord, needs care: JSON, POSIX
+shells, regular expressions and some CSV importers read it as an escape. A program should write
+and read identifiers with a JSON or CSV library, not by joining strings, and should test that a
+cord's label comes back unchanged from each system it is sent to. In JSON the cord above is
+written `"AD07-37:01 \\ AD07-07:A1"`.
 
 **ID-4. Units counted from the bottom.** Panel units shall be counted from the bottom of the
 rack's usable space. Where an owner numbers from the top, the record shall say so and every
@@ -345,7 +355,7 @@ schedule shall also be available as CSV.
 **S-5. Notes for departures.** A sheet shall note anything that departs from these defaults:
 units numbered from the top, plane-side gutters, a different track pitch.
 
-## 14. Conformance
+## 14. Conformance table { #14-conformance }
 
 The table says which rules the library checks today, which a drawing meets by construction, and
 which are planned. A rule a reviewer must judge is marked *review*.

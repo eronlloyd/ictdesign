@@ -9,7 +9,7 @@ A rack sheet shows where every connection goes, but not always which port meets 
 panel's ports are closer together than a track, when a breakout fans one port out to several,
 or when a cassette splices its pigtails to a cable inside, a detail sheet says it instead.
 [`cabling.details`](../reference/cabling/details.md) draws the three kinds that
-[TRACE 1.0](../standards/trace.md) calls for (rules V-2 and V-3), from a
+[TRACE 0.1](../standards/trace.md) calls for (rules V-2 and V-3), from a
 [TRACE record](../standards/trace-format.md), and the path trace counts the loss along the way.
 
 Each detail sheet is a two-column map on the layout of a

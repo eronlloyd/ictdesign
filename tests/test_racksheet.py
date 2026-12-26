@@ -12,7 +12,7 @@ from ictdesign.draw.sheets import View
 ROW = Path(__file__).parent / "data" / "trace-row.json"
 
 BUSY = {
-    "trace": "1.0", "admin_class": 1,
+    "trace": "0.1", "admin_class": 1,
     "planes": [{"name": "frontend"}, {"name": "storage"}, {"name": "oob"}],
     "device_types": {
         "leaf": {"model": "Leaf", "role": "network",
