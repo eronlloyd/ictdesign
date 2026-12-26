@@ -646,3 +646,36 @@ hundredths of a decibel of the design's:
 ![The neighborhood's pathway schematic with its PON layer: the central office, hand holes, the hub FDH-1 with its two splitters, and pedestals at each FAT listing the ONTs it serves, with the two OLT ports' fibers traced along the duct routes](images/osp-ftth-schematic.svg)
 
 A design on pole lines (`guide="aerial"`) doesn't carry over yet.
+
+## Use the lengths measured in the field
+
+Once a cable is pulled, its length is what its sheath says, not what the plan measures. A
+placement can give its `stations` instead of a path: each place the cable passes, with the
+sheath marks read there as it arrives and as it leaves (a [`Mark`](../reference/cabling/osp.md)).
+Slack is whatever lies between a station's two marks. Here F-1 is read off its sheath at
+HQ, MH-1, the hand hole, where 18 m is coiled, the pole that carries ONT-2's drop, and the
+Shop. Every run, budget, splice plan and drawing of the PON then follows the measured lengths:
+
+```pycon
+>>> from ictdesign.cabling.osp import Mark, Placement
+>>> site.cables[0] = Placement(
+...     "F-1",
+...     "loose-tube-144",
+...     (),
+...     stations=(
+...         Mark("HQ", 1020, 1020),
+...         Mark("MH-1", 1071, 1071),
+...         Mark("HH-1", 1193, 1211),
+...         Mark("P-2", 1322, 1322),
+...         Mark("Shop", 1404, 1404),
+...     ),
+... )
+>>> check(site, pon), [(r.name, r.length_m) for r in runs(site, pon)]
+([], [('SP-1', 173.0), ('SP-2', 80.0), ('ONT-1', 213.0), ('ONT-2', 151.0)])
+>>> {n: (b.length_m, round(b.max_loss_db, 2)) for n, b in budgets(site, pon).items()}
+{'ONT-1': (386.0, 17.18), 'ONT-2': (324.0, 17.15)}
+```
+
+A measured cable follows no pathway, so the plan and the pathway schematic don't trace it.
+`Placement.from_length("F-3", "loose-tube-72", "HQ", "Lab", 312.5)` gives a cable known only
+by its two ends and its length.

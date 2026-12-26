@@ -2,7 +2,7 @@
 
 import pytest
 
-from ictdesign.cabling.osp import Closure, Placement
+from ictdesign.cabling.osp import Closure, Mark, Placement, marks
 from ictdesign.network.pon import Odn, ont_budgets
 from ictdesign.network.pon.classes import PonError
 from ictdesign.network.pon.osp import (
@@ -316,3 +316,44 @@ def test_the_sheet_set_gains_the_pon_sheets_and_its_fiber_schedule():
     tables = [t[0].title for s in ss.sheets for t in s.tables]
     assert "PON fiber assignments" in tables
     assert ss.check() == []
+
+
+def _measured(site: Site) -> Site:
+    """The same site with its cables measured at their routed marks, as NetBox records them,
+    and no pathways for them to follow."""
+    site.cables[:] = [Placement(p.name, p.cable, (), reel_m=p.reel_m,
+                                stations=tuple(marks(site, p))) for p in site.cables]  # fmt: skip
+    return site
+
+
+def test_a_pon_on_measured_cables_matches_the_routed_one():
+    from ictdesign.cabling.osp import check as check_plant
+    from ictdesign.spaces.site_schematic import cable_schematic, sheet_set
+
+    routed, site, pon = _site(), _measured(_site()), _pon()
+    assert check_plant(site) == [] and check(site, pon) == []
+    want = {n: (b.length_m, b.max_loss_db) for n, b in budgets(routed, pon).items()}
+    assert {n: (b.length_m, b.max_loss_db) for n, b in budgets(site, pon).items()} == want
+    assert [(r.name, r.length_m, r.splices) for r in runs(site, pon)] == [
+        (r.name, r.length_m, r.splices) for r in runs(routed, pon)
+    ]
+    assert all(r.pathways == () for r in runs(site, pon))
+    assert splice_plans(site, pon)["SC-1"] == splice_plans(routed, pon)["SC-1"]
+    assert [e.loss_db for e in ladder(site, pon, "ONT-1")] == [
+        e.loss_db for e in ladder(routed, pon, "ONT-1")
+    ]
+    assert cable_schematic(site, pon=pon).items
+    assert sheet_set(site, details=False, pon=pon).check() == []
+
+
+def test_a_longer_measured_cable_costs_its_fiber_loss():
+    site, pon = _measured(_site()), _pon()
+    before = budgets(site, pon)["ONT-1"]
+    f2 = site.cables[1]
+    end = f2.stations[-1]
+    longer = Mark("Lab", end.arrive_m + 100, end.leave_m + 100)
+    site.cables[1] = Placement(f2.name, f2.cable, (), reel_m=f2.reel_m,
+                               stations=(*f2.stations[:-1], longer))  # fmt: skip
+    after = budgets(site, pon)["ONT-1"]
+    assert after.length_m == pytest.approx(before.length_m + 100)
+    assert after.max_loss_db > before.max_loss_db

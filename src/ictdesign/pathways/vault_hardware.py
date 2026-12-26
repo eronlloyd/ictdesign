@@ -825,11 +825,11 @@ def _structure(site, tag: str):
 
 
 def _through(site, tag: str) -> list[Cable]:
-    from ..cabling.osp import segments
+    from ..cabling.osp import marks
 
     out = []
     for p in site.cables:
-        if any(tag in (g.start, g.end) for g in segments(site, p)):
+        if any(m.at == tag for m in marks(site, p)):
             out.append(Cable(p.name, p.cable))
     return out
 
