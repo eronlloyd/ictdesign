@@ -12,7 +12,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
-| [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line | 59 |  |
+| [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line | 60 |  |
 | [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
 | [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
 | [`av_cameras.toml`](av_cameras.md) | camera, rule | 5 | provisional |
@@ -65,7 +65,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
 | [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
-| [`fitted_racks.toml`](fitted_racks.md) | rack, option, place | 9 |  |
+| [`fitted_racks.toml`](fitted_racks.md) | rack, option, place, module, patch | 18 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
@@ -106,7 +106,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
-| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection | 53 |  |
+| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port | 60 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |

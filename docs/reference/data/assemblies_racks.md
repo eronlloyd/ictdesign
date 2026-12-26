@@ -69,7 +69,7 @@ ocp_documents.toml.
 
 ## `[[part]]`
 
-37 rows.
+38 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `frames` | `takes_units` | `load_kg` | `max_weight_kg` | `weight_kg` | `rating_a` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -106,10 +106,11 @@ ocp_documents.toml.
 | mgx-rear-extender | Rear rack extender, to 1200 mm | rear-extender | accessory | each | [mgx] |  |  |  |  |  | [31] |
 | mgx-busbar-5000a | Busbar, 48 V DC, 5000 A, liquid cooled | busbar | accessory | each | [mgx] |  |  |  | 31 | 5000 | [32] |
 | mgx-manifold | Rack manifold, blind mate | manifold | accessory | each | [mgx] |  |  |  |  |  | [33] |
-| orw-frame | Open Rack Wide frame | frame | element | each | [orw] |  |  |  |  |  | [34] |
-| orw-busbar | Busbar, Open Rack Wide | busbar | accessory | each | [orw] |  |  |  |  |  | [35] |
-| orw-it-bracket | IT support shelf (rail), pair | it-bracket | accessory | each | [orw] |  | 125 |  |  |  | [36] |
-| orw-cross-brace | Cross brace, Open Rack Wide | cross-brace | accessory | each | [orw] |  |  |  |  |  | [37] |
+| mgx-cartridge | Interconnect cartridge, 27 RU | cartridge | accessory | each | [mgx] |  |  |  |  |  | [34] |
+| orw-frame | Open Rack Wide frame | frame | element | each | [orw] |  |  |  |  |  | [35] |
+| orw-busbar | Busbar, Open Rack Wide | busbar | accessory | each | [orw] |  |  |  |  |  | [36] |
+| orw-it-bracket | IT support shelf (rail), pair | it-bracket | accessory | each | [orw] |  | 125 |  |  |  | [37] |
+| orw-cross-brace | Cross brace, Open Rack Wide | cross-brace | accessory | each | [orw] |  |  |  |  |  | [38] |
 
 **Sources**
 
@@ -146,10 +147,11 @@ ocp_documents.toml.
 31. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2
 32. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 6, 6.1 (5000 A at 40 °C) and 6.3 (31 kg typical)
 33. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3
-34. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4
-35. OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawings
-36. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.5.14: 125 kg a set
-37. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.3 and 4.5.15: the load rating is tested with two
+34. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.2
+35. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4
+36. OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawings
+37. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.5.14: 125 kg a set
+38. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.3 and 4.5.15: the load rating is tested with two
 
 ## `[[line]]`
 

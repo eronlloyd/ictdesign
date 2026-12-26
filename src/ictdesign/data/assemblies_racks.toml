@@ -433,6 +433,15 @@ unit = "each"
 frames = ["mgx"]
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3"
 
+[[part]]
+slug = "mgx-cartridge"
+name = "Interconnect cartridge, 27 RU"
+kind = "cartridge"
+level = "accessory"
+unit = "each"
+frames = ["mgx"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.2"
+
 # --- Open Rack Wide parts ------------------------------------------------------------------------
 
 [[part]]

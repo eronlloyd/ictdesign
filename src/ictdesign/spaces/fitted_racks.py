@@ -44,16 +44,18 @@ side, its plan or a solid view, ``fitted_views`` all of them on one drawing, and
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
 from ..data import rows
 from ..draw import INK, MUTED, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
 from ..draw import Line as Stroke
+from ..optical.transceivers import transceiver
 from ..parts.assembly import AssemblyType, Line, Occurrence
 from ..parts.assembly import bom as _bom
 from ..problems import Problem
+from .rack_cabling import Link, Seated, cabling_parts, cabling_problems, link_up, rack_cables
 from .rack_equipment import (
     EQUIPMENT_STYLES,
     Equipment,
@@ -101,7 +103,7 @@ class Placed:
 class FittedRack:
     """A rack product with its equipment. ``unit`` is what positions count in, ``RU`` or
     ``OU``: the frame's own when left out. ``busbar_v`` is the voltage currents are worked out
-    at."""
+    at. ``modules`` are its transceivers and ``links`` its cables (``spaces.rack_cabling``)."""
 
     product: RackProduct
     placed: tuple[Placed, ...] = ()
@@ -109,6 +111,9 @@ class FittedRack:
     slug: str = "fitted-rack"
     unit: str = ""
     busbar_v: float = 50.0
+    modules: tuple[Seated, ...] = ()
+    links: tuple[Link, ...] = ()
+    source: str = ""
 
     def __post_init__(self):
         object.__setattr__(self, "placed", tuple(sorted(self.placed, key=lambda p: p.unit)))
@@ -149,6 +154,24 @@ class FittedRack:
         return (f.outer_width_mm, f.outer_height_mm, f.outer_depth_mm, side, _POST_MM, base,
                 units)  # fmt: skip
 
+    def cartridges_mm(self) -> list[tuple[float, float, float, float, float, float]]:
+        """The interconnect cartridges behind the trays, up to two on each side of the busbar:
+        the lower front left corner of each (right, back, up), then its width, depth and
+        height. They stand against the trays, from the lowest one up; their places across the
+        rack are schematic."""
+        trays = [p for p in self.placed if p.item.kind in ("compute", "switch") and p.item.ports]
+        count = min(self.product.options.get("cartridge", 0), 4)
+        if not count or not trays:
+            return []
+        w, h, d = equipment("interconnect-cartridge-27ru").size_mm()
+        low = min((p for p in trays if p.item.kind == "compute"), default=trays[0],
+                  key=lambda p: p.unit)  # fmt: skip
+        z = self.at_mm(low)[2]
+        back = _POST_MM + low.item.size_mm()[2]
+        middle = self.product.frame.outer_width_mm / 2
+        lefts = [middle + s for s in (-18 - w, 18, -18 - 2 * w, 18 + w)][:count]
+        return [(round(x, 3), back, z, w, d, h) for x in sorted(lefts)]
+
     def free_units(self) -> list[int]:
         """The units with nothing in them."""
         taken = {u for p in self.placed for u in self.units(p)}
@@ -177,11 +200,13 @@ class FittedRack:
         return dict(out)
 
     def parts(self) -> tuple[Line, ...]:
-        """The frame, its options, the equipment and its modules, as lines of an assembly."""
+        """The frame, its options, the equipment and its modules, the transceivers and the
+        cables, as lines of an assembly."""
         counts: dict[Equipment, int] = {}
         for p in self.placed:
             counts[p.item] = counts.get(p.item, 0) + 1
-        return (*self.product.parts(), *(ln for e, n in counts.items() for ln in e.lines(n)))
+        return (*self.product.parts(), *(ln for e, n in counts.items() for ln in e.lines(n)),
+                *cabling_parts(self))  # fmt: skip
 
     def assembly_type(self) -> AssemblyType:
         """The rack as a plain ``AssemblyType``."""
@@ -211,7 +236,8 @@ class FittedRack:
 
     def check(self) -> list[Problem]:
         """What is wrong with the rack: positions (``position``, ``overlap``), sizes (``width``,
-        ``depth``), power (``power``, ``busbar``), and what ``rack_products.check`` finds. Unknown
+        ``depth``), power (``power``, ``busbar``), its cabling
+        (``rack_cabling.cabling_problems``), and what ``rack_products.check`` finds. Unknown
         outputs, loads and weights are warnings."""
         f, pitch = self.product.frame, self.product.frame.pitch(self.unit)
         out: list[Problem] = []
@@ -241,6 +267,7 @@ class FittedRack:
                 out.append(Problem("depth", f"{p.item.name} is {d:g} mm deep: {f.name} is "
                                    f"{f.outer_depth_mm:g} mm.", (i,), source=f.source))  # fmt: skip
         out += self._power_problems()
+        out += cabling_problems(self)
         if unknown := self._unknown("weighs_kg", lambda p: True):
             out.append(Problem("weight", f"No weight given for {'; '.join(unknown)}: the load "
                                "leaves them out.", (), "warning"))  # fmt: skip
@@ -279,28 +306,54 @@ class FittedRack:
         return out
 
 
+def _cabled(rack: FittedRack, names: tuple) -> FittedRack:
+    """The rack with the transceivers and cables its rows give."""
+    modules = [Seated(f"{p.unit}/{cage}", transceiver(m["transceiver"]))
+               for m in rows("fitted_racks", "module") if m["rack"] in names
+               for p in rack.placed if p.item.slug == m["item"]
+               for cage in m["cages"]]  # fmt: skip
+    rack = replace(rack, modules=tuple(modules))
+    for c in rows("fitted_racks", "patch"):
+        if c["rack"] not in names:
+            continue
+        near = [f"{p.unit}/{n}" for p in rack.placed if p.item.slug == c["item"]
+                for n in c["ports"]]  # fmt: skip
+        far = [""] * len(near)
+        if "to_item" in c:
+            taken = {k.b for k in rack.links}
+            free = [ref for p in rack.placed if p.item.slug == c["to_item"]
+                    for t in p.item.ports if not t.cage for n in t.names()
+                    if (ref := f"{p.unit}/{n}") not in taken]  # fmt: skip
+            far = free[: len(near)]
+        rack = link_up(rack, zip(near, far, strict=True), c["cable"], stock=c.get("stock", ""),
+                       length_m=c.get("length_m"), to=c.get("to", ""))  # fmt: skip
+    return rack
+
+
 @cache
 def fitted_racks() -> dict[str, FittedRack]:
     """The racks in ``data/fitted_racks.toml``, by slug.
 
     >>> list(fitted_racks())
-    ['mgx-1.2-example']
+    ['mgx-1.2-example', 'mgx-1.2-cabled']
     """
-    out = {}
+    out: dict[str, FittedRack] = {}
     for r in rows("fitted_racks", "rack"):
-        slug = r["slug"]
+        mine = (r.get("like"), r["slug"])
         options = {o["kind"]: o["quantity"] for o in rows("fitted_racks", "option")
-                   if o["rack"] == slug}  # fmt: skip
+                   if o["rack"] in mine}  # fmt: skip
         product = rack_product(r["frame"], options)
         placed = []
         for p in rows("fitted_racks", "place"):
-            if p["rack"] != slug:
+            if p["rack"] not in mine:
                 continue
             item = equipment(p["item"])
             step = product.frame.pitch().units_for(item.size_mm()[1])
             placed += [Placed(p["unit"] + i * step, item, p.get("load_w"))
                        for i in range(p["quantity"])]  # fmt: skip
-        out[slug] = FittedRack(product, tuple(placed), r["name"], slug, busbar_v=r["busbar_v"])
+        rack = FittedRack(product, tuple(placed), r["name"], r["slug"], busbar_v=r["busbar_v"],
+                          source=r["source"])  # fmt: skip
+        out[r["slug"]] = _cabled(rack, mine)
     return out
 
 
@@ -370,11 +423,20 @@ def _face_items(rack: FittedRack, rear: bool, x: float = 0.0, loads: bool = Fals
     for p in rack.placed:
         gw, gh, _ = p.item.size_mm()
         top = bottom - (p.unit - 1) * pitch.unit_mm - gh
-        draw = equipment_rear if rear else equipment_face
-        items += draw(p.item, x + (w - gw) / 2, top)
+        left = x + (w - gw) / 2
+        if rear:
+            items += equipment_rear(p.item, left, top)
+        else:
+            seated = {s.cage.partition("/")[2] for s in rack.modules
+                      if s.cage.partition("/")[0] == str(p.unit)}  # fmt: skip
+            items += equipment_face(p.item, left, top, seated=seated)
         if loads and p.draws_w:
             items.append(Text(x + w + 24, top + gh / 2, f"{p.draws_w / 1000:g} kW", 24,
                               anchor="start", style="note"))  # fmt: skip
+    if rear:
+        for cx, _, cz, cw, _, ch in rack.cartridges_mm():
+            items.append(Rect(x + w - cx - cw, h - cz - ch, cw, ch, style="switch-side",
+                              title="interconnect cartridge"))  # fmt: skip
     if rear and "busbar" in rack.product.options:
         items.append(Rect(x + w / 2 - 17.5, bottom - units, 35, units, style="copper",
                           title="busbar"))  # fmt: skip
@@ -407,6 +469,9 @@ def _side_items(rack: FittedRack, view: str, x: float = 0.0) -> list:
         _, gh, gd = p.item.size_mm()
         top = bottom - (p.unit - 1) * pitch.unit_mm - gh
         items.append(box(_POST_MM, top, gd, gh, equipment_side_style(p.item), p.item.name))
+    for _, front, up, _, thick, high in rack.cartridges_mm()[:1]:
+        items.append(box(front, h - up - high, thick, high, "switch-side",
+                         "interconnect cartridges"))  # fmt: skip
     items += [box(0, 0, _POST_MM, h, "frame", "upright"),
               box(deep - _POST_MM, 0, _POST_MM, h, "frame", "upright")]  # fmt: skip
     return items
@@ -581,15 +646,16 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
                      status: str = "planned") -> dict[str, list[dict[str, Any]]]:  # fmt: skip
     """The rack and everything in it as NetBox objects, in the order they are created, in the
     shape of its REST API: ``manufacturers``, ``rack_types``, ``device_types``, ``module_types``,
-    ``power_port_templates``, ``module_bay_templates``, ``racks``, ``device_roles``, ``devices``
-    and ``modules``. They refer to each other by slug, model or name, as
+    ``power_port_templates``, ``interface_templates``, ``module_bay_templates``, ``racks``,
+    ``device_roles``, ``devices``,
+    ``modules`` and ``cables``. They refer to each other by slug, model or name, as
     ``spaces.netbox.to_netbox`` does.
 
     Units are the rack's own: NetBox counts positions and has no unit height, so a rack of 44 OU
     is 44 units high, with the unit in custom field ``unit_mm``. A device type is the part in
     those units, and its slug ends in the unit. NetBox has no rail width for an Open Rack Wide,
     so it gets the widest, 23 in. Send the data with pynetbox or the REST API: this only
-    shapes it.
+    shapes it. A cable that leaves the rack is not in ``cables``: it has no far end yet.
 
     >>> data = fitted_to_netbox(fitted_rack("mgx-1.2-example"), "R01", "hall-1")
     >>> [(k, len(v)) for k, v in data.items() if k in ("device_types", "racks", "devices")]
@@ -613,7 +679,7 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
     for p in rack.placed:
         if p.draws_w is not None:
             loads[p.item] = max(loads.get(p.item, 0), p.draws_w)
-    types, ports, bays = [], [], []
+    types, ports, bays, interfaces = [], [], [], []
     modules: dict[str, dict[str, Any]] = {}
     for e in items:
         slug = f"{e.slug}-{suffix}"
@@ -632,26 +698,42 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
                 if c.kind == "busbar" and e in loads:
                     port["maximum_draw"] = round(loads[e])
                 ports.append(port)
+        for t in e.ports:
+            interfaces += [{"device_type": slug, "name": n, "type": t.type,
+                            "mgmt_only": t.mgmt_only} for n in t.names()]  # fmt: skip
+            bays += [{"device_type": slug, "name": c, "position": c} for c in t.cages()]
         for m, n in e.holds:
             modules.setdefault(m.slug, {"manufacturer": "generic", "model": m.name})
             bays += [{"device_type": slug, "name": f"{m.label} {i}", "position": str(i)}
                      for i in range(1, n + 1)]  # fmt: skip
+    for s in rack.modules:
+        modules.setdefault(s.transceiver.slug, {
+            "manufacturer": "generic", "model": s.transceiver.name,
+            "part_number": s.transceiver.part_number})  # fmt: skip
     roles = {e.kind: {"name": e.kind.replace("-", " ").capitalize(), "slug": e.kind}
              for e in items}  # fmt: skip
     devices, fitted = [], []
+    named: dict[str, str] = {}
     for p in rack.placed:
         device = p.name or f"{name}-{p.item.kind}-{p.unit}"
+        named[str(p.unit)] = device
         devices.append({"name": device, "site": site, "rack": name, "role": p.item.kind,
                         "device_type": f"{p.item.slug}-{suffix}", "position": p.unit,
                         "face": "front", "status": status})  # fmt: skip
         fitted += [{"device": device, "module_bay": f"{m.label} {i}", "module_type": m.name,
                     "status": status} for m, n in p.item.holds
                    for i in range(1, n + 1)]  # fmt: skip
+    for s in rack.modules:
+        unit, _, cage = s.cage.partition("/")
+        fitted.append({"device": named[unit], "module_bay": cage,
+                       "module_type": s.transceiver.name, "status": status})  # fmt: skip
+    cables = [c.to_netbox() for c in rack_cables(rack, named)]
     return {
         "manufacturers": [{"name": "Generic", "slug": "generic"}],
         "rack_types": [rack_type], "device_types": types, "module_types": list(modules.values()),
-        "power_port_templates": ports, "module_bay_templates": bays,
-        "racks": [{"name": name, "site": site, "status": status,
+        "power_port_templates": ports, "interface_templates": interfaces,
+        "module_bay_templates": bays, "racks": [{"name": name, "site": site, "status": status,
                    "rack_type": rack_type["slug"]}],
         "device_roles": list(roles.values()), "devices": devices, "modules": fitted,
+        "cables": cables,
     }  # fmt: skip

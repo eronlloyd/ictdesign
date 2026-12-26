@@ -17,13 +17,16 @@ drawings use; floor_standing items stand beside a rack.
 
 [[connection]]: what has to be connected to an item, how many, and on which face.
 
+[[port]]: a group of network ports on an item's front, as spaces.racks.InterfaceTemplate takes
+them: the NetBox interface type, how many, their names, and for pluggable ports the cage.
+
 Generic names only, no makers' part numbers. The OCP documents are listed in
 ocp_documents.toml.
 ```
 
 ## `[[item]]`
 
-30 rows.
+31 rows.
 
 | `slug` | `name` | `label` | `kind` | `width_mm` | `height_mm` | `depth_mm` | `supply_w` | `input_w` | `backup_w` | `max_weight_kg` | `floor_standing` | `weight_kg` | `shipping_kg` | `load_w` | `cooling_w` | `flow_lpm` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -44,19 +47,20 @@ ocp_documents.toml.
 | mgx-compute-tray | Compute tray, 1 RU, liquid cooled | COMPUTE TRAY | compute | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [13] |
 | mgx-switch-tray | Interconnect switch tray, 1 RU, liquid cooled | SWITCH TRAY | switch | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [14] |
 | management-switch-1ru | Management switch, 1 RU | MGMT SWITCH | switch | 438 | 44.45 | 400 |  |  |  |  |  |  |  |  |  |  | [15] |
-| blind-mate-manifold | Blind mate manifold, Open Rack V3 | MANIFOLD | manifold | 50.8 | 1984.41 | 56 |  |  |  |  |  |  |  |  |  |  | [16] |
-| rear-door-hx | Rear door heat exchanger, on floor mounts | REAR DOOR | rear-door | 716 | 2397.78 | 331.91 |  |  |  |  | true |  |  |  |  |  | [17] |
-| cdu-2mw | Coolant distribution unit, 2 MW, liquid to liquid | CDU 2 MW | cdu | 1657.35 | 2322.58 | 1074.17 |  |  |  |  | true | 3129.8 | 2404 | 74000 | 2000000 | 1892.7 | [18] |
-| power-rack | Disaggregated power rack, 1.1 MW | POWER RACK | power-rack | 600 | 2329 | 1219 | 1100000 |  |  | 2721.6 | true |  |  |  |  |  | [19] |
-| uqd-02 | Universal quick disconnect, size 02 | UQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 2.27 | [20] |
-| uqd-04 | Universal quick disconnect, size 04 | UQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 6.44 | [20] |
-| uqd-06 | Universal quick disconnect, size 06 | UQD06 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 11.36 | [20] |
-| uqd-08 | Universal quick disconnect, size 08 | UQD08 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 17.79 | [20] |
-| mqd-02 | Mini quick disconnect, size 02 | MQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 2.08 | [21] |
-| mqd-03 | Mini quick disconnect, size 03 | MQD03 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 4.54 | [21] |
-| mqd-04 | Mini quick disconnect, size 04 | MQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 6.81 | [21] |
-| bmqc | Blind mate quick connector, plug and socket | BMQC | coupling |  |  |  |  |  |  |  |  | 0.382 |  |  |  | 9 | [22] |
-| pbmc | Pivoting blind mate coupling | PBMC | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 36 | [23] |
+| interconnect-cartridge-27ru | Interconnect cartridge, 27 RU | CARTRIDGE | cartridge | 73.425 | 1206.73 | 175.93 |  |  |  |  |  |  |  |  |  |  | [16] |
+| blind-mate-manifold | Blind mate manifold, Open Rack V3 | MANIFOLD | manifold | 50.8 | 1984.41 | 56 |  |  |  |  |  |  |  |  |  |  | [17] |
+| rear-door-hx | Rear door heat exchanger, on floor mounts | REAR DOOR | rear-door | 716 | 2397.78 | 331.91 |  |  |  |  | true |  |  |  |  |  | [18] |
+| cdu-2mw | Coolant distribution unit, 2 MW, liquid to liquid | CDU 2 MW | cdu | 1657.35 | 2322.58 | 1074.17 |  |  |  |  | true | 3129.8 | 2404 | 74000 | 2000000 | 1892.7 | [19] |
+| power-rack | Disaggregated power rack, 1.1 MW | POWER RACK | power-rack | 600 | 2329 | 1219 | 1100000 |  |  | 2721.6 | true |  |  |  |  |  | [20] |
+| uqd-02 | Universal quick disconnect, size 02 | UQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 2.27 | [21] |
+| uqd-04 | Universal quick disconnect, size 04 | UQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 6.44 | [21] |
+| uqd-06 | Universal quick disconnect, size 06 | UQD06 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 11.36 | [21] |
+| uqd-08 | Universal quick disconnect, size 08 | UQD08 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 17.79 | [21] |
+| mqd-02 | Mini quick disconnect, size 02 | MQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 2.08 | [22] |
+| mqd-03 | Mini quick disconnect, size 03 | MQD03 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 4.54 | [22] |
+| mqd-04 | Mini quick disconnect, size 04 | MQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 6.81 | [22] |
+| bmqc | Blind mate quick connector, plug and socket | BMQC | coupling |  |  |  |  |  |  |  |  | 0.382 |  |  |  | 9 | [23] |
+| pbmc | Pivoting blind mate coupling | PBMC | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 36 | [24] |
 
 **Sources**
 
@@ -75,14 +79,15 @@ ocp_documents.toml.
 13. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); its height is taken as the whole rack unit; the load is a property of the tray fitted, so it is given where the tray is placed
 14. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.1 and figures 5 and 8: the compute tray chassis; its height is taken as the whole rack unit
 15. Generic planning row: a 1 RU switch, its size typical of the kind (needs validation, pending)
-16. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 1: 50.8 x 56 mm greatest section, 1984.41 mm greatest length of tube
-17. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.10, its mount included
-18. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used
-19. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 6 and table 1 (one of three sizes); 6,000 lb target load; 1.1 MW is the top of table 5
-20. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: rated flow
-21. OCP MQD/MQDB Design Specification, version 1.0.0 (8 October 2026), operating table: minimum flow rating
-22. OCP Open Rack V3 Blind Mate Quick Connector Specification, Revision 1.0 (4 June 2024), tables 8.1.3 and 8.2.3 (193 g socket and 189 g plug at most) and its greatest flow rate, 9 L/min
-23. OCP Pivoting Blind Mate Coupling (PBMC) Specification, Revision 1.0 (15 April 2026), greatest flow rate; the plug alone weighs up to 330 g, so the pair has no weight here
+16. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors and cables depend on the interconnect and are not specified
+17. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 1: 50.8 x 56 mm greatest section, 1984.41 mm greatest length of tube
+18. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.10, its mount included
+19. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used
+20. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 6 and table 1 (one of three sizes); 6,000 lb target load; 1.1 MW is the top of table 5
+21. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: rated flow
+22. OCP MQD/MQDB Design Specification, version 1.0.0 (8 October 2026), operating table: minimum flow rating
+23. OCP Open Rack V3 Blind Mate Quick Connector Specification, Revision 1.0 (4 June 2024), tables 8.1.3 and 8.2.3 (193 g socket and 189 g plug at most) and its greatest flow rate, 9 L/min
+24. OCP Pivoting Blind Mate Coupling (PBMC) Specification, Revision 1.0 (15 April 2026), greatest flow rate; the plug alone weighs up to 330 g, so the pair has no weight here
 
 ## `[[holds]]`
 
@@ -138,3 +143,25 @@ ocp_documents.toml.
 4. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
 5. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.1.4: a blind mate supply and return
 6. Open Rack V3 power comes and goes by a clip on the busbar at the middle of the rear: OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12
+
+## `[[port]]`
+
+6 rows.
+
+| `slug` | `item` | `type` | `count` | `name` | `cage` | `mgmt_only` | Source |
+|---|---|---|---|---|---|---|---|
+| mgx-compute-tray-osfp | mgx-compute-tray | 800gbase-x-osfp | 4 | net{n} | osfp{n} |  | [1] |
+| mgx-compute-tray-mgmt | mgx-compute-tray | 1000base-t | 1 | mgmt |  | true | [2] |
+| mgx-switch-tray-mgmt | mgx-switch-tray | 1000base-t | 3 | mgmt{n} |  | true | [3] |
+| mgx-power-shelf-mgmt | mgx-power-shelf | 1000base-t | 1 | mgmt |  | true | [4] |
+| management-switch-1ru-rj45 | management-switch-1ru | 1000base-t | 48 | {n} |  |  | [5] |
+| management-switch-1ru-sfp | management-switch-1ru | 25gbase-x-sfp28 | 4 | up{n} | sfp{n} |  | [6] |
+
+**Sources**
+
+1. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: the example front takes four OSFP transceivers; 800G a port is a planning assumption (needs validation, pending)
+2. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: one management port; RJ45 at 1G is assumed (needs validation, pending)
+3. NVIDIA DGX GB Rack Scale Systems User Guide, as read for the NVL72 rows of racks.toml: one BMC and two management RJ45 ports on that maker's interconnect switch tray, taken as typical (needs validation, pending)
+4. NVIDIA DGX GB Rack Scale Systems User Guide, as read for the NVL72 rows of racks.toml: one BMC port on the front of that maker's power shelf, taken as typical (needs validation, pending)
+5. Generic planning row: 48 RJ45 ports, typical of a 1 RU access switch (needs validation, pending)
+6. Generic planning row: four SFP28 uplinks, typical of a 1 RU access switch (needs validation, pending)

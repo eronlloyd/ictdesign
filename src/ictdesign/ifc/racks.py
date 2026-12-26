@@ -13,7 +13,12 @@ file, ``ifc.igz`` an IngeTrazo document and ``ifc.mesh`` a mesh for other progra
   ``IfcCommunicationsAppliance`` ``COMPUTER``, switches ``NETWORKAPPLIANCE``;
 * a coolant distribution unit and a rear door are ``IfcHeatExchanger``, a manifold an
   ``IfcPipeFitting`` and a busbar an ``IfcCableSegment`` ``BUSBARSEGMENT``;
-* power inlets and coolant couplings are ports on the rear of their part, at schematic places.
+* power inlets and coolant couplings are ports on the rear of their part, at schematic places,
+  and network ports are ports on its front;
+* a transceiver is an ``IfcCommunicationsAppliance`` with object type ``TRANSCEIVER``, part of the
+  tray it is seated in, and a cable an ``IfcCableSegment`` along its path in the rack, connected
+  to the ports at its ends; an interconnect cartridge is an ``IfcCableSegment`` with object type
+  ``CARTRIDGE``.
 
 A part placed many times is one type with one shape. What each part is, its power and its weight
 are in property set ``ICT_RackEquipment``; a value that is not known is left out.
@@ -35,9 +40,14 @@ are in property set ``ICT_RackEquipment``; a value that is not known is left out
 
 from __future__ import annotations
 
+import math
+from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..parts.formfactors import form_factor
+from ..spaces.rack_cabling import link_path
+from ..spaces.rack_equipment import port_places
 from .mapping import SCHEMAS, resolve
 from .model import (
     Element,
@@ -47,12 +57,14 @@ from .model import (
     IfcModelError,
     Port,
     System,
+    _cable_look,
     _label,
     _pset,
     _r,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..optical.transceivers import Transceiver
     from ..spaces.fitted_racks import FittedRack
     from ..spaces.rack_equipment import Equipment
 
@@ -140,7 +152,85 @@ def _ports(e: Equipment, key: str) -> tuple[Port, ...]:
                         "CHILLEDWATER" if pipe else "ELECTRICAL",
                         (_r(w * (i + 1) / (len(kinds) + 1)), _r(d), _r(h / 2)),
                         "Position schematic"))  # fmt: skip
+    if e.ports:
+        spots = port_places(e)
+        for t in e.ports:
+            for name in t.names():
+                px, pz, _, _ = spots[t.cage_of(name) or name]
+                out.append(Port(f"port:{key}:{name}", name, "CABLE", "SOURCEANDSINK",
+                                "COMMUNICATION", (_r(px), 0.0, _r(pz)),
+                                "Position schematic"))  # fmt: skip
     return tuple(out)
+
+
+def _module_type(t: Transceiver, schema: str) -> ElementType:
+    """A transceiver's type: its body, with its front end at y = 0."""
+    ff = form_factor(t.form_factor)
+    pre, obj = resolve(schema, "IfcCommunicationsAppliance", "USERDEFINED",
+                       object_type="TRANSCEIVER")  # fmt: skip
+    psets = (
+        _pset("Pset_ManufacturerTypeInformation", ("Manufacturer", _label("Generic")),
+              ("ModelLabel", _label(t.name)), ("ModelReference", _label(t.part_number))),
+        _pset("ICT_Transceiver", ("FormFactor", _label(ff.name)),
+              ("Connector", _label(t.connector.upper())), ("Polish", _label(t.polish.upper())),
+              ("Source", ("IfcText", t.source))),
+    )  # fmt: skip
+    return ElementType(f"type:transceiver:{t.slug}", "IfcCommunicationsApplianceType", pre, obj,
+                       t.name, psets,
+                       (_box(0, 0, 0, ff.width_mm, ff.length_mm, ff.height_mm),),
+                       "device")  # fmt: skip
+
+
+def _module_elements(rack: FittedRack, schema: str, types: dict) -> list[Element]:
+    out = []
+    units = {str(p.unit): p for p in rack.placed}
+    for s in rack.modules:
+        unit, _, cage = s.cage.partition("/")
+        p, t = units[unit], s.transceiver
+        kind = types.setdefault(f"transceiver:{t.slug}", _module_type(t, schema))
+        ff = form_factor(t.form_factor)
+        px, pz, _, _ = port_places(p.item)[cage]
+        x, y, z = rack.at_mm(p)
+        at = (_r(x + px - ff.width_mm / 2), _r(y - (ff.length_mm - ff.in_cage_mm)),
+              _r(z + pz - ff.height_mm / 2))  # fmt: skip
+        out.append(Element(f"{rack.key(p)}/{cage}", "IfcCommunicationsAppliance", kind.predefined,
+                           kind.object_type, f"{t.name} in {s.cage}", at, type_key=kind.key,
+                           style=kind.style, parent=rack.key(p),
+                           systems=("system:communication",)))  # fmt: skip
+    return out
+
+
+def _cables(rack: FittedRack, schema: str) -> tuple[list[Element], list[tuple[str, str]]]:
+    """Every cable along its path, and which of its ends is connected to which port."""
+    out, joined = [], []
+    key = f"rack:{rack.slug}"
+    units = {str(p.unit): p for p in rack.placed}
+    for n, k in enumerate(rack.links):
+        pre, obj, look, radius = _cable_look(k.assembly)
+        pre, obj = resolve(schema, "IfcCableSegment", pre, object_type=obj)
+        path = link_path(rack, n)
+        ck, ports = f"{key}/cable:{n + 1}", []
+        for side, ref, at in (("A", k.a, path[0]), ("B", k.b, path[-1])):
+            port = Port(f"{ck}:port:{side.lower()}", f"End {side}", "CABLE", "SOURCEANDSINK",
+                        "COMMUNICATION", at)  # fmt: skip
+            ports.append(port)
+            if ref:
+                unit, _, name = ref.partition("/")
+                joined.append((f"port:{rack.key(units[unit])}:{name}", port.key))
+        length = sum(math.dist(a, b) for a, b in pairwise(path))
+        out.append(Element(
+            ck, "IfcCableSegment", pre, obj, k.name, (0.0, 0.0, 0.0), parent=key,
+            geometry=(Geometry("disk", radius=_r(radius), path=path),), style=look,
+            psets=(_pset("ICT_Cable", ("Type", _label(k.assembly.type)),
+                         ("Assembly", _label(k.assembly.name)),
+                         ("PartNumber", _label(k.assembly.part_number)),
+                         ("Destination", _label(k.to)),
+                         ("OrderedLength", ("IfcPositiveLengthMeasure",
+                                            _r(k.assembly.length_m * 1000)))),),
+            quantities=(("Qto_CableSegmentBaseQuantities",
+                         (("Length", "IfcQuantityLength", _r(length)),)),),
+            ports=tuple(ports), systems=("system:communication",)))  # fmt: skip
+    return out, joined
 
 
 def _place(e: Equipment, key: str, name: str, at: Point3, schema: str, types: dict, *,
@@ -225,8 +315,8 @@ def rack_model(rack: FittedRack, *, schema: str = "IFC4X3_ADD2", project: str = 
     Returns
     -------
     IfcModel
-        The model: the rack, then everything in it from the bottom up, then its busbar and
-        manifolds.
+        The model: the rack, then everything in it from the bottom up, then its busbar,
+        manifolds and cartridges, its transceivers and its cables.
     """
     f, pitch = rack.product.frame, rack.product.frame.pitch(rack.unit)
     w, h, deep, side, post, base, units = rack.frame_sizes_mm()
@@ -277,6 +367,16 @@ def rack_model(rack: FittedRack, *, schema: str = "IFC4X3_ADD2", project: str = 
                                f"Manifold {i + 1}", (_r(x), _r(behind), _r(base)), parent=key,
                                style="cooling", geometry=(_box(0, 0, 0, 50.8, 56, units),),
                                systems=("system:coolant",)))  # fmt: skip
+    pre, obj = resolve(schema, "IfcCableSegment", "USERDEFINED", object_type="CARTRIDGE")
+    for i, (x, y, z, cw, cd, ch) in enumerate(rack.cartridges_mm(), 1):
+        out.append(Element(f"{key}/cartridge:{i}", "IfcCableSegment", pre, obj,
+                           f"Interconnect cartridge {i}", (_r(x), _r(y), _r(z)), parent=key,
+                           style="network", geometry=(_box(0, 0, 0, cw, cd, ch),),
+                           systems=("system:communication",)))  # fmt: skip
+    out += _module_elements(rack, schema, types)
+    cables, joined = _cables(rack, schema)
+    out += cables
+    m.connections += joined
     return _finish(m, types, out)
 
 

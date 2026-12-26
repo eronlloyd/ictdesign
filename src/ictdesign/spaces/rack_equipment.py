@@ -27,7 +27,7 @@ plan, bottom and isometric. ``equipment_view`` draws one of them; ``equipment_fa
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -35,11 +35,12 @@ from ..data import rows
 from ..draw import INK, MUTED, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
 from ..draw import Line as Stroke
 from ..parts.assembly import Line, PartType
-from .racks import RackError
+from ..parts.formfactors import by_netbox
+from .racks import InterfaceTemplate, RackError
 
 __all__ = ["VIEWS", "Connection", "Equipment", "equipment", "equipment_items", "equipment_face",
            "equipment_rear", "equipment_side_style", "equipment_isometric", "equipment_view",
-           "equipment_views", "isometric_box", "EQUIPMENT_STYLES"]  # fmt: skip
+           "equipment_views", "isometric_box", "port_places", "EQUIPMENT_STYLES"]  # fmt: skip
 
 
 # What a design has to know about a kind of part, beside its size and weight.
@@ -66,7 +67,8 @@ class Equipment:
     ships dry); ``max_weight_kg`` is what it is designed to stay under. ``supply_w`` is what it
     delivers with one module spare, ``input_w`` what its inputs can take, ``backup_w`` what it
     holds up in an outage, ``load_w`` what it draws, and ``cooling_w`` the heat it removes.
-    ``holds`` are the modules that fill it, with how many of each. ``label`` is its short name
+    ``holds`` are the modules that fill it, with how many of each, and
+    ``ports`` the network ports on its front. ``label`` is its short name
     in a drawing. A value its document does not give is None."""
 
     slug: str
@@ -88,6 +90,7 @@ class Equipment:
     floor_standing: bool = False
     holds: tuple[tuple[Equipment, int], ...] = ()
     connections: tuple[Connection, ...] = ()
+    ports: tuple[InterfaceTemplate, ...] = ()
     source: str = ""
 
     def size_mm(self) -> tuple[float, float, float]:
@@ -133,10 +136,18 @@ def _items() -> dict[str, Equipment]:
         joined.setdefault(c["item"], []).append(
             Connection(c["kind"], c["quantity"], c["face"], c["source"])
         )
+    ports: dict[str, list] = {}
+    for t in rows("rack_equipment", "port"):
+        ports.setdefault(t["item"], []).append(InterfaceTemplate(
+            t["type"], t["count"], t["name"], t.get("cage", ""), t.get("per_cage", 1),
+            t.get("mgmt_only", False)))  # fmt: skip
     for r in rows("rack_equipment", "item"):  # modules are listed before what holds them
         inside = tuple((found[m], n) for m, n in held.get(r["slug"], ()))
         found[r["slug"]] = Equipment(
-            **r, holds=inside, connections=tuple(joined.get(r["slug"], ()))
+            **r,
+            holds=inside,
+            connections=tuple(joined.get(r["slug"], ())),
+            ports=tuple(ports.get(r["slug"], ())),
         )
     return found
 
@@ -183,6 +194,7 @@ EQUIPMENT_STYLES = {
     "detail": Style(layer="equipment", stroke="#52514e", width=0.7),
     "vent": Style(layer="equipment", fill="#52514e", width=0.0),
     "copper": Style(layer="equipment", fill="#c8743a", stroke=INK, width=0.8),
+    "tab": Style(layer="equipment", fill="#2f6db5", width=0.0),
     "coolant": Style(layer="equipment", fill="#2a78d6", stroke=INK, width=0.8),
     "gear-label": Style(layer="equipment/labels", color=INK),
     "view-label": Style(layer="notes", color=MUTED),
@@ -218,12 +230,65 @@ def _module_face(m: Equipment, x: float, y: float, w: float, h: float) -> list:
     return out
 
 
-def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: bool = True) -> list:
+_RJ45 = (13.5, 11.5)  # a jack's width and height as drawn
+_GAP_MM = 0.8  # between ports in a group
+
+
+@cache
+def port_places(e: Equipment) -> dict[str, tuple[float, float, float, float]]:
+    """Where each cage, and each jack, is drawn on a part's front: its middle, in mm to the
+    right of the part's left edge and up from its lower edge, and its width and height. Sizes
+    are the form factor's; places are schematic: the groups stand side by side at the right,
+    in two rows for a group of more than sixteen.
+
+    >>> places = port_places(equipment("mgx-compute-tray"))
+    >>> list(places)
+    ['osfp1', 'osfp2', 'osfp3', 'osfp4', 'mgmt']
+    >>> places["osfp1"][2:]
+    (22.58, 13.0)
+    """
+    width, height, _ = e.size_mm()
+    groups = []
+    for t in e.ports:
+        names = t.cages() or t.names()
+        ff = by_netbox(t.type) if t.cage else None
+        w, h = (ff.width_mm, ff.height_mm) if ff else _RJ45
+        groups.append((names, w, h, 2 if len(names) > 16 else 1))
+    at = width - 10 - sum(math.ceil(len(n) / r) * (w + _GAP_MM) + 6 for n, w, _, r in groups)
+    out = {}
+    for names, w, h, deep in groups:
+        for i, name in enumerate(names):
+            x = at + (i // deep + 0.5) * (w + _GAP_MM)
+            z = height * (0.5 if deep == 1 else (0.72, 0.28)[i % deep])
+            out[name] = (round(x, 3), round(z, 3), w, h)
+        at += math.ceil(len(names) / deep) * (w + _GAP_MM) + 6
+    return out
+
+
+def _port_items(e: Equipment, x: float, y: float, seated: Collection[str]) -> list:
+    """The cages and jacks on a part's front, and the modules in those that are ``seated``."""
+    _, height, _ = e.size_mm()
+    out: list = []
+    for name, (px, pz, w, h) in port_places(e).items():
+        left, top = x + px - w / 2, y + height - pz - h / 2
+        out.append(Rect(left, top, w, h, style="vent", title=name))
+        if name in seated:
+            out.append(Rect(left, top, w, h, style="plain-front", title=f"module in {name}"))
+            out.append(Rect(left + w * 0.3, top + h * 0.15, w * 0.4, h * 0.2, style="tab"))
+    return out
+
+
+def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: bool = True,
+                   seated: Collection[str] = ()) -> list:  # fmt: skip
     """The front of a part at full size in mm, its top left corner at ``x_mm``, ``y_mm``: its
     modules side by side in their bays, or the bays, vents and doors that tell one kind from
     another.
-    Bay and vent positions are schematic; the outline is to size."""
+    Bay, port and vent positions are schematic; the outline is to size. ``seated`` names the
+    cages with a transceiver in them."""
     w, h, _ = e.size_mm()
+    taken = 0.0
+    if e.ports:
+        taken = w - min(px - pw / 2 for px, _, pw, _ in port_places(e).values()) + 4
     g = _group(e)
     out: list = [Rect(x_mm, y_mm, w, h, style=f"{g}-front", title=e.name)]
     size = min(h * 0.42, 26.0)
@@ -239,10 +304,10 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
     elif e.kind == "compute":
         # Four I/O bays across the front, over the full height.
         for i in range(4):
-            bay = (w - 16) / 4
+            bay = (w - 16 - taken) / 4
             out.append(Rect(x_mm + 8 + i * bay + 2, y_mm + h * 0.12, bay - 4, h * 0.76, rx=2,
                             style="compute-top"))  # fmt: skip
-    elif e.kind == "switch":
+    elif e.kind == "switch" and not e.ports:
         n = 24
         step = w * 0.62 / n
         for i in range(n):
@@ -250,7 +315,7 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
                             style="detail"))  # fmt: skip
     elif e.kind == "power-shelf":
         for i in range(6):
-            bay = (w - 20) / 6
+            bay = (w - 20 - taken) / 6
             out.append(Rect(x_mm + 10 + i * bay + 2, y_mm + h * 0.1, bay - 4, h * 0.8,
                             style="power-top"))  # fmt: skip
     elif e.kind in _FLOOR_KINDS:
@@ -273,8 +338,12 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
             out.append(Rect(x_mm + w / 2 - 15, y_mm + (i + 0.5) * h / n - 15, 30, 30, rx=15,
                             style="cooling-top"))  # fmt: skip
         return out
-    if label:
-        across = 0.18 if e.kind == "switch" else 0.5  # a switch's ports fill the middle
+    if e.ports:
+        out += _port_items(e, x_mm, y_mm, seated)
+    if label and taken < 0.7 * w:
+        # Left of the ports, or in the middle of a part with none drawn there; not where the
+        # ports fill the front.
+        across = 0.18 if e.kind == "switch" else 0.5 * (1 - taken / w)
         down = h * (0.25 if e.floor_standing else 0.5)
         out.append(Text(x_mm + w * across, y_mm + down, e.label, size, style="gear-label",
                         halo="#ffffff"))  # fmt: skip

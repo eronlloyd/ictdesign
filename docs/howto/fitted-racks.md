@@ -105,6 +105,57 @@ warning weight
 <!-- output: d as fitted-rack-views.svg -->
 ![Plan, left, front, right, rear and isometric views of the MGX example rack](images/fitted-rack-views.svg)
 
+## Add transceivers and cables
+
+The rack `mgx-1.2-cabled` is the same rack with its cabling, as a planning example: the
+specification gives the ports of a tray but no cabling scheme. A port is named by its unit and its
+own name, so `10/net1` is port `net1` of the tray at unit 10:
+
+```pycon
+>>> from ictdesign.spaces.rack_cabling import cabling_elevation, link_rows, uplinks
+>>> cabled = fitted_rack("mgx-1.2-cabled")
+>>> len(cabled.modules), len(cabled.links), len(uplinks(cabled))
+(74, 131, 74)
+>>> for row in link_rows(cabled)[::58]:
+...     print(row)
+('3/mgmt', '45/1', '', 'RJ45-RJ45-C6A-3M-A', 2.94, 3.0)
+('10/net2', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 2.18, 15.0)
+('33/net4', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 1.11, 15.0)
+>>> d = cabling_elevation(cabled)
+```
+
+<!-- output: d as fitted-rack-cabling.svg -->
+![Front of the MGX example rack with copper cables on the left upright and fiber cables leaving at the top right](images/fitted-rack-cabling.svg)
+
+Each row is a cable: where it runs, the transceiver at its near end, its part number, the length it
+takes inside the rack and its own length, in meters. `uplinks` are the cables that leave the rack,
+which is what the hall's cabling has to connect. The transceivers and cables are lines of
+`cabled.bom()` too.
+
+[`link_up`](../reference/spaces/rack_cabling.md) adds cables to a rack of your own. It picks the
+shortest stock length that reaches, here from
+[`stock_lengths.toml`](../reference/data/stock_lengths.md):
+
+```pycon
+>>> from ictdesign.spaces.rack_cabling import link_up
+>>> pairs = [("10/mgmt", "45/1"), ("36/mgmt", "45/2")]
+>>> own = link_up(mgx, pairs, "8P8C → 8P8C, Cat6A, {m} m", stock="cat6a-patch")
+>>> [(link.name, link.assembly.length_m) for link in own.links]
+[('10/mgmt to 45/1', 3.0), ('36/mgmt to 45/2', 2.0)]
+```
+
+`check` then covers the cabling: a port used twice, a transceiver that doesn't fit its cage, a plug
+or polish that doesn't match, too long a run for the optic, and a cable too short for its path. A
+second cable in a port gives:
+
+```pycon
+>>> twice = link_up(own, [("11/mgmt", "45/1")], "8P8C → 8P8C, Cat6A, {m} m", length_m=3)
+>>> [str(p) for p in twice.check() if p.kind == "double"]
+['error (double): Two cables in 45/1.']
+```
+
+Where the ports sit across a tray's front is schematic, so confirm a length that is close.
+
 ## Build your own
 
 Pick a frame and place parts by their lowest unit. An Open Rack counts in 48 mm units, and here
@@ -147,15 +198,15 @@ The weights here are examples, not published values. `fitted_isometric` draws th
 ## Take it into 3D
 
 [`ifc.racks`](../reference/ifc/racks.md) makes an IFC model of a part or a whole rack. Each piece
-has its IFC class, its place in the rack, its power and weight, and ports for its power inlets and
-coolant couplings:
+has its IFC class, its place in the rack, its power and weight, and ports for its power inlets,
+coolant couplings and network connections:
 
 ```pycon
 >>> from ictdesign.ifc.racks import rack_model
 >>> model = rack_model(mgx)
 >>> tray = next(e for e in model.elements if e.name == "COMPUTE TRAY 10")
 >>> tray.ifc_class, tray.predefined, [port.name for port in tray.ports]
-('IfcCommunicationsAppliance', 'COMPUTER', ['liquid 1', 'liquid 2'])
+('IfcCommunicationsAppliance', 'COMPUTER', ['liquid 1', 'liquid 2', 'net1', 'net2', 'net3', 'net4', 'mgmt'])
 ```
 
 The same model can be written three ways:
@@ -177,6 +228,9 @@ components, layers, materials, a saved scene for each view, and an IFC tag on ev
 any of the library's IFC models, a whole floor too. [`ifc.mesh`](../reference/ifc/mesh.md) keeps
 shapes, names and colors only.
 
+A cabled rack's model has its transceivers, and its cables along their paths, each connected to the
+ports at its ends.
+
 ## Hand it to operations
 
 `fitted_to_netbox` gives the same rack as NetBox objects, in the order they are created: rack,
@@ -191,13 +245,45 @@ device and module types, then the rack with every device at its unit:
 25000
 ```
 
+A cabled rack adds its interfaces, its transceivers as modules in their bays, and every cable with
+both ends in the rack:
+
+```pycon
+>>> data = fitted_to_netbox(cabled, "R01", "hall-1")
+>>> len(data["interface_templates"]), len(data["modules"]), len(data["cables"])
+(61, 74, 57)
+```
+
 NetBox has no pipe connections and counts rack units without their height. So coolant couplings
 stay in the design, and a rack in 48 mm units carries `unit_mm` as a custom field, which you create
 in NetBox first.
 
+## Print the whole catalog
+
+[`write_catalog`](../reference/cabling/rack_catalog.md) writes one PDF of everything on this page: the
+fitted racks, the frames, the rack-scale parts, and the library's cables, transceivers and passive
+parts, a sheet for each, after a contents page with links:
+
+```python
+from ictdesign.cabling.rack_catalog import write_catalog
+
+write_catalog("catalog.pdf")  # needs ictdesign[pdf]
+```
+
+`rack_sheets` gives the sheets of one rack:
+
+```pycon
+>>> from ictdesign.cabling.rack_catalog import rack_sheets
+>>> views, cabling, parts = rack_sheets(cabled)
+>>> d = views
+```
+
+<!-- output: d as fitted-rack-sheet.svg -->
+![Catalog sheet of the cabled MGX rack: its views, specification, connections, checks and source](images/fitted-rack-sheet.svg)
+
 ## What comes next
 
-- Cables and transceivers join the rack, so it can be counted fully connected.
+- The real place of each port and module bay on a device's front, kept as data.
 - The rest of the library places a fitted rack on a floor once it knows
   [48 mm units](https://github.com/eronlloyd/ictdesign/issues/935).
 

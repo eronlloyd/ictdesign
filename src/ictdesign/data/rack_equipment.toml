@@ -12,6 +12,9 @@
 #
 # [[connection]]: what has to be connected to an item, how many, and on which face.
 #
+# [[port]]: a group of network ports on an item's front, as spaces.racks.InterfaceTemplate takes
+# them: the NetBox interface type, how many, their names, and for pluggable ports the cage.
+#
 # Generic names only, no makers' part numbers. The OCP documents are listed in
 # ocp_documents.toml.
 
@@ -203,6 +206,16 @@ width_mm = 438
 height_mm = 44.45
 depth_mm = 400
 source = "Generic planning row: a 1 RU switch, its size typical of the kind (needs validation, pending)"
+
+[[item]]
+slug = "interconnect-cartridge-27ru"
+name = "Interconnect cartridge, 27 RU"
+label = "CARTRIDGE"
+kind = "cartridge"
+width_mm = 73.425
+height_mm = 1206.73
+depth_mm = 175.93
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors and cables depend on the interconnect and are not specified"
 
 # --- liquid cooling --------------------------------------------------------------------------------
 
@@ -514,3 +527,58 @@ kind = "busbar"
 quantity = 1
 face = "rear"
 source = "Open Rack V3 power comes and goes by a clip on the busbar at the middle of the rear: OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12"
+
+# --- network ports ---------------------------------------------------------------------------------
+
+[[port]]
+slug = "mgx-compute-tray-osfp"
+item = "mgx-compute-tray"
+type = "800gbase-x-osfp"
+count = 4
+name = "net{n}"
+cage = "osfp{n}"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: the example front takes four OSFP transceivers; 800G a port is a planning assumption (needs validation, pending)"
+
+[[port]]
+slug = "mgx-compute-tray-mgmt"
+item = "mgx-compute-tray"
+type = "1000base-t"
+count = 1
+name = "mgmt"
+mgmt_only = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: one management port; RJ45 at 1G is assumed (needs validation, pending)"
+
+[[port]]
+slug = "mgx-switch-tray-mgmt"
+item = "mgx-switch-tray"
+type = "1000base-t"
+count = 3
+name = "mgmt{n}"
+mgmt_only = true
+source = "NVIDIA DGX GB Rack Scale Systems User Guide, as read for the NVL72 rows of racks.toml: one BMC and two management RJ45 ports on that maker's interconnect switch tray, taken as typical (needs validation, pending)"
+
+[[port]]
+slug = "mgx-power-shelf-mgmt"
+item = "mgx-power-shelf"
+type = "1000base-t"
+count = 1
+name = "mgmt"
+mgmt_only = true
+source = "NVIDIA DGX GB Rack Scale Systems User Guide, as read for the NVL72 rows of racks.toml: one BMC port on the front of that maker's power shelf, taken as typical (needs validation, pending)"
+
+[[port]]
+slug = "management-switch-1ru-rj45"
+item = "management-switch-1ru"
+type = "1000base-t"
+count = 48
+name = "{n}"
+source = "Generic planning row: 48 RJ45 ports, typical of a 1 RU access switch (needs validation, pending)"
+
+[[port]]
+slug = "management-switch-1ru-sfp"
+item = "management-switch-1ru"
+type = "25gbase-x-sfp28"
+count = 4
+name = "up{n}"
+cage = "sfp{n}"
+source = "Generic planning row: four SFP28 uplinks, typical of a 1 RU access switch (needs validation, pending)"

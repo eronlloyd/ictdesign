@@ -44,7 +44,8 @@ POLISHES = ("upc", "apc")
 CONNECTORS = ("lc", "sn", "cs", "mdc", "mpo", "mmc")
 
 __all__ = ["MEDIA", "POLISHES", "Transceiver", "TransceiverError", "bom", "cage_drawing",
-           "from_part_number", "port_connector", "transceiver", "transceiver_assembly_drawing",
+           "fits_cage", "from_part_number", "port_connector", "transceiver",
+           "transceiver_assembly_drawing",
            "transceiver_drawing", "transceivers"]  # fmt: skip
 
 
@@ -194,7 +195,7 @@ class Transceiver:
                 out.append(Problem("reach", f"{self.name} reaches {reach:g} m on "
                                    f"{fiber.upper()}; the link is {length_m:g} m.", (self.slug,),
                                    source=self._src()))  # fmt: skip
-        if cage is not None and not _fits(self.form_factor, cage):
+        if cage is not None and not fits_cage(self.form_factor, cage):
             from ..parts.formfactors import form_factor
 
             out.append(Problem("cage", f"A {form_factor(self.form_factor).name} module doesn't "
@@ -224,11 +225,24 @@ class Transceiver:
                 "source": self.port_source or self.source}  # fmt: skip
 
 
-def _fits(module: str, cage: str) -> bool:
+def fits_cage(module: str, cage: str) -> bool:
     """A module goes in a cage of its own form factor, or of a later one of its family (or its
     double-density family, which the SFP-DD and QSFP-DD MSAs keep backward compatible) of the
     same width and height with as many lanes at as high a rate: an SFP+ in an SFP28 cage, a
-    QSFP28 in a QSFP-DD cage, never a QSFP28 in an SFP28 or an OSFP cage."""
+    QSFP28 in a QSFP-DD cage, never a QSFP28 in an SFP28 or an OSFP cage.
+
+    Parameters
+    ----------
+    module
+        The module's form factor.
+    cage
+        The cage's form factor.
+
+    Returns
+    -------
+    bool
+        Whether it fits.
+    """
     from ..parts.formfactors import form_factor
 
     if module == cage:
@@ -501,7 +515,7 @@ def cage_drawing(form_factor_slug: str, ports: int = 1, *, pitch_mm: float | Non
     f = form_factor(form_factor_slug)
     cw, ch = f.front_w_mm + 1.0, f.height_mm + 1.0
     pitch = pitch_mm or cw + 2.0
-    takes = tuple(s for s in form_factors() if _fits(s, f.slug))
+    takes = tuple(s for s in form_factors() if fits_cage(s, f.slug))
     d = Drawing(units="mm", stroke=0.2, font=LABEL_MM, styles=MODULE_STYLES,
                 title=f"{ports} × {f.name} cage")  # fmt: skip
     for k in range(ports):
