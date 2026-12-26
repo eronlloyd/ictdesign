@@ -135,10 +135,13 @@ pods that add most to it, and `left_out` says how many.
 
 `at_most` is the most pods any layout could hold under these sizes, so it shows how much a longer
 search could still find. `broken` counts the plans each limit ruled out: it is the first place to look
-when a hall holds fewer pods than you need.
+when a hall holds fewer pods than you need. The next is to
+[ask what would reach your goal](reach-a-goal.md), which tests the changes your rules allow.
 
 A `start` is one set of sizes to fit the rows with: those of the rules, then some a little tighter.
 Rows that hold the most cabinets don't always hold the most pods or leave the emptiest trays.
+With a `target_value`, the search looks only for layouts whose first goal measures that or better,
+which is much faster.
 `rows_along` turns the rows along `"x"`, `"y"` or, by default, tries both.
 
 ## Watch it, stop it and go on

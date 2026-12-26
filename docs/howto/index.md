@@ -72,6 +72,9 @@ package covers.
 - [Search for a hall's best layout](search-a-hall.md): the best layouts of a room under a rule file,
   found by trying hundreds of them: rows, pods, MDAs and trays placed, the cables laid and every
   limit checked, with progress, a stop and results kept for the next time.
+- [Ask what would reach a goal](reach-a-goal.md): which rule to change when a hall falls short of a
+  goal: each change your rule file allows is tested, with what it gains, who has to agree to it, and
+  proof where a goal is out of reach.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.

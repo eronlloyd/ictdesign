@@ -5,7 +5,8 @@ A rule file is TOML with three kinds of rule:
 
 * ``[[setting]]``: a size a search works within, such as the narrowest aisle, with the other
   values it may ``try``;
-* ``[[limit]]``: a ``measure`` every layout must keep ``at_most`` or ``at_least`` a value;
+* ``[[limit]]``: a ``measure`` every layout must keep ``at_most`` or ``at_least`` a value, with
+  the values it may ``try`` too;
 * ``[[goal]]``: a ``measure`` to have the ``most`` or the ``least`` of. The first goal decides;
   the next one only breaks a tie.
 
@@ -400,7 +401,7 @@ class Setting:
 @dataclass(frozen=True, slots=True)
 class Limit:
     """What every layout must meet: a ``measure``, with its ``args``, ``at_most`` or
-    ``at_least`` a value."""
+    ``at_least`` a value, and the other values it may ``try``."""
 
     id: str
     name: str
@@ -413,6 +414,7 @@ class Limit:
     args: Mapping[str, Any] = field(default_factory=dict)
     source: str = ""
     tied_to: str = ""
+    tries: tuple[float, ...] = ()
 
     def met(self, value: float) -> bool:
         """True where ``value`` is within the limit, or at it."""
@@ -701,7 +703,7 @@ _TEXT = {"setting": ("name", "unit", "basis", "why", "ask"),
          "limit": ("name", "measure", "basis", "why", "ask"),
          "goal": ("name", "measure", "want")}  # fmt: skip
 _MORE = {"setting": ("value", "try", "source", "tied_to"),
-         "limit": ("at_most", "at_least", "args", "source", "tied_to"),
+         "limit": ("at_most", "at_least", "args", "try", "source", "tied_to"),
          "goal": ("args",)}  # fmt: skip
 
 
@@ -729,11 +731,13 @@ def _rules(d: dict) -> RuleSet:
             bad += [f"{i}: {x}" for x in _wrong(kind, r)]
     if bad:
         raise RuleError("\n".join(bad))
-    settings = tuple(
-        Setting(**{k: _fixed(v) for k, v in r.items() if k != "try"},
-                tries=tuple(_fixed(v) for v in r.get("try", ())))
-        for r in _tables(d, "setting"))  # fmt: skip
-    return RuleSet(d["name"], settings, tuple(Limit(**r) for r in _tables(d, "limit")),
+
+    def given(r: dict) -> dict:
+        return {k: _fixed(v) for k, v in r.items() if k != "try"} | {
+            "tries": tuple(map(_fixed, r.get("try", ())))}  # fmt: skip
+
+    return RuleSet(d["name"], tuple(Setting(**given(r)) for r in _tables(d, "setting")),
+                   tuple(Limit(**given(r)) for r in _tables(d, "limit")),
                    tuple(Goal(**r) for r in _tables(d, "goal")))  # fmt: skip
 
 
@@ -750,14 +754,15 @@ def _wrong(kind: str, r: dict) -> list[str]:
                 bad.append(f"a {r['basis']} needs a source: the document and clause")
         elif not _is_text(r.get("tied_to")):
             bad.append("say what it is tied_to: the standard or code value it goes by, and how")
-    if kind == "setting":
-        if not _is_value(r.get("value")):
-            bad.append("value is a number, or a list of them")
-        tries = r.get("try", [])
-        if not isinstance(tries, list) or not all(map(_is_value, tries)):
+    if kind != "goal":
+        tries, fits = r.get("try", []), _is_value if kind == "setting" else _is_number
+        if not isinstance(tries, list) or not all(map(fits, tries)):
             bad.append("try is a list of values")
         elif tries and r.get("ask") == FIXED:
             bad.append("nobody can change it, so it has nothing to try")
+    if kind == "setting":
+        if not _is_value(r.get("value")):
+            bad.append("value is a number, or a list of them")
         return bad
     if kind == "limit":
         kept = [r[k] for k in ("at_most", "at_least") if k in r]
