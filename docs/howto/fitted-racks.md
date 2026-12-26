@@ -174,7 +174,14 @@ which is what the hall's cabling has to connect. The transceivers and cables are
 This rack holds no leaf switches. The nine switches among its trays carry the accelerators'
 interconnect, and four cartridges at the rear plug into them and the compute trays, so no cable is
 drawn to them at the front except management. Each tray's four 800G ports go to leaf switches
-elsewhere in the hall, an assumption of this example.
+elsewhere in the hall, an assumption of this example. `interconnect` counts what the cartridges
+join. The connectors come from the MGX drawings; the differential pairs are typical of a rack of 72
+accelerators and need validation:
+
+```pycon
+>>> cabled.interconnect()
+{'cartridges': 4, 'connectors': 108, 'pairs': 5184}
+```
 
 [`link_up`](../reference/spaces/rack_cabling.md) adds cables to a rack of your own. It picks the
 shortest stock length that reaches, here from
@@ -290,13 +297,13 @@ device and module types, then the rack with every device at its unit:
 25000
 ```
 
-A cabled rack adds its interfaces, its transceivers as modules in their bays, and every cable with
+A cabled rack adds its interfaces, with four `interconnect` ports on each tray, its transceivers as modules in their bays, and every cable with
 both ends in the rack:
 
 ```pycon
 >>> data = fitted_to_netbox(cabled, "R01", "hall-1")
 >>> len(data["interface_templates"]), len(data["modules"]), len(data["cables"])
-(61, 74, 57)
+(69, 74, 57)
 ```
 
 Every power port carries its kind of power in its description, and the RS-485 jacks go in as console

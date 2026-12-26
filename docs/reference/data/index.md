@@ -51,7 +51,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
 | [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 | provisional |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
-| [`device_faces.toml`](device_faces.md) | slot | 85 |  |
+| [`device_faces.toml`](device_faces.md) | slot | 93 |  |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
 | [`dressing.toml`](dressing.md) | rule | 7 |  |
@@ -68,7 +68,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
 | [`fitted_racks.toml`](fitted_racks.md) | rack, option, place, module, patch | 18 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
-| [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
+| [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 7 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
@@ -107,7 +107,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
-| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 103 |  |
+| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |

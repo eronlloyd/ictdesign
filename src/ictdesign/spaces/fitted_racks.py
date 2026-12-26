@@ -159,8 +159,10 @@ class FittedRack:
     def cartridges_mm(self) -> list[tuple[float, float, float, float, float, float]]:
         """The interconnect cartridges behind the trays, up to two on each side of the busbar:
         the lower front left corner of each (right, back, up), then its width, depth and
-        height. They stand against the trays, from the lowest one up; their places across the
-        rack are schematic."""
+        height. They stand against the trays, from the lowest one up, two and two about the
+        busbar as in the MGX specification 1.2.0 (figures 81 and 82). Their places across the
+        rack are schematic: closer together than there, clear of the wider manifold of the
+        Open Rack V3."""
         trays = [p for p in self.placed if p.item.kind in ("compute", "switch") and p.item.ports]
         count = min(self.product.options.get("cartridge", 0), 4)
         if not count or not trays:
@@ -194,12 +196,32 @@ class FittedRack:
         return sum(p.weighs_kg or 0 for p in self.placed)
 
     def connections(self) -> dict[str, int]:
-        """What has to be connected to the equipment, counted by kind."""
+        """What has to be connected to the equipment, counted by kind. The interconnect that
+        comes with the rack is apart, in ``interconnect``."""
         out: Counter[str] = Counter()
         for p in self.placed:
             for c in p.item.connections:
-                out[c.kind] += c.quantity
+                if c.kind != "interconnect":
+                    out[c.kind] += c.quantity
         return dict(out)
+
+    def interconnect(self) -> dict[str, int]:
+        """The rack's own high-speed copper: its ``cartridges``, the blind-mate ``connectors``
+        the trays plug into them with, and the differential ``pairs`` that run from the compute
+        trays to the switches. Empty for a rack with no cartridges.
+
+        >>> fitted_rack("mgx-1.2-cabled").interconnect()
+        {'cartridges': 4, 'connectors': 108, 'pairs': 5184}
+        """
+        if not (cartridges := len(self.cartridges_mm())):
+            return {}
+        mates = [(p.item.kind, c) for p in self.placed for c in p.item.connections
+                  if c.kind == "interconnect"]  # fmt: skip
+        return {
+            "cartridges": cartridges,
+            "connectors": sum(c.quantity for _, c in mates),
+            "pairs": sum(c.quantity * c.pairs for k, c in mates if k == "compute"),
+        }
 
     def parts(self) -> tuple[Line, ...]:
         """The frame, its options, the equipment and its modules, the transceivers and the
@@ -416,6 +438,7 @@ def _face_items(rack: FittedRack, rear: bool, x: float = 0.0, loads: bool = Fals
         Rect(x, 0, w, min(bottom - units, 60.0), style="frame", title="top"),
         Rect(x, bottom, w, min(base, 60.0), style="frame", title="base"),
     ]
+    covered = rear and bool(rack.cartridges_mm())
     # Units are numbered on the left upright, as you stand at that face.
     for n in range(pitch.count):
         y = bottom - n * pitch.unit_mm
@@ -427,7 +450,9 @@ def _face_items(rack: FittedRack, rear: bool, x: float = 0.0, loads: bool = Fals
         top = bottom - (p.unit - 1) * pitch.unit_mm - gh
         left = x + (w - gw) / 2
         if rear:
-            items += equipment_rear(p.item, left, top)
+            hidden = "interconnect " if covered else "\0"  # behind the cartridges
+            items += [i for i in equipment_rear(p.item, left, top)
+                      if not (getattr(i, "title", None) or "").startswith(hidden)]  # fmt: skip
         else:
             seated = {s.cage.partition("/")[2] for s in rack.modules
                       if s.cage.partition("/")[0] == str(p.unit)}  # fmt: skip
@@ -741,6 +766,11 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "p
                 if spec:
                     port["description"] = spec.text()
                 ports.append(port)
+        interfaces += [{"device_type": slug, "name": f"interconnect{n}", "type": "other",
+                        "mgmt_only": False,
+                        "description": f"{c.pairs} differential pairs to the {c.to}, blind mate"}
+                       for c in e.connections if c.kind == "interconnect"
+                       for n in range(1, c.quantity + 1)]  # fmt: skip
         consoles += _control_templates(e, {"device_type": slug})
         for t in e.ports:
             interfaces += [{"device_type": slug, "name": n, "type": t.type,

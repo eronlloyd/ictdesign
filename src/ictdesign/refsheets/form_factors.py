@@ -7,7 +7,6 @@ from ..draw.text import text_width
 from ..parts.formfactors import (
     MODULE_STYLES,
     SCHEMATIC,
-    TAB,
     FormFactor,
     form_factors,
     module_end,
@@ -207,7 +206,7 @@ def pluggable_form_factors() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="pluggable-form-factors",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # faces have their openings, and pull tabs are gray
         title="Pluggable form factors: SFP, QSFP and OSFP families",
         lede=(
             "Every module to one scale, front (the cable end) to the left. Sizes from the MSA "
@@ -219,8 +218,8 @@ def pluggable_form_factors() -> ReferenceSheet:
             "Width, height and lengths follow the sources; the "
             + ", ".join(SCHEMATIC)
             + " are drawn in proportion, not to a specification. Pull tabs and bails are drawn "
-            "blue: no standard sets their color. Power is the highest class with a fixed "
-            "maximum; a module may declare more in a higher class.",
+            "gray: the standards color them by the module's wavelength or reach. Power is "
+            "the highest class with a fixed maximum; a module may declare more in a higher class.",
         ),
         sources=SOURCES,
         verify=("SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)",),
@@ -230,5 +229,5 @@ def pluggable_form_factors() -> ReferenceSheet:
     )
 
 
-__all__ = ["TAB", "form_factor_table", "form_factors_drawing", "groups",
+__all__ = ["form_factor_table", "form_factors_drawing", "groups",
            "pluggable_form_factors"]  # fmt: skip

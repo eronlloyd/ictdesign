@@ -321,7 +321,7 @@ Every plug the library draws, face on, with how it latches and what it carries.
 
 ### Pluggable form factors: SFP, QSFP and OSFP families
 
-r2 · 1 page
+r3 · 1 page
 
 [![Each pluggable module drawn from the top, the side and the front at one scale, a row per module size: SFP and SFP+ and SFP28 and SFP56 and SFP112 and SFP224: 13.55 mm wide, 8.55 mm tall, 57.5 mm long; SFP-DD and SFP-DD112: 13.55 mm wide, 8.55 mm tall, 64.15 mm long; QSFP+ and QSFP28 and QSFP56 and QSFP112: 18.35 mm wide, 8.5 mm tall, 72.4 mm long; QSFP-DD and QSFP-DD800 and QSFP-DD1600: 18.35 mm wide, 8.5 mm tall, 78.26 mm long; OSFP: 22.58 mm wide, 13 mm tall, 100.4 mm long; OSFP-RHS: 22.58 mm wide, 9.5 mm tall, 100.4 mm long; OSFP-XD: 22.58 mm wide, 15.5 mm tall, 108.8 mm long. Beside each, every form factor that uses that module, with its speeds, management interface and power.](sheets/pluggable-form-factors.png){ loading=lazy }](sheets/pluggable-form-factors-letter.pdf)
 

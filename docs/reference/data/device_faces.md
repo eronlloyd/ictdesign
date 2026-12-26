@@ -24,7 +24,7 @@ A device with no rows here is arranged by the library, and its places are schema
 
 ## `[[slot]]`
 
-85 rows.
+93 rows.
 
 | `slug` | `device` | `kind` | `name` | `x_mm` | `z_mm` | `width_mm` | `height_mm` | `color` | `side` | `contacts` | `assumed` | `count` | `rows` | `pitch_y_mm` | `pitch_x_mm` | `first` | `shape` | `group` | `group_gap_mm` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -108,11 +108,19 @@ A device with no rows here is arranged by the library, and its places are schema
 | switch-48-poe-1u-rj45 | switch-48-poe-1u | port | {n} | 66 | 30 |  |  |  |  |  | true | 48 | 2 | 16 | 12.8 |  | 8p8c-jack | 6 | 4 | [32] |
 | switch-48-poe-1u-cages | switch-48-poe-1u | port | sfp{n} | 392 | 30 |  |  |  |  |  | true | 4 | 2 | 16 | 16 |  | sfp-plus |  |  | [32] |
 | switch-48-poe-1u-mgmt | switch-48-poe-1u | port | mgmt | 430 | 30 |  |  |  |  |  | true |  |  |  |  |  | 8p8c-jack |  |  | [32] |
-| interconnect-cartridge-27ru-tray | interconnect-cartridge-27ru | connector | tray {n} | 36.7125 | 1181.21 | 50 | 28 |  |  |  | true | 27 | 27 | 44.45 |  |  |  |  |  | [33] |
-| blind-mate-manifold-lower-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 950.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  | [34] |
-| blind-mate-manifold-lower-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1016.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  | [34] |
-| blind-mate-manifold-upper-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 1862.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  | [34] |
-| blind-mate-manifold-upper-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1928.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  | [34] |
+| interconnect-cartridge-27ru-upper | interconnect-cartridge-27ru | connector | compute {n} | 36.7 | 1174.2 | 60 | 15 |  |  |  |  | 10 | 10 | 44.45 |  | 1 |  |  |  | [33] |
+| interconnect-cartridge-27ru-switch | interconnect-cartridge-27ru | connector | switch {n} | 36.7 | 740.7 | 66 | 25 |  |  |  |  | 9 | 9 | 44.45 |  | 1 |  |  |  | [33] |
+| interconnect-cartridge-27ru-lower | interconnect-cartridge-27ru | connector | compute {n} | 36.7 | 329.65 | 60 | 15 |  |  |  |  | 8 | 8 | 44.45 |  | 11 |  |  |  | [33] |
+| mgx-compute-tray-rear-liquid | mgx-compute-tray | inlet | liquid {n} | 17 | 22.225 | 24 | 24 |  | rear |  | true | 2 |  |  | 404 |  |  |  |  | [34] |
+| mgx-compute-tray-rear-interconnect-1 | mgx-compute-tray | connector | interconnect {n} | 74.3 | 22.225 | 63 | 12 |  | rear |  | true | 2 |  |  | 74.7 | 1 |  |  |  | [34] |
+| mgx-compute-tray-rear-interconnect-2 | mgx-compute-tray | connector | interconnect {n} | 289.4 | 22.225 | 63 | 12 |  | rear |  | true | 2 |  |  | 74.7 | 3 |  |  |  | [34] |
+| mgx-switch-tray-rear-liquid | mgx-switch-tray | inlet | liquid {n} | 17 | 22.225 | 24 | 24 |  | rear |  | true | 2 |  |  | 404 |  |  |  |  | [35] |
+| mgx-switch-tray-rear-interconnect-1 | mgx-switch-tray | connector | interconnect {n} | 74.3 | 22.225 | 63 | 25 |  | rear |  | true | 2 |  |  | 74.7 | 1 |  |  |  | [35] |
+| mgx-switch-tray-rear-interconnect-2 | mgx-switch-tray | connector | interconnect {n} | 289.4 | 22.225 | 63 | 25 |  | rear |  | true | 2 |  |  | 74.7 | 3 |  |  |  | [35] |
+| blind-mate-manifold-lower-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 950.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  | [36] |
+| blind-mate-manifold-lower-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1016.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  | [36] |
+| blind-mate-manifold-upper-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 1862.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  | [36] |
+| blind-mate-manifold-upper-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1928.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  | [36] |
 
 **Sources**
 
@@ -148,5 +156,7 @@ A device with no rows here is arranged by the library, and its places are schema
 30. Generic planning layout (needs validation, pending): six supplies side by side and the management port at the right
 31. Generic planning layout (needs validation, pending): 48 jacks in two rows, in groups of 12, with the four SFP28 cages at the right
 32. Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right
-33. Assumed (needs validation, pending): one connector block for each of the 27 rack units; the OCP MGX specification, version 1.2.0, section 8.2.1, leaves the connectors to the interconnect
-34. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them
+33. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78, whose scale the places are read from
+34. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 82, whose scale the places across the tray are read from; the height is assumed
+35. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 81, whose scale the places across the tray are read from; the height is assumed
+36. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them

@@ -16,6 +16,7 @@ from the rear ports to the front.
 10.7
 """
 
+import math
 from dataclasses import dataclass
 from functools import cache
 
@@ -24,7 +25,7 @@ from ..data import rows
 from ..draw import Circle, Component, Polyline, Rect, Style, Text, Use, translate
 from ..draw.route import s_curve
 from ..errors import ICTDesignError
-from .plugs import TONES, _row_layout, _shade, fiber_positions, plug, tone_for
+from .plugs import TONES, Plug, _row_layout, _shade, fiber_positions, plug, tone_for
 
 KINDS = ("adapter", "cassette", "splitter", "fusion-splice", "mechanical-splice", "jack")
 SPLICES = ("fusion-splice", "mechanical-splice")
@@ -152,6 +153,75 @@ def join(slug: str) -> Join:
         raise ICTDesignError(f"No join part “{slug}”.") from None
 
 
+def _opening(p: Plug, x: float, cy: float, w: float, h: float, positions: int,
+             pins: bool) -> list:  # fmt: skip
+    """An empty opening ``w`` by ``h`` for a plug, its middle at ``x``, ``cy`` and the slot for
+    its key or latch over it, with what the plug meets inside."""
+    slot_w, slot_h = _slot_size(p)
+    items: list = [Rect(x - slot_w / 2, cy - h / 2 - slot_h, slot_w, slot_h + 0.4, rx=0.2,
+                        style="opening"),
+                   Rect(x - w / 2, cy - h / 2, w, h, rx=0.4, style="opening")]  # fmt: skip
+    if p.ferrule == "round":
+        return [*items, Circle(x, cy, p.ferrule_mm * 0.82, style="opening-sleeve"),
+                Circle(x, cy, p.ferrule_mm / 2, style="opening-bore")]  # fmt: skip
+    fw, fh = p.ferrule_w_mm, p.ferrule_h_mm
+    items.append(Rect(x - fw / 2, cy - fh / 2, fw, fh, rx=0.2, style="opening-ferrule"))
+    n = positions or 12
+    cols, lines = _row_layout(n)
+    for k in fiber_positions(n):
+        row, col = divmod(k - 1, cols)
+        items.append(Circle(x + (col - (cols - 1) / 2) * p.fiber_pitch_mm,
+                            cy + (row - (lines - 1) / 2) * p.row_pitch_mm,
+                            p.fiber_pitch_mm * 0.38, style="opening-fiber"))  # fmt: skip
+    for gx in (-p.guide_pitch_mm / 2, p.guide_pitch_mm / 2):
+        items.append(Circle(x + gx, cy, p.pin_mm / 2,
+                            style="opening-sleeve" if pins else "opening"))  # fmt: skip
+    return items
+
+
+def _slot_size(p: Plug) -> tuple[float, float]:
+    return {"latch": (2.4, 1.3), "key": (3.0, 0.9)}.get(p.latch, (2.2, 0.7))
+
+
+@cache
+@keywords("duplex", "positions", "room_mm")
+def module_opening(slug: str, *, positions: int = 0, duplex: bool = False,
+                   room_mm: tuple[float, float] = (math.inf, math.inf)) -> Component:  # fmt: skip
+    """The empty optical port of a pluggable module, looking in, with its key up and its fibers
+    centered: the opening a plug enters, with the ceramic sleeve of each fiber for a round
+    ferrule, or the ferrule and its two alignment pins for an MPO.
+
+    Parameters
+    ----------
+    slug
+        The connector, such as ``lc`` or ``mpo``.
+    positions
+        The ferrule's fiber places, for an MPO.
+    duplex
+        Two openings side by side, for a transmit and a receive fiber.
+    room_mm
+        The width and height there is for it on the module. The sizes of plug housings are
+        schematic, so an opening that would be larger is drawn smaller.
+
+    Returns
+    -------
+    Component
+        The opening, in mm.
+    """
+    p = plug(slug)
+    if p.ferrule not in ("round", "mt"):
+        raise ICTDesignError(f"No module opening for “{slug}”: it is drawn for fiber connectors.")
+    slot_h = _slot_size(p)[1]
+    h = min(p.housing_h_mm + OPENING_CLEARANCE_MM, room_mm[1] - 2 * slot_h)
+    pitch = max(DUPLEX_PITCH_MM, p.housing_w_mm + 1.0) if duplex else 0.0
+    w = min(p.housing_w_mm + OPENING_CLEARANCE_MM, room_mm[0] - pitch)
+    items = [i for x in ((-pitch / 2, pitch / 2) if duplex else (0.0,))
+             for i in _opening(p, x, 0.0, w, h, positions, True)]  # fmt: skip
+    size = f"{w:.4g}x{h:.4g}".replace(".", "-")
+    return Component(f"module-opening-{slug}-{positions}-{int(duplex)}-{size}", tuple(items),
+                     title=f"{p.name}{' duplex' if duplex else ''} port, looking in")  # fmt: skip
+
+
 @cache
 @keywords("positions", "tone")
 def adapter_face(slug: str, *, positions: int = 0, tone: str = "") -> Component:
@@ -180,31 +250,14 @@ def adapter_face(slug: str, *, positions: int = 0, tone: str = "") -> Component:
         raise ICTDesignError(f"No adapter face for “{slug}”: it is drawn for fiber connectors.")
     w, h = p.housing_w_mm + OPENING_CLEARANCE_MM, p.housing_h_mm + OPENING_CLEARANCE_MM
     centers = (-DUPLEX_PITCH_MM / 2, DUPLEX_PITCH_MM / 2) if slug == "lc" else (0.0,)
-    slot_w, slot_h = {"latch": (2.4, 1.3), "key": (3.0, 0.9)}.get(p.latch, (2.2, 0.7))
+    slot_h = _slot_size(p)[1]
     body_w = (centers[-1] - centers[0]) + w + 2 * WALL_MM
     body_h = h + 2 * WALL_MM + slot_h
     items: list = [Rect(-body_w / 2, -body_h / 2, body_w, body_h, rx=0.8,
                         style=f"adapter-{tone or 'plain'}")]  # fmt: skip
     cy = slot_h / 2  # the opening sits lower, its slot over it
     for x in centers:
-        items.append(Rect(x - slot_w / 2, cy - h / 2 - slot_h, slot_w, slot_h + 0.4, rx=0.2,
-                          style="opening"))  # fmt: skip
-        items.append(Rect(x - w / 2, cy - h / 2, w, h, rx=0.4, style="opening"))
-        if p.ferrule == "round":
-            items.append(Circle(x, cy, p.ferrule_mm * 0.82, style="opening-sleeve"))
-            items.append(Circle(x, cy, p.ferrule_mm / 2, style="opening-bore"))
-            continue
-        fw, fh = p.ferrule_w_mm, p.ferrule_h_mm
-        items.append(Rect(x - fw / 2, cy - fh / 2, fw, fh, rx=0.2, style="opening-ferrule"))
-        n = positions or 12
-        cols, lines = _row_layout(n)
-        for k in fiber_positions(n):
-            row, col = divmod(k - 1, cols)
-            items.append(Circle(x + (col - (cols - 1) / 2) * p.fiber_pitch_mm,
-                                cy + (row - (lines - 1) / 2) * p.row_pitch_mm,
-                                p.fiber_pitch_mm * 0.38, style="opening-fiber"))  # fmt: skip
-        for gx in (-p.guide_pitch_mm / 2, p.guide_pitch_mm / 2):
-            items.append(Circle(x + gx, cy, p.pin_mm / 2, style="opening"))
+        items += _opening(p, x, cy, w, h, positions, False)
     return Component(f"adapter-face-{slug}-{positions}-{tone or 'plain'}", tuple(items),
                      title=f"{p.name} adapter, looking in")  # fmt: skip
 
@@ -425,5 +478,5 @@ def join_side(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...],
 
 __all__ = [
     "JOIN_STYLES", "KINDS", "SPLICES", "Join", "adapter_face", "join", "join_face", "join_open",
-    "join_side", "joins",
+    "join_side", "module_opening", "joins",
 ]  # fmt: skip

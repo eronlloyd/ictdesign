@@ -10,7 +10,9 @@
 #
 # [[holds]]: the modules that fill an item, side by side across its front.
 #
-# [[connection]]: what has to be connected to an item, how many, and on which face.
+# [[connection]]: what has to be connected to an item, how many, and on which face. interconnect
+# is a blind-mate connector of a rack's own high-speed copper: pairs is the differential pairs in
+# each, and to says what it mates with.
 #
 # [[power]]: the kind of power that goes in or out of an item, in the terms of a NetBox power feed:
 # supply ac or dc, phase, the nominal range (nominal_min_v to nominal_max_v) and the range it works
@@ -264,7 +266,7 @@ kind = "cartridge"
 width_mm = 73.425
 height_mm = 1206.73
 depth_mm = 175.93
-source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors and cables depend on the interconnect and are not specified"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors are drawn in the figure and depend on the interconnect. It is passive: it takes no power"
 
 # --- liquid cooling --------------------------------------------------------------------------------
 
@@ -512,6 +514,46 @@ kind = "liquid"
 quantity = 24
 face = "front"
 source = "OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them"
+
+[[connection]]
+slug = "interconnect-cartridge-27ru-compute"
+item = "interconnect-cartridge-27ru"
+kind = "interconnect"
+quantity = 18
+face = "front"
+pairs = 72
+to = "compute trays"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: the smaller connectors, 8 below and 10 above the switches; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack"
+
+[[connection]]
+slug = "interconnect-cartridge-27ru-switch"
+item = "interconnect-cartridge-27ru"
+kind = "interconnect"
+quantity = 9
+face = "front"
+pairs = 144
+to = "switch trays"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: the nine larger connectors; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack"
+
+[[connection]]
+slug = "mgx-compute-tray-interconnect"
+item = "mgx-compute-tray"
+kind = "interconnect"
+quantity = 4
+face = "rear"
+pairs = 72
+to = "cartridges"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 82; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack"
+
+[[connection]]
+slug = "mgx-switch-tray-interconnect"
+item = "mgx-switch-tray"
+kind = "interconnect"
+quantity = 4
+face = "rear"
+pairs = 144
+to = "cartridges"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 81; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack"
 
 [[connection]]
 slug = "mgx-compute-tray-liquid"

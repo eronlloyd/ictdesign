@@ -63,12 +63,16 @@ _NEEDS = {"power-shelf": ("supply_w", "power_in"), "power-rack": ("supply_w", "p
 @dataclass(frozen=True, slots=True)
 class Connection:
     """What has to be connected to a part: its ``kind`` (``ac-power``, ``hvdc-power``,
-    ``busbar``, ``liquid``), how many, and the ``face`` they are on."""
+    ``busbar``, ``liquid``, ``interconnect``), how many, and the ``face`` they are on. An
+    ``interconnect`` is a blind-mate connector of the rack's own high-speed copper: ``pairs``
+    are the differential pairs in each, and ``to`` what it mates with."""
 
     kind: str
     quantity: int
     face: str
     source: str = ""
+    pairs: int = 0
+    to: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,7 +273,9 @@ def _items() -> dict[str, Equipment]:
         held.setdefault(h["item"], []).append((h["module"], h["quantity"]))
     for c in rows("rack_equipment", "connection"):
         joined.setdefault(c["item"], []).append(
-            Connection(c["kind"], c["quantity"], c["face"], c["source"])
+            Connection(
+                c["kind"], c["quantity"], c["face"], c["source"], c.get("pairs", 0), c.get("to", "")
+            )
         )
     ports: dict[str, list] = {}
     for t in rows("rack_equipment", "port"):

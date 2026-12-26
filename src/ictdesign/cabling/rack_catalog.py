@@ -178,7 +178,14 @@ def part_sheet(e: Equipment, catalog: Catalog | None = None, *, sheet: str = "1 
         rows.append(("Not published", ", ".join(_MISSING[n] for n in e.missing())))
     powered = {"busbar", "ac-power", "hvdc-power"} if e.power_in else set()
     joins = [(_words(c.kind), f"{c.quantity}, {c.face}")
-             for c in e.connections if c.kind not in powered]  # fmt: skip
+             for c in e.connections if c.kind not in powered | {"interconnect"}]  # fmt: skip
+    copper = [c for c in e.connections if c.kind == "interconnect"]
+    joins += [(f"{c.quantity} interconnect, {c.face}", f"to {c.to}, {c.pairs} pairs *")
+              for c in copper]  # fmt: skip
+    if copper and e.kind == "cartridge":
+        pairs = sum(c.quantity * c.pairs for c in copper) // 2  # both ends are on it
+        joins += [("Pairs in all", f"{pairs:,} *"), ("Power", "None: passive copper"),
+                  ("* typical", "72 accelerators in the rack")]  # fmt: skip
     typical = {r["name"] for r in data_rows("rack_equipment", "port")
                if r["item"] == e.slug and "needs validation" in r["source"]}  # fmt: skip
     ports = [(f"{t.count} × {t.type}{' *' if t.name in typical else ''}",
@@ -190,7 +197,7 @@ def part_sheet(e: Equipment, catalog: Catalog | None = None, *, sheet: str = "1 
               for m in held for c in m.controls]  # fmt: skip
     if any(c.type == "rj-45" for part in (e, *held) for c in part.controls):
         jacks.append(("RJ-45 here", "Looks like Ethernet: never patch to a switch"))
-    if typical:
+    if typical or (copper and ports):
         ports.append(("* typical", "not in the part's own document"))
     if e.airflow:
         rows.append(("Airflow", e.airflow.replace("-", " ").capitalize()))
@@ -291,8 +298,10 @@ def rack_sheets(rack: FittedRack, catalog: Catalog | None = None, *, before: int
                 ("Inside the rack", str(len(rack.links) - len(uplinks(rack))))]  # fmt: skip
         outside = Counter(k.to or "outside" for k in uplinks(rack))
         ends += [(f"To {to}", f"{n}, outside the rack") for to, n in outside.items()]
-        if cartridges := len(rack.cartridges_mm()):
-            ends.append(("Interconnect", f"{cartridges} cartridges, at the rear"))
+        if inner := rack.interconnect():
+            ends += [("Interconnect", f"{inner['cartridges']} cartridges, at the rear"),
+                     ("Their connectors", f"{inner['connectors']}, blind mate"),
+                     ("Their pairs, typical", f"{inner['pairs']:,}")]  # fmt: skip
         out.append(_sheet(f"{rack.slug}, cabling", cabling_elevation(rack),
                           [("Cabling", ends), ("Cables by part number", _grouped(rack))],
                           [], cat, f"{rack.name}: cabling", rack.slug,

@@ -203,3 +203,29 @@ def test_an_isometric_view_shows_what_is_on_the_front(slug):
 def test_the_fitted_rack_shows_its_fronts_in_isometric():
     plain = 3 * (41 + 6)
     assert len(fitted_isometric(fitted_rack("mgx-1.2-example"), title=False).items) > 5 * plain
+
+
+def test_the_cartridges_and_the_trays_have_the_same_interconnect():
+    """27 connectors a cartridge (MGX 1.2.0, figure 78) and four a tray (figures 81 and 82): by
+    hand, 4 x 27 = 108 joints, and 18 x 4 x 72 = 9 x 4 x 144 = 5,184 pairs."""
+    cartridge, rack = equipment("interconnect-cartridge-27ru"), fitted_rack("mgx-1.2-cabled")
+    compute, switch = (c for c in cartridge.connections if c.kind == "interconnect")
+    assert (compute.quantity, switch.quantity) == (18, 9)
+    assert compute.quantity * compute.pairs == switch.quantity * switch.pairs == 1296
+    assert rack.interconnect() == {"cartridges": 4, "connectors": 108, "pairs": 5184}
+    assert "interconnect" not in rack.connections() and not cartridge.power_in
+    places = face_layout(cartridge).places("connector")
+    assert len(places) == 27
+    # The connectors run up the cartridge in the order the trays stand in the rack.
+    names = sorted(places, key=lambda n: places[n].box_mm[1])
+    kinds = [p.item.kind for p in sorted(rack.placed, key=lambda p: p.unit)
+             if p.item.kind in ("compute", "switch") and p.item.ports
+             and any(c.kind == "interconnect" for c in p.item.connections)]  # fmt: skip
+    assert [n.split()[0] for n in names] == kinds
+    assert not fitted_rack("mgx-1.2-example").interconnect()
+
+
+def test_netbox_has_the_interconnect_ports_of_a_tray():
+    data = fitted_to_netbox(fitted_rack("mgx-1.2-cabled"), "R1", "lab")
+    ports = [i for i in data["interface_templates"] if i["name"].startswith("interconnect")]
+    assert len(ports) == 4 + 4  # four on each kind of tray

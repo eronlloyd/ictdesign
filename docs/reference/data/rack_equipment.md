@@ -15,7 +15,9 @@ drawings use; purpose says in a line what it does; floor_standing items stand be
 
 [[holds]]: the modules that fill an item, side by side across its front.
 
-[[connection]]: what has to be connected to an item, how many, and on which face.
+[[connection]]: what has to be connected to an item, how many, and on which face. interconnect
+is a blind-mate connector of a rack's own high-speed copper: pairs is the differential pairs in
+each, and to says what it mates with.
 
 [[power]]: the kind of power that goes in or out of an item, in the terms of a NetBox power feed:
 supply ac or dc, phase, the nominal range (nominal_min_v to nominal_max_v) and the range it works
@@ -92,7 +94,7 @@ ocp_documents.toml.
 14. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); its height is taken as the whole rack unit; the load is a property of the tray fitted, so it is given where the tray is placed
 15. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.1 and figures 5 and 8: the compute tray chassis; its height is taken as the whole rack unit
 16. Generic planning row: a 1 RU switch, its size typical of the kind (needs validation, pending)
-17. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors and cables depend on the interconnect and are not specified
+17. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors are drawn in the figure and depend on the interconnect. It is passive: it takes no power
 18. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 1: 50.8 x 56 mm greatest section, 1984.41 mm greatest length of tube
 19. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.10, its mount included
 20. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used
@@ -134,28 +136,32 @@ ocp_documents.toml.
 
 ## `[[connection]]`
 
-18 rows.
+22 rows.
 
-| `slug` | `item` | `kind` | `quantity` | `face` | Source |
-|---|---|---|---|---|---|
-| power-shelf-15kw-ac-power | power-shelf-15kw | ac-power | 2 | rear | [1] |
-| power-shelf-72kw-ac-power | power-shelf-72kw | ac-power | 2 | rear | [2] |
-| power-shelf-100kw-hvdc-hvdc-power | power-shelf-100kw-hvdc | hvdc-power | 2 | rear | [3] |
-| power-shelf-160kw-hvdc-hvdc-power | power-shelf-160kw-hvdc | hvdc-power | 4 | rear | [4] |
-| blind-mate-manifold-liquid | blind-mate-manifold | liquid | 24 | front | [5] |
-| mgx-compute-tray-liquid | mgx-compute-tray | liquid | 2 | rear | [6] |
-| mgx-switch-tray-liquid | mgx-switch-tray | liquid | 2 | rear | [6] |
-| power-shelf-15kw-busbar | power-shelf-15kw | busbar | 1 | rear | [7] |
-| power-shelf-72kw-busbar | power-shelf-72kw | busbar | 1 | rear | [7] |
-| power-shelf-100kw-hvdc-busbar | power-shelf-100kw-hvdc | busbar | 1 | rear | [7] |
-| power-shelf-160kw-hvdc-busbar | power-shelf-160kw-hvdc | busbar | 1 | rear | [7] |
-| battery-shelf-15kw-busbar | battery-shelf-15kw | busbar | 1 | rear | [7] |
-| mgx-power-shelf-busbar | mgx-power-shelf | busbar | 1 | rear | [7] |
-| chassis-1ou-busbar | chassis-1ou | busbar | 1 | rear | [7] |
-| chassis-2ou-busbar | chassis-2ou | busbar | 1 | rear | [7] |
-| chassis-4ou-busbar | chassis-4ou | busbar | 1 | rear | [7] |
-| mgx-compute-tray-busbar | mgx-compute-tray | busbar | 1 | rear | [7] |
-| mgx-switch-tray-busbar | mgx-switch-tray | busbar | 1 | rear | [7] |
+| `slug` | `item` | `kind` | `quantity` | `face` | `pairs` | `to` | Source |
+|---|---|---|---|---|---|---|---|
+| power-shelf-15kw-ac-power | power-shelf-15kw | ac-power | 2 | rear |  |  | [1] |
+| power-shelf-72kw-ac-power | power-shelf-72kw | ac-power | 2 | rear |  |  | [2] |
+| power-shelf-100kw-hvdc-hvdc-power | power-shelf-100kw-hvdc | hvdc-power | 2 | rear |  |  | [3] |
+| power-shelf-160kw-hvdc-hvdc-power | power-shelf-160kw-hvdc | hvdc-power | 4 | rear |  |  | [4] |
+| blind-mate-manifold-liquid | blind-mate-manifold | liquid | 24 | front |  |  | [5] |
+| interconnect-cartridge-27ru-compute | interconnect-cartridge-27ru | interconnect | 18 | front | 72 | compute trays | [6] |
+| interconnect-cartridge-27ru-switch | interconnect-cartridge-27ru | interconnect | 9 | front | 144 | switch trays | [7] |
+| mgx-compute-tray-interconnect | mgx-compute-tray | interconnect | 4 | rear | 72 | cartridges | [8] |
+| mgx-switch-tray-interconnect | mgx-switch-tray | interconnect | 4 | rear | 144 | cartridges | [9] |
+| mgx-compute-tray-liquid | mgx-compute-tray | liquid | 2 | rear |  |  | [10] |
+| mgx-switch-tray-liquid | mgx-switch-tray | liquid | 2 | rear |  |  | [10] |
+| power-shelf-15kw-busbar | power-shelf-15kw | busbar | 1 | rear |  |  | [11] |
+| power-shelf-72kw-busbar | power-shelf-72kw | busbar | 1 | rear |  |  | [11] |
+| power-shelf-100kw-hvdc-busbar | power-shelf-100kw-hvdc | busbar | 1 | rear |  |  | [11] |
+| power-shelf-160kw-hvdc-busbar | power-shelf-160kw-hvdc | busbar | 1 | rear |  |  | [11] |
+| battery-shelf-15kw-busbar | battery-shelf-15kw | busbar | 1 | rear |  |  | [11] |
+| mgx-power-shelf-busbar | mgx-power-shelf | busbar | 1 | rear |  |  | [11] |
+| chassis-1ou-busbar | chassis-1ou | busbar | 1 | rear |  |  | [11] |
+| chassis-2ou-busbar | chassis-2ou | busbar | 1 | rear |  |  | [11] |
+| chassis-4ou-busbar | chassis-4ou | busbar | 1 | rear |  |  | [11] |
+| mgx-compute-tray-busbar | mgx-compute-tray | busbar | 1 | rear |  |  | [11] |
+| mgx-switch-tray-busbar | mgx-switch-tray | busbar | 1 | rear |  |  | [11] |
 
 **Sources**
 
@@ -164,8 +170,12 @@ ocp_documents.toml.
 3. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 3.1 (six 18 kW modules, 100 kW input limit), 4.1 (two inputs) and 5.1 (size)
 4. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
 5. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them
-6. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.1.4: a blind mate supply and return
-7. Open Rack V3 power comes and goes by a clip on the busbar at the middle of the rear: OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12
+6. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: the smaller connectors, 8 below and 10 above the switches; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack
+7. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: the nine larger connectors; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack
+8. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 82; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack
+9. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 81; the pairs are of a rack of 72 accelerators with 72 pairs each (needs validation, pending): SemiAnalysis, GB200 Hardware Architecture (2024), 72 pairs in each accelerator's connector and 144 in each of a switch tray's four; NVIDIA gives over 5,000 cables a rack
+10. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.1.4: a blind mate supply and return
+11. Open Rack V3 power comes and goes by a clip on the busbar at the middle of the rear: OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12
 
 ## `[[port]]`
 
