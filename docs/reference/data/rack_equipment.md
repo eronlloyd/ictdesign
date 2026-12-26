@@ -45,7 +45,7 @@ ocp_documents.toml.
 | chassis-2ou | IT chassis, 2 OU | IT CHASSIS 2 OU | compute | 537 | 92.7 | 850 |  |  |  | 80 |  |  |  |  |  |  | [12] |
 | chassis-4ou | IT chassis, 4 OU | IT CHASSIS 4 OU | compute | 537 | 188.7 | 850 |  |  |  | 80 |  |  |  |  |  |  | [12] |
 | mgx-compute-tray | Compute tray, 1 RU, liquid cooled | COMPUTE TRAY | compute | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [13] |
-| mgx-switch-tray | Interconnect switch tray, 1 RU, liquid cooled | SWITCH TRAY | switch | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [14] |
+| mgx-switch-tray | Interconnect switch tray, 1 RU, liquid cooled | INTERCONNECT SWITCH | switch | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [14] |
 | management-switch-1ru | Management switch, 1 RU | MGMT SWITCH | switch | 438 | 44.45 | 400 |  |  |  |  |  |  |  |  |  |  | [15] |
 | interconnect-cartridge-27ru | Interconnect cartridge, 27 RU | CARTRIDGE | cartridge | 73.425 | 1206.73 | 175.93 |  |  |  |  |  |  |  |  |  |  | [16] |
 | blind-mate-manifold | Blind mate manifold, Open Rack V3 | MANIFOLD | manifold | 50.8 | 1984.41 | 56 |  |  |  |  |  |  |  |  |  |  | [17] |

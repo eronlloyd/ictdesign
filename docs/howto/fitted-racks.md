@@ -125,12 +125,17 @@ own name, so `10/net1` is port `net1` of the tray at unit 10:
 ```
 
 <!-- output: d as fitted-rack-cabling.svg -->
-![Front of the MGX example rack with copper cables on the left upright and fiber cables leaving at the top right](images/fitted-rack-cabling.svg)
+![Front of the MGX example rack with copper cables on the left upright and fiber leaving at the top right, 72 to leaf switches and 2 to the management spine, beside its rear with the four interconnect cartridges](images/fitted-rack-cabling.svg)
 
 Each row is a cable: where it runs, the transceiver at its near end, its part number, the length it
 takes inside the rack and its own length, in meters. `uplinks` are the cables that leave the rack,
 which is what the hall's cabling has to connect. The transceivers and cables are lines of
 `cabled.bom()` too.
+
+This rack holds no leaf switches. The nine switches among its trays carry the accelerators'
+interconnect, and four cartridges at the rear plug into them and the compute trays, so no cable is
+drawn to them at the front except management. Each tray's four 800G ports go to leaf switches
+elsewhere in the hall, an assumption of this example.
 
 [`link_up`](../reference/spaces/rack_cabling.md) adds cables to a rack of your own. It picks the
 shortest stock length that reaches, here from

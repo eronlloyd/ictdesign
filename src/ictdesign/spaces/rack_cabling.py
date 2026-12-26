@@ -418,8 +418,9 @@ def rack_cables(rack: FittedRack, devices: Mapping[str, str]) -> list[Cable]:
 
 def cabling_elevation(rack: FittedRack) -> Drawing:
     """The front of the rack at full size in mm with its transceivers and every cable, each in
-    a lane of its own: copper on the left upright, fiber on the right. A cable
-    that leaves the rack goes out at the top.
+    a lane of its own: copper on the left upright, fiber on the right. A cable that leaves the
+    rack goes out at the top, under a note of how many go to each place outside. A rack with
+    interconnect cartridges has its rear beside it: they join its trays and are not cables.
 
     Parameters
     ----------
@@ -457,7 +458,16 @@ def cabling_elevation(rack: FittedRack) -> Drawing:
         words = f"{looks[look][1]}: {count}"
         d.add(Rect(0, y - 9, 50, 18, style=f"{look}-key"),
               Text(66, y, words, 28, anchor="start", style="note"))  # fmt: skip
-    leaving = len(uplinks(rack))
-    if leaving:
-        d.add(Text(w / 2, -95, f"{leaving} cables leave the rack", 28, style="note"))
+    outside = Counter(k.to or "outside" for k in uplinks(rack))
+    for i, (to, count) in enumerate(reversed(outside.items())):
+        where = f"to {to}, outside this rack" if to != "outside" else "to outside this rack"
+        d.add(Text(w / 2, -95 - i * 42, f"{count} {where}", 28, style="note"))
+    if cartridges := len(rack.cartridges_mm()):
+        x = w + 420
+        d.add(*_face_items(rack, rear=True, x=x),
+              Text(x + w / 2, h + 70, "Rear", 34.0),
+              Text(x + w / 2, h + 125, f"{cartridges} interconnect cartridges join the", 28,
+                   style="note"),
+              Text(x + w / 2, h + 165, "compute trays to the interconnect switches", 28,
+                   style="note"))  # fmt: skip
     return d.fit(40)

@@ -18,6 +18,7 @@ maker is seen on the page. Pages are landscape, the drawings scaled to fit.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -28,7 +29,7 @@ from ..draw.text import truncate, wrap
 from ..spaces.fitted_racks import fitted_racks, fitted_views
 from ..spaces.rack_cabling import cabling_elevation, link_rows, uplinks
 from ..spaces.rack_equipment import equipment_items, equipment_views
-from ..spaces.rack_products import product_elevation, rack_frames, rack_parts, rack_product
+from ..spaces.rack_products import product_views, rack_frames, rack_parts, rack_product
 from .catalog import (
     BLOCK_H,
     MARGIN,
@@ -151,7 +152,7 @@ def part_sheet(e: Equipment, catalog: Catalog | None = None, *, sheet: str = "1 
 
 def frame_sheet(f: RackFrame, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
                page: str = "Letter") -> Drawing:  # fmt: skip
-    """One landscape page for an empty rack frame: its elevation, its sizes and units, and the
+    """One landscape page for an empty rack frame: its front and side, its sizes and units, and the
     accessories made for it.
 
     Parameters
@@ -177,7 +178,7 @@ def frame_sheet(f: RackFrame, catalog: Catalog | None = None, *, sheet: str = "1
     rows += [("Load, at most", f"{f.load_kg:,.0f} kg")]
     rows += [(f"Units, {p.unit}", f"{p.count} of {p.unit_mm:g} mm") for p in f.pitches]
     kinds = "; ".join(p.type.name for p in rack_parts(f.slug).values())
-    return _sheet(f.slug, product_elevation(rack_product(f.slug)),
+    return _sheet(f.slug, product_views(rack_product(f.slug)),
                   [("Specification", rows)], [("Accessories", kinds), ("Source", f.source)],
                   _catalog(catalog), f.name, f.slug, sheet, page)  # fmt: skip
 
@@ -228,7 +229,11 @@ def rack_sheets(rack: FittedRack, catalog: Catalog | None = None, *, before: int
                   f"{before + 1} of {total}", page)]  # fmt: skip
     if rack.links:
         ends = [("Transceivers", str(len(rack.modules))), ("Cables", str(len(rack.links))),
-                ("Cables that leave", str(len(uplinks(rack))))]  # fmt: skip
+                ("Inside the rack", str(len(rack.links) - len(uplinks(rack))))]  # fmt: skip
+        outside = Counter(k.to or "outside" for k in uplinks(rack))
+        ends += [(f"To {to}", f"{n}, outside the rack") for to, n in outside.items()]
+        if cartridges := len(rack.cartridges_mm()):
+            ends.append(("Interconnect", f"{cartridges} cartridges, at the rear"))
         out.append(_sheet(f"{rack.slug}, cabling", cabling_elevation(rack),
                           [("Cabling", ends), ("Cables by part number", _grouped(rack))],
                           [], cat, f"{rack.name}: cabling", rack.slug,

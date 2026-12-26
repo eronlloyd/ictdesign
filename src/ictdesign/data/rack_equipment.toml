@@ -190,7 +190,7 @@ source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, ver
 [[item]]
 slug = "mgx-switch-tray"
 name = "Interconnect switch tray, 1 RU, liquid cooled"
-label = "SWITCH TRAY"
+label = "INTERCONNECT SWITCH"
 kind = "switch"
 width_mm = 438
 height_mm = 44.45

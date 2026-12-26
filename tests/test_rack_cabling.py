@@ -177,7 +177,9 @@ def test_netbox_has_the_modules_and_cables(cabled):
 
 def test_drawings(cabled):
     svg = to_svg(cabling_elevation(cabled))
-    assert "74 cables leave the rack" in svg
+    assert "72 to leaf switches, outside this rack" in svg
+    assert "2 to management spine, outside this rack" in svg
+    assert "4 interconnect cartridges join the" in svg and svg.count("interconnect cartridge<") == 4
     assert "Copper: 57" in svg
     assert "module in osfp1" in to_svg(fitted_view(cabled, "front"))
     assert "interconnect cartridge" in to_svg(fitted_view(cabled, "rear"))
