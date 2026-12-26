@@ -27,7 +27,7 @@ route: ``horizontal.links`` measures each link once its outlets are placed.
 
 The telecommunications room's own size, for the area it now serves, is checked by
 ``spaces.sizing.check``. Apartments and other rooms that aren't work areas are left out: a dwelling
-is cabled from its own distribution device.
+is cabled from its own distribution device, which ``cabling.tenants`` connects.
 """
 
 from __future__ import annotations
@@ -99,11 +99,12 @@ class _Plan:
     always follows them; of the ways that are as short, the one that is most in corridors, then the
     one with the fewest turns."""
 
-    def __init__(self, layout: Layout):
+    def __init__(self, layout: Layout, closed: Iterable[tuple[Point, ...]] = ()):
         floor = layout.floor
         self.outline = floor.outline
         self.around = [s.outline for s in layout.spaces if _is(s, "stair")]
         self.around += [k.outline for k in floor.keepouts if k.kind == "shaft" and k.on_floor]
+        self.around += closed
         outlines = [self.outline, *self.around, *(s.outline for s in layout.spaces)]
         self.corridors = [s.outline for s in layout.spaces if _is(s, "corridor")]
         points = [p for o in outlines for p in o] + [_middle(s) for s in layout.spaces]
