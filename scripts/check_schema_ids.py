@@ -1,5 +1,4 @@
-"""Check that every JSON Schema's ``$id`` serves that schema, and that the old docs domain
-redirects to ictdesign.dev.
+"""Check that every JSON Schema's ``$id`` serves that schema.
 
     uv run python scripts/check_schema_ids.py                      # after deploying
     uv run python scripts/check_schema_ids.py --attempts 6 --wait 120
@@ -9,10 +8,6 @@ Each schema in ``src/ictdesign/schemas`` names its own address in ``$id``
 ``docs/schemas``. A tool that resolves ``$id`` (a validator, an editor) must get the same JSON
 back, after any redirect (the apex domain redirects to ``www``). The Docs workflow runs this
 after each deploy, retrying while the CDN still serves what it had before.
-
-The old docs domain (``docs.ictdesign.tools``, from before the 0.5 rename) should redirect to
-ictdesign.dev. That is a DNS setting, not something a deploy changes, so a missing redirect is
-a warning, not a failure.
 """
 
 import argparse
@@ -26,8 +21,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "src/ictdesign/schemas"
-OLD_DOMAIN = "https://docs.ictdesign.tools/"
-NEW_HOSTS = ("ictdesign.dev", "www.ictdesign.dev")
 
 Fetch = Callable[[str], tuple[int, str, str]]
 
@@ -72,15 +65,6 @@ def schema_problems(found: dict[str, dict], get: Fetch = fetch) -> list[str]:
     return out
 
 
-def old_domain_problem(get: Fetch = fetch) -> str:
-    """Why the old docs domain doesn't redirect to ictdesign.dev, or "" when it does."""
-    status, final, _ = get(OLD_DOMAIN)
-    host = final.split("//", 1)[-1].split("/", 1)[0]
-    if status == 200 and host in NEW_HOSTS:
-        return ""
-    return f"{OLD_DOMAIN} ends at {final} (HTTP {status or 'unreachable'}), not ictdesign.dev"
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--attempts", type=int, default=1, help="tries before failing")
@@ -95,9 +79,6 @@ def main(argv: list[str] | None = None) -> int:
             time.sleep(args.wait)
     for p in problems:
         print(f"::error::{p}")
-    old = old_domain_problem()
-    if old:
-        print(f"::warning::{old} (a DNS redirect for the maintainer)")
     print(f"{len(found) - len(problems)} of {len(found)} schema $ids serve their schema.")
     return 1 if problems else 0
 

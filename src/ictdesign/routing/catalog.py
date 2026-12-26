@@ -15,7 +15,7 @@ draw them for review. Fixtures from later phases join as each phase lands.
 
 import random
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..errors import ICTDesignError
 from ..spaces.floor import Floor, Keepout, Layout, PlacedRack, rect
@@ -97,6 +97,59 @@ def hall(rows: int, per: int, pitch_mm: float = 700, seed: int = 0) -> Layout:
     rng.shuffle(ways)
     lay.pathways += ways
     return lay
+
+
+_TURNED = {"north": "west", "west": "north", "south": "east", "east": "south"}
+
+
+def _swap(points) -> tuple:
+    return tuple((y, x) for x, y in points)
+
+
+def turned(f: Fixture) -> Fixture:
+    """A rack-to-rack fixture mirrored and rotated by 90 degrees (its x and y swapped): racks,
+    pathways, keepouts, rooms, and the walls and plenums of its rules. Routes in it must have
+    the same lengths, turns and findings as in ``f`` (row M1).
+
+    >>> f = turned(fixture("G1"))
+    >>> f.layout.pathways[0].points, f.layout.racks[0].facing
+    (((1200, 500), (1200, 7500)), 'east')
+
+    Parameters
+    ----------
+    f
+        The fixture; one of horizontal cabling (its ``zones`` or ``hook_runs``) is refused.
+
+    Returns
+    -------
+    Fixture
+        The turned fixture, with the same id and request.
+
+    Raises
+    ------
+    ICTDesignError
+        The fixture is one of horizontal cabling.
+    """
+    if f.zones or f.hook_runs:
+        raise ICTDesignError(f"Fixture {f.id} is horizontal cabling; turn a rack-to-rack one.")
+    was = f.layout
+    floor = replace(
+        was.floor,
+        outline=_swap(was.floor.outline),
+        keepouts=[replace(k, outline=_swap(k.outline)) for k in was.floor.keepouts],
+    )
+    lay = replace(
+        was, floor=floor,
+        spaces=[replace(s, outline=_swap(s.outline)) for s in was.spaces],
+        racks=[replace(p, x_mm=p.y_mm, y_mm=p.x_mm, facing=_TURNED[p.facing]) for p in was.racks],
+        pathways=[replace(w, points=_swap(w.points)) for w in was.pathways])  # fmt: skip
+    rules = dict(f.rules)
+    if "barriers" in rules:
+        rules["barriers"] = tuple(replace(b, points=_swap(b.points), sleeves=_swap(b.sleeves))
+                                  for b in rules["barriers"])  # fmt: skip
+    if "plenums" in rules:
+        rules["plenums"] = tuple(replace(p, outline=_swap(p.outline)) for p in rules["plenums"])
+    return replace(f, layout=lay, rules=rules)
 
 
 def _g1() -> Fixture:
@@ -252,6 +305,19 @@ def _x2() -> Fixture:
 def _x0() -> Fixture:
     return Fixture("X0", "The determinism hall, in its first order", "The baseline for X1 to X4",
                    _x(False), "rack:A01", "rack:MDA")  # fmt: skip
+
+
+def _m1() -> Fixture:
+    return replace(turned(_x0()), id="M1", title="The determinism hall, mirrored and turned",
+                   expected="Same lengths, turns and findings as X0")  # fmt: skip
+
+
+def _m2() -> Fixture:
+    lay = _x(False)
+    lay.pathways.append(_tray("Island", ((8000, 7800), (12000, 7800)), 2400))
+    return Fixture("M2", "The determinism hall with an unreachable tray added",
+                   "Routes unchanged from X0; stamp changes", lay, "rack:A01",
+                   "rack:MDA")  # fmt: skip
 
 
 def _loop(south_mm: float = 1600, **north) -> Layout:
@@ -592,7 +658,8 @@ _FIXTURES: dict[str, Callable[[], Fixture]] = {
     "G1": _g1, "G2": _g2, "G3": _g3, "G4": _g4, "G5": _g5, "G6": _g6, "G7": _g7, "G9": _g9,
     "G9b": _g9b, "B1": _b1, "F1": _f1, "F2": _f2, "F3": _f3, "F4": _f4, "F5": _f5,
     "S1": _s1, "S2": _s2, "S3": _s3, "S4": _s4, "S5": _s5, "S6": _s6, "S7": _s7,
-    "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3, "H1": _h1, "H2": _h2, "H3": _h3,
+    "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3, "M1": _m1, "M2": _m2,
+    "H1": _h1, "H2": _h2, "H3": _h3,
     "H4": _h4, "H5": _h5, "H7": _h7, "H8": _h8, "H11": _h11, "H13": _h13,
     "D1": _d1, "D2": _d2, "D3": _d3, "D4": _d4,
 }  # fmt: skip
@@ -627,4 +694,4 @@ def fixture(id_: str) -> Fixture:
         raise ICTDesignError(f"No routing fixture {id_!r}; there are {', '.join(ids())}.") from None
 
 
-__all__ = ["Fixture", "fixture", "hall", "ids"]
+__all__ = ["Fixture", "fixture", "hall", "ids", "turned"]

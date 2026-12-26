@@ -75,6 +75,12 @@ jobs:
         env:
           SIZES: ${{ inputs.sizes || '40,160,800,3200' }}
         run: uv run --no-sync python scripts/bench_routing.py --sizes "$SIZES" --json bench.json
+      # Row P1 of the routing catalog; a branch from before it has no recorded budget.
+      - name: Work budget (800 cabinets, 1,000 cables)
+        if: hashFiles('tests/contracts/routing_p1.json') != ''
+        env:
+          ICTDESIGN_ROUTING_P1: "1"
+        run: uv run --no-sync pytest -q tests/test_routing_bench.py -k p1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: routing-bench-${{ strategy.job-index }}

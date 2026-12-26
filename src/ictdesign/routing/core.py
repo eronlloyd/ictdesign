@@ -38,20 +38,21 @@ _TALLY: contextvars.ContextVar[list[int] | None] = contextvars.ContextVar("tally
 
 @contextlib.contextmanager
 def counting() -> Iterator[list[int]]:
-    """Count the states every search settles inside the block (#605, R14).
+    """Count the states every search settles inside the block, and the steps it tries from them
+    (the edges relaxed) (#605, R14).
 
-    The count is the work a search does, free of the machine it runs on, so a benchmark can
-    pin it: the same layout and requests settle the same states on any computer and under any
-    hash seed. Yields a one-item list holding the running total; blocks nest, and an inner
-    block's states count in the outer one too.
+    The counts are the work a search does, free of the machine it runs on, so a benchmark can
+    pin them: the same layout and requests settle the same states on any computer and under any
+    hash seed. Yields a list of the two running totals, states settled and steps tried; blocks
+    nest, and an inner block's work counts in the outer one too.
 
-    >>> with counting() as settled:
+    >>> with counting() as work:
     ...     _ = search([("a", 0)], lambda s, c: [("b", c + 1, None)] if s == "a" else [])
-    >>> settled[0]
-    2
+    >>> work
+    [2, 1]
     """
     outer = _TALLY.get()
-    mine = [0]
+    mine = [0, 0]
     token = _TALLY.set(mine)
     try:
         yield mine
@@ -59,6 +60,7 @@ def counting() -> Iterator[list[int]]:
         _TALLY.reset(token)
         if outer is not None:
             outer[0] += mine[0]
+            outer[1] += mine[1]
 
 
 @dataclass
@@ -131,29 +133,32 @@ def search(sources: Iterable[tuple[Any, Any]],
             seq += 1
             heapq.heappush(heap, (order(state, label), seq, state, label))
     done: set[Any] = set()
+    tried = 0
     while heap:
         _, _, state, label = heapq.heappop(heap)
         if state in done or label != labels[state]:
             continue
         done.add(state)
         if goal is not None and goal(state):
-            _tally(len(done))
+            _tally(len(done), tried)
             return Found(state, labels, came)
         for nxt, lab, payload in expand(state, label):
+            tried += 1
             if nxt in done or (nxt in labels and not lab < labels[nxt]):
                 continue
             labels[nxt] = lab
             came[nxt] = (state, payload)
             seq += 1
             heapq.heappush(heap, (order(nxt, lab), seq, nxt, lab))
-    _tally(len(done))
+    _tally(len(done), tried)
     return Found(None, labels, came)
 
 
-def _tally(settled: int) -> None:
+def _tally(settled: int, tried: int) -> None:
     tally = _TALLY.get()
     if tally is not None:
         tally[0] += settled
+        tally[1] += tried
 
 
 __all__ = ["Found", "counting", "search"]
