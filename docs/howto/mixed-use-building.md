@@ -1,6 +1,6 @@
 ---
-index: 111
-summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, and the telecom rooms checked against the floors they serve."
+index: 403
+summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, and each room served from a telecom room within reach."
 ---
 
 # Read a mixed-use building floor by floor
@@ -114,26 +114,75 @@ Level 1,Support,3,226.8
 Total,,15,1110.8
 ```
 
-## Check the telecom rooms against their floors
+## Serve each room from a telecom room
 
-Every floor here has one telecom room. The model doesn't say what it serves, so say it: on the shop
-and office floors, every work area. [`spaces.sizing`](../reference/spaces/sizing.md) then checks the
-room the architect drew against that area:
+The model doesn't say which telecom room serves what. `serve`
+([`cabling.serving`](../reference/cabling/serving.md)) gives each work area the one with the
+shortest way to it, and measures the longest cable the room could need:
 
 ```pycon
+>>> from ictdesign.cabling.serving import plan, serve
+>>> offices = building[2]
+>>> for run in serve(offices)[:3]:
+...     print(run.room, run.source, run.length_m, run.ok)
+201 2T1 50.8 True
+202 2T1 29.9 True
+203 2T1 28.4 True
+>>> d = plan(offices)
+```
+
+<!-- output: d as mixed-use-served.svg -->
+![Level 2 in plan with a line from the telecom room to the farthest corner of each office, conference room and workroom, and its length: the longest is 50.8 m](images/mixed-use-served.svg)
+
+The length is an estimate: square to the building, around the stairs and elevators, to the room's
+farthest corner, with the height to the ceiling at both ends and slack. It crosses walls, so a cable
+that keeps to the corridor can run longer. [`spaces.sizing`](../reference/spaces/sizing.md) then
+checks the room the architect drew against the area it serves:
+
+```pycon
+>>> from ictdesign.cabling.serving import check as reach
 >>> from ictdesign.spaces.sizing import check
+>>> _ = serve(ground)
+>>> reach(building)
+[]
 >>> for level in building[1:3]:
-...     closet = next(s for s in level.spaces if s.kind == "telecommunications-room")
-...     for room in level.spaces:
-...         if room.kind == "work-area":
-...             room.served_by = closet
 ...     for problem in check(level):
 ...         print(problem.message)
 1T1 is 4.65 m x 2.45 m; a TR serving 558.1 m² is at least 3 m x 2.8 m.
 2T1 is 4.65 m x 2.45 m; a TR serving 741.4 m² is at least 3 m x 2.8 m.
 ```
 
-Both closets are too narrow, which is worth raising while the walls can still move.
+Every room is within reach, and each telecom room stands over the one below. Both closets are too
+narrow, which is worth raising while the walls can still move.
+
+## Find where a second telecom room goes
+
+On a longer floor one telecom room may not reach. `suggest` ranks the storage, service and other
+back rooms that could become a second one:
+
+```pycon
+>>> from ictdesign.cabling.serving import suggest
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> long = Layout(
+...     Floor("Level 5", rect(0, 0, 100000, 14000)),
+...     [
+...         Space("telecommunications-room", "5T1", rect(0, 11000, 4000, 3000), use="telecom-room"),
+...         Space("work-area", "501", rect(0, 0, 50000, 9000), use="open-office"),
+...         Space("work-area", "502", rect(50000, 0, 50000, 9000), use="open-office"),
+...         Space("other", "500", rect(0, 9000, 100000, 2000), use="corridor"),
+...         Space("other", "Store", rect(60000, 11000, 4000, 3000), use="storage"),
+...     ],
+... )
+>>> _ = serve(long)
+>>> [p.message for p in reach(long)]
+['502 is up to 119.8 m from 5T1; a permanent link is at most 90 m.']
+>>> [(s.room, s.brings, s.longest_m) for s in suggest(long)]
+[('Store', ('502',), 59.8)]
+>>> d = plan(long)
+```
+
+<!-- output: d as mixed-use-reach.svg -->
+![A 100 m floor with one telecom room at its west end: the run to the west office is in green and the run on to the east office, past 90 m, in red](images/mixed-use-reach.svg)
 
 ## Where to go next
 

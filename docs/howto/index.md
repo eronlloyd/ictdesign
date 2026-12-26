@@ -74,9 +74,6 @@ package covers.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, field-made or prefabricated turns, and one bill of
   materials drawn as a schedule.
-- [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
-  IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
-  tenant, an area schedule, and the telecom rooms checked against the floors they serve.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
@@ -272,6 +269,9 @@ package covers.
   scheduling panel beside the door, the door card and the utilization report.
 - [Verify an A/V room against its design](av-verification.md): the verification checklist in the
   D402.02 phases, design checks decided first, site results recorded.
+- [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
+  IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
+  tenant, an area schedule, and each room served from a telecom room within reach.
 <!-- how-to list: end -->
 
 More recipes are on the way:
