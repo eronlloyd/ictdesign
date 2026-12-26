@@ -32,8 +32,9 @@ says so.
 
 ```pycon
 >>> front = face_layout(tray)
->>> front.places("port")["osfp3"]
-FacePlace(name='osfp3', kind='port', x_mm=347.2, z_mm=12.0, width_mm=22.58, height_mm=13.0, assumed=True, contacts='', color='')
+>>> cage = front.places("port")["osfp3"]
+>>> cage.x_mm, cage.z_mm, cage.width_mm, cage.height_mm, cage.assumed
+(347.2, 12.0, 22.58, 13.0, True)
 ```
 
 ## Write a layout

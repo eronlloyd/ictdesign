@@ -33,7 +33,7 @@ from functools import cache
 from typing import Any, Literal
 
 from ..data import rows
-from ..draw import INK, MUTED, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
+from ..draw import INK, MUTED, Circle, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
 from ..draw import Line as Stroke
 from ..parts.assembly import Line, PartType
 from .device_faces import (
@@ -513,6 +513,10 @@ def _view_items(e: Equipment, view: str, x: float, y: float) -> list:
             mw, _, md = m.size_mm()
             out.append(Rect(x + p.x_mm - mw / 2, y + d - md, mw, md, style="detail",
                             title=m.name))  # fmt: skip
+    elif view == "top":  # bays, and what is in them, go in from the front
+        bays = [p for p in face_layout(e).places("bay").values() if p.depth_mm]
+        out += [Rect(x + p.x_mm - p.width_mm / 2, y + d - p.depth_mm, p.width_mm, p.depth_mm,
+                     style="detail", title=p.name) for p in bays]  # fmt: skip
     return out
 
 
@@ -562,7 +566,8 @@ def isometric_box(size_mm: tuple[float, float, float], at: tuple[float, float, f
     ]
 
 
-def _on_front(item: Rect | Stroke, h: float, at: tuple[float, float, float]) -> Polygon | Stroke:
+def _on_front(item: Rect | Stroke | Polygon | Circle, h: float,
+              at: tuple[float, float, float]) -> Polygon | Stroke:  # fmt: skip
     """A shape of a front ``h`` high, turned onto the front of a solid at ``at`` in isometric
     view."""
     x, y, z = at
@@ -572,6 +577,11 @@ def _on_front(item: Rect | Stroke, h: float, at: tuple[float, float, float]) -> 
 
     if isinstance(item, Stroke):
         return Stroke(*turn(item.x1, item.y1), *turn(item.x2, item.y2), style=item.style)
+    if isinstance(item, Polygon):
+        return Polygon(tuple(turn(u, v) for u, v in item.points), style=item.style)
+    if isinstance(item, Circle):
+        item = Rect(item.cx - item.r, item.cy - item.r, item.r * 2, item.r * 2, rx=item.r,
+                    style=item.style)  # fmt: skip
     left, top, w, tall = item.x, item.y, item.w, item.h
     if item.rx and item.rx * 2 >= max(w, tall):  # a circle
         rim = [math.radians(15 * i) for i in range(24)]
@@ -591,7 +601,11 @@ def equipment_isometric(e: Equipment, at: tuple[float, float, float] = (0, 0, 0)
     out = isometric_box(e.size_mm(), at, (f"{g}-front", f"{g}-side", f"{g}-top"), e.name)
     if face:
         front = equipment_face(e, label=False)[1:]  # the first is the outline
-        out += [_on_front(i, e.size_mm()[1], at) for i in front if isinstance(i, Rect | Stroke)]
+        out += [
+            _on_front(i, e.size_mm()[1], at)
+            for i in front
+            if isinstance(i, Rect | Stroke | Polygon | Circle)
+        ]
     return out
 
 
@@ -610,21 +624,23 @@ def module_faces(e: Equipment) -> Drawing:
                  desc=f"The front and rear of {e.name}, with everything on them named.",
                  font=font, stroke=0.3, styles=dict(EQUIPMENT_STYLES),
                  layers=standard_layers())  # fmt: skip
+    dr.styles["face-leader"] = replace(dr.styles["face-leader"], width=font * 0.07)
     at = down = 0.0
     sides = [face_layout(e, "front"), face_layout(e, "rear")]
-    for layout in sides:
-        spread = max(len(layout.slots) * font * 1.6 - h, 0.0) / 2 if wide else 0.0
-        down += spread
+    for i, layout in enumerate(sides):
+        named = face_callouts(layout, at, down, size_mm=font, style="view-label")
+        if wide and i:  # room for the names over this one
+            down += named.above_mm
+            named = face_callouts(layout, at, down, size_mm=font, style="view-label")
         items = equipment_face(e, at, down, label=False) if layout.side == "front" else (
             equipment_rear(e, at, down))  # fmt: skip
-        named, right = face_callouts(layout, at, down, size_mm=font, style="view-label")
-        dr.add(*items, *named,
-               Text(at, down - font * 1.2, layout.side.upper(), font, anchor="start",
-                    style="view-label"))  # fmt: skip
+        dr.add(*items, *named.items,
+               Text(at, down - named.above_mm - font * 1.2, layout.side.upper(), font,
+                    anchor="start", style="view-label"))  # fmt: skip
         if wide:
-            down += h + spread + font * 2.5
+            down += h + named.below_mm + font * 3
         else:
-            at = max(right, at + w) + 12
+            at = max(named.right_mm, at + w) + 12
     if any(f.schematic or any(s.assumed for s in f.slots) for f in sides if f.slots):
         low = max(h, down - font, *(i.y for i in dr.items if isinstance(i, Text)))
         dr.add(Text(0, low + font * 2,
@@ -667,6 +683,15 @@ def equipment_views(e: Equipment) -> Drawing:
         items += [*_view_items(e, view, x, 0),
                   Text(x + wide / 2, h + font * (3.4 if view == "front" else 1.4), name,
                        font * 0.8, style="view-label")]  # fmt: skip
+    if e.kind == "cartridge":  # which connectors mate with what
+        for s in face_layout(e).slots:
+            low, high = [f(p.z_mm for p in s.places().values()) for f in (min, max)]
+            half = s.size_mm()[1] / 2
+            items += [Stroke(w + font * 0.6, h - high - half, w + font * 0.6, h - low + half,
+                             style="detail"),
+                      Text(w + font * 1.3, h - (low + high) / 2, f"{s.count} to "
+                           f"{s.name.split()[0]} trays", font * 0.6, rotate=-90,
+                           style="view-label")]  # fmt: skip
     items += [
         *_view_items(e, "top", 0, top_y),
         *_view_items(e, "bottom", 0, low_y),

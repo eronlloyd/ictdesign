@@ -153,9 +153,8 @@ def test_elevation_draws_what_the_product_has():
 def test_side_view_shows_the_depth():
     for slug in rack_frames():
         p = rack_product(slug)
-        two = p.frame.form_factor == "2-post-frame"
         parts = [i for i in product_side(p).items if isinstance(i, Rect)]
-        assert [i.title for i in parts].count("upright") == (1 if two else 2)
+        assert [i.title for i in parts].count("upright") == 2
         assert max(i.x + i.w for i in parts) - min(i.x for i in parts) == p.frame.outer_depth_mm
         assert max(i.y + i.h for i in parts) == p.frame.outer_height_mm
         svg = to_svg(product_views(p))
@@ -163,8 +162,8 @@ def test_side_view_shows_the_depth():
     # The side stands clear of the front and its managers.
     d = product_views(rack_product("two-post-45u", {"vertical-manager": 2}))
     manager = max(i.x + i.w for i in d.items if getattr(i, "title", "") == "vertical manager")
-    foot = [i.x for i in d.items if getattr(i, "title", "") == "base"][1]
-    assert foot - manager > 300
+    foot = [i.x for i in d.items if getattr(i, "title", "") == "base angle"]
+    assert min(foot) - manager > 300
 
 
 def test_ocp_documents_link_to_ocp_once_each():

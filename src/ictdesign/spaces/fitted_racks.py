@@ -56,6 +56,7 @@ from ..parts.assembly import AssemblyType, Line, Occurrence
 from ..parts.assembly import bom as _bom
 from ..problems import Problem
 from .device_faces import face_layout
+from .module_bays import seated_modules
 from .rack_cabling import Link, Seated, cabling_parts, cabling_problems, link_up, rack_cables
 from .rack_equipment import (
     EQUIPMENT_STYLES,
@@ -138,13 +139,20 @@ class FittedRack:
         """The stable key of a piece: ``rack:mgx-1.2-example/compute:10``."""
         return f"rack:{self.slug}/{p.item.kind}:{p.unit}"
 
+    @property
+    def front_mm(self) -> float:
+        """How far behind the frame's front edge the equipment starts: on a two-post rack at its
+        channel, behind the base's front leg, else behind an upright as drawn."""
+        angle = self.product.frame.base_angle_mm
+        return angle[1] if angle else _POST_MM
+
     def at_mm(self, p: Placed) -> tuple[float, float, float]:
         """The lower front left corner of a piece, in mm to the right, back and up from the
         rack's own."""
         f = self.product.frame
         z = _heights(self)[0] + (p.unit - 1) * f.pitch(self.unit).unit_mm
         x = (f.outer_width_mm - p.item.size_mm()[0]) / 2
-        return round(x, 3), _POST_MM, round(z, 3)
+        return round(x, 3), self.front_mm, round(z, 3)
 
     def frame_sizes_mm(self) -> tuple[float, float, float, float, float, float, float]:
         """The frame as the drawings and the 3D model draw it: its width, height and depth, an
@@ -229,7 +237,13 @@ class FittedRack:
         counts: dict[Equipment, int] = {}
         for p in self.placed:
             counts[p.item] = counts.get(p.item, 0) + 1
+        inside: Counter[Equipment] = Counter()
+        for e, n in counts.items():
+            for _, m in seated_modules(e):
+                inside[replace(m, slug=m.slug.removesuffix("-upright"), width_mm=None,
+                               height_mm=None)] += n  # fmt: skip
         return (*self.product.parts(), *(ln for e, n in counts.items() for ln in e.lines(n)),
+                *(ln for m, n in inside.items() for ln in m.lines(n)),
                 *cabling_parts(self))  # fmt: skip
 
     def assembly_type(self) -> AssemblyType:
@@ -287,7 +301,7 @@ class FittedRack:
                 out.append(Problem("width", f"{p.item.name} is {w:g} mm wide: the opening of "
                                    f"{f.name} is {f.opening_width_mm:g} mm.", (i,),
                                    source=f.source))  # fmt: skip
-            if d > f.outer_depth_mm:
+            if d > f.outer_depth_mm and not f.base_angle_mm:  # open at the rear
                 out.append(Problem("depth", f"{p.item.name} is {d:g} mm deep: {f.name} is "
                                    f"{f.outer_depth_mm:g} mm.", (i,), source=f.source))  # fmt: skip
         out += self._power_problems()
@@ -407,7 +421,7 @@ def _heights(rack: FittedRack) -> tuple[float, float]:
     """The bottom of unit 1 over the floor and the height of all the units, by the allowance
     ``rack_products.product_elevation`` uses."""
     f = rack.product.frame
-    return (f.outer_height_mm - f.pitch().height_mm) * 0.6, f.pitch(rack.unit).height_mm
+    return f.first_unit_mm, f.pitch(rack.unit).height_mm
 
 
 def _opening(rack: FittedRack) -> float:
@@ -436,7 +450,9 @@ def _face_items(rack: FittedRack, rear: bool, x: float = 0.0, loads: bool = Fals
         Rect(x, 0, side, h, style="frame", title="upright"),
         Rect(x + w - side, 0, side, h, style="frame", title="upright"),
         Rect(x, 0, w, min(bottom - units, 60.0), style="frame", title="top"),
-        Rect(x, bottom, w, min(base, 60.0), style="frame", title="base"),
+        Rect(
+            x, bottom, w, base if f.base_angle_mm else min(base, 60.0), style="frame", title="base"
+        ),
     ]
     covered = rear and bool(rack.cartridges_mm())
     # Units are numbered on the left upright, as you stand at that face.
@@ -488,17 +504,22 @@ def _side_items(rack: FittedRack, view: str, x: float = 0.0) -> list:
         at = front if view == "right" else deep - front - wide
         return Rect(x + at, y, wide, high, style=style, title=title)
 
-    items: list = [
-        box(0, 0, deep, min(bottom - units, 60.0), "frame", "top"),
-        box(0, bottom, deep, min(base, 60.0), "frame", "base"),
-    ]
+    items: list = []
+    if not f.base_angle_mm:
+        items = [
+            box(0, 0, deep, min(bottom - units, 60.0), "frame", "top"),
+            box(0, bottom, deep, min(base, 60.0), "frame", "base"),
+        ]
     for p in rack.placed:
         _, gh, gd = p.item.size_mm()
         top = bottom - (p.unit - 1) * pitch.unit_mm - gh
-        items.append(box(_POST_MM, top, gd, gh, equipment_side_style(p.item), p.item.name))
+        items.append(box(rack.front_mm, top, gd, gh, equipment_side_style(p.item), p.item.name))
     for _, front, up, _, thick, high in rack.cartridges_mm()[:1]:
         items.append(box(front, h - up - high, thick, high, "switch-side",
                          "interconnect cartridges"))  # fmt: skip
+    if f.base_angle_mm:
+        return items + [box(y, h - z - high, thick, high, "frame", name)
+                        for name, (_, y, z), (_, thick, high) in f.two_post_boxes()]  # fmt: skip
     items += [box(0, 0, _POST_MM, h, "frame", "upright"),
               box(deep - _POST_MM, 0, _POST_MM, h, "frame", "upright")]  # fmt: skip
     return items
@@ -510,12 +531,16 @@ def _plan_items(rack: FittedRack, x: float = 0.0, y: float = 0.0) -> list:
     f = rack.product.frame
     w, deep, side = f.outer_width_mm, f.outer_depth_mm, (f.outer_width_mm - _opening(rack)) / 2
     items: list = [Rect(x, y, w, deep, style="frame-top", title="top")]
-    items += [Rect(x + a, y + b, side, _POST_MM, style="frame", title="upright")
-              for a in (0, w - side) for b in (0, deep - _POST_MM)]  # fmt: skip
+    items += [Rect(x + a, y + deep - b - thick, wide, thick, style="frame", title=name)
+              for name, (a, b, _), (wide, thick, _) in f.two_post_boxes()
+              if name == "upright"]  # fmt: skip
+    if not f.base_angle_mm:
+        items += [Rect(x + a, y + b, side, _POST_MM, style="frame", title="upright")
+                  for a in (0, w - side) for b in (0, deep - _POST_MM)]  # fmt: skip
     if rack.placed:
         gw = max(p.item.size_mm()[0] for p in rack.placed)
         gd = max(p.item.size_mm()[2] for p in rack.placed)
-        items.append(Rect(x + (w - gw) / 2, y + deep - _POST_MM - gd, gw, gd, style="hidden",
+        items.append(Rect(x + (w - gw) / 2, y + deep - rack.front_mm - gd, gw, gd, style="hidden",
                           title="equipment below"))  # fmt: skip
     items.append(Text(x + w / 2, y + deep - 100, "FRONT", 36, style="gear-label", halo="#ffffff"))
     return items
@@ -624,15 +649,19 @@ def fitted_isometric(rack: FittedRack, *, title: bool = True) -> Drawing:
         return isometric_box((side, h - 60 - base, _POST_MM), (x, y, base), faces, "upright")
 
     # Back to front, bottom to top, so nearer parts cover farther ones.
-    items: list = [
+    two = [(y, isometric_box(size, (x, y, z), faces, name))
+           for name, (x, y, z), size in f.two_post_boxes()
+           for size in [(size[0], size[2], size[1])]]  # fmt: skip
+    middle = f.outer_depth_mm / 2
+    items: list = [i for y, box in two if y >= middle for i in box] if two else [
         *isometric_box((w, foot, deep), (0, 0, base - foot), faces, "base"),
         *post(0, deep - _POST_MM), *post(w - side, deep - _POST_MM),
     ]  # fmt: skip
     for p in rack.placed:
         gw, _, _ = p.item.size_mm()
         z = base + (p.unit - 1) * pitch.unit_mm
-        items += equipment_isometric(p.item, ((w - gw) / 2, _POST_MM, z))
-    items += [
+        items += equipment_isometric(p.item, ((w - gw) / 2, rack.front_mm, z))
+    items += [i for y, box in two if y < middle for i in box] if two else [
         *post(0, 0), *post(w - side, 0),
         *isometric_box((w, 60, deep), (0, 0, h - 60), faces, "top"),
     ]  # fmt: skip
@@ -752,9 +781,17 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "p
         if e.purpose:
             row["description"] = e.purpose
         types.append(row)
+        seated = seated_modules(e)
+        for _, m in seated:
+            if m.name not in {r["model"] for r in modules.values()}:
+                modules[m.slug] = _module_type(m)
+                ports += [{"module_type": m.name, "name": f"{m.label} {{module}}", "type": "other",
+                           "description": p.text()} for p in m.power_in or ()]  # fmt: skip
         for c in e.connections:
             if c.kind not in _POWER_KINDS or (c.kind == "busbar" and e.kind == "power-shelf"):
                 continue  # NetBox has no pipe ports, and a power shelf feeds the busbar
+            if c.kind == "ac-power" and any(m.power_in for _, m in seated):
+                continue  # each power supply in a bay brings its own inlet
             for n in range(1, c.quantity + 1):
                 port: dict[str, Any] = {"device_type": slug, "type": "other",
                                         "name": _POWER_KINDS[c.kind].format(n=n)}  # fmt: skip
@@ -777,8 +814,10 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "p
                             "mgmt_only": t.mgmt_only} for n in t.names()]  # fmt: skip
             bays += [{"device_type": slug, "name": c, "position": c} for c in t.cages()]
         if not e.holds:  # drive bays and card slots
-            bays += [{"device_type": slug, "name": n, "position": n}
-                     for n in face_layout(e).places("bay")]  # fmt: skip
+            for bay, at in face_layout(e).places("bay").items():
+                bays.append({"device_type": slug, "name": bay, "position": bay})
+                if at.takes:
+                    bays[-1]["description"] = f"Takes: {', '.join(at.takes)}"
         for m, n in e.holds:
             if m.slug not in modules:
                 modules[m.slug] = _module_type(m)
@@ -805,6 +844,8 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "p
         fitted += [{"device": device, "module_bay": f"{m.label} {i}", "module_type": m.name,
                     "status": status} for m, n in p.item.holds
                    for i in range(1, n + 1)]  # fmt: skip
+        fitted += [{"device": device, "module_bay": at.name, "module_type": m.name,
+                    "status": status} for at, m in seated_modules(p.item)]  # fmt: skip
     for s in rack.modules:
         unit, _, cage = s.cage.partition("/")
         fitted.append({"device": named[unit], "module_bay": cage,

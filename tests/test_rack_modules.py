@@ -138,8 +138,11 @@ def test_sheets_say_which_jacks_are_not_ethernet_and_which_ports_are_typical():
 def test_tables_stay_above_the_title_block(slug):
     d = part_sheet(equipment(slug))
     block = min(i.y for i in d.items if getattr(i, "text", "") == "Part number")
-    source = next(i.y for i in d.items if getattr(i, "text", "") == "Source")
-    assert source < block - 15
+    source = next(i for i in d.items if getattr(i, "text", "") == "Source")
+    # Under the tables, or under the drawings where the tables leave no room.
+    assert source.y < block - 15 or source.x < d.view[2] / 2
+    lines = [i for i in d.items if getattr(i, "size", 0) == 2.3 and i.x > d.view[2] / 2 + 20]
+    assert all(i.y < block - 22 for i in lines)
 
 
 def _netbox(**kwargs):

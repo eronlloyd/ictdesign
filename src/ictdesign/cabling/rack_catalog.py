@@ -29,9 +29,11 @@ from ..draw.paginate import NOTICE
 from ..draw.text import truncate, wrap
 from ..spaces.device_faces import face_layout
 from ..spaces.fitted_racks import fitted_racks, fitted_views
+from ..spaces.module_bays import chassis_types, seated_modules
 from ..spaces.rack_cabling import cabling_elevation, link_rows, uplinks
 from ..spaces.rack_cooling import rack_loop
 from ..spaces.rack_equipment import equipment_items, equipment_views, module_faces
+from ..spaces.rack_flows import cable_flows
 from ..spaces.rack_products import product_views, rack_frames, rack_parts, rack_product
 from .catalog import (
     BLOCK_H,
@@ -51,8 +53,9 @@ from .catalog import (
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
     from ..spaces.fitted_racks import FittedRack
+    from ..spaces.module_bays import chassis_types, seated_modules
     from ..spaces.rack_equipment import Equipment
-    from ..spaces.rack_products import RackFrame
+from ..spaces.rack_products import RackFrame
 
 __all__ = ["frame_sheet", "master_catalog", "part_sheet", "rack_sheets", "write_catalog"]
 
@@ -80,23 +83,19 @@ def _catalog(cat: Catalog | None) -> Catalog:
     return cat or Catalog(title="Rack catalog", notice=NOTICE)
 
 
-def _note(d: Drawing, y: float, heading: str, text: str, bottom: float) -> float:
-    """A wrapped paragraph under the tables, cut where the title block starts."""
-    if not text:
-        return y
-    x = d.view[2] - MARGIN - TABLE_W
-    d.add(Rect(x, y, TABLE_W, ROW + 1, style="sheet-head"),
+def _note_lines(text: str, wide: float) -> tuple[list[str], float]:
+    """A note's lines, and the height it takes with its heading."""
+    lines = wrap(text, 2.3, wide - 4)
+    return lines, ROW + 7 + 3.4 * len(lines)
+
+
+def _note(d: Drawing, x: float, y: float, wide: float, heading: str, text: str) -> None:
+    """A wrapped paragraph under a heading."""
+    d.add(Rect(x, y, wide, ROW + 1, style="sheet-head"),
           Text(x + 2, y + (ROW + 1) / 2, heading, 3.0, anchor="start",
                style="sheet-title"))  # fmt: skip
-    y += ROW + 2
-    lines = wrap(text, 2.3, TABLE_W - 4)
-    room = max(int((bottom - y - 2) // 3.4), 1)
-    if len(lines) > room:
-        lines = [*lines[: room - 1], truncate(" ".join(lines[room - 1 :]), 2.3, TABLE_W - 4)]
-    for line in lines:
-        y += 3.4
-        d.add(Text(x + 2, y, line, 2.3, anchor="start", style="sheet-text"))
-    return y + 5
+    for i, line in enumerate(_note_lines(text, wide)[0], 1):
+        d.add(Text(x + 2, y + ROW + 2 + 3.4 * i, line, 2.3, anchor="start", style="sheet-text"))
 
 
 def _sheet(title: str, drawing: Drawing | list[Drawing] | None, tables: Iterable[tuple[str, list]],
@@ -104,18 +103,27 @@ def _sheet(title: str, drawing: Drawing | list[Drawing] | None, tables: Iterable
            page: str) -> Drawing:  # fmt: skip
     d, w, h = _page(title, page)
     x = w - MARGIN - TABLE_W
+    y = MARGIN + 6
+    for heading, table in tables:
+        y = _table(d, x, y, TABLE_W, heading, table)
+    # Notes go under the tables while there is room, and the rest under the drawings.
+    foot = h - MARGIN - 6
+    left = [(heading, note) for heading, note in notes if note]
+    while left and y + (tall := _note_lines(left[0][1], TABLE_W)[1]) < h - MARGIN - BLOCK_H:
+        _note(d, x, y, TABLE_W, *left.pop(0))
+        y += tall
+    if left:
+        wide = (x - MARGIN - 4 - 4 * len(left)) / len(left)
+        foot -= max(_note_lines(note, wide)[1] for _, note in left)
+        for i, note in enumerate(left):
+            _note(d, MARGIN + 4 + i * (wide + 4), foot + 2, wide, *note)
     drawings = drawing if isinstance(drawing, list) else [drawing] if drawing else []
-    high = h - 2 * MARGIN - 12
+    high = foot - MARGIN - 6
     first = 1.0 if len(drawings) == 1 else 0.6
     boxes = [(MARGIN + 4, high * first - 2), (MARGIN + 4 + high * first, high * (1 - first) - 2)]
     # The first is placed last: dimensions take the font of the drawing placed last.
     for part, (top, tall) in reversed(list(zip(drawings, boxes, strict=False))):
         _place(d, part, MARGIN + 4, top, x - MARGIN - 8, tall)
-    y = MARGIN + 6
-    for heading, table in tables:
-        y = _table(d, x, y, TABLE_W, heading, table)
-    for heading, note in notes:
-        y = _note(d, y, heading, note, h - MARGIN - BLOCK_H)
     _title_block(d, w, h, cat, name, number, sheet)
     return d
 
@@ -204,7 +212,9 @@ def part_sheet(e: Equipment, catalog: Catalog | None = None, *, sheet: str = "1 
         rows.append(("Airflow", e.airflow.replace("-", " ").capitalize()))
     if e.holds:
         rows.append(("Holds", ", ".join(f"{n} × {m.label}" for m, n in e.holds)))
-    tables = [("Specification", rows), ("Power", _power_rows(e)),
+    bays = Counter(m.name for _, m in seated_modules(e))
+    fitted = [(f"{n} ×", name) for name, n in bays.items()]
+    tables = [("Specification", rows), ("Modules in its bays", fitted), ("Power", _power_rows(e)),
               ("Connections", joins), ("Network ports", ports),
               ("Serial and signal jacks, not Ethernet", jacks)]  # fmt: skip
     drawings = []
@@ -297,7 +307,7 @@ def rack_sheets(rack: FittedRack, catalog: Catalog | None = None, *, before: int
                    ("Flow", f"{loop.flow_lpm:g} L/min at a rise of {loop.rise_c:g} °C"),
                    ("Least rise", f"{loop.least_rise_c:g} °C, for its couplings")]  # fmt: skip
     found = " ".join(str(p) for p in rack.check())
-    total = total or before + 2 + bool(rack.links)
+    total = total or before + 2 + 2 * bool(rack.links)
     out = [_sheet(f"{rack.slug}, views", fitted_views(rack),
                   [("Specification", rows), ("Connections", joins),
                    ("Liquid cooling", cooling)],
@@ -312,10 +322,12 @@ def rack_sheets(rack: FittedRack, catalog: Catalog | None = None, *, before: int
             ends += [("Interconnect", f"{inner['cartridges']} cartridges, at the rear"),
                      ("Their connectors", f"{inner['connectors']}, blind mate"),
                      ("Their pairs, typical", f"{inner['pairs']:,}")]  # fmt: skip
-        out.append(_sheet(f"{rack.slug}, cabling", cabling_elevation(rack),
-                          [("Cabling", ends), ("Cables by part number", _grouped(rack))],
-                          [], cat, f"{rack.name}: cabling", rack.slug,
-                          f"{before + 2} of {total}", page))  # fmt: skip
+        named = [("Cabling", ends), ("Cables by part number", _grouped(rack))]
+        for i, (what, drawing) in enumerate((("cable flows", cable_flows(rack)),
+                                             ("cabling", cabling_elevation(rack)))):  # fmt: skip
+            out.append(_sheet(f"{rack.slug}, {what}", drawing, named, [], cat,
+                              f"{rack.name}: {what}", rack.slug,
+                              f"{before + 2 + i} of {total}", page))  # fmt: skip
     d, w, h = _page(f"{rack.slug}, parts", page)
     bom = [(f"× {n}", f"{name}  ({slug.removeprefix('generic:')})")
            for n, _, slug, name, _ in rack.bom()]  # fmt: skip
@@ -425,6 +437,7 @@ def master_catalog(cat: Catalog | None = None, *, page: str = "Letter") -> list[
         used = {k.assembly.part_number: k.assembly for r in racks for k in r.links}
         cat.assemblies = [*used.values(), *cat.assemblies]
     frames, parts = list(rack_frames().values()), list(equipment_items().values())
+    parts += [c.equipment() for c in chassis_types().values()]
     sized = [e for e in parts if None not in (e.width_mm, e.height_mm, e.depth_mm)]
     unsized = [e for e in parts if e not in sized]
     names = {f.slug: f.name for f in frames} | {e.slug: e.name for e in parts}
@@ -433,7 +446,7 @@ def master_catalog(cat: Catalog | None = None, *, page: str = "Letter") -> list[
     names |= {k.part_number: k.name for k in cat.kits}
     names |= {t.part_number: t.describe() for t in cat.transceivers}
     names |= {f"{r.slug}, {what}": f"{r.name}: {what}" for r in racks
-              for what in ("views", "cabling", "parts")}  # fmt: skip
+              for what in ("views", "cable flows", "cabling", "parts")}  # fmt: skip
 
     def draw(first: int, total: int) -> tuple[list[Drawing], list]:
         """Every page after the contents, numbered from ``first`` + 1, and the contents' rows."""

@@ -46,7 +46,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..parts.formfactors import form_factor
-from ..spaces.device_faces import face_layout
+from ..spaces.device_faces import FacePlace, face_layout
+from ..spaces.module_bays import seated_modules
 from ..spaces.rack_cabling import link_path
 from ..spaces.rack_equipment import port_places
 from .mapping import SCHEMAS, resolve
@@ -83,10 +84,13 @@ _CLASSES = {
     "monitor": ("IfcController", "PROGRAMMABLE", "", "device"),
     "compute": ("IfcCommunicationsAppliance", "COMPUTER", "", "server"),
     "switch": ("IfcCommunicationsAppliance", "NETWORKAPPLIANCE", "", "network"),
+    "drive": ("IfcCommunicationsAppliance", "USERDEFINED", "DRIVE", "device"),
+    "card": ("IfcCommunicationsAppliance", "USERDEFINED", "INTERFACECARD", "network"),
     "cdu": ("IfcHeatExchanger", "PLATE", "", "cooling"),
     "rear-door": ("IfcHeatExchanger", "USERDEFINED", "REARDOOR", "cooling"),
     "manifold": ("IfcPipeFitting", "USERDEFINED", "MANIFOLD", "cooling"),
 }
+_CLOSED = ("manifold", "cartridge", "cdu", "rear-door")  # no module goes in
 _SHEET_MM = 1.5  # a shelf's sheet steel, for drawing: thin enough to leave its modules room
 _SYSTEMS = {
     "system:electrical": System("system:electrical", "Electrical", "ELECTRICAL"),
@@ -101,11 +105,44 @@ def _box(x: float, y: float, z: float, w: float, d: float, h: float) -> Geometry
     return Geometry("box", (_r(x), _r(y), _r(z), _r(w), _r(d), _r(h)))
 
 
+def _around_bays(e: Equipment) -> tuple[Geometry, ...]:
+    """A part's box, open where it has a bay with a depth. A bay with ports on it is no opening."""
+    w, h, d = e.size_mm()
+    every = list(face_layout(e).places().values()) if e.kind not in _CLOSED else []
+
+    def inside(p: FacePlace, q: FacePlace) -> bool:
+        a, b = p.box_mm, q.box_mm
+        return p is not q and a[0] >= b[0] and a[1] >= b[1] and a[2] <= b[2] and a[3] <= b[3]
+
+    clear = [q for q in every if q.kind == "bay" and q.depth_mm
+             and all(p.module for p in every if inside(p, q))]  # fmt: skip
+    bays = [p for p in clear if not any(inside(p, q) for q in clear)]
+    if not bays:
+        return (_box(0, 0, 0, w, d, h),)
+    deep = max(p.depth_mm for p in bays)
+    out = [_box(0, deep, 0, w, d - deep, h)] if d > deep else []
+    levels = sorted({0.0, h, *(v for p in bays for v in (p.box_mm[1], p.box_mm[3]))})
+    for low, high in pairwise(levels):
+        at = 0.0
+        for p in sorted((p for p in bays if p.box_mm[1] < (low + high) / 2 < p.box_mm[3]),
+                        key=lambda p: p.x_mm):  # fmt: skip
+            left, _, right, _ = p.box_mm
+            if left > at:
+                out.append(_box(at, 0, low, left - at, deep, high - low))
+            if p.depth_mm < deep:
+                out.append(_box(left, p.depth_mm, low, right - left, deep - p.depth_mm,
+                                high - low))  # fmt: skip
+            at = right
+        if at < w:
+            out.append(_box(at, 0, low, w - at, deep, high - low))
+    return tuple(out)
+
+
 def _shape(e: Equipment) -> tuple[Geometry, ...]:
     """A part's box, or for a shelf with modules its sheet: bottom, top, sides and rear."""
     w, h, d = e.size_mm()
     if not e.holds:
-        return (_box(0, 0, 0, w, d, h),)
+        return _around_bays(e)
     t, inner = _SHEET_MM, h - 2 * _SHEET_MM
     return (
         _box(0, 0, 0, w, d, t),
@@ -254,6 +291,11 @@ def _place(e: Equipment, key: str, name: str, at: Point3, schema: str, types: di
             spot = (_r(at[0] + p.x_mm - mw / 2), _r(at[1]), _r(at[2] + p.z_mm - mh / 2))
             out += _place(m, f"{key}/{m.kind}:{i}", f"{m.label} {i}", spot, schema, types,
                           parent=key)  # fmt: skip
+    for p, m in seated_modules(e):
+        left, low, _, _ = p.box_mm
+        spot = (_r(at[0] + left), _r(at[1]), _r(at[2] + low))
+        out += _place(m, f"{key}/bay:{p.name}", f"{m.label} {p.name}", spot, schema, types,
+                      parent=key)  # fmt: skip
     return out
 
 
@@ -323,6 +365,8 @@ def rack_model(rack: FittedRack, *, schema: str = "IFC4X3_ADD2", project: str = 
         _box(0, 0, top, w, deep, h - top),
         *(_box(x, y, base, side, post, units) for x in (0, w - side) for y in (0, deep - post)),
     )
+    if two := f.two_post_boxes():
+        shell = tuple(_box(*at, *size) for _, at, size in two)
     pre, obj = resolve(schema, "IfcFurniture", "TECHNICALCABINET")
     tkey = f"type:rack:{f.slug}"
     m.types = [ElementType(tkey, "IfcFurnitureType", pre, obj, f.name, (

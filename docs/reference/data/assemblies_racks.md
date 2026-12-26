@@ -10,7 +10,8 @@ ictdesign.spaces.rack_products.
 [[frame]]: a rack frame: its form_factor (as in racks.toml), its outer size, load_kg (what it
 may carry, accessories included), and where they are published the clear opening between its
 uprights and the load above which it needs a cross brace, with the positions the brace may
-take.
+take. base_angle_mm is a two-post rack's base angle: the leg that stands against the channel,
+the leg flat on the floor, and its thickness.
 
 [[pitch]]: the units a frame numbers its positions in: unit (RU of 44.45 mm, EIA/ECA-310, or
 the 48 mm OU of Open Rack), how many fit, and above_base_mm, the bottom of unit 1 over the
@@ -32,16 +33,16 @@ ocp_documents.toml.
 
 4 rows.
 
-| `slug` | `name` | `form_factor` | `outer_width_mm` | `outer_height_mm` | `outer_depth_mm` | `load_kg` | `opening_width_mm` | `brace_over_kg` | `brace_first_unit` | `brace_last_unit` | `brace_unit` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| two-post-45u | Two-post telecom rack, 45U, 3 in channel | 2-post-frame | 516 | 2134 | 381 | 453 |  |  |  |  |  | [1] |
-| orv3 | Open Rack V3 frame, 44 OU | 4-post-frame | 600 | 2286 | 1068 | 1400 | 543.4 | 800 | 18 | 27 | 23 | [2] |
-| mgx | MGX rack, 48 RU, extended to 1200 mm | 4-post-frame | 600 | 2286 | 1200 | 1814 | 450 |  |  |  |  | [3] |
-| orw | Open Rack Wide frame, 44 OU | 4-post-frame | 1200 | 2390 | 1219 | 4700 | 1094.4 |  |  |  |  | [4] |
+| `slug` | `name` | `form_factor` | `outer_width_mm` | `outer_height_mm` | `outer_depth_mm` | `base_angle_mm` | `load_kg` | `opening_width_mm` | `brace_over_kg` | `brace_first_unit` | `brace_last_unit` | `brace_unit` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| two-post-45u | Two-post telecom rack, 45U, 3 in channel | 2-post-frame | 516 | 2134 | 381 | [88.9, 152.4, 9.525] | 453 |  |  |  |  |  | [1] |
+| orv3 | Open Rack V3 frame, 44 OU | 4-post-frame | 600 | 2286 | 1068 |  | 1400 | 543.4 | 800 | 18 | 27 | 23 | [2] |
+| mgx | MGX rack, 48 RU, extended to 1200 mm | 4-post-frame | 600 | 2286 | 1200 |  | 1814 | 450 |  |  |  |  | [3] |
+| orw | Open Rack Wide frame, 44 OU | 4-post-frame | 1200 | 2390 | 1219 |  | 4700 | 1094.4 |  |  |  |  | [4] |
 
 **Sources**
 
-1. Typical of makers' data sheets for an 84 in (2134 mm) aluminum two-post rack, 20.3 in wide on a 15 in base, 1,000 lb (453 kg) static, checked 2026-12-25 (needs validation, pending)
+1. Typical of makers' data sheets for an 84 in (2134 mm) aluminum two-post rack, 20.3 in wide on a 15 in base, 1,000 lb (453 kg) static, checked 2026-12-25; base angles of 3-1/2 x 6 x 3/8 in, one each side of the channel, from a maker's parts page, checked 2026-12-26: two 6 in legs and the 3 in channel make the 15 in (needs validation, pending)
 2. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2; opening between the inner vertical members from OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), figure 6.1.1
 3. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 5.2 (4,000 lb of IT payload, 1,814 kg) and 5.2.2 (1200 mm deep with its rear extender); it is built on the Open Rack V3 frame, whose 600 x 2286 mm is assumed, as is the 450 mm clear opening of a 19 in rack (needs validation, pending)
 4. OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.2 (nominal size) and 4.3 (4,700 kg, with two cross braces, accessories included); opening from the OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawing, section Z-Z: 547.22 mm from an inner vertical to the middle of the rack
