@@ -610,9 +610,8 @@ def _fold_one(
                     **common)]  # fmt: skip
     if isinstance(it, Text):
         x, y = t.apply(it.x, it.y)
-        return [Text(x, y, it.text, it.size * k, color=s.color, anchor=it.anchor,
-                     rotate=it.rotate + turn, meta=it.meta, title=it.title,
-                     **common)]  # fmt: skip
+        return [replace(it, x=x, y=y, size=it.size * k, color=s.color, rotate=it.rotate + turn,
+                        halo_width=it.halo_width * k, **common)]  # fmt: skip
     if isinstance(it, Earth):
         if not _axis_aligned(t):
             raise SheetError("Soil (Earth) can only be placed without turning it.")

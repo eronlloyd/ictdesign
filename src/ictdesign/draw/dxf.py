@@ -47,7 +47,7 @@ from .shapes import (
     Use,
 )
 from .symbols import Pieces, layer_style, shape_points, symbol_parts
-from .text import CAP_HEIGHT, FONT_FILE, baselines, text_width
+from .text import CAP_HEIGHT, FONT_FILE, MATH_FILE, baselines, plain, text_width
 from .transform import Transform
 
 SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
@@ -62,7 +62,7 @@ def complex_pattern(pattern: Sequence[float], text: str, size: float) -> str:
     the first gap of ``pattern`` (lengths in the line's widths), kept upright (``U=0``).
 
     >>> complex_pattern((24, -8), "X", 4)
-    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.37,Y=-1.458],-4'
+    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.226,Y=-1.396],-4'
     """
     first = next(i for i, v in enumerate(pattern) if v < 0)
     half = abs(pattern[first]) / 2
@@ -150,6 +150,7 @@ def to_dxf(
     doc = ezdxf.new("R2018", setup=True)
     doc.units = units.MM if drawing.units == "mm" else units.IN
     doc.styles.get("Standard").dxf.font = Path(FONT_FILE).name  # the outputs' face, if installed
+    doc.styles.add("Math", font=Path(MATH_FILE).name)  # an equation's
     doc.header["$MEASUREMENT"] = 1 if drawing.units == "mm" else 0
 
     def rename(name: str) -> str | None:
@@ -416,13 +417,16 @@ def to_dxf(
                 below = rows[0][1] - (it.size * CAP_HEIGHT if len(rows) > 1 else 0.0)
                 ox, oy = spin.vector(0.0, below)
                 at = P(it.x + ox, it.y + oy)
+                a = attrs(it) | {"rotation": rotation}
+                if it.face == "math":
+                    a["style"] = "Math"
                 if len(rows) == 1:
-                    e = space.add_text(it.text, height=it.size * CAP_HEIGHT * k,
-                                       dxfattribs=attrs(it) | {"rotation": rotation})  # fmt: skip
+                    e = space.add_text(plain(it.text), height=it.size * CAP_HEIGHT * k,
+                                       dxfattribs=a)  # fmt: skip
                     e.set_placement(at, align=TextEntityAlignment[_ALIGN[it.anchor]])
                 else:
-                    e = space.add_mtext(it.text, dxfattribs=attrs(it) | {
-                        "char_height": it.size * CAP_HEIGHT * k, "rotation": rotation,
+                    e = space.add_mtext(plain(it.text), dxfattribs=a | {
+                        "char_height": it.size * CAP_HEIGHT * k,
                         "insert": at, "attachment_point": _ATTACH[it.anchor],
                         # MTEXT's single spacing is 5/3 of the capitals' height.
                         "line_spacing_factor": it.line_spacing / (CAP_HEIGHT * 5 / 3),

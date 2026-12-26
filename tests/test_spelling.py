@@ -245,6 +245,7 @@ SKIP_FILES = {"uv.lock", "tests/test_spelling.py"}
 
 WORD_RE = re.compile(r"[A-Za-z]+")
 CAMEL_RE = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])")
+DATA_RE = re.compile(r"(?<=;base64,)[A-Za-z0-9+/=]+")  # a font or picture in an SVG, not words
 TICKS_RE = re.compile(r"`[^`\n]*`")
 
 
@@ -341,7 +342,7 @@ def test_repository_uses_american_spelling():
     found = []
     for name, path in tracked_files():
         try:
-            text = path.read_text(encoding="utf-8")
+            text = DATA_RE.sub("", path.read_text(encoding="utf-8"))
         except UnicodeDecodeError:
             continue
         found += british(name, text)

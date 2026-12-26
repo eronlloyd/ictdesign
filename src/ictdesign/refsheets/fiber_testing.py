@@ -147,7 +147,7 @@ def otdr_event_signatures() -> ReferenceSheet:
             "fiber."
         ),
         body=signatures_drawing(),
-        revision=2,  # r2: readings without trailing zeros (precision.fmt)
+        revision=3,  # r3: set in IBM Plex
         alt=alt,
         notes=(
             "The events are planted in a synthetic trace with illustrative values; a real "
@@ -312,7 +312,7 @@ def tier1_testing() -> ReferenceSheet:
             "limit changes with the method."
         ),
         body=tier1_drawing(),
-        revision=2,  # r2: readings without trailing zeros (precision.fmt)
+        revision=3,  # r3: set in IBM Plex
         alt=alt,
         notes=("Test both wavelengths of the fiber's use; record the method with the result.",),
         sources=(
@@ -437,4 +437,5 @@ def end_face_zones() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(zone_table(),),
         category="Testing and OTDR",
+        revision=2,  # r2: set in IBM Plex
     )

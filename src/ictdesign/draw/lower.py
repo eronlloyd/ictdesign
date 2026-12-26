@@ -131,10 +131,11 @@ class TextOp:
     hidden: bool = False  # as ``PathOp.hidden``
     halo: str = ""  # a color drawn round the letters, under them, so they read on anything
     halo_width: float = 0.0  # how far the halo reaches past the letters, in drawing units
+    face: str = ""  # as ``Text.face``
 
     def corners(self) -> list[tuple[float, float]]:
         """The corners of the box the text takes, as ``draw.drawing.text_box``."""
-        w = text_width(self.text, self.size)
+        w = text_width(self.text, self.size, face=self.face)
         x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[self.anchor]
         top = self.rows[0][1] - self.size * CAP_HEIGHT
         bottom = self.rows[-1][1] + self.size * DESCENT
@@ -508,7 +509,7 @@ def label_box(op: TextOp, background: TextBackground) -> list[tuple[float, float
     list[tuple[float, float]]
         The outline's points.
     """
-    w = text_width(op.text, op.size)
+    w = text_width(op.text, op.size, face=op.face)
     x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[op.anchor]
     top = op.rows[0][1] - op.size * CAP_HEIGHT
     bottom = op.rows[-1][1] + op.size * DESCENT
@@ -763,7 +764,7 @@ class _Lowering:
     def label(self, it: Text, layer: str, out: list) -> None:
         s = self.d.style(it, self.theme, state=self.state)
         op = self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer, it,
-                       it.valign, it.line_spacing)  # fmt: skip
+                       it.valign, it.line_spacing, it.face)  # fmt: skip
         halo = it.halo or s.halo  # the label's own halo first, then its style's
         if halo:
             width = it.halo_width if it.halo else s.halo_width
@@ -884,9 +885,10 @@ class _Lowering:
 
     @staticmethod
     def text(x, y, value, size, color, anchor, rotate, layer, source, valign="middle",
-             line_spacing=LINE_SPACING) -> TextOp:  # fmt: skip
+             line_spacing=LINE_SPACING, face="") -> TextOp:  # fmt: skip
         rows = tuple(baselines(value, size, valign=valign, line_spacing=line_spacing))
-        return TextOp(x, y, value, rows, size, color or "#000000", anchor, rotate, layer, source)
+        return TextOp(x, y, value, rows, size, color or "#000000", anchor, rotate, layer, source,
+                      face=face)  # fmt: skip
 
 
 def gap_stations(

@@ -158,7 +158,7 @@ def fiber_cables() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="fiber-cables",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # r3: set in IBM Plex
         title="Optical cable sizes: loose tube, flat ribbon and rollable ribbon",
         lede=(
             f"Rollable ribbon packs up to {densest.fibers_per_mm2 / loose.fibers_per_mm2:.0f} "

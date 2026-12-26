@@ -290,7 +290,7 @@ strips:
 >>> for i, (n, color) in enumerate(zip((11, 12, 13, 14), ("RD", "BK", "GN", "WH"))):
 ...     _ = d.add(Conductor(acp.terminal(n), reader.terminal(i + 1), color, 22, via_x=84 - 4 * i))
 >>> acp.t11, reader.t1
-((16.0, 56.75), (110.0, 56.75))
+((14.5, 56.75), (110.0, 56.75))
 ```
 
 <!-- output: d as door-wiring.svg -->

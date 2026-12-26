@@ -139,4 +139,5 @@ def reading_a_splice_diagram() -> ReferenceSheet:
         formats=("letter", "a4"),
         data=(schedule_table(),),
         category="Fiber and optical",
+        revision=2,  # r2: set in IBM Plex
     )

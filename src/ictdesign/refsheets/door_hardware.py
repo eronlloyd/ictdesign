@@ -145,7 +145,7 @@ def door_hardware_at_a_glance() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="door-hardware-at-a-glance",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # r3: set in IBM Plex
         title="Door hardware at a glance: hands and lock functions",
         lede=(
             "Name a door's hand from its outside, the side it is locked against: the hinges "

@@ -257,7 +257,7 @@ def wifi_bands_and_walls() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="wifi-bands-and-walls",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # r3: set in IBM Plex
         title="Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz",
         lede=(
             f"6 GHz is {widths['wifi-6g'] / widths['wifi-2g4']:.0f} times as wide as 2.4 GHz "

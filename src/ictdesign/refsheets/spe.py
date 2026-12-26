@@ -136,4 +136,5 @@ def spe_and_podl() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(class_table(),),
         category="Power",
+        revision=2,  # r2: set in IBM Plex
     )

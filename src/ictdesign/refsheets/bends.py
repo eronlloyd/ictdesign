@@ -150,7 +150,7 @@ def bend_radius() -> ReferenceSheet:
     return ReferenceSheet(
         slug="bend-radius",
         title="Bend radius and G.657 fiber classes",
-        revision=2,  # a row for twinax direct attach cables
+        revision=3,  # r3: set in IBM Plex
         lede=(
             "A bend radius is measured to the inside of the bend. A cable is pulled at a larger "
             "radius than it rests at, because tension presses it into the bend: twice as large "

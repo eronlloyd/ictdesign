@@ -129,10 +129,11 @@ def equations() -> list[tuple[str, Aligned, str]]:
             Unit(_n(PULL["straight_m"]), "m")),
         Unit(_n(r["straight_n"], 0), "N"), size=EQ_MM)  # fmt: skip
     theta = math.radians(PULL["bend_deg"])
+    e = Sym("e", upright=True)  # the constant
     bend = worked(
-        Sub("T", "out"), Row(Sub("T", "in"), Op("·"), Sup("e", Row(Sym("μ"), Sym("θ")))),
+        Sub("T", "out"), Row(Sub("T", "in"), Op("·"), Sup(e, Row(Sym("μ"), Sym("θ")))),
         Row(Unit(_n(r["straight_n"], 0), "N"), times,
-            Sup("e", Row(Sym(_n(PULL["friction"])), Op("·"), Sym(_n(theta, 3))))),
+            Sup(e, Row(Sym(_n(PULL["friction"])), Op("·"), Sym(_n(theta, 3))))),
         Unit(_n(r["bend_n"], 0), "N"), size=EQ_MM)  # fmt: skip
     return [
         ("Power in dBm", dbm, "Every 3 dB doubles the power and every 10 dB multiplies it by "
@@ -232,4 +233,5 @@ def common_equations() -> ReferenceSheet:
         formats=("letter-portrait", "a4-portrait"),
         data=(results_table(),),
         category="Standards and units",
+        revision=2,  # r2: set in IBM Plex
     )

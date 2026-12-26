@@ -192,4 +192,5 @@ def units_for_ict() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(awg_table(),),
         category="Standards and units",
+        revision=2,  # r2: set in IBM Plex
     )

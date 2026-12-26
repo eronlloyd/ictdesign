@@ -143,7 +143,7 @@ def transceiver_names() -> ReferenceSheet:
     return ReferenceSheet(
         slug="transceiver-names",
         # r2: the PMDs added for transceivers; MSA names left out of the table
-        revision=3,  # r3: the callouts clear of the name
+        revision=4,  # r4: set in IBM Plex
         title="Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T",
         lede=(
             "An Ethernet module's name says what it does: the rate, then BASE-, then a code "
@@ -304,6 +304,7 @@ def breakouts() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(breakout_table(),),
         category="Connectors and pluggables",
+        revision=2,  # r2: set in IBM Plex
     )
 
 
@@ -401,6 +402,7 @@ def plug_id_card() -> ReferenceSheet:
         formats=("letter-portrait", "a4-portrait"),
         data=(id_table(),),
         category="Connectors and pluggables",
+        revision=2,  # r2: set in IBM Plex
     )
 
 
@@ -521,4 +523,5 @@ def rf_connectors() -> ReferenceSheet:
         formats=("letter", "a4"),
         data=(rf_table(),),
         category="Connectors and pluggables",
+        revision=2,  # r2: set in IBM Plex
     )
