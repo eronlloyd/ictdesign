@@ -598,6 +598,7 @@ nav = [
   # releases: end
   ] },
   { "Contributing" = "contributing.md" },
+  { "About" = "about.md" },
 ]
 
 [project.theme]
@@ -697,7 +698,7 @@ page for people."""
 "API reference" = ["reference/*.md"]
 "Design guides" = ["resources/design-guides/*.md"]
 "Reference sheets" = ["resources/index.md", "resources/reference-sheets.md"]
-"Project" = ["roadmap.md", "contributing.md"]
+"Project" = ["about.md", "roadmap.md", "contributing.md"]
 "Release notes" = ["releases/*.md"]
 
 # A post for each milestone and for key new features, in docs/blog/posts/ (see the contributing guide). Authors are in
