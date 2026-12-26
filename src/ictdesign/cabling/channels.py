@@ -170,7 +170,8 @@ class Part:
     ``tray`` names the splice tray a splice is held in (``"Closure SC-3, tray 2"``): the
     drawing outlines the tray round the sleeve and names it under it. ``port`` is the port of
     a splitter's many (its outputs) that this channel takes, from 1; the drawing names it and
-    draws the others as stubs that other channels take."""
+    draws the others as stubs that other channels take. ``polish`` is its ports' polish where
+    it is not the part's own: ``"upc"`` for a splitter ordered with SC/UPC."""
 
     slug: str
     count: int = 0
@@ -179,10 +180,16 @@ class Part:
     flip: bool | None = None  # B side first; None: turned to suit what enters it from the left
     tray: str = ""  # the splice tray a splice sits in, drawn round it
     port: int = 0  # a splitter's output this channel takes, from 1; 0 is the first
+    polish: str = ""  # its ports' polish; "": the join's own
 
     @property
     def join(self) -> Join:
         return join(self.slug)
+
+    @property
+    def port_polish(self) -> str:
+        """The polish of its ports: its own, or the join's, or "" where neither gives one."""
+        return self.polish or self.join.polish
 
 
 Item = Equipment | Assembly | Bulk | Part
@@ -302,7 +309,7 @@ class Channel:
         connector = j.a if side == "a" else j.b
         if connector == "wire":  # the punch-down at a jack's back
             return _Side("bare", "wire", ports)
-        return _Side("socket", connector, ports)
+        return _Side("socket", connector, ports, it.port_polish)
 
     def flipped(self, i: int) -> bool:
         """Whether part ``i`` is turned round, its B side facing left."""
@@ -371,6 +378,10 @@ class Channel:
             if plugs_.count > sockets.count:
                 out.append(Problem("count", f"{plugs_.count} plugs meet {sockets.count} "
                                    f"port(s) at {pair}.", where))  # fmt: skip
+            a, b = plugs_.polish, sockets.polish
+            if a and b and (a == "apc") != (b == "apc"):
+                out.append(Problem("polish", f"{a.upper()} plugs enter {b.upper()} ports at "
+                                   f"{pair}.", where))  # fmt: skip
         # Across an adapter, the plugs either side must be polished alike.
         for i, it in enumerate(self.items):
             if not (isinstance(it, Part) and it.join.kind == "adapter"):
@@ -618,7 +629,7 @@ class Channel:
             pairs = sides if j.connections == 2 else [near[0]] * j.connections
             for side in pairs:
                 end = (side or near[0])[1]
-                polish = end.polish if end else "upc"
+                polish = end.polish if end else it.port_polish or "upc"
                 rl = j.mated_return_loss(multimode, polish)
                 if rl is not None:
                     kind = "multimode" if multimode else ("APC" if polish == "apc" else "UPC")
@@ -856,8 +867,8 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             turned = ch.flipped(i)
             comp_a, comp_b = (b_ys, a_ys) if turned else (a_ys, b_ys)
             ys_all += a_ys + b_ys
-            tone = ""
-            for nb in (i - 1, i + 1):
+            tone = tone_for("smf", it.port_polish) if it.port_polish else ""
+            for nb in () if tone else (i - 1, i + 1):
                 if 0 <= nb < len(items) and cable_type(items[nb]):
                     end = items[nb].b if nb < i else items[nb].a
                     tone = tone_for(cable_type(items[nb]), end.polish if end else "")
