@@ -75,6 +75,8 @@ package covers.
 - [Ask what would reach a goal](reach-a-goal.md): which rule to change when a hall falls short of a
   goal: each change your rule file allows is tested, with what it gains, who has to agree to it, and
   proof where a goal is out of reach.
+- [Plan a hall from one command](plan-a-hall.md): from one TOML file and a building model to ranked
+  data hall layouts, a plan of the best and advice on what would fit more, with one command.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.

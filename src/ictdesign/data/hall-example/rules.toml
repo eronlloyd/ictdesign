@@ -1,0 +1,108 @@
+# What a layout of the hall must meet, and what makes one better.
+# A made-up example: every value here is one to replace with your project's.
+# © 2026 ictdesign.dev · CC BY 4.0
+#
+# basis: code, standard, owner, engineering or assumed.    ask: who has to agree to a change.
+# try: other values worth testing, for ictutils hall-plan --reach.
+
+format = "ictdesign.layout-rules"
+schema = 1
+name = "Hall 1"
+
+[[setting]]
+id = "aisle-min"
+name = "Narrowest aisle"
+value = 1829
+unit = "mm"
+basis = "assumed"
+tied_to = "NFPA 70, 110.26 working space: wider"
+why = "People and carts pass between the rows"
+ask = "owner"
+try = [1676, 1524]
+
+[[setting]]
+id = "aisle-max"
+name = "Widest aisle"
+value = 2440
+unit = "mm"
+basis = "assumed"
+tied_to = "the narrowest aisle: a third wider"
+why = "Lets a row step past a column"
+ask = "owner"
+try = [3050]
+
+[[setting]]
+id = "corridor-min"
+name = "Narrowest corridor"
+value = 1830
+unit = "mm"
+basis = "assumed"
+tied_to = "IBC 1005 egress width: wider"
+why = "The way out, and room for the backbone tray's bends"
+ask = "owner"
+try = [1524]
+
+[[setting]]
+id = "corridor-max"
+name = "Widest corridor"
+value = 3050
+unit = "mm"
+basis = "assumed"
+tied_to = "the narrowest corridor: two thirds wider"
+why = "Wider floor is lost to cabinets"
+ask = "owner"
+try = [3660]
+
+[[setting]]
+id = "row-min"
+name = "Shortest row"
+value = 10
+unit = "cabinets"
+basis = "assumed"
+tied_to = "one scalable unit in every row half"
+why = "A shorter row wastes its tray"
+ask = "owner"
+
+[[setting]]
+id = "row-max"
+name = "Longest row"
+value = 26
+unit = "cabinets"
+basis = "assumed"
+tied_to = "the owner's limit on the way round a row"
+why = "Nobody is far from the end of a row"
+ask = "owner"
+
+[[limit]]
+id = "tray-fill"
+name = "Fullest tray"
+measure = "tray_fill_pct"
+at_most = 50
+basis = "owner"
+tied_to = "ANSI/TIA-569, 50 % maximum fill: the same"
+why = "Room to add and pull out cables later"
+ask = "owner"
+
+[[limit]]
+id = "walk"
+name = "Longest walk to a door"
+measure = "walk_m"
+at_most = 45
+basis = "owner"
+tied_to = "IBC Table 1017.2: stricter"
+why = "The architect's figure for this hall"
+ask = "architect"
+
+# The first goal decides; the next one only breaks a tie.
+[[goal]]
+id = "pods"
+name = "Pods"
+measure = "areas"
+args = {name = "Pod *"}
+want = "most"
+
+[[goal]]
+id = "tray-room"
+name = "Fullest tray"
+measure = "tray_fill_pct"
+want = "least"

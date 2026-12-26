@@ -162,6 +162,21 @@ Report how full cable trays get, from one JSON file of a hall.
 | `--nodes` *NODES* | only draw the numbered tray nodes routes are written by, SVG or PDF; the cables and routes are not checked |
 | `--example` | print an example file to start from |
 
+## `ictutils hall plan`
+
+Find the best layouts of a data hall, from one TOML file.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `hall` | the hall's file, TOML, with its rule file beside it |
+| `-o`, `--out` *OUT* | write each layout as JSON and a plan of the best over those of an earlier run, and keep the search, to answer the same question at once |
+| `--target` *TARGET* | also test which rule change would bring the first goal to N |
+| `--together` *TOGETHER* | with --target, the most rules to change at once (default: 1) (default `1`) |
+| `--workers` *WORKERS* | how many processes to run (default: 1) (default `1`) |
+| `--quiet` | don't say how far the search is |
+| `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
+
 ## `ictutils pack`
 
 Make one *.ict file from the folder of a design.

@@ -1,0 +1,331 @@
+"""One TOML file for a hall to plan: its room, its rules and what goes in it (#980, #994).
+
+The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.search`` and
+``planning.floor.advice`` ask for:
+
+* ``rules``: the rule file beside it (``planning.floor.rules``);
+* ``[room]``: a building model to read (``ifc``, and the ``space`` of a building with several
+  rooms), or a made-up rectangle with its columns and doors while there is no model;
+* ``[pods]``: what an SU, a pod and an MDA are made of;
+* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``);
+* ``[[cable]]``: which cabinets send how many of them to which;
+* ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
+
+``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
+``search(**load("hall.toml").request())``. ``ictutils hall-plan`` does the same from a command
+line. The how-to guide
+[Plan a hall from one command](https://docs.ictdesign.dev/howto/plan-a-hall/) uses it.
+
+>>> hall = example()
+>>> hall.pods.sus, [a.name for a in hall.assembly], hall.room.assumed
+(8, ['MPO cord', 'MPO trunk'], True)
+>>> request = hall.request()
+>>> len(request["room"].floor.keepouts), request["cables"][0].quantity
+(5, 72)
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field, replace
+from importlib import resources
+from pathlib import Path
+from typing import Any, Literal
+
+from ...cabling.build import parse
+from ...errors import ICTDesignError
+from ...routing.tray_records import StudyAssembly
+from ...routing.tray_study import TrayAssembly
+from ...serialize import SerializationError, decode
+from ...spaces.floor import Floor, Keepout, Layout, rect
+from ...spaces.racks import Rack, rack_type
+from .pod_cables import PodCable
+from .pods import PodRacks, PodTrays
+from .rules import RuleError, RuleSet
+from .rules import load as load_rules
+
+__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallFile", "HallPods", "HallRoom", "HallSearch",
+           "HallThing", "example", "load", "write_example"]  # fmt: skip
+
+FORMAT = "ictdesign.hall-layout"
+SCHEMA = 1
+EXAMPLES = ("hall.toml", "rules.toml")
+
+
+@dataclass(frozen=True, slots=True)
+class HallThing:
+    """A column or a door of a made-up room: its ``name`` and its box, from the room's north-west
+    corner. A door's box is the opening in its wall."""
+
+    name: str
+    x_mm: float
+    y_mm: float
+    width_mm: float
+    depth_mm: float
+
+
+@dataclass(frozen=True, slots=True)
+class HallRoom:
+    """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or,
+    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s."""
+
+    ifc: str = ""
+    space: str = ""
+    story: str = ""
+    length_mm: float | None = None
+    width_mm: float | None = None
+    ceiling_mm: float = 4000
+    column: tuple[HallThing, ...] = ()
+    door: tuple[HallThing, ...] = ()
+
+    def __post_init__(self):
+        sized = self.length_mm is not None and self.width_mm is not None
+        if self.ifc and (self.length_mm, self.width_mm, self.column, self.door) != (
+            None, None, (), ()):  # fmt: skip
+            raise RuleError("the model gives the room's size, columns and doors: leave them out, "
+                            "or leave out ifc")  # fmt: skip
+        if not self.ifc and not sized:
+            raise RuleError("give the building model (ifc), or length_mm and width_mm")
+        if not self.ifc and (self.space or self.story):
+            raise RuleError("space and story choose a part of a building model: give its ifc")
+
+    @property
+    def assumed(self) -> bool:
+        """Whether the room is made up, with no model behind it."""
+        return not self.ifc
+
+
+@dataclass(frozen=True, slots=True)
+class HallPods:
+    """What a pod and an MDA are made of, as ``planning.floor.pods.PodRacks`` has it: ``network``
+    is each kind of shared rack with how many."""
+
+    su: tuple[str, ...]
+    sus: int
+    network: dict[str, int] = field(default_factory=dict)
+    mda: int = 16
+    mdas: int = 2
+
+
+@dataclass(frozen=True, slots=True)
+class HallCable:
+    """What cabinets ``a`` send to cabinets ``b``, as ``planning.floor.pod_cables.PodCable`` has
+    it, with the name of its ``assembly``."""
+
+    assembly: str
+    a: str
+    b: str
+    quantity: int
+    within: Literal["su", "pod", "hall"] = "pod"
+    in_turn: bool = False
+    tray_tier: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class HallSearch:
+    """How to search, as ``planning.floor.search.search`` takes it."""
+
+    rows_along: Literal["x", "y", "xy"] = "xy"
+    mda_lines: tuple[int, ...] = (1, 2)
+    slack_mm: int = 0
+    standard: str = "tia"
+    keep: int = 5
+
+
+@dataclass(frozen=True, slots=True)
+class HallFile:
+    """A hall to plan, as its file has it. ``rules`` is the rule file's name, from ``folder``, where
+    the hall's own file is."""
+
+    name: str
+    rules: str
+    room: HallRoom
+    pods: HallPods
+    assembly: tuple[StudyAssembly, ...] = ()
+    cable: tuple[HallCable, ...] = ()
+    cabinet: str = "generic-cabinet-42u-600x1070"
+    trays: PodTrays = field(default_factory=PodTrays)
+    search: HallSearch = field(default_factory=HallSearch)
+    folder: str = "."
+
+    def ruleset(self) -> RuleSet:
+        """The rules in its rule file.
+
+        Raises
+        ------
+        RuleError
+            They can't be read.
+        """
+        return load_rules(Path(self.folder) / self.rules)
+
+    def layout(self) -> Layout:
+        """The empty room, with its columns and doors.
+
+        Raises
+        ------
+        RuleError
+            The building model can't be read, or has no such space.
+        """
+        r = self.room
+        if r.ifc:
+            from ...ifc.site import site_from_ifc
+
+            path = Path(self.folder) / r.ifc
+            if not path.is_file():
+                raise RuleError(f"room.ifc: there is no file {path}.")
+            try:
+                return site_from_ifc(path, story=r.story or None, space=r.space or None)
+            except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
+                raise RuleError(f"room.ifc: {path} can't be used: {e}") from None
+        assert r.length_mm is not None
+        assert r.width_mm is not None
+        things = [
+            Keepout(t.name, rect(t.x_mm, t.y_mm, t.width_mm, t.depth_mm), kind)
+            for kind, every in (("column", r.column), ("door", r.door))
+            for t in every
+        ]
+        floor = rect(0, 0, r.length_mm, r.width_mm)
+        return Layout(Floor(self.name, floor, things, ceiling_mm=r.ceiling_mm))
+
+    def cables(self) -> list[PodCable]:
+        """The cables, each with its assembly.
+
+        Raises
+        ------
+        RuleError
+            An assembly's line can't be read, a name is used twice, or a cable names an assembly
+            the file doesn't have. The message lists every one.
+        """
+        wrong: list[str] = []
+        made: dict[str, TrayAssembly | None] = {}
+        for i, a in enumerate(self.assembly):
+            if a.name in made:
+                wrong.append(f"assembly[{i}]: there is already one called {a.name}.")
+            try:
+                made[a.name] = TrayAssembly.of(parse(a.build), a.od_mm, name=a.name,
+                                               grip_od_mm=a.grip_od_mm,
+                                               min_bend_radius_mm=a.min_bend_radius_mm)  # fmt: skip
+            except ICTDesignError as e:
+                made[a.name] = None
+                wrong.append(f"assembly[{i}]: {e.args[0] if e.args else e}")
+        out = []
+        for i, c in enumerate(self.cable):
+            if c.assembly not in made:
+                there = ", ".join(made) or "none"
+                wrong.append(f"cable[{i}]: no assembly is called {c.assembly}; there are: {there}.")
+            elif (assembly := made[c.assembly]) is not None:
+                try:
+                    out.append(PodCable(assembly, c.a, c.b, c.quantity, c.within, c.in_turn,
+                                        c.tray_tier))  # fmt: skip
+                except RuleError as e:
+                    wrong.append(f"cable[{i}]: {e}")
+        if wrong:
+            raise RuleError("\n".join(wrong))
+        return out
+
+    def request(self) -> dict[str, Any]:
+        """The arguments of ``search`` and ``advise``, by name.
+
+        Returns
+        -------
+        dict
+            ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays`` and the ``[search]``.
+
+        Raises
+        ------
+        RuleError
+            Something in the file can't be used.
+        """
+        p, s = self.pods, self.search
+        try:
+            rack = Rack(rack_type(self.cabinet))
+        except (KeyError, ValueError) as e:
+            raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
+        return {"room": self.layout(), "rules": self.ruleset(),
+                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas),
+                "cables": self.cables(), "rack": rack, "trays": self.trays,
+                "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
+                "standard": s.standard, "keep": s.keep}  # fmt: skip
+
+
+def load(path: str | Path) -> HallFile:
+    """Read a hall's file.
+
+    Parameters
+    ----------
+    path
+        The TOML file. The files it names are found from its folder.
+
+    Returns
+    -------
+    HallFile
+        What it says. Its rules and its room are read when they are asked for.
+
+    Raises
+    ------
+    RuleError
+        It can't be read, or something in it is missing, unknown or of the wrong kind. The
+        message names the field.
+    """
+    path = Path(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise RuleError(f"{path} can't be read: {e}") from None
+    return _read(text, str(path), str(path.parent))
+
+
+def _read(text: str, what: str, folder: str) -> HallFile:
+    try:
+        d = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise RuleError(f"{what} can't be read as TOML: {e}") from None
+    if (d.pop("format", None), d.pop("schema", None)) != (FORMAT, SCHEMA):
+        raise RuleError(f'{what}: a hall\'s file starts with format = "{FORMAT}" and '
+                        f"schema = {SCHEMA}.")  # fmt: skip
+    if "folder" in d:
+        raise RuleError(f"{what}: folder is not something the file says; it is where it stands.")
+    try:
+        return replace(decode(d, HallFile), folder=folder)
+    except SerializationError as e:
+        raise RuleError(f"{what}: {e}") from None
+
+
+def _example_folder():
+    return resources.files("ictdesign.data").joinpath("hall-example")
+
+
+def example() -> HallFile:
+    """A small made-up hall to try and to copy: 50 by 26 m, with three columns and two doors."""
+    folder = _example_folder()
+    return _read(folder.joinpath(EXAMPLES[0]).read_text(encoding="utf-8"), "The example",
+                 str(folder))  # fmt: skip
+
+
+def write_example(folder: str | Path) -> list[Path]:
+    """Write the example's two files, the hall and its rules, to start from.
+
+    Parameters
+    ----------
+    folder
+        Where to; it is made if need be.
+
+    Returns
+    -------
+    list[Path]
+        The files.
+
+    Raises
+    ------
+    RuleError
+        One of them is there already: nothing is written over.
+    """
+    out = [Path(folder) / name for name in EXAMPLES]
+    for path in out:
+        if path.exists():
+            raise RuleError(f"{path} is there already: nothing was written.")
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    for path in out:
+        text = _example_folder().joinpath(path.name).read_text(encoding="utf-8")
+        path.write_text(text, encoding="utf-8")
+    return out
