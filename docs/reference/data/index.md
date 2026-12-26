@@ -118,6 +118,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
 | [`rfof.toml`](rfof.md) | transmitter, receiver | 6 |  |
+| [`room_outlets.toml`](room_outlets.md) | rule | 27 |  |
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`room_uses.toml`](room_uses.md) | group, use | 35 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |

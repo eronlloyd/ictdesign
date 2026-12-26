@@ -111,33 +111,103 @@ def fill(layout: "Layout", room: str, symbol: str, spacing_mm: float) -> tuple[P
         across, down = ceil((x1 - x0) / spacing_mm), ceil((y1 - y0) / spacing_mm)
         n = across * down
     else:
-        closed = (*ring, ring[0])
-        around = line_length(closed)
-        n = ceil(around / spacing_mm)
+        n = ceil(line_length((*ring, ring[0])) / spacing_mm)
     if n > MAX_FILL:
         raise FillError(f"That spacing gives more than {MAX_FILL} in {room}: use a wider one.")
     if symbol in CEILING or symbol == "floor-box":
-        columns = [k.outline for k in layout.floor.keepouts if k.kind == "column"]
-        found = [(x0 + (x1 - x0) * (i + 0.5) / across, y0 + (y1 - y0) * (j + 0.5) / down)
-                 for j in range(down) for i in range(across)]  # fmt: skip
-        out = [p for p in found
-               if inside(p, ring) and not any(inside(p, c) for c in columns)]  # fmt: skip
+        out = _in_rows(layout, ring, across, down)
     else:
-        doors = [grow_box(bounding_box(k.outline), _DOOR_MM) for k in layout.floor.keepouts
-                 if k.kind == "door"]  # fmt: skip
-        out = []
-        step = around / n
-        for i in range(n):
-            # Beside a door it moves along the wall, to the nearer side first, up to half way.
-            for off in sorted(range(-int(step / 2), int(step / 2) + 1, 50), key=abs):
-                p = point_along(closed, (i + 0.5) * step + off)[0]
-                if not any(d[0] < p[0] < d[2] and d[1] < p[1] < d[3] for d in doors):
-                    if not out or dist(out[-1], p) > 1.0:
-                        out.append(p)
-                    break
+        out = _along_walls(layout, ring, n)
     if not out:
         raise FillError(f"No place in {room} is clear at that spacing.")
     return tuple((round(x), round(y)) for x, y in out)
+
+
+def _in_rows(layout: "Layout", ring: tuple[Point, ...], across: int, down: int) -> list[Point]:
+    """The middles of equal parts of a room's box that are in the room and on no column."""
+    x0, y0, x1, y1 = bounding_box(ring)
+    columns = [k.outline for k in layout.floor.keepouts if k.kind == "column"]
+    found = [(x0 + (x1 - x0) * (i + 0.5) / across, y0 + (y1 - y0) * (j + 0.5) / down)
+             for j in range(down) for i in range(across)]  # fmt: skip
+    return [p for p in found if inside(p, ring) and not any(inside(p, c) for c in columns)]
+
+
+def _along_walls(layout: "Layout", ring: tuple[Point, ...], n: int) -> list[Point]:
+    """Up to ``n`` points evenly around a room, clear of its doors."""
+    step = line_length((*ring, ring[0])) / n
+    return _clear(layout, ring, [(i + 0.5) * step for i in range(n)], step / 2)
+
+
+def _on_long_walls(layout: "Layout", ring: tuple[Point, ...], n: int) -> list[Point]:
+    """A point in the middle of each of a room's ``n`` longest walls, clear of its doors."""
+    at, walls = 0.0, []
+    for a, b in zip(ring, (*ring[1:], ring[0]), strict=True):
+        walls.append((dist(a, b), at + dist(a, b) / 2))
+        at += dist(a, b)
+    longest = sorted(walls, key=lambda w: -round(w[0]))[:n]
+    return _clear(layout, ring, sorted(m for _, m in longest), longest[-1][0] / 2)
+
+
+def _clear(
+    layout: "Layout", ring: tuple[Point, ...], along: list[float], reach: float
+) -> list[Point]:
+    """The points at these lengths ``along`` a room's walls. Beside a door one moves along the
+    wall, to the nearer side first, no further than ``reach``."""
+    closed = (*ring, ring[0])
+    doors = [grow_box(bounding_box(k.outline), _DOOR_MM) for k in layout.floor.keepouts
+             if k.kind == "door"]  # fmt: skip
+    out: list[Point] = []
+    for at in along:
+        for off in sorted(range(-int(reach), int(reach) + 1, 50), key=abs):
+            p = point_along(closed, at + off)[0]
+            if not any(d[0] < p[0] < d[2] and d[1] < p[1] < d[3] for d in doors):
+                if not out or dist(out[-1], p) > 1.0:
+                    out.append(p)
+                break
+    return out
+
+
+def spread(layout: "Layout", space: "Space", symbol: str, n: int) -> tuple[Point, ...]:
+    """Places for ``n`` of a symbol in a room, or a few more where rows of equal parts need them.
+
+    What goes on a ceiling and floor boxes go in rows. The rest goes in the middle of the longest
+    walls or, when there are more than walls, evenly around the room. There are fewer where doors
+    leave no room, and none when nothing is clear."""
+    if n > MAX_FILL:
+        raise FillError(f"That is more than {MAX_FILL} in {space.name}.")
+    ring = tuple(space.outline)
+    if symbol not in CEILING and symbol != "floor-box":
+        on_walls = (_on_long_walls if n <= len(ring) else _along_walls)(layout, ring, n)
+        return tuple((round(x), round(y)) for x, y in on_walls)
+    x0, y0, x1, y1 = bounding_box(ring)
+    wide, deep = x1 - x0, y1 - y0
+    out: list[Point] = []
+    # Of a room that doesn't fill its box, the parts outside it are lost, as are those on a column.
+    # So it takes more parts until there are enough.
+    first = ceil(n * wide * deep / 1e6 / space.area_m2 - 1e-3)
+    for parts in range(first, 2 * first + 9):
+        down = ceil(parts / (across := _across(parts, wide / deep)))
+        found = _in_rows(layout, ring, across, down)
+        if len(found) > len(out):
+            out = found
+        if len(out) >= n:
+            break
+    if n == 1:
+        middle = (x0 + x1) / 2, (y0 + y1) / 2
+        out = sorted(out, key=lambda p: dist(p, middle))[:1]
+    return tuple((round(x), round(y)) for x, y in out)
+
+
+def _across(parts: int, shape: float) -> int:
+    """How many of at least ``parts`` equal parts go across a box ``shape`` times as wide as it is
+    deep: the fewest parts in all, and those nearest to square."""
+
+    def cost(across: int) -> float:
+        down = ceil(parts / across)
+        ratio = shape * down / across
+        return across * down * max(ratio, 1 / ratio) ** 0.5
+
+    return min(range(1, parts + 1), key=cost)
 
 
 def outlets(layout: "Layout", count: DesignMarkup, *, media: str = "cat6a") -> "list[Outlet]":
@@ -164,8 +234,6 @@ def outlets(layout: "Layout", count: DesignMarkup, *, media: str = "cat6a") -> "
     FillError
         It isn't a count of a symbol, it has no labels, or an outlet there has one already.
     """
-    from ..cabling.horizontal import Jack, Outlet
-
     if count.kind != "count" or not count.symbol:
         raise FillError(f"Markup {count.number} doesn't say what it counts.")
     if not count.label:
@@ -173,13 +241,24 @@ def outlets(layout: "Layout", count: DesignMarkup, *, media: str = "cat6a") -> "
     taken = {o.tag for o in layout.outlets}
     if both := [one for one in count.labels if one in taken]:
         raise FillError(f"{layout.floor.name} already has an outlet {both[0]}.")
-    use, jacks, on_wall, away = _AS[count.symbol]
     out = []
     for tag, p in zip(count.labels, count.points_mm, strict=True):
         spaces = [s for s in layout.spaces if inside(p, s.outline)]
         room = min(spaces, key=lambda s: s.area_m2, default=None)
-        # In no room, it is in a wall.
-        wall = room is None or _to_edge(p, tuple(room.outline)) <= _WALL_MM
-        out.append(Outlet(tag, p[0], p[1], on_wall if wall else away, (Jack(media),) * jacks,
-                          space=room.name if room else "", use=use))  # fmt: skip
+        out.append(outlet_for(count.symbol, tag, p, room, media))
     return out
+
+
+def use_for(symbol: str) -> str:
+    """What an outlet for a symbol serves (``horizontal.USES``)."""
+    return _AS[symbol][0]
+
+
+def outlet_for(symbol: str, tag: str, p: Point, room: "Space | None", media: str) -> "Outlet":
+    """The outlet that a symbol stands for at a point of a room. In no room, it is in a wall."""
+    from ..cabling.horizontal import Jack, Outlet
+
+    use, jacks, on_wall, away = _AS[symbol]
+    wall = room is None or _to_edge(p, tuple(room.outline)) <= _WALL_MM
+    return Outlet(tag, p[0], p[1], on_wall if wall else away, (Jack(media),) * jacks,
+                  space=room.name if room else "", use=use)  # fmt: skip

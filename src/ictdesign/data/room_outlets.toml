@@ -1,0 +1,178 @@
+# How many outlets, access points and the like a room starts with, by what it is for
+# (room_uses.toml). Read by ictdesign.cabling.room_outlets.
+#
+# [[rule]]: for a room of a use: the symbol to place (markups.design.SYMBOLS), one for each so many
+# square meters of the room (each_m2, rounded up, so at least one), and the smallest room that gets
+# any (from_m2; without it every one does). A use with no rule gets nothing: a corridor's access
+# points, for one, come from a coverage design.
+#
+# These are starting values of ours for the first count of a floor, not a coverage design, a code
+# or a security review, and no standard gives most of them. Copy the file, change it for the
+# project and read it with room_outlets.read_rules. A row that rests on a standard names it and is
+# to be checked against the edition the project names (needs validation).
+
+[[rule]]
+use = "office"
+symbol = "outlet"
+each_m2 = 10
+source = "Ours: one work area for each 10 m2, the planning density of ANSI/TIA-569 for office space; needs validation"
+
+[[rule]]
+use = "office"
+symbol = "access-point"
+each_m2 = 100
+from_m2 = 40
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "open-office"
+symbol = "floor-box"
+each_m2 = 10
+source = "Ours: one work area for each 10 m2, the planning density of ANSI/TIA-569 for office space; needs validation"
+
+[[rule]]
+use = "open-office"
+symbol = "access-point"
+each_m2 = 100
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "meeting"
+symbol = "floor-box"
+each_m2 = 30
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "meeting"
+symbol = "display"
+each_m2 = 100
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "meeting"
+symbol = "access-point"
+each_m2 = 80
+from_m2 = 30
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "classroom"
+symbol = "outlet"
+each_m2 = 30
+source = "Ours: a starting value to agree with the school"
+
+[[rule]]
+use = "classroom"
+symbol = "display"
+each_m2 = 100
+source = "Ours: a starting value to agree with the school"
+
+[[rule]]
+use = "classroom"
+symbol = "access-point"
+each_m2 = 100
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "retail"
+symbol = "outlet"
+each_m2 = 50
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "retail"
+symbol = "access-point"
+each_m2 = 150
+from_m2 = 40
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "retail"
+symbol = "camera"
+each_m2 = 100
+source = "Ours: a starting count; what a camera must see decides its place"
+
+[[rule]]
+use = "restaurant"
+symbol = "outlet"
+each_m2 = 50
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "restaurant"
+symbol = "access-point"
+each_m2 = 100
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "restaurant"
+symbol = "camera"
+each_m2 = 100
+source = "Ours: a starting count; what a camera must see decides its place"
+
+[[rule]]
+use = "dwelling-room"
+symbol = "outlet"
+each_m2 = 20
+from_m2 = 7
+source = "ANSI/TIA-570 residential outlet locations: an outlet in each room people live in; the area is ours; needs validation"
+
+[[rule]]
+use = "guest-room"
+symbol = "outlet"
+each_m2 = 20
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "lobby"
+symbol = "outlet"
+each_m2 = 60
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "lobby"
+symbol = "access-point"
+each_m2 = 150
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "lobby"
+symbol = "camera"
+each_m2 = 100
+source = "Ours: a starting count; what a camera must see decides its place"
+
+[[rule]]
+use = "amenity"
+symbol = "outlet"
+each_m2 = 40
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "amenity"
+symbol = "access-point"
+each_m2 = 100
+source = "Ours: a starting count, not a coverage design"
+
+[[rule]]
+use = "security-room"
+symbol = "outlet"
+each_m2 = 10
+source = "Ours: a starting value to agree with the owner"
+
+[[rule]]
+use = "electrical"
+symbol = "outlet"
+each_m2 = 100
+source = "Ours: one for meters and building systems"
+
+[[rule]]
+use = "mechanical"
+symbol = "outlet"
+each_m2 = 100
+source = "Ours: one for building systems"
+
+[[rule]]
+use = "parking"
+symbol = "camera"
+each_m2 = 250
+source = "Ours: a starting count; what a camera must see decides its place"
