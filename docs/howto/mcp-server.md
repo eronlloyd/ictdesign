@@ -40,7 +40,7 @@ A client configured by a JSON file, such as Claude Desktop, takes the same comma
 }
 ```
 
-The agent then sees twelve tools, a guide to the text forms (also sent as the server's
+The agent then sees thirteen tools, a guide to the text forms (also sent as the server's
 instructions), each data table and JSON Schema as a resource, the identifier and polarity
 rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 [`api.rules`](../reference/api.md)), and two prompts.
@@ -56,6 +56,7 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `plan_ip`, `check_ip` | subnets allocated from a block, or checked |
 | `render` | an assembly, channel, rack or cross-connect drawn as SVG |
 | `design_edit`, `design_check`, `design_from_text` | a whole design as one document |
+| `design_from_drawing` | the design a [smart drawing](smart-drawings.md) carries, from an SVG's text or a PDF, DXF or PNG as base64 |
 
 The prompts are `plan_channel` (plan, check and draw a fiber channel) and `review_rack`.
 
@@ -215,7 +216,8 @@ own checks.
   keeps anything between calls. Drawings come back inline as SVG text. Every tool is
   annotated read-only, idempotent and closed-world.
 - **Inputs are capped.** A text is at most `api.MAX_TEXT_CHARS` characters, a list or a
-  design at most `api.MAX_ITEMS` rows, and a drawing at most `api.MAX_SVG_CHARS` characters
+  design at most `api.MAX_ITEMS` rows, a drawing file sent in at most `api.MAX_FILE_CHARS`
+  characters (about 3 MB), and a drawing at most `api.MAX_SVG_CHARS` characters
   of SVG; past a limit the call is refused before any work.
 - **Calls are timed.** A tool call that runs longer than `api.MAX_SECONDS` (30 s) comes back
   as a tool error asking for a smaller input. The call's work is abandoned, not killed: it

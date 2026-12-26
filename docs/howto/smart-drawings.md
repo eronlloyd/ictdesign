@@ -113,8 +113,8 @@ sets carries several designs, and `read_designs` gives them all.
 Printing to a new PDF, or scanning, keeps only what is drawn: the design is gone. An SVG loses it
 too in a tool that strips metadata, as SVGO does by default. A PNG keeps it through optipng, which
 doesn't touch the picture, and loses it when Pillow or ImageMagick saves it again or it becomes a
-JPEG. A DXF keeps it when ezdxf saves it again, from R2000 on; AutoCAD, BricsCAD and Revit are not
-tested yet. What each program keeps is listed in
+JPEG. A DXF keeps it when ezdxf saves it again, from R2000 on; LibreCAD drops it, and
+the part details with it. AutoCAD, BricsCAD and Revit are not tested yet. What each program keeps is listed in
 [#964](https://github.com/eronlloyd/ictdesign/issues/964).
 
 ## Stamp the sheet, for when it is printed
@@ -167,6 +167,36 @@ The code read from pictures of the sheet at 150 dpi and up when they were tilted
 at 100 dpi when they were clean. Those were pictures made from the PDF, not paper from a printer,
 so test a print of your own. At its 22 mm it takes a link of about 100 characters; a longer one is
 refused, not drawn too fine to scan.
+
+## From the command line
+
+`ictutils design` does the same without any Python. Say the sheet from above is saved as `level-1.pdf`:
+
+```pycon
+>>> from pathlib import Path
+>>> _ = Path("level-1.pdf").write_bytes(pdf)
+```
+
+```console
+$ ictutils design level-1.pdf
+Design ..., embedded by ictdesign ...
+  Drawing: as it was when the design went in
+  Holds: design “Level 1”: 1 rack, 2 devices, 1 cable
+$ ictutils design level-1.pdf -o level-1.json
+...
+Wrote level-1.json
+$ ictutils design level-1.pdf --strip to-share.pdf
+...
+Wrote to-share.pdf, without the design
+$ ictutils design to-share.pdf
+to-share.pdf carries no design.
+```
+
+It exits 1 when the file carries no design, and with `--fail-on-change` also when the drawing was
+edited since, so a script can stop there. `-o` takes a `.json` file, or a `.ict` package for a
+drawing that holds several records.
+
+An AI agent gets the design back with the [MCP server's](mcp-server.md) `design_from_drawing`.
 
 ## Before you share it
 

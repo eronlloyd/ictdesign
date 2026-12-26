@@ -263,7 +263,7 @@ def _get(node, key: str):
     return value.get_object() if value is not None else None
 
 
-def _from_pdf(data: bytes) -> list[Embedded]:
+def _from_pdf(data: bytes, cap: int) -> list[Embedded]:
     reader = _reader(data)
     # Each document found, and the pages that carry it: none when only the attachment does.
     carried: dict[bytes, list[int]] = {}
@@ -281,6 +281,8 @@ def _from_pdf(data: bytes) -> list[Embedded]:
     now = pdf_fingerprint(data)
     out = []
     for text, pages in carried.items():
+        if len(text) > cap:
+            raise EmbedError(f"The embedded design unpacks to more than {cap} bytes.")
         doc = _parse(text)
         matches = None
         if now is not None and (was := _drawn(doc, now["method"])) is not None:
@@ -419,33 +421,33 @@ def _pack(text: str) -> str:
     return base64.b64encode(gz.compress(text.encode("utf-8")) + gz.flush()).decode("ascii")
 
 
-def _unpack(text: str) -> bytes:
+def _unpack(text: str, cap: int) -> bytes:
     try:
         data = base64.b64decode("".join(text.split()), validate=True)
     except (binascii.Error, ValueError) as e:
         raise EmbedError(f"The embedded design is damaged: {e}") from e
-    return _inflate(data, 31)
+    return _inflate(data, 31, cap)
 
 
-def _inflate(data: bytes, wbits: int) -> bytes:
+def _inflate(data: bytes, wbits: int, cap: int) -> bytes:
     un = zlib.decompressobj(wbits)
     try:
-        out = un.decompress(data, MAX_BYTES)
+        out = un.decompress(data, cap)
     except zlib.error as e:
         raise EmbedError(f"The embedded design is damaged: {e}") from e
     if un.unconsumed_tail:
-        raise EmbedError(f"The embedded design unpacks to more than {MAX_BYTES} bytes.")
+        raise EmbedError(f"The embedded design unpacks to more than {cap} bytes.")
     if not un.eof:
         raise EmbedError("The embedded design is damaged: it is cut short.")
     return out
 
 
-def _from_svg(svg: str) -> list[Embedded]:
+def _from_svg(svg: str, cap: int) -> list[Embedded]:
     out = []
     for e in _tree(svg).iter(_SVG + "metadata"):
         if e.get("id") == SVG_ID:
             text = e.text or ""
-            doc = _parse(_unpack(text) if e.get("data-encoding") == PACKED else text)
+            doc = _parse(_unpack(text, cap) if e.get("data-encoding") == PACKED else text)
             was = _drawn(doc, SVG_METHOD)
             out.append(_embedded(doc, was == svg_fingerprint(svg) if was else None))
     return out
@@ -632,13 +634,13 @@ def _dxf_records(lines: list[bytes]) -> tuple[list[tuple[int, int]], list[int]]:
     return found, entries
 
 
-def _from_dxf(data: bytes) -> list[Embedded]:
+def _from_dxf(data: bytes, cap: int) -> list[Embedded]:
     lines = data.split(b"\n")
     docs = []
     for a, b in _dxf_records(lines)[0]:
         body = b"".join(lines[i + 1].strip() for i in range(a, b - 1, 2)
                         if lines[i].strip() == b"1")  # fmt: skip
-        docs.append(_parse(_unpack(body.decode("ascii", "replace"))))
+        docs.append(_parse(_unpack(body.decode("ascii", "replace"), cap)))
     if not docs:
         return []
     try:
@@ -752,7 +754,7 @@ def into_png(png: bytes, design: Any) -> bytes:
     return png[:at] + chunk + png[at:]
 
 
-def _from_png(data: bytes) -> list[Embedded]:
+def _from_png(data: bytes, cap: int) -> list[Embedded]:
     docs = []
     for chunk in _chunks(data):
         if not _is_design(data, chunk):
@@ -761,7 +763,7 @@ def _from_png(data: bytes) -> list[Embedded]:
         packed, rest = body[:1] == b"\1", body[2:].split(b"\0", 2)
         if len(rest) != 3:
             raise EmbedError("The embedded design is damaged: its text field is cut short.")
-        docs.append(_parse(_inflate(rest[2], 15) if packed else rest[2]))
+        docs.append(_parse(_inflate(rest[2], 15, cap) if packed else rest[2]))
     if not docs:
         return []
     now = png_fingerprint(data)
@@ -805,7 +807,7 @@ def _svg_text(data: bytes) -> str:
     return text
 
 
-def read_designs(source: bytes | str | Path) -> list[Embedded]:
+def read_designs(source: bytes | str | Path, *, max_bytes: int = MAX_BYTES) -> list[Embedded]:
     """Every design a PDF, SVG, DXF or PNG carries, for a file put together from several. A PDF
     needs ``ictdesign[markups]``.
 
@@ -813,6 +815,8 @@ def read_designs(source: bytes | str | Path) -> list[Embedded]:
     ----------
     source
         The file's bytes or path, or an SVG's text.
+    max_bytes
+        The most a packed design may unpack to; one that is larger is refused.
 
     Returns
     -------
@@ -829,10 +833,12 @@ def read_designs(source: bytes | str | Path) -> list[Embedded]:
     """
     data = _source(source)
     if _is_pdf(data):
-        return _from_pdf(data)
+        return _from_pdf(data, max_bytes)
     if data.startswith(_PNG):
-        return _from_png(data)
-    return _from_dxf(data) if _is_dxf(data) else _from_svg(_svg_text(data))
+        return _from_png(data, max_bytes)
+    if _is_dxf(data):
+        return _from_dxf(data, max_bytes)
+    return _from_svg(_svg_text(data), max_bytes)
 
 
 def read_design(source: bytes | str | Path) -> Embedded | None:

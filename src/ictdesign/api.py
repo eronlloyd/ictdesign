@@ -33,12 +33,15 @@ from .lines import LineError
 from .problems import Problem, as_dict
 
 __all__ = [
-    "EDITS", "MAX_ITEMS", "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES", "ApiError",
-    "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_text",
+    "EDITS", "MAX_FILE_CHARS", "MAX_ITEMS", "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES",
+    "ApiError",
+    "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_drawing",
+    "design_from_text",
     "ip_check", "ip_plan", "lookup", "power_budget", "rack", "render", "rules", "RULES",
 ]  # fmt: skip
 
 MAX_TEXT_CHARS = 64_000  # a design's text: a few thousand lines
+MAX_FILE_CHARS = 4_000_000  # a drawing file sent as text or base64: about 3 MB
 MAX_ITEMS = 2_000  # rows in a list argument, and rows a lookup returns
 MAX_SECONDS = 30.0  # the longest an MCP tool call may run before the server answers with an error
 
@@ -492,6 +495,73 @@ def design_from_text(text: str, name: str = "") -> dict:
     except ValueError as e:
         return _failed(e)
     return _design_result(d)
+
+
+def design_from_drawing(data: str) -> dict:
+    """The design a drawing carries (``draw.embed``), checked: from a PDF, SVG, DXF or PNG that
+    was written with its design inside.
+
+    Parameters
+    ----------
+    data
+        The file: an SVG as its text, any other as base64.
+
+    Returns
+    -------
+    dict
+        The ``design`` document, which ``design_check`` and ``design_edit`` take, its ``text``
+        and its problems, with the ``id`` a design stamp prints, the ``library`` version that
+        wrote it, and whether the drawing still ``matches`` it (None when that can't be told).
+        An edited drawing gives a warning of kind ``drawing``. ``records`` names what else the
+        file carries.
+    """
+    import base64
+    import binascii
+
+    from .design import Design, check
+    from .draw.embed import EmbedError, read_designs
+    from .serialize import model_name
+
+    if not isinstance(data, str):
+        raise ApiError("data is text: an SVG, or another file as base64.")
+    if len(data) > MAX_FILE_CHARS:
+        raise ApiError(f"The file is {len(data):,} characters; the limit is {MAX_FILE_CHARS:,}.")
+    try:
+        if data.lstrip("\ufeff \t\r\n").startswith("<"):
+            source = data.encode("utf-8")
+        else:
+            source = base64.b64decode("".join(data.split()), validate=True)
+    except (binascii.Error, ValueError):
+        return _failed(ApiError("The file is neither an SVG's text nor base64."))
+    try:
+        found = read_designs(source, max_bytes=MAX_FILE_CHARS)
+    except (EmbedError, ValueError) as e:
+        return _failed(e)
+    except ImportError as e:
+        raise ApiError(str(e)) from None
+    if not found:
+        return _failed(ApiError("The file carries no design: it was drawn without one, or a "
+                                "program that saved it since left it out."))  # fmt: skip
+    if len(found) > 1:
+        ids = ", ".join(e.id for e in found)
+        return _failed(ApiError(f"The file carries {len(found)} designs ({ids}): send the page "
+                                "or drawing of one at a time."))  # fmt: skip
+    one = found[0]
+    said = {"id": one.id, "library": one.library, "matches": one.matches}
+    designs = [r for r in one.records if isinstance(r, Design)]
+    others = [model_name(r) for r in one.records if not isinstance(r, Design)]
+    if len(designs) != 1:
+        what = f"{len(designs)} designs" if designs else "no design document"
+        return _result([f"The file carries {what}, but one is needed; it holds "
+                        f"{', '.join(model_name(r) for r in one.records)}."],
+                       records=others, **said)  # fmt: skip
+    problems: list[Any] = list(check(designs[0]))
+    if one.matches is False:
+        said_so = ("The drawing is not as it was when the design went in: it was edited, or a "
+                   "program redrew it. Check it against the design before you rely on "
+                   "either.")  # fmt: skip
+        problems.append(Problem("drawing", said_so, severity="warning"))
+    return _design_result(designs[0], problems, records=others, **said)
 
 
 # --- rules -------------------------------------------------------------------------------------

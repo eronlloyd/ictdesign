@@ -105,11 +105,10 @@ def test_changed_or_damaged_design_is_refused():
             em.read_design(other)
 
 
-def test_a_packed_design_that_unpacks_to_too_much_is_refused(monkeypatch):
+def test_a_packed_design_that_unpacks_to_too_much_is_refused():
     svg = svg_file(page(), design=design(), packed=True)
-    monkeypatch.setattr(em, "MAX_BYTES", 100)
     with pytest.raises(em.EmbedError, match="more than 100"):
-        em.read_design(svg)
+        em.read_designs(svg, max_bytes=100)
 
 
 # --- PDF

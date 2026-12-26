@@ -7,7 +7,8 @@ job can stop on a failed check:
 * 0: everything passed;
 * 1: a check failed: a SKU that can't be built, a channel over its budget, a channel that
   doesn't mate, a trace that fails acceptance, a markup still open (``--fail-on-open``), a rack
-  short of clearance on a sheet (``--fail-on-clearance``);
+  short of clearance on a sheet (``--fail-on-clearance``), a drawing that carries no design or
+  is no longer the one its design was embedded with (``--fail-on-change``);
 * 2: the command or its input was wrong: an unknown option, a file that can't be read or
   parsed.
 
@@ -777,6 +778,101 @@ def cmd_restore(args, out, err, stdin) -> int:
     return PASS
 
 
+# --- the design a drawing carries ----------------------------------------------------------------
+
+
+def _holds(model) -> str:
+    """A model in a few words: ``design “Level 1”: 1 rack, 2 devices, 1 cable``."""
+    from .design import Design
+    from .serialize import model_name
+
+    name = getattr(model, "name", "")
+    said = model_name(model) + (f" “{name}”" if isinstance(name, str) and name else "")
+    if not isinstance(model, Design):
+        return said
+    counts = [(len(model.spaces), "space"), (len(model.racks), "rack"),
+              (sum(len(r.devices) for r in model.racks), "device"),
+              (len(model.cables), "cable")]  # fmt: skip
+    return f"{said}: {', '.join(_count(n, one) for n, one in counts if n) or 'empty'}"
+
+
+def _save_embedded(one, path: str, out) -> None:
+    """The records as one JSON file, or as a ``*.ict`` package; ``-`` prints the JSON."""
+    from . import package, serialize
+
+    if path.endswith(".ict"):
+        name = next((n for r in one.records if isinstance(n := getattr(r, "name", ""), str) and n),
+                    "")  # fmt: skip
+        try:
+            data = package.dumps(package.package(name, *one.records))
+        except package.PackageError as e:
+            raise InputError(str(e)) from None
+        _write(path, data)
+        return
+    if len(one.records) > 1:
+        raise InputError(f"the design holds {len(one.records)} records; write it to a .ict file")
+    text = serialize.dumps(one.records[0]).rstrip("\n") + "\n"
+    if path == "-":
+        out.write(text)
+    else:
+        _write(path, text.encode("utf-8"))
+
+
+def cmd_design(args, out, err, stdin) -> int:
+    from .draw import embed
+    from .serialize import model_name
+
+    if args.parts and not args.strip:
+        raise InputError("--parts goes with --strip")
+    if args.out == "-" and args.json:
+        raise InputError("-o - and --json both print; use one")
+    data = _read_bytes(args.file, stdin)
+    try:
+        if args.strip:
+            stripped = embed.strip_design(data, parts=args.parts)
+        found = embed.read_designs(data)
+    except embed.EmbedError as e:
+        raise InputError(f"{args.file}: {e}") from None
+    except ImportError as e:
+        raise InputError(str(e)) from None
+    want = args.id.lower().removeprefix("ict-").replace("-", "")
+    chosen = [e for e in found if want in ("", e.id)]
+    if args.id and not chosen:
+        raise InputError(f"{args.file} carries no design {args.id}; it carries "
+                         f"{', '.join(e.id for e in found) or 'none'}")  # fmt: skip
+    if args.out and len(chosen) > 1:
+        raise InputError(f"{args.file} carries {len(chosen)} designs; choose one with --id: "
+                         f"{', '.join(e.id for e in chosen)}")  # fmt: skip
+    if args.out and chosen:
+        _save_embedded(chosen[0], args.out, out)
+    if args.strip:
+        _write(args.strip, stripped)
+    lines = []
+    says = {True: "as it was when the design went in", None: "can't tell if it was edited",
+            False: "changed since the design went in"}  # fmt: skip
+    for one in chosen:
+        lines += [
+            f"Design {one.id}, embedded by ictdesign {one.library}",
+            f"  Drawing: {says[one.matches]}",
+            *(f"  Holds: {_holds(r)}" for r in one.records),
+        ]
+    if not chosen:
+        lines.append(f"{args.file} carries no design.")
+    if args.out and chosen and args.out != "-":
+        lines.append(f"Wrote {args.out}")
+    if args.strip:
+        lines.append(f"Wrote {args.strip}, without the design")
+    said = {"designs": [{"id": e.id, "library": e.library, "matches": e.matches,
+                         "records": [{"model": model_name(r), "holds": _holds(r)}
+                                     for r in e.records]} for e in chosen]}  # fmt: skip
+    if args.out != "-":
+        _emit(out, said, args.json, "\n".join(lines))
+    if args.strip and not args.out:
+        return PASS  # a file with nothing to take out is as good as stripped
+    changed = args.fail_on_change and any(e.matches is not True for e in chosen)
+    return FAIL if changed or not chosen else PASS
+
+
 def _node_plan(layout, args, out) -> int:
     """Write the plan of the numbered tray nodes, for a file whose routes are still to write."""
     from .draw import svg_file
@@ -1121,6 +1217,24 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("name", help="the version to go back to")
     dated(p)
     p.set_defaults(run=cmd_restore)
+
+    p = command("design", "Show, save or take out the design a PDF, SVG, DXF or PNG carries.")
+    p.add_argument("file", help="the drawing (- for standard input)")
+    p.add_argument(
+        "-o",
+        "--out",
+        metavar="FILE",
+        help="save the design: a .json file, a .ict package, or - to print the JSON",
+    )
+    p.add_argument("--id", default="", metavar="ID",
+                   help="the design to use, when the file carries several")  # fmt: skip
+    p.add_argument("--strip", metavar="FILE", help="write a copy without the design, to share")
+    p.add_argument("--parts", action="store_true",
+                   help="with --strip, take out the names of parts too: a PDF's part map, and "
+                   "what a DXF's entities say")  # fmt: skip
+    p.add_argument("--fail-on-change", action="store_true",
+                   help="exit 1 if the drawing was edited since, or it can't be told")  # fmt: skip
+    p.set_defaults(run=cmd_design)
 
     p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
     p.add_argument("file", help="the vector PDF (- for standard input)")

@@ -241,6 +241,20 @@ Go back to a version; what you have now is saved first.
 | `--by` *BY* | who saved it (default ``) |
 | `--date` *DATE* | when (default: today) |
 
+## `ictutils design`
+
+Show, save or take out the design a PDF, SVG, DXF or PNG carries.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the drawing (- for standard input) |
+| `-o`, `--out` *OUT* | save the design: a .json file, a .ict package, or - to print the JSON |
+| `--id` *ID* | the design to use, when the file carries several (default ``) |
+| `--strip` *STRIP* | write a copy without the design, to share |
+| `--parts` | with --strip, take out the names of parts too: a PDF's part map, and what a DXF's entities say |
+| `--fail-on-change` | exit 1 if the drawing was edited since, or it can't be told |
+
 ## `ictutils takeoff`
 
 Count what a room holds on a bare PDF plan, from one example rack.

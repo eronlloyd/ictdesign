@@ -356,6 +356,15 @@ def test_commands_in_the_takeoff_guide_print_what_they_show(tmp_path, monkeypatc
     run_commands(b for b in CONSOLE.findall(page.read_text()) if "$ ictutils" in b)
 
 
+def test_commands_in_the_smart_drawings_guide_print_what_they_show(tmp_path, monkeypatch):
+    page = ROOT / "docs" / "howto" / "smart-drawings.md"
+    monkeypatch.chdir(tmp_path)
+    text = "\n".join(PYCON.findall(page.read_text()))
+    test = doctest.DocTestParser().get_doctest(text, {}, page.name, str(page), 0)
+    assert doctest.DocTestRunner(optionflags=doctest.ELLIPSIS).run(test).failed == 0
+    run_commands(b for b in CONSOLE.findall(page.read_text()) if "$ ictutils" in b)
+
+
 def test_commands_in_the_tray_study_guide_print_what_they_show(tmp_path, monkeypatch):
     """One example reads an IFC model of the hall and a file with only its cables, made here."""
     pytest.importorskip("ifcopenshell")
