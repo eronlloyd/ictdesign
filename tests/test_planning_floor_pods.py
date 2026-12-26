@@ -1,0 +1,452 @@
+"""Pods, MDAs and trays on fitted rows (the test catalog of #994: E7, E10, E11, E14 and E16, for
+what is placed; the fill of the trays comes with the search)."""
+
+import dataclasses
+import itertools
+import random
+from collections import Counter
+
+import pytest
+
+from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import Text, text_width
+from ictdesign.pathways.components import check_fittings, check_waterfalls
+from ictdesign.planning.floor.mirror import mirror_room, row_plans_for_both
+from ictdesign.planning.floor.pods import (
+    PodRacks,
+    PodTrays,
+    _cross_places,
+    _deal,
+    pod_plans,
+)
+from ictdesign.planning.floor.rows import Door, Line, Room, Row, RowPlan, row_plans
+from ictdesign.planning.floor.rules import RuleError
+from ictdesign.routing.tray_study import Load, TrayAssembly, TrayRoute, tray_study
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, floor_plan, rect
+from ictdesign.spaces.racks import Rack, rack_type
+
+from .test_planning_floor_rows import SIZES, broken, hall
+
+CABINET = Rack(rack_type("generic-cabinet-42u-600x1070"))
+GB200 = PodRacks(("LEAF", "SPINE", *(f"R{i}" for i in range(1, 9))), 12, (("CORE", 8), ("ETH", 4)))
+SMALL = PodRacks(("NET", "R1", "R2", "R3", "R4"), 8, (("SPINE", 4),), mda=8)
+TRAYS = PodTrays()
+
+
+def small_room(columns=(), doors=()):
+    return Room(50_000, 26_000, tuple(columns), tuple(doors))
+
+
+def small_plan():
+    column = [(x, 12_800, x + 400, 13_200) for x in (12_300, 24_800, 37_300)]
+    rows = row_plans(small_room(column), SIZES, pairs=True, worth=SMALL.worth)[0]
+    return pod_plans(rows, SMALL)[0]
+
+
+# --- checked on its own, straight from the rules ---
+
+
+def wrong(plan):
+    """Everything wrong with a pod plan, from its boxes and trays alone, along x and y."""
+    assert not plan.rows.room.turned
+    assert plan.rows.room.origin_mm == (0, 0)
+    out = [f"rows: {x}" for x in broken(plan.rows)]
+    racks, cabinets = plan.racks, plan.cabinets()
+    where = {(n, r, i): box for n, r, i, box in plan.rows.positions()}
+    seen = Counter((c.line, c.row, c.place) for c in cabinets)
+    out += [f"{c.name} is not at a position" for c in cabinets
+            if where.get((c.line, c.row, c.place)) != c.box]  # fmt: skip
+    if max(seen.values()) > 1 or len({c.name for c in cabinets}) < len(cabinets):
+        out.append("used twice")
+    whole = Counter(dict.fromkeys(racks.su, racks.sus)) + Counter(dict(racks.network))
+    for p in plan.pods:
+        mine = [c for c in cabinets if c.pod == p.number]
+        if Counter(c.kind for c in mine) != whole:
+            out.append(f"pod {p.number} is not whole")
+        if {c.line for c in mine} - set(p.lines) or {c.row // 2 for c in mine} != {p.corridor}:
+            out.append(f"pod {p.number} is out of its lines")
+        for su in range(1, racks.sus + 1):
+            at = sorted((c.line, c.row, c.place) for c in mine if c.su == su)
+            row = sorted(k for k in where if k[:2] == at[0][:2])
+            first = row.index(at[0])
+            if row[first : first + len(at)] != at:
+                out.append(f"pod {p.number} SU {su} is not side by side")
+    for m in plan.mdas:
+        mine = [c for c in cabinets if c.name.startswith(f"MDA-{m.letter}")]
+        if len(mine) != racks.mda or {c.line for c in mine} - set(m.lines):
+            out.append(f"MDA {m.letter} is not whole")
+        if any(set(m.lines) & set(p.lines) for p in plan.pods if p.corridor == m.corridor):
+            out.append(f"MDA {m.letter} shares a line")
+    trays = plan.pathways()
+    boxes = [w.boxes()[0] for w in trays]
+    gap = plan.trays.gap_mm
+    for w, (a, b, c, d) in zip(trays, boxes, strict=True):
+        # the ends stand on another tray's center, where the fitting is
+        if any(x0 < c + gap and x1 > a - gap and y0 < d + gap and y1 > b - gap
+               for x0, y0, x1, y1 in plan.rows.room.columns):  # fmt: skip
+            out.append(f"a column in {w.name}")
+        if w.name.startswith("Cross") and any(q.box[0] < c and q.box[2] > a and q.box[1] < d
+                                              and q.box[3] > b for q in cabinets):  # fmt: skip
+            out.append(f"{w.name} over a cabinet")
+    row_trays = [b for w, b in zip(trays, boxes, strict=True) if w.name.startswith("Row")]
+    for q in cabinets:
+        if not any(t[0] <= q.box[0] and t[2] >= q.box[2] and t[1] >= q.box[1] and t[3] <= q.box[3]
+                   for t in row_trays):  # fmt: skip
+            out.append(f"no tray over {q.name}")
+    # one network: walk from the first tray to every other
+    near, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        for j, w in enumerate(trays):
+            if j not in near and meet(trays[i].points, w.points):
+                near.add(j)
+                todo.append(j)
+    if len(near) < len(trays):
+        out.append("trays not joined")
+    for one in trays:  # the trays that meet it, by where they do
+        way = 0 if one.points[0][1] == one.points[1][1] else 1
+        by = {}
+        for w in trays:
+            if w is not one and meet(one.points, w.points):
+                by.setdefault(w.points[0][way], []).append(w)
+        for a, b in itertools.pairwise(sorted(by)):
+            u, v = (max(one.width_mm, *(w.width_mm for w in by[k])) for k in (a, b))
+            if b - a < u + v:  # wire basket: a sweep of half the width, and half the width
+                out.append(f"no room for the fittings on {one.name}")
+    return sorted(set(out))
+
+
+def meet(a, b):
+    """Whether two straight trays, one along x and one along y, or end to end, meet."""
+    (ax0, ay0), (ax1, ay1) = sorted(a)
+    (bx0, by0), (bx1, by1) = sorted(b)
+    return ax0 <= bx1 and bx0 <= ax1 and ay0 <= by1 and by0 <= ay1
+
+
+# --- what is dealt out ---
+
+
+def test_every_pod_and_mda_is_whole_and_in_its_place():
+    plan = small_plan()
+    assert wrong(plan) == []
+    assert len(plan.pods) == 9
+    assert plan.sus == 72
+    assert [(m.letter, m.corridor) for m in plan.mdas] == [("A", 0), ("B", 1)]
+    assert len(plan.cabinets()) == 9 * SMALL.racks + 2 * 8
+    assert plan.open == plan.rows.cabinets - len(plan.cabinets())
+    names = [c.name for c in plan.cabinets()]
+    assert {"MDA-A-01", "P01-SPINE4", "P06-SU08-R4"} <= set(names)
+
+
+def test_e13_the_test_building_before_any_cable_is_routed():
+    """The prototype's wider search finds 24 pods here; one start finds 23."""
+    plans = [pod_plans(r, GB200)[0]
+             for r in row_plans(hall(), SIZES, pairs=True, worth=GB200.worth)]  # fmt: skip
+    best = max(plans, key=lambda p: len(p.pods))
+    assert len(best.pods) == 23
+    assert wrong(best) == []
+
+
+def test_network_racks_stand_beside_the_main_corridor_and_spread_over_the_rows():
+    plan = small_plan()
+    for p in plan.pods:
+        mine = [c for c in plan.cabinets() if c.pod == p.number]
+        for row in {(c.line, c.row) for c in mine}:
+            kinds = [(abs(c.box[0] - plan.pathways()[0].points[0][0]), c.su) for c in mine
+                     if (c.line, c.row) == row]  # fmt: skip
+            assert row
+            order = [su > 0 for _, su in sorted(kinds)]
+            if p.corridor == 0:
+                assert order == sorted(order)  # network first, then SUs
+
+
+def test_kinds_of_network_rack_are_mixed():
+    rows = row_plans(hall(), SIZES, pairs=True, worth=GB200.worth)[0]
+    pod = [c for c in pod_plans(rows, GB200)[0].cabinets() if c.pod == 1 and not c.su]
+    assert [c.kind for c in pod] == ["CORE", "ETH", "CORE"] * 4
+
+
+def test_e7_no_pod_is_missed():
+    """Taking lines in order gives as many pods as the best of every way to cut the lines."""
+    r = random.Random(994)
+    for _ in range(300):
+        racks = PodRacks(("A", "B", "C"), r.randint(1, 5), (("N", r.randint(1, 4)),))
+        n = r.randint(1, 9)
+        spots = {(i, s): [None] * r.choice((0, 2, 3, 5, 7, 9)) for i in range(n) for s in (0, 1)}
+
+        def holds(lines, spots=spots, racks=racks):
+            long = [len(spots[i, s]) for i in lines for s in (0, 1)]
+            return sum(k // 3 for k in long) >= racks.sus and sum(long) >= racks.racks
+
+        best = [0]
+        for end in range(1, n + 1):
+            best.append(max([best[-1], *(best[a] + 1 for a in range(end)
+                                         if holds(range(a, end)))]))  # fmt: skip
+        assert len(_deal(racks, spots, 0, range(n))) == best[-1]
+
+
+def test_e10_the_same_rows_give_the_same_plans():
+    rows = row_plans(small_room(), SIZES, pairs=True, worth=SMALL.worth)[0]
+    assert pod_plans(rows, SMALL) == pod_plans(rows, SMALL, mda_lines=(2, 1, 1))
+
+
+def test_e11_every_plan_of_random_rooms_keeps_the_rules():
+    r, found = random.Random(11), 0
+    for _ in range(60):
+        size = r.randint(30_000, 60_000), r.randint(14_000, 30_000)
+        columns = []
+        if r.random() < 0.8:
+            px, py = r.randint(8000, 14_000), r.randint(8000, 13_000)
+            w = r.choice((300, 400, 600))
+            columns = [(x, y, x + w, y + w) for x in range(px, size[0] - 3000, px)
+                       for y in range(py, size[1] - 3000, py)]  # fmt: skip
+        at = r.randint(0, size[1] - 1800)
+        room = Room(*size, tuple(columns), (Door("D", (at, at + 1800), True),))
+        racks = PodRacks(("N", "A", "B", "C", "D"), r.randint(2, 8), (("S", r.randint(1, 6)),),
+                         mda=r.randint(2, 12), mdas=r.randint(0, 2))  # fmt: skip
+        for rows in row_plans(room, SIZES, pairs=True, worth=racks.worth)[:1]:
+            try:
+                plans = pod_plans(rows, racks, PodTrays(cross_trays=r.randint(1, 2)))
+            except RuleError:
+                continue
+            for plan in plans[:3]:
+                found += 1
+                assert wrong(plan) == [], (room, racks)
+    assert found > 60
+
+
+# --- trays ---
+
+
+def two_lines(aisle, columns=(), front=1):
+    """Two lines of rows either side of two main corridors, ``aisle`` apart, their rears
+    (``front`` 1) or their fronts to the aisle between them."""
+    lines = (Line(6000, -front), Line(6000 + 1070 + aisle, front))
+    room = Room(35_000, 2 * 6000 + 2 * 1070 + aisle, tuple(columns))
+    rows = tuple(Row(x, 10) for x in (1200, 9300, 17_400, 25_500))
+    s = dataclasses.replace(SIZES, aisle_mm=(1500, 4000))
+    return RowPlan(room, s, lines, rows)
+
+
+def test_e16_a_cross_tray_over_an_aisle_needs_room_for_its_fittings():
+    """By hand: a 30 in basket cross reaches 762 mm from its center, so two of them and 50 mm of
+    straight tray take 1,574 mm. Fronts to the aisle, the row trays run 405 mm behind them: two
+    times 1,574 less 810 is an aisle of 2,338 mm."""
+    assert TRAYS.fittings_mm(TRAYS.cross_in, TRAYS.row_in) == pytest.approx(1574)
+    # the way along each wall is 6 m wide, so a tray fits there too: outside the rows
+    before, between, after = _cross_places(two_lines(2338, front=-1), TRAYS)
+    assert between == pytest.approx(6000 + 1070 + 1169)
+    assert before == 3000
+    assert after == 2 * 6000 + 2 * 1070 + 2338 - 3000
+    assert _cross_places(two_lines(2337, front=-1), TRAYS)[1] is None
+
+
+def test_e16_a_cross_tray_moves_off_a_column():
+    """By hand: rears to a 3 m aisle, its middle at 8,570 mm. A column needs 381 mm of tray and
+    50 mm of gap: one that starts 431 mm past the middle leaves the tray there; 1 mm nearer moves
+    it 1 mm; and a column outside the backbone trays doesn't matter."""
+    middle = 6000 + 1070 + 1500
+    assert _cross_places(two_lines(3000), TRAYS)[1] == middle
+    for start, at in ((431, middle), (430, middle - 1), (331, middle - 100)):
+        column = (20_000, middle + start, 20_300, middle + start + 300)
+        assert _cross_places(two_lines(3000, [column]), TRAYS)[1] == at
+    assert _cross_places(two_lines(3000, [(200, middle, 500, middle + 300)]), TRAYS)[1] == middle
+
+
+def test_e16_a_row_crossing_clears_the_columns_and_the_backbones_fittings():
+    """By hand: row 2 of pod 1 runs from 9,300 to 15,300 mm, its middle at 12,300, and the
+    backbone tray at 8,250. Half a 24 in tray and the gap are 354.8 mm."""
+    racks = PodRacks(("A", "B"), 16, (("N", 2),), mdas=0)
+    clear = pod_plans(two_lines(3000), racks)[0]
+    assert [p.lines for p in clear.pods] == [(0, 1), (0, 1)]
+    plan = clear.with_row_crossing(1, 1)
+    assert plan.crossings[0].x_mm == 12_300
+    assert wrong(plan) == []
+    assert clear.crossings == ()
+    for start, at in ((355, 12_300), (354, 12_299.2), (0, 12_300 - 354.8)):
+        column = (12_300 + start, 8400, 12_300 + start + 400, 8600)
+        moved = pod_plans(two_lines(3000, [column]), racks)[0].with_row_crossing(1, 1)
+        assert moved.crossings[0].x_mm == pytest.approx(at)
+        assert wrong(moved) == []
+    # columns all along the row
+    wall = [(x, 8400, x + 300, 8600) for x in range(8900, 15_400, 900)]
+    with pytest.raises(RuleError, match="no place for a row crossing"):
+        pod_plans(two_lines(3000, wall), racks)[0].with_row_crossing(1, 1)
+
+
+def test_a_row_crossing_is_asked_for_once_and_where_it_makes_sense():
+    plan = small_plan()
+    long = next(p.number for p in plan.pods if len(p.lines) > 1)
+    crossed = plan.with_row_crossing(long, 0)
+    with pytest.raises(RuleError, match="already has a row crossing"):
+        crossed.with_row_crossing(long, 0)
+    with pytest.raises(RuleError, match="no pod 99"):
+        plan.with_row_crossing(99, 0)
+    with pytest.raises(RuleError, match="no pod 1 with a side 2"):
+        plan.with_row_crossing(1, 2)
+    one = pod_plans(two_lines(3000), PodRacks(("A",), 5, mdas=0))[0]
+    with pytest.raises(RuleError, match="has one line"):
+        one.with_row_crossing(1, 0)
+
+
+def test_one_main_corridor_needs_no_cross_tray():
+    racks = PodRacks(("NET", "R1", "R2", "R3"), 8, (("SPINE", 4),), mda=4, mdas=1)
+    rows = row_plans(Room(20_000, 20_000), SIZES, pairs=True, worth=racks.worth)[0]
+    plan = pod_plans(rows, racks)[0]
+    assert plan.cross_mm == ()
+    assert wrong(plan) == []
+
+
+# --- as a layout ---
+
+
+def test_the_layout_passes_the_librarys_own_checks():
+    plan = small_plan().with_row_crossing(1, 0)
+    room = plan.rows.room
+    keep = [Keepout(f"C{i}", rect(a, b, c - a, d - b), "column")
+            for i, (a, b, c, d) in enumerate(room.columns)]  # fmt: skip
+    hall = Layout(
+        Floor("Hall 1", rect(0, 0, 50_000, 26_000), keep, ceiling_mm=4000),
+        [Space("computer-room", "Hall 1", rect(0, 0, 50_000, 26_000))],
+    )
+    placed = plan.place(hall, CABINET)
+    assert hall.racks == [] == hall.pathways
+    assert len(placed.racks) == len(plan.cabinets())
+    kinds = Counter(p.kind for p in placed.check())
+    assert set(kinds) <= {"alignment"}  # rows with open positions end short of their neighbors
+    assert check_fittings(placed) == []
+    assert check_waterfalls(placed) == []
+    assert [s.name for s in placed.spaces] == [
+        "Hall 1", "MDA A", "MDA B", *(f"Pod {i}" for i in range(1, 10))]  # fmt: skip
+    assert all(p.space.holds(p.box_mm) for p in placed.racks)
+    assert {p.role.name for p in placed.racks} == {"MDA", "Network", "Scalable unit"}
+
+    # and a cable gets from the last pod to the first MDA over the trays
+    trunk = TrayAssembly("Trunk", CableLine.of("cat6a", 1))
+    route = TrayRoute("T", "P09-SPINE1", "MDA-A-01")
+    study = tray_study(placed, [trunk], [route], [Load("Trunk", "T", 12)])
+    assert not study.problems()
+    assert max(f.fill_pct for f in study.fills()) > 0
+
+
+def test_names_and_sizes_are_checked():
+    plan = small_plan()
+    hall = Layout(Floor("Hall 1", rect(0, 0, 50_000, 26_000)))
+    placed = plan.place(hall, CABINET, prefix="H1 ")
+    assert placed.racks[0].rack.name == "H1 MDA-A-01"
+    with pytest.raises(RuleError, match="pass a prefix"):
+        plan.place(placed, CABINET, prefix="H1 ")
+    assert len(plan.place(placed, CABINET, prefix="H2 ").racks) == 2 * len(placed.racks)
+    with pytest.raises(RuleError, match="600 by 1070 mm"):
+        plan.place(hall, Rack(rack_type("generic-cabinet-45u-800x1200")))
+
+
+def test_rows_along_y_come_out_the_same():
+    """The same room on its side, elsewhere in the building: the same plan, turned."""
+    columns = [(24_800, 12_800, 25_200, 13_200)]
+
+    def layout(turned):
+        def r(a, b, c, d):
+            a, b, c, d = (b, a, d, c) if turned else (a, b, c, d)
+            return rect(a + 1000, b + 2000, c - a, d - b)
+
+        keep = [Keepout("C", r(*c), "column") for c in columns]
+        return Layout(Floor("Hall", r(0, 0, 50_000, 26_000), keep))
+
+    placed = []
+    for turned in (False, True):
+        room = Room.of(layout(turned), "y" if turned else "x")
+        rows = row_plans(room, SIZES, pairs=True, worth=SMALL.worth)[0]
+        placed.append(pod_plans(rows, SMALL)[0].place(layout(turned), CABINET))
+        assert not [p for p in placed[-1].check() if p.kind in ("floor", "keepout", "overlap")]
+        assert all(p.space.holds(p.box_mm) for p in placed[-1].racks)
+    one, two = placed
+    assert [(p.x_mm - 1000, p.y_mm - 2000) for p in one.racks] == [
+        (p.y_mm - 2000, p.x_mm - 1000) for p in two.racks]  # fmt: skip
+    assert [w.name for w in one.pathways] == [w.name for w in two.pathways]
+
+
+def test_a_mirrored_hall_gets_the_mirror_image():
+    """Pods, MDAs, cabinets and trays all at their mirror places, with the same names."""
+    one = small_room([(12_300, 12_800, 12_700, 13_200)], [Door("In", (800, 2600), True)])
+    for axis, size, k in (("x", 50_000, 0), ("y", 26_000, 1)):
+        two = mirror_room(one, axis)
+        first, second = (pod_plans(r, SMALL)[0] for r in row_plans_for_both(
+            one, two, SIZES, axis, pairs=True, worth=SMALL.worth)[0])  # fmt: skip
+        assert first.pods == second.pods
+        assert first.mdas == second.mdas
+        assert wrong(first) == [] == wrong(second)
+        for a, b in zip(first.cabinets(), second.cabinets(), strict=True):
+            assert a.name == b.name
+            assert b.box[k] == size - a.box[k + 2]
+            assert b.box[1 - k] == a.box[1 - k]
+        for v, w in zip(first.pathways(), second.pathways(), strict=True):
+            assert v.name == w.name
+            assert {p[k] for p in w.points} == {size - p[k] for p in v.points}
+
+
+# --- when nothing fits ---
+
+
+def test_e14_it_says_why_nothing_fits():
+    rows = row_plans(small_room(), SIZES, pairs=True, worth=SMALL.worth)[0]
+    cases = [
+        (dataclasses.replace(SMALL, mda=200), {}, "positions for an MDA"),
+        (dataclasses.replace(SMALL, sus=400), {}, "No main corridor holds a pod: it takes 400 SUs"),
+        (dataclasses.replace(SMALL, su=tuple(map(str, range(40)))), {}, "holds a pod"),
+        (dataclasses.replace(SMALL, mdas=5), {}, "5 MDAs need a main corridor each"),
+        (SMALL, {"cross_in": (60, 6), "backbone_in": (60, 6)}, "room for a cross tray 60 in"),
+        (SMALL, {"row_in": (36, 6)}, "row tray 36 in wide is wider than the 610 mm"),
+    ]
+    for racks, trays, said in cases:
+        with pytest.raises(RuleError, match=said):
+            pod_plans(rows, racks, PodTrays(**trays))
+    odd = RowPlan(rows.room, SIZES, rows.lines, rows.rows[:3])
+    with pytest.raises(RuleError, match="has 3 rows a line"):
+        pod_plans(odd, SMALL)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"su": ()},
+        {"sus": 0},
+        {"su": ("A", "A")},
+        {"network": (("S", 1), ("S", 2))},
+        {"network": (("S", 0),)},
+        {"mdas": -1},
+        {"mda": 0},
+    ],
+)
+def test_a_pod_that_makes_no_sense_is_refused(bad):
+    with pytest.raises(RuleError):
+        dataclasses.replace(SMALL, **bad)
+    with pytest.raises(RuleError):
+        PodTrays(cross_trays=3)
+
+
+def test_a_whole_su_is_worth_more_than_loose_positions():
+    assert GB200.worth(10) > GB200.worth(9)
+    assert GB200.worth(20) > GB200.worth(19)
+    assert GB200.worth(26) == pytest.approx(2.48)
+
+
+def test_a_trays_tag_stays_clear_of_the_pods_and_rows_names():
+    """A row tray's tag at the west end would cover the name of the pod in that corner, and the
+    first place clear of that may cover the row's own name."""
+    placed = small_plan().place(Layout(Floor("H", rect(0, 0, 50_000, 26_000))), CABINET)
+    d = floor_plan(placed, clearances=False, problems=False)
+
+    def box(t):
+        long = text_width(t.text, t.size)
+        x = t.x - long if t.anchor == "end" else t.x
+        return x, t.y - t.size / 2, x + long, t.y + t.size / 2
+
+    texts = [x for x in d.items if isinstance(x, Text)]
+    tags = [x for x in texts if x.text.startswith("Row") and "AFF" in x.text]
+    names = [x for x in texts if "Pod " in x.text or (x.text.startswith("Row") and x not in tags)]
+    assert len(tags) == sum(w.name.startswith("Row") for w in placed.pathways)
+    assert len(names) == 9 + len({p.group.name for p in placed.racks})
+    for n, t in itertools.product(names, tags):
+        a, b = box(n), box(t)
+        assert not (a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]), (n.text, t.text)

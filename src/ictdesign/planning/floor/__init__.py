@@ -32,8 +32,8 @@ they share) overall width and depth, the spine zone, the row pitch and the corri
 
 ``planning.floor.rules`` reads rule files: what a hall layout must meet and what makes one better,
 to judge several designs and rank them (#980). ``planning.floor.rows`` fits lines and rows of
-cabinets around a room's columns, doors and walls, and ``planning.floor.mirror`` mirrors them into
-another hall (#994).
+cabinets around a room's columns, doors and walls, ``planning.floor.mirror`` mirrors them into
+another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto them (#994).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

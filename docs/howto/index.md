@@ -62,6 +62,9 @@ package covers.
 - [Mirror a hall's layout into another hall](mirror-a-hall.md): a data hall's rows mirrored into the
   building's other hall, what that hall's own doors and columns have against them, and one layout
   fitted to both halls at once.
+- [Deal pods, MDAs and trays onto the rows](pods-and-trays.md): whole pods and the MDAs dealt onto
+  the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the
+  columns, and all of it as a layout to draw, check and route cables in.
 - [Judge a hall's designs by a rule file](layout-rules.md): keep what a hall must meet and what
   makes it better in one TOML file: limits with their basis and who can change them, goals in order,
   and several designs of the trays judged and ranked by them.

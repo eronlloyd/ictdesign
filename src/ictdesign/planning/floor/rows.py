@@ -17,7 +17,8 @@ cross every line at the same place. Two exact searches place them, under the siz
 skipped: when a plan is not found, there is none under these sizes. The searches take each line and
 row on its own terms; pods, trays and cables come after them. A how-to guide,
 [Fit rows of cabinets around a room's columns](https://docs.ictdesign.dev/howto/rows-around-columns/),
-goes with it. ``planning.floor.mirror`` carries a plan into a second hall.
+goes with it. ``planning.floor.mirror`` carries a plan into a second hall, and
+``planning.floor.pods`` puts pods, MDAs and trays on it.
 
 >>> room = Room(20_000, 11_000, columns=((9_800, 5_000, 10_200, 5_400),))
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
@@ -589,6 +590,11 @@ class RowPlan:
                    for n, m, i, box in out]  # fmt: skip
         return sorted(out)
 
+    def row_number(self, line: int, row: int) -> int:
+        """The number a row goes by on the floor, from 1, counted line by line: ``line`` and
+        ``row`` are from 0, as ``positions`` gives them."""
+        return line * len(self.rows) + row + 1
+
     @property
     def cabinets(self) -> int:
         """How many cabinets it holds."""
@@ -634,7 +640,7 @@ class RowPlan:
         there = {p.group.slug for p in layout.racks if p.group}
         racks = []
         for n, m, _, box in self.positions():
-            row = n * len(self.rows) + m + 1
+            row = self.row_number(n, m)
             x, y, *_ = self.room.in_building(box)
             name = f"{prefix}Row {row}"
             if _slug(name) in there:
