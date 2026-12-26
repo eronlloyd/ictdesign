@@ -212,6 +212,7 @@ nav = [
       { "cabling.polarity" = "reference/cabling/polarity.md" },
       { "cabling.pulling" = "reference/cabling/pulling.md" },
       { "cabling.racksheet" = "reference/cabling/racksheet.md" },
+      { "cabling.serving" = "reference/cabling/serving.md" },
       { "cabling.splices" = "reference/cabling/splices.md" },
       { "cabling.splicing" = "reference/cabling/splicing.md" },
       { "cabling.trace" = "reference/cabling/trace.md" },
