@@ -96,7 +96,8 @@ class RackFrame:
     """A rack frame: its outer size, the load it may carry (accessories included), the
     ``pitches`` it can be numbered in, the first being its own, and the ``lines`` it comes
     with. ``brace_over_kg`` is the load above which it needs a cross brace, which may stand at
-    ``brace_units`` (first, last and the usual one)."""
+    ``brace_units`` (first, last and the usual one). ``base_angle_mm`` is a two-post rack's base
+    angle: its upright leg, the leg flat on the floor, and its thickness."""
 
     slug: str
     name: str
@@ -111,6 +112,38 @@ class RackFrame:
     brace_over_kg: float | None = None
     brace_units: tuple[int, int, int] | None = None
     source: str = ""
+    base_angle_mm: tuple[float, float, float] | None = None
+
+    @property
+    def first_unit_mm(self) -> float:
+        """The bottom of the first unit over the floor: just over a two-post rack's base angles,
+        else an allowance, since it is not published."""
+        if self.base_angle_mm:
+            return self.base_angle_mm[0]
+        return (self.outer_height_mm - self.pitch().height_mm) * 0.6
+
+    def two_post_boxes(self) -> list[tuple[str, tuple[float, ...], tuple[float, ...]]]:
+        """A two-post rack's metal as boxes, back to front: what each is, its lower front left
+        corner (right, back, up) and its width, depth and height in mm. The base is two angles,
+        their long legs flat on the floor in front and behind; the top's angles are schematic.
+        Empty for any other frame."""
+        if not self.base_angle_mm:
+            return []
+        rise, leg, thick = self.base_angle_mm
+        w, h, deep = self.outer_width_mm, self.outer_height_mm, self.outer_depth_mm
+        side = (w - (self.opening_width_mm or _EIA_OPENING_MM)) / 2
+        behind, channel = deep - leg, deep - 2 * leg
+        cap = min(h - rise - self.pitch().height_mm, _TOP_MM)
+        return [
+            ("base angle", (0, behind, 0), (w, leg, thick)),
+            ("base angle", (0, behind, 0), (w, thick, rise)),
+            ("top angle", (0, behind, h - cap), (w, thick, cap)),
+            ("upright", (0, leg, 0), (side, channel, h)),
+            ("upright", (w - side, leg, 0), (side, channel, h)),
+            ("top angle", (0, leg - thick, h - cap), (w, thick, cap)),
+            ("base angle", (0, leg - thick, 0), (w, thick, rise)),
+            ("base angle", (0, 0, 0), (w, leg, thick)),
+        ]
 
     def pitch(self, unit: str = "") -> Pitch:
         """The frame's pitch in ``unit``, or its own when left out."""
@@ -251,10 +284,15 @@ def rack_frames() -> dict[str, RackFrame]:
         brace = None
         if "brace_unit" in r:
             brace = (r["brace_first_unit"], r["brace_last_unit"], r["brace_unit"])
+        angle = None
+        if "base_angle_mm" in r:
+            rise, leg, thick = (float(v) for v in r["base_angle_mm"])
+            angle = rise, leg, thick
         out[slug] = RackFrame(
             slug, r["name"], r["form_factor"], float(r["outer_width_mm"]),
             float(r["outer_height_mm"]), float(r["outer_depth_mm"]), float(r["load_kg"]),
             pitches, lines, r.get("opening_width_mm"), r.get("brace_over_kg"), brace, r["source"],
+            angle,
         )  # fmt: skip
     return out
 
@@ -375,7 +413,7 @@ _STYLES = {
 _EIA_OPENING_MM = 450.0  # clear opening between 19 in rails, EIA/ECA-310
 _MANAGER_MM = 150.0  # a vertical manager as drawn
 _LABEL_MM = 34.0
-_CHANNEL_MM = 76.2  # a two-post upright's depth, the 3 in channel in its name
+_TOP_MM = 45.0  # how far a two-post rack's top angles reach down, as drawn
 _POST_MM = 50.0  # a four-post upright's depth as drawn
 _VIEW_GAP_MM = 420.0  # between the front and the side, clear of their dimensions
 
@@ -392,14 +430,14 @@ def product_elevation(product: RackProduct, *, unit: str = "", brace_unit: int |
     side = (w - opening) / 2
     two = f.form_factor == "2-post-frame"  # its base stands on the floor, not on casters
     # One datum for every pitch: unit 1 starts at the same height in OU and in RU.
-    base = (h - f.pitch().height_mm) * 0.6
+    base = f.first_unit_mm
     bottom = h - base
     d = Drawing(units="mm", title=f"{product.name}, front",
                 desc=f"Front elevation of {product.name} with its {pitch.count} {pitch.unit}.",
                 font=30.0, stroke=1.0, styles=dict(_STYLES),
                 layers=standard_layers())  # fmt: skip
     top_h = min(bottom - f.pitch().height_mm, 60.0)
-    foot_h = min(base, 60.0)
+    foot_h = f.base_angle_mm[0] if f.base_angle_mm else min(base, 60.0)
     items: list = [
         Rect(0, 0, side, h, style="frame", title="upright"),
         Rect(w - side, 0, side, h, style="frame", title="upright"),
@@ -439,9 +477,10 @@ def product_elevation(product: RackProduct, *, unit: str = "", brace_unit: int |
             vertical=True, layer="equipment/dimensions"),
     ]  # fmt: skip
     d.add(*items)
+    how = "over the base angle" if two else "by allowance"
     d.add(Text((left + right) / 2, h + 70, product.name, _LABEL_MM, style="label"),
           Text((left + right) / 2, h + 120, "Height of unit 1 over the floor not published: "
-               "drawn by allowance", 22, style="note"))  # fmt: skip
+               f"drawn {how}", 22, style="note"))  # fmt: skip
     return d.fit(40)
 
 
@@ -449,17 +488,18 @@ def _side_items(product: RackProduct, x: float) -> list:
     """The right side of the rack without its panel, its front edge at ``x`` and its top at 0."""
     f, own = product.frame, product.frame.pitch()
     h, deep = f.outer_height_mm, f.outer_depth_mm
-    base = (h - own.height_mm) * 0.6  # the datum of product_elevation
+    base = f.first_unit_mm
     bottom = h - base
     top_h, foot_h = min(bottom - own.height_mm, 60.0), min(base, 60.0)
     items: list = []
     if f.form_factor == "2-post-frame":  # one upright in the middle of its base
-        post = x + (deep - _CHANNEL_MM) / 2
+        boxes = f.two_post_boxes()
+        items += [Rect(x + y, h - z - high, thick, high, style="frame", title=name)
+                  for name, (_, y, z), (_, thick, high) in boxes]  # fmt: skip
+        post, channel = next((x + y, thick) for name, (_, y, _), (_, thick, _) in boxes
+                             if name == "upright")  # fmt: skip
         items += [
-            Rect(post, 0, _CHANNEL_MM, h, style="frame", title="upright"),
-            Rect(x, h - foot_h, deep, foot_h, style="frame", title="base"),
-            Dim(post, 0, post + _CHANNEL_MM, 0, f"{_CHANNEL_MM:g}", 70,
-                layer="equipment/dimensions"),
+            Dim(post, 0, post + channel, 0, f"{channel:g}", 70, layer="equipment/dimensions"),
             Dim(x, h, x + deep, h, f"{deep:g}", -60, layer="equipment/dimensions"),
         ]  # fmt: skip
     else:
@@ -479,7 +519,9 @@ def _side_items(product: RackProduct, x: float) -> list:
         Text(
             x + deep / 2,
             h + (190 if two else 120),
-            "Base height is schematic" if two else "Depth of the uprights is schematic",
+            "Base angles as typical, top schematic"
+            if two
+            else "Depth of the uprights is schematic",
             22,
             style="note",
         ),
@@ -493,9 +535,10 @@ def _side_items(product: RackProduct, x: float) -> list:
 
 def product_side(product: RackProduct) -> Drawing:
     """The right side of the rack at full size in mm, its front on the left: its uprights, base
-    and top, its busbar, and its outer depth. A two-post rack's channel is drawn at its size in
-    the middle of the base; how deep a four-post rack's uprights are, and where the busbar
-    stands in the depth, are schematic. Side panels and cable managers are left off.
+    and top, its busbar, and its outer depth. A two-post rack's channel stands between its two
+    base angles, whose long legs lie flat on the floor; how deep a four-post rack's uprights
+    are, and where the busbar stands in the depth, are schematic. Side panels and cable managers
+    are left off.
 
     Parameters
     ----------

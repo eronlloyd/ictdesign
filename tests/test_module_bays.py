@@ -1,123 +1,173 @@
-"""Module bays and module types: cassettes in a fiber enclosure, as NetBox has them (#625, D3)."""
+"""Tests for ictdesign.spaces.module_bays, and what is made from a bay's one record."""
 
-import json
+from dataclasses import replace
 
 import pytest
 
-from ictdesign.cabling.assemblies import assembly
-from ictdesign.cabling.connections import Plant, Termination
-from ictdesign.draw.svg import to_svg
-from ictdesign.spaces.floor import Floor, Layout, rect
-from ictdesign.spaces.netbox import from_netbox, to_netbox
-from ictdesign.spaces.racks import (
-    Device,
-    InstalledModule,
-    ModuleBayTemplate,
-    ModuleType,
-    Rack,
-    RackError,
-    device_type,
-    elevation,
-    module_type,
-    module_types,
-    rack_type,
+from ictdesign.cabling.rack_catalog import part_sheet
+from ictdesign.data import rows
+from ictdesign.draw import Circle, Line, Polygon, Text, to_svg
+from ictdesign.draw.text import text_width
+from ictdesign.ifc.racks import equipment_model
+from ictdesign.spaces.device_faces import face_callouts, face_layout
+from ictdesign.spaces.fitted_racks import FittedRack, Placed, fitted_to_netbox
+from ictdesign.spaces.module_bays import (
+    Bay,
+    Chassis,
+    bay_type,
+    bay_types,
+    chassis_type,
+    chassis_types,
+    fit,
+    module_standard,
+    module_standards,
+    seated_modules,
 )
-
-CASSETTE = "cassette-mpo12-lc12"
-
-
-def enclosure(name: str, *slots: str) -> Device:
-    modules = tuple(InstalledModule(s, module_type(CASSETTE)) for s in slots)
-    return Device(device_type("fiber-enclosure-1u-4-slot"), 40, name=name, modules=modules)
+from ictdesign.spaces.rack_equipment import equipment, module_faces
+from ictdesign.spaces.rack_products import rack_product
+from ictdesign.spaces.racks import RackError
 
 
-def test_the_enclosure_has_four_slots_and_no_fixed_ports():
-    dt = device_type("fiber-enclosure-1u-4-slot")
-    assert [n for t in dt.module_bays for n in t.names()] == [f"Slot {n}" for n in range(1, 5)]
-    assert dt.front_ports == () and dt.rear_ports == ()
-    bays = dt.to_netbox()["module_bay_templates"]
-    assert bays[2] == {"device_type": "fiber-enclosure-1u-4-slot", "name": "Slot 3",
-                       "position": "3"}  # fmt: skip
+def _kinds(*bays, **size):
+    return [p.kind for p in Chassis("c", bays, **size).check()]
 
 
-def test_a_cassette_maps_twelve_lcs_onto_one_mpo():
-    m = module_type(CASSETTE)
-    assert CASSETTE in module_types()
-    maps = m.port_mappings
-    assert len(maps) == 12
-    assert [(p.front_port, p.rear_position) for p in maps[:2]] == [("{module}/1", 1),
-                                                                    ("{module}/2", 2)]  # fmt: skip
+def test_every_row_has_a_source_and_a_known_kind():
+    for table in ("module", "bay", "chassis", "chassis_bay"):
+        assert all(r["source"] for r in rows("module_bays", table))
+    kinds = {k for b in bay_types().values() for k in b.takes}
+    assert {m.kind for m in module_standards().values()} <= kinds
 
 
-def test_installed_cassettes_add_ports_named_for_their_slot():
-    fe = enclosure("FE-1", "Slot 3", "Slot 1")
-    pt = fe.ports_type
-    fronts = [n for t in pt.front_ports for n in t.names()]
-    assert fronts[:2] == ["1/1", "1/2"] and fronts[12:14] == ["3/1", "3/2"]  # bay order
-    assert [t.name for t in pt.rear_ports] == ["1/MPO", "3/MPO"]
-    assert len(fronts) == 24
-    assert enclosure("FE-2").ports_type is enclosure("FE-2").device_type
+def test_the_wide_bays_are_the_narrow_ones_and_the_divider():
+    a, b, c, d, e = (bay_type(f"mgx-{t}").width_mm for t in "abcde")
+    assert d - 2 * b == pytest.approx(4.2)
+    assert a + b + 4.2 == pytest.approx(c)
+    assert b + c + 4.2 == pytest.approx(e)
 
 
-def test_bays_are_checked():
-    with pytest.raises(RackError, match="no module bay “Slot 9”"):
-        enclosure("FE-1", "Slot 9")
-    with pytest.raises(RackError, match="two modules in bay “Slot 1”"):
-        enclosure("FE-1", "Slot 1", "Slot 1")
-    with pytest.raises(RackError, match="has no module bay"):
-        Device(device_type("patch-panel-24-1u"), 40,
-               modules=(InstalledModule("1", module_type(CASSETTE)),))  # fmt: skip
-    with pytest.raises(RackError):
-        ModuleBayTemplate(0)
-    with pytest.raises(RackError, match="Unknown module type"):
-        module_type("nope")
+def test_fit_by_hand():
+    # (129.5 + 2) / (15 + 2) = 7.7 upright; 33.75 high fits once in 40.4.
+    how = fit(module_standard("e1s-15mm"), 129.5, 40.4, 132.8)
+    assert (how.across, how.down, how.upright) == (7, 1, True)
+    # Two 73.5 mm supplies and 2 mm between are 149 mm: a type C bay is sized for two.
+    assert fit(module_standard("crps-185-73"), 163.5, 40.4, 185).count == 2
+    assert "wide" not in fit(module_standard("e3s"), 29.8, 40.4, 318).why
+    assert "by 7.5 mm" in fit(module_standard("e3s"), 29.8, 40.4, 318).why
+    assert "No thickness" in fit(module_standard("ocp-nic-sff"), 129.5, 40.4, 318).why
 
 
-def test_a_trunk_between_two_cassettes_traces_end_to_end():
-    racks = [Rack(rack_type("generic-4-post-42u"), [enclosure("FE-A", "Slot 1")]),
-             Rack(rack_type("generic-4-post-42u"), [enclosure("FE-B", "Slot 2")])]  # fmt: skip
-    p = Plant.from_racks(racks)
-    p.connect([("FE-A", "rear", "1/MPO")], [("FE-B", "rear", "2/MPO")],
-              assembly=assembly("mpo12-trunk-om4-15m"))  # fmt: skip
-    assert p.problems() == []
-    steps = [str(s) for s in p.trace(Termination("FE-A", "front", "1/5"))]
-    assert steps[0] == "FE-A front 1/5"
-    assert steps[1] == "FE-A rear 1/MPO.5"
-    assert steps[-1].startswith("FE-B front 2/")
+def test_a_full_row_is_centered_in_the_chassis():
+    for bays in ([("b", 1), ("c", 2), ("b", 4)], [("d", 1), ("c", 3)], [("e", 1), ("b", 4)],
+                 [("b", 1), ("b", 2), ("b", 3), ("a", 4)]):  # fmt: skip
+        c = Chassis("c", tuple(Bay(f"mgx-{t}", at) for t, at in bays))
+        places = list(c.places().values())
+        assert c.check() == []
+        assert places[0].box_mm[0] == pytest.approx(3.55)
+        assert places[-1].box_mm[2] == pytest.approx(438 - 3.55)
 
 
-def test_cassette_ports_are_drawn_in_the_elevation():
-    rack = Rack(rack_type("generic-4-post-42u"), [enclosure("FE-1", "Slot 1", "Slot 2")])
-    svg = to_svg(elevation(rack, faces=("front", "rear"), ports=True), interactive=True)
-    assert 'data-id="device-0-front-port-1-1"' in svg  # slot 1, port 1
-    assert 'data-id="device-0-front-port-2-12"' in svg
-    assert svg.count('data-device="FE-1"') == 24
+def test_check_finds_what_is_wrong():
+    assert _kinds(Bay("mgx-c", 1), Bay("mgx-b", 2)) == ["overlap"]
+    assert _kinds(Bay("mgx-b", 1, row=2)) == ["outside"]
+    assert _kinds(Bay("mgx-b", 1), depth_mm=300) == ["outside"]
+    assert _kinds(Bay("mgx-a", module="crps-185-73")) == ["module"]
+    assert _kinds(Bay("mgx-b", module="e1s-15mm", count=8)) == ["module"]
+    # A two unit bay after a type A in one row and a type B in the other doesn't line up.
+    assert _kinds(Bay("mgx-a", 1), Bay("mgx-b", 1, row=2), Bay("mgx-b", 2, units=2),
+                  height_mm=88.9) == ["overlap"]  # fmt: skip
+    with pytest.raises(RackError, match="can't start at 4"):
+        Bay("mgx-c", 4)
+    with pytest.raises(RackError, match="take the same place"):
+        Chassis("c", (Bay("mgx-b"), Bay("mgx-b"))).equipment()
 
 
-def test_module_type_to_netbox_and_json():
-    m = module_type(CASSETTE)
-    data = m.to_netbox()
-    assert data["module_types"] == [{"manufacturer": "generic", "model": m.model,
-                                     "weight": 0.15, "weight_unit": "kg"}]  # fmt: skip
-    rear = data["rear_port_templates"]
-    assert [(r["module_type"], r["name"], r["positions"]) for r in rear] == [
-        (m.model, "{module}/MPO", 12)]  # fmt: skip
-    assert data["front_port_templates"][11]["rear_ports"] == [
-        {"position": 1, "rear_port": "{module}/MPO", "rear_port_position": 12}]  # fmt: skip
-    assert ModuleType.from_dict(json.loads(json.dumps(m.to_dict()))) == m
-    rack = Rack(rack_type("generic-4-post-42u"), [enclosure("FE-1", "Slot 4")])
-    assert Rack.from_dict(json.loads(json.dumps(rack.to_dict()))) == rack
+def test_unknown_names_say_what_there_is():
+    for look, word in ((module_standard, "module standard"), (bay_type, "bay type"),
+                       (chassis_type, "chassis"), (module_standards, "kind")):  # fmt: skip
+        with pytest.raises(RackError, match=word):
+            look("nothing")
+    with pytest.raises(RackError, match="short or long"):
+        Bay("mgx-b", deep="deep")
 
 
-def test_installed_modules_go_to_netbox_and_back():
-    fl = Floor("Level 1", rect(0, 0, 6000, 6000))
-    lay = Layout(fl, [])
-    lay.place(Rack(rack_type("generic-4-post-42u"), [enclosure("FE-1", "Slot 2")], name="R1"),
-              1000, 1000)  # fmt: skip
-    data = to_netbox(lay, "hq", status="planned")
-    assert data["modules"] == [{"device": "FE-1", "module_bay": "Slot 2",
-                                "module_type": "MPO-12 to 12 LC cassette",
-                                "status": "planned"}]  # fmt: skip
-    back = from_netbox(data, fl)
-    (dev,) = back.racks[0].rack.devices
-    assert dev.modules == (InstalledModule("Slot 2", module_type(CASSETTE)),)
+def test_the_generic_chassis_pass_their_own_check():
+    for c in chassis_types().values():
+        assert c.check() == []
+        assert face_layout(c.equipment()).check() == []
+        assert c.name in to_svg(part_sheet(c.equipment()))
+
+
+def test_one_record_of_a_bay_makes_the_face_the_model_and_netbox():
+    e = chassis_type("bay-server-1ru").equipment(load_w=500, weight_kg=15)
+    places = {p.name: p for p, _ in seated_modules(e)}
+    assert len(places) == 10
+    model = equipment_model(e)
+    parts = {x.name.split(" ", 1)[1]: x for x in model.elements[1:]}
+    assert set(parts) == set(places)
+    for name, p in places.items():
+        left, low, _, _ = p.box_mm
+        assert parts[name].origin == pytest.approx((left, 0, low), abs=0.01)
+    data = fitted_to_netbox(FittedRack(rack_product("mgx"), (Placed(5, e),)), "R1", "s")
+    bays = [b["name"] for b in data["module_bay_templates"]]
+    assert bays == list(face_layout(e).places("bay"))
+    assert {m["module_bay"] for m in data["modules"]} == set(places)
+    # Each supply brings its inlet, so the chassis has none of its own.
+    inlets = [p for p in data["power_port_templates"] if "module_type" in p]
+    assert len(inlets) == 1 and "Single-phase AC, 240 V" in inlets[0]["description"]
+    assert not [p for p in data["power_port_templates"] if p.get("name", "").startswith("AC")]
+
+
+def test_the_model_s_chassis_is_open_where_a_bay_is():
+    """The boxes of the chassis and its bays together are the whole chassis."""
+    e = chassis_type("bay-chassis-1ru").equipment()
+    boxes = [g.box for g in equipment_model(e).types[0].geometry]
+    solid = sum(w * d * h for _, _, _, w, d, h in boxes)
+    open_ = sum(p.width_mm * p.height_mm * p.depth_mm for p in face_layout(e).places().values())
+    w, h, d = e.size_mm()
+    assert solid + open_ == pytest.approx(w * h * d, rel=1e-4)
+    # A bay that holds ports is no opening, and neither is a part with no bays.
+    assert len(equipment_model(equipment("management-switch-1ru")).types[0].geometry) == 1
+
+
+def test_the_bill_counts_the_modules():
+    e = chassis_type("bay-server-2ru").equipment(weight_kg=20, load_w=700)
+    rack = FittedRack(rack_product("mgx"), (Placed(1, e), Placed(4, e)))
+    counts = {line[2]: line[0] for line in rack.bom()}
+    assert counts["generic:e3s"] == 36
+    assert counts["generic:pcie-full-height-full-length"] == 4
+
+
+@pytest.mark.parametrize("slug", ["bbu-3kw", "psu-12kw", "pmm", "power-shelf-72kw"])
+def test_leaders_are_upright_and_cross_no_name(slug):
+    e = equipment(slug)
+    for side in ("front", "rear"):
+        named = face_callouts(face_layout(e, side))
+        lines = [i for i in named.items if isinstance(i, Line)]
+        words = [i for i in named.items if isinstance(i, Text)]
+        assert lines and all(i.x1 == i.x2 for i in lines)
+        assert len({(i.x1, i.y2 < 0) for i in lines}) == len(lines)
+        for t in words:
+            right = t.x + text_width(t.text, t.size)
+            for line in lines:
+                low, high = sorted((line.y1, line.y2))
+                across = t.x < line.x1 < right and low < t.y < high
+                assert not across, (t.text, line)
+
+
+def test_a_folding_handle_stands_beside_its_mounts():
+    e = equipment("bbu-3kw")
+    handle = face_layout(e).places()["handle"]
+    d = module_faces(e)
+    mounts = [i for i in d.items if isinstance(i, Circle) and i.style == "face-mount"]
+    assert len(mounts) == 2
+    assert all(m.cx == pytest.approx(handle.x_mm - 10) for m in mounts)
+    holes = [i for i in d.items if isinstance(i, Polygon) and len(i.points) == 6]
+    assert len(holes) > 50  # the fan's grille is a honeycomb
+
+
+def test_long_notes_go_under_the_drawing_and_not_into_the_title_block():
+    e = replace(equipment("power-shelf-72kw"), source="A long source. " * 40)
+    d = part_sheet(e)
+    heads = [i for i in d.items if isinstance(i, Text) and i.text == "Source"]
+    assert len(heads) == 1 and heads[0].x < 170

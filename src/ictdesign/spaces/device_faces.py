@@ -36,7 +36,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Literal, get_args
 
 from ..data import rows
-from ..draw import Dim, Drawing, Line, Rect, Style, Text, standard_layers
+from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text, standard_layers
 from ..draw.text import fit_size, text_width
 from ..errors import ICTDesignError
 from ..parts.formfactors import by_netbox, form_factor, form_factors
@@ -46,9 +46,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .rack_equipment import Equipment
     from .racks import DeviceType, InterfaceTemplate
 
-__all__ = ["FACE_STYLES", "SIDES", "SLOT_KINDS", "FaceError", "FaceLayout", "FacePlace", "Slot",
-           "arrange", "face_callouts", "face_drawing", "face_items", "face_layout", "face_style",
-           "slot_size"]  # fmt: skip
+__all__ = ["FACE_STYLES", "SIDES", "SLOT_KINDS", "Callouts", "FaceError", "FaceLayout",
+           "FacePlace", "Slot", "arrange", "face_callouts", "face_drawing", "face_items",
+           "face_layout", "face_style", "slot_size"]  # fmt: skip
 
 Side = Literal["front", "rear"]
 SlotKind = Literal["port", "bay", "inlet", "vent", "label", "connector", "handle", "latch",
@@ -62,6 +62,7 @@ _ON_TOP = ("handle", "latch", "light", "button")  # what sits over the panel or 
 _INLETS = {"ac-power": "AC input", "hvdc-power": "HVDC input", "liquid": "coolant coupling"}
 _GAP_MM = 0.8  # between ports of a group, where the library arranges them
 _ROOM_MM = 6.0  # between groups
+_HEXAGON = tuple(math.radians(60 * i) for i in range(6))
 
 
 class FaceError(ICTDesignError, ValueError):
@@ -117,6 +118,11 @@ class FacePlace:
     assumed: bool = False
     contacts: str = ""
     color: str = ""
+    honeycomb: bool = False
+    fold_mm: float = 0.0
+    depth_mm: float = 0.0
+    module: str = ""
+    takes: tuple[str, ...] = ()
 
     @property
     def box_mm(self) -> tuple[float, float, float, float]:
@@ -134,7 +140,11 @@ class Slot:
     ``group`` columns there is ``group_gap_mm`` more. ``name`` takes ``{n}``, counted from
     ``first``. ``assumed`` marks a place no document gives. ``contacts`` draws a connector's
     contacts from left to right: ``H`` a high-power blade, ``L`` a low-power one, ``S`` a block of
-    signal pins. ``color`` is a light's, ``blue`` or ``amber``."""
+    signal pins. ``color`` is a light's, ``blue`` or ``amber``. A vent with ``honeycomb`` is
+    drawn as six-sided holes, not slots. ``fold_mm`` is how far a folding handle's grip lies to
+    the right of the two mounts it turns on. A bay's ``depth_mm`` is how far it goes in,
+    ``takes`` the kinds of module it is for, and ``module`` the standard module in it
+    (``module_bays``)."""
 
     kind: SlotKind
     x_mm: float
@@ -154,6 +164,11 @@ class Slot:
     assumed: bool = False
     contacts: str = ""
     color: Literal["", "blue", "amber"] = ""
+    honeycomb: bool = False
+    fold_mm: float = 0.0
+    depth_mm: float = 0.0
+    module: str = ""
+    takes: tuple[str, ...] = ()
 
     def __post_init__(self):
         if self.kind not in SLOT_KINDS:
@@ -190,7 +205,8 @@ class Slot:
             out[name] = FacePlace(name, self.kind,
                                   self.x_mm + column * self.pitch_x_mm + gaps * self.group_gap_mm,
                                   self.z_mm - row * self.pitch_y_mm, w, h,
-                                  self.assumed, self.contacts, self.color)  # fmt: skip
+                                  self.assumed, self.contacts, self.color, self.honeycomb,
+                                  self.fold_mm, self.depth_mm, self.module, self.takes)  # fmt: skip
         return out
 
 
@@ -425,12 +441,14 @@ FACE_STYLES = {
     "face-connector": Style(layer="equipment/ports", fill="#3d3c39", stroke="#1d1c1a", width=0.25),
     "face-contact": Style(layer="equipment/ports", fill="#e0a94f", width=0.0),
     "face-handle": Style(layer="equipment", fill="#97d700", stroke="#1d1c1a", width=0.25),
+    "face-mount": Style(layer="equipment", fill="#6d9b00", stroke="#1d1c1a", width=0.25),
     "face-latch": Style(layer="equipment", fill="#97d700", stroke="#1d1c1a", width=0.25),
     "face-light": Style(layer="equipment", fill="#fbfbf9", stroke="#1d1c1a", width=0.2),
     "face-light-blue": Style(layer="equipment", fill="#2a78d6", stroke="#1d1c1a", width=0.2),
     "face-light-amber": Style(layer="equipment", fill="#f2a900", stroke="#1d1c1a", width=0.2),
     "face-button": Style(layer="equipment", fill="#c9c8c2", stroke="#1d1c1a", width=0.25),
-    "face-leader": Style(layer="notes", stroke="#898781", width=0.2),
+    "face-leader": Style(layer="notes", stroke="#1d1c1a", width=0.35),
+    "face-dot": Style(layer="notes", fill="#1d1c1a", stroke="#ffffff", width=0.2),
     "face-label": Style(layer="equipment/labels", color="#1d1c1a"),
     "face-name": Style(layer="equipment/ports/labels", color="#1d1c1a"),
     "face-number": Style(layer="equipment/ports/labels", color="#ffffff"),
@@ -444,11 +462,39 @@ def face_style(place: FacePlace) -> str:
 
 
 def _grille(p: FacePlace, x: float, y: float) -> list:
-    """Upright slots across a vent."""
+    """A vent's openings: upright slots, or a honeycomb."""
+    if p.honeycomb:
+        across = max(p.width_mm / 11, 5.5)  # between holes, as drawn
+        down = across * math.sqrt(3) / 2
+        rows_, r = int(p.height_mm // down), across * 0.5
+        top = y + (p.height_mm - (rows_ - 1) * down) / 2
+        out = []
+        for j in range(rows_):
+            n = int((p.width_mm - (j % 2) * across) // across)
+            left = x + (p.width_mm - (n - 1) * across) / 2
+            out += [Polygon(tuple((left + i * across + r * math.sin(a), top + j * down
+                                   + r * math.cos(a)) for a in _HEXAGON), style="face-slot")
+                    for i in range(n)]  # fmt: skip
+        return out
     n = max(min(int(p.width_mm // 5), 24), 1)
     step = p.width_mm / n
     return [Rect(x + (i + 0.3) * step, y + p.height_mm * 0.1, step * 0.4, p.height_mm * 0.8,
                  style="face-slot") for i in range(n)]  # fmt: skip
+
+
+def _handle(p: FacePlace, x: float, y: float, style: str, title: str) -> list:
+    """A handle as a bow: its two mounts, and the grip that stands over what is behind it."""
+    upright = p.height_mm > p.width_mm
+    short, long = sorted((p.width_mm, p.height_mm))
+    r = short * 0.62
+    ends = [(x + p.width_mm / 2 - p.fold_mm, y + r), (x + p.width_mm / 2 - p.fold_mm,
+            y + long - r)] if upright else [(x + r, y + p.height_mm / 2),
+                                            (x + long - r, y + p.height_mm / 2)]  # fmt: skip
+    out: list = []
+    if p.fold_mm:  # the arms that carry the grip to the side
+        out += [Rect(mx, my - short * 0.35, p.fold_mm, short * 0.7, style=style) for mx, my in ends]
+    out.append(Rect(x, y, p.width_mm, p.height_mm, rx=short * 0.4, style=style, title=title))
+    return out + [Circle(mx, my, r * 0.8, style="face-mount") for mx, my in ends]
 
 
 def _contacts(p: FacePlace, x: float, y: float) -> list:
@@ -506,11 +552,20 @@ def face_items(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
             out.append(Text(x_mm + p.x_mm, y + p.height_mm / 2, p.name, size,
                             style=use["label"]))  # fmt: skip
             continue
+        if p.kind == "handle":
+            out += _handle(p, x, y, use["handle"], p.name)
+            continue
         short = min(p.width_mm, p.height_mm)
-        rx = {"light": short / 2, "button": short / 2, "handle": short * 0.4,
-              "latch": short * 0.2}.get(p.kind, 0.0)  # fmt: skip
+        rx = {"light": short / 2, "button": short / 2, "latch": short * 0.2}.get(p.kind, 0)
         out.append(Rect(x, y, p.width_mm, p.height_mm, rx=rx, title=p.name,
                         style=face_style(p) if p.color else use[p.kind]))  # fmt: skip
+        if p.module:  # what is in the bay, with its latch at one end
+            tall = p.height_mm > p.width_mm
+            out += [Rect(x, y, p.width_mm, p.height_mm, style=use["module"], title=p.name),
+                    Rect(x + p.width_mm * (0.2 if tall else 0.03),
+                         y + p.height_mm * (0.03 if tall else 0.2),
+                         p.width_mm * (0.6 if tall else 0.05),
+                         p.height_mm * (0.05 if tall else 0.6), style="face-slot")]  # fmt: skip
         if p.kind == "vent" and not p.name.startswith("panel"):
             out += _grille(p, x, y)
         if p.contacts:
@@ -523,11 +578,36 @@ def face_items(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
     return out
 
 
+@dataclass(frozen=True, slots=True)
+class Callouts:
+    """The names of what is on a face, over and under it: the drawing's ``items``, how far they
+    reach ``above_mm`` and ``below_mm`` the face, and the right edge of the names."""
+
+    items: tuple
+    above_mm: float
+    below_mm: float
+    right_mm: float
+
+
+def _callout_name(s: Slot, places: list[FacePlace], schematic: bool) -> str:
+    words = s.name.replace("{n}", "").strip(" -")
+    if s.module:
+        slug = s.module.removesuffix("-upright")
+        label = next(r["label"] for r in rows("module_bays", "module") if r["slug"] == slug)
+        return f"{s.count} × {label} *"
+    name = places[-1].name if s.count == 1 else f"{s.count} × {words}"
+    if s.count > 1 and s.name == "{n}":
+        name += "port" if s.kind == "port" else s.kind
+    for kind, plain in _INLETS.items():
+        name = name.replace(kind, plain)
+    return name[:1].upper() + name[1:] + (" *" if s.assumed or schematic else "")
+
+
 def face_callouts(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
-                  size_mm: float = 3.4,
-                  style: str = "face-label") -> tuple[list, float]:  # fmt: skip
-    """The name of everything on a face beside it, at the right, each with a line to it. A name
-    ends in ``*`` when its place is assumed. Things of a group share one name.
+                  size_mm: float = 3.4, style: str = "face-label") -> Callouts:  # fmt: skip
+    """The name of everything on a face, over or under it, each on an upright line from a dot on
+    the thing itself. A line leaves by the edge where it crosses the least, and no two cross. A
+    name ends in ``*`` when its place is assumed. Things of a group share one name.
 
     Parameters
     ----------
@@ -544,36 +624,56 @@ def face_callouts(layout: FaceLayout, x_mm: float = 0.0, y_mm: float = 0.0, *,
 
     Returns
     -------
-    tuple[list, float]
-        The drawing's items, and the right edge of the names.
+    Callouts
+        The drawing's items and how far they reach.
     """
-    named = []
-    for s in layout.slots:
-        if s.kind == "label":
-            continue
-        p = list(s.places().values())[-1]
-        words = s.name.replace("{n}", "").strip(" -")
-        name = p.name if s.count == 1 else f"{s.count} × {words}"
-        if s.count > 1 and s.name == "{n}":
-            name += "port" if s.kind == "port" else s.kind
-        for kind, words in _INLETS.items():
-            name = name.replace(kind, words)
-        named.append(
-            (p, name[:1].upper() + name[1:] + (" *" if s.assumed or layout.schematic else ""))
-        )
-    named.sort(key=lambda n: (-n[0].z_mm, -n[0].x_mm))
-    pitch = size_mm * 1.6
-    down = y_mm + (layout.height_mm - pitch * (len(named) - 1)) / 2
-    x = x_mm + layout.width_mm + 9
+    groups = [(s, list(s.places().values())) for s in layout.slots if s.kind != "label"]
+    every = [p for _, places in groups for p in places]
+    # Small things first: a large one has more room to move its dot.
+    groups.sort(key=lambda g: g[1][0].width_mm * g[1][0].height_mm)
+    apart = size_mm * 0.7
+    taken: dict[bool, list[float]] = {True: [], False: []}
+    chosen: dict[bool, list[tuple[float, float, str]]] = {True: [], False: []}
+    for s, places in groups:
+        best: tuple[float, bool, float, float] | None = None
+        for p in places:
+            left, low, right, top = p.box_mm
+            inset = min(p.height_mm / 2, size_mm * 0.5)
+            for share in (0.5, 0.25, 0.75, 0.1, 0.9):
+                x = left + share * p.width_mm
+                for up in (True, False):
+                    z = top - inset if up else low + inset
+                    a, b = (z, layout.height_mm) if up else (0.0, z)
+                    hits = sum(
+                        1 for q in every if q is not p and not _inside(p.box_mm, q.box_mm)
+                        and q.box_mm[0] < x < q.box_mm[2]
+                        and q.box_mm[1] < b and q.box_mm[3] > a)  # fmt: skip
+                    close = sum(1 for t in taken[up] if abs(t - x) < apart)
+                    cost = 100 * hits + 300 * close + (b - a) + 4 * abs(share - 0.5)
+                    if best is None or cost < best[0] - _SLACK:
+                        best = cost, up, x, z
+        assert best is not None  # a slot has a place
+        _, up, x, z = best
+        taken[up].append(x)
+        chosen[up].append((x, z, _callout_name(s, places, layout.schematic)))
     out: list = []
-    right = x_mm + layout.width_mm
-    for i, (p, name) in enumerate(named):
-        y = down + i * pitch
-        edge = x_mm + p.x_mm + p.width_mm * (0.0 if p.kind in ("light", "button") else 0.42)
-        out += [Line(edge, y_mm + layout.height_mm - p.z_mm, x - 1, y, style="face-leader"),
-                Text(x, y, name, size_mm, anchor="start", style=style)]  # fmt: skip
-        right = max(right, x + text_width(name, size_mm))
-    return out, right
+    reach, right = {True: 0.0, False: 0.0}, layout.width_mm
+    for up, names in chosen.items():
+        done: list[tuple[float, int]] = []  # the line and tier of each name to the right
+        for x, z, name in sorted(names, reverse=True):
+            end = x + size_mm * 0.4 + text_width(name, size_mm)
+            tier = max((t + 1 for at, t in done if at < end + size_mm * 0.4), default=0)
+            done.append((x, tier))
+            far = size_mm * (1.1 + 1.35 * tier)
+            y = y_mm + (-far if up else layout.height_mm + far)
+            out += [Line(x_mm + x, y_mm + layout.height_mm - z, x_mm + x, y,
+                         style="face-leader"),
+                    Circle(x_mm + x, y_mm + layout.height_mm - z, size_mm * 0.17,
+                           style="face-dot"),
+                    Text(x_mm + x + size_mm * 0.4, y, name, size_mm, anchor="start",
+                         style=style)]  # fmt: skip
+            reach[up], right = max(reach[up], far + size_mm * 0.7), max(right, end)
+    return Callouts(tuple(out), reach[True], reach[False], x_mm + right)
 
 
 def face_drawing(device: Equipment | DeviceType | FaceLayout, side: Side = "front", *,
@@ -601,18 +701,25 @@ def face_drawing(device: Equipment | DeviceType | FaceLayout, side: Side = "fron
                 stroke=0.3, styles=dict(FACE_STYLES), layers=standard_layers())  # fmt: skip
     d.add(Rect(0, 0, f.width_mm, f.height_mm, rx=1.0, style="face", title=f.name),
           *face_items(f, seated=seated))  # fmt: skip
+    above = below = 0.0
     if any(s.kind in (*_ON_TOP, "connector") for s in f.slots):
-        d.add(*face_callouts(f)[0])
+        named = face_callouts(f)
+        d.add(*named.items)
+        above, below = named.above_mm, named.below_mm
     places = f.places("port", "bay", "inlet")
     holding = {n for n, p in places.items() if p.kind == "bay" and any(
         q.kind != "label" and q.name != n and _inside(q.box_mm, p.box_mm)
         for s in f.slots for q in s.places().values())}  # fmt: skip
+    outside: dict[tuple[float, bool], int] = {}  # names over and under each column of bays
     for name, p in places.items():
         y = f.height_mm - p.z_mm
-        if name in holding:  # along its lower edge, under the face
+        if name in holding:  # over or under the face, clear of what is in it
             size = fit_size(name, 3.0, p.width_mm - 1, smallest=1.4)
             if size:
-                d.add(Text(p.x_mm, f.height_mm + 4, name, size, style="face-name"))
+                up = p.z_mm > f.height_mm / 2 + _SLACK
+                n = outside[p.x_mm, up] = outside.get((p.x_mm, up), 0) + 1
+                edge = -4 * n if up else f.height_mm + 4 * n
+                d.add(Text(p.x_mm, edge, name, size, style="face-name"))
             continue
         upright = p.height_mm > 1.6 * p.width_mm
         long, short = (p.height_mm, p.width_mm) if upright else (p.width_mm, p.height_mm)
@@ -621,14 +728,16 @@ def face_drawing(device: Equipment | DeviceType | FaceLayout, side: Side = "fron
             dark = p.kind == "port" and name not in seated
             d.add(Text(p.x_mm, y, name, size, rotate=-90 if upright else 0,
                        style="face-number" if dark else "face-name"))  # fmt: skip
-    d.add(Dim(0, f.height_mm, f.width_mm, f.height_mm, f"{f.width_mm:g}", -14,
+    above += 4 * max((n for (_, up), n in outside.items() if up), default=0)
+    below += 4 * max((n - 1 for (_, up), n in outside.items() if not up), default=0)
+    d.add(Dim(0, f.height_mm, f.width_mm, f.height_mm, f"{f.width_mm:g}", -14 - below,
               layer="equipment/dimensions"),
           Dim(0, 0, 0, f.height_mm, f"{f.height_mm:g}", -10, vertical=True,
               layer="equipment/dimensions"),
-          Text(0, -7, title, 5.0, anchor="start", style="face-label"))  # fmt: skip
+          Text(0, -7 - above, title, 5.0, anchor="start", style="face-label"))  # fmt: skip
     guess = f.schematic or all(s.assumed for s in f.slots)
     if guess or any(s.assumed for s in f.slots):
         words = "Places are assumed" if guess else "Some places are assumed"
-        d.add(Text(f.width_mm, -7, words, 3.4, anchor="end",
+        d.add(Text(f.width_mm, -7 - above, words, 3.4, anchor="end",
                    style="face-label"))  # fmt: skip
     return d.fit(6)

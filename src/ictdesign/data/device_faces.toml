@@ -12,7 +12,9 @@
 # kind is port, bay, inlet, vent, label, connector (no network port: a module's power connector, a
 # serial jack), handle, latch, light or button. contacts draws a connector's contacts from left to
 # right, H for a high-power blade, L for a low-power one and S for a block of signal pins. color is
-# a light's. Places read off a document's scaled figure say so in their source.
+# a light's. honeycomb draws a vent as six-sided holes. fold_mm is how far a folding handle's grip
+# lies to the right of its two mounts. depth_mm is how far a bay goes in, takes the kinds of module
+# it is for, and module the standard module in it (module_bays.toml). Places read off a document's scaled figure say so in their source.
 #
 # A device with no rows here is arranged by the library, and its places are schematic.
 
@@ -27,6 +29,7 @@ x_mm = 46.9
 z_mm = 20
 width_mm = 31
 height_mm = 34
+honeycomb = true
 source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.26 and its front view, whose scale the places are read from"
 
 [[slot]]
@@ -109,6 +112,7 @@ x_mm = 41.7
 z_mm = 20
 width_mm = 77
 height_mm = 36
+honeycomb = true
 source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.28 and figure 9, whose scale the places are read from"
 
 [[slot]]
@@ -166,6 +170,7 @@ x_mm = 41.7
 z_mm = 20
 width_mm = 77
 height_mm = 36
+honeycomb = true
 source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.25 and figure 9, whose scale the places are read from"
 
 [[slot]]
@@ -273,10 +278,11 @@ slug = "bbu-3kw-fan"
 device = "bbu-3kw"
 kind = "vent"
 name = "fan"
-x_mm = 39.2
-z_mm = 37.6
-width_mm = 60
-height_mm = 60
+x_mm = 39
+z_mm = 39.2
+width_mm = 58
+height_mm = 56
+honeycomb = true
 source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
 
 [[slot]]
@@ -355,9 +361,10 @@ device = "bbu-3kw"
 kind = "handle"
 name = "handle"
 x_mm = 49
-z_mm = 40.6
+z_mm = 39.2
 width_mm = 8
-height_mm = 64
+height_mm = 72
+fold_mm = 10
 source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
 
 [[slot]]
@@ -753,6 +760,7 @@ x_mm = 68.3
 z_mm = 22.225
 width_mm = 129.5
 height_mm = 40.4
+depth_mm = 318
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: figure 56 has a type B bay at each side of a type C bay; widths of 129.5 mm (7.4.3) and 163.5 mm (7.4.4), 40.4 mm high (figures 61 and 63), and the 4.2 mm between bays is what the type D bay adds to two of type B (7.4.5); centered in the tray"
 
 [[slot]]
@@ -764,6 +772,7 @@ x_mm = 219.0
 z_mm = 22.225
 width_mm = 163.5
 height_mm = 40.4
+depth_mm = 318
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: figure 56 has a type B bay at each side of a type C bay; widths of 129.5 mm (7.4.3) and 163.5 mm (7.4.4), 40.4 mm high (figures 61 and 63), and the 4.2 mm between bays is what the type D bay adds to two of type B (7.4.5); centered in the tray"
 
 [[slot]]
@@ -775,6 +784,7 @@ x_mm = 369.7
 z_mm = 22.225
 width_mm = 129.5
 height_mm = 40.4
+depth_mm = 318
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: figure 56 has a type B bay at each side of a type C bay; widths of 129.5 mm (7.4.3) and 163.5 mm (7.4.4), 40.4 mm high (figures 61 and 63), and the 4.2 mm between bays is what the type D bay adds to two of type B (7.4.5); centered in the tray"
 
 [[slot]]
@@ -786,6 +796,7 @@ x_mm = 68.3
 z_mm = 31.5
 width_mm = 120
 height_mm = 18
+depth_mm = 318
 assumed = true
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: the card slot is over the two transceivers in each type B bay; places inside the bay are schematic"
 
@@ -798,6 +809,7 @@ x_mm = 369.7
 z_mm = 31.5
 width_mm = 120
 height_mm = 18
+depth_mm = 318
 assumed = true
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: the card slot is over the two transceivers in each type B bay; places inside the bay are schematic"
 
@@ -838,6 +850,7 @@ x_mm = 148.0
 z_mm = 22.225
 width_mm = 9.5
 height_mm = 33.75
+depth_mm = 132.8
 pitch_x_mm = 13.5
 assumed = true
 source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: eight E1.S drives, the power buttons and the management port are in the type C bay; places inside the bay are schematic, and a 9.5 mm drive, 33.75 mm high (SFF-TA-1006), is assumed (needs validation, pending)"

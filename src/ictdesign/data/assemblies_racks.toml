@@ -5,7 +5,8 @@
 # [[frame]]: a rack frame: its form_factor (as in racks.toml), its outer size, load_kg (what it
 # may carry, accessories included), and where they are published the clear opening between its
 # uprights and the load above which it needs a cross brace, with the positions the brace may
-# take.
+# take. base_angle_mm is a two-post rack's base angle: the leg that stands against the channel,
+# the leg flat on the floor, and its thickness.
 #
 # [[pitch]]: the units a frame numbers its positions in: unit (RU of 44.45 mm, EIA/ECA-310, or
 # the 48 mm OU of Open Rack), how many fit, and above_base_mm, the bottom of unit 1 over the
@@ -31,8 +32,9 @@ form_factor = "2-post-frame"
 outer_width_mm = 516
 outer_height_mm = 2134
 outer_depth_mm = 381
+base_angle_mm = [88.9, 152.4, 9.525]
 load_kg = 453
-source = "Typical of makers' data sheets for an 84 in (2134 mm) aluminum two-post rack, 20.3 in wide on a 15 in base, 1,000 lb (453 kg) static, checked 2026-12-25 (needs validation, pending)"
+source = "Typical of makers' data sheets for an 84 in (2134 mm) aluminum two-post rack, 20.3 in wide on a 15 in base, 1,000 lb (453 kg) static, checked 2026-12-25; base angles of 3-1/2 x 6 x 3/8 in, one each side of the channel, from a maker's parts page, checked 2026-12-26: two 6 in legs and the 3 in channel make the 15 in (needs validation, pending)"
 
 [[frame]]
 slug = "orv3"

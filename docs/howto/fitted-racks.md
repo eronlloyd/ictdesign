@@ -166,7 +166,18 @@ own name, so `10/net1` is port `net1` of the tray at unit 10:
 <!-- output: d as fitted-rack-cabling.svg -->
 ![Front of the MGX example rack with copper cables on the left upright and fiber leaving at the top right, 72 to leaf switches and 2 to the management spine, beside its rear with the four interconnect cartridges](images/fitted-rack-cabling.svg)
 
-Each row is a cable: where it runs, the transceiver at its near end, its part number, the length it
+That view shows the lanes and hides the counts. `cable_flows` draws the counts: each band is as wide
+as the number of cables in it, at the left what stays in the rack and at the right what leaves it:
+
+```pycon
+>>> from ictdesign.spaces.rack_flows import cable_flows
+>>> d = cable_flows(cabled)
+```
+
+<!-- output: d as fitted-rack-flows.svg -->
+![Bands of cables from the trays of the MGX rack: 57 management cables to its two management switches at the left, and 72 fibers to leaf switches and 2 to the management spine at the right](images/fitted-rack-flows.svg)
+
+Each row of `link_rows` is a cable: where it runs, the transceiver at its near end, its part number, the length it
 takes inside the rack and its own length, in meters. `uplinks` are the cables that leave the rack,
 which is what the hall's cabling has to connect. The transceivers and cables are lines of
 `cabled.bom()` too.
@@ -249,6 +260,100 @@ couplings. The heat, and what is left for the air, stay over:
 `rear_door_kw` takes a rear door's rating off the heat left for the air. The specification of the
 door in the catalog gives no rating, so use its maker's. The pressure drop inside a tray is its
 maker's too.
+
+## Fill a chassis with standard modules
+
+The chassis parts of an Open Rack are envelopes: their inside is the maker's. Much of what fills one
+is standard, though. [`spaces.module_bays`](../reference/spaces/module_bays.md) has the sizes of
+drives, cards and power supplies from their own standards, and the five types of bay of the MGX
+specification, in [`module_bays.toml`](../reference/data/module_bays.md). `fit` says how many go in
+by size alone, or why none does:
+
+```pycon
+>>> from ictdesign.spaces.module_bays import bay_type, fit, module_standard
+>>> b = bay_type("mgx-b")
+>>> fit(module_standard("e1s-15mm"), b.width_mm, 40.4, b.short_mm).count
+7
+>>> fit(module_standard("e1l-18mm"), b.width_mm, 40.4, b.long_mm).why
+'E1.L drive, 18 mm is 318.75 mm deep: the bay is 318 mm'
+```
+
+`Chassis` puts bays side by side. A bay has a type, the first of the four locations it takes, a row,
+a height in units and a depth. `check` finds bays that overlap or stick out, and modules that don't
+fit:
+
+```pycon
+>>> from ictdesign.spaces.module_bays import Bay, Chassis
+>>> card = "pcie-full-height-full-length"
+>>> server = Chassis(
+...     "Storage server, 2 RU",
+...     (
+...         Bay("mgx-b", 1, module=card),
+...         Bay("mgx-b", 1, row=2, module=card),
+...         Bay("mgx-c", 2, units=2, deep="short", module="e3s"),
+...         Bay("mgx-b", 4, deep="short", module="drive-2-5in-15mm"),
+...         Bay("mgx-b", 4, row=2),
+...     ),
+...     height_mm=88.9,
+... )
+>>> server.check()
+[]
+>>> server.modules()
+{'pcie-full-height-full-length': 2, 'e3s': 18, 'drive-2-5in-15mm': 2}
+>>> [str(p) for p in Chassis("Too deep", (Bay("mgx-a", module="e1l-9-5mm"),)).check()]
+['error (module): Row 1 - Long 1.A: E1.L drive, 9.5 mm is 318.75 mm deep: the bay is 318 mm.']
+```
+
+`equipment` makes a part of it, so everything on this page works on it. The front shows each bay,
+empty or filled. The bays have the names MGX gives them, and the numbers of modules are the most that
+fit by size, before connectors, carriers and air:
+
+```pycon
+>>> from ictdesign.spaces.device_faces import face_drawing
+>>> part = server.equipment(load_w=900, weight_kg=28)
+>>> d = face_drawing(part)
+```
+
+<!-- output: d as fitted-rack-chassis.svg -->
+![Front of a 2 RU server: two cards in bays at the left, eighteen E3.S drives in a two unit bay in the middle, two 2.5 inch drives at the right and an empty bay over them](images/fitted-rack-chassis.svg)
+
+The plan shows how far each goes in from the front, the lower edge:
+
+```pycon
+>>> from ictdesign.spaces.rack_equipment import equipment_view
+>>> d = equipment_view(part, "top")
+```
+
+<!-- output: d as fitted-rack-chassis-plan.svg -->
+![Plan of the server with the outline of each bay and module at its depth](images/fitted-rack-chassis-plan.svg)
+
+The 3D model and NetBox read the same record of each bay. In the model the chassis is open where a bay
+is, and each module is a part of its own:
+
+```pycon
+>>> from ictdesign.ifc.racks import equipment_model
+>>> modules = equipment_model(part).elements[1:]
+>>> len(modules), modules[2].name, modules[2].origin
+(22, 'E3.S R1.2 2.3.C-1', (141.083, 0.0, 77.64))
+```
+
+NetBox gets a module bay for each bay and each module's place, with the kinds of module a bay takes,
+and the modules in them:
+
+```pycon
+>>> from ictdesign.spaces.fitted_racks import FittedRack, Placed, fitted_to_netbox
+>>> from ictdesign.spaces.rack_products import rack_product
+>>> one = FittedRack(rack_product("two-post-45u"), (Placed(10, part),))
+>>> data = fitted_to_netbox(one, "R03", "hall-1")
+>>> [t["model"] for t in data["module_types"]]
+['PCIe card, full height, full length', 'E3.S drive', '2.5 in drive, 15 mm']
+>>> data["module_bay_templates"][0]
+{'device_type': 'bay-chassis-ru', 'name': 'Row 1 - Long 1.B', 'position': 'Row 1 - Long 1.B', 'description': 'Takes: card, drive'}
+>>> len(data["module_bay_templates"]), len(data["modules"])
+(27, 22)
+```
+
+`chassis_types` gives a few generic ones to plan with, which are in the catalog too.
 
 ## Build your own
 
@@ -380,7 +485,7 @@ write_catalog("catalog.pdf")  # needs ictdesign[pdf]
 
 ```pycon
 >>> from ictdesign.cabling.rack_catalog import rack_sheets
->>> views, cabling, parts = rack_sheets(cabled)
+>>> views, flows, cabling, parts = rack_sheets(cabled)
 >>> d = views
 ```
 

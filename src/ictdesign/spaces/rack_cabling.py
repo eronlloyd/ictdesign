@@ -439,7 +439,9 @@ def cabling_elevation(rack: FittedRack) -> Drawing:
     d = _drawing(rack, "cabling")
     looks = {"singlemode": ("#e0b400", "Singlemode fiber"), "multimode": ("#1ba6a6",
              "Multimode fiber"), "copper": ("#2a62c9", "Copper")}  # fmt: skip
-    d.styles |= {k: Style(layer="equipment", stroke=c, width=1.0) for k, (c, _) in looks.items()}
+    d.styles |= {
+        f"cable-{k}": Style(layer="equipment", stroke=c, width=1.0) for k, (c, _) in looks.items()
+    }
     d.styles |= {f"{k}-key": Style(layer="notes", fill=c) for k, (c, _) in looks.items()}
     d.add(*_face_items(rack, rear=False))
     counts: Counter[str] = Counter()
@@ -451,7 +453,7 @@ def cabling_elevation(rack: FittedRack) -> Drawing:
         points = [(x, h - z) for x, _, z in link_path(rack, n)]
         if not k.b:
             points[-1] = (points[-1][0], -60.0)
-        d.add(Polyline(tuple(dict.fromkeys(points)), style=look, title=k.name))
+        d.add(Polyline(tuple(dict.fromkeys(points)), style=f"cable-{look}", title=k.name))
     d.add(Text(w / 2, h + 70, f"{rack.name}, cabling", 34.0))
     for i, (look, count) in enumerate(counts.items()):
         y = h + 125 + i * 45

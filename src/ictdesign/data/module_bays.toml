@@ -1,0 +1,378 @@
+# Module standards and the bays that take them (#1041). Read by ictdesign.spaces.module_bays.
+#
+# [[module]]: a module by its standard, in the size its standard gives: width_mm by height_mm is
+# its cross section lying flat (height_mm is the thickness), and depth_mm is how far it goes in.
+# A size the document gives in a drawing only is left out and never guessed. inlet_v is the AC
+# voltage of a module that has its own power inlet.
+#
+# [[bay]]: a type of bay in a chassis: its width, how many of the chassis's four locations it
+# takes, how deep a short and a long one may be, and takes, the kinds of module it was sized for.
+#
+# [[chassis]]: a generic chassis to plan with, and [[chassis_bay]] each of its bays: its type, the
+# first location from the left, and where not the usual, its row from the bottom, units high, deep
+# (short or long), module and count. No count means as many as go in.
+#
+# Standards and generic names only, no makers' part numbers.
+
+[[module]]
+slug = "e1s-9-5mm"
+name = "E1.S drive, 9.5 mm"
+label = "E1.S"
+kind = "drive"
+width_mm = 33.75
+height_mm = 9.5
+depth_mm = 118.75
+source = "SNIA SFF-TA-1006, Rev 2.0 (19 December 2025), section 5, tables 5-1 to 5-4, with its enclosure"
+
+[[module]]
+slug = "e1s-15mm"
+name = "E1.S drive, 15 mm"
+label = "E1.S"
+kind = "drive"
+width_mm = 33.75
+height_mm = 15
+depth_mm = 118.75
+source = "SNIA SFF-TA-1006, Rev 2.0 (19 December 2025), section 5, tables 5-1 to 5-4, with its enclosure"
+
+[[module]]
+slug = "e1s-25mm"
+name = "E1.S drive, 25 mm"
+label = "E1.S"
+kind = "drive"
+width_mm = 33.75
+height_mm = 25
+depth_mm = 118.75
+source = "SNIA SFF-TA-1006, Rev 2.0 (19 December 2025), section 5, tables 5-1 to 5-4, with its enclosure"
+
+[[module]]
+slug = "e1l-9-5mm"
+name = "E1.L drive, 9.5 mm"
+label = "E1.L"
+kind = "drive"
+width_mm = 38.4
+height_mm = 9.5
+depth_mm = 318.75
+source = "SNIA SFF-TA-1007, Rev 1.3 (2 September 2025), its table of dimensions"
+
+[[module]]
+slug = "e1l-18mm"
+name = "E1.L drive, 18 mm"
+label = "E1.L"
+kind = "drive"
+width_mm = 38.4
+height_mm = 18
+depth_mm = 318.75
+source = "SNIA SFF-TA-1007, Rev 1.3 (2 September 2025), its table of dimensions"
+
+[[module]]
+slug = "e3s"
+name = "E3.S drive"
+label = "E3.S"
+kind = "drive"
+width_mm = 76
+height_mm = 7.5
+depth_mm = 112.75
+source = "SNIA SFF-TA-1008, Rev 3.0a (10 July 2026), section 4, its table of dimensions"
+
+[[module]]
+slug = "e3s-2t"
+name = "E3.S 2T drive"
+label = "E3.S 2T"
+kind = "drive"
+width_mm = 76
+height_mm = 16.8
+depth_mm = 112.75
+source = "SNIA SFF-TA-1008, Rev 3.0a (10 July 2026), section 4, its table of dimensions"
+
+[[module]]
+slug = "e3l"
+name = "E3.L drive"
+label = "E3.L"
+kind = "drive"
+width_mm = 76
+height_mm = 7.5
+depth_mm = 142.2
+source = "SNIA SFF-TA-1008, Rev 3.0a (10 July 2026), section 4, its table of dimensions"
+
+[[module]]
+slug = "e3l-2t"
+name = "E3.L 2T drive"
+label = "E3.L 2T"
+kind = "drive"
+width_mm = 76
+height_mm = 16.8
+depth_mm = 142.2
+source = "SNIA SFF-TA-1008, Rev 3.0a (10 July 2026), section 4, its table of dimensions"
+
+[[module]]
+slug = "drive-2-5in-7mm"
+name = "2.5 in drive, 7 mm"
+label = "2.5 in"
+kind = "drive"
+width_mm = 69.85
+height_mm = 7
+depth_mm = 100.45
+source = "SNIA SFF-8201, Rev 3.4, table 3-1"
+
+[[module]]
+slug = "drive-2-5in-15mm"
+name = "2.5 in drive, 15 mm"
+label = "2.5 in"
+kind = "drive"
+width_mm = 69.85
+height_mm = 15
+depth_mm = 100.45
+source = "SNIA SFF-8201, Rev 3.4, table 3-1"
+
+[[module]]
+slug = "crps-185-73"
+name = "Redundant power supply, 73.5 x 40 x 185 mm"
+label = "CRPS"
+kind = "psu"
+width_mm = 73.5
+height_mm = 40
+depth_mm = 185
+inlet_v = 240
+source = "OCP M-CRPS Base Specification, Version 1.00 RC4 (1 November 2022), section 2.1; https://opencompute.org/documents/m-crps-r1-v1p0-rc4-pdf"
+
+[[module]]
+slug = "crps-185-60"
+name = "Redundant power supply, 60 x 40 x 185 mm"
+label = "CRPS"
+kind = "psu"
+width_mm = 60
+height_mm = 40
+depth_mm = 185
+inlet_v = 240
+source = "OCP M-CRPS Base Specification, Version 1.00 RC4 (1 November 2022), section 2.1; https://opencompute.org/documents/m-crps-r1-v1p0-rc4-pdf"
+
+[[module]]
+slug = "crps-265-73"
+name = "Redundant power supply, 73.5 x 40 x 265 mm"
+label = "CRPS"
+kind = "psu"
+width_mm = 73.5
+height_mm = 40
+depth_mm = 265
+inlet_v = 240
+source = "OCP M-CRPS Base Specification, Version 1.00 RC4 (1 November 2022), section 2.1; https://opencompute.org/documents/m-crps-r1-v1p0-rc4-pdf"
+
+[[module]]
+slug = "pcie-full-height-half-length"
+name = "PCIe card, full height, half length"
+label = "PCIe"
+kind = "card"
+width_mm = 120
+height_mm = 20.32
+depth_mm = 167
+source = "Card length and bracket height as commonly published for PCI Express cards, one slot (0.8 in) thick (needs validation, pending); https://www.thomas-krenn.com/en/wiki/Size_specification_/_form_factor_of_additional_cards"
+
+[[module]]
+slug = "pcie-full-height-full-length"
+name = "PCIe card, full height, full length"
+label = "PCIe"
+kind = "card"
+width_mm = 120
+height_mm = 20.32
+depth_mm = 311
+source = "Card length and bracket height as commonly published for PCI Express cards, one slot (0.8 in) thick (needs validation, pending); https://www.thomas-krenn.com/en/wiki/Size_specification_/_form_factor_of_additional_cards"
+
+[[module]]
+slug = "pcie-low-profile"
+name = "PCIe card, low profile, half length"
+label = "PCIe"
+kind = "card"
+width_mm = 79.2
+height_mm = 20.32
+depth_mm = 167
+source = "Card length and bracket height as commonly published for PCI Express cards, one slot (0.8 in) thick (needs validation, pending); https://www.thomas-krenn.com/en/wiki/Size_specification_/_form_factor_of_additional_cards"
+
+[[module]]
+slug = "ocp-nic-sff"
+name = "OCP NIC 3.0, small form factor"
+label = "NIC"
+kind = "card"
+width_mm = 76
+depth_mm = 115
+source = "OCP NIC 3.0 Design Specification, Rev 1.00 (December 2019), section 1.6.1, table 3, which gives the board; the opening and the height are in drawings only and are left out"
+
+[[bay]]
+slug = "mgx-a"
+name = "MGX bay, type A"
+letter = "A"
+purpose = "Sized for an E1.S drive or a power inlet"
+width_mm = 29.8
+locations = 1
+short_mm = 132.8
+long_mm = 318
+takes = ["drive", "power"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4.2"
+
+[[bay]]
+slug = "mgx-b"
+name = "MGX bay, type B"
+letter = "B"
+purpose = "Sized for a full height PCIe card"
+width_mm = 129.5
+locations = 1
+short_mm = 132.8
+long_mm = 318
+takes = ["card", "drive"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4.3"
+
+[[bay]]
+slug = "mgx-c"
+name = "MGX bay, type C"
+letter = "C"
+purpose = "Sized for two redundant power supplies side by side; as wide as types A and B and the divider"
+width_mm = 163.5
+locations = 2
+short_mm = 185
+long_mm = 318
+takes = ["psu", "card", "drive"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4.4, with the short depth it allows for power supplies"
+
+[[bay]]
+slug = "mgx-d"
+name = "MGX bay, type D"
+letter = "D"
+purpose = "Sized for two full height PCIe cards side by side; as wide as two of type B and the divider"
+width_mm = 263.2
+locations = 2
+short_mm = 132.8
+long_mm = 318
+takes = ["card", "drive"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4.5"
+
+[[bay]]
+slug = "mgx-e"
+name = "MGX bay, type E"
+letter = "E"
+purpose = "Sized for as wide as types B and C and the divider"
+width_mm = 297.2
+locations = 3
+short_mm = 132.8
+long_mm = 318
+takes = ["card", "drive"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4.6"
+
+[[chassis]]
+slug = "bay-chassis-1ru"
+name = "Chassis with empty bays, 1 RU"
+width_mm = 438
+height_mm = 44.45
+depth_mm = 808
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); the bays are a generic planning example"
+
+[[chassis_bay]]
+slug = "bay-chassis-1ru-bay-1"
+chassis = "bay-chassis-1ru"
+type = "mgx-b"
+location = 1
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-chassis-1ru-bay-2"
+chassis = "bay-chassis-1ru"
+type = "mgx-b"
+location = 2
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-chassis-1ru-bay-3"
+chassis = "bay-chassis-1ru"
+type = "mgx-b"
+location = 3
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-chassis-1ru-bay-4"
+chassis = "bay-chassis-1ru"
+type = "mgx-a"
+location = 4
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis]]
+slug = "bay-server-1ru"
+name = "Server in standard bays, 1 RU"
+width_mm = 438
+height_mm = 44.45
+depth_mm = 808
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); the bays are a generic planning example"
+
+[[chassis_bay]]
+slug = "bay-server-1ru-bay-1"
+chassis = "bay-server-1ru"
+type = "mgx-b"
+location = 1
+module = "pcie-full-height-full-length"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-server-1ru-bay-2"
+chassis = "bay-server-1ru"
+type = "mgx-c"
+location = 2
+module = "crps-185-73"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-server-1ru-bay-3"
+chassis = "bay-server-1ru"
+type = "mgx-b"
+location = 4
+deep = "short"
+module = "e1s-15mm"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis]]
+slug = "bay-server-2ru"
+name = "Storage server in standard bays, 2 RU"
+width_mm = 438
+height_mm = 88.9
+depth_mm = 808
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); the bays are a generic planning example"
+
+[[chassis_bay]]
+slug = "bay-server-2ru-bay-1"
+chassis = "bay-server-2ru"
+type = "mgx-b"
+location = 1
+module = "pcie-full-height-full-length"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-server-2ru-bay-2"
+chassis = "bay-server-2ru"
+type = "mgx-b"
+location = 1
+row = 2
+module = "pcie-full-height-full-length"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-server-2ru-bay-3"
+chassis = "bay-server-2ru"
+type = "mgx-c"
+location = 2
+units = 2
+deep = "short"
+module = "e3s"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-server-2ru-bay-4"
+chassis = "bay-server-2ru"
+type = "mgx-b"
+location = 4
+deep = "short"
+module = "drive-2-5in-15mm"
+source = "Generic planning example (needs validation, pending)"
+
+[[chassis_bay]]
+slug = "bay-server-2ru-bay-5"
+chassis = "bay-server-2ru"
+type = "mgx-b"
+location = 4
+row = 2
+source = "Generic planning example (needs validation, pending)"

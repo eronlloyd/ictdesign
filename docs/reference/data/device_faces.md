@@ -17,7 +17,9 @@ rack_equipment.toml, or of a device type in racks.toml, whose face is 482.6 mm w
 kind is port, bay, inlet, vent, label, connector (no network port: a module's power connector, a
 serial jack), handle, latch, light or button. contacts draws a connector's contacts from left to
 right, H for a high-power blade, L for a low-power one and S for a block of signal pins. color is
-a light's. Places read off a document's scaled figure say so in their source.
+a light's. honeycomb draws a vent as six-sided holes. fold_mm is how far a folding handle's grip
+lies to the right of its two mounts. depth_mm is how far a bay goes in, takes the kinds of module
+it is for, and module the standard module in it (module_bays.toml). Places read off a document's scaled figure say so in their source.
 
 A device with no rows here is arranged by the library, and its places are schematic.
 ```
@@ -26,101 +28,101 @@ A device with no rows here is arranged by the library, and its places are schema
 
 93 rows.
 
-| `slug` | `device` | `kind` | `name` | `x_mm` | `z_mm` | `width_mm` | `height_mm` | `color` | `side` | `contacts` | `assumed` | `count` | `rows` | `pitch_y_mm` | `pitch_x_mm` | `first` | `shape` | `group` | `group_gap_mm` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| psu-3kw-fan | psu-3kw | vent | fan | 46.9 | 20 | 31 | 34 |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| psu-3kw-power-light | psu-3kw | light | power light | 8.7 | 33.7 | 3 | 3 | blue |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| psu-3kw-fault-light | psu-3kw | light | fault light | 8.7 | 25.7 | 3 | 3 | amber |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| psu-3kw-latch | psu-3kw | latch | latch | 2.6 | 19.5 | 4.8 | 15.6 |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| psu-3kw-handle | psu-3kw | handle | handle | 46.9 | 20.1 | 46 | 5.9 |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| psu-3kw-rear-power-and-signal-connector | psu-3kw | connector | power and signal connector | 36.75 | 10.03 | 60.8 | 11.6 |  | rear | HHHHSLLL |  |  |  |  |  |  |  |  |  | [2] |
-| psu-3kw-rear-exhaust | psu-3kw | vent | exhaust | 36.75 | 28 | 66 | 18 |  | rear |  |  |  |  |  |  |  |  |  |  | [3] |
-| psu-12kw-fans | psu-12kw | vent | fans | 41.7 | 20 | 77 | 36 |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| psu-12kw-power-light | psu-12kw | light | power light | 9.2 | 32.9 | 3 | 3 | blue |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| psu-12kw-fault-light | psu-12kw | light | fault light | 9.2 | 28.2 | 3 | 3 | amber |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| psu-12kw-latch | psu-12kw | latch | latch | 23.2 | 6.1 | 16 | 5 |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| psu-12kw-handle | psu-12kw | handle | handle | 41.7 | 20 | 82 | 6.8 |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| psu-18kw-fans | psu-18kw | vent | fans | 41.7 | 20 | 77 | 36 |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| psu-18kw-power-light | psu-18kw | light | power light | 9.2 | 32.9 | 3 | 3 | blue |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| psu-18kw-fault-light | psu-18kw | light | fault light | 9.2 | 28.2 | 3 | 3 | amber |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| psu-18kw-latch | psu-18kw | latch | latch | 23.2 | 6.1 | 16 | 5 |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| psu-18kw-handle | psu-18kw | handle | handle | 41.7 | 20 | 82 | 6.8 |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| psu-12kw-rear-power-and-signal-connector | psu-12kw | connector | power and signal connector | 41.7 | 10 | 66.5 | 13.4 |  | rear | HHHHHHSLLL | true |  |  |  |  |  |  |  |  | [6] |
-| psu-12kw-rear-exhaust | psu-12kw | vent | exhaust | 41.7 | 28.5 | 76 | 19 |  | rear |  | true |  |  |  |  |  |  |  |  | [7] |
-| psu-18kw-rear-power-and-signal-connector | psu-18kw | connector | power and signal connector | 41.7 | 10 | 79 | 13.4 |  | rear | HHHHLLHHHHSLLL | true |  |  |  |  |  |  |  |  | [8] |
-| psu-18kw-rear-exhaust | psu-18kw | vent | exhaust | 41.7 | 28.5 | 76 | 19 |  | rear |  | true |  |  |  |  |  |  |  |  | [9] |
-| bbu-3kw-fan | bbu-3kw | vent | fan | 39.2 | 37.6 | 60 | 60 |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-check-button | bbu-3kw | button | check button | 13.1 | 72.6 | 9 | 9 |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-bbu-ok-light | bbu-3kw | light | BBU OK light | 25.3 | 76 | 3 | 3 | blue |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-low-v-light | bbu-3kw | light | low V light | 25.3 | 71 | 3 | 3 | amber |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-eol-light | bbu-3kw | light | EOL light | 54 | 76 | 3 | 3 | amber |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-fault-light | bbu-3kw | light | fault light | 54 | 71 | 3 | 3 | amber |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-latch | bbu-3kw | latch | latch | 39.3 | 82.5 | 14.2 | 8 |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-handle | bbu-3kw | handle | handle | 49 | 40.6 | 8 | 64 |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
-| bbu-3kw-rear-power-and-signal-connector | bbu-3kw | connector | power and signal connector | 39.05 | 12.72 | 44 | 11 |  | rear | HHSHH |  |  |  |  |  |  |  |  |  | [11] |
-| bbu-3kw-rear-exhaust | bbu-3kw | vent | exhaust | 39.05 | 51.5 | 63 | 55 |  | rear |  |  |  |  |  |  |  |  |  |  | [12] |
-| pmm-modbus | pmm | connector | Modbus {n} | 7.2 | 26.9 | 11.5 | 14.6 |  |  |  |  | 2 | 2 | 15.4 |  |  |  |  |  | [13] |
-| pmm-status-light | pmm | light | status light | 12.1 | 31.4 | 1.6 | 2.4 | blue |  |  |  |  |  |  |  |  |  |  |  | [13] |
-| pmm-fault-light | pmm | light | fault light | 12.1 | 21.6 | 1.6 | 2.4 | amber |  |  |  |  |  |  |  |  |  |  |  | [13] |
-| pmm-latch | pmm | latch | latch | 6.1 | 38.9 | 11.4 | 3 |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
-| pmm-handle | pmm | handle | handle | 14.1 | 20.5 | 1.6 | 28 |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
-| pmm-rear-power-and-signal-card-edge | pmm | connector | power and signal card edge | 7.5 | 20.3 | 1.6 | 31.6 |  | rear |  | true |  |  |  |  |  |  |  |  | [14] |
-| pmi-modbus | pmi | connector | Modbus {n} | 18.7 | 29.2 | 13 | 11 |  |  |  |  | 2 | 1 |  | 15.8 |  |  |  |  | [15] |
-| pmi-shelf | pmi | connector | Shelf {n} | 18.7 | 14.6 | 13 | 11 |  |  |  |  | 2 | 1 |  | 15.8 |  |  |  |  | [15] |
-| pmi-latch | pmi | latch | latch | 1.8 | 19.9 | 3.6 | 15.4 |  |  |  |  |  |  |  |  |  |  |  |  | [15] |
-| pmi-handle | pmi | handle | handle | 24 | 4.2 | 47 | 6 |  |  |  |  |  |  |  |  |  |  |  |  | [15] |
-| pmi-rear-power-and-signal-card-edge | pmi | connector | power and signal card edge | 24 | 2.5 | 33.9 | 1.6 |  | rear |  | true |  |  |  |  |  |  |  |  | [16] |
-| power-shelf-15kw-rear-ac-power-1 | power-shelf-15kw | inlet | ac-power 1 | 156.5 | 14.6 | 66 | 14 |  | rear |  |  |  |  |  |  |  |  |  |  | [17] |
-| power-shelf-15kw-rear-ac-power-2 | power-shelf-15kw | inlet | ac-power 2 | 380.5 | 14.6 | 66 | 14 |  | rear |  |  |  |  |  |  |  |  |  |  | [17] |
-| power-shelf-72kw-rear-ac-power-1 | power-shelf-72kw | inlet | ac-power 1 | 172 | 23 | 62 | 30 |  | rear |  | true |  |  |  |  |  |  |  |  | [18] |
-| power-shelf-72kw-rear-ac-power-2 | power-shelf-72kw | inlet | ac-power 2 | 365 | 23 | 62 | 30 |  | rear |  | true |  |  |  |  |  |  |  |  | [18] |
-| power-shelf-72kw-rear-ish | power-shelf-72kw | connector | ISH-{n} | 98 | 23 | 14 | 12 |  | rear |  | true | 2 |  |  | 16 |  |  |  |  | [19] |
-| power-shelf-72kw-rear-acl | power-shelf-72kw | connector | ACL-{n} | 423 | 23 | 14 | 12 |  | rear |  | true | 2 |  |  | 16 |  |  |  |  | [20] |
-| power-shelf-72kw-rear-bb-temp | power-shelf-72kw | connector | BB-Temp {n} | 72 | 33 | 9.5 | 6 |  | rear |  | true | 3 | 3 | 9 |  |  |  |  |  | [21] |
-| power-shelf-72kw-rear-bb-temp-right | power-shelf-72kw | connector | BB-Temp {n} | 465 | 33 | 9.5 | 6 |  | rear |  | true | 3 | 3 | 9 |  | 4 |  |  |  | [21] |
-| power-shelf-100kw-hvdc-rear-hvdc-power-1 | power-shelf-100kw-hvdc | inlet | hvdc-power 1 | 172 | 23.1 | 40 | 34 |  | rear |  | true |  |  |  |  |  |  |  |  | [22] |
-| power-shelf-100kw-hvdc-rear-hvdc-power-2 | power-shelf-100kw-hvdc | inlet | hvdc-power 2 | 365 | 23.1 | 40 | 34 |  | rear |  | true |  |  |  |  |  |  |  |  | [22] |
-| power-shelf-100kw-hvdc-rear-ish | power-shelf-100kw-hvdc | connector | ISH-{n} | 423 | 23 | 14 | 12 |  | rear |  | true | 2 |  |  | 16 |  |  |  |  | [23] |
-| power-shelf-160kw-hvdc-rear-hvdc-power-1 | power-shelf-160kw-hvdc | inlet | hvdc-power 1 | 241 | 23 | 40 | 34 |  | rear |  | true |  |  |  |  |  |  |  |  | [24] |
-| power-shelf-160kw-hvdc-rear-hvdc-power-2 | power-shelf-160kw-hvdc | inlet | hvdc-power 2 | 397 | 23 | 40 | 34 |  | rear |  | true |  |  |  |  |  |  |  |  | [24] |
-| power-shelf-160kw-hvdc-rear-hvdc-power-3 | power-shelf-160kw-hvdc | inlet | hvdc-power 3 | 689 | 23 | 40 | 34 |  | rear |  | true |  |  |  |  |  |  |  |  | [24] |
-| power-shelf-160kw-hvdc-rear-hvdc-power-4 | power-shelf-160kw-hvdc | inlet | hvdc-power 4 | 845 | 23 | 40 | 34 |  | rear |  | true |  |  |  |  |  |  |  |  | [24] |
-| power-shelf-160kw-hvdc-rear-ish | power-shelf-160kw-hvdc | connector | ISH-{n} | 930 | 23 | 14 | 12 |  | rear |  | true | 2 |  |  | 16 |  |  |  |  | [25] |
-| mgx-compute-tray-bay-1 | mgx-compute-tray | bay | Bay 1.B | 68.3 | 22.225 | 129.5 | 40.4 |  |  |  |  |  |  |  |  |  |  |  |  | [26] |
-| mgx-compute-tray-bay-2 | mgx-compute-tray | bay | Bay 2.3.C | 219 | 22.225 | 163.5 | 40.4 |  |  |  |  |  |  |  |  |  |  |  |  | [26] |
-| mgx-compute-tray-bay-3 | mgx-compute-tray | bay | Bay 4.B | 369.7 | 22.225 | 129.5 | 40.4 |  |  |  |  |  |  |  |  |  |  |  |  | [26] |
-| mgx-compute-tray-pcie-1 | mgx-compute-tray | bay | PCIe 1 | 68.3 | 31.5 | 120 | 18 |  |  |  | true |  |  |  |  |  |  |  |  | [27] |
-| mgx-compute-tray-pcie-2 | mgx-compute-tray | bay | PCIe 2 | 369.7 | 31.5 | 120 | 18 |  |  |  | true |  |  |  |  |  |  |  |  | [27] |
-| mgx-compute-tray-osfp-1 | mgx-compute-tray | port | osfp{n} | 45.8 | 12 |  |  |  |  |  | true | 2 |  |  | 45 |  | osfp |  |  | [27] |
-| mgx-compute-tray-osfp-3 | mgx-compute-tray | port | osfp{n} | 347.2 | 12 |  |  |  |  |  | true | 2 |  |  | 45 | 3 | osfp |  |  | [27] |
-| mgx-compute-tray-e1s | mgx-compute-tray | bay | E1.S {n} | 148 | 22.225 | 9.5 | 33.75 |  |  |  | true | 8 |  |  | 13.5 |  |  |  |  | [28] |
-| mgx-compute-tray-mgmt | mgx-compute-tray | port | mgmt | 270 | 22.225 |  |  |  |  |  | true |  |  |  |  |  | 8p8c-jack |  |  | [28] |
-| mgx-compute-tray-power | mgx-compute-tray | label | PWR | 289 | 22.225 | 12 | 5 |  |  |  | true |  |  |  |  |  |  |  |  | [28] |
-| mgx-switch-tray-vent-1 | mgx-switch-tray | vent | vent 1 | 170 | 22.225 | 320 | 34 |  |  |  | true |  |  |  |  |  |  |  |  | [29] |
-| mgx-switch-tray-mgmt | mgx-switch-tray | port | mgmt{n} | 352 | 22.225 |  |  |  |  |  | true | 3 |  |  | 14 |  | 8p8c-jack |  |  | [29] |
-| mgx-power-shelf-psu | mgx-power-shelf | bay | PSU {n} | 43 | 22.225 | 65 | 39 |  |  |  | true | 6 |  |  | 66.5 |  |  |  |  | [30] |
-| mgx-power-shelf-mgmt | mgx-power-shelf | port | mgmt | 423 | 22.225 |  |  |  |  |  | true |  |  |  |  |  | 8p8c-jack |  |  | [30] |
-| management-switch-1ru-rj45 | management-switch-1ru | port | {n} | 22 | 30 |  |  |  |  |  | true | 48 | 2 | 16 | 12.8 |  | 8p8c-jack | 6 | 4 | [31] |
-| management-switch-1ru-sfp | management-switch-1ru | port | sfp{n} | 357 | 14 |  |  |  |  |  | true | 4 |  |  | 16 |  | sfp28 |  |  | [31] |
-| switch-48-1u-rj45 | switch-48-1u | port | {n} | 66 | 30 |  |  |  |  |  | true | 48 | 2 | 16 | 12.8 |  | 8p8c-jack | 6 | 4 | [32] |
-| switch-48-1u-cages | switch-48-1u | port | sfp{n} | 392 | 30 |  |  |  |  |  | true | 4 | 2 | 16 | 16 |  | sfp-plus |  |  | [32] |
-| switch-48-1u-mgmt | switch-48-1u | port | mgmt | 430 | 30 |  |  |  |  |  | true |  |  |  |  |  | 8p8c-jack |  |  | [32] |
-| switch-48-poe-1u-rj45 | switch-48-poe-1u | port | {n} | 66 | 30 |  |  |  |  |  | true | 48 | 2 | 16 | 12.8 |  | 8p8c-jack | 6 | 4 | [32] |
-| switch-48-poe-1u-cages | switch-48-poe-1u | port | sfp{n} | 392 | 30 |  |  |  |  |  | true | 4 | 2 | 16 | 16 |  | sfp-plus |  |  | [32] |
-| switch-48-poe-1u-mgmt | switch-48-poe-1u | port | mgmt | 430 | 30 |  |  |  |  |  | true |  |  |  |  |  | 8p8c-jack |  |  | [32] |
-| interconnect-cartridge-27ru-upper | interconnect-cartridge-27ru | connector | compute {n} | 36.7 | 1174.2 | 60 | 15 |  |  |  |  | 10 | 10 | 44.45 |  | 1 |  |  |  | [33] |
-| interconnect-cartridge-27ru-switch | interconnect-cartridge-27ru | connector | switch {n} | 36.7 | 740.7 | 66 | 25 |  |  |  |  | 9 | 9 | 44.45 |  | 1 |  |  |  | [33] |
-| interconnect-cartridge-27ru-lower | interconnect-cartridge-27ru | connector | compute {n} | 36.7 | 329.65 | 60 | 15 |  |  |  |  | 8 | 8 | 44.45 |  | 11 |  |  |  | [33] |
-| mgx-compute-tray-rear-liquid | mgx-compute-tray | inlet | liquid {n} | 17 | 22.225 | 24 | 24 |  | rear |  | true | 2 |  |  | 404 |  |  |  |  | [34] |
-| mgx-compute-tray-rear-interconnect-1 | mgx-compute-tray | connector | interconnect {n} | 74.3 | 22.225 | 63 | 12 |  | rear |  | true | 2 |  |  | 74.7 | 1 |  |  |  | [34] |
-| mgx-compute-tray-rear-interconnect-2 | mgx-compute-tray | connector | interconnect {n} | 289.4 | 22.225 | 63 | 12 |  | rear |  | true | 2 |  |  | 74.7 | 3 |  |  |  | [34] |
-| mgx-switch-tray-rear-liquid | mgx-switch-tray | inlet | liquid {n} | 17 | 22.225 | 24 | 24 |  | rear |  | true | 2 |  |  | 404 |  |  |  |  | [35] |
-| mgx-switch-tray-rear-interconnect-1 | mgx-switch-tray | connector | interconnect {n} | 74.3 | 22.225 | 63 | 25 |  | rear |  | true | 2 |  |  | 74.7 | 1 |  |  |  | [35] |
-| mgx-switch-tray-rear-interconnect-2 | mgx-switch-tray | connector | interconnect {n} | 289.4 | 22.225 | 63 | 25 |  | rear |  | true | 2 |  |  | 74.7 | 3 |  |  |  | [35] |
-| blind-mate-manifold-lower-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 950.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  | [36] |
-| blind-mate-manifold-lower-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1016.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  | [36] |
-| blind-mate-manifold-upper-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 1862.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  | [36] |
-| blind-mate-manifold-upper-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1928.41 | 30 | 30 |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  | [36] |
+| `slug` | `device` | `kind` | `name` | `x_mm` | `z_mm` | `width_mm` | `height_mm` | `honeycomb` | `color` | `side` | `contacts` | `assumed` | `fold_mm` | `count` | `rows` | `pitch_y_mm` | `pitch_x_mm` | `first` | `depth_mm` | `shape` | `group` | `group_gap_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| psu-3kw-fan | psu-3kw | vent | fan | 46.9 | 20 | 31 | 34 | true |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| psu-3kw-power-light | psu-3kw | light | power light | 8.7 | 33.7 | 3 | 3 |  | blue |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| psu-3kw-fault-light | psu-3kw | light | fault light | 8.7 | 25.7 | 3 | 3 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| psu-3kw-latch | psu-3kw | latch | latch | 2.6 | 19.5 | 4.8 | 15.6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| psu-3kw-handle | psu-3kw | handle | handle | 46.9 | 20.1 | 46 | 5.9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| psu-3kw-rear-power-and-signal-connector | psu-3kw | connector | power and signal connector | 36.75 | 10.03 | 60.8 | 11.6 |  |  | rear | HHHHSLLL |  |  |  |  |  |  |  |  |  |  |  | [2] |
+| psu-3kw-rear-exhaust | psu-3kw | vent | exhaust | 36.75 | 28 | 66 | 18 |  |  | rear |  |  |  |  |  |  |  |  |  |  |  |  | [3] |
+| psu-12kw-fans | psu-12kw | vent | fans | 41.7 | 20 | 77 | 36 | true |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| psu-12kw-power-light | psu-12kw | light | power light | 9.2 | 32.9 | 3 | 3 |  | blue |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| psu-12kw-fault-light | psu-12kw | light | fault light | 9.2 | 28.2 | 3 | 3 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| psu-12kw-latch | psu-12kw | latch | latch | 23.2 | 6.1 | 16 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| psu-12kw-handle | psu-12kw | handle | handle | 41.7 | 20 | 82 | 6.8 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| psu-18kw-fans | psu-18kw | vent | fans | 41.7 | 20 | 77 | 36 | true |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| psu-18kw-power-light | psu-18kw | light | power light | 9.2 | 32.9 | 3 | 3 |  | blue |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| psu-18kw-fault-light | psu-18kw | light | fault light | 9.2 | 28.2 | 3 | 3 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| psu-18kw-latch | psu-18kw | latch | latch | 23.2 | 6.1 | 16 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| psu-18kw-handle | psu-18kw | handle | handle | 41.7 | 20 | 82 | 6.8 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| psu-12kw-rear-power-and-signal-connector | psu-12kw | connector | power and signal connector | 41.7 | 10 | 66.5 | 13.4 |  |  | rear | HHHHHHSLLL | true |  |  |  |  |  |  |  |  |  |  | [6] |
+| psu-12kw-rear-exhaust | psu-12kw | vent | exhaust | 41.7 | 28.5 | 76 | 19 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [7] |
+| psu-18kw-rear-power-and-signal-connector | psu-18kw | connector | power and signal connector | 41.7 | 10 | 79 | 13.4 |  |  | rear | HHHHLLHHHHSLLL | true |  |  |  |  |  |  |  |  |  |  | [8] |
+| psu-18kw-rear-exhaust | psu-18kw | vent | exhaust | 41.7 | 28.5 | 76 | 19 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [9] |
+| bbu-3kw-fan | bbu-3kw | vent | fan | 39 | 39.2 | 58 | 56 | true |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-check-button | bbu-3kw | button | check button | 13.1 | 72.6 | 9 | 9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-bbu-ok-light | bbu-3kw | light | BBU OK light | 25.3 | 76 | 3 | 3 |  | blue |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-low-v-light | bbu-3kw | light | low V light | 25.3 | 71 | 3 | 3 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-eol-light | bbu-3kw | light | EOL light | 54 | 76 | 3 | 3 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-fault-light | bbu-3kw | light | fault light | 54 | 71 | 3 | 3 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-latch | bbu-3kw | latch | latch | 39.3 | 82.5 | 14.2 | 8 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-handle | bbu-3kw | handle | handle | 49 | 39.2 | 8 | 72 |  |  |  |  |  | 10 |  |  |  |  |  |  |  |  |  | [10] |
+| bbu-3kw-rear-power-and-signal-connector | bbu-3kw | connector | power and signal connector | 39.05 | 12.72 | 44 | 11 |  |  | rear | HHSHH |  |  |  |  |  |  |  |  |  |  |  | [11] |
+| bbu-3kw-rear-exhaust | bbu-3kw | vent | exhaust | 39.05 | 51.5 | 63 | 55 |  |  | rear |  |  |  |  |  |  |  |  |  |  |  |  | [12] |
+| pmm-modbus | pmm | connector | Modbus {n} | 7.2 | 26.9 | 11.5 | 14.6 |  |  |  |  |  |  | 2 | 2 | 15.4 |  |  |  |  |  |  | [13] |
+| pmm-status-light | pmm | light | status light | 12.1 | 31.4 | 1.6 | 2.4 |  | blue |  |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
+| pmm-fault-light | pmm | light | fault light | 12.1 | 21.6 | 1.6 | 2.4 |  | amber |  |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
+| pmm-latch | pmm | latch | latch | 6.1 | 38.9 | 11.4 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
+| pmm-handle | pmm | handle | handle | 14.1 | 20.5 | 1.6 | 28 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
+| pmm-rear-power-and-signal-card-edge | pmm | connector | power and signal card edge | 7.5 | 20.3 | 1.6 | 31.6 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [14] |
+| pmi-modbus | pmi | connector | Modbus {n} | 18.7 | 29.2 | 13 | 11 |  |  |  |  |  |  | 2 | 1 |  | 15.8 |  |  |  |  |  | [15] |
+| pmi-shelf | pmi | connector | Shelf {n} | 18.7 | 14.6 | 13 | 11 |  |  |  |  |  |  | 2 | 1 |  | 15.8 |  |  |  |  |  | [15] |
+| pmi-latch | pmi | latch | latch | 1.8 | 19.9 | 3.6 | 15.4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [15] |
+| pmi-handle | pmi | handle | handle | 24 | 4.2 | 47 | 6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [15] |
+| pmi-rear-power-and-signal-card-edge | pmi | connector | power and signal card edge | 24 | 2.5 | 33.9 | 1.6 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [16] |
+| power-shelf-15kw-rear-ac-power-1 | power-shelf-15kw | inlet | ac-power 1 | 156.5 | 14.6 | 66 | 14 |  |  | rear |  |  |  |  |  |  |  |  |  |  |  |  | [17] |
+| power-shelf-15kw-rear-ac-power-2 | power-shelf-15kw | inlet | ac-power 2 | 380.5 | 14.6 | 66 | 14 |  |  | rear |  |  |  |  |  |  |  |  |  |  |  |  | [17] |
+| power-shelf-72kw-rear-ac-power-1 | power-shelf-72kw | inlet | ac-power 1 | 172 | 23 | 62 | 30 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [18] |
+| power-shelf-72kw-rear-ac-power-2 | power-shelf-72kw | inlet | ac-power 2 | 365 | 23 | 62 | 30 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [18] |
+| power-shelf-72kw-rear-ish | power-shelf-72kw | connector | ISH-{n} | 98 | 23 | 14 | 12 |  |  | rear |  | true |  | 2 |  |  | 16 |  |  |  |  |  | [19] |
+| power-shelf-72kw-rear-acl | power-shelf-72kw | connector | ACL-{n} | 423 | 23 | 14 | 12 |  |  | rear |  | true |  | 2 |  |  | 16 |  |  |  |  |  | [20] |
+| power-shelf-72kw-rear-bb-temp | power-shelf-72kw | connector | BB-Temp {n} | 72 | 33 | 9.5 | 6 |  |  | rear |  | true |  | 3 | 3 | 9 |  |  |  |  |  |  | [21] |
+| power-shelf-72kw-rear-bb-temp-right | power-shelf-72kw | connector | BB-Temp {n} | 465 | 33 | 9.5 | 6 |  |  | rear |  | true |  | 3 | 3 | 9 |  | 4 |  |  |  |  | [21] |
+| power-shelf-100kw-hvdc-rear-hvdc-power-1 | power-shelf-100kw-hvdc | inlet | hvdc-power 1 | 172 | 23.1 | 40 | 34 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [22] |
+| power-shelf-100kw-hvdc-rear-hvdc-power-2 | power-shelf-100kw-hvdc | inlet | hvdc-power 2 | 365 | 23.1 | 40 | 34 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [22] |
+| power-shelf-100kw-hvdc-rear-ish | power-shelf-100kw-hvdc | connector | ISH-{n} | 423 | 23 | 14 | 12 |  |  | rear |  | true |  | 2 |  |  | 16 |  |  |  |  |  | [23] |
+| power-shelf-160kw-hvdc-rear-hvdc-power-1 | power-shelf-160kw-hvdc | inlet | hvdc-power 1 | 241 | 23 | 40 | 34 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [24] |
+| power-shelf-160kw-hvdc-rear-hvdc-power-2 | power-shelf-160kw-hvdc | inlet | hvdc-power 2 | 397 | 23 | 40 | 34 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [24] |
+| power-shelf-160kw-hvdc-rear-hvdc-power-3 | power-shelf-160kw-hvdc | inlet | hvdc-power 3 | 689 | 23 | 40 | 34 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [24] |
+| power-shelf-160kw-hvdc-rear-hvdc-power-4 | power-shelf-160kw-hvdc | inlet | hvdc-power 4 | 845 | 23 | 40 | 34 |  |  | rear |  | true |  |  |  |  |  |  |  |  |  |  | [24] |
+| power-shelf-160kw-hvdc-rear-ish | power-shelf-160kw-hvdc | connector | ISH-{n} | 930 | 23 | 14 | 12 |  |  | rear |  | true |  | 2 |  |  | 16 |  |  |  |  |  | [25] |
+| mgx-compute-tray-bay-1 | mgx-compute-tray | bay | Bay 1.B | 68.3 | 22.225 | 129.5 | 40.4 |  |  |  |  |  |  |  |  |  |  |  | 318 |  |  |  | [26] |
+| mgx-compute-tray-bay-2 | mgx-compute-tray | bay | Bay 2.3.C | 219 | 22.225 | 163.5 | 40.4 |  |  |  |  |  |  |  |  |  |  |  | 318 |  |  |  | [26] |
+| mgx-compute-tray-bay-3 | mgx-compute-tray | bay | Bay 4.B | 369.7 | 22.225 | 129.5 | 40.4 |  |  |  |  |  |  |  |  |  |  |  | 318 |  |  |  | [26] |
+| mgx-compute-tray-pcie-1 | mgx-compute-tray | bay | PCIe 1 | 68.3 | 31.5 | 120 | 18 |  |  |  |  | true |  |  |  |  |  |  | 318 |  |  |  | [27] |
+| mgx-compute-tray-pcie-2 | mgx-compute-tray | bay | PCIe 2 | 369.7 | 31.5 | 120 | 18 |  |  |  |  | true |  |  |  |  |  |  | 318 |  |  |  | [27] |
+| mgx-compute-tray-osfp-1 | mgx-compute-tray | port | osfp{n} | 45.8 | 12 |  |  |  |  |  |  | true |  | 2 |  |  | 45 |  |  | osfp |  |  | [27] |
+| mgx-compute-tray-osfp-3 | mgx-compute-tray | port | osfp{n} | 347.2 | 12 |  |  |  |  |  |  | true |  | 2 |  |  | 45 | 3 |  | osfp |  |  | [27] |
+| mgx-compute-tray-e1s | mgx-compute-tray | bay | E1.S {n} | 148 | 22.225 | 9.5 | 33.75 |  |  |  |  | true |  | 8 |  |  | 13.5 |  | 132.8 |  |  |  | [28] |
+| mgx-compute-tray-mgmt | mgx-compute-tray | port | mgmt | 270 | 22.225 |  |  |  |  |  |  | true |  |  |  |  |  |  |  | 8p8c-jack |  |  | [28] |
+| mgx-compute-tray-power | mgx-compute-tray | label | PWR | 289 | 22.225 | 12 | 5 |  |  |  |  | true |  |  |  |  |  |  |  |  |  |  | [28] |
+| mgx-switch-tray-vent-1 | mgx-switch-tray | vent | vent 1 | 170 | 22.225 | 320 | 34 |  |  |  |  | true |  |  |  |  |  |  |  |  |  |  | [29] |
+| mgx-switch-tray-mgmt | mgx-switch-tray | port | mgmt{n} | 352 | 22.225 |  |  |  |  |  |  | true |  | 3 |  |  | 14 |  |  | 8p8c-jack |  |  | [29] |
+| mgx-power-shelf-psu | mgx-power-shelf | bay | PSU {n} | 43 | 22.225 | 65 | 39 |  |  |  |  | true |  | 6 |  |  | 66.5 |  |  |  |  |  | [30] |
+| mgx-power-shelf-mgmt | mgx-power-shelf | port | mgmt | 423 | 22.225 |  |  |  |  |  |  | true |  |  |  |  |  |  |  | 8p8c-jack |  |  | [30] |
+| management-switch-1ru-rj45 | management-switch-1ru | port | {n} | 22 | 30 |  |  |  |  |  |  | true |  | 48 | 2 | 16 | 12.8 |  |  | 8p8c-jack | 6 | 4 | [31] |
+| management-switch-1ru-sfp | management-switch-1ru | port | sfp{n} | 357 | 14 |  |  |  |  |  |  | true |  | 4 |  |  | 16 |  |  | sfp28 |  |  | [31] |
+| switch-48-1u-rj45 | switch-48-1u | port | {n} | 66 | 30 |  |  |  |  |  |  | true |  | 48 | 2 | 16 | 12.8 |  |  | 8p8c-jack | 6 | 4 | [32] |
+| switch-48-1u-cages | switch-48-1u | port | sfp{n} | 392 | 30 |  |  |  |  |  |  | true |  | 4 | 2 | 16 | 16 |  |  | sfp-plus |  |  | [32] |
+| switch-48-1u-mgmt | switch-48-1u | port | mgmt | 430 | 30 |  |  |  |  |  |  | true |  |  |  |  |  |  |  | 8p8c-jack |  |  | [32] |
+| switch-48-poe-1u-rj45 | switch-48-poe-1u | port | {n} | 66 | 30 |  |  |  |  |  |  | true |  | 48 | 2 | 16 | 12.8 |  |  | 8p8c-jack | 6 | 4 | [32] |
+| switch-48-poe-1u-cages | switch-48-poe-1u | port | sfp{n} | 392 | 30 |  |  |  |  |  |  | true |  | 4 | 2 | 16 | 16 |  |  | sfp-plus |  |  | [32] |
+| switch-48-poe-1u-mgmt | switch-48-poe-1u | port | mgmt | 430 | 30 |  |  |  |  |  |  | true |  |  |  |  |  |  |  | 8p8c-jack |  |  | [32] |
+| interconnect-cartridge-27ru-upper | interconnect-cartridge-27ru | connector | compute {n} | 36.7 | 1174.2 | 60 | 15 |  |  |  |  |  |  | 10 | 10 | 44.45 |  | 1 |  |  |  |  | [33] |
+| interconnect-cartridge-27ru-switch | interconnect-cartridge-27ru | connector | switch {n} | 36.7 | 740.7 | 66 | 25 |  |  |  |  |  |  | 9 | 9 | 44.45 |  | 1 |  |  |  |  | [33] |
+| interconnect-cartridge-27ru-lower | interconnect-cartridge-27ru | connector | compute {n} | 36.7 | 329.65 | 60 | 15 |  |  |  |  |  |  | 8 | 8 | 44.45 |  | 11 |  |  |  |  | [33] |
+| mgx-compute-tray-rear-liquid | mgx-compute-tray | inlet | liquid {n} | 17 | 22.225 | 24 | 24 |  |  | rear |  | true |  | 2 |  |  | 404 |  |  |  |  |  | [34] |
+| mgx-compute-tray-rear-interconnect-1 | mgx-compute-tray | connector | interconnect {n} | 74.3 | 22.225 | 63 | 12 |  |  | rear |  | true |  | 2 |  |  | 74.7 | 1 |  |  |  |  | [34] |
+| mgx-compute-tray-rear-interconnect-2 | mgx-compute-tray | connector | interconnect {n} | 289.4 | 22.225 | 63 | 12 |  |  | rear |  | true |  | 2 |  |  | 74.7 | 3 |  |  |  |  | [34] |
+| mgx-switch-tray-rear-liquid | mgx-switch-tray | inlet | liquid {n} | 17 | 22.225 | 24 | 24 |  |  | rear |  | true |  | 2 |  |  | 404 |  |  |  |  |  | [35] |
+| mgx-switch-tray-rear-interconnect-1 | mgx-switch-tray | connector | interconnect {n} | 74.3 | 22.225 | 63 | 25 |  |  | rear |  | true |  | 2 |  |  | 74.7 | 1 |  |  |  |  | [35] |
+| mgx-switch-tray-rear-interconnect-2 | mgx-switch-tray | connector | interconnect {n} | 289.4 | 22.225 | 63 | 25 |  |  | rear |  | true |  | 2 |  |  | 74.7 | 3 |  |  |  |  | [35] |
+| blind-mate-manifold-lower-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 950.41 | 30 | 30 |  |  |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  |  | [36] |
+| blind-mate-manifold-lower-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1016.41 | 30 | 30 |  |  |  |  |  |  | 6 | 6 | 144 |  | 7 |  |  |  |  | [36] |
+| blind-mate-manifold-upper-a | blind-mate-manifold | inlet | liquid A{n} | 25.4 | 1862.41 | 30 | 30 |  |  |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  |  | [36] |
+| blind-mate-manifold-upper-b | blind-mate-manifold | inlet | liquid B{n} | 25.4 | 1928.41 | 30 | 30 |  |  |  |  |  |  | 6 | 6 | 144 |  | 1 |  |  |  |  | [36] |
 
 **Sources**
 

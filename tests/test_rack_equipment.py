@@ -1,6 +1,7 @@
 """spaces.rack_equipment and spaces.fitted_racks: the parts, their drawings, and racks of them."""
 
 import json
+from dataclasses import replace
 from itertools import pairwise
 
 import pytest
@@ -116,7 +117,10 @@ def test_checks_find_what_does_not_fit():
     assert ("position", "error") in check(Placed(44, chassis, 1000, 50))
     assert ("position", "error") in check(Placed(1, equipment("cdu-2mw")))
     assert ("width", "error") in check(ok, product=rack_product("mgx"))
-    assert ("depth", "error") in check(ok, product=rack_product("two-post-45u"))
+    # A two-post rack is open at the rear, so depth is no limit there.
+    assert "depth" not in {k for k, _ in check(ok, product=rack_product("two-post-45u"))}
+    long = Placed(1, replace(chassis, depth_mm=2000), 1000, 50)
+    assert ("depth", "error") in check(long)
     heavy_load = Placed(1, chassis, load_w=61000, weight_kg=50)
     assert ("power", "error") in check(heavy_load, Placed(3, shelf, weight_kg=40))
     assert ("power", "warning") in check(Placed(1, chassis, weight_kg=50))
