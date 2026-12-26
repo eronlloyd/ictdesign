@@ -51,15 +51,16 @@ Pick a frame and say how many of each accessory it gets:
 `bom(racks=4)` counts the parts of four of them. The counts are typical of makers' data sheets
 and need checking against the product you buy.
 
-`product_elevation` draws the front, with every unit numbered from the bottom:
+`product_views` draws the front, with every unit numbered from the bottom, and the right side
+(`product_elevation` and `product_side` draw one of them):
 
 ```pycon
->>> from ictdesign.spaces.rack_products import product_elevation
->>> d = product_elevation(two_post)
+>>> from ictdesign.spaces.rack_products import product_views
+>>> d = product_views(two_post)
 ```
 
 <!-- output: d as rack-product-two-post.svg -->
-![Front of a 45U two-post rack with a vertical cable manager on each side](images/rack-product-two-post.svg)
+![Front of a 45U two-post rack with a vertical cable manager on each side, and its right side with one channel upright on a 381 mm deep base](images/rack-product-two-post.svg)
 
 `rack_type()` gives the rack to [`spaces.racks`](../reference/spaces/racks.md), to mount devices
 in or place on a floor:
@@ -138,11 +139,11 @@ the maker. A lighter door and a cross brace, which takes one OU, clear both erro
 ... }
 >>> check(braced, gear_kg=1100, units=38, weights_kg=weights_kg)
 []
->>> d = product_elevation(braced)
+>>> d = product_views(braced)
 ```
 
 <!-- output: d as rack-product-orv3.svg -->
-![Front of an Open Rack V3 frame with 44 OU, its busbar at the center and a cross brace at OU 23](images/rack-product-orv3.svg)
+![Front of an Open Rack V3 frame with 44 OU, its busbar at the center and a cross brace at OU 23, and its right side, 1068 mm deep](images/rack-product-orv3.svg)
 
 ## What comes next
 

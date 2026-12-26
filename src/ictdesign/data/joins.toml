@@ -242,6 +242,8 @@ length_mm = 100.0
 height_mm = 12.0
 depth_mm = 13.0
 connections = 2
+polish = "apc"
+polish_source = "SC/APC is the usual PON connector: Cisco, Passive Optical Networks: Cabling Considerations and Reference Architectures (OLT and ONT ports are SC/APC; fan-out splitters come with SC-APC, LC-APC or MPO); splitters are also sold with SC/UPC (CommScope, Bare Splitter and Coupler Specification Guide). ITU-T G.9807.1 clause B.9.2.8.3 limits each reflection on the fiber plant to -35 dB and names no polish"
 schematic = ["length_mm", "height_mm"]
 mated_return_loss_db = { mm = 20, upc = 40, apc = 60 }
 return_loss_db = 40
@@ -260,6 +262,8 @@ length_mm = 100.0
 height_mm = 12.0
 depth_mm = 13.0
 connections = 2
+polish = "apc"
+polish_source = "SC/APC is the usual PON connector: Cisco, Passive Optical Networks: Cabling Considerations and Reference Architectures (OLT and ONT ports are SC/APC; fan-out splitters come with SC-APC, LC-APC or MPO); splitters are also sold with SC/UPC (CommScope, Bare Splitter and Coupler Specification Guide). ITU-T G.9807.1 clause B.9.2.8.3 limits each reflection on the fiber plant to -35 dB and names no polish"
 schematic = ["length_mm", "height_mm"]
 mated_return_loss_db = { mm = 20, upc = 40, apc = 60 }
 return_loss_db = 40
@@ -278,6 +282,8 @@ length_mm = 100.0
 height_mm = 12.0
 depth_mm = 13.0
 connections = 2
+polish = "apc"
+polish_source = "SC/APC is the usual PON connector: Cisco, Passive Optical Networks: Cabling Considerations and Reference Architectures (OLT and ONT ports are SC/APC; fan-out splitters come with SC-APC, LC-APC or MPO); splitters are also sold with SC/UPC (CommScope, Bare Splitter and Coupler Specification Guide). ITU-T G.9807.1 clause B.9.2.8.3 limits each reflection on the fiber plant to -35 dB and names no polish"
 schematic = ["length_mm", "height_mm"]
 mated_return_loss_db = { mm = 20, upc = 40, apc = 60 }
 return_loss_db = 40
@@ -296,6 +302,8 @@ length_mm = 120.0
 height_mm = 12.0
 depth_mm = 13.0
 connections = 2
+polish = "apc"
+polish_source = "SC/APC is the usual PON connector: Cisco, Passive Optical Networks: Cabling Considerations and Reference Architectures (OLT and ONT ports are SC/APC; fan-out splitters come with SC-APC, LC-APC or MPO); splitters are also sold with SC/UPC (CommScope, Bare Splitter and Coupler Specification Guide). ITU-T G.9807.1 clause B.9.2.8.3 limits each reflection on the fiber plant to -35 dB and names no polish"
 schematic = ["length_mm", "height_mm"]
 mated_return_loss_db = { mm = 20, upc = 40, apc = 60 }
 return_loss_db = 40
@@ -314,6 +322,8 @@ length_mm = 140.0
 height_mm = 12.0
 depth_mm = 13.0
 connections = 2
+polish = "apc"
+polish_source = "SC/APC is the usual PON connector: Cisco, Passive Optical Networks: Cabling Considerations and Reference Architectures (OLT and ONT ports are SC/APC; fan-out splitters come with SC-APC, LC-APC or MPO); splitters are also sold with SC/UPC (CommScope, Bare Splitter and Coupler Specification Guide). ITU-T G.9807.1 clause B.9.2.8.3 limits each reflection on the fiber plant to -35 dB and names no polish"
 schematic = ["length_mm", "height_mm"]
 mated_return_loss_db = { mm = 20, upc = 40, apc = 60 }
 return_loss_db = 40

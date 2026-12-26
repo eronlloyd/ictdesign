@@ -1,0 +1,1 @@
+Cassette and splitter sheets show the part with its cover off, each fiber in its TIA-598 color and numbered to its port, and both ends face on with every port's opening: LC in duplex pairs, SC or MPO. `parts.joins.join_face`, `join_open` and `adapter_face` draw them.

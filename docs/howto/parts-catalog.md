@@ -135,7 +135,8 @@ them, its purchasing fields:
 
 ![A spec sheet for a 100GBASE-LR4 QSFP28 with its top, side and optical face views, its specification and a purchasing table](images/parts-catalog-transceiver.svg)
 
-A passive part's sheet draws it from the side with a row per port:
+A cassette's or splitter's sheet shows it with its cover off, each fiber numbered to its port,
+and both ends face on with every port's opening:
 
 ```pycon
 >>> d = catalog.passive_sheet(mine.passives[0], mine, sheet="3 of 3")
@@ -143,7 +144,38 @@ A passive part's sheet draws it from the side with a row per port:
 
 <!-- output: d as parts-catalog-cassette.svg -->
 
-![A spec sheet for an MPO-12 to LC cassette drawn from the side, with its specification and purchasing table](images/parts-catalog-cassette.svg)
+![A spec sheet for an MPO-12 to LC cassette with its twelve colored fibers inside, its front with six LC duplex openings and its rear with one MPO opening, its specification and purchasing table](images/parts-catalog-cassette.svg)
+
+[`parts.joins`](../reference/parts/joins.md) draws one end alone. PLC splitters come with SC/APC
+ports in [`data/joins.toml`](../reference/data/joins.md), the usual connector on a passive optical
+network, so their adapters are green:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Use
+>>> from ictdesign.parts.joins import JOIN_STYLES, join, join_face
+>>> join("plc-splitter-1x8").polish
+'apc'
+>>> d = Drawing(view=(0, 0, 1, 1), units="mm", styles=dict(JOIN_STYLES))
+>>> _ = d.add(Use(join_face("plc-splitter-1x8", "b")))
+>>> d = d.fit(4)
+```
+
+<!-- output: d as parts-catalog-splitter-face.svg -->
+
+![The output end of a 1:8 splitter: a row of eight green SC/APC adapters, numbered, each with its key slot up and its white sleeve inside](images/parts-catalog-splitter-face.svg)
+
+A flat-polished plug in an angled port leaves an air gap that adds loss and reflects light, so a
+channel reports one:
+
+```pycon
+>>> from ictdesign.cabling.chain import diagnose
+>>> feeder = "bulk Feeder, OS2, 20 m, b SC/UPC"
+>>> for error in diagnose(f"{feeder} | part plc-splitter-1x8"):
+...     print(error.message)
+Item 2: UPC plugs enter APC ports at items 1 and 2.
+>>> diagnose(f"{feeder} | part plc-splitter-1x8, polish upc")
+[]
+```
 
 `write()` puts the index, the sheets and the PDF in a folder, as for any catalog
 ([Write the catalog](catalog.md#write-the-catalog)). Prices and lead times change; keep your

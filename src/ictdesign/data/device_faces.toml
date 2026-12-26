@@ -9,7 +9,738 @@
 # cage or the bay. assumed marks a place no document gives. device is a slug of
 # rack_equipment.toml, or of a device type in racks.toml, whose face is 482.6 mm wide with its ears.
 #
+# kind is port, bay, inlet, vent, label, connector (no network port: a module's power connector, a
+# serial jack), handle, latch, light or button. contacts draws a connector's contacts from left to
+# right, H for a high-power blade, L for a low-power one and S for a block of signal pins. color is
+# a light's. Places read off a document's scaled figure say so in their source.
+#
 # A device with no rows here is arranged by the library, and its places are schematic.
+
+# --- modules and power shelves ---------------------------------------------------------------------
+
+[[slot]]
+slug = "psu-3kw-fan"
+device = "psu-3kw"
+kind = "vent"
+name = "fan"
+x_mm = 46.9
+z_mm = 20
+width_mm = 31
+height_mm = 34
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.26 and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-3kw-power-light"
+device = "psu-3kw"
+kind = "light"
+name = "power light"
+x_mm = 8.7
+z_mm = 33.7
+width_mm = 3
+height_mm = 3
+color = "blue"
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.26 and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-3kw-fault-light"
+device = "psu-3kw"
+kind = "light"
+name = "fault light"
+x_mm = 8.7
+z_mm = 25.7
+width_mm = 3
+height_mm = 3
+color = "amber"
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.26 and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-3kw-latch"
+device = "psu-3kw"
+kind = "latch"
+name = "latch"
+x_mm = 2.6
+z_mm = 19.5
+width_mm = 4.8
+height_mm = 15.6
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.26 and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-3kw-handle"
+device = "psu-3kw"
+kind = "handle"
+name = "handle"
+x_mm = 46.9
+z_mm = 20.1
+width_mm = 46
+height_mm = 5.9
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.26 and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-3kw-rear-power-and-signal-connector"
+device = "psu-3kw"
+side = "rear"
+kind = "connector"
+name = "power and signal connector"
+x_mm = 36.75
+z_mm = 10.03
+width_mm = 60.8
+height_mm = 11.6
+contacts = "HHHHSLLL"
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), sections 7.7 and 7.8 and its mechanical drawing: the connector's middle is 36.75 mm from each side and 10.03 mm up"
+
+[[slot]]
+slug = "psu-3kw-rear-exhaust"
+device = "psu-3kw"
+side = "rear"
+kind = "vent"
+name = "exhaust"
+x_mm = 36.75
+z_mm = 28
+width_mm = 66
+height_mm = 18
+source = "OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), sections 7.7 and 7.8 and its mechanical drawing: the connector's middle is 36.75 mm from each side and 10.03 mm up; the vent over it is read off its scale"
+
+[[slot]]
+slug = "psu-12kw-fans"
+device = "psu-12kw"
+kind = "vent"
+name = "fans"
+x_mm = 41.7
+z_mm = 20
+width_mm = 77
+height_mm = 36
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.28 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-12kw-power-light"
+device = "psu-12kw"
+kind = "light"
+name = "power light"
+x_mm = 9.2
+z_mm = 32.9
+width_mm = 3
+height_mm = 3
+color = "blue"
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.28 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-12kw-fault-light"
+device = "psu-12kw"
+kind = "light"
+name = "fault light"
+x_mm = 9.2
+z_mm = 28.2
+width_mm = 3
+height_mm = 3
+color = "amber"
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.28 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-12kw-latch"
+device = "psu-12kw"
+kind = "latch"
+name = "latch"
+x_mm = 23.2
+z_mm = 6.1
+width_mm = 16
+height_mm = 5
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.28 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-12kw-handle"
+device = "psu-12kw"
+kind = "handle"
+name = "handle"
+x_mm = 41.7
+z_mm = 20
+width_mm = 82
+height_mm = 6.8
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.28 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-18kw-fans"
+device = "psu-18kw"
+kind = "vent"
+name = "fans"
+x_mm = 41.7
+z_mm = 20
+width_mm = 77
+height_mm = 36
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.25 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-18kw-power-light"
+device = "psu-18kw"
+kind = "light"
+name = "power light"
+x_mm = 9.2
+z_mm = 32.9
+width_mm = 3
+height_mm = 3
+color = "blue"
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.25 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-18kw-fault-light"
+device = "psu-18kw"
+kind = "light"
+name = "fault light"
+x_mm = 9.2
+z_mm = 28.2
+width_mm = 3
+height_mm = 3
+color = "amber"
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.25 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-18kw-latch"
+device = "psu-18kw"
+kind = "latch"
+name = "latch"
+x_mm = 23.2
+z_mm = 6.1
+width_mm = 16
+height_mm = 5
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.25 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-18kw-handle"
+device = "psu-18kw"
+kind = "handle"
+name = "handle"
+x_mm = 41.7
+z_mm = 20
+width_mm = 82
+height_mm = 6.8
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.25 and figure 9, whose scale the places are read from"
+
+[[slot]]
+slug = "psu-12kw-rear-power-and-signal-connector"
+device = "psu-12kw"
+side = "rear"
+kind = "connector"
+name = "power and signal connector"
+x_mm = 41.7
+z_mm = 10
+width_mm = 66.5
+height_mm = 13.4
+contacts = "HHHHHHSLLL"
+assumed = true
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 8.7 and figures 13 and 14; the figure shows it low on the rear and gives no distances"
+
+[[slot]]
+slug = "psu-12kw-rear-exhaust"
+device = "psu-12kw"
+side = "rear"
+kind = "vent"
+name = "exhaust"
+x_mm = 41.7
+z_mm = 28.5
+width_mm = 76
+height_mm = 19
+assumed = true
+source = "OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), figure 14; the figure shows it low on the rear and gives no distances"
+
+[[slot]]
+slug = "psu-18kw-rear-power-and-signal-connector"
+device = "psu-18kw"
+side = "rear"
+kind = "connector"
+name = "power and signal connector"
+x_mm = 41.7
+z_mm = 10
+width_mm = 79
+height_mm = 13.4
+contacts = "HHHHLLHHHHSLLL"
+assumed = true
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, sections 3.29 and 7.7 and figures 12 and 13; the figure shows it low on the rear and gives no distances"
+
+[[slot]]
+slug = "psu-18kw-rear-exhaust"
+device = "psu-18kw"
+side = "rear"
+kind = "vent"
+name = "exhaust"
+x_mm = 41.7
+z_mm = 28.5
+width_mm = 76
+height_mm = 19
+assumed = true
+source = "OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, figure 13; the figure shows it low on the rear and gives no distances"
+
+[[slot]]
+slug = "bbu-3kw-fan"
+device = "bbu-3kw"
+kind = "vent"
+name = "fan"
+x_mm = 39.2
+z_mm = 37.6
+width_mm = 60
+height_mm = 60
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-check-button"
+device = "bbu-3kw"
+kind = "button"
+name = "check button"
+x_mm = 13.1
+z_mm = 72.6
+width_mm = 9
+height_mm = 9
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-bbu-ok-light"
+device = "bbu-3kw"
+kind = "light"
+name = "BBU OK light"
+x_mm = 25.3
+z_mm = 76
+width_mm = 3
+height_mm = 3
+color = "blue"
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-low-v-light"
+device = "bbu-3kw"
+kind = "light"
+name = "low V light"
+x_mm = 25.3
+z_mm = 71
+width_mm = 3
+height_mm = 3
+color = "amber"
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-eol-light"
+device = "bbu-3kw"
+kind = "light"
+name = "EOL light"
+x_mm = 54
+z_mm = 76
+width_mm = 3
+height_mm = 3
+color = "amber"
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-fault-light"
+device = "bbu-3kw"
+kind = "light"
+name = "fault light"
+x_mm = 54
+z_mm = 71
+width_mm = 3
+height_mm = 3
+color = "amber"
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-latch"
+device = "bbu-3kw"
+kind = "latch"
+name = "latch"
+x_mm = 39.3
+z_mm = 82.5
+width_mm = 14.2
+height_mm = 8
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-handle"
+device = "bbu-3kw"
+kind = "handle"
+name = "handle"
+x_mm = 49
+z_mm = 40.6
+width_mm = 8
+height_mm = 64
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, sections 7.5 and 8.4 to 8.6 and its mechanical drawing, whose scale the places are read from"
+
+[[slot]]
+slug = "bbu-3kw-rear-power-and-signal-connector"
+device = "bbu-3kw"
+side = "rear"
+kind = "connector"
+name = "power and signal connector"
+x_mm = 39.05
+z_mm = 12.72
+width_mm = 44
+height_mm = 11
+contacts = "HHSHH"
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, section 8.8 and its mechanical drawing: in the middle, 12.72 mm up"
+
+[[slot]]
+slug = "bbu-3kw-rear-exhaust"
+device = "bbu-3kw"
+side = "rear"
+kind = "vent"
+name = "exhaust"
+x_mm = 39.05
+z_mm = 51.5
+width_mm = 63
+height_mm = 55
+source = "OCP Open Rack V3 48V BBU Module, Revision 1.4, section 8.8 and its mechanical drawing: in the middle, 12.72 mm up; the vent over it is read off its scale"
+
+[[slot]]
+slug = "pmm-modbus"
+device = "pmm"
+kind = "connector"
+name = "Modbus {n}"
+x_mm = 7.2
+z_mm = 26.9
+width_mm = 11.5
+height_mm = 14.6
+count = 2
+rows = 2
+pitch_y_mm = 15.4
+source = "OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), sections 7.3, 7.7 and 7.8 and figures 7 and 11, whose scale the places are read from"
+
+[[slot]]
+slug = "pmm-status-light"
+device = "pmm"
+kind = "light"
+name = "status light"
+x_mm = 12.1
+z_mm = 31.4
+width_mm = 1.6
+height_mm = 2.4
+color = "blue"
+source = "OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), sections 7.3, 7.7 and 7.8 and figures 7 and 11, whose scale the places are read from"
+
+[[slot]]
+slug = "pmm-fault-light"
+device = "pmm"
+kind = "light"
+name = "fault light"
+x_mm = 12.1
+z_mm = 21.6
+width_mm = 1.6
+height_mm = 2.4
+color = "amber"
+source = "OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), sections 7.3, 7.7 and 7.8 and figures 7 and 11, whose scale the places are read from"
+
+[[slot]]
+slug = "pmm-latch"
+device = "pmm"
+kind = "latch"
+name = "latch"
+x_mm = 6.1
+z_mm = 38.9
+width_mm = 11.4
+height_mm = 3
+source = "OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), sections 7.3, 7.7 and 7.8 and figures 7 and 11, whose scale the places are read from"
+
+[[slot]]
+slug = "pmm-handle"
+device = "pmm"
+kind = "handle"
+name = "handle"
+x_mm = 14.1
+z_mm = 20.5
+width_mm = 1.6
+height_mm = 28
+source = "OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), sections 7.3, 7.7 and 7.8 and figures 7 and 11, whose scale the places are read from"
+
+[[slot]]
+slug = "pmm-rear-power-and-signal-card-edge"
+device = "pmm"
+side = "rear"
+kind = "connector"
+name = "power and signal card edge"
+x_mm = 7.5
+z_mm = 20.3
+width_mm = 1.6
+height_mm = 31.6
+assumed = true
+source = "OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), section 7.9 and figures 8 and 13; its place across the rear is not given"
+
+[[slot]]
+slug = "pmi-modbus"
+device = "pmi"
+kind = "connector"
+name = "Modbus {n}"
+x_mm = 18.7
+z_mm = 29.2
+width_mm = 13
+height_mm = 11
+count = 2
+rows = 1
+pitch_x_mm = 15.8
+source = "OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), RJ45 connector and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "pmi-shelf"
+device = "pmi"
+kind = "connector"
+name = "Shelf {n}"
+x_mm = 18.7
+z_mm = 14.6
+width_mm = 13
+height_mm = 11
+count = 2
+rows = 1
+pitch_x_mm = 15.8
+source = "OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), RJ45 connector and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "pmi-latch"
+device = "pmi"
+kind = "latch"
+name = "latch"
+x_mm = 1.8
+z_mm = 19.9
+width_mm = 3.6
+height_mm = 15.4
+source = "OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), RJ45 connector and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "pmi-handle"
+device = "pmi"
+kind = "handle"
+name = "handle"
+x_mm = 24
+z_mm = 4.2
+width_mm = 47
+height_mm = 6
+source = "OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), RJ45 connector and its front view, whose scale the places are read from"
+
+[[slot]]
+slug = "pmi-rear-power-and-signal-card-edge"
+device = "pmi"
+side = "rear"
+kind = "connector"
+name = "power and signal card edge"
+x_mm = 24
+z_mm = 2.5
+width_mm = 33.9
+height_mm = 1.6
+assumed = true
+source = "OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), blind mate connector and its mechanical drawing; its height on the rear is not given"
+
+[[slot]]
+slug = "power-shelf-15kw-rear-ac-power-1"
+device = "power-shelf-15kw"
+side = "rear"
+kind = "inlet"
+name = "ac-power 1"
+x_mm = 156.5
+z_mm = 14.6
+width_mm = 66
+height_mm = 14
+source = "OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 5.3.1 and its rear view, whose scale the places are read from"
+
+[[slot]]
+slug = "power-shelf-15kw-rear-ac-power-2"
+device = "power-shelf-15kw"
+side = "rear"
+kind = "inlet"
+name = "ac-power 2"
+x_mm = 380.5
+z_mm = 14.6
+width_mm = 66
+height_mm = 14
+source = "OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 5.3.1 and its rear view, whose scale the places are read from"
+
+[[slot]]
+slug = "power-shelf-72kw-rear-ac-power-1"
+device = "power-shelf-72kw"
+side = "rear"
+kind = "inlet"
+name = "ac-power 1"
+x_mm = 172
+z_mm = 23
+width_mm = 62
+height_mm = 30
+assumed = true
+source = "OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 6.3.1 and figures 5 and 11: at each side of the busbar connector, read from the plan's scale; height assumed"
+
+[[slot]]
+slug = "power-shelf-72kw-rear-ac-power-2"
+device = "power-shelf-72kw"
+side = "rear"
+kind = "inlet"
+name = "ac-power 2"
+x_mm = 365
+z_mm = 23
+width_mm = 62
+height_mm = 30
+assumed = true
+source = "OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 6.3.1 and figures 5 and 11: at each side of the busbar connector, read from the plan's scale; height assumed"
+
+[[slot]]
+slug = "power-shelf-72kw-rear-ish"
+device = "power-shelf-72kw"
+side = "rear"
+kind = "connector"
+name = "ISH-{n}"
+x_mm = 98
+z_mm = 23
+width_mm = 14
+height_mm = 12
+count = 2
+pitch_x_mm = 16
+assumed = true
+source = "OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.6: the document names the side of the rear and gives no distance"
+
+[[slot]]
+slug = "power-shelf-72kw-rear-acl"
+device = "power-shelf-72kw"
+side = "rear"
+kind = "connector"
+name = "ACL-{n}"
+x_mm = 423
+z_mm = 23
+width_mm = 14
+height_mm = 12
+count = 2
+pitch_x_mm = 16
+assumed = true
+source = "OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.5: the document names the side of the rear and gives no distance"
+
+[[slot]]
+slug = "power-shelf-72kw-rear-bb-temp"
+device = "power-shelf-72kw"
+side = "rear"
+kind = "connector"
+name = "BB-Temp {n}"
+x_mm = 72
+z_mm = 33
+width_mm = 9.5
+height_mm = 6
+count = 3
+rows = 3
+pitch_y_mm = 9
+assumed = true
+source = "OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.7: the document names the side of the rear and gives no distance"
+
+[[slot]]
+slug = "power-shelf-72kw-rear-bb-temp-right"
+device = "power-shelf-72kw"
+side = "rear"
+kind = "connector"
+name = "BB-Temp {n}"
+x_mm = 465
+z_mm = 33
+width_mm = 9.5
+height_mm = 6
+count = 3
+first = 4
+rows = 3
+pitch_y_mm = 9
+assumed = true
+source = "OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.7: the document names the side of the rear and gives no distance"
+
+[[slot]]
+slug = "power-shelf-100kw-hvdc-rear-hvdc-power-1"
+device = "power-shelf-100kw-hvdc"
+side = "rear"
+kind = "inlet"
+name = "hvdc-power 1"
+x_mm = 172
+z_mm = 23.1
+width_mm = 40
+height_mm = 34
+assumed = true
+source = "OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 4.1 and 5.3.1 and figure 11: at each side of the busbar connector; no distances given"
+
+[[slot]]
+slug = "power-shelf-100kw-hvdc-rear-hvdc-power-2"
+device = "power-shelf-100kw-hvdc"
+side = "rear"
+kind = "inlet"
+name = "hvdc-power 2"
+x_mm = 365
+z_mm = 23.1
+width_mm = 40
+height_mm = 34
+assumed = true
+source = "OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 4.1 and 5.3.1 and figure 11: at each side of the busbar connector; no distances given"
+
+[[slot]]
+slug = "power-shelf-100kw-hvdc-rear-ish"
+device = "power-shelf-100kw-hvdc"
+side = "rear"
+kind = "connector"
+name = "ISH-{n}"
+x_mm = 423
+z_mm = 23
+width_mm = 14
+height_mm = 12
+count = 2
+pitch_x_mm = 16
+assumed = true
+source = "OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, figures 11 and 14: at the right of the rear; no distances given"
+
+[[slot]]
+slug = "power-shelf-160kw-hvdc-rear-hvdc-power-1"
+device = "power-shelf-160kw-hvdc"
+side = "rear"
+kind = "inlet"
+name = "hvdc-power 1"
+x_mm = 241
+z_mm = 23
+width_mm = 40
+height_mm = 34
+assumed = true
+source = "OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 6.3.1 and figure 7: two at each side of the busbar connector, read from the plan's scale; height assumed"
+
+[[slot]]
+slug = "power-shelf-160kw-hvdc-rear-hvdc-power-2"
+device = "power-shelf-160kw-hvdc"
+side = "rear"
+kind = "inlet"
+name = "hvdc-power 2"
+x_mm = 397
+z_mm = 23
+width_mm = 40
+height_mm = 34
+assumed = true
+source = "OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 6.3.1 and figure 7: two at each side of the busbar connector, read from the plan's scale; height assumed"
+
+[[slot]]
+slug = "power-shelf-160kw-hvdc-rear-hvdc-power-3"
+device = "power-shelf-160kw-hvdc"
+side = "rear"
+kind = "inlet"
+name = "hvdc-power 3"
+x_mm = 689
+z_mm = 23
+width_mm = 40
+height_mm = 34
+assumed = true
+source = "OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 6.3.1 and figure 7: two at each side of the busbar connector, read from the plan's scale; height assumed"
+
+[[slot]]
+slug = "power-shelf-160kw-hvdc-rear-hvdc-power-4"
+device = "power-shelf-160kw-hvdc"
+side = "rear"
+kind = "inlet"
+name = "hvdc-power 4"
+x_mm = 845
+z_mm = 23
+width_mm = 40
+height_mm = 34
+assumed = true
+source = "OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 6.3.1 and figure 7: two at each side of the busbar connector, read from the plan's scale; height assumed"
+
+[[slot]]
+slug = "power-shelf-160kw-hvdc-rear-ish"
+device = "power-shelf-160kw-hvdc"
+side = "rear"
+kind = "connector"
+name = "ISH-{n}"
+x_mm = 930
+z_mm = 23
+width_mm = 14
+height_mm = 12
+count = 2
+pitch_x_mm = 16
+assumed = true
+source = "OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 6.3 and figure 17: on the rear; its place is not given"
 
 # --- rack-scale parts ------------------------------------------------------------------------------
 
@@ -301,3 +1032,206 @@ x_mm = 430
 z_mm = 30
 assumed = true
 source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"
+
+# --- interconnect cartridge and the rears of the trays that plug into it ----------------------------
+
+[[slot]]
+slug = "interconnect-cartridge-27ru-upper"
+device = "interconnect-cartridge-27ru"
+kind = "connector"
+name = "compute {n}"
+x_mm = 36.7
+z_mm = 1174.2
+width_mm = 60
+height_mm = 15
+count = 10
+rows = 10
+pitch_y_mm = 44.45
+first = 1
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78, whose scale the places are read from"
+
+[[slot]]
+slug = "interconnect-cartridge-27ru-switch"
+device = "interconnect-cartridge-27ru"
+kind = "connector"
+name = "switch {n}"
+x_mm = 36.7
+z_mm = 740.7
+width_mm = 66
+height_mm = 25
+count = 9
+rows = 9
+pitch_y_mm = 44.45
+first = 1
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78, whose scale the places are read from"
+
+[[slot]]
+slug = "interconnect-cartridge-27ru-lower"
+device = "interconnect-cartridge-27ru"
+kind = "connector"
+name = "compute {n}"
+x_mm = 36.7
+z_mm = 329.65
+width_mm = 60
+height_mm = 15
+count = 8
+rows = 8
+pitch_y_mm = 44.45
+first = 11
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78, whose scale the places are read from"
+
+[[slot]]
+slug = "mgx-compute-tray-rear-liquid"
+device = "mgx-compute-tray"
+side = "rear"
+kind = "inlet"
+name = "liquid {n}"
+x_mm = 17
+z_mm = 22.225
+width_mm = 24
+height_mm = 24
+count = 2
+pitch_x_mm = 404
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 82, whose scale the places across the tray are read from; the height is assumed"
+
+[[slot]]
+slug = "mgx-compute-tray-rear-interconnect-1"
+device = "mgx-compute-tray"
+side = "rear"
+kind = "connector"
+name = "interconnect {n}"
+x_mm = 74.3
+z_mm = 22.225
+width_mm = 63
+height_mm = 12
+count = 2
+pitch_x_mm = 74.7
+first = 1
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 82, whose scale the places across the tray are read from; the height is assumed"
+
+[[slot]]
+slug = "mgx-compute-tray-rear-interconnect-2"
+device = "mgx-compute-tray"
+side = "rear"
+kind = "connector"
+name = "interconnect {n}"
+x_mm = 289.4
+z_mm = 22.225
+width_mm = 63
+height_mm = 12
+count = 2
+pitch_x_mm = 74.7
+first = 3
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 82, whose scale the places across the tray are read from; the height is assumed"
+
+[[slot]]
+slug = "mgx-switch-tray-rear-liquid"
+device = "mgx-switch-tray"
+side = "rear"
+kind = "inlet"
+name = "liquid {n}"
+x_mm = 17
+z_mm = 22.225
+width_mm = 24
+height_mm = 24
+count = 2
+pitch_x_mm = 404
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 81, whose scale the places across the tray are read from; the height is assumed"
+
+[[slot]]
+slug = "mgx-switch-tray-rear-interconnect-1"
+device = "mgx-switch-tray"
+side = "rear"
+kind = "connector"
+name = "interconnect {n}"
+x_mm = 74.3
+z_mm = 22.225
+width_mm = 63
+height_mm = 25
+count = 2
+pitch_x_mm = 74.7
+first = 1
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 81, whose scale the places across the tray are read from; the height is assumed"
+
+[[slot]]
+slug = "mgx-switch-tray-rear-interconnect-2"
+device = "mgx-switch-tray"
+side = "rear"
+kind = "connector"
+name = "interconnect {n}"
+x_mm = 289.4
+z_mm = 22.225
+width_mm = 63
+height_mm = 25
+count = 2
+pitch_x_mm = 74.7
+first = 3
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 81, whose scale the places across the tray are read from; the height is assumed"
+
+# --- blind mate manifold -----------------------------------------------------------------------------
+
+[[slot]]
+slug = "blind-mate-manifold-lower-a"
+device = "blind-mate-manifold"
+kind = "inlet"
+name = "liquid A{n}"
+x_mm = 25.4
+z_mm = 950.41
+width_mm = 30
+height_mm = 30
+count = 6
+rows = 6
+pitch_y_mm = 144
+first = 7
+source = "OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them"
+
+[[slot]]
+slug = "blind-mate-manifold-lower-b"
+device = "blind-mate-manifold"
+kind = "inlet"
+name = "liquid B{n}"
+x_mm = 25.4
+z_mm = 1016.41
+width_mm = 30
+height_mm = 30
+count = 6
+rows = 6
+pitch_y_mm = 144
+first = 7
+source = "OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them"
+
+[[slot]]
+slug = "blind-mate-manifold-upper-a"
+device = "blind-mate-manifold"
+kind = "inlet"
+name = "liquid A{n}"
+x_mm = 25.4
+z_mm = 1862.41
+width_mm = 30
+height_mm = 30
+count = 6
+rows = 6
+pitch_y_mm = 144
+first = 1
+source = "OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them"
+
+[[slot]]
+slug = "blind-mate-manifold-upper-b"
+device = "blind-mate-manifold"
+kind = "inlet"
+name = "liquid B{n}"
+x_mm = 25.4
+z_mm = 1928.41
+width_mm = 30
+height_mm = 30
+count = 6
+rows = 6
+pitch_y_mm = 144
+first = 1
+source = "OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them"

@@ -753,7 +753,7 @@ def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor()
     for g in groups:
         assert f"{g[0].length_mm:g}" in dims and f"{g[0].height_mm:g}" in dims
     assert "QSFP28: 4 × 25G = 100G · SFF-8636 · to 5 W and declared above" in texts
-    assert "blue" in s.notes[0]
+    assert "gray" in s.notes[0]
 
 
 def test_link_card_is_1200_by_630_with_the_notice_in_its_footer_and_metadata():

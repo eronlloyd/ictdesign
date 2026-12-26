@@ -332,3 +332,34 @@ def test_a_channel_refuses_a_breakout_with_mixed_legs():
     mixed = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
     found = [p for p in Channel((mixed,)).problems() if "different plugs" in p.message]
     assert len(found) == 1 and found[0].refs == (0,)
+
+
+def test_a_pon_splitter_is_apc_and_refuses_a_upc_cord():
+    splitters = [j for j in joins().values() if j.kind == "splitter"]
+    assert len(splitters) == 5
+    assert all(j.polish == "apc" and j.polish_source and j.tone == "smf-apc" for j in splitters)
+
+    def pon(polish: str, part: Part) -> Channel:
+        return Channel((
+            Equipment("OLT", "sc", polish=polish),
+            Bulk("Feeder", "smf-os2", 20, a=End("sc", polish), b=End("sc", polish)),
+            part,
+        ))  # fmt: skip
+
+    assert pon("apc", Part("plc-splitter-1x32")).problems() == []
+    wrong = pon("upc", Part("plc-splitter-1x32")).problems()
+    assert [p.kind for p in wrong] == ["polish"]
+    assert "UPC plugs enter APC ports" in wrong[0].message
+    # A splitter ordered with SC/UPC takes them, and says so in the channel's text.
+    assert pon("upc", Part("plc-splitter-1x32", polish="upc")).problems() == []
+
+
+def test_the_text_form_keeps_a_parts_polish():
+    from ictdesign.cabling.chain import describe_item, parse
+
+    line = "part plc-splitter-1x8, polish upc"
+    item = parse(line).items[0]
+    assert item == Part("plc-splitter-1x8", polish="upc")
+    assert describe_item(item) == line
+    with pytest.raises(ValueError, match="not a polish"):
+        parse("part plc-splitter-1x8, polish flat")

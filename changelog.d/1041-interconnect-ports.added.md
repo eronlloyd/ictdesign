@@ -1,0 +1,1 @@
+The interconnect cartridge has its 27 connectors where the MGX drawing puts them, the trays have the four they mate with, and `FittedRack.interconnect` counts a rack's cartridges, connectors and differential pairs.

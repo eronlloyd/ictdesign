@@ -8,6 +8,8 @@ from ictdesign.parts.assembly import AssemblyType, Composite, Occurrence, explod
 from ictdesign.spaces.rack_products import (
     check,
     product_elevation,
+    product_side,
+    product_views,
     rack_frame,
     rack_frames,
     rack_parts,
@@ -146,6 +148,23 @@ def test_elevation_draws_what_the_product_has():
     assert managers.count("vertical manager") == 2
     svg = to_svg(product_elevation(rack_product("orv3"), unit="RU"))
     assert "47 RU × 44.45 = 2089.15" in svg
+
+
+def test_side_view_shows_the_depth():
+    for slug in rack_frames():
+        p = rack_product(slug)
+        two = p.frame.form_factor == "2-post-frame"
+        parts = [i for i in product_side(p).items if isinstance(i, Rect)]
+        assert [i.title for i in parts].count("upright") == (1 if two else 2)
+        assert max(i.x + i.w for i in parts) - min(i.x for i in parts) == p.frame.outer_depth_mm
+        assert max(i.y + i.h for i in parts) == p.frame.outer_height_mm
+        svg = to_svg(product_views(p))
+        assert f">{p.frame.outer_depth_mm:g}<" in svg and ">Right side<" in svg
+    # The side stands clear of the front and its managers.
+    d = product_views(rack_product("two-post-45u", {"vertical-manager": 2}))
+    manager = max(i.x + i.w for i in d.items if getattr(i, "title", "") == "vertical manager")
+    foot = [i.x for i in d.items if getattr(i, "title", "") == "base"][1]
+    assert foot - manager > 300
 
 
 def test_ocp_documents_link_to_ocp_once_each():

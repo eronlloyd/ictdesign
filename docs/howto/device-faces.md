@@ -33,7 +33,7 @@ says so.
 ```pycon
 >>> front = face_layout(tray)
 >>> front.places("port")["osfp3"]
-FacePlace(name='osfp3', kind='port', x_mm=347.2, z_mm=12.0, width_mm=22.58, height_mm=13.0, assumed=True)
+FacePlace(name='osfp3', kind='port', x_mm=347.2, z_mm=12.0, width_mm=22.58, height_mm=13.0, assumed=True, contacts='', color='')
 ```
 
 ## Write a layout
@@ -96,6 +96,29 @@ rack-scale part of your own takes its slots directly:
 
 <!-- output: d as device-face-own.svg -->
 ![Front of a switch tray with three management ports at its left and a vent across the rest](images/device-face-own.svg)
+
+Besides `port`, `bay`, `inlet`, `vent` and `label`, a slot can be a `connector` that is no network
+port, a `handle`, a `latch`, a `light` or a `button`. A connector's `contacts` draw its blades
+(`H` high power, `L` low power) and signal pins (`S`):
+
+```pycon
+>>> rear = FaceLayout(
+...     83.4,
+...     40,
+...     (
+...         Slot("vent", 41.7, 28.5, "exhaust", width_mm=76, height_mm=19),
+...         Slot("connector", 41.7, 10, "power", width_mm=66, height_mm=13, contacts="HHHSLL"),
+...     ),
+...     side="rear",
+...     name="My power supply",
+... )
+>>> rear.check()
+[]
+>>> d = face_drawing(rear)
+```
+
+<!-- output: d as device-face-connector.svg -->
+![Rear of a power supply with an exhaust vent over a connector of three high-power blades, signal pins and two low-power blades](images/device-face-connector.svg)
 
 A device with no layout still gets a face. The library arranges its ports and modules at their real
 sizes, and marks the places as assumed:

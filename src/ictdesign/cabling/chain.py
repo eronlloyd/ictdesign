@@ -101,13 +101,13 @@ from .channels import Bulk, Channel, Equipment, Item, Part
 KEYWORDS = ("channel", "equipment", "part", "bulk", "unit")
 _ASSEMBLY_WORDS = ("cord", "trunk", "breakout", "assembly")
 _ALIASES = {"port": "equipment", "join": "part", "run": "bulk"}
-PART_OPTIONS = ("count", "label", "panel", "flip")
+PART_OPTIONS = ("count", "label", "panel", "flip", "polish")
 BULK_OPTIONS = ("a", "b", "outside plant")
 _BARE = re.compile(r"^[^,|\"#]*[^,|\"#\s]$")  # written without quotes
 _HINTS = {  # for the channel problems whose message does not already say what to do
     "connector": "Use plugs that fit the next part, or a part that takes them.",
     "count": "Match the plugs to the ports, or give the part a count.",
-    "polish": "Use APC plugs on both sides of the adapter, or UPC on both.",
+    "polish": "Use APC on both sides of the joint, or UPC on both.",
 }
 
 
@@ -226,7 +226,14 @@ def _part(text: str, rest: _Word) -> Part:
         flip = word == "yes"
     label = _value(opts["label"].text) if "label" in opts else ""
     panel = _value(opts["panel"].text) if "panel" in opts else ""
-    return Part(slug, count, label, panel, flip)
+    polish = ""
+    if "polish" in opts:
+        w = opts["polish"]
+        polish = w.text.lower()
+        if polish not in ("pc", "upc", "apc"):
+            raise BuildError(f"“{w.text}” is not a polish.", text, (w.start, w.end),
+                             "Write polish apc, or polish upc.")  # fmt: skip
+    return Part(slug, count, label, panel, flip, polish=polish)
 
 
 def _bulk(text: str, rest: _Word) -> Bulk:
@@ -443,6 +450,8 @@ def describe_item(item: Item) -> str:
             out.append(f"panel {_quoted(item.panel)}")
         if item.flip is not None:
             out.append(f"flip {'yes' if item.flip else 'no'}")
+        if item.polish:
+            out.append(f"polish {item.polish}")
         return ", ".join(out)
     if isinstance(item, Bulk):
         m = item.length_m
@@ -489,8 +498,8 @@ class Port:
 
 
 class Join:
-    """A join from ``parts.joins``, with ``count``, ``label``, ``panel`` and ``flip`` chained
-    on: ``Join("cassette-mpo12-lc12").panel("AD02-35").flip()``."""
+    """A join from ``parts.joins``, with ``count``, ``label``, ``panel``, ``flip`` and ``polish``
+    chained on: ``Join("cassette-mpo12-lc12").panel("AD02-35").flip()``."""
 
     def __init__(self, slug: str):
         if slug not in joins():
@@ -514,6 +523,9 @@ class Join:
 
     def flip(self, yes: bool = True) -> Join:
         return self._set(flip=yes)
+
+    def polish(self, name: str) -> Join:
+        return self._set(polish=name)
 
 
 class Run:

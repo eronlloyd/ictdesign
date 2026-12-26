@@ -23,7 +23,7 @@ from the Open Compute Project's documents, read by
 >>> shelf.size_mm(), shelf.supply_w
 ((537, 46.2, 867.5), 60000)
 >>> [(module.name, count) for module, count in shelf.holds]
-[('Power supply module, 12 kW', 6), ('Power monitoring module', 1)]
+[('Power monitoring module', 1), ('Power supply module, 12 kW', 6)]
 >>> shelf.missing()
 ('weight_kg',)
 ```
@@ -40,6 +40,45 @@ missing until you have it from the maker, and is never taken as zero.
 
 <!-- output: d as rack-equipment-power-shelf.svg -->
 ![Plan, front, rear, side, bottom and isometric views of a 1 OU power shelf with its six power supply modules](images/rack-equipment-power-shelf.svg)
+
+## Know what power it takes
+
+A part's `power` says what kind of power goes in and out: AC or DC, the phase, the voltage, and the
+current or the breaker upstream. A shelf takes three-phase AC, and each supply in it one phase:
+
+```pycon
+>>> for spec in shelf.power:
+...     print(spec.direction, spec.quantity, "x", spec.text())
+in 2 x Three-phase AC, 400 to 480 V, 50 to 60 Hz
+out 1 x DC, 49 to 50 V
+>>> psu = equipment("psu-12kw")
+>>> [spec.text() for spec in psu.power]
+['Single-phase AC, 200 to 277 V, 47 to 63 Hz', 'DC, 49 to 50 V']
+>>> shelf.power[0].to_netbox()
+{'supply': 'ac', 'phase': 'three-phase', 'voltage': 480, 'amperage': 60}
+```
+
+`module_faces` draws the front and rear of a part and names what is on them. A supply has no power
+connection at its front: AC in, DC out and signals share one connector at the rear.
+
+```pycon
+>>> from ictdesign.spaces.rack_equipment import module_faces
+>>> d = module_faces(equipment("psu-3kw"))
+```
+
+<!-- output: d as rack-module-psu.svg -->
+![Front of a 3 kW power supply with its fan, green handle and latch and two status lights, and its rear with the exhaust over one power and signal connector](images/rack-module-psu.svg)
+
+Some jacks look like network ports and are not. `controls` lists them with what is on their wires,
+so nobody patches one to a switch:
+
+```pycon
+>>> monitor = equipment("pmm")
+>>> [(jack.count, jack.type, jack.carries) for jack in monitor.controls], monitor.ports
+([(2, 'rj-45', 'RS-485 Modbus')], ())
+```
+
+## Add what stands beside the rack
 
 Parts that stand beside the rack are in the same catalog. This coolant distribution unit removes
 2 MW, and ships 700 kg lighter than it stands in service:
@@ -125,12 +164,24 @@ own name, so `10/net1` is port `net1` of the tray at unit 10:
 ```
 
 <!-- output: d as fitted-rack-cabling.svg -->
-![Front of the MGX example rack with copper cables on the left upright and fiber cables leaving at the top right](images/fitted-rack-cabling.svg)
+![Front of the MGX example rack with copper cables on the left upright and fiber leaving at the top right, 72 to leaf switches and 2 to the management spine, beside its rear with the four interconnect cartridges](images/fitted-rack-cabling.svg)
 
 Each row is a cable: where it runs, the transceiver at its near end, its part number, the length it
 takes inside the rack and its own length, in meters. `uplinks` are the cables that leave the rack,
 which is what the hall's cabling has to connect. The transceivers and cables are lines of
 `cabled.bom()` too.
+
+This rack holds no leaf switches. The nine switches among its trays carry the accelerators'
+interconnect, and four cartridges at the rear plug into them and the compute trays, so no cable is
+drawn to them at the front except management. Each tray's four 800G ports go to leaf switches
+elsewhere in the hall, an assumption of this example. `interconnect` counts what the cartridges
+join. The connectors come from the MGX drawings; the differential pairs are typical of a rack of 72
+accelerators and need validation:
+
+```pycon
+>>> cabled.interconnect()
+{'cartridges': 4, 'connectors': 108, 'pairs': 5184}
+```
 
 [`link_up`](../reference/spaces/rack_cabling.md) adds cables to a rack of your own. It picks the
 shortest stock length that reaches, here from
@@ -246,13 +297,25 @@ device and module types, then the rack with every device at its unit:
 25000
 ```
 
-A cabled rack adds its interfaces, its transceivers as modules in their bays, and every cable with
+A cabled rack adds its interfaces, with four `interconnect` ports on each tray, its transceivers as modules in their bays, and every cable with
 both ends in the rack:
 
 ```pycon
 >>> data = fitted_to_netbox(cabled, "R01", "hall-1")
 >>> len(data["interface_templates"]), len(data["modules"]), len(data["cables"])
-(61, 74, 57)
+(69, 74, 57)
+```
+
+Every power port carries its kind of power in its description, and the RS-485 jacks go in as console
+ports. Name the power panel to get a power feed for each input from outside the rack. The MGX
+specification does not say what its power shelf takes, so this is the rack you built above:
+
+```pycon
+>>> data = fitted_to_netbox(rack, "R02", "hall-1", power_panel="PDU-A")
+>>> for feed in data["power_feeds"]:
+...     print(feed["name"], feed["supply"], feed["phase"], feed["voltage"], feed["amperage"])
+R02-power-shelf-25-AC1 ac three-phase 480 60
+R02-power-shelf-25-AC2 ac three-phase 480 60
 ```
 
 NetBox has no pipe connections and counts rack units without their height. So coolant couplings

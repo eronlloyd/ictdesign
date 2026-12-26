@@ -17,6 +17,10 @@
 # QSFP112; QSFP-DD to QSFP-DD1600) carry the same sizes from the same mechanical
 # specification and differ in lane rate and management.
 # Dimensions are read from the figures and tables cited; tolerances are left out.
+#
+# [[tab_color]]: the color of a module's pull tab or bail. family is the form factors' family;
+# media (mmf or smf) and nm are what it is for, and reach_max_m the longest reach it covers.
+# A field left out covers all. The first row that fits is the color.
 
 [[form_factor]]
 slug = "sfp"
@@ -320,3 +324,107 @@ management = "CMIS"
 power_classes_w = [1.5, 3.5, 7.0, 8.0, 10.0, 12.0, 14.0]
 power_above_w = 14.0
 source = "OSFP MSA, OSFP-XD Specification Rev 1.11 (November 23, 2025): Figure 3-2 (width 22.58, height 15.50, 69.80 MIN, 22.93 MAX in the envelope), Figure 3-3 (108.80 overall for Type 1), power classes 1 to 8; NetBox has no OSFP-XD interface type"
+
+# --- pull tab and bail colors ------------------------------------------------------------------------
+
+[[tab_color]]
+slug = "sfp-mmf"
+family = "sfp"
+media = "mmf"
+color = "beige"
+source = "SNIA SFF-8432 Rev 5.2a (2018), the color code note to the module drawing: black or beige for multimode, blue for single-mode; beige is taken here"
+
+[[tab_color]]
+slug = "sfp-smf"
+family = "sfp"
+media = "smf"
+color = "blue"
+source = "SNIA SFF-8432 Rev 5.2a (2018), the color code note to the module drawing: black or beige for multimode, blue for single-mode"
+
+[[tab_color]]
+slug = "qsfp-850"
+family = "qsfp"
+nm = 850
+color = "beige"
+source = "SNIA SFF-8679 Rev 1.9 (21 April 2025), section 7.2; SFF-8436 Rev 4.9, section 5.5, says the same"
+
+[[tab_color]]
+slug = "qsfp-1310"
+family = "qsfp"
+nm = 1310
+color = "blue"
+source = "SNIA SFF-8679 Rev 1.9 (21 April 2025), section 7.2; SFF-8436 Rev 4.9, section 5.5, says the same"
+
+[[tab_color]]
+slug = "qsfp-1550"
+family = "qsfp"
+nm = 1550
+color = "white"
+source = "SNIA SFF-8679 Rev 1.9 (21 April 2025), section 7.2; SFF-8436 Rev 4.9, section 5.5, says the same"
+
+[[tab_color]]
+slug = "qsfp-dd-850"
+family = "qsfp-dd"
+nm = 850
+color = "beige"
+source = "QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024), section 5.3"
+
+[[tab_color]]
+slug = "qsfp-dd-1310"
+family = "qsfp-dd"
+nm = 1310
+color = "blue"
+source = "QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024), section 5.3"
+
+[[tab_color]]
+slug = "qsfp-dd-1550"
+family = "qsfp-dd"
+nm = 1550
+color = "white"
+source = "QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024), section 5.3"
+
+[[tab_color]]
+slug = "osfp-850"
+family = "osfp"
+nm = 850
+color = "beige"
+source = "OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3"
+
+[[tab_color]]
+slug = "osfp-1310-500m"
+family = "osfp"
+nm = 1310
+reach_max_m = 500
+color = "yellow"
+source = "OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3"
+
+[[tab_color]]
+slug = "osfp-1310-2km"
+family = "osfp"
+nm = 1310
+reach_max_m = 2000
+color = "green"
+source = "OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3"
+
+[[tab_color]]
+slug = "osfp-1310-10km"
+family = "osfp"
+nm = 1310
+reach_max_m = 10000
+color = "blue"
+source = "OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3"
+
+[[tab_color]]
+slug = "osfp-1310-40km"
+family = "osfp"
+nm = 1310
+reach_max_m = 40000
+color = "red"
+source = "OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3"
+
+[[tab_color]]
+slug = "osfp-1550"
+family = "osfp"
+nm = 1550
+color = "white"
+source = "OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3"

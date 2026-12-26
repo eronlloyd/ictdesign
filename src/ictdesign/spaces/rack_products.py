@@ -41,7 +41,8 @@ heavy Open Rack needs, and the units left for equipment:
 error (brace): Open Rack V3 frame, 44 OU carries 1020 kg: over 800 kg it needs a cross brace, at \
 OU 18 to 27.
 
-``product_elevation`` draws the front of the rack with its units.
+``product_elevation`` draws the front of the rack with its units, ``product_side`` its right side
+and ``product_views`` both.
 """
 
 from collections.abc import Mapping, Sequence
@@ -58,7 +59,8 @@ from ..problems import Problem
 from .racks import FormFactor, RackError, RackType
 
 __all__ = ["Pitch", "RackFrame", "RackPart", "RackProduct", "rack_frames", "rack_frame",
-           "rack_parts", "rack_product", "check", "product_elevation"]  # fmt: skip
+           "rack_parts", "rack_product", "check", "product_elevation", "product_side",
+           "product_views"]  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,6 +375,9 @@ _STYLES = {
 _EIA_OPENING_MM = 450.0  # clear opening between 19 in rails, EIA/ECA-310
 _MANAGER_MM = 150.0  # a vertical manager as drawn
 _LABEL_MM = 34.0
+_CHANNEL_MM = 76.2  # a two-post upright's depth, the 3 in channel in its name
+_POST_MM = 50.0  # a four-post upright's depth as drawn
+_VIEW_GAP_MM = 420.0  # between the front and the side, clear of their dimensions
 
 
 def product_elevation(product: RackProduct, *, unit: str = "", brace_unit: int | None = None,
@@ -437,4 +442,106 @@ def product_elevation(product: RackProduct, *, unit: str = "", brace_unit: int |
     d.add(Text((left + right) / 2, h + 70, product.name, _LABEL_MM, style="label"),
           Text((left + right) / 2, h + 120, "Height of unit 1 over the floor not published: "
                "drawn by allowance", 22, style="note"))  # fmt: skip
+    return d.fit(40)
+
+
+def _side_items(product: RackProduct, x: float) -> list:
+    """The right side of the rack without its panel, its front edge at ``x`` and its top at 0."""
+    f, own = product.frame, product.frame.pitch()
+    h, deep = f.outer_height_mm, f.outer_depth_mm
+    base = (h - own.height_mm) * 0.6  # the datum of product_elevation
+    bottom = h - base
+    top_h, foot_h = min(bottom - own.height_mm, 60.0), min(base, 60.0)
+    items: list = []
+    if f.form_factor == "2-post-frame":  # one upright in the middle of its base
+        post = x + (deep - _CHANNEL_MM) / 2
+        items += [
+            Rect(post, 0, _CHANNEL_MM, h, style="frame", title="upright"),
+            Rect(x, h - foot_h, deep, foot_h, style="frame", title="base"),
+            Dim(post, 0, post + _CHANNEL_MM, 0, f"{_CHANNEL_MM:g}", 70,
+                layer="equipment/dimensions"),
+            Dim(x, h, x + deep, h, f"{deep:g}", -60, layer="equipment/dimensions"),
+        ]  # fmt: skip
+    else:
+        if "busbar" in product.options:  # behind the equipment; its depth is not published here
+            items.append(Rect(x + deep - _POST_MM - 95, top_h, 35, bottom - top_h, style="busbar",
+                              title="busbar"))  # fmt: skip
+        items += [
+            Rect(x, 0, _POST_MM, h, style="frame", title="upright"),
+            Rect(x + deep - _POST_MM, 0, _POST_MM, h, style="frame", title="upright"),
+            Rect(x, 0, deep, top_h, style="frame", title="top"),
+            Rect(x, bottom, deep, foot_h, style="frame", title="base"),
+            Dim(x, 0, x + deep, 0, f"{deep:g}", 70, layer="equipment/dimensions"),
+        ]
+    two = f.form_factor == "2-post-frame"
+    items += [
+        Text(x + deep / 2, h + (140 if two else 70), "Right side", _LABEL_MM, style="label"),
+        Text(
+            x + deep / 2,
+            h + (190 if two else 120),
+            "Base height is schematic" if two else "Depth of the uprights is schematic",
+            22,
+            style="note",
+        ),
+        Stroke(x - 80, h, x + deep + 80, h, style="floor"),
+        Text(x + 24, h / 2, "FRONT", 26, style="note", rotate=-90, halo="#ffffff")
+        if two
+        else Text(x + _POST_MM + 30, h / 2, "FRONT", 26, style="note", rotate=-90),
+    ]
+    return items
+
+
+def product_side(product: RackProduct) -> Drawing:
+    """The right side of the rack at full size in mm, its front on the left: its uprights, base
+    and top, its busbar, and its outer depth. A two-post rack's channel is drawn at its size in
+    the middle of the base; how deep a four-post rack's uprights are, and where the busbar
+    stands in the depth, are schematic. Side panels and cable managers are left off.
+
+    Parameters
+    ----------
+    product
+        The rack.
+
+    Returns
+    -------
+    Drawing
+        The side view.
+    """
+    f = product.frame
+    d = Drawing(units="mm", title=f"{product.name}, right side",
+                desc=f"Right side of {product.name}, {f.outer_depth_mm:g} mm deep.",
+                font=30.0, stroke=1.0, styles=dict(_STYLES),
+                layers=standard_layers())  # fmt: skip
+    d.add(*_side_items(product, 0.0),
+          Dim(f.outer_depth_mm, 0, f.outer_depth_mm, f.outer_height_mm,
+              f"{f.outer_height_mm:g}", 90, vertical=True,
+              layer="equipment/dimensions"))  # fmt: skip
+    return d.fit(40)
+
+
+def product_views(product: RackProduct, *, unit: str = "",
+                  brace_unit: int | None = None) -> Drawing:  # fmt: skip
+    """The front of the rack and its right side together, at one scale and on one floor line.
+
+    Parameters
+    ----------
+    product
+        The rack.
+    unit
+        The units to number, as in ``product_elevation``.
+    brace_unit
+        The unit the cross brace takes; the frame's usual one when left out.
+
+    Returns
+    -------
+    Drawing
+        The two views.
+    """
+    f = product.frame
+    d = product_elevation(product, unit=unit, brace_unit=brace_unit)
+    d.title = f"{product.name}, front and right side"
+    right = f.outer_width_mm + (_MANAGER_MM if product.options.get("vertical-manager", 0) > 1
+                                else 0.0)  # fmt: skip
+    x = right + _VIEW_GAP_MM
+    d.add(*_side_items(product, x))  # fmt: skip
     return d.fit(40)

@@ -33,11 +33,15 @@ True
 from dataclasses import dataclass
 from functools import cache
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..errors import ICTDesignError
 from ..problems import Problem
 from .ethernet import CATEGORIES, pmd
+
+if TYPE_CHECKING:
+    from ..draw import Component, Transform
 
 MEDIA = ("mmf", "smf")
 POLISHES = ("upc", "apc")
@@ -107,6 +111,14 @@ class Transceiver:
             return f"XCVR-{ff}-{what}"
         return f"XCVR-{ff}-{'2X' if self.ports == 2 else ''}{what}"
 
+    @property
+    def tab_color(self) -> str:
+        """The color the standards set for its pull tab or bail (``parts.formfactors``)."""
+        from ..parts.formfactors import tab_color
+
+        longest = max(self.reaches_m.values(), default=0)
+        return tab_color(self.form_factor, self.nm, longest, self.media)
+
     def reach_on(self, category: str) -> int | None:
         """The longest channel on a fiber category (``om3``, ``om4``, ``om5`` or ``smf``;
         ``os2`` reads as ``smf``), or None when the module isn't specified for it."""
@@ -144,10 +156,14 @@ class Transceiver:
                ("Fiber", "Multimode" if self.media == "mmf" else "Single-mode"),
                ("Wavelength", f"{self.nm} nm"), ("Optical lanes per port", str(self.optical_lanes)),
                ("Connector", f"{self.connectors} × {self.connector.upper()}"
-                + (f"-{self.fibers_per_connector}" if self.connector == "mpo" else "")),
+                + (f"-{self.fibers_per_connector}" if self.connector == "mpo" else
+                   " duplex" if self.fibers_per_connector == 2 else "")
+                + (" each" if self.ports > 1 else "")),
                ("Polish", self.polish.upper()),
                ("Fibers lit per port", f"{self.lit_fibers} of "
                 f"{self.fibers_per_connector * self.connectors}")]  # fmt: skip
+        if self.tab_color:
+            out.append(("Pull tab or bail", self.tab_color.capitalize()))
         for cat in CATEGORIES:
             if cat in self.reaches_m:
                 out.append((f"Reach on {cat.upper()}", f"{self.reaches_m[cat]:g} m"))
@@ -406,25 +422,42 @@ def _port_ys(t: Transceiver, width_mm: float) -> list[float]:
     return [0.0] if t.ports == 1 else [-width_mm / 4, width_mm / 4]
 
 
-def _faces(t: Transceiver) -> list[tuple[float, float]]:
-    """Where each connector's face sits looking into the module, centered on (0, 0): duplex
-    LC, SN, CS and MDC receptacles side by side, MPOs one per port."""
-    from ..parts.plugs import plug
+_TWIN_PITCH_MM = {"lc": 7.4, "mpo": 10.0}
+"""Between the fibers of two ports turned back to back on one module (OSFP Module Specification
+Rev 5.2, sections 14.4.3 and 14.4.14)."""
 
-    p = plug(t.connector)
+
+def _openings(t: Transceiver, width_mm: float,
+              height_mm: float) -> "list[tuple[Component, Transform]]":  # fmt: skip
+    """The empty ports on the module's face, centered on (0, 0), and where each goes. Two ports
+    stand on end, back to back with their keys or latches outwards, as an OSFP module has them."""
+    from ..draw import rotate, translate
+    from ..parts.joins import module_opening
+
     n = t.connectors * t.ports
-    if t.connector == "lc" and t.fibers_per_connector == 2:
-        n *= 2  # a duplex LC port is two simplex LC receptacles
-    pitch = p.housing_w_mm + (1.75 if t.connector == "lc" else 1.0)
-    return [((k - (n - 1) / 2) * pitch, 0.0) for k in range(n)]
+    turned = n == 2 and t.connector in _TWIN_PITCH_MM
+    edge = 1.0
+    room = ((height_mm - edge, 2 * (_TWIN_PITCH_MM[t.connector] - 0.6)) if turned
+            else (width_mm / n - edge, height_mm - edge))  # fmt: skip
+    face = module_opening(t.connector,
+                          positions=t.fibers_per_connector if t.connector == "mpo" else 0,
+                          duplex=t.connector != "mpo" and t.fibers_per_connector == 2,
+                          room_mm=room)  # fmt: skip
+    if turned:
+        half = _TWIN_PITCH_MM[t.connector] / 2
+        return [(face, rotate(90).then(translate(-half, 0))),
+                (face, rotate(-90).then(translate(half, 0)))]  # fmt: skip
+    pitch = width_mm / n
+    return [(face, translate((k - (n - 1) / 2) * pitch, 0.0)) for k in range(n)]
 
 
 def transceiver_drawing(t: Transceiver | str) -> object:
     """A module to scale: its top view (front to the left) with an ``Anchor`` on each optical
     port (connector and polish, gender female), its side view under it and its optical face
-    looking in, with the receptacles drawn by ``plug_face`` at the same scale (the lit fibers
-    of an MPO marked), the length, width and height dimensioned, and the module placed with
-    ``Meta.kind`` set to its form factor, so ``check_fit`` and ``check_connection`` work on it.
+    looking in, with its empty ports at the same scale (``parts.joins.module_opening``) and its
+    pull tab or bail in the color the standards set (``parts.formfactors.tab_color``), the
+    length, width and height dimensioned, and the module placed with ``Meta.kind`` set to its
+    form factor, so ``check_fit`` and ``check_connection`` work on it.
 
     Parameters
     ----------
@@ -443,19 +476,22 @@ def transceiver_drawing(t: Transceiver | str) -> object:
     """
     from ..draw import Anchor, Component, Dim, Drawing, Meta, Text, Use, translate
     from ..parts.formfactors import MODULE_STYLES, form_factor, module_end, module_side, module_top
-    from ..parts.plugs import PART_STYLES, plug_face
+    from ..parts.joins import JOIN_STYLES
+    from ..parts.plugs import PART_STYLES
 
     t = transceiver(t) if isinstance(t, str) else t
     f = form_factor(t.form_factor)
     w, h, front, body = f.width_mm, f.height_mm, f.front_mm, f.in_cage_mm
     nose = front * (0.45 if f.family == "sfp" else 0.4)
-    d = Drawing(units="mm", stroke=0.2, font=LABEL_MM, styles={**PART_STYLES, **MODULE_STYLES},
+    d = Drawing(units="mm", stroke=0.2, font=LABEL_MM,
+                styles={**PART_STYLES, **MODULE_STYLES, **JOIN_STYLES},
                 title=f"{t.name}: top, side and optical face")  # fmt: skip
     ports = tuple(Anchor(f"port {k + 1}" if t.ports > 1 else "port", -nose, y, direction=180.0,
                          connector=port_connector(t), gender="female",
                          title=f"{t.name} optical port")
                   for k, y in enumerate(_port_ys(t, w)))  # fmt: skip
-    top = Component(f"xcvr-top-{t.slug}", (Use(module_top(f.slug, port=False)), *ports),
+    top = Component(f"xcvr-top-{t.slug}", (Use(module_top(f.slug, port=False, tab=t.tab_color)),
+                                                 *ports),
                     title=f"{t.name}, top view")  # fmt: skip
     x0, y0 = front + 4, 16 + max(w, f.front_w_mm) / 2
     meta = Meta(id=t.slug, kind=f.slug, data=(("part-number", t.part_number),
@@ -468,14 +504,13 @@ def transceiver_drawing(t: Transceiver | str) -> object:
     d.add(Dim(x0 + body + 6, y0 - w / 2, x0 + body + 6, y0 + w / 2, f"{w:g}", 2.5,
               vertical=True, size=DIM_MM))  # fmt: skip
     ys = y0 + max(w, f.front_w_mm) / 2 + 8 + h / 2
-    d.add(Use(module_side(f.slug), translate(x0, ys)))
+    d.add(Use(module_side(f.slug, tab=t.tab_color), translate(x0, ys)))
     d.add(Dim(x0 + body + 6, ys - h / 2, x0 + body + 6, ys + h / 2, f"{h:g}", 2.5,
               vertical=True, size=DIM_MM))  # fmt: skip
     xe = x0 + body + 22 + max(w, f.front_w_mm) / 2
-    d.add(Use(module_end(f.slug), translate(xe, y0)))
-    for x, y in _faces(t):
-        face = plug_face(t.connector, t.fibers_per_connector if t.connector == "mpo" else 0)
-        d.add(Use(face, translate(xe + x, y0 + y)))
+    d.add(Use(module_end(f.slug, port=False), translate(xe, y0)))
+    for face, at in _openings(t, w, h):
+        d.add(Use(face, at.then(translate(xe, y0))))
     d.add(Text(xe, y0 + max(w, f.front_w_mm) / 2 + 4, "Optical face", DIM_MM,
                style="part-label"))  # fmt: skip
     d.add(Text(x0 + body / 2, y0 + max(w, f.front_w_mm) / 2 + 4, "Top", DIM_MM,
@@ -563,7 +598,7 @@ def transceiver_assembly_drawing(t: Transceiver | str, cord_mm: float = 60.0) ->
                 title=f"{t.name} with its cord")  # fmt: skip
     d.add(Text(0, 4, f"{t.name} with {t.connector.upper()}/{t.polish.upper()} cord",
                LABEL_MM, anchor="start", style="part-label"))  # fmt: skip
-    d.add(Use(module_top(f.slug, port=False), translate(x0, y0)))
+    d.add(Use(module_top(f.slug, port=False, tab=t.tab_color), translate(x0, y0)))
     for y in _port_ys(t, f.width_mm):
         px = x0 - nose  # the plug's face meets the port
         # plug_side points its face to -x; mirror it so the face points into the module (+x)

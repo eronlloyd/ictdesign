@@ -22,6 +22,10 @@ Form factors that share a module and cage (SFP to SFP224; SFP-DD and SFP-DD112; 
 QSFP112; QSFP-DD to QSFP-DD1600) carry the same sizes from the same mechanical
 specification and differ in lane rate and management.
 Dimensions are read from the figures and tables cited; tolerances are left out.
+
+[[tab_color]]: the color of a module's pull tab or bail. family is the form factors' family;
+media (mmf or smf) and nm are what it is for, and reach_max_m the longest reach it covers.
+A field left out covers all. The first row that fits is the color.
 ```
 
 ## `[[form_factor]]`
@@ -69,3 +73,32 @@ Dimensions are read from the figures and tables cited; tolerances are left out.
 16. OSFP MSA, OSFP Module Specification Rev 5.2 (April 17, 2025): Figure 3-2 (width 22.58, height 13.00, 100.40 MAX overall for Type 1, 69.8 MIN, 22.93 MAX in the front envelope), Table 1-1 (50, 100 and 200 Gb/s lanes), Table 15-8 (power classes), Table 15-9 (33.0 W, 42.9 W for OSFP1600)
 17. OSFP MSA, OSFP Module Specification Rev 5.2 (April 17, 2025), section 12 (riding heat sink): 9.5 mm tall without a heat sink, Figure 12-4 (100.40 MAX overall for Type 1, 75.50 MIN); width as OSFP, Figure 3-2; Table 15-8 (power classes)
 18. OSFP MSA, OSFP-XD Specification Rev 1.11 (November 23, 2025): Figure 3-2 (width 22.58, height 15.50, 69.80 MIN, 22.93 MAX in the envelope), Figure 3-3 (108.80 overall for Type 1), power classes 1 to 8; NetBox has no OSFP-XD interface type
+
+## `[[tab_color]]`
+
+14 rows.
+
+| `slug` | `family` | `media` | `color` | `nm` | `reach_max_m` | Source |
+|---|---|---|---|---|---|---|
+| sfp-mmf | sfp | mmf | beige |  |  | [1] |
+| sfp-smf | sfp | smf | blue |  |  | [2] |
+| qsfp-850 | qsfp |  | beige | 850 |  | [3] |
+| qsfp-1310 | qsfp |  | blue | 1310 |  | [3] |
+| qsfp-1550 | qsfp |  | white | 1550 |  | [3] |
+| qsfp-dd-850 | qsfp-dd |  | beige | 850 |  | [4] |
+| qsfp-dd-1310 | qsfp-dd |  | blue | 1310 |  | [4] |
+| qsfp-dd-1550 | qsfp-dd |  | white | 1550 |  | [4] |
+| osfp-850 | osfp |  | beige | 850 |  | [5] |
+| osfp-1310-500m | osfp |  | yellow | 1310 | 500 | [5] |
+| osfp-1310-2km | osfp |  | green | 1310 | 2000 | [5] |
+| osfp-1310-10km | osfp |  | blue | 1310 | 10000 | [5] |
+| osfp-1310-40km | osfp |  | red | 1310 | 40000 | [5] |
+| osfp-1550 | osfp |  | white | 1550 |  | [5] |
+
+**Sources**
+
+1. SNIA SFF-8432 Rev 5.2a (2018), the color code note to the module drawing: black or beige for multimode, blue for single-mode; beige is taken here
+2. SNIA SFF-8432 Rev 5.2a (2018), the color code note to the module drawing: black or beige for multimode, blue for single-mode
+3. SNIA SFF-8679 Rev 1.9 (21 April 2025), section 7.2; SFF-8436 Rev 4.9, section 5.5, says the same
+4. QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024), section 5.3
+5. OSFP MSA, OSFP Module Specification Rev 5.2 (17 April 2025), section 3.8, table 3-3

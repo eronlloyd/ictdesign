@@ -1,0 +1,1 @@
+Say what power every rack-scale part takes and gives (`power`): AC or DC, phase, voltage, frequency, current and upstream protection, with a NetBox power feed for each input. `controls` lists jacks that are RS-485 or signal wiring and not Ethernet, which go to NetBox as console ports.

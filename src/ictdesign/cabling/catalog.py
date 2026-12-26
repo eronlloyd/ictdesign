@@ -76,8 +76,8 @@ from ..draw.text import text_width, truncate, wrap
 from ..errors import ICTDesignError
 from ..optical import components, media
 from ..optical.transceivers import Transceiver, transceiver_drawing, transceivers
-from ..parts.joins import JOIN_STYLES, Join, join, join_side, joins
-from ..parts.plugs import plugs, tone_for
+from ..parts.joins import JOIN_STYLES, Join, join, join_face, join_open, join_side, joins
+from ..parts.plugs import fiber_positions, plugs, tone_for
 from ..problems import Problem as BaseProblem
 from .assemblies import (
     NETBOX_CABLE_TYPES,
@@ -575,7 +575,8 @@ class Passive:
 
         def side(conn: str, ports: int) -> str:
             what = {"fiber": "bare fiber", "wire": "solid copper"}.get(conn)
-            return what or f"{ports} × {CODES.get(conn, conn.upper())}"
+            polish = f"/{j.polish.upper()}" if j.polish else ""
+            return what or f"{ports} × {CODES.get(conn, conn.upper())}{polish}"
 
         out = [("Kind", j.kind.replace("-", " ").capitalize()), ("Side A", side(j.a, j.a_ports)),
                ("Side B", side(j.b, j.b_ports)), ("Length", f"{j.length_mm:g} mm")]  # fmt: skip
@@ -586,7 +587,11 @@ class Passive:
         if j.loss_db:
             out.append(("Insertion loss", f"≤ {j.loss_db:g} dB"))
         for k, v in j.mated_return_loss_db:
+            if j.polish and k != j.polish:  # it comes with one polish: the others don't apply
+                continue
             out.append((f"Return loss, {k.upper() if k != 'mm' else 'multimode'}", f"≥ {v:g} dB"))
+        if j.kind == "splitter" and j.return_loss_db is not None:
+            out.append(("Return loss, splitter", f"≥ {j.return_loss_db:g} dB"))
         if j.keying:
             out.append(("Keying", j.keying))
         if j.transition:
@@ -1111,8 +1116,61 @@ def transceiver_sheet(t: Transceiver, catalog: Catalog | None = None, *, sheet: 
     return d
 
 
+def _face_name(conn: str, ports: int, positions: int, polish: str) -> str:
+    if conn == "lc" and ports % 2 == 0:
+        return f"{ports // 2} × LC duplex{polish}"
+    return (
+        f"{ports} × {CODES.get(conn, conn.upper())}{f'-{positions}' if positions else ''}{polish}"
+    )
+
+
+def _open_drawing(j: Join) -> Drawing:
+    """A cassette or splitter with its cover off, and the faces at both of its ends."""
+    from .polarity import Transition
+
+    lc = j.b == "lc"
+    fibers: tuple[int, ...] = ()
+    if j.kind == "cassette" and j.transition:
+        fibers = tuple(k + 1 for k in Transition(j.transition).lanes(j.b_ports))
+        if j.a_positions == 8:  # an MPO-8 uses the outer four of twelve positions a side
+            fibers = tuple(fiber_positions(8)[k - 1] for k in fibers)
+    ys, y = [], 0.0
+    for k in range(j.b_ports):
+        ys.append(round(y, 3))
+        y += 7.0 if lc and k % 2 == 0 else 11.0 if lc else 12.5
+    a_ys = tuple((ys[0] + ys[-1]) / 2 + (k - (j.a_ports - 1) / 2) * 12.5 for k in range(j.a_ports))
+    d = Drawing(view=(0, 0, 1, 1), units="mm", font=2.5, title=j.name,
+                styles=dict(JOIN_STYLES))  # fmt: skip
+    plate = join_face(j.slug, "b").items[0]
+    top, bottom = ys[0] - j.height_mm / 2 - 3, ys[-1] + j.height_mm / 2 + 3
+    # A part of many ports is tall drawn a row to each: smaller, with its faces beside it.
+    beside = bottom - top > 1.6 * j.length_mm
+    small = min(1.0, 260.0 / (bottom - top)) if beside else 1.0
+    top, bottom, wide = top * small, bottom * small, j.length_mm * small
+    d.add(Group((Use(join_open(j.slug, a_ys, tuple(ys), fibers=fibers)),), scale(small)))
+    for n, at in enumerate(ys):
+        words = f"{n + 1}" + (f" · fiber {fibers[n]}" if fibers else "")
+        d.add(Text(wide + 4, at * small, words, 3.0, anchor="start", style="port-number"))
+    polish = f"/{j.polish.upper()}" if j.polish else ""
+    rear, front = ("Rear", "Front") if j.kind == "cassette" else ("Input", "Outputs")
+    names = {"a": f"{rear}, {_face_name(j.a, j.a_ports, j.a_positions, polish)}",
+             "b": f"{front}, {_face_name(j.b, j.b_ports, 0, polish)}"}  # fmt: skip
+    d.add(Text(0, top - 5, "Cover off, a row to each port", 3.4, anchor="start",
+               style="port-number"))  # fmt: skip
+    x, y = (wide + 22.0, (top + bottom) / 2 - plate.h - 9.0) if beside else (0.0, bottom + 14.0)
+    for side in ("b", "a"):
+        d.add(Text(x, y - 4, names[side], 3.4, anchor="start", style="port-number"))
+        d.add(Use(join_face(j.slug, side), translate(x + plate.w / 2, y + plate.h / 2)))
+        y += plate.h + 14.0
+    note = "Port places are assumed" + ("" if j.polish else "; adapters take their fiber's color")
+    d.add(Text(x, y - 9, note, 2.8, anchor="start", style="port-number"))
+    return d.fit(4)
+
+
 def passive_drawing(j: Join) -> Drawing:
-    """A passive part from the side, A face on the left, one row per port.
+    """A passive part to scale. A cassette or splitter is drawn from the side with its cover
+    off, one row per port, and then each end face on, with the opening of every port: LC in
+    duplex pairs, SC, or MPO. Any other part is drawn from the side, its A face on the left.
 
     Parameters
     ----------
@@ -1124,6 +1182,8 @@ def passive_drawing(j: Join) -> Drawing:
     Drawing
         The drawing.
     """
+    if j.kind in ("cassette", "splitter"):
+        return _open_drawing(j)
     pitch = j.height_mm * 1.25
 
     def ys(n: int, of: int) -> tuple[float, ...]:
