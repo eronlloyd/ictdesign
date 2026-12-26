@@ -18,7 +18,8 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
   else its product's or carrier's usual one; cable runway's junctions are square. A turn
   between runs of different widths is a ``bend`` at the narrower width and a ``reducer`` on the
   wider run (``fitting:...:reducer``), as NEMA VE 1 makes no reducing elbow, so each fitting's
-  rails meet its runs. ``check_fittings`` finds runs too short for the sweeps at their ends;
+  rails meet its runs. ``check_widths`` finds the reducers no one asked for,
+  and ``check_fittings`` the runs too short for the sweeps at their ends;
 * a change of level where a pathway ends over (or under) another of the same service and kind
   at another elevation: a ``vertical-outside-bend`` at the upper level turning down, a
   ``riser`` (a vertical straight section), and a ``vertical-inside-bend`` at the lower level,
@@ -90,7 +91,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
            "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
-           "check_supports", "check_fittings", "check_waterfalls", "runs", "fitting_outline",
+           "check_supports", "check_fittings", "check_waterfalls", "check_widths", "runs",
+           "fitting_outline",
            "SupportLoad", "support_loads",
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
@@ -1775,6 +1777,54 @@ def check_fittings(layout: Layout) -> list:
         )  # fmt: skip
         for key, name, length, need in _build(layout)[1]
     ]
+
+
+def check_widths(layout: Layout) -> list:
+    """Reducers that no one asked for, as ``ictdesign.problems.Problem`` warnings of kind
+    ``tray-reducer``: a tray that narrows at a bend or along a run, and not at a tee or a cross.
+    Keep one width through the run; where the design does call for a reducer, waive the
+    convention with the reason (``conventions.Override("one-tray-width", ...)``).
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    list
+        A warning for each reducer.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> hall = Layout(Floor("Hall", rect(0, 0, 9000, 9000)))
+    >>> hall.pathways += [
+    ...     Pathway("Main", ((1000, 1000), (1000, 8000)), 600),
+    ...     Pathway("Row A", ((1000, 1000), (8000, 1000)), 300),
+    ... ]
+    >>> for p in check_widths(hall):
+    ...     print(p.message)
+    The tray narrows from 600 to 300 mm where Main meets Row A, which takes a reducer: keep one \
+width, or change it at a tee or a cross.
+    """
+    from ..problems import Problem
+
+    ways = {w.name: w for w in layout.pathways}
+    parts = {c.key: c for c in components(layout)}
+    out = []
+    for c in parts.values():
+        if c.kind != "reducer":
+            continue
+        fitting = parts[c.key.removesuffix(":reducer")]  # its bend, or itself between two runs
+        met = sorted((ways[n] for n in fitting.pathways), key=lambda w: -w.width_mm)
+        out.append(Problem(
+            "tray-reducer",
+            f"The tray narrows from {met[0].width_mm:g} to {met[-1].width_mm:g} mm where "
+            f"{met[0].name} meets {met[-1].name}, which takes a reducer: keep one width, or change "
+            "it at a tee or a cross.",
+            (c.key, *(w.name for w in met)), "warning"))  # fmt: skip
+    return out
 
 
 def _compass(x: float, y: float) -> str:

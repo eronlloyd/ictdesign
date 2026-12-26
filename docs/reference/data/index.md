@@ -41,7 +41,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 35 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 36 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold | 13 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -118,6 +118,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
 | [`rfof.toml`](rfof.md) | transmitter, receiver | 6 |  |
+| [`room_outlets.toml`](room_outlets.md) | rule | 27 |  |
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`room_uses.toml`](room_uses.md) | group, use | 35 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |

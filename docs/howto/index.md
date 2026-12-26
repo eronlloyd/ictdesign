@@ -238,6 +238,11 @@ package covers.
 - [Recreate a drawing from a PDF](recreate-drawing.md): read a telecom room off a bare vector sheet,
   find its racks from one example, settle the scale, rebuild the room as a native layout, check the
   clearance in front of each rack and mark up the sheet.
+- [Draw flows as a Sankey diagram, or on the plan](flows.md): power, heat and fiber as bands as wide
+  as their amounts, checked so that what goes into a step comes out, and laid along their routes on
+  a plan or an elevation.
+- [Build an IngeTrazo component library](ingetrazo-library.md): every cataloged part as an IngeTrazo
+  component, some with options, formulas and doors that open on a click.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.
@@ -286,7 +291,8 @@ package covers.
   D402.02 phases, design checks decided first, site results recorded.
 - [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
   IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
-  tenant, an area schedule, and each room served from a telecom room within reach.
+  tenant, an area schedule, each room served from a telecom room within reach, and a first set of
+  outlets for each room.
 <!-- how-to list: end -->
 
 More recipes are on the way:

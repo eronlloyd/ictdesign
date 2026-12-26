@@ -25,6 +25,7 @@ from ..draw import (
     standard_layers,
     text_width,
 )
+from ..draw._clear import clear_tags
 from ..errors import ICTDesignError
 from ..geometry.plan import (
     Box,
@@ -1373,4 +1374,9 @@ def floor_plan(
             + (f" · raised floor {st.raised_floor_mm:g} mm" if st.raised_floor_mm else "")
             + f" · ceiling {fl.ceiling_mm:g} mm")  # fmt: skip
     d.add(Text(x0 + 6000, y1 + 1760, info, 150, anchor="start", style="note"))
+    if routes:  # the cables lie along the trays: no tray's tag stays under them
+        half = 45.0 / 2
+        over = [(min(ax, bx) - half, min(ay, by) - half, max(ax, bx) + half, max(ay, by) + half)
+                for r in routes for (ax, ay), (bx, by) in pairwise(r.points)]  # fmt: skip
+        clear_tags(d, over, 120.0, (x0, y0, x1, y1))
     return d.fit(300)

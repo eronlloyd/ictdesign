@@ -200,6 +200,23 @@ captured = "2026-12-23"
 source = "ictdesign design convention"
 
 [[convention]]
+slug = "one-tray-width"
+area = "pathways"
+rule = "A tray keeps one width through its whole run and round its bends; it changes only at a tee or a cross, and never takes a reducer that the design doesn't ask for."
+basis = "convention"
+severity = "warning"
+kinds = ["tray-reducer"]
+applies_to = []
+exceptions = "Where a reducer is specified, override the convention with the reason."
+enforced_by = [
+  "ictdesign.pathways.components.check_widths",
+  "tests/test_pathways_detail.py::test_a_reducer_no_one_asked_for_is_a_warning",
+]
+data = []
+captured = "2026-12-26"
+source = "ictdesign design convention"
+
+[[convention]]
 slug = "tray-supports"
 area = "pathways"
 rule = "Tray is supported at its ends, near every fitting and splice and within the span, with one hanger per point unless a code or the load calls for more."

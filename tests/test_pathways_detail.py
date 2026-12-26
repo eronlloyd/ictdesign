@@ -450,3 +450,27 @@ def test_a_tray_that_ends_at_a_cabinet_drops_off_its_end():
     found = [p.message for p in components.check_waterfalls(lay)]
     assert any("extend the tray 100 mm" in m for m in found)
     assert any("100 mm off the tray's centerline" in m for m in found)
+
+
+def test_a_reducer_no_one_asked_for_is_a_warning():
+    from ictdesign.conventions import Override, apply
+    from ictdesign.pathways.components import check_widths
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    def hall(*trays):
+        lay = Layout(Floor("Hall", rect(0, 0, 9000, 9000)))
+        lay.pathways += [Pathway(n, pts, w) for n, pts, w in trays]
+        return lay
+
+    main = ("Main", ((1000, 1000), (1000, 8000)), 600)
+    turn = hall(main, ("Row", ((1000, 1000), (8000, 1000)), 300))
+    (p,) = check_widths(turn)
+    assert (p.kind, p.warning, p.refs[1:]) == ("tray-reducer", True, ("Main", "Row"))
+    assert "from 600 to 300 mm" in p.message
+    in_line = hall(("Main", ((1000, 1000), (4000, 1000)), 600),
+                   ("Row", ((4000, 1000), (8000, 1000)), 300))  # fmt: skip
+    assert len(check_widths(in_line)) == 1
+    assert not check_widths(hall(main, ("Row", ((1000, 4000), (8000, 4000)), 300)))  # a tee
+    assert not check_widths(hall(main, ("Row", ((1000, 1000), (8000, 1000)), 600)))
+    asked = Override("one-tray-width", "The owner's standard row tray is 12 in")
+    assert not apply([p], overrides=[asked]).problems

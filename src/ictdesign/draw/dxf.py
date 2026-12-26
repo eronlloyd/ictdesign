@@ -171,7 +171,22 @@ def read_parts(source: bytes | str | Path) -> list[PartTag]:
     """
     from .embed import _source, load_dxf
 
-    doc = load_dxf(_source(source))
+    return part_tags(load_dxf(_source(source)))
+
+
+def part_tags(doc) -> list[PartTag]:
+    """The parts an open ezdxf document's entities name, as ``read_parts`` gives them.
+
+    Parameters
+    ----------
+    doc
+        The ezdxf document.
+
+    Returns
+    -------
+    list[PartTag]
+        One for each entity that names a part.
+    """
     out = []
     spaces = [("", doc.modelspace())]
     spaces += [(b.name, b) for b in doc.blocks if not b.is_any_layout]

@@ -1,6 +1,6 @@
 ---
 index: 403
-summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, and each room served from a telecom room within reach."
+summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, each room served from a telecom room within reach, and a first set of outlets for each room."
 ---
 
 # Read a mixed-use building floor by floor
@@ -183,6 +183,54 @@ back rooms that could become a second one:
 
 <!-- output: d as mixed-use-reach.svg -->
 ![A 100 m floor with one telecom room at its west end: the run to the west office is in green and the run on to the east office, past 90 m, in red](images/mixed-use-reach.svg)
+
+## Start each room with outlets for its use
+
+Nobody has drawn a desk yet, but a first count of ports and cable can't wait for one. `propose`
+([`cabling.room_outlets`](../reference/cabling/room_outlets.md)) gives each room outlets, access
+points and cameras by what it is for, for you to accept or move:
+
+```pycon
+>>> from collections import Counter
+>>> from ictdesign.cabling.room_outlets import propose
+>>> new = propose(offices)
+>>> for use, number in Counter(o.use for o in new).items():
+...     print(use, number)
+data 70
+wireless 14
+av 4
+security 1
+>>> [o.tag for o in new if o.space == "202"]
+['202-1', '202-2', '202-D1', '202-AP1']
+>>> offices.outlets += new
+>>> from ictdesign.spaces.floor_plan import floor_plan
+>>> d = floor_plan(offices, spaces_by="use")
+```
+
+<!-- output: d as mixed-use-outlets.svg -->
+![Level 2 colored by use, with floor boxes in rows in the two open offices and the meeting rooms, outlets on the walls of the private offices, and access points on the ceilings](images/mixed-use-outlets.svg)
+
+The numbers come from [`room_outlets.toml`](../reference/data/room_outlets.md): an open office, for
+one, gets a floor box for each 10 m² and an access point for each 100 m². They are starting values
+of ours, not a wireless coverage design or a security review, so change them for the project. Then
+`check` lists the rooms that have fewer than your rules ask for:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.cabling.room_outlets import check as short
+>>> from ictdesign.cabling.room_outlets import rules
+>>> short(offices)
+[]
+>>> mine = [replace(r, each_m2=50) if r.symbol == "access-point" else r for r in rules()]
+>>> for problem in short(offices, rules=mine)[:2]:
+...     print(problem.message)
+201 (open office) has 3 access points; its rule asks for 6.
+202 (meeting room) has 1 access point; its rule asks for 2.
+```
+
+Copy the file to keep a project's own rules, and read it with `read_rules`. In a room whose
+furniture is in the model, give its [work areas](../reference/cabling/work_areas.md) too: its data
+outlets then follow the desks, and the rules add the rest.
 
 ## See what the next issue changed
 

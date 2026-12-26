@@ -22,6 +22,7 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from ..draw import INK, MUTED, Drawing, Line, Polygon, Rect, Style, Text, standard_layers
+from ..draw.sankey import flow_band
 from ..draw.text import wrap
 from .rack_cabling import Link, uplinks
 from .racks import RackError
@@ -128,15 +129,6 @@ def rack_flows(rack: FittedRack) -> tuple[Flow, ...]:
                  for (i, to, kind, look, leaves), n in sorted(counts.items()))  # fmt: skip
 
 
-def _curve(x0: float, a: tuple[float, float], x1: float, b: tuple[float, float]) -> tuple:
-    """A band from the heights ``a`` at ``x0`` to ``b`` at ``x1``, level at both ends."""
-    steps = [k / 24 for k in range(25)]
-    ease = [t * t * (3 - 2 * t) for t in steps]
-    top = [(x0 + (x1 - x0) * t, a[0] + (b[0] - a[0]) * e) for t, e in zip(steps, ease, strict=True)]
-    low = [(x0 + (x1 - x0) * t, a[1] + (b[1] - a[1]) * e) for t, e in zip(steps, ease, strict=True)]
-    return (*top, *reversed(low))
-
-
 def cable_flows(rack: FittedRack) -> Drawing:
     """The rack's cables as bands, each as wide as its count: what stays in the rack goes to the
     left, by the piece it ends in, and what leaves goes to the right, by the place. The rack
@@ -235,7 +227,7 @@ def cable_flows(rack: FittedRack) -> Drawing:
             for f in ends[to]:
                 out, end = starts[id(f)], (y, y + f.count * each)
                 title = f"{f.count} × {f.kind}: {f.source} to {to}".replace("\n", ", ")
-                d.add(Polygon(_curve(near, out, far, end), style=f"flow-{f.look}", title=title))
+                d.add(Polygon(flow_band(near, out, far, end), style=f"flow-{f.look}", title=title))
                 size = min(15.0, max(f.count * each * 0.8, 11.0))
                 x = near + (_REACH * 0.13 if leaves else -_REACH * 0.13)
                 over = f.count * each < 12

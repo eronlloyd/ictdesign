@@ -339,6 +339,18 @@ implementer codes `optical/otdr/` against the merged table, never the researcher
 - Every commit that touches `data/sor.toml` or `optical/otdr/` ends with a
   `Clean-room-inputs:` trailer listing what was read.
 
+### File formats learned from another program
+
+[`ifc.igz`](reference/ifc/igz.md) and [`ifc.igz_library`](reference/ifc/igz_library.md) write the
+files of IngeTrazo, which is GPL-3.0-or-later and has no written specification. Its source may be
+read to learn what a file holds. None of its code, tests or components may be copied or adapted.
+
+- Write from the facts of the format, with only the names a file needs to open.
+- Before a change to these modules merges, compare them with the program's source with
+  `scripts/shared_code.py`, read the passages it lists side by side, and update the record in
+  [`compliance/igz.md`](https://github.com/eronlloyd/ictdesign/blob/main/compliance/igz.md).
+- Code that runs inside IngeTrazo goes in its own repository, under the GPL.
+
 ## Visual tests
 
 `tests/test_draw_visual.py` draws a set of reference drawings (every shape, text, components,

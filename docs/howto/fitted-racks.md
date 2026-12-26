@@ -425,7 +425,8 @@ write_obj(rack_model(mgx), "mgx.obj")  # a mesh, for other 3D programs
 IngeTrazo can't read IFC, so [`ifc.igz`](../reference/ifc/igz.md) writes its own document:
 components, layers, materials, a saved scene for each view, and an IFC tag on every part. It takes
 any of the library's IFC models, a whole floor too. [`ifc.mesh`](../reference/ifc/mesh.md) keeps
-shapes, names and colors only.
+shapes, names and colors only. The whole catalog can go over at once:
+[Build an IngeTrazo component library](ingetrazo-library.md).
 
 A cabled rack's model has its transceivers, and its cables along their paths, each connected to the
 ports at its ends.

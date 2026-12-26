@@ -7,6 +7,7 @@ import random
 import pytest
 
 from ictdesign.cabling.cables import CableLine
+from ictdesign.draw._clear import spot
 from ictdesign.draw.svg import to_svg
 from ictdesign.pathways.tray import calculate
 from ictdesign.routing import build
@@ -15,7 +16,6 @@ from ictdesign.routing.branch_views import (
     FLOW_COLORS,
     _Cards,
     _colors,
-    _spot,
     branch_diagram,
     branch_plan,
     branch_section,
@@ -259,7 +259,7 @@ def test_a_section_keeps_its_cables_inside_the_tray(plant):
 def test_cards_never_cover_each_other_or_what_is_taken():
     taken = [(400.0, 0.0, 600.0, 1000.0)]
     for _ in range(9):
-        box = _spot(180, 180, (500, 500), taken, (0, 0, 1000, 1000), 20)
+        box = spot(180, 180, (500, 500), taken, (0, 0, 1000, 1000), 20)
         assert not any(box[0] < t[2] and t[0] < box[2] and box[1] < t[3] and t[1] < box[3]
                        for t in taken)  # fmt: skip
         taken.append(box)
