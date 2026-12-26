@@ -13,8 +13,8 @@ file, ``ifc.igz`` an IngeTrazo document and ``ifc.mesh`` a mesh for other progra
   ``IfcCommunicationsAppliance`` ``COMPUTER``, switches ``NETWORKAPPLIANCE``;
 * a coolant distribution unit and a rear door are ``IfcHeatExchanger``, a manifold an
   ``IfcPipeFitting`` and a busbar an ``IfcCableSegment`` ``BUSBARSEGMENT``;
-* power inlets and coolant couplings are ports on the rear of their part, at schematic places,
-  and network ports are ports on its front;
+* power inlets and coolant couplings are ports on the rear of their part, and network ports
+  on its front, where its ``spaces.device_faces`` layout has them;
 * a transceiver is an ``IfcCommunicationsAppliance`` with object type ``TRANSCEIVER``, part of the
   tray it is seated in, and a cable an ``IfcCableSegment`` along its path in the rack, connected
   to the ports at its ends; an interconnect cartridge is an ``IfcCableSegment`` with object type
@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..parts.formfactors import form_factor
+from ..spaces.device_faces import face_layout
 from ..spaces.rack_cabling import link_path
 from ..spaces.rack_equipment import port_places
 from .mapping import SCHEMAS, resolve
@@ -141,25 +142,23 @@ def _type(e: Equipment, schema: str) -> ElementType:
 
 def _ports(e: Equipment, key: str) -> tuple[Port, ...]:
     """The power inlets and coolant couplings on a part's rear, spread evenly across it."""
-    w, h, d = e.size_mm()
-    kinds = [c.kind for c in e.connections if c.kind != "busbar" for _ in range(c.quantity)]
-    out, seen = [], dict.fromkeys(kinds, 0)
-    for i, kind in enumerate(kinds):
-        seen[kind] += 1
+    _, _, d = e.size_mm()
+    out = []
+    for name, p in face_layout(e, "rear").places("inlet").items():
+        kind, _, n = name.rpartition(" ")
         pipe = kind == "liquid"
-        out.append(Port(f"port:{key}:{kind}:{seen[kind]}", f"{kind} {seen[kind]}",
+        out.append(Port(f"port:{key}:{kind}:{n}", name,
                         "PIPE" if pipe else "CABLE", "SOURCEANDSINK" if pipe else "SINK",
                         "CHILLEDWATER" if pipe else "ELECTRICAL",
-                        (_r(w * (i + 1) / (len(kinds) + 1)), _r(d), _r(h / 2)),
-                        "Position schematic"))  # fmt: skip
-    if e.ports:
-        spots = port_places(e)
-        for t in e.ports:
-            for name in t.names():
-                px, pz, _, _ = spots[t.cage_of(name) or name]
-                out.append(Port(f"port:{key}:{name}", name, "CABLE", "SOURCEANDSINK",
-                                "COMMUNICATION", (_r(px), 0.0, _r(pz)),
-                                "Position schematic"))  # fmt: skip
+                        (_r(p.x_mm), _r(d), _r(p.z_mm)), "Position schematic"))  # fmt: skip
+    front = face_layout(e)
+    spots = front.places("port")
+    for t in e.ports:
+        for name in t.names():
+            p = spots[t.cage_of(name) or name]
+            note = "Position schematic" if front.schematic or p.assumed else ""
+            out.append(Port(f"port:{key}:{name}", name, "CABLE", "SOURCEANDSINK",
+                            "COMMUNICATION", (_r(p.x_mm), 0.0, _r(p.z_mm)), note))  # fmt: skip
     return tuple(out)
 
 
@@ -248,17 +247,13 @@ def _place(e: Equipment, key: str, name: str, at: Point3, schema: str, types: di
                    parent=parent,
                    systems=(_SYSTEM_OF.get(t.style, "system:communication"),))]  # fmt: skip
     if e.holds:
-        w, h, _ = e.size_mm()
-        wide = [m.size_mm()[0] for m, n in e.holds for _ in range(n)]
-        gap = max((w - sum(wide)) / (len(wide) + 1), 0)
-        x = gap
-        for m, n in e.holds:
+        modules = [(m, i) for m, n in e.holds for i in range(1, n + 1)]
+        bays = face_layout(e).places("bay").values()
+        for (m, i), p in zip(modules, bays, strict=False):
             mw, mh, _ = m.size_mm()
-            for i in range(1, n + 1):
-                spot = (_r(at[0] + x), _r(at[1]), _r(at[2] + (h - mh) / 2))
-                out += _place(m, f"{key}/{m.kind}:{i}", f"{m.label} {i}", spot, schema, types,
-                              parent=key)  # fmt: skip
-                x += mw + gap
+            spot = (_r(at[0] + p.x_mm - mw / 2), _r(at[1]), _r(at[2] + p.z_mm - mh / 2))
+            out += _place(m, f"{key}/{m.kind}:{i}", f"{m.label} {i}", spot, schema, types,
+                          parent=key)  # fmt: skip
     return out
 
 

@@ -119,8 +119,8 @@ own name, so `10/net1` is port `net1` of the tray at unit 10:
 >>> for row in link_rows(cabled)[::58]:
 ...     print(row)
 ('3/mgmt', '45/1', '', 'RJ45-RJ45-C6A-3M-A', 2.94, 3.0)
-('10/net2', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 2.18, 15.0)
-('33/net4', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 1.11, 15.0)
+('10/net2', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 2.44, 15.0)
+('33/net4', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 1.12, 15.0)
 >>> d = cabling_elevation(cabled)
 ```
 
@@ -154,7 +154,8 @@ second cable in a port gives:
 ['error (double): Two cables in 45/1.']
 ```
 
-Where the ports sit across a tray's front is schematic, so confirm a length that is close.
+A length starts from the port's place on [the device's face](device-faces.md). Some of those places are
+assumed, so confirm a length that is close.
 
 ## Build your own
 
@@ -283,9 +284,8 @@ write_catalog("catalog.pdf")  # needs ictdesign[pdf]
 
 ## What comes next
 
-- The real place of each port and module bay on a device's front, kept as data.
 - The rest of the library places a fitted rack on a floor once it knows
   [48 mm units](https://github.com/eronlloyd/ictdesign/issues/935).
 
-See also [Specify a rack as a product](rack-products.md), and
-[`ocp_documents.toml`](../reference/data/ocp_documents.md) for the documents behind the parts.
+See also [Specify a rack as a product](rack-products.md), [Lay out a device's face](device-faces.md)
+and [`ocp_documents.toml`](../reference/data/ocp_documents.md) for the documents behind the parts.

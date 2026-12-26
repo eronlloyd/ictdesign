@@ -13,8 +13,8 @@ rack at the top, ``to`` whatever it is for.
 >>> for row in link_rows(rack)[::58]:
 ...     print(row)
 ('3/mgmt', '45/1', '', 'RJ45-RJ45-C6A-3M-A', 2.94, 3.0)
-('10/net2', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 2.18, 15.0)
-('33/net4', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 1.11, 15.0)
+('10/net2', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 2.44, 15.0)
+('33/net4', 'leaf switches', '800GBASE-DR8 OSFP', 'MPO16AF-MPO16AF-OS2-15M-B', 1.12, 15.0)
 
 ``link_up`` adds links and picks each cable from the stock lengths (``data/stock_lengths.toml``),
 the shortest that reaches. A cable runs from its port to an upright, copper on the left and fiber

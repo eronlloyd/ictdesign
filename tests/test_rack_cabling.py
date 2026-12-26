@@ -81,8 +81,8 @@ def test_a_length_by_hand(bare):
     link = link_up(bare, [("10/mgmt", "45/1")], COPPER, length_m=3).links[0]
     path = link_path(replace(bare, links=(link,)), 0)
     up = abs(path[3][2] - path[2][2])
-    # From the middle of a front at unit 10 to the upper row of ports, 0.22 of 44.45 mm higher.
-    assert up == pytest.approx(35 * 44.45 + 0.22 * 44.45, abs=0.01)
+    # The tray's port is at the middle of its unit, 22.225 mm up, and the switch's at 30 mm.
+    assert up == pytest.approx(35 * 44.45 + 30 - 22.225, abs=0.01)
     assert 2.0 < needed_m(bare, link) <= 3.0
 
 

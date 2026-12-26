@@ -55,6 +55,7 @@ from ..optical.transceivers import transceiver
 from ..parts.assembly import AssemblyType, Line, Occurrence
 from ..parts.assembly import bom as _bom
 from ..problems import Problem
+from .device_faces import face_layout
 from .rack_cabling import Link, Seated, cabling_parts, cabling_problems, link_up, rack_cables
 from .rack_equipment import (
     EQUIPMENT_STYLES,
@@ -702,6 +703,9 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
             interfaces += [{"device_type": slug, "name": n, "type": t.type,
                             "mgmt_only": t.mgmt_only} for n in t.names()]  # fmt: skip
             bays += [{"device_type": slug, "name": c, "position": c} for c in t.cages()]
+        if not e.holds:  # drive bays and card slots
+            bays += [{"device_type": slug, "name": n, "position": n}
+                     for n in face_layout(e).places("bay")]  # fmt: skip
         for m, n in e.holds:
             modules.setdefault(m.slug, {"manufacturer": "generic", "model": m.name})
             bays += [{"device_type": slug, "name": f"{m.label} {i}", "position": str(i)}

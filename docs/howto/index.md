@@ -80,6 +80,8 @@ package covers.
   units.
 - [Build a rack from its parts](fitted-racks.md): a whole rack built from rack-scale parts: its bill
   of materials, busbar current, checks, front and solid views.
+- [Lay out a device's face](device-faces.md): where each port, module bay and inlet sits on a
+  device, kept as data and drawn by one function.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against

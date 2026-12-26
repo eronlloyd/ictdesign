@@ -51,6 +51,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
 | [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 | provisional |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
+| [`device_faces.toml`](device_faces.md) | slot | 22 |  |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
 | [`dressing.toml`](dressing.md) | rule | 7 |  |
