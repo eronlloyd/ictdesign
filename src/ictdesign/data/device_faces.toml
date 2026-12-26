@@ -1,0 +1,303 @@
+# Device faces: where ports, module bays, vents and labels sit (#1041). Read by
+# ictdesign.spaces.device_faces.
+#
+# [[slot]]: count things of one kind on a side of a device, in rows rows. x_mm and z_mm are the
+# middle of the first, the top left: to the right of the face's left edge and up from its lower
+# edge. shape is a transceiver form factor or a connector, or width_mm and height_mm give a size.
+# order is down (columns first, as switches number) or across. group and group_gap_mm leave more
+# room after each group of columns. name takes {n}, from first on, and is the name of the port, the
+# cage or the bay. assumed marks a place no document gives. device is a slug of
+# rack_equipment.toml, or of a device type in racks.toml, whose face is 482.6 mm wide with its ears.
+#
+# A device with no rows here is arranged by the library, and its places are schematic.
+
+# --- rack-scale parts ------------------------------------------------------------------------------
+
+[[slot]]
+slug = "mgx-compute-tray-bay-1"
+device = "mgx-compute-tray"
+kind = "bay"
+name = "Bay 1.B"
+x_mm = 68.3
+z_mm = 22.225
+width_mm = 129.5
+height_mm = 40.4
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: figure 56 has a type B bay at each side of a type C bay; widths of 129.5 mm (7.4.3) and 163.5 mm (7.4.4), 40.4 mm high (figures 61 and 63), and the 4.2 mm between bays is what the type D bay adds to two of type B (7.4.5); centered in the tray"
+
+[[slot]]
+slug = "mgx-compute-tray-bay-2"
+device = "mgx-compute-tray"
+kind = "bay"
+name = "Bay 2.3.C"
+x_mm = 219.0
+z_mm = 22.225
+width_mm = 163.5
+height_mm = 40.4
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: figure 56 has a type B bay at each side of a type C bay; widths of 129.5 mm (7.4.3) and 163.5 mm (7.4.4), 40.4 mm high (figures 61 and 63), and the 4.2 mm between bays is what the type D bay adds to two of type B (7.4.5); centered in the tray"
+
+[[slot]]
+slug = "mgx-compute-tray-bay-3"
+device = "mgx-compute-tray"
+kind = "bay"
+name = "Bay 4.B"
+x_mm = 369.7
+z_mm = 22.225
+width_mm = 129.5
+height_mm = 40.4
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4: figure 56 has a type B bay at each side of a type C bay; widths of 129.5 mm (7.4.3) and 163.5 mm (7.4.4), 40.4 mm high (figures 61 and 63), and the 4.2 mm between bays is what the type D bay adds to two of type B (7.4.5); centered in the tray"
+
+[[slot]]
+slug = "mgx-compute-tray-pcie-1"
+device = "mgx-compute-tray"
+kind = "bay"
+name = "PCIe 1"
+x_mm = 68.3
+z_mm = 31.5
+width_mm = 120
+height_mm = 18
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: the card slot is over the two transceivers in each type B bay; places inside the bay are schematic"
+
+[[slot]]
+slug = "mgx-compute-tray-pcie-2"
+device = "mgx-compute-tray"
+kind = "bay"
+name = "PCIe 2"
+x_mm = 369.7
+z_mm = 31.5
+width_mm = 120
+height_mm = 18
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: the card slot is over the two transceivers in each type B bay; places inside the bay are schematic"
+
+[[slot]]
+slug = "mgx-compute-tray-osfp-1"
+device = "mgx-compute-tray"
+kind = "port"
+name = "osfp{n}"
+count = 2
+shape = "osfp"
+x_mm = 45.8
+z_mm = 12.0
+pitch_x_mm = 45
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: the card slot is over the two transceivers in each type B bay; places inside the bay are schematic"
+
+[[slot]]
+slug = "mgx-compute-tray-osfp-3"
+device = "mgx-compute-tray"
+kind = "port"
+name = "osfp{n}"
+count = 2
+first = 3
+shape = "osfp"
+x_mm = 347.2
+z_mm = 12.0
+pitch_x_mm = 45
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: the card slot is over the two transceivers in each type B bay; places inside the bay are schematic"
+
+[[slot]]
+slug = "mgx-compute-tray-e1s"
+device = "mgx-compute-tray"
+kind = "bay"
+name = "E1.S {n}"
+count = 8
+x_mm = 148.0
+z_mm = 22.225
+width_mm = 9.5
+height_mm = 33.75
+pitch_x_mm = 13.5
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: eight E1.S drives, the power buttons and the management port are in the type C bay; places inside the bay are schematic, and a 9.5 mm drive, 33.75 mm high (SFF-TA-1006), is assumed (needs validation, pending)"
+
+[[slot]]
+slug = "mgx-compute-tray-mgmt"
+device = "mgx-compute-tray"
+kind = "port"
+name = "mgmt"
+shape = "8p8c-jack"
+x_mm = 270.0
+z_mm = 22.225
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: eight E1.S drives, the power buttons and the management port are in the type C bay; places inside the bay are schematic, and a 9.5 mm drive, 33.75 mm high (SFF-TA-1006), is assumed (needs validation, pending)"
+
+[[slot]]
+slug = "mgx-compute-tray-power"
+device = "mgx-compute-tray"
+kind = "label"
+name = "PWR"
+x_mm = 289.0
+z_mm = 22.225
+width_mm = 12
+height_mm = 5
+assumed = true
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 7.4 and figure 56: eight E1.S drives, the power buttons and the management port are in the type C bay; places inside the bay are schematic, and a 9.5 mm drive, 33.75 mm high (SFF-TA-1006), is assumed (needs validation, pending)"
+
+[[slot]]
+slug = "mgx-switch-tray-vent-1"
+device = "mgx-switch-tray"
+kind = "vent"
+name = "vent 1"
+x_mm = 170
+z_mm = 22.225
+width_mm = 320
+height_mm = 34
+assumed = true
+source = "Generic planning layout (needs validation, pending): the specification leaves the front to the maker"
+
+[[slot]]
+slug = "mgx-switch-tray-mgmt"
+device = "mgx-switch-tray"
+kind = "port"
+name = "mgmt{n}"
+count = 3
+shape = "8p8c-jack"
+x_mm = 352
+z_mm = 22.225
+pitch_x_mm = 14
+assumed = true
+source = "Generic planning layout (needs validation, pending): the specification leaves the front to the maker"
+
+[[slot]]
+slug = "mgx-power-shelf-psu"
+device = "mgx-power-shelf"
+kind = "bay"
+name = "PSU {n}"
+count = 6
+x_mm = 43
+z_mm = 22.225
+width_mm = 65
+height_mm = 39
+pitch_x_mm = 66.5
+assumed = true
+source = "Generic planning layout (needs validation, pending): six supplies side by side and the management port at the right"
+
+[[slot]]
+slug = "mgx-power-shelf-mgmt"
+device = "mgx-power-shelf"
+kind = "port"
+name = "mgmt"
+shape = "8p8c-jack"
+x_mm = 423
+z_mm = 22.225
+assumed = true
+source = "Generic planning layout (needs validation, pending): six supplies side by side and the management port at the right"
+
+[[slot]]
+slug = "management-switch-1ru-rj45"
+device = "management-switch-1ru"
+kind = "port"
+name = "{n}"
+count = 48
+shape = "8p8c-jack"
+rows = 2
+x_mm = 22
+z_mm = 30
+pitch_x_mm = 12.8
+pitch_y_mm = 16
+group = 6
+group_gap_mm = 4
+assumed = true
+source = "Generic planning layout (needs validation, pending): 48 jacks in two rows, in groups of 12, with the four SFP28 cages at the right"
+
+[[slot]]
+slug = "management-switch-1ru-sfp"
+device = "management-switch-1ru"
+kind = "port"
+name = "sfp{n}"
+count = 4
+shape = "sfp28"
+x_mm = 357
+z_mm = 14
+pitch_x_mm = 16
+assumed = true
+source = "Generic planning layout (needs validation, pending): 48 jacks in two rows, in groups of 12, with the four SFP28 cages at the right"
+
+# --- 19-inch devices -------------------------------------------------------------------------------
+
+[[slot]]
+slug = "switch-48-1u-rj45"
+device = "switch-48-1u"
+kind = "port"
+name = "{n}"
+count = 48
+shape = "8p8c-jack"
+rows = 2
+x_mm = 66
+z_mm = 30
+pitch_x_mm = 12.8
+pitch_y_mm = 16
+group = 6
+group_gap_mm = 4
+assumed = true
+source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"
+
+[[slot]]
+slug = "switch-48-1u-cages"
+device = "switch-48-1u"
+kind = "port"
+name = "sfp{n}"
+count = 4
+shape = "sfp-plus"
+rows = 2
+x_mm = 392
+z_mm = 30
+pitch_x_mm = 16
+pitch_y_mm = 16
+assumed = true
+source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"
+
+[[slot]]
+slug = "switch-48-1u-mgmt"
+device = "switch-48-1u"
+kind = "port"
+name = "mgmt"
+shape = "8p8c-jack"
+x_mm = 430
+z_mm = 30
+assumed = true
+source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"
+
+[[slot]]
+slug = "switch-48-poe-1u-rj45"
+device = "switch-48-poe-1u"
+kind = "port"
+name = "{n}"
+count = 48
+shape = "8p8c-jack"
+rows = 2
+x_mm = 66
+z_mm = 30
+pitch_x_mm = 12.8
+pitch_y_mm = 16
+group = 6
+group_gap_mm = 4
+assumed = true
+source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"
+
+[[slot]]
+slug = "switch-48-poe-1u-cages"
+device = "switch-48-poe-1u"
+kind = "port"
+name = "sfp{n}"
+count = 4
+shape = "sfp-plus"
+rows = 2
+x_mm = 392
+z_mm = 30
+pitch_x_mm = 16
+pitch_y_mm = 16
+assumed = true
+source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"
+
+[[slot]]
+slug = "switch-48-poe-1u-mgmt"
+device = "switch-48-poe-1u"
+kind = "port"
+name = "mgmt"
+shape = "8p8c-jack"
+x_mm = 430
+z_mm = 30
+assumed = true
+source = "Generic planning layout (needs validation, pending): a typical 48-port access switch, two rows of jacks in groups of 12, two rows of cages and the management port at the right"

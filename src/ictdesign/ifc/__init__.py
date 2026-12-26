@@ -21,6 +21,10 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
 * ``ifc.osp``: ``osp_model``, ``osp_to_ifc`` and ``write_osp_ifc``, a ``spaces.site.Site``'s
   outside plant (structures, poles and guys, ducts, strand, cables and splice closures) on the
   ``IfcSite`` itself.
+* ``ifc.racks``: ``equipment_model``, ``rack_model`` and ``write_rack_ifc``, a rack-scale part or
+  a whole fitted rack (``spaces.fitted_racks``).
+* ``ifc.igz`` and ``ifc.mesh``: ``write_igz`` and ``write_obj``, any of these models as a native
+  IngeTrazo document, or as a mesh for programs that don't read IFC.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> m = ifc_model(Layout(Floor("TR", rect(0, 0, 3000, 3000))))

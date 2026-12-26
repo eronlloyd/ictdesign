@@ -1,0 +1,157 @@
+"""spaces.rack_products: racks as products, their parts, checks and front elevation."""
+
+import pytest
+
+from ictdesign.data import rows
+from ictdesign.draw import Rect, to_svg
+from ictdesign.parts.assembly import AssemblyType, Composite, Occurrence, explode
+from ictdesign.spaces.rack_products import (
+    check,
+    product_elevation,
+    rack_frame,
+    rack_frames,
+    rack_parts,
+    rack_product,
+)
+from ictdesign.spaces.racks import Device, Rack, RackError, device_type
+from ictdesign.spaces.racks import check as check_rack
+
+
+def _kinds(problems):
+    return [(p.kind, p.severity) for p in problems]
+
+
+def test_rows_refer_to_each_other():
+    frames = {r["slug"] for r in rows("assemblies_racks", "frame")}
+    parts = {r["slug"]: r for r in rows("assemblies_racks", "part")}
+    assert all(set(p["frames"]) <= frames for p in parts.values())
+    assert all(p["frame"] in frames for p in rows("assemblies_racks", "pitch"))
+    for ln in rows("assemblies_racks", "line"):
+        assert ln["frame"] in parts[ln["part"]]["frames"]
+    for f in frames:  # a kind names one part of a frame
+        made_for = [p for p in parts.values() if f in p["frames"]]
+        assert len(rack_parts(f)) == len(made_for)
+
+
+@pytest.mark.parametrize("slug", list(rack_frames()))
+def test_units_fit_inside_the_frame(slug):
+    f = rack_frame(slug)
+    assert f.pitches and f.lines
+    for p in f.pitches:
+        assert p.height_mm < f.outer_height_mm
+
+
+def test_orv3_unit_one_is_at_the_same_height_in_ou_and_ru():
+    # Figures 6.1.2.1 and 6.1.3 dimension the second boundary: 99.79 and 92.69 mm.
+    ou, ru = rack_frame("orv3").pitches
+    assert ou.above_base_mm + 2 * 48 == pytest.approx(99.79)
+    assert ru.above_base_mm + 2 * 44.45 == pytest.approx(92.69)
+
+
+def test_units_for_a_height():
+    ou, ru = rack_frame("orv3").pitches
+    assert [ou.units_for(h) for h in (1, 48, 48.1, 96)] == [1, 1, 2, 2]
+    assert [ru.units_for(n * 44.45) for n in range(1, 48)] == list(range(1, 48))
+    with pytest.raises(RackError, match="more than 0"):
+        ou.units_for(0)
+    with pytest.raises(RackError, match="use OU, RU"):
+        rack_frame("orv3").pitch("HU")
+
+
+def test_a_product_is_an_assembly():
+    p = rack_product("two-post-45u", {"vertical-manager": 2, "anchor-kit": 1})
+    assert isinstance(p, Composite)
+    keys = [o.key for o in explode(Occurrence("rack:R1", p.assembly_type()))]
+    assert "rack:R1/vertical-manager:2" in keys and "rack:R1/anchor-kit:1" in keys
+    counts = {slug: q for q, _, slug, _, _ in p.bom(racks=4)}
+    assert counts["generic:rack-upright-3in"] == 8
+    assert counts["generic:rack-assembly-bolt"] == 48
+    assert counts["generic:rack-vertical-manager"] == 8
+    t = p.assembly_type()
+    assert AssemblyType.from_dict(t.to_dict()) == t
+
+
+def test_options_are_checked_and_order_does_not_matter():
+    a = rack_product("orv3", {"busbar": 1, "side-panel": 2})
+    b = rack_product("orv3", {"side-panel": 2, "busbar": 1})
+    assert a.slug == b.slug
+    with pytest.raises(RackError, match="takes no “vertical-manager”"):
+        rack_product("orv3", {"vertical-manager": 1})
+    with pytest.raises(RackError, match="whole number"):
+        rack_product("orv3", {"busbar": 0})
+    with pytest.raises(RackError, match="No rack frame “orv4”"):
+        rack_product("orv4")
+
+
+def test_two_post_carries_devices_and_orv3_waits_for_its_units():
+    rt = rack_product("two-post-45u").rack_type()
+    panel = device_type("patch-panel-24-1u")
+    report = check_rack(Rack(rt, devices=[Device(panel, 45)]))
+    assert not report.problems
+    with pytest.raises(RackError, match="48 mm"):
+        rack_product("orv3").rack_type()
+
+
+def test_load_counts_accessories():
+    p = rack_product("two-post-45u", {"vertical-manager": 2})
+    assert check(p, gear_kg=433, weights_kg={"vertical-manager": 10}) == []
+    assert _kinds(check(p, gear_kg=434, weights_kg={"vertical-manager": 10})) == [("load", "error")]
+    assert _kinds(check(p)) == [("weight", "warning")]
+
+
+def test_the_cross_brace():
+    plain, braced = rack_product("orv3"), rack_product("orv3", {"cross-brace": 1})
+    w = {"cross-brace": 5}
+    assert check(plain, gear_kg=800) == []
+    assert _kinds(check(plain, gear_kg=801)) == [("brace", "error")]
+    assert check(braced, gear_kg=1395, weights_kg=w) == []
+    assert _kinds(check(braced, gear_kg=1396, weights_kg=w)) == [("load", "error")]
+    for ou, found in ((17, [("brace", "error")]), (18, []), (27, []), (28, [("brace", "error")])):
+        assert _kinds(check(braced, weights_kg=w, brace_unit=ou)) == found
+
+
+def test_units_left_in_either_pitch():
+    braced = rack_product("orv3", {"cross-brace": 1})
+    w = {"cross-brace": 5}
+    assert check(rack_product("orv3"), units=44) == []
+    assert check(rack_product("orv3"), units=47, unit="RU") == []
+    assert check(braced, units=43, weights_kg=w) == []
+    assert _kinds(check(braced, units=44, weights_kg=w)) == [("units", "error")]
+    # 43 OU of 48 mm hold 46 RU of 44.45 mm.
+    assert check(braced, units=46, unit="RU", weights_kg=w) == []
+    assert _kinds(check(braced, units=47, unit="RU", weights_kg=w)) == [("units", "error")]
+
+
+def test_brackets_and_the_rear_door():
+    p = rack_product("orv3", {"it-bracket": 2, "rear-door": 1})
+    w = {"it-bracket": 2, "rear-door": 150}
+    assert check(p, bracket_loads_kg=(80, 80), weights_kg=w) == []
+    found = check(p, bracket_loads_kg=(81, 40, 40), weights_kg={**w, "rear-door": 151})
+    assert _kinds(found) == [("bracket", "error"), ("bracket", "error"), ("weight", "error")]
+    with pytest.raises(RackError, match="which the product does not"):
+        check(p, weights_kg={"busbar": 1})
+    with pytest.raises(RackError, match="negative"):
+        check(p, gear_kg=-1)
+
+
+def test_elevation_draws_what_the_product_has():
+    def titles(p, **kw):
+        return [i.title for i in product_elevation(p, **kw).items if isinstance(i, Rect)]
+
+    plain = titles(rack_product("orv3"))
+    full = titles(rack_product("orv3", {"busbar": 1, "cross-brace": 1}))
+    assert "busbar" not in plain and "cross brace" not in plain
+    assert "busbar" in full and "cross brace" in full
+    managers = titles(rack_product("two-post-45u", {"vertical-manager": 2}))
+    assert managers.count("vertical manager") == 2
+    svg = to_svg(product_elevation(rack_product("orv3"), unit="RU"))
+    assert "47 RU × 44.45 = 2089.15" in svg
+
+
+def test_ocp_documents_link_to_ocp_once_each():
+    docs = rows("ocp_documents", "document")
+    urls = [d["url"] for d in docs]
+    assert len(set(urls)) == len(urls)
+    assert all(u.startswith("https://www.opencompute.org/") for u in urls)
+    assert {d["topic"] for d in docs} == {"rack", "power", "cooling", "facility"}
+    assert all(d["license"] for d in docs)

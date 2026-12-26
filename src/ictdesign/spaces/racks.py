@@ -1208,12 +1208,17 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
     spare = max(room - sum(least), 0.0)
     shares = [m + spare * n / (sum(need) or 1) for m, n in zip(least, need, strict=True)]
     for k, row in enumerate(rows_of):
-        t, c, kind, component, names = (row.template, row.footprint, row.kind, row.component,
-                                         row.names)  # fmt: skip
+        t, c, kind, names = row.template, row.footprint, row.kind, row.names
         share = shares[k]
         label_mm = PORT_LABEL_MM + sum(shares[:k])
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
         footprint: Any = c if c.slug.startswith("cage-") else c.slug
+        known = _known_places(dev.device_type, side, names, dt.u_height * RACK_UNIT_MM, c)
+        if known:
+            if kind != "interface":
+                out += [replace(u, layer=PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
+            out += _port_uses(i, dev, y, x0, row, known)
+            continue
         places = None
         if kind == "interface" and t.count >= 4:  # switches stack ports in pairs: 2 rows
             with contextlib.suppress(ICTDesignError):
@@ -1226,14 +1231,47 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
             places = _column_major(places)
         else:
             out += [replace(u, layer=PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
-        for place, name in zip(places, names, strict=True):
-            meta = Meta.of(id=f"device-{i}-{kind}-port-{_key(name)}", kind="port",
-                           device=dev.label, port=name, type=t.type, side=kind,
-                           positions=str(t.positions))  # fmt: skip
-            what = "interface" if kind == "interface" else f"{kind} port"
-            out.append(Use(component(c.slug), translate(x0 + place.x, y + place.y),
-                           title=f"{dev.label} · {what} {name} · {t.type}",
-                           meta=meta, layer=PORTS))  # fmt: skip
+        out += _port_uses(i, dev, y, x0, row, places)
+    return out
+
+
+def _known_places(dt: DeviceType, side: str, names: list[str], height_mm: float, c) -> list:
+    """Where ``spaces.device_faces`` has these ports of a device, for a type with a layout that
+    has them all; else none."""
+    from ..cabling.connectors import PortPlace
+    from .device_faces import face_layout
+
+    layout = face_layout(dt, "rear" if side == "rear" else "front")
+    if layout.schematic:
+        return []
+    by_cage = {f.names()[k * f.per_cage]: cage for f in dt.interfaces if f.cage
+               for k, cage in enumerate(f.cages())}  # fmt: skip
+    spots = layout.places("port")
+    found = [spots.get(by_cage.get(n, n)) for n in names]
+    if None in found:
+        return []
+    at = [(p.x_mm, height_mm - p.z_mm) for p in found if p]
+    out = []
+    for n, (x, y) in enumerate(at):
+        k = n // c.per_adapter * c.per_adapter
+        group = at[k : k + c.per_adapter]  # ports that share an adapter: its middle is theirs
+        out.append(PortPlace(n + 1, x, y, k // c.per_adapter + 1,
+                             sum(g[0] for g in group) / len(group),
+                             sum(g[1] for g in group) / len(group)))  # fmt: skip
+    return out
+
+
+def _port_uses(i: int, dev: Device, y: float, x0: float, row: _PortRow, places: list) -> list:
+    """A template's ports as placements of its component, each with its ``Meta``."""
+    t, kind, out = row.template, row.kind, []
+    for place, name in zip(places, row.names, strict=True):
+        meta = Meta.of(id=f"device-{i}-{kind}-port-{_key(name)}", kind="port",
+                       device=dev.label, port=name, type=t.type, side=kind,
+                       positions=str(t.positions))  # fmt: skip
+        what = "interface" if kind == "interface" else f"{kind} port"
+        out.append(Use(row.component(row.footprint.slug), translate(x0 + place.x, y + place.y),
+                       title=f"{dev.label} · {what} {name} · {t.type}",
+                       meta=meta, layer=PORTS))  # fmt: skip
     return out
 
 

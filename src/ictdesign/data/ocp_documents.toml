@@ -1,0 +1,635 @@
+# The Open Compute Project (OCP) documents the library is designed against: racks, power,
+# cooling and facilities. An index only: this file links to each document at opencompute.org
+# and holds none of its text. Read by ictdesign.spaces.rack_products (#181).
+#
+# [[document]]: the document's title, its topic (rack, power, cooling, facility), the revision
+# and date its title page or footer gives (left out where it gives none), the license it says
+# it is published under, and the url it was read from. An OWF agreement does not cover a
+# document's appendices. A data row that takes a value from one of these cites the title, the
+# revision and the section in its own source. When OCP publishes a new revision, change the
+# row here and check the rows that cite it.
+
+[[document]]
+slug = "orv3-base"
+title = "Open Rack V3 Base Specification"
+topic = "rack"
+revision = "1.1"
+date = "2024-03-05"
+license = "OCPHL Permissive"
+url = "https://www.opencompute.org/documents/open-rack-base-specification-version-3-rev1-1-030524-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-base-1.0"
+title = "Open Rack V3 Base Specification"
+topic = "rack"
+revision = "1.0"
+date = "2022-09-22"
+license = "OCPHL Permissive"
+url = "https://www.opencompute.org/documents/open-rack-base-specification-version-3-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-meta"
+title = "Meta Open Rack Frame V3 Specification"
+topic = "rack"
+revision = "1.3"
+date = "2024-06-03"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/open-rack-version-meta-v3-rev1pt3-june032024-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-google"
+title = "Google Implementation of the Open Rack Frame V3 Specification"
+topic = "rack"
+revision = "0.2"
+date = "2022-09-24"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/google-implementation-orv3-spec-1-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-it-gear-guide"
+title = "Open Rack V3 IT Gear Design Guide"
+topic = "rack"
+revision = "1.2"
+date = "2024-06-03"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-orv3-it-gear-design-guide-rev-02-june032024-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orw-base"
+title = "Open Rack Wide (ORW) Base Specification"
+topic = "rack"
+revision = "1.0.1"
+date = "2026-05-05"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/open-rack-wide-orw-base-specification-v1-0-1-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orw-meta"
+title = "Open Rack Wide (ORW) Meta Design Specification"
+topic = "rack"
+revision = "1.0.1"
+date = "2026-05-05"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/open-rack-wide-orw-meta-design-specification-v1-0-1-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "mgx-rack"
+title = "MGX Accelerated Computing Rack and Trays Design Specification"
+topic = "rack"
+revision = "1.2.0"
+date = "2026-10-06"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/MGX-Accelerated-Computing-Rack-and-Trays-Specification-1.2.0-Final.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "open-rack-2.2"
+title = "Open Rack Standard"
+topic = "rack"
+revision = "2.2"
+license = "not stated"
+url = "https://www.opencompute.org/documents/rittal-open-rack-standard-v2-2-proposed-cl-2-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "open-rack-2.1"
+title = "Open Rack Standard"
+topic = "rack"
+revision = "2.1"
+license = "not stated"
+url = "https://www.opencompute.org/documents/open-rack-specification-v21"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "open-bridge-rack"
+title = "Fidelity Open Bridge Rack"
+topic = "rack"
+revision = "1.0"
+license = "OCPHL Permissive"
+url = "https://www.opencompute.org/documents/fidelity-open-bridge-rack-specification"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "eia-conversion-shelf"
+title = "Open Rack EIA Conversion Shelves"
+topic = "rack"
+revision = "0.1"
+license = "not stated"
+url = "https://www.opencompute.org/documents/rack-solutions-ocp-to-eia-conversion-shelf-standard"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "filler-panels"
+title = "Open Rack Filler Panels (specification and design files)"
+topic = "rack"
+revision = "0.1"
+license = "not stated"
+url = "https://www.opencompute.org/documents/rack-solutions-openrack-filler-panels-spec"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-power-shelf"
+title = "Open Rack V3 Power Shelf"
+topic = "power"
+revision = "1.0.1"
+date = "2022-11-10"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/ocp-open-rack-v3-power-shelf-rev-1-0-1-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-psu-48v"
+title = "Open Rack V3 48V PSU Specification"
+topic = "power"
+revision = "1.0"
+date = "2022-11-10"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/orv3-48v-psu-spec-rev-1-0-docx-1"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-pmi"
+title = "Open Rack V3 Power Monitoring Interface (PMI) Module"
+topic = "power"
+revision = "1.0"
+date = "2022-08-24"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/orv3-power-monitoring-interface-pmi-rev-1-0-docx"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-output-connector"
+title = "Open Rack V3 Power Output Connector"
+topic = "power"
+revision = "2.0"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/ocp-open-rack-v3-power-output-connector-rev2-0-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-input-connector"
+title = "Open Rack V3 IT Gear Input Connector"
+topic = "power"
+revision = "1.6"
+date = "2022-09-29"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/ocp-open-rack-v3-it-gear-input-connector-rev01-6-220929-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-shelf-input"
+title = "Open Rack V3 Power Shelf Universal Input Power Connector"
+topic = "power"
+revision = "1.0"
+date = "2022-09-09"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/ocp-spec-v1-0-orv3-power-shelf-universal-input-power-connector-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-bbu-shelf"
+title = "Open Rack V3 BBU Shelf"
+topic = "power"
+revision = "1.1"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/open-rack-v3-bbu-shelf-spec-rev1-1-pdf-1"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-bbu-module"
+title = "Open Rack V3 48V BBU Module"
+topic = "power"
+revision = "1.4"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/open-rack-v3-bbu-module-spec-1-4-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-ac-whip"
+title = "Open Rack V3 Meta AC WHIP Power Cable"
+topic = "power"
+revision = "1.0"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/orv3-ac-whip-ocp-spec-rev1-0-pdf-1"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orv3-ac-whip-60a"
+title = "Open Rack V3 High Power (60A) AC WHIP Power Cable"
+topic = "power"
+revision = "1.1.0"
+date = "2026-11-11"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/11/OCP-ORv3-High-Power-60A-AC-WHIP-Power-Cable-SPEC-Rev1.1.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hpr-v2-shelf-72kw"
+title = "Open Rack V3 HPR V2 72kW Power Shelf"
+topic = "power"
+revision = "1.0.0"
+date = "2026-06-12"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/open-rack-v3-hpr-v2-72kw-power-shelf-spec-v1-0-0-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hpr-v2-psu-12kw"
+title = "Open Rack V3 HPR V2 12kW PSU"
+topic = "power"
+revision = "1.0.0"
+date = "2026-06-12"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/open-rack-v3-hpr-v2-12kw-psu-module-spec-v1-0-0-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hpr-v2-pmm"
+title = "Open Rack V3 HPR V2 Power Monitoring Module (PMM)"
+topic = "power"
+revision = "1.0.0"
+date = "2026-08-04"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-open-rack-v3-hpr-v2-power-monitoring-module-pmm-rev-1-0-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hpr-output-2000a"
+title = "Open Rack V3 HPR 2000A DC Power Output Connector"
+topic = "power"
+revision = "1.0.0"
+date = "2026-06-23"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-orv3-hpr-2000a-dc-power-output-connector-rev1-0-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hvdc-shelf-100kw"
+title = "Open Rack V3 HVDC-LVDC 100kW Power Shelf"
+topic = "power"
+revision = "1.0.0"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/orv3-hvdc-lvdc-100kw-power-shelf-spec-1-0-0-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hvdc-psu-18kw"
+title = "Open Rack V3 +/- 400V to 50V 18kW PSU"
+topic = "power"
+revision = "1.0.0"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/hvdc-lvdc-psu-18kw-spec-1-0-0-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orw-shelf-160kw"
+title = "Open Rack Wide HVDC-LVDC 160kW Power Shelf"
+topic = "power"
+revision = "1.0.0"
+date = "2026-12-18"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/12/OCP-ORW-HVDC_LVDC-160KW-Power-Shelf-REV1.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "orw-output-4000a"
+title = "ORW 4000A DC Power Output Connector"
+topic = "power"
+revision = "1.0.0"
+date = "2026-12-18"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/12/OCP-ORW-4000A-DC-Power-Output-Connector-REV1.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "mt-diablo"
+title = "Mt. Diablo Disaggregated Power Rack Specification"
+topic = "power"
+revision = "1.0.0"
+date = "2026-10-08"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/OCP-Specification-Mt.-Diablo-Disaggregated-Power-Rack-Specification-v1.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "diablo-400"
+title = "Diablo 400 Project: Rack and Power"
+topic = "power"
+revision = "0.7.0"
+date = "2026-03-01"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-specification-diablo-400-v0-7-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "sst"
+title = "Solid State Transformer (SST) Specification"
+topic = "power"
+revision = "0.3.0"
+date = "2026-06-22"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-sst-design-specification-v0-3-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "lvdc"
+title = "Data Center Facility: Low Voltage Direct Current Power Distribution"
+topic = "power"
+revision = "1.1.0"
+date = "2026-09-02"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/DCF-Power-Distribution-LVDC-white-paper-version-1.1.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "power-evolution"
+title = "Power Architecture Evolution in Data Centers"
+topic = "power"
+date = "2025-09-25"
+license = "not stated"
+url = "https://www.opencompute.org/documents/power-architecture-evolution-in-data-centers-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "grid-interface"
+title = "Interface Specification Between Hyperscalers and Utility Grid for Disturbance Performance"
+topic = "power"
+revision = "1.0.0"
+date = "2026-09-17"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/OCP-Base-Spec-Interface-Specification-Between-Hyperscalers-and-Utility-Grid-for-Disturbance-Performance.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "energy-storage"
+title = "Requirements for Energy Storage Systems Used in Data Centers"
+topic = "power"
+revision = "1.0"
+date = "2026-01"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/white-paper-ocp-ready-requirements-for-energy-storage-systems-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "blind-mate-manifold"
+title = "Open Rack V3 Blind Mate Manifold Specification"
+topic = "cooling"
+revision = "1.0"
+date = "2024-04-05"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/open-rack-v3-blind-mate-manifold-specification-rev-1-0-review-april05-2024-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "blind-mate-manifold-2d"
+title = "Open Rack V3 Blind Mate Manifold: 2D reference drawings"
+topic = "cooling"
+date = "2024-03-25"
+license = "not stated"
+url = "https://www.opencompute.org/documents/ocp-blind-mate-manifold-design-reference-2d-dwg-2024-03-25-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "bmqc"
+title = "Open Rack V3 Blind Mate Quick Connector Specification (BMQC)"
+topic = "cooling"
+revision = "1.0"
+date = "2024-06-04"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/orv3-blind-mate-quick-connector-specification-rev01-04june2024-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "pbmc"
+title = "Pivoting Blind Mate Coupling (PBMC) Specification"
+topic = "cooling"
+revision = "1.0"
+date = "2026-04-15"
+license = "OWF agreement (version not stated)"
+url = "https://www.opencompute.org/documents/pbmc-design-specification1-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "uqd"
+title = "Universal Quick Disconnect (UQD) Specification"
+topic = "cooling"
+revision = "2.0.0"
+date = "2026-09-22"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/OCP-Design-Spec_UQD_v2.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "mqd"
+title = "MQD/MQDB OCP Design Specification"
+topic = "cooling"
+revision = "1.0.0"
+date = "2026-10-08"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/MQD-MQDB-OCP-Design-Specification-1.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "large-quick-connector"
+title = "Large Quick Connector Specification"
+topic = "cooling"
+revision = "2.0.0"
+date = "2026-07-15"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/large-quick-connector-specification-version-2-0-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "hose-couplings"
+title = "Hose and Manual Couplings: Best Practices"
+topic = "cooling"
+revision = "01"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-manual-couplings-at-hoses-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "deschutes"
+title = "Project Deschutes: Data Center Facilities (CDU)"
+topic = "cooling"
+revision = "1.0.0"
+date = "2026-02-26"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "brazos"
+title = "Project Brazos"
+topic = "cooling"
+revision = "0.75.4"
+date = "2026-09-11"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/OCP-Specification-Project-Brazos-v-0.75.4-FINAL.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "modular-tcs"
+title = "Modular Technology Cooling System for Cloud Scale"
+topic = "cooling"
+revision = "1"
+date = "2025-08-25"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-modular-tcs-rev-1-final-2025-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "modular-tcs-guidance"
+title = "Modular Technology Cooling System for Cloud Scale: selection guidance"
+topic = "cooling"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-wp-submittal-modular-tcs-at-cloudscale-design-delivery-selection-guidance-dlm1-docx-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "liquid-distribution"
+title = "Data Center Liquid Distribution Guidance and Reference Designs"
+topic = "cooling"
+revision = "0"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-acf-reference-design-guidance-white-paper-pdf-1"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "tcs-commissioning"
+title = "Guidelines for Pre-Commission Preparation of TCS Row Manifolds"
+topic = "cooling"
+date = "2025-01-27"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-document-submission-guidelines-for-pre-commission-preparation-of-technology-cooling-system-tcs-row-manifolds-revq-pdf-1"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "plate-heat-exchangers"
+title = "Plate Heat Exchangers Base Specification"
+topic = "cooling"
+revision = "1.0"
+date = "2025-08-22"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-base-specification-plate-heat-exchangers-2025-sept-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "rope-leak-sensor"
+title = "Rope Leak Sensor Base Specification"
+topic = "cooling"
+revision = "1.0.0"
+date = "2026-02-02"
+license = "OWFa 1.0"
+url = "https://www.opencompute.org/documents/rope-leak-sensor-base-specification-r1-0-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "shipping-liquid-racks"
+title = "Considerations for Shipping and Storage of 1-Phase Cold Plate Liquid Cooled Racks and Servers"
+topic = "cooling"
+date = "2026-03-02"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/considerations-for-shipping-and-storage-of-1-phase-coldplate-liquid-cooled-racks-and-servers-final-march-2026-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "pg25-guidelines"
+title = "Guidelines for Using Propylene Glycol-Based Heat Transfer Fluids in Liquid Cooled Racks"
+topic = "cooling"
+revision = "2.0"
+date = "2026-09-15"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/OCP-PG25-Guidelines-V1.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "pg25-base"
+title = "Base Specification for Single-Phase Propylene Glycol-Based Cold Plate Coolants (PG 25)"
+topic = "cooling"
+revision = "1.0.0"
+date = "2026-07-14"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/ocp-base-specification-pg25-v1-0-0-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "water-coolant"
+title = "Base Specification for Single Phase Water-Based Cold Plate Coolants"
+topic = "cooling"
+revision = "1.3"
+date = "2026-08-06"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/documents/base-specification-for-single-phase-water-based-cold-plate-coolant-v1-3-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "cold-plate-test"
+title = "Single-Phase Direct-to-Chip Cold Plate Test Specification"
+topic = "cooling"
+revision = "1.0.0"
+date = "2026-09-03"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/OCP-Cold-Plate-Test-Specification-V1.0.0.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "thermal-boundaries"
+title = "Thermal Boundaries in AI Infrastructure"
+topic = "cooling"
+date = "2026-10"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/wp-content/uploads/2026/10/Thermal-Boundaries-in-AI-Infrastructure.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "open-data-center"
+title = "Open Data Center: Next-Generation ML Infrastructure Design Principles"
+topic = "facility"
+revision = "1.0.0"
+date = "2026-11-12"
+license = "OWFa 0.9 (modified)"
+url = "https://www.opencompute.org/wp-content/uploads/2026/12/Open-Data-Center-Specification-V1.0.0-FINAL.pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "open-data-center-paper"
+title = "Open Data Center for AI"
+topic = "facility"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/ocp-open-data-center-for-ai-whitepaper-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "colo-open-racks"
+title = "Colocation Facility Guidelines for Deployment of Open Racks"
+topic = "facility"
+revision = "4.0.2"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/colo-facility-guidelines-for-deployment-of-open-racks-v4-0-2-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "cable-colors"
+title = "Data Center Cable Infrastructure Color Schema"
+topic = "facility"
+license = "not stated"
+url = "https://www.opencompute.org/documents/data-center-cable-infrastructure-color-schema-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"
+
+[[document]]
+slug = "telemetry-apis"
+title = "Third Party Integration, Telemetry & APIs"
+topic = "facility"
+revision = "1.0"
+date = "2025-10"
+license = "CC BY-SA 4.0"
+url = "https://www.opencompute.org/documents/third-party-integration-telemetry-apis-final-pdf"
+source = "Open Compute Project, title page and license section, read 2026-12-25"

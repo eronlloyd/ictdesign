@@ -12,6 +12,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
+| [`assemblies_racks.toml`](assemblies_racks.md) | frame, pitch, part, line | 60 |  |
 | [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
 | [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
 | [`av_cameras.toml`](av_cameras.md) | camera, rule | 5 | provisional |
@@ -50,6 +51,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`copper_testing.toml`](copper_testing.md) | accuracy_level | 6 | provisional |
 | [`cvt.toml`](cvt.md) | sheet, node_os, rack_type | 9 | provisional |
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
+| [`device_faces.toml`](device_faces.md) | slot | 22 |  |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
 | [`dressing.toml`](dressing.md) | rule | 7 |  |
@@ -64,6 +66,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
 | [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
+| [`fitted_racks.toml`](fitted_racks.md) | rack, option, place, module, patch | 18 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
@@ -87,6 +90,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |
 | [`network.toml`](network.md) | tier | 7 |  |
 | [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
+| [`ocp_documents.toml`](ocp_documents.md) | document | 65 |  |
 | [`osp_bonding.toml`](osp_bonding.md) | bond | 3 | provisional |
 | [`osp_cables.toml`](osp_cables.md) | cable | 12 | provisional |
 | [`osp_structures.toml`](osp_structures.md) | structure, rating, setting, pole_material, setting_depth | 26 | provisional |
@@ -103,6 +107,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
+| [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port | 60 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |
