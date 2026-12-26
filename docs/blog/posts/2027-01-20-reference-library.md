@@ -76,7 +76,7 @@ whether the copy on the wall is the current one:
 
 ```pycon
 >>> sorted({s.revision for s in sheets})
-[1, 2, 3]
+[2, 3, 4]
 >>> s.verify
 ('ANSI/TIA-568.2-D (#136)', 'IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)')
 ```

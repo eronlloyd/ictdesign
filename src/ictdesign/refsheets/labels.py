@@ -179,4 +179,5 @@ def tia_606_identifiers() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(forms_table(),),
         category="Standards and units",
+        revision=2,  # r2: set in IBM Plex
     )

@@ -267,4 +267,5 @@ def horizontal_cabling() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(rules_table(), cords_table()),
         category="Pathways and spaces",
+        revision=2,  # r2: set in IBM Plex
     )

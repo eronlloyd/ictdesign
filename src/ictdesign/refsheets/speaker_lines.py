@@ -216,4 +216,5 @@ def speaker_lines() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(run_table(),),
         category="Physical security and A/V",
+        revision=2,  # r2: set in IBM Plex
     )

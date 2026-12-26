@@ -307,4 +307,5 @@ def rack_anatomy() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(dimension_table(),),
         category="Pathways and spaces",
+        revision=2,  # r2: set in IBM Plex
     )

@@ -176,4 +176,5 @@ def duct_banks() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(colors_table(),),
         category="Pathways and spaces",
+        revision=2,  # r2: set in IBM Plex
     )

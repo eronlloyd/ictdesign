@@ -216,4 +216,5 @@ def vehicle_barrier_ratings() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(vehicles_table(),),
         category="Physical security and A/V",
+        revision=2,  # r2: set in IBM Plex
     )  # fmt: skip

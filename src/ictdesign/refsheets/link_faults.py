@@ -160,4 +160,5 @@ def link_fault_guide() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(causes_table(),),
         category="Testing and OTDR",
+        revision=2,  # r2: set in IBM Plex
     )

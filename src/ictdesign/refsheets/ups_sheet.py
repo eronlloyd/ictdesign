@@ -148,4 +148,5 @@ def ups_topologies() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(mode_table(),),
         category="Power",
+        revision=2,  # r2: set in IBM Plex
     )

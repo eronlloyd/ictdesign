@@ -228,4 +228,5 @@ def radio_bands() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(band_table(),),
         category="Wireless and DAS",
+        revision=2,  # r2: set in IBM Plex
     )
