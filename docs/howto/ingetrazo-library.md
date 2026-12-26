@@ -36,7 +36,8 @@ In IngeTrazo, open the *Components* tray and add the folder beside *My Library*.
 IFC class, its materials and layers, and what its front shows: ports, handles, vents and lights.
 
 Run it again after the catalog changes, and the same files are written over. A component that is
-already placed in a model is a copy, so it stays as it was until you replace it.
+already placed in a model stays as it was until you right click it and choose *Reload*, which reads
+its file again for every copy.
 
 ## The components with options
 
