@@ -272,8 +272,9 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
         return out
     if label:
         across = 0.18 if e.kind == "switch" else 0.5  # a switch's ports fill the middle
-        out.append(Text(x_mm + w * across, y_mm + (h * 0.25 if e.floor_standing else h / 2),
-                        e.label, size, style="gear-label", halo="#ffffff"))  # fmt: skip
+        down = h * (0.25 if e.floor_standing else 0.5)
+        out.append(Text(x_mm + w * across, y_mm + down, e.label, size, style="gear-label",
+                        halo="#ffffff"))  # fmt: skip
     return out
 
 
