@@ -17,7 +17,6 @@ from ictdesign.cabling.room_outlets import (
 )
 from ictdesign.cabling.work_areas import Furniture, work_areas
 from ictdesign.geometry.plan import inside
-from ictdesign.markups.outlets import MAX_FILL, FillError
 from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, rect
 from ictdesign.spaces.uses import uses
 
@@ -149,5 +148,19 @@ def test_a_file_that_is_wrong_says_what(tmp_path, text, says):
 
 def test_a_rule_that_asks_for_far_too_many_is_refused():
     fine = [replace(rules()[0], each_m2=0.01)]
-    with pytest.raises(FillError, match=str(MAX_FILL)):
+    with pytest.raises(RuleError, match="asks for 10000 in 201: 5000 is the most"):
         wanted(level(room("office", 10000, 10000)), rules=fine)
+
+
+def test_a_very_large_room_is_no_trouble():
+    big = ((0, 0), (120000, 0), (120000, 40000), (40000, 40000), (40000, 120000), (0, 120000))
+    hall = Layout(Floor("Level 2", big), [Space("work-area", "201", big, use="open-office")])
+    assert 800 <= counts(hall)["floor-box"] <= 840  # 8,000 m2
+
+
+def test_rooms_that_share_a_name_each_get_theirs():
+    other = Space("work-area", "201", rect(20000, 0, 5000, 4000), use="office")
+    layout = level(room("office", 5000, 4000), other)
+    assert len({o.tag for o in propose(layout)}) == 4
+    layout.outlets += propose(level(room("office", 5000, 4000)))
+    assert {o.x_mm for o in propose(layout)} == {22500}

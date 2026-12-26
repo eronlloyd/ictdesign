@@ -43,7 +43,7 @@ from pathlib import Path
 
 from ..data import rows
 from ..errors import ICTDesignError
-from ..geometry.plan import inside
+from ..geometry.plan import area_and_centroid, inside
 from ..markups.design import SYMBOLS
 from ..markups.outlets import CEILING, outlet_for, spread, use_for
 from ..spaces.floor import Layout, Space
@@ -54,6 +54,7 @@ from .work_areas import PlacedWorkArea
 __all__ = ["Rule", "RuleError", "Wanted", "check", "propose", "read_rules", "rules", "wanted"]
 
 Point = tuple[float, float]
+MOST = 5000  # of one thing in a room
 _APART_MM = 1000  # between two things on a ceiling, so an access point and a camera don't meet
 _NAMES = {"outlet": "outlet", "floor-box": "floor box", "access-point": "access point",
           "camera": "camera", "speaker": "speaker", "card-reader": "card reader",
@@ -188,8 +189,8 @@ def wanted(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
 
     Raises
     ------
-    FillError
-        A rule asks for more than ``markups.outlets.MAX_FILL`` in one room.
+    RuleError
+        A rule asks for more than ``MOST`` in one room, as one with a slip in its area does.
     """
     table = _library() if rules is None else tuple(rules)
     furnished = {a.room for a in areas}
@@ -202,12 +203,14 @@ def wanted(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
         for r in table:
             if r.use != what.slug or s.area_m2 < r.from_m2:
                 continue
+            if (n := ceil(s.area_m2 / r.each_m2 - 1e-6)) > MOST:
+                raise RuleError(f"The rule for {r.symbol} in {r.use} asks for {n} in {s.name}: "
+                                f"{MOST} is the most.")  # fmt: skip
             serves = use_for(r.symbol)
             if serves == "data" and s.name in furnished:
                 continue
-            has = sum(o.space == s.name and o.use == serves for o in layout.outlets)
-            points = spread(layout, s, r.symbol, ceil(s.area_m2 / r.each_m2 - 1e-6))
-            out.append(Wanted(s, r, points, has))
+            has = len(_there(layout, s, serves))
+            out.append(Wanted(s, r, spread(layout, s, r.symbol, n), has))
     return out
 
 
@@ -243,8 +246,7 @@ def propose(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
         if need <= 0:
             continue
         serves = use_for(w.symbol)
-        there = [(o.x_mm, o.y_mm) for o in layout.outlets
-                 if o.space == w.room and o.use == serves]  # fmt: skip
+        there = [(o.x_mm, o.y_mm) for o in _there(layout, w.space, serves)]
         far = sorted(w.points, key=lambda p: -min((dist(p, q) for q in there), default=0.0))
         keep = set(far[:need])
         n = 0
@@ -258,6 +260,22 @@ def propose(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
             if w.symbol in CEILING:
                 p = _beside(p, w.space, [*layout.outlets, *out])
             out.append(outlet_for(w.symbol, tag, p, w.space, media))
+    return out
+
+
+def _there(layout: Layout, space: Space, serves: str) -> list[Outlet]:
+    """The outlets of a room that serve this. Where rooms share a name, those nearest to it."""
+    same = [s for s in layout.spaces if s.name == space.name]
+    found = [o for o in layout.outlets if o.space == space.name and o.use == serves]
+    if len(same) == 1:
+        return found
+    middle = area_and_centroid(space.outline)[1]
+    others = [area_and_centroid(s.outline)[1] for s in same if s is not space]
+    out = []
+    for o in found:
+        p = (o.x_mm, o.y_mm)
+        if inside(p, space.outline) or all(dist(p, middle) < dist(p, q) for q in others):
+            out.append(o)
     return out
 
 

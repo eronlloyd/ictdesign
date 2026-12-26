@@ -173,8 +173,6 @@ def spread(layout: "Layout", space: "Space", symbol: str, n: int) -> tuple[Point
     What goes on a ceiling and floor boxes go in rows. The rest goes in the middle of the longest
     walls or, when there are more than walls, evenly around the room. There are fewer where doors
     leave no room, and none when nothing is clear."""
-    if n > MAX_FILL:
-        raise FillError(f"That is more than {MAX_FILL} in {space.name}.")
     ring = tuple(space.outline)
     if symbol not in CEILING and symbol != "floor-box":
         on_walls = (_on_long_walls if n <= len(ring) else _along_walls)(layout, ring, n)
@@ -185,7 +183,7 @@ def spread(layout: "Layout", space: "Space", symbol: str, n: int) -> tuple[Point
     # Of a room that doesn't fill its box, the parts outside it are lost, as are those on a column.
     # So it takes more parts until there are enough.
     first = ceil(n * wide * deep / 1e6 / space.area_m2 - 1e-3)
-    for parts in range(first, 2 * first + 9):
+    for parts in range(first, 2 * first + 9, max(1, first // 50)):
         down = ceil(parts / (across := _across(parts, wide / deep)))
         found = _in_rows(layout, ring, across, down)
         if len(found) > len(out):
