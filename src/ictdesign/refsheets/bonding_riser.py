@@ -166,4 +166,5 @@ def bonding_and_grounding_riser() -> ReferenceSheet:
         formats=("letter", "a4"),
         data=(parts_table(),),
         category="Pathways and spaces",
+        revision=2,  # r2: set in IBM Plex
     )

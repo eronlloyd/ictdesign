@@ -294,4 +294,5 @@ def das_link_budget() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(step_table(),),
         category="Wireless and DAS",
+        revision=2,  # r2: set in IBM Plex
     )

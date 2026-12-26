@@ -159,4 +159,5 @@ def cable_categories() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(category_table(),),
         category="Copper",
+        revision=2,  # r2: set in IBM Plex
     )

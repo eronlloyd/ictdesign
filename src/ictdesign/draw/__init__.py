@@ -32,7 +32,7 @@ overlays (``av/displays``, ``security/video``) above cabling. Annotations go on 
 what they annotate (``annotation("cabling")`` is ``"cabling/labels"``), so they show and hide
 with it.
 
-``draw.equations`` sets equations from the drawing's own text and lines: fractions,
+``draw.equations`` sets equations from the drawing's own text and lines, in a math font: fractions,
 subscripts, powers, roots and units, worked calculations lined up on their equals signs, and
 SymPy expressions, each measured and read aloud for alt text.
 

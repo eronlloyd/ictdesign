@@ -166,4 +166,5 @@ def tray_fill_and_spans() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(span_table(),),
         category="Pathways and spaces",
+        revision=2,  # r2: set in IBM Plex
     )

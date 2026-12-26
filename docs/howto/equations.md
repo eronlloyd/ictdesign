@@ -7,7 +7,7 @@ summary: "fractions, subscripts, powers, roots and units set from the drawing's 
 
 A reference sheet or a detail often needs its working shown: the formula, the values put in
 and the result. [`draw.equations`](../reference/draw/equations.md) sets equations from the
-drawing's own text and lines, in the one font every output draws with, so an equation is
+drawing's own text and lines, in IBM Plex Math, which comes with the library, so an equation is
 vector in SVG and PDF, draws as other text does in PNG, and is the same, byte for byte, every
 time. Its extents are measured, so it is placed like any other part of a drawing.
 
@@ -32,7 +32,7 @@ A string stands for a `Sym`. `Equation` sets it at a size, in drawing units:
 ...     size=5,
 ... )
 >>> round(loss.width, 1), round(loss.height, 1)
-(53.5, 5.6)
+(49.2, 4.5)
 >>> d = loss.drawing(margin=2)
 ```
 
@@ -53,7 +53,10 @@ at the height of a minus sign, and parentheses grow to what they hold:
 <!-- output: d as equation-constructs.svg -->
 ![Two equations: free-space path loss equals open 4 pi d over lambda close squared, and P equals 10 times log base 10 of P sub mW over 1 mW](images/equation-constructs.svg)
 
-Variables are set upright: the package carries one face of its font, and no italic.
+A letter on its own is a variable and is set in italics. Numbers, units, words, function names,
+π and subscripts that are labels are upright, as ISO 80000-2 sets them. `Sym("e", upright=True)`
+sets another letter upright, such as the constant e. The spacing, the radicals and the tall
+parentheses are the font's own. In a PDF an italic *P* is copied and found as a plain P.
 
 ## Alt text
 

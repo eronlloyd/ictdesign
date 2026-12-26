@@ -183,4 +183,5 @@ def conduit_pulling() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(check_table(),),
         category="Pathways and spaces",
+        revision=2,  # r2: set in IBM Plex
     )
