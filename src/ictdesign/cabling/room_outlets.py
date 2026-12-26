@@ -46,6 +46,7 @@ from ..errors import ICTDesignError
 from ..geometry.plan import area_and_centroid, inside
 from ..markups.design import SYMBOLS
 from ..markups.outlets import CEILING, outlet_for, spread, use_for
+from ..precision import EPS
 from ..spaces.floor import Layout, Space
 from ..spaces.uses import use, use_of
 from .horizontal import Outlet, Problem
@@ -203,7 +204,7 @@ def wanted(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
         for r in table:
             if r.use != what.slug or s.area_m2 < r.from_m2:
                 continue
-            if (n := ceil(s.area_m2 / r.each_m2 - 1e-6)) > MOST:
+            if (n := ceil(s.area_m2 / r.each_m2 - EPS)) > MOST:
                 raise RuleError(f"The rule for {r.symbol} in {r.use} asks for {n} in {s.name}: "
                                 f"{MOST} is the most.")  # fmt: skip
             serves = use_for(r.symbol)

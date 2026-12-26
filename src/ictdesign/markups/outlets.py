@@ -182,7 +182,7 @@ def spread(layout: "Layout", space: "Space", symbol: str, n: int) -> tuple[Point
     out: list[Point] = []
     # Of a room that doesn't fill its box, the parts outside it are lost, as are those on a column.
     # So it takes more parts until there are enough.
-    first = ceil(n * wide * deep / 1e6 / space.area_m2 - 1e-3)
+    first = ceil(round(n * wide * deep / 1e6 / space.area_m2, 2))  # the area is rounded
     for parts in range(first, 2 * first + 9, max(1, first // 50)):
         down = ceil(parts / (across := _across(parts, wide / deep)))
         found = _in_rows(layout, ring, across, down)
