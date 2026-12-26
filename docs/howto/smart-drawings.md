@@ -168,12 +168,59 @@ at 100 dpi when they were clean. Those were pictures made from the PDF, not pape
 so test a print of your own. At its 22 mm it takes a link of about 100 characters; a longer one is
 refused, not drawn too fine to scan.
 
+## When it comes back without the design
+
+A program that saves the drawing again can take the design out. [`recover`](../reference/draw/recover.md)
+looks in every place the file could hold it and says what is left:
+
+```pycon
+>>> from ictdesign.draw.embed import strip_design
+>>> from ictdesign.draw.recover import recover
+>>> returned = strip_design(dxf)
+>>> report = recover(returned)
+>>> print(report)
+  Design record  lost     the parts still name the design, so it was there
+  Named parts    found    101 parts
+  Design stamp   absent
+  Layers         found    14 layers
+  Words          found    46 texts
+The design is not in the file. Look for ict-d24a-5070-8992 among your designs.
+```
+
+The parts still name the design, so its id is known. Give `recover` the designs you keep, and it
+finds the one the drawing was made from. `designs_in` reads them from a folder of `.json` files and
+`.ict` packages, with every [version](design-versions.md) a package holds:
+
+```pycon
+>>> from pathlib import Path
+>>> from ictdesign.draw.recover import designs_in
+>>> from ictdesign.serialize import save
+>>> Path("designs").mkdir(exist_ok=True)
+>>> save(new, "designs/level-1.json")
+>>> report = recover(returned, known=designs_in("designs"))
+>>> report.source.name, report.source.model == new
+('level-1.json', True)
+```
+
+LibreCAD leaves only the lines, the layers and the words. Then there is no id, and `recover` compares
+the names drawn on the sheet with those in your designs. That is a guess to check, so it is not
+given as the `source`:
+
+```pycon
+>>> bare = strip_design(dxf, parts=True)
+>>> report = recover(bare, known=designs_in("designs"))
+>>> report.level, report.source, report.known[0].name, report.known[0].by
+('drawing', None, 'level-1.json', 'names')
+```
+
+A scan or a photo works too, when the sheet has a stamp. With no names, no stamp and no design to
+compare, a vector PDF can still be [measured and drawn again](recreate-drawing.md).
+
 ## From the command line
 
 `ictutils design` does the same without any Python. Say the sheet from above is saved as `level-1.pdf`:
 
 ```pycon
->>> from pathlib import Path
 >>> _ = Path("level-1.pdf").write_bytes(pdf)
 ```
 
@@ -190,11 +237,20 @@ $ ictutils design level-1.pdf --strip to-share.pdf
 Wrote to-share.pdf, without the design
 $ ictutils design to-share.pdf
 to-share.pdf carries no design.
+$ ictutils design to-share.pdf --known designs
+  Attachment    absent
+  Page data     absent
+  Part map      found    101 parts
+  Design stamp  found    ict-d24a-5070-8992
+  Layers        found    6 layers
+  Words         found    67 texts
+The design is not in the file, but you have it: level-1.json.
 ```
 
 It exits 1 when the file carries no design, and with `--fail-on-change` also when the drawing was
 edited since, so a script can stop there. `-o` takes a `.json` file, or a `.ict` package for a
-drawing that holds several records.
+drawing that holds several records. `--recover` prints the report above, and `--known` adds a folder
+of designs to look among.
 
 An AI agent gets the design back with the [MCP server's](mcp-server.md) `design_from_drawing`.
 
@@ -204,7 +260,7 @@ The design says more than the sheet shows, and a redaction in a viewer doesn't t
 why nothing is embedded unless you ask. Send a stripped copy:
 
 ```pycon
->>> from ictdesign.draw.embed import strip_design
+>>> from ictdesign.draw.embed import read_design, strip_design
 >>> read_design(strip_design(pdf)) is None
 True
 ```
