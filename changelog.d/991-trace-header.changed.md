@@ -1,0 +1,1 @@
+The ictdesign format names TRACE records as the one kind of file without its shared header: a TRACE record keeps `"trace": "0.1"` as its header, and `serialize.loads` now says a TRACE record is one when it is given one.
