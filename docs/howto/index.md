@@ -64,8 +64,8 @@ package covers.
   fitted to both halls at once.
 - [Deal pods, MDAs and trays onto the rows](pods-and-trays.md): whole pods and the MDAs dealt onto
   the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the
-  columns, the most pods the hall can hold, and all of it as a layout to draw, check and route
-  cables in.
+  columns, the most pods the hall can hold, the walk out and the open floor, and all of it as a
+  layout to draw, check and route cables in.
 - [Judge a hall's designs by a rule file](layout-rules.md): keep what a hall must meet and what
   makes it better in one TOML file: limits with their basis and who can change them, goals in order,
   and several designs of the trays judged and ranked by them.
@@ -75,6 +75,13 @@ package covers.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, field-made or prefabricated turns, and one bill of
   materials drawn as a schedule.
+- [Specify a rack as a product](rack-products.md): a two-post telecom rack and an Open Rack V3 as
+  products: the frame, its accessories, one bill of materials, and checks of load, cross brace and
+  units.
+- [Build a rack from its parts](fitted-racks.md): a whole rack built from rack-scale parts: its bill
+  of materials, busbar current, checks, front and solid views.
+- [Lay out a device's face](device-faces.md): where each port, module bay and inlet sits on a
+  device, kept as data and drawn by one function.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
@@ -118,7 +125,8 @@ package covers.
   drawn.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
-  report with crops, in Python or with `ictutils markups`, flattened markups included.
+  report with crops, in Python or with `ictutils markups`, flattened markups included; and a
+  design's own markups sent out on a PDF and read back.
 - [Check a marked-up PDF for redactions and pasted copies](pdf-integrity.md): redactions with the
   text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after
   signing, each found with its place on the sheet.

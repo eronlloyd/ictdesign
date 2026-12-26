@@ -1,0 +1,229 @@
+"""An IFC model as a native IngeTrazo document (``.igz``).
+
+`IngeTrazo <https://ingetrazo.com>`_ is a free 3D modeler for architecture and engineering. It
+writes IFC but does not read it, so ``write_igz`` gives it its own file instead: format 1, plain
+JSON, which every version since 0.2.4 opens. Compared with a mesh (``ifc.mesh``) it keeps:
+
+* **components**: a part placed many times is one definition with many placements;
+* **the tree**: a tray is in its shelf and a shelf in its rack, as in the model;
+* **IFC classes and names**: each part carries its class as a BIM tag, so IngeTrazo's own IFC
+  export gives them back (a class it doesn't know becomes a proxy that names it);
+* **identity**: ids come from the model's stable keys, so the same design gives the same ids in
+  every file and in every IFC file exported from it;
+* **layers and materials**: a layer for each system, and the model's colors;
+* **saved scenes**: plan, front, rear, left, right and isometric;
+* **properties**: kept as extension data under ``ictdesign``, for a plugin to read.
+
+Shapes are in meters with z up. A cable is its center line. Spaces go on a hidden layer. It takes
+any ``ifc.model.IfcModel``: a layout's, an outside plant's or a rack's. The writer follows the
+layout of the document that IngeTrazo 0.6 describes and holds none of its code.
+
+>>> from ictdesign.ifc.racks import rack_model
+>>> from ictdesign.spaces.fitted_racks import fitted_rack
+>>> doc = igz_document(rack_model(fitted_rack("mgx-1.2-example")))
+>>> scene = doc["scene"]
+>>> [(g["name"], g["ifc"]["class"], len(g["children"])) for g in scene["groups"]]
+[('MGX 1.2 example rack, 490 kW', 'IfcFurniture', 44)]
+>>> [layer["name"] for layer in scene["layers"]]
+['Layer 0', 'Furniture', 'Electrical', 'Telecommunications', 'Technology cooling']
+>>> [view["name"] for view in scene["saved_views"]]
+['Plan', 'Front', 'Rear', 'Left side', 'Right side', 'Isometric']
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import uuid
+from itertools import pairwise
+from pathlib import Path
+from typing import Any
+
+from .guid import NAMESPACE
+from .model import Element, ElementType, Geometry, IfcModel, element_record, surface
+from .view import _normal, _world
+
+__all__ = ["igz_document", "write_igz"]
+
+_SOFT_COS = math.cos(math.radians(30))  # faces that turn less than this read as one curve
+_VIEWS = (  # name, yaw and pitch in degrees: where the camera stands from the middle
+    ("Plan", -90.0, 89.9), ("Front", -90.0, 0.0), ("Rear", 90.0, 0.0),
+    ("Left side", 180.0, 0.0), ("Right side", 0.0, 0.0), ("Isometric", -45.0, 35.264),
+)  # fmt: skip
+
+
+def _id(key: str) -> str:
+    return uuid.uuid5(NAMESPACE, f"igz:{key}").hex
+
+
+def _m(p) -> list[float]:
+    return [round(v / 1000, 6) + 0.0 for v in p]
+
+
+def _shape(geometry: tuple[Geometry, ...], paint: dict[str, Any]) -> dict[str, list]:
+    """A shape's edges and faces. An edge between two faces of a curve is soft."""
+    from .write import _mesh
+
+    edges: dict[tuple, dict[str, Any]] = {}
+    normals: dict[tuple, list] = {}
+    faces = []
+    for g in geometry:
+        if g.kind == "disk":  # a cable: its center line
+            for a, b in pairwise(_m(p) for p in g.path):
+                if a != b:
+                    edges.setdefault(tuple(sorted((tuple(a), tuple(b)))), {"a": a, "b": b})
+            continue
+        points, rings = _mesh(g)
+        for outer, holes in rings:
+            loop = [points[i] for i in outer]
+            face: dict[str, Any] = {"vertices": [_m(p) for p in loop]}
+            inner = [[_m(points[i]) for i in hole] for hole in holes]
+            if inner:
+                face["holes"] = inner
+            faces.append(face | paint)
+            n = _normal(loop)
+            size = math.hypot(*n) or 1.0
+            unit = tuple(v / size for v in n)
+            for ring in (face["vertices"], *inner):
+                for a, b in pairwise([*ring, ring[0]]):
+                    k = tuple(sorted((tuple(a), tuple(b))))
+                    edges.setdefault(k, {"a": a, "b": b})
+                    normals.setdefault(k, []).append(unit)
+    for k, sides in normals.items():
+        if len(sides) == 2 and _SOFT_COS < sum(a * b for a, b in zip(*sides, strict=True)):
+            edges[k]["soft"] = True
+    return {"edges": list(edges.values()), "faces": faces}
+
+
+def _placed(e: Element, parent: Element | None) -> list[float]:
+    """An element's 4 by 4 matrix in its parent's frame, column by column, in meters."""
+    (x, y, z), (ax, ay) = e.origin, e.x_axis
+    if parent is not None:
+        (px, py, pz), (pax, pay) = parent.origin, parent.x_axis
+        dx, dy = x - px, y - py
+        x, y, z = dx * pax + dy * pay, dy * pax - dx * pay, z - pz
+        ax, ay = ax * pax + ay * pay, ay * pax - ax * pay
+    x, y, z = _m((x, y, z))
+    return [ax, ay, 0.0, 0.0, -ay + 0.0, ax, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, z, 1.0]
+
+
+def _properties(psets) -> dict[str, dict[str, Any]]:
+    return {name: {k: value[1] for k, value in props} for name, props in psets}
+
+
+def _views(points: list) -> list[dict[str, Any]]:
+    if not points:
+        return []
+    low = [min(p[i] for p in points) for i in range(3)]
+    high = [max(p[i] for p in points) for i in range(3)]
+    middle = _m([(a + b) / 2 for a, b in zip(low, high, strict=True)])
+    away = round(max(math.dist(low, high) / 1000 * 1.5, 0.1), 3)
+    return [{"name": name, "target": middle, "distance": away, "yaw": math.radians(yaw),
+             "pitch": math.radians(pitch), "parallel": True}
+            for name, yaw, pitch in _VIEWS]  # fmt: skip
+
+
+def igz_document(model: IfcModel) -> dict[str, Any]:
+    """A model as the data of an IngeTrazo document, ready for JSON.
+
+    Parameters
+    ----------
+    model
+        The model.
+
+    Returns
+    -------
+    dict[str, Any]
+        The document.
+    """
+    from .. import __version__
+
+    types = {t.key: t for t in model.types}
+    systems = {s.key: s.name for s in model.systems}
+    everything = [*model.spaces, *model.elements]
+    by_key = {e.key: e for e in everything}
+    children: dict[str, list[Element]] = {}
+    for e in everything:
+        children.setdefault(e.parent if e.parent in by_key else "", []).append(e)
+
+    protos: list[dict[str, list]] = []
+    shared: dict[tuple, int] = {}
+    materials: dict[str, dict[str, Any]] = {}
+    layers: dict[str, dict[str, Any]] = {"Layer 0": {"name": "Layer 0"}}
+    corners: list = []
+
+    def paint(e: Element, t: ElementType | None) -> dict[str, Any]:
+        red, green, blue, clear = surface(element_record(e, types))
+        base = e.style or (t.style if t else "") or "plain"
+        entry: dict[str, Any] = {"color": [red, green, blue]}
+        if clear:
+            entry["opacity"] = round(1 - clear, 4)
+        name, n = base, 1
+        while name in materials and materials[name] != {"name": name} | entry:
+            n += 1
+            name = f"{base} {n}"
+        materials[name] = {"name": name} | entry
+        return entry | {"mat": name}
+
+    def group(e: Element, parent: Element | None) -> dict[str, Any]:
+        t = types.get(e.type_key)
+        geometry = e.geometry or (t.geometry if t else ())
+        look = paint(e, t)
+        own = bool(e.geometry) or t is None
+        key = (e.key if own else e.type_key, look["mat"])
+        if key not in shared:
+            shared[key] = len(protos)
+            protos.append(_shape(geometry, look))
+        proto = protos[shared[key]]
+        for face in proto["faces"]:
+            corners.extend(_world(e, [v * 1000 for v in p]) for p in face["vertices"])
+        space = e.ifc_class == "IfcSpace"
+        layer = ("Spaces" if space else systems.get(e.systems[0], "") if e.systems else "") or (
+            e.ifc_class.removeprefix("Ifc"))  # fmt: skip
+        layers.setdefault(layer, {"name": layer} | ({"visible": False} if space else {}))
+        out: dict[str, Any] = {
+            "proto": shared[key], "xform": _placed(e, parent), "component": not own,
+            "name": e.name or e.key, "layer": layer,
+            "ifc": {"class": e.ifc_class, "name": e.name or e.key}, "uid": _id(e.key),
+            "ext": {"ictdesign": {"key": e.key, "type": e.type_key,
+                                  "predefined": e.predefined, "object_type": e.object_type,
+                                  "properties": _properties(e.psets)}},
+        }  # fmt: skip
+        if t is not None:
+            out["definition"] = t.name
+        kids = children.get(e.key, [])
+        if kids:
+            out["children"] = [group(k, e) for k in kids]
+        return out
+
+    groups = [group(e, None) for e in children.get("", [])]
+    name = model.story_key or model.project
+    return {
+        "igz_format": 1,
+        "app_version": f"ictdesign {__version__}",
+        "scene": {
+            "edges": [], "faces": [], "ifc_namespace": _id(name),
+            "groups": groups, "protos": protos, "layers": list(layers.values()),
+            "materials": list(materials.values()), "saved_views": _views(corners),
+            "plugin_data": {"ictdesign": {
+                "generator": "ictdesign.dev", "project": model.project,
+                "types": {t.key: {"name": t.name, "class": t.ifc_class,
+                                  "predefined": t.predefined,
+                                  "properties": _properties(t.psets)} for t in model.types},
+            }},
+        },
+    }  # fmt: skip
+
+
+def write_igz(model: IfcModel, path: str | Path) -> None:
+    """Write a model to ``path`` (an ``.igz`` file), which IngeTrazo opens as its own.
+
+    Parameters
+    ----------
+    model
+        The model.
+    path
+        The ``.igz`` file to write.
+    """
+    text = json.dumps(igz_document(model), indent=1, allow_nan=False, ensure_ascii=False)
+    Path(path).write_text(text + "\n", encoding="utf-8")

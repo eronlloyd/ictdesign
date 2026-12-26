@@ -1,0 +1,174 @@
+# Fitted racks: a frame with its options and everything placed in it, unit by unit (#519). Read by
+# ictdesign.spaces.fitted_racks.
+#
+# [[rack]]: a fitted rack: its frame and the busbar voltage its loads are given at.
+# like: another rack
+# whose options and equipment it starts from.
+#
+# [[option]]: accessories of the frame, by kind, as spaces.rack_products takes them.
+#
+# [[place]]: quantity of an item from rack_equipment.toml, one above the other from unit up,
+# and the load_w of each.
+#
+# [[module]]: a transceiver (transceivers.toml) in the cages listed, of every one of an item.
+#
+# [[patch]]: a cable from the ports listed, of every one of an item, from the bottom up: to the
+# next free port of to_item, or out of the rack to what "to" says. cable is a line of
+# ictdesign.cabling.build with {m} for its length: from a stock part of stock_lengths.toml, or
+# length_m.
+
+[[rack]]
+slug = "mgx-1.2-example"
+name = "MGX 1.2 example rack, 490 kW"
+frame = "mgx"
+busbar_v = 49
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5: the example configuration of the busbar heat table; 25 kW and 510 A a tray give 49 V"
+
+[[option]]
+slug = "mgx-1.2-example-busbar"
+rack = "mgx-1.2-example"
+kind = "busbar"
+quantity = 1
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 6"
+
+[[option]]
+slug = "mgx-1.2-example-manifold"
+rack = "mgx-1.2-example"
+kind = "manifold"
+quantity = 2
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3: a supply and a return"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-power-shelf-3"
+rack = "mgx-1.2-example"
+item = "mgx-power-shelf"
+unit = 3
+quantity = 6
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-compute-tray-10"
+rack = "mgx-1.2-example"
+item = "mgx-compute-tray"
+unit = 10
+quantity = 8
+load_w = 25000
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-switch-tray-18"
+rack = "mgx-1.2-example"
+item = "mgx-switch-tray"
+unit = 18
+quantity = 9
+load_w = 4500
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5: nine trays of 4.5 kW between the compute trays, taken as the interconnect switches"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-compute-tray-27"
+rack = "mgx-1.2-example"
+item = "mgx-compute-tray"
+unit = 27
+quantity = 10
+load_w = 25000
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-power-shelf-38"
+rack = "mgx-1.2-example"
+item = "mgx-power-shelf"
+unit = 38
+quantity = 6
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-management-switch-1ru-45"
+rack = "mgx-1.2-example"
+item = "management-switch-1ru"
+unit = 45
+quantity = 2
+load_w = 110
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+# --- the same rack with its transceivers and cables ------------------------------------------------
+
+[[rack]]
+slug = "mgx-1.2-cabled"
+name = "MGX 1.2 example rack, cabled"
+frame = "mgx"
+busbar_v = 49
+like = "mgx-1.2-example"
+source = "The rack mgx-1.2-example, with cabling added as a planning example; the specification does not give a cabling scheme"
+
+[[option]]
+slug = "mgx-1.2-cabled-cartridge"
+rack = "mgx-1.2-cabled"
+kind = "cartridge"
+quantity = 4
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.2: the 27 RU cartridge spans the 27 trays; four of them is assumed from racks of 72 accelerators (needs validation, pending)"
+
+[[module]]
+slug = "mgx-1.2-cabled-compute-dr8"
+rack = "mgx-1.2-cabled"
+item = "mgx-compute-tray"
+cages = ["osfp1", "osfp2", "osfp3", "osfp4"]
+transceiver = "osfp-800gbase-dr8"
+source = "Planning example: one 800GBASE-DR8 module in each of a tray's four OSFP cages (needs validation, pending)"
+
+[[module]]
+slug = "mgx-1.2-cabled-management-sr"
+rack = "mgx-1.2-cabled"
+item = "management-switch-1ru"
+cages = ["sfp1"]
+transceiver = "sfp28-25gbase-sr"
+source = "Planning example: one 25G uplink from each management switch (needs validation, pending)"
+
+[[patch]]
+slug = "mgx-1.2-cabled-power-shelf"
+rack = "mgx-1.2-cabled"
+item = "mgx-power-shelf"
+ports = ["mgmt"]
+to_item = "management-switch-1ru"
+cable = "8P8C → 8P8C, Cat6A, {m} m"
+stock = "cat6a-patch"
+source = "Planning example: every management port to a switch in the rack"
+
+[[patch]]
+slug = "mgx-1.2-cabled-compute-mgmt"
+rack = "mgx-1.2-cabled"
+item = "mgx-compute-tray"
+ports = ["mgmt"]
+to_item = "management-switch-1ru"
+cable = "8P8C → 8P8C, Cat6A, {m} m"
+stock = "cat6a-patch"
+source = "Planning example: every management port to a switch in the rack"
+
+[[patch]]
+slug = "mgx-1.2-cabled-switch-mgmt"
+rack = "mgx-1.2-cabled"
+item = "mgx-switch-tray"
+ports = ["mgmt1", "mgmt2", "mgmt3"]
+to_item = "management-switch-1ru"
+cable = "8P8C → 8P8C, Cat6A, {m} m"
+stock = "cat6a-patch"
+source = "Planning example: every management port to a switch in the rack"
+
+[[patch]]
+slug = "mgx-1.2-cabled-compute-net"
+rack = "mgx-1.2-cabled"
+item = "mgx-compute-tray"
+ports = ["net1", "net2", "net3", "net4"]
+to = "leaf switches"
+cable = "MPO-16/APC/unpinned → MPO-16/APC/unpinned, OS2, {m} m, type B"
+length_m = 15
+source = "Planning example: each 800G port to a leaf switch outside the rack, 15 m assumed (needs validation, pending)"
+
+[[patch]]
+slug = "mgx-1.2-cabled-management-uplink"
+rack = "mgx-1.2-cabled"
+item = "management-switch-1ru"
+ports = ["up1"]
+to = "management spine"
+cable = "2 x LC/UPC → 2 x LC/UPC, OM4, {m} m"
+length_m = 15
+source = "Planning example: 15 m assumed (needs validation, pending)"

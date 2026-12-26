@@ -50,6 +50,7 @@ from .guid import global_id
 from .mapping import resolve
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.assemblies import Assembly
     from ..cabling.connections import Cable, Plant
     from ..draw.styles import StyleSheet
     from ..pathways.components import Component
@@ -1076,8 +1077,12 @@ def _to_world(origin: Point3, ax: tuple[float, float], v: Point3) -> Point3:
 
 def _media(cable: Cable) -> tuple[str, str, str, float]:
     """IFC predefined type, object type, style and radius (mm) of a cable by its type."""
-    t = cable.cable_type
-    asm = cable.assembly
+    return _cable_look(cable.assembly, cable.cable_type)
+
+
+def _cable_look(asm: Assembly | None, t: str = "") -> tuple[str, str, str, float]:
+    """What ``_media`` gives, of an assembly or, with none, of a NetBox cable type."""
+    t = t or (asm.type if asm else "")
     od = None
     if asm and asm.cable:
         from ..cabling.cables import CABLE_TYPES

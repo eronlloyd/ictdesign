@@ -1302,7 +1302,7 @@ def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1"
     return d
 
 
-def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
+def sheets(cat: Catalog, page: str = "Letter", *, before: int = 0) -> list[Drawing]:
     """A sheet for every assembly (hybrid, DAC and AOC cables among them), then every
     transceiver, every passive part and every kit, numbered through the catalog.
 
@@ -1312,6 +1312,8 @@ def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
         The catalog.
     page
         The paper size.
+    before
+        How many sheets of a larger set come before these: the numbers count them.
 
     Returns
     -------
@@ -1322,8 +1324,10 @@ def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
     jobs += [(transceiver_sheet, t) for t in cat.transceivers]
     jobs += [(passive_sheet, p) for p in cat.passives]
     jobs += [(kit_sheet, k) for k in cat.kits]
-    n = len(jobs)
-    return [make(x, cat, sheet=f"{i} of {n}", page=page) for i, (make, x) in enumerate(jobs, 1)]
+    n = before + len(jobs)
+    return [
+        make(x, cat, sheet=f"{i} of {n}", page=page) for i, (make, x) in enumerate(jobs, before + 1)
+    ]
 
 
 INDEX_HEADER = ("Part number", "Description", "Cable type", "Profile", "End A", "End B",

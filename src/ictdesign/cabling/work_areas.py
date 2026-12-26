@@ -444,7 +444,7 @@ def schedule_table(layout: Layout, areas: Sequence[PlacedWorkArea], *, text_mm: 
 
 
 def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Furniture] = (),
-         **options) -> Drawing:  # fmt: skip
+         *, proposed: Sequence[Outlet] = (), **options) -> Drawing:  # fmt: skip
     """The floor plan with the furniture and the work areas on it, each with the ports it has of
     those it needs, in red where they are too few.
 
@@ -456,6 +456,9 @@ def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Fu
         The work areas.
     furniture
         The furniture to draw.
+    proposed
+        Outlets nobody has accepted yet, such as ``propose`` gives, drawn gray. They
+        count as ports to come and not as ports a work area has.
     options
         What ``spaces.floor_plan.floor_plan`` takes.
 
@@ -464,13 +467,17 @@ def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Fu
     Drawing
         The plan at full size, in millimeters.
     """
-    from ..spaces.floor_plan import floor_plan
+    from ..spaces.floor_plan import draw_outlets, floor_plan
 
     furniture = tuple(furniture)
     around = [bounding_box(a.outline) for a in areas]
     busy = [bounding_box(f.outline) for f in furniture] + around
     busy += [(b[0], b[3], b[2], b[3] + 200.0) for b in around]  # the work areas' labels
     d = floor_plan(layout, **{"avoid": busy, **options})
+    if proposed:
+        draw_outlets(
+            d, replace(layout, outlets=list(proposed), consolidation_points=[]), "proposed-"
+        )
     d.styles |= {
         "furniture": Style(layer="spaces/furniture", stroke="#898781", width=10.0),
         "work-area": Style(layer="cabling/work-areas", stroke="#127a55", width=16.0, dash=True),
@@ -478,8 +485,13 @@ def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Fu
                                  dash=True),
         "work-area-label": Style(layer="cabling/work-areas/labels", color="#127a55"),
         "work-area-short-label": Style(layer="cabling/work-areas/labels", color="#b42318"),
+        "proposed-outlet": Style(layer="cabling/outlets/proposed", fill="#ffffff",
+                                 stroke="#8a8984", width=10.0),
+        "proposed-outlet-box": Style(layer="cabling/outlets/proposed", stroke="#6b6a66",
+                                     width=8.0, dash=True),
+        "proposed-outlet-label": Style(layer="cabling/outlets/proposed", color="#6b6a66"),
     }  # fmt: skip
-    for name in ("space-label", "outlet-label"):
+    for name in ("space-label", "outlet-label", "proposed-outlet-label"):
         d.styles[name] = replace(d.styles[name], halo="#ffffff")
     # The rooms' and the outlets' labels go over the furniture, the rooms' where there is space.
     over = [i for i in d.items if isinstance(i, Text) and i.style in d.styles
@@ -487,14 +499,16 @@ def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Fu
     d.items = [i for i in d.items if not any(i is o for o in over)]
     for f in furniture:
         d.add(Polygon(f.outline, style="furniture", title=f.name or f.kind))
-    has = served(layout, areas)
+    has, coming = served(layout, areas), served(replace(layout, outlets=list(proposed)), areas)
     for a in areas:
-        n = sum(len(o.jacks) for o in has[a.name])
-        style = "work-area" if n >= a.ports else "work-area-short"
+        n, more = (sum(len(o.jacks) for o in s[a.name]) for s in (has, coming))
+        style = "work-area" if n + more >= a.ports else "work-area-short"
         x0, y0, x1, y1 = grow_box(bounding_box(a.outline), 60.0)
         d.add(Polygon(((x0, y0), (x1, y0), (x1, y1), (x0, y1)), style=style,
                       title=f"Work area {a.name}"))  # fmt: skip
         said = f"{a.name}: {n} of {a.ports} ports"
+        if more:
+            said = f"{a.name}: {n} ports, {more} proposed" if n else f"{a.name}: {more} proposed"
         size = min(110.0, 110.0 * (x1 - x0) / text_width(said, 110.0))
         d.add(Text((x0 + x1) / 2, y1 + size * 1.1, said, size, style=f"{style}-label",
                    halo="#ffffff"))  # fmt: skip

@@ -353,6 +353,10 @@ A **markup**:
 | `color`, `fill` | of its lines and its inside, as `#1257a8`; without them, the program's own | |
 | `opacity` | of the fill, from 0 to 1 | |
 | `weight` | how many times as heavy as usual its lines are | |
+| `symbol` | what a count is of: `outlet`, `access-point`, `camera`, `card-reader`, `speaker`, `display` or `floor-box` | |
+| `label` | the label of the first point of a count, ending in a number; the rest are numbered on from it | |
+| `photos` | the paths of its photos in the package | |
+| `ref` | its id in the file of another program that it came from; a reply has one too | |
 
 An **anchor** has the `part` (its kind, then what names it) and `x_mm` and `y_mm`, the top left
 corner of that part's box in the drawing. A program that finds the part somewhere else MUST move

@@ -163,6 +163,12 @@ A rule can name any of these. `measures()` gives them with their units and argum
 | `cable_length_m` | The longest, average or total cable | `assembly`, `stat` |
 | `gap_m` | Clear floor between two groups of racks | `a`, `b` |
 | `racks` | How many racks | `name` |
+| `areas` | How many areas, such as pods | `name` |
+| `walk_m` | The longest walk to a door | `doors`, `way_mm`, `one_blocked` |
+| `open_floor_m2` | The largest rectangle of floor nothing needs | `shortest_side_mm`, `work_mm`, `door_mm`, `corridor_mm` |
+
+The first three need the cables in a tray study. The others also take a layout on its own, such as
+[a hall with its pods placed](pods-and-trays.md#measure-the-walk-out-and-the-open-floor).
 
 A name can end in `*` to take in every rack, tray or assembly that starts the same. To add a measure,
 write a function of the study and give its unit. The rest of its arguments are those a rule may set

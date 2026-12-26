@@ -93,13 +93,14 @@ def _pdfium():
 @dataclass(frozen=True, slots=True)
 class Reply:
     """A reply to a markup: who wrote it, when, what it says, and the review state it sets
-    (``""`` for a reply that is only a comment)."""
+    (``""`` for a reply that is only a comment). ``id`` is its annotation's name (``NM``)."""
 
     author: str
     text: str
     created: datetime | None = None
     state: str = ""
     state_model: str = ""
+    id: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -449,6 +450,7 @@ def _reply(r) -> Reply:
         created=pdf_date(_str(r.get("/CreationDate") or r.get("/M"))),
         state=_str(r.get("/State")),
         state_model=_str(r.get("/StateModel")),
+        id=_str(r.get("/NM")),
     )
 
 

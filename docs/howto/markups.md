@@ -1,6 +1,6 @@
 ---
 index: 180
-summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included."
+summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; and a design's own markups sent out on a PDF and read back."
 ---
 
 # Turn a marked-up PDF into a punch list
@@ -277,6 +277,108 @@ one or the other:
 ```console
 $ ictutils markups returned.pdf --clean issued.pdf --pdf report.pdf
 ```
+
+## Send a design's markups to somebody else
+
+Markups can also be left on a design itself, as `DesignMarkup` records in its file
+([versions of a design](design-versions.md#save-a-round-of-markups)). For a reviewer who has Revu and not
+the design, [`mark_up`](../reference/markups/handoff.md) puts them on a PDF of the drawings as real
+annotations. `view_ref` tells it which drawing each view of the sheets is:
+
+```pycon
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> from ictdesign.markups.design import DesignMarkup, DesignMarkups
+>>> from ictdesign.markups.handoff import answers, mark_up, view_ref
+>>> from ictdesign.spaces import placing
+>>> room = placing.from_text("""
+... room TR-1, 12 ft x 10 ft
+... rack R1, generic-4-post-42u, facing south, clearance front 36 in, rear 36 in
+...   left 40 in from west wall
+...   rear 36 in from north wall
+... """)
+>>> project = Project("TR-1", issue="For comment", stamps=())
+>>> sheets = SheetSet(project, [], "ANSI B", cover=False, index_number="")
+>>> plan = View(placing.drawing(room), sheets.area, title="Room plan", ref=view_ref())
+>>> sheets.sheets.append(Sheet("T-401", "Telecom room", [plan]))
+>>> ask = DesignMarkup(
+...     1, "callout", ((1300, 450), (2900, 450)), comment="Is 36 in enough behind R1?", by="Sam"
+... )
+>>> sent = mark_up(sheets.pdf(), [ask])
+>>> seen = page_png(sent, 0, dpi=100)
+```
+
+<!-- output: seen as markup-handoff.png -->
+![A sheet with the room plan and a callout that asks whether 36 in is enough behind the rack](images/markup-handoff.png)
+
+Everything a markup says is in that file, so give `mark_up` only those the reviewer should see. The
+design itself isn't in it.
+
+When the file comes back, `answers` reads what is new: the replies, each with the number of the markup it
+is on, and the markups they added, with their points in the design's own drawing. Here Lee draws an arrow on
+the same sheet:
+
+```pycon
+>>> returned = add_markup(
+...     sent, kind="arrow", points_mm=[(150, 100), (180, 100)], text="Move R1 this way", author="Lee"
+... )
+>>> found = answers(returned, DesignMarkups((ask,)))
+>>> [(m.number, m.kind, m.comment, m.by) for m in found.new]
+[(2, 'arrow', 'Move R1 this way', 'Lee')]
+>>> [[round(v) for v in p] for p in found.new[0].points_mm]
+[[1171, 861], [1891, 861]]
+```
+
+It also says which of yours were reworded, moved or deleted. Nothing is applied to the design: keep the new
+markups with yours, and the same file read again has nothing new. A PDF that was printed or flattened on
+the way has no annotations left to read, so ask for the file itself.
+
+### Send them to somebody in Revit
+
+A reviewer who works in the building model can answer on the model instead.
+[`to_bcf`](../reference/markups/bcf.md) writes the markups on a building's floors as
+[BCF](https://github.com/buildingSMART/BCF-XML), the open format for issues on a model, which Revit reads with
+an add-in and most coordination programs read by themselves. Each markup opens as an issue that selects the
+elements it is about, by their IFC ids, with a camera over its place on the floor:
+
+```pycon
+>>> from ictdesign.markups.bcf import from_bcf, to_bcf
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> level = Layout(Floor("Level 3", rect(0, 0, 20000, 12000), elevation_mm=8400))
+>>> level.spaces.append(
+...     Space("work-area", "301", rect(0, 0, 8000, 6000), source_id="ifc:18mL$dM2nJQvNRlvTSmj8S")
+... )
+>>> wall = DesignMarkup(
+...     1,
+...     "cloud",
+...     ((0, 0), (8000, 6000)),
+...     "Is there room for a TR here?",
+...     "Sam",
+...     date="2027-01-04T09:00:00+00:00",
+...     floor="Level 3",
+...     building="office.ifc",
+...     parts=({"kind": "room", "id": "ifc:18mL$dM2nJQvNRlvTSmj8S"},),
+... )
+>>> issues = to_bcf([wall], [level])
+>>> import io, zipfile
+>>> [name.split("/")[-1] for name in zipfile.ZipFile(io.BytesIO(issues)).namelist()]
+['bcf.version', 'viewpoint.bcfv', 'markup.bcf']
+```
+
+`from_bcf` reads the file that comes back, in BCF 2.1 or 3.0, and gives the same answers as for a PDF. An
+issue that somebody made on the model is a new markup: a cloud around the elements it selects or, when they
+aren't on a floor plan, a dot where its camera looks. A design that never saw the issues reads them all as
+new:
+
+```pycon
+>>> found = from_bcf(issues, DesignMarkups(()), [level])
+>>> [(m.kind, m.floor, m.comment, m.by) for m in found.new]
+[('cloud', 'Level 3', 'Is there room for a TR here?', 'Sam')]
+>>> from_bcf(issues, DesignMarkups((wall,)), [level]).new
+()
+```
+
+Both sides have to look at the same model: the elements are found by the ids in the IFC file it was exported
+to.
 
 ## Make synthetic marked-up sheets
 
