@@ -18,8 +18,9 @@ file ``extends`` another and holds only what differs.
 
 A limit or a goal names a **measure**: a function of what is judged, with its arguments in the
 file, so most new rules need no code. ``measures()`` lists them, and ``@measure(unit)`` adds one.
-Those here measure a cable tray study (``routing.tray_study.TrayStudy``). ``RuleSet.judge``
-measures one study, and ``rank`` puts several in order, the same order each time.
+What is judged is a laid-out floor (``spaces.floor.Layout``), or a cable tray study of one
+(``routing.tray_study.TrayStudy``), which can be measured for its cables too. ``RuleSet.judge``
+measures one, and ``rank`` puts several in order, the same order each time.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.routing.catalog import hall
@@ -74,6 +75,7 @@ from ..reference import PlanningError
 
 if TYPE_CHECKING:
     from ...routing.tray_study import TrayStudy
+    from ...spaces.floor import Layout
 
 __all__ = ["BASES", "FIXED", "FORMAT", "SCHEMA", "Goal", "Judgment", "Limit", "Measure",
            "RuleError", "RuleSet", "Setting", "load", "loads", "measure", "measures",
@@ -108,6 +110,7 @@ class Measure:
 
 
 _MEASURES: dict[str, Measure] = {}
+_OF_CABLES = ("tray_fill_pct", "limit_used_pct", "cable_length_m")
 
 
 def measure(unit: str) -> Callable[[Callable[..., float]], Callable[..., float]]:
@@ -228,13 +231,13 @@ def cable_length_m(study: TrayStudy, assembly: str = "*", stat: str = "max") -> 
 
 
 @measure("racks")
-def racks(study: TrayStudy, name: str = "*") -> float:
+def racks(design: TrayStudy | Layout, name: str = "*") -> float:
     """How many racks stand on the floor.
 
     Parameters
     ----------
-    study
-        The tray study.
+    design
+        The layout, or a tray study of one.
     name
         Only the racks so named; ``*`` stands for any letters.
 
@@ -243,17 +246,37 @@ def racks(study: TrayStudy, name: str = "*") -> float:
     float
         The number of racks.
     """
-    return len(_boxes(study, name))
+    return len(_boxes(design, name))
+
+
+@measure("areas")
+def areas(design: TrayStudy | Layout, name: str = "*") -> float:
+    """How many areas a layout has, such as pods (``"Pod *"``) or MDAs (``"MDA *"``), as
+    ``planning.floor.pods`` names them.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    name
+        Only the areas so named; ``*`` stands for any letters.
+
+    Returns
+    -------
+    float
+        The number of areas.
+    """
+    return sum(fnmatchcase(s.name, name) for s in _layout(design).spaces)
 
 
 @measure("m")
-def gap_m(study: TrayStudy, a: str, b: str) -> float:
+def gap_m(design: TrayStudy | Layout, a: str, b: str) -> float:
     """The clear floor between the nearest racks of two groups, such as two MDAs.
 
     Parameters
     ----------
-    study
-        The tray study.
+    design
+        The layout, or a tray study of one.
     a, b
         The names of the racks in each group; ``*`` stands for any letters (``"MDA-A*"``).
 
@@ -267,7 +290,7 @@ def gap_m(study: TrayStudy, a: str, b: str) -> float:
     RuleError
         A group has no rack.
     """
-    groups = [_boxes(study, n) for n in (a, b)]
+    groups = [_boxes(design, n) for n in (a, b)]
     for name, found in zip((a, b), groups, strict=True):
         if not found:
             raise RuleError(f"gap_m: no rack is called {name!r}.")
@@ -276,8 +299,80 @@ def gap_m(study: TrayStudy, a: str, b: str) -> float:
                for p in groups[0] for q in groups[1]) / 1000  # fmt: skip
 
 
-def _boxes(study: TrayStudy, name: str) -> list[tuple[float, float, float, float]]:
-    at = study.layout
+@measure("m")
+def walk_m(design: TrayStudy | Layout, doors: str = "*", way_mm: float = 915,
+           one_blocked: bool = False) -> float:  # fmt: skip
+    """The longest walk from anywhere on the floor to the nearest door (``planning.floor.walks``).
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    doors
+        Only the doors so named; ``*`` stands for any letters.
+    way_mm
+        The narrowest way people walk through.
+    one_blocked
+        Block each door in turn, and give the longest walk of all.
+
+    Returns
+    -------
+    float
+        The walk in meters.
+
+    Raises
+    ------
+    RuleError
+        There is no way out, or a rack has a front no walk reaches.
+    """
+    from .walks import walks
+
+    found = walks(_layout(design), doors, way_mm=way_mm)
+    every = [found.without(d) for d in found.doors] if one_blocked else [found]
+    for w in every:
+        if w.cut_off:
+            more = f" and {len(w.cut_off) - 1} more" if len(w.cut_off) > 1 else ""
+            raise RuleError(f"walk_m: no walk reaches the front of {w.cut_off[0]}{more}.")
+    return max(w.longest.length_m for w in every)
+
+
+@measure("m²")
+def open_floor_m2(design: TrayStudy | Layout, shortest_side_mm: float = 0, work_mm: float = 1200,
+                  door_mm: float = 3000, corridor_mm: float = 3050) -> float:  # fmt: skip
+    """The largest rectangle of floor nothing needs (``planning.floor.open_floor``).
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one.
+    shortest_side_mm
+        The least either side may be.
+    work_mm
+        The floor kept clear on every side of a rack.
+    door_mm
+        How far the way in at a door reaches into the room.
+    corridor_mm
+        The widest gap between racks, all the way across the floor, that counts as a corridor.
+
+    Returns
+    -------
+    float
+        Its area in square meters; 0 when there is none.
+    """
+    from .open_floor import open_floor
+
+    box = open_floor(_layout(design), shortest_side_mm=shortest_side_mm, work_mm=work_mm,
+                     door_mm=door_mm, corridor_mm=corridor_mm)  # fmt: skip
+    return (box[2] - box[0]) * (box[3] - box[1]) / 1e6 if box else 0.0
+
+
+def _layout(design: Any) -> Layout:
+    """The layout judged, on its own or in a tray study."""
+    return getattr(design, "layout", design)
+
+
+def _boxes(design: TrayStudy | Layout, name: str) -> list[tuple[float, float, float, float]]:
+    at = _layout(design)
     return [r.box_mm for r in at.racks if fnmatchcase(rack_name(at, r), name)]
 
 
@@ -438,7 +533,7 @@ class RuleSet:
         Parameters
         ----------
         subject
-            What the measures read: a ``TrayStudy`` for the ones here.
+            What the measures read: a ``Layout``, or a ``TrayStudy`` when a rule measures cables.
 
         Returns
         -------
@@ -463,6 +558,9 @@ class RuleSet:
 
 def _take(rule: Limit | Goal, subject: Any) -> float:
     try:
+        if rule.measure in _OF_CABLES and not hasattr(subject, "stretches"):
+            raise RuleError(f"{rule.measure} measures the cables in a tray study; there are none "
+                            f"in a {type(subject).__name__}.")  # fmt: skip
         return _MEASURES[rule.measure].function(subject, **rule.args)
     except RuleError as e:
         raise RuleError(f"{rule.id}: {e}") from None
