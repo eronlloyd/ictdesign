@@ -332,6 +332,54 @@ It also says which of yours were reworded, moved or deleted. Nothing is applied 
 markups with yours, and the same file read again has nothing new. A PDF that was printed or flattened on
 the way has no annotations left to read, so ask for the file itself.
 
+### Send them to somebody in Revit
+
+A reviewer who works in the building model can answer on the model instead.
+[`to_bcf`](../reference/markups/bcf.md) writes the markups on a building's floors as
+[BCF](https://github.com/buildingSMART/BCF-XML), the open format for issues on a model, which Revit reads with
+an add-in and most coordination programs read by themselves. Each markup opens as an issue that selects the
+elements it is about, by their IFC ids, with a camera over its place on the floor:
+
+```pycon
+>>> from ictdesign.markups.bcf import from_bcf, to_bcf
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+>>> level = Layout(Floor("Level 3", rect(0, 0, 20000, 12000), elevation_mm=8400))
+>>> level.spaces.append(
+...     Space("work-area", "301", rect(0, 0, 8000, 6000), source_id="ifc:18mL$dM2nJQvNRlvTSmj8S")
+... )
+>>> wall = DesignMarkup(
+...     1,
+...     "cloud",
+...     ((0, 0), (8000, 6000)),
+...     "Is there room for a TR here?",
+...     "Sam",
+...     date="2027-01-04T09:00:00+00:00",
+...     floor="Level 3",
+...     building="office.ifc",
+...     parts=({"kind": "room", "id": "ifc:18mL$dM2nJQvNRlvTSmj8S"},),
+... )
+>>> issues = to_bcf([wall], [level])
+>>> import io, zipfile
+>>> [name.split("/")[-1] for name in zipfile.ZipFile(io.BytesIO(issues)).namelist()]
+['bcf.version', 'viewpoint.bcfv', 'markup.bcf']
+```
+
+`from_bcf` reads the file that comes back, in BCF 2.1 or 3.0, and gives the same answers as for a PDF. An
+issue that somebody made on the model is a new markup: a cloud around the elements it selects or, when they
+aren't on a floor plan, a dot where its camera looks. A design that never saw the issues reads them all as
+new:
+
+```pycon
+>>> found = from_bcf(issues, DesignMarkups(()), [level])
+>>> [(m.kind, m.floor, m.comment, m.by) for m in found.new]
+[('cloud', 'Level 3', 'Is there room for a TR here?', 'Sam')]
+>>> from_bcf(issues, DesignMarkups((wall,)), [level]).new
+()
+```
+
+Both sides have to look at the same model: the elements are found by the ids in the IFC file it was exported
+to.
+
 ## Make synthetic marked-up sheets
 
 To test a pipeline, or train a model, on sets with known answers,

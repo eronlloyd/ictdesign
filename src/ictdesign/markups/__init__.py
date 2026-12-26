@@ -21,6 +21,8 @@ punch list (#444).
 * ``outlets``: a count laid out over a room, and made into the real outlets it stands for.
 * ``handoff``: ``mark_up`` puts those on a PDF for somebody else to answer in Revu or Acrobat,
   and ``answers`` reads back what they said and added.
+* ``bcf``: the same for the markups on a building's floors, as BCF for Revit and other BIM
+  programs: ``to_bcf`` and ``from_bcf``.
 * ``synth``: ``synth(seed)`` makes a synthetic marked-up sheet with its answer key (every
   part's box, each markup's kind, box, text, intent and part), for tests and training sets.
 * ``integrity``: ``check_integrity`` finds signs a PDF was changed after it was drawn:

@@ -64,12 +64,14 @@ class DesignMarkupError(ICTDesignError):
 @dataclass(frozen=True, slots=True)
 class MarkupReply:
     """An answer to a markup: who it is ``by`` and its ``text``. One that changed the markup's
-    ``status`` says to what, and may have no text. ``date`` is when, as ISO 8601."""
+    ``status`` says to what, and may have no text. ``date`` is when, as ISO 8601. ``ref`` is its id
+    in the file it came from, when it came from another program."""
 
     by: str
     text: str
     status: Status | Literal[""] = ""
     date: str = ""
+    ref: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,7 +117,8 @@ class DesignMarkup:
     the first one, which ends in a number: ``labels`` numbers the rest on from it.
 
     ``photos`` are pictures of what it is about, as their paths in the design's package, such as
-    ``photos/1.jpg``."""
+    ``photos/1.jpg``. ``ref`` is its id in the file it came from, when it came from another
+    program, by which that program knows it again."""
 
     number: int
     kind: Literal[
@@ -146,6 +149,7 @@ class DesignMarkup:
     symbol: str = ""
     label: str = ""
     photos: tuple[str, ...] = ()
+    ref: str = ""
 
     @property
     def labels(self) -> tuple[str, ...]:
