@@ -114,6 +114,13 @@ def test_what_is_proposed_passes_and_leaves_nothing_more_to_propose():
     assert all(dist(a, b) >= 1000 for i, a in enumerate(ceiling) for b in ceiling[:i])
 
 
+def test_a_speaker_is_no_display_outlet():
+    layout = level(room("meeting", 6000, 4000))
+    layout.outlets.append(Outlet("S1", 3000, 2000, "2-port-ceiling", (Jack("cat6a"),),
+                                 space="201", use="av"))  # fmt: skip
+    assert "201-D1" in [o.tag for o in propose(layout)]
+
+
 def test_check_says_what_is_short():
     problem = check(level(room("office", 5000, 4000)))[0]
     assert problem.message == "201 (office) has 0 outlets; its rule asks for 2."

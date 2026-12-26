@@ -209,7 +209,7 @@ def wanted(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
             serves = use_for(r.symbol)
             if serves == "data" and s.name in furnished:
                 continue
-            has = len(_there(layout, s, serves))
+            has = len(_there(layout, s, r.symbol))
             out.append(Wanted(s, r, spread(layout, s, r.symbol, n), has))
     return out
 
@@ -245,8 +245,7 @@ def propose(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
         need = w.count - w.has
         if need <= 0:
             continue
-        serves = use_for(w.symbol)
-        there = [(o.x_mm, o.y_mm) for o in _there(layout, w.space, serves)]
+        there = [(o.x_mm, o.y_mm) for o in _there(layout, w.space, w.symbol)]
         far = sorted(w.points, key=lambda p: -min((dist(p, q) for q in there), default=0.0))
         keep = set(far[:need])
         n = 0
@@ -263,10 +262,13 @@ def propose(layout: Layout, areas: Sequence[PlacedWorkArea] = (), *,
     return out
 
 
-def _there(layout: Layout, space: Space, serves: str) -> list[Outlet]:
-    """The outlets of a room that serve this. Where rooms share a name, those nearest to it."""
+def _there(layout: Layout, space: Space, symbol: str) -> list[Outlet]:
+    """The outlets of a room that do what a symbol's would: they serve the same thing and are on the
+    ceiling, or not, as it is. Where rooms share a name, those nearest to it."""
+    serves, above = use_for(symbol), symbol in CEILING
     same = [s for s in layout.spaces if s.name == space.name]
-    found = [o for o in layout.outlets if o.space == space.name and o.use == serves]
+    found = [o for o in layout.outlets if o.space == space.name and o.use == serves
+             and (o.mounting == "ceiling") == above]  # fmt: skip
     if len(same) == 1:
         return found
     middle = area_and_centroid(space.outline)[1]
