@@ -50,7 +50,9 @@ The cable is never drawn to scale, so an assembly longer than 3 m is drawn with 
 coiled on the cable, one loop for each further 3 m or part of it, up to
 [`SLACK_MAX_LOOPS`](../reference/cabling/assemblies.md): the longer the cable, the denser the
 coil. `slack_over_m` moves the threshold, and `None` draws the cable straight. A hybrid
-cable coils its shared jacket the same way.
+cable coils its shared jacket the same way. Each loop, like every other bend on the drawing,
+is drawn to scale at no less than the cable's least bend radius, which the drawing notes and
+dimensions ([bend radius on a drawing](bend-radius.md#bends-on-an-assembly-drawing)).
 
 ```pycon
 >>> from ictdesign.cabling.assemblies import SLACK_MAX_LOOPS, assembly_drawing, slack_loops
