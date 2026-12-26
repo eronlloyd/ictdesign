@@ -1,5 +1,5 @@
 ---
-index: 112
+index: 113
 summary: "a two-post telecom rack and an Open Rack V3 as products: the frame, its accessories, one bill of materials, and checks of load, cross brace and units."
 ---
 

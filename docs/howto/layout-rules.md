@@ -58,6 +58,8 @@ where it comes from, why it is there and who has to agree before it changes:
 - Any other rule is your own, and it can't stand alone. `tied_to` names the standard or code value
   it goes by, and how: the same, stricter, or a multiple of it.
 - `ask = "nobody"` fixes a rule. Nothing can change it, not even a file that extends this one.
+- `try = [1676, 1524]` lists other values worth testing, for
+  [advice on what would reach a goal](reach-a-goal.md).
 - The first goal decides. The next ones only break ties.
 
 A file with something wrong is refused, with a list of everything to fix.
