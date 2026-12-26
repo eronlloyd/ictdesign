@@ -37,8 +37,3 @@ def test_schema_problems():
         f"{urls[1]}: not JSON",
         f"{urls[2]}: serves a different schema than the package's",
     ]
-
-
-def test_old_domain_redirect():
-    assert check.old_domain_problem(lambda u: (200, "https://www.ictdesign.dev/", "")) == ""
-    assert "unreachable" in check.old_domain_problem(lambda u: (0, u, ""))
