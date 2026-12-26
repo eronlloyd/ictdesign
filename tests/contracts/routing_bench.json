@@ -2,6 +2,7 @@
  "algorithm_version": 9,
  "halls": {
   "160": {
+   "assign_relaxed": 29842,
    "assign_settled": 28959,
    "cabinets": 160,
    "cables": 200,
@@ -10,11 +11,13 @@
    "per": 20,
    "placed": 200,
    "route_length_mm": 36600,
+   "route_relaxed": 508,
    "route_settled": 502,
    "rows": 8,
    "stamp": "1a73f505e337e9e4134163c174b7b023d319c2e92ffc919aea3aabe706777710"
   },
   "40": {
+   "assign_relaxed": 2787,
    "assign_settled": 2688,
    "cabinets": 40,
    "cables": 50,
@@ -23,6 +26,7 @@
    "per": 10,
    "placed": 50,
    "route_length_mm": 17600,
+   "route_relaxed": 132,
    "route_settled": 130,
    "rows": 4,
    "stamp": "3a399b7c8f748115e8c080ba658d88306ba89c2dcbdc3c29996826eb7cf93d89"

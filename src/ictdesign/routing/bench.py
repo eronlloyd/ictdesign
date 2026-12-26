@@ -2,10 +2,10 @@
 
 ``measure`` builds a hall (``routing.catalog.hall``), routes one cable corner to corner and
 assigns a batch of cables pseudo-randomly paired by a seed, and reports two kinds of number:
-the states the searches settled (``routing.core.counting``), which are the same on every
-machine and under every hash seed, so a test can pin them; and the wall times, which are not,
-so only the benchmark script (``scripts/bench_routing.py``) and the nightly workflow report
-them.
+the states the searches settled and the edges they relaxed (``routing.core.counting``), which
+are the same on every machine and under every hash seed, so a test can pin them; and the wall
+times, which are not, so only the benchmark script (``scripts/bench_routing.py``) and the
+nightly workflow report them.
 
 >>> m = measure(2, 4, cables=6)
 >>> m.cabinets, m.placed, m.route_settled > 0, m.assign_settled > m.route_settled
@@ -24,12 +24,17 @@ SIZES: tuple[tuple[int, int, int], ...] = ((4, 10, 50), (8, 20, 200), (20, 40, 4
 """The benchmark halls: rows, cabinets in each row and cables assigned; 40, 160, 800 and
 3,200 cabinets."""
 
+P1: tuple[int, int, int] = (20, 40, 1000)
+"""Row P1 of the test catalog: 800 cabinets and 1,000 cables, whose work must stay within a
+recorded budget."""
+
 
 @dataclass(frozen=True, slots=True)
 class Measure:
     """One benchmark: the hall's size (``cabinets``, graph ``nodes`` and ``edges``), the
-    states settled by one corner-to-corner route (``route_settled``) and by assigning
-    ``cables`` cables (``assign_settled``, ``placed`` of them routed), the route's length, the
+    states settled and edges relaxed by one corner-to-corner route (``route_settled``,
+    ``route_relaxed``) and by assigning ``cables`` cables (``assign_settled``,
+    ``assign_relaxed``, ``placed`` of them routed), the route's length, the
     assignment's ``stamp``, and the wall time of each step in seconds."""
 
     rows: int
@@ -41,7 +46,9 @@ class Measure:
     placed: int
     route_length_mm: int
     route_settled: int
+    route_relaxed: int
     assign_settled: int
+    assign_relaxed: int
     stamp: str
     build_s: float
     route_s: float
@@ -80,7 +87,7 @@ def measure(rows: int, per: int, *, cables: int = 50, seed: int = 0) -> Measure:
     placed = sum(p.route is not None for p in done.placed)
     times = (round(t1 - t0, 3), round(t2 - t1, 3), round(t3 - t2, 3))
     return Measure(rows, per, len(g.racks), len(g.nodes), len(g.edges), cables, placed,
-                   r.length_mm, one[0], many[0], done.stamp, *times)  # fmt: skip
+                   r.length_mm, one[0], one[1], many[0], many[1], done.stamp, *times)  # fmt: skip
 
 
-__all__ = ["SIZES", "Measure", "measure"]
+__all__ = ["P1", "SIZES", "Measure", "measure"]
