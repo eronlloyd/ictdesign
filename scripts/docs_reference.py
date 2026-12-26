@@ -253,7 +253,7 @@ VALIDATION = {
     "av_cameras": (411,), "av_equipment": (411,), "av_scheduling": (411,), "av_verify": (411,),
     "av_transport": (411,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
-    "erces": (373,),
+    "erces": (373,), "cvt": (925,), "linkhealth": (925,), "hall_survey": (925,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 

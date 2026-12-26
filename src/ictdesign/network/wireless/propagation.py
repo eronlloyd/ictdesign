@@ -46,6 +46,7 @@ walls on the floor in its distance coefficient; use 'multi-wall' to count walls 
 """
 
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache
 from typing import Literal
@@ -329,8 +330,9 @@ def log_distance_db(distance_m: float, mhz: float, *, exponent: float,
                   + 10 * exponent * math.log10(distance_m / reference_m))  # fmt: skip
 
 
-def multi_wall_db(distance_m: float, mhz: float, *, walls_db=(), floors_db: float = 0.0
-                  ) -> float:  # fmt: skip
+def multi_wall_db(
+    distance_m: float, mhz: float, *, walls_db: Iterable[float] = (), floors_db: float = 0.0
+) -> float:
     """Free space plus the loss of each wall and floor the path crosses: the multi-wall model,
     for a plan whose walls are drawn.
 
@@ -384,7 +386,9 @@ class PathModel:
         if self.kind == "p1238":
             site_general(self.environment, los=self.los)
 
-    def loss(self, *, distance_m: float, mhz: float, walls=()) -> PathLoss:
+    def loss(
+        self, *, distance_m: float, mhz: float, walls: Sequence[Wall | tuple[Wall, float]] = ()
+    ) -> PathLoss:
         """The loss over ``distance_m`` at ``mhz`` through ``walls`` (``Wall`` objects, or
         ``(Wall, angle_deg)`` pairs as ``materials.crossed`` gives them; each is counted at
         normal incidence)."""

@@ -50,7 +50,7 @@ pending validation (#411).
 from dataclasses import dataclass
 from functools import cache
 from math import atan, ceil, degrees, hypot, log10, radians, sqrt, tan
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from ..errors import ICTDesignError
@@ -60,6 +60,10 @@ from .display import viewing
 from .problems import Problem
 from .rooms import Room
 from .seating import SeatingPlan
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 __all__ = [
     "AudioError",
@@ -448,13 +452,15 @@ BAND_COLORS = ("#0e3d7e", "#1b64be", "#338ced", "#84b9f3")
 UNDER_COLOR = "#f18a59"  # under the use's least level, or past the last band
 
 
-def coverage_plot(cov: Coverage, placed: list[PlacedSpeaker], *, use: str = "speech",
-                  step_db: float = 2.0):  # fmt: skip
+def coverage_plot(
+    cov: Coverage, placed: list[PlacedSpeaker], *, use: str = "speech", step_db: float = 2.0
+) -> "Drawing":
     """The coverage drawn in plan, as a fitted ``draw.Drawing`` in mm: each listening cell
     (or seat) filled by how far its level is under the loudest point, in ``step_db`` bands,
-    cells under the use's least level marked, the room's walls, each loudspeaker with its
-    coverage circle at ear height and its name, and a legend."""
-    from ..draw import Circle, Drawing, Polygon, Rect, Text
+    cells under the use's least level marked, the room's walls with its doors swinging, each
+    loudspeaker with its coverage circle at ear height and its name, and a legend."""
+    from ..draw import Circle, Drawing, Rect, Text
+    from ..spaces.walls import plan_shapes
 
     goal = target(use)
     room = cov.room
@@ -467,8 +473,7 @@ def coverage_plot(cov: Coverage, placed: list[PlacedSpeaker], *, use: str = "spe
                 else BAND_COLORS[k])  # fmt: skip
         d.add(Rect(p.position[0] - size / 2, p.position[1] - size / 2, size, size, fill=fill,
                    stroke="none", width=0, layer="notes"))  # fmt: skip
-    pts = tuple(room.outline)
-    d.add(Polygon(pts, stroke="#0b0b0b", width=60, fill="none", layer="walls"))
+    d.add(*plan_shapes(room.walls, room.openings))
     for s in placed:
         r = coverage_radius_mm(s.height_mm or room.ceiling_mm, s.speaker, ear_mm=cov.ear_mm)
         d.add(Circle(*s.position, r, stroke="#0b0b0b", width=12, fill="none", dash=True,
@@ -490,7 +495,11 @@ def coverage_plot(cov: Coverage, placed: list[PlacedSpeaker], *, use: str = "spe
         lx = x0 + k * 2600
         d.add(Rect(lx, y + 350, 300, 300, fill=fill, stroke="#0b0b0b", width=10))
         d.add(Text(lx + 400, y + 600, text, 180, anchor="start"))
-    d.add(Text(x0, y + 1150, "Dashed circle: each loudspeaker's coverage (6 dB down) at ear "
-               "height. Levels are direct sound at 1 W unless tapped higher.", 180,
-               anchor="start"))  # fmt: skip
+    note = (
+        "Dashed circle: each loudspeaker's coverage (6 dB down) at ear height. Levels are "
+        "direct sound at 1 W unless tapped higher."
+    )
+    if any(o.kind == "door" for o in room.openings):
+        note += " Arc: door swing."
+    d.add(Text(x0, y + 1150, note, 180, anchor="start"))
     return d.fit(400)

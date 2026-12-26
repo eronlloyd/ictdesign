@@ -15,8 +15,10 @@ and openings ([`spaces.walls`](../reference/spaces/walls.md)).
 
 ## What 0.6 covers
 
-The package covers the first phase of the plan for 0.6: rooms, seating, displays, sightlines,
-devices, and the drawings they appear in.
+The package covers a room from its walls and seats to its handover: rooms, seating, displays,
+sightlines and devices; loudspeakers, amplifier loads, acoustics and microphones; conference
+cameras, room scheduling and verification; and the signal flow, rack and network of the system
+behind them, with the drawings they appear in.
 
 | The designer works out | The library |
 | --- | --- |
@@ -100,6 +102,5 @@ editions are not modeled yet.
 ## What's next
 
 0.7 refines the package and brings it into the 2D and 3D models and the drawing set, with the
-viewing areas on the shared visibility geometry the security package uses. Audio, acoustics,
-conferencing, signal flow and room scheduling follow. The plan is on the
+viewing areas on the shared visibility geometry the security package uses. The plan is on the
 [roadmap](../roadmap.md) and in [#411](https://github.com/eronlloyd/ictdesign/issues/411).

@@ -2,9 +2,14 @@
 corner for a legend or a note (``open_corner``)."""
 
 import math
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from . import Drawing
 
 
 class PlacementError(ICTDesignError):
@@ -120,7 +125,7 @@ def rack_y(u: float, height_u: float, rack_u: int, *, top: float = 0.0) -> float
     return top + (rack_u - (u + height_u - 1)) * RACK_UNIT_MM
 
 
-def convex_hull(points) -> tuple[tuple[float, float], ...]:
+def convex_hull(points: Iterable[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
     """The convex outline around points, anticlockwise (Andrew's monotone chain).
 
     Parameters
@@ -153,7 +158,9 @@ def convex_hull(points) -> tuple[tuple[float, float], ...]:
     return tuple(lower[:-1] + upper[:-1])
 
 
-def circle_hull(circles, steps: int = 72) -> tuple[tuple[float, float], ...]:
+def circle_hull(
+    circles: Iterable[tuple[float, float, float]], steps: int = 72
+) -> tuple[tuple[float, float], ...]:
     """The convex outline around circles (cx, cy, r): how a sheath shrinks onto what it
     holds, whatever their sizes.
 
@@ -180,9 +187,16 @@ CORNERS = ("bottom-right", "top-right", "bottom-left", "top-left")
 LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
 
 
-def open_corner(drawing, w: float, h: float, *, gap: float = LEGEND_GAP_MM,
-                corner: str = "bottom-right", margin: float | None = None,
-                ignore: tuple[str, ...] = ()) -> tuple[float, float] | None:  # fmt: skip
+def open_corner(
+    drawing: "Drawing",
+    w: float,
+    h: float,
+    *,
+    gap: float = LEGEND_GAP_MM,
+    corner: str = "bottom-right",
+    margin: float | None = None,
+    ignore: tuple[str, ...] = (),
+) -> tuple[float, float] | None:
     """Where to put a ``w`` × ``h`` box (a legend, a key, a block of notes) so it sits in the
     corner of an open area of ``drawing``, at least ``gap`` from everything already drawn and
     ``margin`` (default ``gap``) inside the view: the top-left point of the box, or None when

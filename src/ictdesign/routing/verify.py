@@ -31,10 +31,18 @@ Each returns a list of problems in words: empty when the route is sound.
 import itertools
 import math
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from ..pathways.components import SNAP_MM
+from ..precision import fmt
 from ..spaces.floor import Layout
 from ..spaces.keys import rack_key
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .assign import Assignment
+    from .rules import Rules
+    from .search import Route
+
 
 KINK_DEG = 30.0  # the most a route may change direction at one drawn point
 _GAP_MM = SNAP_MM + 1.0  # ends this close are one point (whole-mm rounding at each end)
@@ -64,7 +72,7 @@ def _traced(route) -> list[tuple]:
     return out
 
 
-def verify(route, layout: Layout, *, rules=None) -> list[str]:
+def verify(route: "Route", layout: Layout, *, rules: "Rules | None" = None) -> list[str]:
     """The problems with ``route`` (a ``routing.Route``) in ``layout``, checked without the
     search's code; empty when it keeps every rule.
 
@@ -95,7 +103,8 @@ def verify(route, layout: Layout, *, rules=None) -> list[str]:
     traced = _traced(route)
     for (e1, p1), (e2, p2) in itertools.pairwise(traced):
         if math.dist(p1[-1], p2[0]) > _GAP_MM:
-            out.append(f"A gap of {math.dist(p1[-1], p2[0]):.0f} mm between {e1.key} and "
+            out.append(f"A gap of {fmt(math.dist(p1[-1], p2[0]), 'length_mm', places=0)} between "
+                       f"{e1.key} and "
                        f"{e2.key}.")  # fmt: skip
     racks = {rack_key(layout, p): p for p in layout.racks}
     for key, end in ((route.a, traced[0][1][0] if traced else None),
@@ -115,10 +124,14 @@ def verify(route, layout: Layout, *, rules=None) -> list[str]:
         key = e.key
         chord = math.dist(pts[0], pts[-1])
         if e.length_mm < chord - _GAP_MM:
-            out.append(f"{key} is {e.length_mm} mm long, shorter than the {chord:.0f} mm "
+            out.append(f"{key} is {e.length_mm} mm long, shorter than the "
+                       f"{fmt(chord, 'length_mm', places=0)} "
                        "between its ends.")  # fmt: skip
         if len(pts) == 2 and abs(e.length_mm - chord) > _GAP_MM:
-            out.append(f"{key} is straight but {e.length_mm} mm long, not {chord:.0f} mm.")
+            out.append(
+                f"{key} is straight but {e.length_mm} mm long, not "
+                f"{fmt(chord, 'length_mm', places=0)}."
+            )
     path = [p for _, pts in traced for p in pts]
     ways = [d for p, q in itertools.pairwise(path) if (d := _direction(p, q))]
     for u, v in itertools.pairwise(ways):
@@ -141,7 +154,7 @@ def verify(route, layout: Layout, *, rules=None) -> list[str]:
     return out
 
 
-def verify_assignment(assignment, layout: Layout) -> list[str]:
+def verify_assignment(assignment: "Assignment", layout: Layout) -> list[str]:
     """The problems with an ``routing.Assignment``: each placed route's (``verify``), then
     each run's fill over its limit or listing other cables than the routes through it.
 

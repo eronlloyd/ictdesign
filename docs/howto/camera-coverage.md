@@ -252,7 +252,7 @@ as its recognition band:
 >>> short = lighting.Sensitivity(color_lux=0.3, ir_range_m=20)
 >>> for p in lighting.check(cams[1], short, lux=0, task="recognize"):
 ...     print(p.message)
-C2: at 0 lx it sees by its own infrared, which reaches 20 m; its recognize band runs to 26.6 m. Add infrared or visible light, or move the camera nearer.
+C2: at 0 lx it sees by its own infrared, which reaches 20 m; its recognize band runs to 26.58 m. Add infrared or visible light, or move the camera nearer.
 
 ```
 

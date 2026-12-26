@@ -8,6 +8,24 @@
     "letter": "9f40b244b7322725b6cf82ab23defd2a97ca1d046245f9ffe5b0a7605c48b43c",
     "a4": "f43a008b59f7b62b1c64d7d8e9d54ad24fd6188a4375ef47984c1be91e69b5ee"
   },
+  "a-door-wired": {
+    "wide": "1e83d08b5f8990bc2074ba4f70c6d7f04e3e1d9aae619f940746ea42a2eef7ad",
+    "letter": "47c5329fdfbd1fe5a46a477660a9f8af6fcb51ae1039673f6d168b822ab525d8",
+    "a4": "c50c7660fb718ae11e04f23ce0fa3c4cdc046da18f635201ce465c4f013449a7"
+  },
+  "a-door-wired/lock-power": {
+    "letter": "b224ff1bfd1140b18cede6a8687d42b51d93f2c72a3144ed1e53fa117ded7daa",
+    "a4": "ba6d0bcd8e79efaaefe2c1695004e0f98d0dc16c0b96a3cfbbe93ebd5ae2ec3b"
+  },
+  "ai-interconnects": {
+    "wide": "c131a13bd5c98ed4c9f34243c8bbd9484406995dadc18df63e5fc004d6f66a62",
+    "letter": "7bb9f17b3af79603dac902cb81b9b6c3e673ee26b220df1ced70a160244ba260",
+    "a4": "a2385a0ee6eb72d70080c696e04b9b2a8d5cf3190192a2902b11477fcf79abc9"
+  },
+  "ai-interconnects/dac-400g": {
+    "letter": "292a48e28d8085e764842cc641d743c92b46df2b6fd9847a86571c986268e231",
+    "a4": "ba34c3ccce2779a35c5f348d69aa2d19aaa7ad2f9eee9fab4f8eaa032ab19eaf"
+  },
   "av-transports": {
     "wide": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4",
     "letter": "f7ed2ef57b66525117b404d8a8fce9f6fd3606d5f0a1fc0adbcaab4d11fa90cd",
@@ -42,6 +60,15 @@
   "breakouts/40gbase-sr4-to-4x-10gbase-sr": {
     "letter": "01ef7c4c25adb5e34f934988baf196c16d52de05449963bfce749cb7b4dc2249",
     "a4": "5aff7424ed54765aa71772eabccfcbc6aac5720196c3f8c1dbfe36a1d6fb2f2d"
+  },
+  "busbar-and-liquid-loop": {
+    "wide": "25cdd6e01fa691c9601411d42a77077801176c69af9e3c0cfc2700f24698f1ce",
+    "letter": "b2356654d7608ac47c952fcbcb40ceae9a058175ec9e3d95ebdf5e6dac04dbe9",
+    "a4": "9ce373858407636f9cff947fddac8ca6e4be4f2902277458e802b55bf89995d7"
+  },
+  "busbar-and-liquid-loop/rack-15kw": {
+    "letter": "e2bdc619e4398d93ddc97510df2bcf3e0679cd4ec3763f471607517ccb98e9c7",
+    "a4": "37e58591159af6cc1d3e73444bb76aa6851416aa67cb263806759b8d47b609e3"
   },
   "cable-categories": {
     "wide": "683dc25908e9d33fdc254ef1f2b9e5ad13019ad7c6bdbd41de21dd463b096f6d",
@@ -178,13 +205,13 @@
     "a4": "54a8c3db080442c7ce170ce20a7306d4a1e4b420807a39e04a1a03777246c48a"
   },
   "display-size": {
-    "wide": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4",
-    "letter": "7b696fa3de56a942f47a9a8e58de76bc2bd13006d989f7e1e9bef0a3694d244e",
-    "a4": "dc63c4554e3114cc2d942da9258e381eb0f3b059358794a26de0737b7ddd596d"
+    "wide": "7a62f74426eebce89528599f188b4246732acaaf031affdf0ce5d1205aaf41c6",
+    "letter": "5451720165ee74ac56f2b3c6aa8d65c079fa35860513d91480edcaec46357749",
+    "a4": "144c0da394185b66cdf105621a54c0f82da492b954e7732d3832c9ef83b4c471"
   },
   "display-size/43-in": {
-    "letter": "78a47ce9275f2040ba97bc34441b2bad6f101645e87dd1f093a358ae33a5101f",
-    "a4": "0fbe04004d3aa7b4eda40bc98376b1aac65d7a6aa2c588e1bee2d589c997425f"
+    "letter": "142960c229a159502178adb4867a4779a6ef6f6118bb95ae995718602e6a339e",
+    "a4": "d5ac632595595c6e73e9c0a7689b9c5cb77a7cde21818fb780ce23977ef57e9c"
   },
   "door-hardware-at-a-glance": {
     "wide": "58cf6050621a1156cef2997aa36ea898dfd4208422c80617a218a4f998ce5ff4",
@@ -214,13 +241,13 @@
     "a4": "1db023cbd1517d01d9782f74ace9c82a1d7cb1509aa1530a5770530a176e4d22"
   },
   "dwdm-grids": {
-    "wide": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b",
-    "letter": "b2b5355d16e955cfab42d765f182424c1c96a0620fca1019bca18e932024d91e",
-    "a4": "4bdf85ab9a0d2d1b4e7dd0add69d882d7e1899a196e5e36265b0486515e2fdc9"
+    "wide": "a41dd9bad20c19a5d1a486026e0759660773ee2291f02dadf321cf6115a5b456",
+    "letter": "d8af7a74050d1f585b54ac70805c182cc0a3731b4d436cab5c9c5e6cfc6015eb",
+    "a4": "77b07982a7884bbc7c54fe2af221dd8d1eaef6b9e24250f0c1881d4628cb255b"
   },
   "dwdm-grids/grid-12-5-ghz": {
-    "letter": "166534ed88063b174d6058c731c7c44352e3ae8736e7ae9a0cd622f0a3942a33",
-    "a4": "b034c6a047b3a7f8696703c14d5037f4860f42c83fe32d0761bf6f2070e2157b"
+    "letter": "693209360d1502e0be5cd726ee61ae865951fdb836b225b4478d5e36d493988f",
+    "a4": "5963e15331c657c2eb2055ea3e27bc6b5771b61a57a404f3da6cfacafba3d1ee"
   },
   "end-face-zones": {
     "wide": "7ae4c8aab27f968681b94a3cd77963f72f353d65deb8f78941b1d20d34c7539d",
@@ -320,13 +347,22 @@
     "a4": "ace15535d0faf7a6450e6c4fac3f2d6b54eb7b706459a2c53c685a87acd34a7d"
   },
   "leaf-spine-fabrics": {
-    "wide": "f2f068cc0e13aea27667306dde0ccdb5a5a69735dffcd0ee42bcb210acc390d8",
-    "letter": "3718ffe5a4573471e585458ea7a8c3b0d4dd16ac5076c2166df89c9d434cccf5",
-    "a4": "13ab578a56ee688c0a1ee2da10f92513bee96345b724684bdf70779225f06ef2"
+    "wide": "a89f2da6ca92296153261bcf87bc6f7a4a80943e2ce833185ba45e7514985f13",
+    "letter": "be12ef00ecb88486f81dd275739e4a224257385d704e22e6e662cd8d0326d87d",
+    "a4": "7b5fdea6078ad43a86a4acdb90cf324452740b5eea8dfa36958e90ead6ee42b6"
   },
   "leaf-spine-fabrics/split-1": {
-    "letter": "8b7064879a90585e79a810b04f2ebbeb17b4b374d6c6e845ae933ebe5697569b",
-    "a4": "cd038d43851a4fc28c3d68831adc0f0e1f72edd215dc2af35c7f1cf4e1c27a05"
+    "letter": "c916b4797fea7c3b0e1f6bc3027e86f129b54b58872f316f32fc507bc1ea6602",
+    "a4": "34968b8a97d7110e7c79af5028b3bed22f75db98bf5269ddad8385454df27877"
+  },
+  "link-fault-guide": {
+    "wide": "4636aacf12f818b1850e665324cf1c76cd05ea5d80883b0eefa69f9ca52fccd0",
+    "letter": "75d1bec2a1b07ada5e3d5477a8599240e64f632fa8f89a6aae23ac6ce7109bfc",
+    "a4": "db3bd96d75b2423f5c1a2cd308d6d3d5fe4f64cb795dbfcd24e2c3c06e7101c5"
+  },
+  "link-fault-guide/admin-down": {
+    "letter": "8112a759624425f768caafea13c95432477a41b70509cf5c6d840a047b5eac1e",
+    "a4": "01a796a2149d2a5be8dca32eb3314b738d7ae426c9490cd651b64f1e8a297699"
   },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
@@ -347,12 +383,12 @@
     "a4": "81687c3ffc4d236f0dab6a9df6919105b258b02541b3c89be8db5a4bd7f29998"
   },
   "otdr-event-signatures": {
-    "letter": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2",
-    "a4": "08433f2bce230e4cac977beb47ecf6b2c737bef72da3d7865f3bc27a38909047"
+    "letter": "2650f8d689af601be0685e271d63bc16290434638a909c9494efa7d1bd82fd81",
+    "a4": "a81a800dfadcfcf6c017b0633029755f65386045c3b59451fb1bb61e604d2a6d"
   },
   "otdr-event-signatures/connection": {
-    "letter": "640e4b6260ab60ac0fb1411cf3bc0c4c6a1d288266e3b84439452cf78292253a",
-    "a4": "80af5ea3b54358edb76d0ef8375e284a8e9c6b385221ac8288701774a04d6efe"
+    "letter": "f4a3eec6f01f7bc500860b208da5cc7187b0d7cd8f698e6212cbc6305377e499",
+    "a4": "03d892f024ba306491cba5830c33c73986f20f988d707ab2dbfff7e6a7db848f"
   },
   "plug-id-card": {
     "letter-portrait": "13483846f4c49dda510d2c5b29b79460085c69198067c32d8f942959ccffb6e3",
@@ -443,13 +479,13 @@
     "a4": "9be9f0487a2627061d5ee4cd70c6e71b6c75042d05a67aabc2cd35b0f89ea5a1"
   },
   "reading-an-otdr-trace": {
-    "wide": "452dc42911c61bb4a57e36338d3df1faf0594e892677ec5e200e198fc7ef5010",
-    "letter": "a90e1ef741fa15b8b88acffcb3841f8e6d744e8ea8a61e5b2227f534d7376800",
-    "a4": "53555a76765bed46aaecfdf2c2368ab8e977f5b7673ee7908e6162c6f2fd3866"
+    "wide": "191a48877efdce2502edd269cb829429f7d6798937c51e75105f22ad3af1e214",
+    "letter": "f55e071808c86bab0d84f374dda3a1bb7b0d8f9c2a90b970dbac1885081c64d3",
+    "a4": "7f2a9da25ee4f37e7b34f9ef9d2e74ecaeeef2b546c35bb777a16efbeae2855e"
   },
   "reading-an-otdr-trace/1310-1": {
-    "letter": "9b5232d42fb73e55980d86138b1ead5e47b30cb117c849b6db540cf306614a33",
-    "a4": "890bbf5ca9ef0b7474d266ece71b4f7f7a4e60c7cc4dec717fa7bcf39a1c3557"
+    "letter": "2b7fc3b1860551102cb1814843b76f9ca745aa6ea8f65d092caa7cd578f40ffe",
+    "a4": "309631a1303e238a905f01db39c3af5155d9b34397c16be505d5cb588ecfbc36"
   },
   "rf-basics": {
     "wide": "94d854b9730bded868fd543e4d5ef11ed2317ec7eb0dab3d53f69dba27d6eb0e",
@@ -541,22 +577,22 @@
     "a4": "2e2ef51128aaa710c31db18d31e446bb41ce0ba602b5d0a580139a87a6f8566b"
   },
   "tier1-testing": {
-    "wide": "b0bb84b1d527038b45fbf8c03d743d44d02a983606047b690aa374dd2b4c0700",
-    "letter": "838990ef2b73064f692c5f59c376483434e051a106498fefbd6d0de92bbf07ed",
-    "a4": "596fe910438812da41ddf3e713fd570debca2ccda8798093df0b032d6d234a1a"
+    "wide": "06487dbe90d70dceebed5a6e5f307d96b909a291069b40d89e22345770f62166",
+    "letter": "d81fc67e89963dd0c23228ac108b991d483de63fa6bd51016511277f8bd4b502",
+    "a4": "2f64e3a703c3eb5730e3b9a9b0db70dc23547133baf6ee0a4fc4496cf995a95d"
   },
   "tier1-testing/one-cord": {
-    "letter": "a5e5b16a1e7fe6b53182ea2d921a292918d2afa5e296528938ec6f501770a197",
-    "a4": "428ba8b030192b0bbe7c7d3cf5bbab88a1c3c5e0197895e3c276405c0a25219c"
+    "letter": "4ed4889ab1f7a784ba5a105e3121fd796fb8a818342b5251ff0a87ffea2cc065",
+    "a4": "74539c8afd3f74920118c6def6c111028445dc24e86b232a0f946360573cfcfb"
   },
   "transceiver-names": {
-    "wide": "558d45004b38ca47990db8219cf89574dd327e37f2a4bcc5c7374232dc64b3cc",
-    "letter": "fc3cfbbc728b6f68e03630c6458b6d7a4a730b178a1c511a10bb01616674e5a0",
-    "a4": "80adf3ac79ea32fa1a05855f71e536ca847b540dd36f861d045b1b88f5fb3e54"
+    "wide": "2deaf2cfeb4fd4ce1d4a9e04487e9cbd10c2a4d0e4b5537cace173e2f7a472ee",
+    "letter": "53bce4ca70dcb9fc59a37336d5b01e54d09b147f9d4066aedb2c1a6c14846ace",
+    "a4": "dbf28d41b840948339b643c1418716bb6a633a304b05ef4ea6dc2d1598c65fee"
   },
   "transceiver-names/10gbase-sr": {
-    "letter": "8c002cb9f1355662db5332d527cf18c3ed5755cab208ff2a07adf60ba69f5758",
-    "a4": "e0e2bdf1cdf7021a747945c0a631615e359260d2a5e77cfd2d4acc3a7e603757"
+    "letter": "43cda375c5a86ca991a36f20af7c0dff3eedb203e4e96925da4f64fda82a1c40",
+    "a4": "d33178ccf52fd1b13d445320d4dbe74d8e6cef9baa6f53ae73c902b1eb395d85"
   },
   "tray-fill-and-spans": {
     "wide": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635",
@@ -584,6 +620,15 @@
   "ups-topologies/standby": {
     "letter": "ced595c663524037e2b84bad521ff96410d5206afdce26b71961872a1b0b2515",
     "a4": "6ff25dc8af444393c99560bb9675a8cf344caff8378a55500552b63228c38e79"
+  },
+  "vehicle-barrier-ratings": {
+    "wide": "33d482407c1fc3c822d4972bcbe4e9912362416544cc41061e0a1c068724a852",
+    "letter": "fa2bd9af416ad9739254ce9e4f647bf6c3a3d05f2691fb499049bc5b18779179",
+    "a4": "5cbacc9d7bfa29e8853a78208d45b62b3d286ea4f56fd17b18f76b57d38e4463"
+  },
+  "vehicle-barrier-ratings/c": {
+    "letter": "1fc56d5e1a08a548501753bcc2918406576d09edad79b5b56b032af80bdaebd3",
+    "a4": "2f05bf4d5b33340f2746f3ffed9db07ed9c108eefdad6d80857a73b737d348a9"
   },
   "wavelength-bands": {
     "wide": "d9eb0deafc96a84db767ff84fa6713bf0238d75592b12aef900788df25f76bbf",

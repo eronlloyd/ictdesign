@@ -1,0 +1,11 @@
+id,title,state,action,source
+admin-down,The port is turned off,down,Turn both ends' ports on.,"NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+no-module,A module isn't seated or isn't seen,down,Reseat it until it latches. Check the switch lists it.,"NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+speed,The two ends run at different speeds or lane counts,down,"Set the same speed, and the same split, at both ends.","NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+fec,The two ends use different FEC,down,Set the same FEC at both ends.,"NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+laser-off,This end sends no light,down,"Turn the port on. If it is on, swap the module.","NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+no-light,No light arrives,down,"Check the far end sends, then the polarity, then the fiber.","NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+dirty,A dirty end face,errors,Inspect and clean both plugs and both receptacles.,"NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), cleaning"
+bend,A cable bent too tight or pulled,errors,Open the bend past its least radius. Take the strain off the plug.,"NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bend radius"
+hot,A module too hot,errors,Clear the airflow. Fill the empty slots with blanks.,Cisco transceiver installation notes
+worn,A bad module or cable,errors,"Swap one part at a time, and see whether the errors move with it.",Usual field practice: change one thing at a time

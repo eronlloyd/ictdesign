@@ -1,0 +1,1 @@
+New `pathways.elevation`: `route_elevation` draws one cable's route unrolled along its length at true heights, with its trays, bends, changes of level, supports, racks and a table of its legs, and `route_legs` gives the legs as data.

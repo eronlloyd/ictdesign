@@ -42,6 +42,7 @@ that fails by less than the accuracy is ``FAIL*``, and fails the link.
 ('Reversed pair: pins 1 and 2.', 'Open: pin 8.')
 """
 
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -280,7 +281,7 @@ def _pins(entry) -> tuple[int, ...]:
     return out
 
 
-def wire_map(far_pins) -> WireMap:
+def wire_map(far_pins: Sequence[int | tuple[int, ...] | None]) -> WireMap:
     """Faults in a wire map: ``far_pins`` gives, for near-end pins 1 to 8 in order, the far-end
     pin each reaches (``None`` or 0 for none, a tuple for more than one), as a tester shows it.
     A straight-through link maps every pin to itself.
@@ -376,9 +377,17 @@ class Certification:
 
 
 @keywords("link", "wiremap", "accuracy_db", "length_m", "tester_level")
-def certify(link_id: str, category: str, readings, *, link: str = "channel", wiremap=None,
-            accuracy_db=None, length_m: float | None = None,
-            tester_level: str = "") -> Certification:  # fmt: skip
+def certify(
+    link_id: str,
+    category: str,
+    readings: Iterable[Reading],
+    *,
+    link: str = "channel",
+    wiremap: Sequence[int | tuple[int, ...] | None] | None = None,
+    accuracy_db: float | Mapping[str, float] | None = None,
+    length_m: float | None = None,
+    tester_level: str = "",
+) -> Certification:
     """Certify one link of ``category`` (a ``channel`` or ``permanent-link``) from a tester's
     ``readings``. ``accuracy_db`` is the tester's stated accuracy, one value for every
     parameter or a dict by parameter (missing ones get 0, so they are never marginal).
@@ -415,7 +424,7 @@ def certify(link_id: str, category: str, readings, *, link: str = "channel", wir
         lim = limits(category, link)
     except TransmissionError as e:
         raise CertificationError(str(e)) from None
-    if isinstance(accuracy_db, dict):
+    if isinstance(accuracy_db, Mapping):
         unknown = set(accuracy_db) - set(PARAMETERS)
         if unknown:
             raise CertificationError(f"Unknown parameters: {', '.join(sorted(unknown))}.")

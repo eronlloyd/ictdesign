@@ -29,13 +29,18 @@ numbered in red where they are and listed below:
 ('(1)', '1. C-002 SW-1 OUT to DISP-1 HDMI 1: 12 m')
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING, Any
 
 from ..av.signal import SignalGraph, check
 from ..draw.shapes import Polyline, Rect, Text
 from .elements import Box, Context, Element, Element2Term, Point, _r
 from .schematic import Schematic
 from .telecom import Route
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..av.problems import Problem
+
 
 __all__ = [
     "SIGNALS",
@@ -180,7 +185,7 @@ class SignalLink(Element2Term):
     kind = "av-link"
     default_layer = "cabling"
 
-    def __init__(self, signal: str = "", *, label: str = "", **kw):
+    def __init__(self, signal: str = "", *, label: str = "", **kw: Any):
         super().__init__(label, **kw)
         self.signal = signal
         if signal:
@@ -201,7 +206,7 @@ class SignalRoute(Route):
 
     kind = "av-route"
 
-    def __init__(self, points, signal: str = "", *, label: str = "", **kw):
+    def __init__(self, points: Iterable[Point], signal: str = "", *, label: str = "", **kw: Any):
         super().__init__(points, "", label=label, **kw)
         self.signal = signal
         if signal:
@@ -238,8 +243,13 @@ def _columns(g: SignalGraph) -> dict[str, int]:
     return col
 
 
-def from_av_signal(g: SignalGraph, *, title: str = "Signal flow", problems=None,
-                   legend: bool = True) -> Schematic:  # fmt: skip
+def from_av_signal(
+    g: SignalGraph,
+    *,
+    title: str = "Signal flow",
+    problems: "Sequence[Problem] | None" = None,
+    legend: bool = True,
+) -> Schematic:
     """A signal graph's flow diagram: each device as its A/V symbol, sources at the left and
     one column per step along the chain, each link routed between the boxes and drawn by its
     signal with its cable number and length, ``problems`` (by default what

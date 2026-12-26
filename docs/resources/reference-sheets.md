@@ -44,7 +44,7 @@ Structured cabling budgets each mated pair at 0.75 dB and each splice at 0.3 dB,
 
 ### DWDM grids and ROADM passbands
 
-r1 · 1 page
+r2 · 1 page
 
 [![Table of fixed DWDM grids: 12.5 GHz (0.10 nm), 349 channels in C, 565 in L; 25 GHz (0.20 nm), 175 channels in C, 281 in L; 50 GHz (0.40 nm), 87 channels in C, 140 in L; 100 GHz (0.80 nm), 42 channels in C, 70 in L. A spectrum chart of a flexible-grid plan of two 100G 50 GHz, two 400G 75 GHz and one 800G 112.5 GHz slots edge to edge. A passband chart of eight passes through a 75 GHz WSS, 53.0 GHz wide at 3 dB against a 60 GHz signal. Table of the passband after N passes: 1 passes 75.0 GHz; 2 passes 66.8 GHz; 4 passes 59.5 GHz; 6 passes 55.6 GHz; 8 passes 53.0 GHz; 12 passes 49.6 GHz; 16 passes 47.2 GHz.](sheets/dwdm-grids.png){ loading=lazy }](sheets/dwdm-grids-letter.pdf)
 
@@ -187,9 +187,22 @@ A connector's end face is read in zones from the core out. The core may hold alm
 - **Data:** [JSON](../howto/data/end-face-zones.json) · [End-face inspection zones CSV](../howto/data/end-face-zones-zones.csv)
 - **To be verified:** IEC 61300-3-35 inspection criteria
 
-### OTDR event signatures: reflective, non-reflective, gainer, ghost
+### Link down or high error rate: what to check, in order
 
 r1 · 1 page
+
+[![Two numbered lists. The link is down: 1 The port is turned off: Turn both ends' ports on.; 2 A module isn't seated or isn't seen: Reseat it until it latches. Check the switch lists it.; 3 The two ends run at different speeds or lane counts: Set the same speed, and the same split, at both ends.; 4 The two ends use different FEC: Set the same FEC at both ends.; 5 This end sends no light: Turn the port on. If it is on, swap the module.; 6 No light arrives: Check the far end sends, then the polarity, then the fiber. The link is up with errors: 1 A dirty end face: Inspect and clean both plugs and both receptacles.; 2 A cable bent too tight or pulled: Open the bend past its least radius. Take the strain off the plug.; 3 A module too hot: Clear the airflow. Fill the empty slots with blanks.; 4 A bad module or cable: Swap one part at a time, and see whether the errors move with it. Table of readings: Transmit 0.0001 mW: This end sends no light; Receive 0.0001 mW: No light arrives; Receive under 0.05 mW: A dirty end face; Case over 70 °C: A module too hot. Table of error correction codes: RS-FEC (528,514) fixes 7 of 528 symbols, 25G lanes (NRZ): 25G and 100G; RS-FEC (544,514) fixes 15 of 544 symbols, 50G and 100G lanes (PAM4): 200G, 400G and 800G. Table of the clean test time that proves each rate: InfiniBand limit 1e-12, 30.0 s, 15.0 s, 7.5 s, 3.7 s; Factory test 1e-15, 8.3 h, 4.2 h, 2.1 h, 62 min.](sheets/link-fault-guide.png){ loading=lazy }](sheets/link-fault-guide-letter.pdf)
+
+Most bad links are a port turned off, a setting that differs between the ends, or a dirty plug. Check those before you swap a cable.
+
+- **Print:** [PDF, US Letter](sheets/link-fault-guide-letter.pdf) · [PDF, ISO A4](sheets/link-fault-guide-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/link-fault-guide.png) · [SVG](sheets/link-fault-guide.svg)
+- **Data:** [JSON](../howto/data/link-fault-guide.json) · [Link faults, cheapest check first CSV](../howto/data/link-fault-guide-causes.csv)
+- **To be verified:** IEEE 802.3 Clauses 91, 108 and 119 (RS-FEC)
+
+### OTDR event signatures: reflective, non-reflective, gainer, ghost
+
+r2 · 1 page
 
 [![Six panels, each zoomed in on one event of a synthetic trace: 1. Reflective: a connection: A spike (light reflected at the glass-air-glass gap) and a step down (its loss). The spike's height gives the reflectance; the dead zone after it hides the next few meters.; 2. Non-reflective: a fusion splice: A step down with no spike. A bend looks the same but loses more at 1550 nm than at 1310 nm.; 3. Gainer: a splice to a fiber with a smaller mode field: A step up: the fiber after the splice scatters more light back, so the trace rises. It is not gain; the splice still loses light, shown from the other end.; 4. Ghost: an echo of the connection: A small spike with no loss after it, at twice the distance of the strong reflection at 800 m. Nothing is there: check that the distance matches an echo before hunting for it.; 5. End of the fiber: A large reflection (an open, cleaved end) or none (a break at an angle), then noise. Distance to the event is the fiber's length.. 6. A table of a gainer read from both ends: A to B reading -0.06 dB; B to A reading +0.18 dB; Average: the splice loss 0.06 dB.](sheets/otdr-event-signatures.png){ loading=lazy }](sheets/otdr-event-signatures-letter.pdf)
 
@@ -202,7 +215,7 @@ An OTDR reads the light a fiber scatters back. Each kind of event leaves its own
 
 ### Reading an OTDR trace: what each event looks like
 
-r2 · 1 page
+r3 · 1 page
 
 [![An OTDR trace of a 2.70 km campus link at 1310 nm: the backscatter falls slowly along the fiber, with markers at each event and the designed events above. Four panels zoom in: Connection at 150 m: A spike, its reflection at -55 dB, then a step down of 0.38 dB. For about 3 m after the spike the trace can't resolve another event: the dead zone.; Splice at 1,350 m: A step down of 0.15 dB with no spike: a fusion splice doesn't reflect.; Bend at 1,950 m: A step with no spike, like a splice, but 0.60 dB at 1550 nm against 0.10 dB at 1310 nm: a bend loses more at the longer wavelength. Shoot both to tell them apart.; End of the fiber at 2,700 m: A tall spike, the glass-to-air reflection at -14.7 dB, then the trace drops into the noise floor..](sheets/reading-an-otdr-trace.png){ loading=lazy }](sheets/reading-an-otdr-trace-letter.pdf)
 
@@ -215,7 +228,7 @@ An OTDR sends pulses into the fiber and plots the light scattered back against d
 
 ### Tier 1 loss testing: one-, two- and three-cord references
 
-r1 · 1 page
+r2 · 1 page
 
 [![Three diagrams of a light source and power meter zeroed through one, two or three cords: 1 cord: Zero the meter through the launch cord alone. The reading holds the link and both end connections: the method ANSI/TIA-568.3 prefers.; 2 cords: Zero through the launch and receive cords mated. One end connection is left out of the reading.; 3 cords: Zero through launch, a reference cord and receive cord. The reading holds neither end connection; use it when the ports don't match the cords.. A table of the limits for a 500 m OS2 link with two splices: 1 cord, 2 end connections, 2.60 dB at 1310 nm, 2.60 dB at 1550 nm; 2 cords, 1 end connections, 1.85 dB at 1310 nm, 1.85 dB at 1550 nm; 3 cords, 0 end connections, 1.10 dB at 1310 nm, 1.10 dB at 1550 nm.](sheets/tier1-testing.png){ loading=lazy }](sheets/tier1-testing-letter.pdf)
 
@@ -227,6 +240,19 @@ A light source and power meter read a link's loss against the meter's zero. How 
 - **To be verified:** ANSI/TIA-568.3-E Annex E and ANSI/TIA-526-7-A / -14-C reference methods (#77)
 
 ## Connectors and pluggables
+
+### AI interconnects: reach, power and bend by cable type
+
+r1 · 1 page
+
+[![Table of 400G and 800G twin-port OSFP cables and modules: Passive copper (DAC) 400G, 2 m, 0.1 W at each end, 8.9 mm across, bend 89 mm at the plug and 44.5 mm elsewhere; Active copper (ACC) 400G, 3 m, 1.5 W at each end, maker's across, bend 70 mm at the plug and 34.5 mm elsewhere; Multimode fiber, SR4 400G, 50 m, 17 W at each end, 3 mm across, bend 30 mm at the plug and 30 mm elsewhere; Singlemode fiber, DR4 400G, 500 m, 17 W at each end, 3 mm across, bend 30 mm at the plug and 30 mm elsewhere; Active copper splitter (LACC) 800G, 2.5 m, 4.3 W at each end, maker's across, bend maker's at the plug and maker's elsewhere; Active electrical (AEC) 800G, 3 m, 27 W at each end, maker's across, bend maker's at the plug and maker's elsewhere; Singlemode fiber, DR4 800G, 500 m, 33.5 W at each end, 3 mm across, bend 30 mm at the plug and 30 mm elsewhere; Singlemode fiber, FR4 800G, 2 km, 33.5 W at each end, maker's across, bend 30 mm at the plug and 30 mm elsewhere. Table of what reaches: 1 m: DAC, ACC, SR4, DR4 at 400G, LACC, AEC, DR4, FR4 at 800G; 2 m: ACC, SR4, DR4 at 400G, LACC, AEC, DR4, FR4 at 800G; 2.5 m: ACC, SR4, DR4 at 400G, AEC, DR4, FR4 at 800G; 10 m: SR4, DR4 at 400G, DR4, FR4 at 800G; 40 m: SR4, DR4 at 400G, DR4, FR4 at 800G; 100 m: DR4 at 400G, DR4, FR4 at 800G; 400 m: DR4 at 400G, DR4, FR4 at 800G; 1,000 m: none at 400G, FR4 at 800G. Bar chart of the most power at each end.](sheets/ai-interconnects.png){ loading=lazy }](sheets/ai-interconnects-letter.pdf)
+
+Copper draws almost nothing and reaches the next rack. Fiber reaches the hall, and each module takes 17 W or more. Pick the shortest reach that still leaves a tenth in hand.
+
+- **Print:** [PDF, US Letter](sheets/ai-interconnects-letter.pdf) · [PDF, ISO A4](sheets/ai-interconnects-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/ai-interconnects.png) · [SVG](sheets/ai-interconnects.svg)
+- **Data:** [JSON](../howto/data/ai-interconnects.json) · [AI interconnects by kind CSV](../howto/data/ai-interconnects-kinds.csv)
+- **To be verified:** the maker's current data sheets
 
 ### Breakouts: one parallel port as several
 
@@ -334,7 +360,7 @@ Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 an
 
 ### Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T
 
-r2 · 1 page
+r3 · 1 page
 
 [![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every IEEE 802.3 PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 10GBASE-ER: 10G, ER, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 40GBASE-LR4: 40G, LR, lanes 4 × 10G, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 100GBASE-ER4: 100G, ER, lanes 4 × 25G, fibers 2, LC duplex; 200GBASE-DR4: 200G, DR, lanes 4 × 50G, fibers 8, MPO-12; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
 
@@ -587,6 +613,19 @@ Telecom equipment runs on -48 V DC from rectifiers and a battery string. Every f
 - **Data:** [JSON](../howto/data/dc-plants.json) · [Feed reach from a -48 V plant at end of discharge CSV](../howto/data/dc-plants-reach.csv)
 - **To be verified:** ETSI EN 300 132-2 voltage window (#324)
 
+### Busbar and liquid loop: current and coolant for a high-power rack
+
+r1 · 1 page
+
+[![Drawing of a rack from behind with a busbar down its middle, a cool supply manifold and a warm return manifold, and a coolant distribution unit between them and the building's water. Table of current: 15 kW: 42 A at 208 V, 21 A at 415 V, 326 A on a 51 V busbar, 288 A on a 54 V one; 40 kW: 111 A at 208 V, 56 A at 415 V, 870 A on a 51 V busbar, 769 A on a 54 V one; 80 kW: 222 A at 208 V, 111 A at 415 V, 1,739 A on a 51 V busbar, 1,538 A on a 54 V one; 120 kW: 333 A at 208 V, 167 A at 415 V, 2,609 A on a 51 V busbar, 2,308 A on a 54 V one; 140 kW: 389 A at 208 V, 195 A at 415 V, 3,043 A on a 51 V busbar, 2,692 A on a 54 V one. Table and chart of water flow in liters per minute at a rise of 5 °C, 8 °C, 10 °C, 15 °C: 15 kW 43, 27, 22, 14; 40 kW 115, 72, 58, 38; 80 kW 230, 144, 115, 77; 120 kW 346, 216, 173, 115; 140 kW 403, 252, 202, 134. Table of what a 120 kW rack leaves to the air: cold plates take 70 %, 36 kW left, 8,946 m³/h; cold plates take 85 %, 18 kW left, 4,473 m³/h; cold plates take 95 %, 6 kW left, 1,491 m³/h.](sheets/busbar-and-liquid-loop.png){ loading=lazy }](sheets/busbar-and-liquid-loop-letter.pdf)
+
+A 120 kW rack takes over 2,000 A on a 48 V class busbar and some 170 liters of water a minute. What the cold plates miss still has to leave by air.
+
+- **Print:** [PDF, US Letter](sheets/busbar-and-liquid-loop-letter.pdf) · [PDF, ISO A4](sheets/busbar-and-liquid-loop-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/busbar-and-liquid-loop.png) · [SVG](sheets/busbar-and-liquid-loop.svg)
+- **Data:** [JSON](../howto/data/busbar-and-liquid-loop.json) · [Busbar current and water flow by rack power CSV](../howto/data/busbar-and-liquid-loop-racks.csv)
+- **To be verified:** the rack maker's busbar rating, flow and share of heat to liquid
+
 ### Fault managed power: NEC Class 4 rules and reach
 
 r1 · 1 page
@@ -760,7 +799,7 @@ A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit in
 
 ### Leaf-spine fabrics: two tiers, every leaf to every spine
 
-r1 · 1 page
+r2 · 1 page
 
 [![Drawing of a leaf-spine fabric, 4 spines and 6 leaves, every leaf linked to every spine at 400G. Leaf port splits: 4 × 16, 48 × 100G down and 4 × 400G up, 3:1, 4 paths; 8 × 32, 32 × 100G down and 8 × 400G up, 1:1, 8 paths; 2 × 32, 32 × 100G down and 4 × 400G up, 2:1, 4 paths; 4 × 32, 48 × 25G down and 16 × 100G up, 0.75:1, 16 paths; 16 × 64, 32 × 800G down and 32 × 800G up, 1:1, 32 paths.](sheets/leaf-spine-fabrics.png){ loading=lazy }](sheets/leaf-spine-fabrics-letter.pdf)
 
@@ -865,6 +904,19 @@ On a constant-voltage line every loudspeaker has a transformer tapped at the pow
 - **Data:** [JSON](../howto/data/speaker-lines.json) · [Longest run for the line loss limit CSV](../howto/data/speaker-lines-runs.csv)
 - **To be verified:** the headroom and line loss rules in av_amplifiers (#411)
 
+### A door, wired: devices, conductors and lock power
+
+r1 · 1 page
+
+[![A door in elevation, seen from the corridor, with its lock, door position switch, request to exit, power transfer and reader wired to a junction box above the head. Table of runs: Lock power, 2C 18 AWG, to the lock power supply, 1 output; Reader, OSDP, 2 pr 22 AWG shielded, to the access control panel, 1 reader port; Door position switch, 2C 22 AWG, to the access control panel, 1 input; Request to exit, 4C 22 AWG, to the access control panel, 1 input. Longest lock run: 18 AWG, 57 m at 24 V, 14 m at 12 V; 16 AWG, 91 m at 24 V, 23 m at 12 V; 14 AWG, 146 m at 24 V, 36 m at 12 V; 12 AWG, 232 m at 24 V, 58 m at 12 V.](sheets/a-door-wired.png){ loading=lazy }](sheets/a-door-wired-letter.pdf)
+
+What an access controlled door takes: a cable to each device, a few points on the panel, and lock wire heavy enough for its run.
+
+- **Print:** [PDF, US Letter](sheets/a-door-wired-letter.pdf) · [PDF, ISO A4](sheets/a-door-wired-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/a-door-wired.png) · [SVG](sheets/a-door-wired.svg)
+- **Data:** [JSON](../howto/data/a-door-wired.json) · [Runs at the door CSV](../howto/data/a-door-wired-runs.csv) · [Longest lock run CSV](../howto/data/a-door-wired-reach.csv)
+- **To be verified:** conductor counts, lock loads and voltage limits in security_access (#412)
+
 ### A/V signal transports and their reach
 
 r1 · 1 page
@@ -893,7 +945,7 @@ A task needs a pixel density at the target; a camera spreads its horizontal pixe
 
 ### Display size from viewing distance: DISCAS at a glance
 
-r1 · 1 page
+r2 · 1 page
 
 [![Table of the farthest viewer in meters for each 16:9 flat panel, with its image height and width in mm, for BDM 3 %, BDM 4 %, ADM 1080, ADM 2160: 43 in (536 x 952 mm): 3.2, 4.3, 1.7, 0.9; 50 in (623 x 1107 mm): 3.7, 5.0, 2.0, 1.0; 55 in (685 x 1218 mm): 4.1, 5.5, 2.2, 1.1; 65 in (809 x 1439 mm): 4.9, 6.5, 2.6, 1.3; 75 in (934 x 1660 mm): 5.6, 7.5, 3.0, 1.5; 86 in (1071 x 1904 mm): 6.4, 8.6, 3.4, 1.7; 98 in (1220 x 2170 mm): 7.3, 9.8, 3.9, 1.9; 110 in (1370 x 2435 mm): 8.2, 11.0, 4.4, 2.2. Table of viewing categories, how each is sized and its least contrast: Passive viewing, not sized, 7:1; Basic decision making, 200 element heights, 15:1; Analytical decision making, 1 arcminute a pixel row, 50:1; Full motion video, not sized, 80:1. A ruler along the floor marks the farthest viewer of an 86 in panel by each method.](sheets/display-size.png){ loading=lazy }](sheets/display-size-letter.pdf)
 
@@ -942,3 +994,16 @@ Lay seats out from a layout's planning dimensions, keep the clear width the code
 - **Share:** [PNG, 1920 × 1080](sheets/seating-and-access.png) · [SVG](sheets/seating-and-access.svg)
 - **Data:** [JSON](../howto/data/seating-and-access.json) · [Seat layouts CSV](../howto/data/seating-and-access-layouts.csv) · [Accessible seating by capacity CSV](../howto/data/seating-and-access-accessible.csv)
 - **To be verified:** IBC 2021 Chapters 10 and 11, ICC A117.1-2017 and the 2010 ADA Standards 219 and 221 (#411)
+
+### Vehicle barrier ratings: what M50-P1 means
+
+r1 · 1 page
+
+[![Table of test vehicles: C, small passenger car, 1,100 kg, 99 kJ at 30 mph, 275 kJ at 50 mph; P, pickup truck, 2,300 kg, 207 kJ at 30 mph, 575 kJ at 50 mph; M, medium-duty truck, 6,800 kg, 612 kJ at 30 mph, 1,699 kJ at 50 mph; H, heavy goods vehicle, 29,500 kg, 2,653 kJ at 30 mph, 7,369 kJ at 50 mph. Bars of the distance past the barrier each penetration rating allows: P1, to 1 m; P2, to 7 m; P3, to 30 m; P4, past 30 m. Chart of energy over speed for each vehicle. Older K ratings: K4 is read as M30-P1; K8 is read as M40-P1; K12 is read as M50-P1.](sheets/vehicle-barrier-ratings.png){ loading=lazy }](sheets/vehicle-barrier-ratings-letter.pdf)
+
+A crash rating names the vehicle in the test, its speed, and how far it got past the barrier.
+
+- **Print:** [PDF, US Letter](sheets/vehicle-barrier-ratings-letter.pdf) · [PDF, ISO A4](sheets/vehicle-barrier-ratings-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/vehicle-barrier-ratings.png) · [SVG](sheets/vehicle-barrier-ratings.svg)
+- **Data:** [JSON](../howto/data/vehicle-barrier-ratings.json) · [Test vehicles CSV](../howto/data/vehicle-barrier-ratings-vehicles.csv)
+- **To be verified:** ASTM F2656 vehicles and penetration distances (#412)

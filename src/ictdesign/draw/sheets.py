@@ -47,17 +47,21 @@ sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compar
 ('T-101', 'Schedules and diagrams')
 """
 
+from __future__ import annotations
+
 import contextlib
 import itertools
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
+from ..units import MM_PER_IN, ft_to_m
 from .diff import cloud
 from .drawing import (
     INK,
@@ -325,11 +329,10 @@ def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: flo
     """
     if s.nts:
         return []
-    per_unit = 1000.0 if units == "mm" else 12.0  # model units in a meter or a foot
+    block_mm = 1000.0 if units == "mm" else ft_to_m(1.0) * 1000  # a meter or a foot
     word = "m" if units == "mm" else "ft"
-    model = length_mm * s.ratio / per_unit
-    step = _nice(model / 4)
-    seg = s.paper(step * per_unit)
+    step = _nice(length_mm * s.ratio / block_mm / 4)
+    seg = s.paper(step * block_mm)
     out: list = []
     for i in range(4):
         out.append(Rect(x + i * seg, y, seg, 1.2, fill=INK if i % 2 == 0 else PAPER_COLOR,
@@ -432,13 +435,18 @@ def parse_number(text: str) -> SheetNumber:
 # --- folding a drawing onto the sheet -------------------------------------------------------
 
 
+def _unit_mm(src: Drawing) -> float:
+    """A drawing's unit in mm: what it takes to put a drawing in inches on a sheet in mm."""
+    return MM_PER_IN if src.units == "in" else 1.0
+
+
 def _axis_aligned(t: Transform) -> bool:
     return abs(t.b) < 1e-9 and abs(t.c) < 1e-9
 
 
 def _look(src: Drawing, it) -> Style:
     s = src.style(it)
-    if isinstance(it, (Rect, Circle, Polygon, Polyline, Arc, Line)) and s.width is None:
+    if isinstance(it, (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)) and s.width is None:
         s = replace(s, width=src.stroke)
     return s
 
@@ -452,7 +460,7 @@ def _shown_at(src: Drawing, it, k: float) -> bool:
     if scales is None:
         return True
     lo, hi = min(scales), max(scales)
-    return lo - 1e-9 <= 1 / k <= hi + 1e-9
+    return at_least(1 / k, lo) and within(1 / k, hi)
 
 
 def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0) -> list:
@@ -511,7 +519,7 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             if run and linked is not None:
                 out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
             run, linked = [], link
-        if not _shown_at(src, it, (t @ inner).scale_factor):
+        if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
             continue
         shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
         (run if link is not None else out).extend(shapes)
@@ -546,7 +554,7 @@ def _fold_one(
         stroke = (look and look.stroke) or MUTED
         if look is not None and look.width is not None:
             w = max(look.width * k, min_width)
-        parts = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
+        parts: list = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
                       dash=(look.dash if look else None), meta=it.meta, title=it.title)
                  for a, b, c, d in (line, *ext, *ticks)]  # fmt: skip
         x, y = t.apply(tx, ty)
@@ -559,7 +567,7 @@ def _fold_one(
     width = max(s.width * k, min_width) if s.width is not None else None
     common = {"layer": layer, "style": name} if hasattr(it, "style") else {"layer": layer}
     if isinstance(it, Line):
-        out = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
+        out: list = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
                     width=width, dash=s.dash, meta=it.meta, title=it.title, **common)]  # fmt: skip
         if it.arrow:
             size = max((s.width or src.stroke) * 6, src.font * 0.6)
@@ -588,8 +596,8 @@ def _fold_one(
         return [Polygon(tuple(t.apply(*p) for p in it.points), fill=s.fill, stroke=s.stroke,
                         width=width, dash=s.dash, title=it.title, meta=it.meta,
                         **common)]  # fmt: skip
-    if isinstance(it, Polyline):
-        return [Polyline(tuple(t.apply(*p) for p in it.points), stroke=s.stroke, width=width,
+    if isinstance(it, (Polyline, Curve)):  # a curve moves with its control points
+        return [type(it)(tuple(t.apply(*p) for p in it.points), stroke=s.stroke, width=width,
                          dash=s.dash, title=it.title, meta=it.meta, **common)]  # fmt: skip
     if isinstance(it, Arc):
         if t.mirrored:
@@ -644,7 +652,7 @@ class Column:
         """The heading with its unit."""
         return f"{self.heading} ({self.unit})" if self.unit else self.heading
 
-    def cell(self, value) -> str:
+    def cell(self, value: object) -> str:
         """A record's value as this column prints it: blank for None, numbers in ``format``,
         booleans as yes or blank."""
         if value is None:
@@ -689,7 +697,13 @@ class Table:
 
     @classmethod
     def from_records(
-        cls, title: str, columns: list[Column], records, *, size: float = 2.0, notes=()
+        cls,
+        title: str,
+        columns: list[Column],
+        records: Iterable[Mapping[str, Any] | Heading],
+        *,
+        size: float = 2.0,
+        notes: Iterable[str] = (),
     ) -> Table:
         """A table of ``records``: dicts read by each column's ``key``, and ``Heading`` rows."""
         for c in columns:
@@ -1017,7 +1031,8 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         _, _, fw, fh = self.frame()
         if self.scale == "fit":
-            return fit_scale(fw, fh, w, room, system=system)
+            u = _unit_mm(self.drawing)
+            return fit_scale(fw * u, fh * u, w, room, system=system)
         if isinstance(self.scale, str) and self.scale.upper() == "NTS":
             return NTS
         return scale(self.scale)
@@ -1049,7 +1064,7 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         fx, fy, fw, fh = self.frame()
         s = self.resolved(system)
-        k = min(w / fw, room / fh) if s.nts else 1.0 / s.ratio
+        k = min(w / fw, room / fh) if s.nts else _unit_mm(self.drawing) / s.ratio
         pw, ph = fw * k, fh * k
         ox, oy = x + (w - pw) / 2, y + (room - ph) / 2
         return Transform(k, 0, 0, k, ox - fx * k, oy - fy * k), s, (ox, oy, pw, ph)
@@ -1109,7 +1124,7 @@ def _at_y(a, b, y):
     return (a[0] + t * (b[0] - a[0]), y)
 
 
-def clip(it, box: Box) -> list:
+def clip(it: Any, box: Box) -> list:
     """A placed shape cut to ``box`` (x, y, width, height): lines and outlines are cut at its
     edges, and anything else is kept whole when its anchor is inside and left out when not.
     What a cropped view shows.
@@ -1145,7 +1160,8 @@ def clip(it, box: Box) -> list:
                         it.title, it.style, it.meta)  # fmt: skip
         return clip(line, box)
     if isinstance(it, Polyline):
-        out, run = [], []
+        out: list = []
+        run: list = []
         for p, q in itertools.pairwise(it.points):
             seg = _segment(p, q, box)
             if seg and run and math.dist(run[-1], seg[0]) < COINCIDENT_MM:
@@ -1529,7 +1545,7 @@ class SheetSet:
 
     def __post_init__(self):
         self.paper = paper(self.paper)
-        self.system = self.system or self.paper.system
+        self.system = self.system or self._paper.system
         self.specs = {spec_number(n): t for n, t in self.specs.items()}
         from .tags import SHAPES
 
@@ -1539,13 +1555,18 @@ class SheetSet:
 
     # geometry of a page
     @property
+    def _paper(self) -> Paper:
+        """``paper`` as a ``Paper``, also after it was set to a size's name."""
+        return paper(self.paper)
+
+    @property
     def _tb(self) -> float:
-        return min(TITLE_BLOCK_MM, self.paper.width_mm * 0.16)
+        return min(TITLE_BLOCK_MM, self._paper.width_mm * 0.16)
 
     @property
     def area(self) -> Box:
         """The drawing area of a sheet: inside the border, left of the title block."""
-        x, y, w, h = self.paper.border
+        x, y, w, h = self._paper.border
         return (x + 6, y + 6, w - self._tb - 12, h - 12)
 
     @keywords("rows", "gap", "notes")
@@ -1573,9 +1594,7 @@ class SheetSet:
         if self.cover:
             out.append(given.pop(self.cover_number, Sheet(self.cover_number, "Cover sheet")))
         if self.index_number:
-            out.append(
-                given.pop(self.index_number, None) or Sheet(self.index_number, "Sheet index")
-            )
+            out.append(given.pop(self.index_number, Sheet(self.index_number, "Sheet index")))
         if self.general_number:
             n = self.general_number
             out.append(given.pop(n) if n in given else Sheet(n, self.GENERAL_TITLE))
@@ -1650,7 +1669,7 @@ class SheetSet:
         return out
 
     def index_rows(self) -> list[tuple[str, ...]]:
-        rows = []
+        rows: list[tuple[str, ...]] = []
         latest = self.revisions[-1].name if self.revisions else ""
         for s in self.ordered():
             revs = s.revisions or tuple(r.name for r in self.revisions)
@@ -1802,7 +1821,7 @@ class SheetSet:
 
     def _page(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None = None,
               specs: dict[str, str] | None = None) -> Drawing:  # fmt: skip
-        p = self.paper
+        p = self._paper
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
                     title=f"{sheet.number} {sheet.title}", styles=styles,
@@ -1882,7 +1901,7 @@ class SheetSet:
         return d
 
     def _border(self) -> list:
-        p = self.paper
+        p = self._paper
         x, y, w, h = p.border
         out: list = [Rect(x, y, w, h, stroke=INK, width=0.7, layer="frame")]
         # zone references along the border (ISO 5457): numbers across, letters down
@@ -1914,7 +1933,7 @@ class SheetSet:
         """The title block down the right edge, top to bottom: designer, stamps, project,
         revisions, management, sheet title and sheet number."""
         pr = self.project
-        bx, by, bw, bh = self.paper.border
+        bx, by, bw, bh = self._paper.border
         w = self._tb
         x = bx + bw - w
         y0, y1 = by, by + bh
@@ -2003,10 +2022,10 @@ class SheetSet:
         fields_ = [("Project no.", pr.number), ("Date", pr.date), ("Drawn", pr.drawn),
                    ("Checked", pr.checked), ("Approved", pr.approved)]  # fmt: skip
         half = w / 2
-        for i, (k, v) in enumerate(fields_):
+        for i, (name, v) in enumerate(fields_):
             cx = x + (i % 2) * half
             cy = y + (i // 2) * 7.0
-            out.append(Text(cx + pad, cy + 2.6, k.upper(), 1.8, color=MUTED, anchor="start",
+            out.append(Text(cx + pad, cy + 2.6, name.upper(), 1.8, color=MUTED, anchor="start",
                             layer=tb))  # fmt: skip
             out.append(Text(cx + pad, cy + 5.6, v, 2.0, color=INK, anchor="start", layer=tb))
         y += 7.0 * math.ceil(len(fields_) / 2) + 1
@@ -2117,13 +2136,15 @@ class SheetSet:
                     continue
                 if sc.nts:
                     continue
-                _, _, fw, fh = v.frame()
+                fw, fh = (side * _unit_mm(v.drawing) for side in v.frame()[2:])
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
-                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} "
-                                       f"is {sc.paper(fw):.0f} × {sc.paper(fh):.0f} mm, more "
-                                       f"than its {w:.0f} × {room:.0f} mm box."))  # fmt: skip
+                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} is "
+                                       f"{fmt(sc.paper(fw), 'length_mm', unit=False, places=0)} × "
+                                       f"{fmt(sc.paper(fh), 'length_mm', places=0)}, more "
+                                       f"than its {fmt(w, 'length_mm', unit=False, places=0)} × "
+                                       f"{fmt(room, 'length_mm', places=0)} box."))  # fmt: skip
         if pages is None:
             try:
                 pages = self.pages()
@@ -2140,11 +2161,11 @@ class SheetSet:
                     if size < self.min_text_mm - COINCIDENT_MM:
                         small += 1
                         smallest = min(smallest, size)
-                elif isinstance(it, (Line, Polyline, Rect, Polygon, Circle, Arc)):
-                    s = page.style(it)
-                    if s.stroke is None:
+                elif isinstance(it, (Line, Polyline, Curve, Rect, Polygon, Circle, Arc)):
+                    look = page.style(it)
+                    if look.stroke is None:
                         continue
-                    wdt = (s.width if s.width is not None else page.stroke) * k
+                    wdt = (look.width if look.width is not None else page.stroke) * k
                     if 0 < wdt < self.min_line_mm - COINCIDENT_MM:
                         thin += 1
                         thinnest = min(thinnest, wdt)
@@ -2153,7 +2174,7 @@ class SheetSet:
             if small:
                 out.append(_on(number, "text", f"{small} texts smaller than "
                                    f"{self.min_text_mm:g} mm at print size, the smallest "
-                                   f"{smallest:.2f} mm."))  # fmt: skip
+                                   f"{fmt(smallest, 'length_mm', places=2)}."))  # fmt: skip
             if off and self.pens is not None:
                 out.append(_on(number, "pens", f"{off} lines print at widths on no pen of "
                                    f"the pen table ({', '.join(f'{w:g}' for w in self.pens.widths)}"
@@ -2161,7 +2182,7 @@ class SheetSet:
             if thin:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
-                                   f"{thinnest:.3f} mm."))  # fmt: skip
+                                   f"{fmt(thinnest, 'length_mm', places=3)}."))  # fmt: skip
         return out
 
     def _check_references(self) -> list[Problem]:

@@ -26,6 +26,9 @@ package covers.
 - [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed and while
   pulling, drawn to scale beside a credit card, and a gauge printed at full size to check a bend in
   the field.
+- [Spread a long cable drawing over pages](long-drawings.md): a long cable channel or assembly drawn
+  at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with
+  matching continuation marks and a numbered key.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study, rows of
   cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports and
@@ -52,9 +55,18 @@ package covers.
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
   the design, event by event, with bends told from splices and both directions averaged, in Python
   or with `ictutils otdr`.
+- [Size an IDF UPS from the closet's PoE budget](idf-ups.md): each switch's PoE budget by class,
+  what it draws from the wall, a rack UPS sized from the budgets with its runtime and heat, and its
+  one-line.
+- [Power a rack the way NetBox records it](rack-power-netbox.md): panels, A and B feeds, PDUs and
+  each server's power supplies as NetBox power cables, the two-feed check, what each feed carries
+  with one lost, and the objects NetBox imports.
 - [Size a −48 V feed and its battery](dc-power.md): rectifiers, a conductor and fuse for each feed
   checked against the voltage window, battery strings for a runtime, the plant's single line, and
   what a failure leaves.
+- [Balance a rack PDU and check its failover](pdu-phases.md): the servers of a rack spread over a
+  three-phase PDU's legs, each line's current against the breaker, and what each PDU carries when
+  the other fails.
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and drawn as
   a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's
   ERCES profile, and a coverage heat map.
@@ -69,6 +81,22 @@ package covers.
 - [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and an
   antenna, free-space and wall loss from common building elements, the received level against the
   noise floor, charted over distance and predicted over a floor.
+- [Count, channel and power a floor's Wi-Fi access points](wifi-floor.md): access point count from
+  people and from predicted coverage, a channel plan at 40 and 80 MHz with and without DFS, two
+  cables and a PoE class per access point, the switch's budget, and the schedule.
+- [Plan and check an XGS-PON serving area](pon-serving-area.md): the split ratio from homes, take
+  rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the
+  attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with
+  G-PON and video.
+- [Plan an RF over fiber link](rf-over-fiber.md): an active DAS remote on campus fiber, the link's
+  gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the
+  link in the DAS tree and block diagram, and a level diagram.
+- [Draw an FDH and schedule a PON](pon-schedules.md): fill a fiber distribution hub from an ODN,
+  check that its splitters and fibers fit, draw its elevation, then write the splitter, ONT and port
+  schedules, a bill of materials and a NetBox export.
+- [Test an installed PON](pon-testing.md): the events an OTDR should show through splitters from
+  each end, telling the software about the splitters, power meter limits per ONT, and acceptance of
+  the readings.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included.
@@ -90,6 +118,11 @@ package covers.
 - [Lock an egress door within the code](egress-locks.md): a magnetic lock released by a sensor,
   delayed egress, panic hardware and a stair door that unlocks for re-entry, each written as a
   hardware set and checked against the clause it rests on.
+- [Draw a perimeter security plan](perimeter-plan.md): a fence split into detection zones, gates and
+  crash-rated barriers, clear zones and standoff on one site plan, with every gap reported.
+- [Put security devices on their own VLANs](security-vlans.md): access controllers and cameras
+  counted floor by floor, given their own VLANs and subnets in the site's address plan, and written
+  to NetBox.
 - [Cover a lobby with cameras](camera-coverage.md): cameras chosen by their DORI distances, mounted
   and placed on the plan, coverage checked past a screen and drawn in bands, the light and the
   recorder's storage checked, and the camera schedule.
@@ -103,9 +136,19 @@ package covers.
 - [Plan the fiber for a GPU cluster fabric](ai-fabric.md): a rail-optimized fabric after NVIDIA's
   DGX SuperPOD, checked against its published counts, with the fiber it lights between tiers and
   racks.
+- [Check an installed fabric against its design](cable-validation.md): a GPU cluster's named cables
+  written as the workbook NVIDIA's Cable Validation Tool checks the installed fabric against.
+- [Follow a fabric's cable weight to the hanger](cable-weight.md): a GPU cluster fabric's cables as
+  weight: counted from the design, laid in a tray, and followed to the load on each hanger, in fiber
+  and in copper.
+- [Dress the cables of an AI switch rack](rack-dressing.md): a GPU cluster's switch rack split left
+  and right into numbered bundles, with their ties, labels, install order and a drawing of the
+  rack's front.
 - [Keep a building's capacity plan in one file](capacity-plan.md): IT load, power, cooling, floor
   loading and telecom rooms from one set of parameters, each with its owner and source, checked,
   viewed per discipline and compared between revisions.
+- [Survey a hall for 120 kW racks](hall-survey.md): a site survey for a 120 kW liquid cooled rack:
+  what to measure, the limit for each answer worked out from the rack, and what stands in the way.
 - [Size a data hall from a compute requirement](planning.md): a GPU count, an availability class and
   the site's limits composed by ICT, electrical, mechanical and architectural modules into a
   capacity plan, with every number traced to its source.
@@ -135,7 +178,7 @@ package covers.
   coverage plot, and taps.
 - [Estimate reverberation time from finishes](av-reverberation.md): absorption by octave band,
   Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate
-  and the acoustic summary table.
+  and the acoustic summary table and sheet.
 - [Load a constant-voltage amplifier](av-amplifier-loads.md): taps on 25, 70.7 and 100 V lines,
   low-impedance zones, headroom, line loss and the zone schedule.
 - [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by signal,

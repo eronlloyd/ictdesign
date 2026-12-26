@@ -2,6 +2,7 @@
 with the facts its data row cites, and the TIA-568 housing colors."""
 
 from functools import cache
+from typing import Any
 
 from ..draw import Drawing, Rect, Text, Use, scale, translate, wrap
 from ..errors import ICTDesignError
@@ -129,7 +130,7 @@ GAP = 4.0  # the least clear space between any two things in a cell, and to its 
 PAD = 5.0  # a cell's inner margin
 
 
-def extent(*items) -> tuple[float, float, float, float]:
+def extent(*items: Any) -> tuple[float, float, float, float]:
     """The box (x0, y0, x1, y1) that ``items`` take, components and text included.
 
     Parameters

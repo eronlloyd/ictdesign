@@ -1,0 +1,200 @@
+{
+  "sheet": "ai-interconnects",
+  "title": "AI interconnects: reach, power and bend by cable type",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.6.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.6.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NVIDIA product specifications MCP4Y10, MMA4Z00-NS and MMS4X00-NM-T",
+    "NVIDIA DGX SuperPOD Data Center Design (DGX H100), Networking: cord weights",
+    "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List",
+    "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438)"
+  ],
+  "verify": [
+    "the maker's current data sheets"
+  ],
+  "tables": [
+    {
+      "name": "kinds",
+      "title": "AI interconnects by kind",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Kind",
+          "unit": ""
+        },
+        {
+          "name": "media",
+          "label": "Media",
+          "unit": ""
+        },
+        {
+          "name": "gbps",
+          "label": "Port speed",
+          "unit": "Gb/s"
+        },
+        {
+          "name": "reach_m",
+          "label": "Reach",
+          "unit": "m"
+        },
+        {
+          "name": "planned_m",
+          "label": "Plan to",
+          "unit": "m"
+        },
+        {
+          "name": "end_w",
+          "label": "Power, each end",
+          "unit": "W"
+        },
+        {
+          "name": "od_mm",
+          "label": "Diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "bend_mm",
+          "label": "Bend at the plug",
+          "unit": "mm"
+        },
+        {
+          "name": "far_bend_mm",
+          "label": "Bend elsewhere",
+          "unit": "mm"
+        },
+        {
+          "name": "use",
+          "label": "Use",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "dac-400g",
+          "path": "ai-interconnects/dac-400g",
+          "name": "Passive copper (DAC), 400G",
+          "media": "copper",
+          "gbps": 400,
+          "reach_m": 2,
+          "planned_m": 1.8,
+          "end_w": 0.1,
+          "od_mm": 8.9,
+          "bend_mm": 89,
+          "far_bend_mm": 44.5,
+          "use": "In the rack or to the next one",
+          "source": "NVIDIA MCP4Y10-Nxxx twin-port OSFP passive DAC, Specifications, https://networking-docs.nvidia.com/mcp4y10nxxx2x400pub/specifications: 2 m on 26 AWG, 8.9 mm, 0.1 W; bend 10 x OD at the connector, 5 x OD once far from it"
+        },
+        {
+          "id": "acc-400g",
+          "path": "ai-interconnects/acc-400g",
+          "name": "Active copper (ACC), 400G",
+          "media": "copper",
+          "gbps": 400,
+          "reach_m": 3,
+          "planned_m": 2.7,
+          "end_w": 1.5,
+          "od_mm": null,
+          "bend_mm": 70,
+          "far_bend_mm": 34.5,
+          "use": "A little past passive copper; 5 m as a splitter",
+          "source": "NVIDIA LinkX User Guide for 400Gbps 100G-PAM4, Copper DAC and ACC Cables Overview: 3 m straight, 5 m splitter, 1.5 W on an 8-channel end; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), NDR components: 70 mm at the connector, 34.5 mm elsewhere"
+        },
+        {
+          "id": "sr4-400g",
+          "path": "ai-interconnects/sr4-400g",
+          "name": "Multimode fiber, SR4, 400G",
+          "media": "fiber",
+          "gbps": 400,
+          "reach_m": 50,
+          "planned_m": 45.0,
+          "end_w": 17,
+          "od_mm": 3.0,
+          "bend_mm": 30,
+          "far_bend_mm": 30,
+          "use": "Along a row, on OM4; 30 m on OM3",
+          "source": "NVIDIA MMA4Z00-NS, Specifications, https://networking-docs.nvidia.com/800gmma4z00ns/specifications: 17 W at most, 50 m on OM4; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), NDR components: fiber 30 mm"
+        },
+        {
+          "id": "dr4-400g",
+          "path": "ai-interconnects/dr4-400g",
+          "name": "Singlemode fiber, DR4, 400G",
+          "media": "fiber",
+          "gbps": 400,
+          "reach_m": 500,
+          "planned_m": 450.0,
+          "end_w": 17,
+          "od_mm": 3.0,
+          "bend_mm": 30,
+          "far_bend_mm": 30,
+          "use": "Across a hall or a building",
+          "source": "NVIDIA MMS4X00-NM-T, Specifications, https://networking-docs.nvidia.com/mms4x00nmt800g/specifications: 17 W at most, 500 m; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), NDR components: fiber 30 mm"
+        },
+        {
+          "id": "lacc-800g",
+          "path": "ai-interconnects/lacc-800g",
+          "name": "Active copper splitter (LACC), 800G",
+          "media": "copper",
+          "gbps": 800,
+          "reach_m": 2.5,
+          "planned_m": 2.25,
+          "end_w": 4.3,
+          "od_mm": null,
+          "bend_mm": null,
+          "far_bend_mm": null,
+          "use": "Switch to servers in the rack",
+          "source": "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MCA7K10: up to 2.5 m, 4.3 W on the 8-channel end"
+        },
+        {
+          "id": "aec-800g",
+          "path": "ai-interconnects/aec-800g",
+          "name": "Active electrical (AEC), 800G",
+          "media": "copper",
+          "gbps": 800,
+          "reach_m": 3,
+          "planned_m": 2.7,
+          "end_w": 27,
+          "od_mm": null,
+          "bend_mm": null,
+          "far_bend_mm": null,
+          "use": "Switch to switch in the rack",
+          "source": "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MCA4K50: up to 3 m, 27 W at most"
+        },
+        {
+          "id": "dr4-800g",
+          "path": "ai-interconnects/dr4-800g",
+          "name": "Singlemode fiber, DR4, 800G",
+          "media": "fiber",
+          "gbps": 800,
+          "reach_m": 500,
+          "planned_m": 450.0,
+          "end_w": 33.5,
+          "od_mm": 3.0,
+          "bend_mm": 30,
+          "far_bend_mm": 30,
+          "use": "Everything outside the rack",
+          "source": "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MMS4A00-XM: 500 m, 33.5 W; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438): fiber 30 mm"
+        },
+        {
+          "id": "fr4-800g",
+          "path": "ai-interconnects/fr4-800g",
+          "name": "Singlemode fiber, FR4, 800G",
+          "media": "fiber",
+          "gbps": 800,
+          "reach_m": 2000,
+          "planned_m": 1800.0,
+          "end_w": 33.5,
+          "od_mm": null,
+          "bend_mm": 30,
+          "far_bend_mm": 30,
+          "use": "Between buildings, on an LC pair",
+          "source": "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MMS4A50-XM: 2 km, 33.5 W, 2 x LC; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438): fiber 30 mm"
+        }
+      ]
+    }
+  ]
+}

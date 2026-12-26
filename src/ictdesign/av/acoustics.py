@@ -51,16 +51,22 @@ Every value is pending validation (#411). Air absorption, room shape and where t
 is placed are not modeled; for halls and critical rooms, use a dedicated acoustic tool.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from math import log, log10, pi, sqrt
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+    from ..draw.sheets import Table
+
 
 __all__ = [
     "BANDS_HZ",
@@ -76,6 +82,7 @@ __all__ = [
     "rt60_table",
     "sti",
     "sti_band",
+    "summary_sheet",
     "target",
 ]
 
@@ -210,7 +217,7 @@ def mid_rt60_s(room: Room, *, people: int = 0, method: Method = "sabine") -> flo
     return round(sum(t[k] for k in MID) / len(MID), 2)
 
 
-def sti(rt60_by_band_s, *, snr_db: float = 15.0) -> float:
+def sti(rt60_by_band_s: Iterable[float], *, snr_db: float = 15.0) -> float:
     """An estimate of the speech transmission index from the reverberation time in each band
     and the speech level over the background noise (``snr_db``): the modulation transfer of an
     exponential decay with noise (Houtgast and Steeneken) at the 14 modulation frequencies,
@@ -291,7 +298,7 @@ def check(
     return out
 
 
-def rt60_table(room: Room, *, people: int = 0):
+def rt60_table(room: Room, *, people: int = 0) -> "Table":
     """The room's acoustic summary as a ``draw.sheets.Table``: each surface with its material
     and area, its absorption in each band, the totals, and the reverberation time by Sabine
     and Eyring in each band."""
@@ -312,3 +319,80 @@ def rt60_table(room: Room, *, people: int = 0):
         rows.append((f"RT60, {method.capitalize()}", "s", "", *(f"{x:.2f}" for x in t)))
     return Table(f"{room.name}: absorption (m²) and reverberation time by octave band (Hz)",
                  cols, rows, size=3.2)  # fmt: skip
+
+
+def summary_sheet(
+    room: Room,
+    *,
+    people: int = 0,
+    method: Method = "sabine",
+    nc_value: float | None = None,
+    snr_db: float = 15.0,
+    gain_db: tuple[float, float] | None = None,
+) -> "Drawing":
+    """The room's acoustic summary sheet, as a ``draw.Drawing`` in mm: the reverberation time
+    by octave band (Sabine and Eyring) against the room type's target range, a results table
+    (mid-frequency reverberation, background noise, speech transmission index and, with
+    ``gain_db`` as ``(potential, needed)`` acoustic gain from ``av.microphones``, gain before
+    feedback), and ``rt60_table`` below with the working out. Each result says whether it
+    meets the target, so the sheet reads on its own."""
+    from ..draw import Drawing, Text
+    from ..draw.chart import Axis, LineChart, Series
+    from ..draw.sheets import Column, Table
+
+    goal = target(room.type)
+    sabine = rt60_s(room, people=people)
+    eyring = rt60_s(room, people=people, method="eyring")
+    bands = tuple(f"{b:g} Hz" for b in BANDS_HZ)
+    hi = max(max(sabine), goal.max_rt60_s)
+    chart = LineChart(bands, (
+        Series("RT60, Sabine", sabine),
+        Series("RT60, Eyring", eyring),
+        Series(f"Target, up to {goal.max_rt60_s:g} s", (goal.max_rt60_s,) * len(BANDS_HZ),
+               color="#6b6b6b", dash=True),
+        Series(f"Target, at least {goal.min_rt60_s:g} s", (goal.min_rt60_s,) * len(BANDS_HZ),
+               color="#a8a8a8", dash=True),
+    ), x_axis=Axis("Octave band"), y_axis=Axis("Reverberation time (s)", lo=0, hi=hi * 1.15),
+        title="Reverberation time by octave band", width_mm=150, height_mm=80,
+        notes=(f"Target range for a {room.room_type.name.lower()}, 500 to 1000 Hz average.",
+               "Planning estimate, pending validation (#411)."))  # fmt: skip
+
+    t = mid_rt60_s(room, people=people, method=method)
+    if t > goal.max_rt60_s + EPS:
+        verdict = f"Over by {t - goal.max_rt60_s:.2f} s"
+    elif t < goal.min_rt60_s - EPS:
+        verdict = f"Under by {goal.min_rt60_s - t:.2f} s"
+    else:
+        verdict = "Meets"
+    rows = [("Reverberation, 500 to 1000 Hz", f"{t:g} s ({method.capitalize()})",
+             f"{goal.min_rt60_s:g} to {goal.max_rt60_s:g} s", verdict)]  # fmt: skip
+    if nc_value is None:
+        rows.append(("Background noise", "not given", f"NC {goal.nc_limit:g} or less", "Check"))
+    else:
+        ok = nc_value <= goal.nc_limit + EPS
+        rows.append(("Background noise", f"NC {nc_value:g}", f"NC {goal.nc_limit:g} or less",
+                     "Meets" if ok else f"Over by {nc_value - goal.nc_limit:g}"))  # fmt: skip
+    value = sti(sabine, snr_db=snr_db)
+    rows.append(("Speech transmission index", f"{value:.2f}, {sti_band(value)}",
+                 f"speech {snr_db:g} dB over noise", "Estimate"))  # fmt: skip
+    if gain_db is not None:
+        pag, nag = gain_db
+        potential, needed, short = (
+            fmt(round(v, 1), "gain_db") for v in (pag, nag, max(0.0, nag - pag))
+        )
+        verdict = "Meets" if pag >= nag - EPS else f"Short by {short}"
+        rows.append(("Gain before feedback", f"{potential} potential", f"{needed} needed", verdict))
+    occupied = f", {people} seated" if people else ""
+    results = Table(f"{room.name}: results{occupied}", [
+        Column("Check", 44), Column("Design", 36), Column("Target", 38), Column("Result", 28),
+    ], rows, size=3.2)  # fmt: skip
+
+    gap = 10.0
+    top = 12.0
+    d = Drawing(title=f"{room.name}: acoustic summary", layers=chart.layers())
+    d.add(Text(0, 6, f"{room.name}: acoustic summary", 5, anchor="start", layer="labels"))
+    d.add(chart.group(0, top))
+    d.add(*results.draw(chart.width_mm + gap, top))
+    work = rt60_table(room, people=people)
+    d.add(*work.draw(0, top + max(chart.height_mm, results.height()) + gap))
+    return d.fit(6)

@@ -7,6 +7,7 @@ cited by part and section; rows still to be checked against the text carry needs
 """
 
 import math
+from typing import TYPE_CHECKING
 
 from ..draw import Line, Rect, Text
 from ..draw.drawing import INK, MUTED
@@ -19,6 +20,10 @@ from .blocks import GAP_MM, Block, column, compose, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 AXIS_LO, AXIS_HI = 100.0, 8000.0
@@ -168,7 +173,7 @@ def band_table() -> DataTable:
                       Field("uplink", "Uplink", "MHz")), rows)  # fmt: skip
 
 
-def bands_drawing():
+def bands_drawing() -> "Drawing":
     """The strip, and beside it the wavelength and loss table and how to read them."""
     spots = Table("Wavelength and free-space loss",
                   [Column("Band", 22), Column("At", 26, "end"), Column("Wave", 20, "end"),

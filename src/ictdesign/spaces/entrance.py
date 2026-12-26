@@ -33,10 +33,18 @@ import itertools
 from dataclasses import dataclass
 from functools import cache
 from math import hypot
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from ..pathways.conduit import ConduitFillResult
+    from .floor import Layout
+
 
 __all__ = ["EntranceError", "Rules", "rules", "Media", "media", "media_kinds",
            "EntranceConduit", "EntranceCable", "Protector", "Demarc", "inside_length_m",
@@ -219,7 +227,7 @@ def _end_point(layout, tag: str) -> tuple[float, float] | None:
     return None
 
 
-def inside_length_m(layout, cable: EntranceCable) -> float:
+def inside_length_m(layout: "Layout", cable: EntranceCable) -> float:
     """How far a cable runs inside the building: along its conduit from the point of entrance,
     then straight to the protector or demarcation point it ends at.
 
@@ -246,7 +254,7 @@ def inside_length_m(layout, cable: EntranceCable) -> float:
     return round(total / 1000, 1)
 
 
-def conduit_fill(layout, c: EntranceConduit):
+def conduit_fill(layout: "Layout", c: EntranceConduit) -> "ConduitFillResult | None":
     """The fill of an entrance conduit with the cables in it, from ``pathways.conduit``; None
     when it holds none.
 
@@ -277,7 +285,7 @@ class Problem(BaseProblem):
     concerns (``refs``)."""
 
 
-def check(layout, rule: str = "tia-569") -> list[Problem]:
+def check(layout: "Layout", rule: str = "tia-569") -> list[Problem]:
     """What is wrong with the layout's entrance facilities: fewer entrance conduits than the
     rules ask, or smaller, or none kept spare (warnings); a conduit past its fill; a cable in a
     conduit the plan doesn't have; a metallic cable that ends at no protector, or a protector
@@ -328,8 +336,9 @@ def check(layout, rule: str = "tia-569") -> list[Problem]:
             )
         fill = conduit_fill(layout, c)
         if fill is not None and not fill.passes:
-            out.append(Problem("fill", f"Entrance conduit {c.tag} is {fill.fill_pct:.0f}% full; "
-                               f"the most is {fill.limit_pct:.0f}%.", (c.tag,)))  # fmt: skip
+            out.append(Problem("fill", f"Entrance conduit {c.tag} is {fmt(fill.fill_pct, 'pct')} "
+                               f"full; the most is "
+                               f"{fmt(fill.limit_pct, 'pct')}.", (c.tag,)))  # fmt: skip
     used = {k.conduit for k in cables}
     spare = [c for c in conduits if c.spare and c.tag not in used]
     if conduits and len(spare) < r.spare_conduits:
@@ -394,7 +403,7 @@ def check(layout, rule: str = "tia-569") -> list[Problem]:
 SCHEDULE_HEADER = ("Tag", "Item", "Provider", "Detail", "Inside (m)", "Ends at")
 
 
-def schedule(layout) -> list[tuple]:
+def schedule(layout: "Layout") -> list[tuple]:
     """The entrance schedule: a row for each conduit, cable, protector and demarcation point,
     with the columns of ``SCHEDULE_HEADER``.
 
@@ -411,7 +420,7 @@ def schedule(layout) -> list[tuple]:
     out: list[tuple] = []
     for c in _items(layout, EntranceConduit):
         fill = conduit_fill(layout, c)
-        detail = f"{c.size} {c.conduit}" + (f", {fill.fill_pct:.0f}% full" if fill else
+        detail = f"{c.size} {c.conduit}" + (f", {fmt(fill.fill_pct, 'pct')} full" if fill else
                                             ", spare" if c.spare else ", empty")  # fmt: skip
         out.append((c.tag, "Entrance conduit", c.provider, detail, f"{c.length_m:g}", ""))
     for k in _items(layout, EntranceCable):
@@ -426,7 +435,7 @@ def schedule(layout) -> list[tuple]:
     return out
 
 
-def schedule_csv(layout) -> str:
+def schedule_csv(layout: "Layout") -> str:
     """The entrance schedule as CSV text: a header row, then ``schedule``'s rows.
 
     Parameters
@@ -446,7 +455,9 @@ def schedule_csv(layout) -> str:
     return buffer.getvalue()
 
 
-def schedule_table(layout, *, text_mm: float = 2.0, title: str = "Entrance schedule"):
+def schedule_table(
+    layout: "Layout", *, text_mm: float = 2.0, title: str = "Entrance schedule"
+) -> "Table":
     """The entrance schedule as a ``draw.sheets.Table``, to place on a sheet.
 
     Parameters

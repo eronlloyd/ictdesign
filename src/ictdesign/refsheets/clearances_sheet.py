@@ -83,7 +83,7 @@ def plan(name: str, w_mm: float, d_mm: float, c: cl.Clearance, label: str) -> Dr
     return d
 
 
-def clearances_drawing():
+def clearances_drawing() -> Drawing:
     """Three plans over the two tables."""
     plans = [
         plan("Rack, TIA-569 equipment room", RACK_W_MM, RACK_D_MM,

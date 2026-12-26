@@ -3,6 +3,7 @@ carry each kind of A/V signal, the longest run of each a design plans on, and ho
 labeled at both ends, from ``av.signal`` and ``data/av_transport.toml``."""
 
 from math import log10
+from typing import TYPE_CHECKING
 
 from ..av.signal import Device, Link, Port, SignalGraph, labels, transports
 from ..draw import Drawing, Line, Rect, Text
@@ -10,6 +11,10 @@ from ..draw.drawing import INK
 from ..draw.sheets import Column, Table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..av.signal import CableLabel
+
 
 FONT_MM = 4.0
 TICKS_M = (1, 3, 10, 30, 100, 300)  # the reach chart's scale, logarithmic
@@ -109,7 +114,7 @@ def reach_chart(x: float, y: float) -> tuple[list, float, float]:
     return out, end + 16 - x, ly + 2 - y
 
 
-def example_label():
+def example_label() -> "CableLabel":
     """The two end labels of one cable, from ``av.signal.labels``.
 
     >>> c = example_label()

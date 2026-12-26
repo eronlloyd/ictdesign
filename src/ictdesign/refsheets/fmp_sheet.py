@@ -1,6 +1,8 @@
 """Reference sheet: fault managed power (NEC Class 4), from ``power.fmp``: the code's rules, the
 cable types and where each may run, and how much power one pair delivers by length and gauge."""
 
+from typing import TYPE_CHECKING
+
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..power import fmp
@@ -8,6 +10,10 @@ from ..power.conductors import conductor
 from .blocks import chart, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 TX = "voltserver-pcx500e-ac"
@@ -119,7 +125,7 @@ def worked() -> str:
             f"{r.receiver_v:.0f} V, so the run could deliver up to {r.max_w:.0f} W.")  # fmt: skip
 
 
-def fmp_drawing():
+def fmp_drawing() -> "Drawing":
     """The rules and cable tables beside the power chart and table."""
     rules = Table("NEC Class 4 rules", [Column("Rule", 56), Column("Value", 62)], rule_rows(),
                   size=FONT_MM)  # fmt: skip

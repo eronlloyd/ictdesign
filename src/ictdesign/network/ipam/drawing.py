@@ -28,6 +28,7 @@ from ...draw.shapes import Group, Line, Rect, Text
 from ...draw.sheets import Column, Table
 from ...draw.text import text_width
 from ...draw.transform import translate
+from ...precision import fmt
 from .plan import IpamError, Plan, Subnet, parse
 from .sites import SitePlan
 
@@ -100,7 +101,7 @@ def address_table(plan: Plan | SitePlan, size: float = _FONT_MM) -> Table:
         row = [s.name, "" if s.vlan is None else str(s.vlan)]
         row += [s.site] if sited else []
         row += [s.network, s.gateway or "-", str(s.hosts), _count(s.capacity),
-                f"{s.utilization_pct:.0f} %"]  # fmt: skip
+                fmt(s.utilization_pct, 'utilization_pct', places=0)]  # fmt: skip
         rows.append(tuple(row))
     return Table(f"Subnets of {parent}", cols, rows, size)
 
@@ -240,7 +241,8 @@ def address_plan(plan: Plan | SitePlan, *, width_mm: float = 180.0, title: str =
     root = parse(parent)
     used = sum(parse(s.network).num_addresses for s in subnets)
     d.add(Text(0, f * 0.7, title, f * 1.4, color=INK, anchor="start", layer="labels"),
-          Text(0, f * 2.6, f"{len(subnets)} subnets use {100 * used / root.num_addresses:.1f} %"
+          Text(0, f * 2.6, f"{len(subnets)} subnets use "
+                           f"{fmt(100 * used / root.num_addresses, 'share_pct')}"
                f" of the block's {root.num_addresses:,} addresses.", f, color=MUTED,
                anchor="start", layer="labels"))  # fmt: skip
     bar_y = f * 6.0

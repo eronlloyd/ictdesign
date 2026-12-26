@@ -30,6 +30,7 @@
 False
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cache
 from typing import Literal
@@ -38,6 +39,7 @@ from .._compat import keywords
 from ..cabling import channels as chn
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 from . import components
 
 # How many end connections to the test cords each reference method leaves in the reading.
@@ -68,8 +70,9 @@ class LossLimit:
 
     @property
     def line(self) -> str:
-        return (f"{self.wavelength_nm} nm, {self.method} reference: ≤ {self.limit_db:.2f} dB "
-                f"({self.channel_db:.2f} dB channel + {self.end_connections} × "
+        return (f"{self.wavelength_nm} nm, {self.method} reference: ≤ "
+                f"{fmt(self.limit_db, 'limit_db')} "
+                f"({fmt(self.channel_db, 'channel_db')} channel + {self.end_connections} × "
                 f"{self.end_connection_db:g} dB end connections)")  # fmt: skip
 
 
@@ -202,7 +205,7 @@ class Band:
         if self.gt_um is not None:
             return size_um > self.gt_um
         if self.from_um is not None:
-            return self.from_um <= size_um <= self.to_um
+            return self.from_um <= size_um and (self.to_um is None or size_um <= self.to_um)
         return True
 
     @property
@@ -295,8 +298,10 @@ def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
     Criteria or tuple
         The table, or every table.
     """
-    if not slug:
-        return tuple(_criteria().values())
+    return _table(slug) if slug else tuple(_criteria().values())
+
+
+def _table(slug: str) -> Criteria:
     found = _criteria().get(slug)
     if found is None:
         raise AcceptanceError(
@@ -306,7 +311,12 @@ def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
 
 
 @keywords("scratches")
-def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
+def inspect(
+    slug: str,
+    defects: Iterable[tuple[str, float]] = (),
+    *,
+    scratches: Iterable[tuple[str, float]] = (),
+) -> Inspection:
     """An end face against criteria table ``slug``. ``defects`` and ``scratches`` are
     (zone, size in µm) pairs, as an inspection probe reports them.
 
@@ -324,7 +334,7 @@ def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
     Inspection
         The result.
     """
-    c = criteria(slug)
+    c = _table(slug)
     failures = []
     for what, found, attr in (("defects", defects, "defects"),
                               ("scratches", scratches, "scratches")):  # fmt: skip
@@ -362,15 +372,21 @@ class Acceptance:
         for e in self.events:
             r = "" if e.reflectance_db is None else f", reflectance ≤ {e.reflectance_db:g} dB"
             out.append(f"  OTDR: {e.kind} at {e.position_m:g} m ({e.name}): "
-                       f"≤ {e.loss_db:.2f} dB{r}")  # fmt: skip
+                       f"≤ {fmt(e.loss_db, 'loss_db')}{r}")  # fmt: skip
         out.append(f"  End faces: {self.inspection.name} ({self.inspection.source})")
         return out
 
 
 @keywords("method", "grade", "rl_grade", "inspection")
-def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-cord",
-               grade: str = "", rl_grade: str = "",
-               inspection: str = "") -> Acceptance:  # fmt: skip
+def acceptance(
+    ch: chn.Channel,
+    wavelengths: Sequence[int] = (1310, 1550),
+    *,
+    method: str = "one-cord",
+    grade: str = "",
+    rl_grade: str = "",
+    inspection: str = "",
+) -> Acceptance:
     """Everything a channel must meet when it is tested: a loss limit per wavelength, the
     OTDR events at the first wavelength, and the end-face criteria (``inspection``, by default
     multimode or single-mode PC at 35 dB as the channel's fiber suggests).
@@ -405,5 +421,5 @@ def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-
         ch,
         tuple(loss_limit(ch, w, method=method, grade=grade) for w in wavelengths),
         tuple(otdr_events(ch, wavelengths[0], grade=grade, rl_grade=rl_grade)),
-        criteria(inspection),
+        _table(inspection),
     )

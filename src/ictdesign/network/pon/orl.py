@@ -42,7 +42,7 @@ from ...optical.components import (
     ComponentError,
     return_loss_grade,
 )
-from ...precision import at_least
+from ...precision import at_least, fmt
 from .classes import PathClass, PonError, path_class
 from .tree import _edge_map, _hop_loss, _paths, _splitter_loss
 
@@ -74,11 +74,11 @@ class OdnReturnLoss:
         floor = self.min_orl_db
         out = []
         if not at_least(self.from_olt_db, floor):
-            out.append(f"From the OLT the ODN returns {self.from_olt_db:.1f} dB, under the class "
-                       f"minimum of {floor:g} dB.")  # fmt: skip
+            out.append(f"From the OLT the ODN returns {fmt(self.from_olt_db, 'db')}, under the "
+                       f"class minimum of {floor:g} dB.")  # fmt: skip
         for n, rl in self.from_onu_db.items():
             if not at_least(rl, floor):
-                out.append(f"From {n} the ODN returns {rl:.1f} dB, under the class minimum of "
+                out.append(f"From {n} the ODN returns {fmt(rl, 'db')}, under the class minimum of "
                            f"{floor:g} dB.")  # fmt: skip
         return tuple(out)
 

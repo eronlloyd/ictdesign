@@ -106,7 +106,7 @@ def bends_to_scale() -> Drawing:
     return d.add(head, Group(tuple(bends.items), translate(0, top)))
 
 
-def bends_drawing():
+def bends_drawing() -> Drawing:
     """The rules table, the bends to scale, and the fiber classes."""
     rules = Table("Least bend radius (inside of the bend)",
                   [Column("Cable", 74), Column("Example OD", 24, "end"),

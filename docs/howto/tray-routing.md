@@ -13,8 +13,8 @@ the fill of every stretch of tray, and draws the plan shaded by fill. It builds 
 [`pathways.components`](../reference/pathways/components.md), which cuts the pathways into the
 segments and fittings a contractor installs.
 
-This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Bend radius, cable dams, slack coils,
-breakouts and the elevation views follow.
+This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Slack coils and cable managers
+follow.
 
 ## The hall
 
@@ -89,9 +89,9 @@ pathway:Row B:1 288 42.4% dense
 pathway:Spine:1 288 28.3% dense
 >>> for p in plan.problems:
 ...     print(p)
-warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row A (pathway:Row A:1) is 42.4 % full from 3.9 to 8.84 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row B (pathway:Row B:1) is 42.4 % full from 3.9 to 8.84 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Spine (pathway:Spine:1) is 28.3 % full from 0 to 1.09 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 ```
 
 A stretch over its fill limit is a `fill` error. One over the share kept for the initial
@@ -151,7 +151,7 @@ fiber, and every cabinet adds two outside plant fiber cables:
 >>> [(ln.name, round(ln.width_mm, 1), ln.count, f"{ln.fill_pct:.1f}%", ln.status) for ln in full.lanes]
 [('fiber', 150, 12, '6.8%', 'ok'), ('copper', 459.6, 288, '28.1%', 'dense')]
 >>> print(plan.problems[0])
-warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.2 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
+warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1 % full from 3.9 to 8.16 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
 >>> d = fill_plan(wide, plan, title="Hall 1: fiber and copper lanes")
 ```
 
@@ -236,7 +236,7 @@ the 12 in bend where Row A turns onto the spine, and a bend radius kit fixes it:
 >>> big = Cable("Feeder", "A1", "MDA", CableLine.custom(40, 1, min_bend_radius_mm=600))
 >>> plan = route_cables(wide, [big])
 >>> print(plan.problems[0])
-error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 305 mm inside radius (usual for ladder), tighter than the 600 mm Feeder needs: fit a bend radius kit or a fitting of a larger radius.
+error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 304.8 mm inside radius (usual for ladder), tighter than the 600 mm Feeder needs: fit a bend radius kit or a fitting of a larger radius.
 >>> kits = {"fitting:Row A:v1+Spine:v0": 610}
 >>> route_cables(wide, [big], radius_kits=kits).problems
 ()
@@ -286,7 +286,7 @@ its cables across the 360 from the five before it:
 ...     ],
 ... )
 >>> print(next(p for p in plan.problems if p.kind == "cable-dam"))
-warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
+warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 53.9 mm deep, over 50 % of the 101.6 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
 ```
 
 The fill plan marks each problem found at one place, such as a cable dam, a bend tighter than
@@ -368,7 +368,7 @@ face or out over the aisle (`FRONT_TOLERANCE_MM`), with how far to move the tray
 >>> len(found)
 12
 >>> print(found[0])
-warning (waterfall-front): waterfall:A1:Row A: the waterfall's lip is 130 mm behind the front of A1: move the tray 130 mm forward, so the waterfall's lip meets the cabinet face.
+warning (waterfall-front): waterfall:A1:Row A: the waterfall's lip is 130.2 mm behind the front of A1: move the tray 130.2 mm forward, so the waterfall's lip meets the cabinet face.
 ```
 
 The cabinets face south with their faces at 2400 and 6400 mm, so each row's centerline goes
@@ -458,11 +458,114 @@ branch at 1.5 m rises to meet the upper tray part way along, through a vertical 
 <!-- output: d as tray-vertical.svg -->
 ![A small room in plan: an upper ladder tray drops through a vertical outside bend, a riser drawn as a crossed box and a vertical inside bend to a lower tray, and a branch rises to the upper tray through a vertical tee](images/tray-vertical.svg)
 
+A riser taller than the tray's support span gets supports of its own, struts across its back
+hung from the ceiling; a shorter one is held by the supports beside its two bends.
+
+Two trays that run on in line at levels too close for a pair of 90 degree bends are joined by
+an offset instead: two 60, 45 or 30 degree bends, the steepest that fits, and a sloping riser
+between them. A ladder tray at a 12 in (305 mm) inside radius needs 710 mm of height for 90
+degree bends. Here the change is 500 mm, 300 mm and 150 mm:
+
+```pycon
+>>> from ictdesign.pathways.components import check_fittings
+>>> steps = Layout(Floor("Offsets", rect(0, 0, 6000, 4600), ceiling_mm=3500))
+>>> for name, y, lower in (("A", 900, 2500), ("B", 2300, 2700), ("C", 3700, 2850)):
+...     steps.pathways += [
+...         Pathway(f"{name} high", ((500, y), (3000, y)), 304.8, 3000),
+...         Pathway(f"{name} low", ((3000, y), (5500, y)), 304.8, lower),
+...     ]
+>>> for c in components(steps):
+...     if c.kind == "riser":
+...         print(c.key, f"{c.angle_deg:g} degrees, {c.length_mm:.0f} mm")
+riser:A high:v1+A low:v0 60 degrees, 168 mm
+riser:B high:v1+B low:v0 45 degrees, 130 mm
+riser:C high:v1+C low:v0 30 degrees, 110 mm
+>>> check_fittings(steps)
+[]
+>>> d = pathway_plan(steps, title="Offsets: the steepest bends that fit each change of level")
+```
+
+<!-- output: d as tray-offsets.svg -->
+![Three pairs of ladder trays in plan, each stepping down in the middle through two vertical bends tagged with their radius and angle: 60, 45 and 30 degrees](images/tray-offsets.svg)
+
+[`ifc.view.model_view`](../reference/ifc/view.md) shows the same trays in 3D:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> d = model_view(ifc_model(steps), title="Offsets of 60, 45 and 30 degrees")
+```
+
+<!-- output: d as tray-offsets-3d.svg -->
+![The three ladder trays in an isometric view, each hung on trapezes and stepping down through a sweeping offset, steepest at the back](images/tray-offsets-3d.svg)
+
+Trays that meet at a corner or a tee are not in line, so they need the height for 90 degree
+bends: `check_fittings` reports one that is short of it.
+
 The cable's route counts both vertical bends, so `route_cables` checks the cables' bend radius
-at them as at any turn, and `fit_bends` widens them too. Levels too close for both sweeps give
-no riser: `check_fittings` warns of them. In IFC
+at them as at any turn, and `fit_bends` widens them too. Levels too close even for 30
+degree bends give no riser: `check_fittings` warns of them. In IFC
 ([`ifc`](ifc.md)) the bends and the riser are cable carrier fittings and a segment,
 joined port to port.
+
+## One cable's route in elevation
+
+A plan shows where a cable goes, not how it rises and falls.
+[`pathways.elevation`](../reference/pathways/elevation.md) unrolls one cable's route: its
+straight legs end to end on one line, at true heights, with a fold line at each turn. Here is
+cabinet A1's bundle to B2 in the hall with the raised spine, up through one pair of bends and
+down through another:
+
+```pycon
+>>> from ictdesign.pathways.elevation import route_elevation, route_legs
+>>> across = route_cables(stacked, [Cable("A1-B2", "A1", "B2", CableLine.of("cat6a", 48), slack_m=3)])
+>>> for leg in route_legs(stacked, across, "A1-B2"):
+...     print(leg.pathway, leg.length_mm, leg.elevation_mm, leg.turn or "end")
+Row A 8400.0 2400 90° right
+Spine 4000.0 3300 90° right
+Row B 7800.0 2400 end
+>>> d = route_elevation(stacked, across, "A1-B2")
+```
+
+<!-- output: d as tray-route-elevation.svg -->
+![Cabinet A1's cable in elevation: up into the row A tray, along it, up through two bends to the spine near the ceiling, back down to the row B tray and into cabinet B2, over a table of the three legs](images/tray-route-elevation.svg)
+
+The racks stand where the cable drops to them, the hangers are the ones `components` places,
+and the table gives each leg's size, height, length and fullest stretch. The total is the
+length the cable schedule orders by.
+
+## Place a breakout
+
+A breakout runs as one cable to the point where it fans out, then as separate legs.
+[`pathways.breakouts`](../reference/pathways/breakouts.md) routes it to every rack it serves
+and lays its fan-out body on a straight run of tray, as far along the way the routes share as
+the trunk reaches. Then it compares each leg with the way it has left. Here a 10 m
+[assembly](../reference/cabling/assemblies.md) with 3 m legs serves four cabinets from the MDA, two LC legs to each:
+
+```pycon
+>>> from ictdesign.cabling.assemblies import Legs, assembly
+>>> from ictdesign.pathways.breakouts import breakout_plan, place_breakout
+>>> fan = replace(assembly("mpo8-lc-breakout-os2-5m"), name="Breakout 1", length=10, legs=Legs(3))
+>>> placed = place_breakout(lay, "MDA", ["A6", "A5", "A4", "A3"], fan, slack_m=0.5)
+>>> [(leg.name, leg.needs_m, leg.spare_m) for leg in placed.legs]
+[('A6', 2.3, 0.7), ('A5', 2.9, 0.1), ('A4', 3.5, -0.5), ('A3', 4.1, -1.1)]
+>>> print(placed.problems[0].message)
+Breakout 1's legs don't reach A4 (0.5 m short), A3 (1.1 m short) from the fan-out in Row A: order legs 1.1 m longer, or serve racks nearer the fan-out.
+>>> d = breakout_plan(lay, placed)
+```
+
+<!-- output: d as tray-breakout.svg -->
+![The hall in plan with a breakout's trunk running from the MDA to a fan-out in the row A tray and four colored legs on to cabinets A6 to A3, over a table that shows the last two legs short](images/tray-breakout.svg)
+
+An assembly's length is overall, so 10 m with 3 m legs is a 7 m trunk. Legs 1.2 m longer, on an
+assembly as much longer, reach all four:
+
+```pycon
+>>> longer = replace(fan, length=11.2, legs=Legs(4.2))
+>>> placed = place_breakout(lay, "MDA", ["A6", "A5", "A4", "A3"], longer, slack_m=0.5)
+>>> placed.problems, min(leg.spare_m for leg in placed.legs)
+((), 0.1)
+```
 
 ## A cable schedule
 
@@ -531,6 +634,8 @@ premises fiber type to assume:
 - [`pathways.routing`](../reference/pathways/routing.md): the reference for this recipe.
 - [`pathways.components`](../reference/pathways/components.md): the segments, fittings,
   supports and waterfalls a layout's pathways are built from.
+- [`pathways.elevation`](../reference/pathways/elevation.md): one cable's route in elevation.
+- [`pathways.breakouts`](../reference/pathways/breakouts.md): a breakout's fan-out and legs.
 - [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
 - [Cable tray sizes](../resources/reference-sheets.md#cable-tray-sizes-widths-depths-cross-section-and-volume):
   the reference sheet of common tray widths and depths in inches and millimeters, with each

@@ -41,10 +41,13 @@ Analyses:
 [(('ats:A',), False), (('dist:A',), False)]
 """
 
+from __future__ import annotations
+
 import json
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import Any
 
 from .._compat import keywords
 from ..power.circuits import CircuitResult
@@ -53,11 +56,13 @@ from ..power.fmp import LinkResult
 from ..power.fmp import Transmitter as FmpTransmitter
 from ..power.ups import Ups
 from ..power.ups import mode as ups_mode
+from ..precision import at_least
 from ..serialize import SerializationError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
-from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
+from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, number, report
 from .fit import Fit
+from .reference import _kw
 
 __all__ = ["Graph", "space_graph", "power_graph", "cooling_graph", "network_graph",
            "ups_graph", "dc_graph", "fmp_graph", "single_points_of_failure", "disjoint_paths",
@@ -77,11 +82,11 @@ class Graph:
     edges: list[tuple[str, str, dict]] = field(default_factory=list)
     directed: bool = True
 
-    def add(self, node: str, kind: str, **attrs) -> str:
+    def add(self, node: str, kind: str, **attrs: Any) -> str:
         self.nodes[node] = {"kind": kind, **attrs}
         return node
 
-    def link(self, a: str, b: str, **attrs) -> None:
+    def link(self, a: str, b: str, **attrs: Any) -> None:
         self.edges.append((a, b, attrs))
 
     def succ(self, node: str, without: frozenset = frozenset()) -> list[str]:
@@ -227,6 +232,8 @@ def space_graph(fit: Fit) -> Graph:
         g.link(root, node, relation="contains")
         boxes[node] = _box(sp.outline)
     for p in fit.layout.racks:
+        if p.space is None or p.group is None:  # a test fit gives every rack both
+            continue
         room = f"room:{p.space.name}"
         row = f"row:{p.group.slug}"
         if row not in g.nodes:
@@ -269,14 +276,14 @@ def power_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     r = r or report(plan)
     b = plan.basis
     g = Graph(f"{plan.name}: power")
-    g.add("utility", "utility", capacity_kw=b.utility_kw.value if b.utility_kw else None)
+    g.add("utility", "utility", capacity_kw=number(b.utility_kw) if b.utility_kw else None)
     g.add("transformer", "transformer")
     g.add("swgr", "switchgear")
     g.link("utility", "transformer")
     g.link("transformer", "swgr")
     paths = _paths(plan)
     modules = r.ups_modules or 0
-    module_kw = b.ups_module_kw.value if b.ups_module_kw else 0.0
+    module_kw = number(b.ups_module_kw) if b.ups_module_kw else 0.0
     loads = {s.name: s for s in r.spaces}
     for i, side in enumerate(paths):
         ats = g.add(f"ats:{side}", "transfer-switch", path=side)
@@ -296,7 +303,7 @@ def power_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
         if not s.rows:
             continue
         node = g.add(f"space:{s.name}", s.kind, load_kw=loads[s.name].it_kw,
-                     provided_kw=s.power_kw.value if s.power_kw else None)  # fmt: skip
+                     provided_kw=number(s.power_kw) if s.power_kw else None)  # fmt: skip
         for side in paths:
             g.link(f"dist:{side}", node)
     return g
@@ -325,7 +332,7 @@ def cooling_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     loads = {s.name: s for s in r.spaces}
     cdus = []
     for i in range(1, (r.cdu_modules or 0) + 1):
-        cdus.append(g.add(f"cdu:{i}", "cdu", capacity_kw=b.cdu_module_kw.value))
+        cdus.append(g.add(f"cdu:{i}", "cdu", capacity_kw=number(b.cdu_module_kw)))
         g.link("rejection", cdus[-1])
     if r.air_kw:
         g.add("air", "air-handling", load_kw=r.air_kw)
@@ -598,7 +605,7 @@ def disjoint_paths(g: Graph, source: str, sink: str) -> int:
         nbrs.setdefault(a, []).append(b)
     s, t, flow = f"{source}/out", f"{sink}/in", 0
     while True:
-        prev = {s: None}
+        prev: dict[str, str | None] = {s: None}
         todo = deque([s])
         while todo and t not in prev:
             u = todo.popleft()
@@ -609,8 +616,8 @@ def disjoint_paths(g: Graph, source: str, sink: str) -> int:
         if t not in prev:
             return flow
         v = t
-        while prev[v] is not None:
-            u = prev[v]
+        while (before := prev[v]) is not None:
+            u = before
             cap[(u, v)] -= 1
             cap[(v, u)] += 1
             v = u
@@ -681,9 +688,9 @@ def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None
                         if n.split(":", 1)[1] not in lost)  # fmt: skip
     problems = [Problem("failure", f"{', '.join(sorted(gone))} out: {s} has no power path.",
                         (f"spaces.{s}",)) for s in lost]  # fmt: skip
-    if available + 1e-9 < load:
-        problems.append(Problem("failure", f"{', '.join(sorted(gone))} out: {available:,.0f} kW "
-                                f"of UPS left for {load:,.0f} kW of IT load.",
+    if not at_least(available, load):
+        problems.append(Problem("failure", f"{', '.join(sorted(gone))} out: {_kw(available)} "
+                                f"of UPS left for {_kw(load)} of IT load.",
                                 ("basis.ups_module_kw", "basis.power_redundancy")))  # fmt: skip
     return Failure(tuple(sorted(gone)), available, load, not problems, lost, tuple(problems))
 
@@ -784,7 +791,7 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None
     without_inverters = gone | set(inverters)
     if "line" in g.nodes and "line" not in gone and g.reaches(["input"], "line", without=gone):
         return Failure(failed_t, available, load_kw, True, (), ())  # on its line path
-    if live and available + 1e-9 >= load_kw:
+    if live and at_least(available, load_kw):
         if not any(g.reaches(["input"], n, without=gone) for n in live):
             return Failure(failed_t, available, load_kw, True, (), (
                 Problem("failure", f"{out} out: {u.name} is on battery, for its runtime "
@@ -880,7 +887,7 @@ def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str]
     kw = plant.min_v / 1000
     problems = [Problem("failure", f"{out} out: {name} has no power path.", (f"loads.{name}",))
                 for name in lost]  # fmt: skip
-    if available_a + 1e-9 < load_a:
+    if not at_least(available_a, load_a):
         short = f"{out} out: {available_a:g} A of rectifiers left for {round(load_a, 2):g} A"
         if g.reaches(["battery"], "bus", without=gone):
             problems.append(Problem("failure", f"{short}; {plant.name} is on battery, for its "
@@ -912,7 +919,7 @@ def dc_n_minus_1(plant: DcPlant, feeds: list[CircuitResult]) -> list[Failure]:
     return [dc_failure(plant, feeds, [n], g=g) for n, a in g.nodes.items() if a["kind"] != "load"]
 
 
-def to_networkx(g: Graph):
+def to_networkx(g: Graph) -> Any:
     """The graph as a NetworkX ``DiGraph`` (or ``Graph`` when undirected); needs networkx.
 
     Parameters
@@ -930,8 +937,8 @@ def to_networkx(g: Graph):
     out = nx.DiGraph(name=g.name) if g.directed else nx.Graph(name=g.name)
     for n, a in g.nodes.items():
         out.add_node(n, **a)
-    for a, b, e in g.edges:
-        out.add_edge(a, b, **e)
+    for u, v, e in g.edges:
+        out.add_edge(u, v, **e)
     return out
 
 
@@ -974,7 +981,7 @@ def topologic_cells(fit: Fit) -> list[dict]:
     return out
 
 
-def to_topologic(fit: Fit):
+def to_topologic(fit: Fit) -> Any:
     """The test fit as a Topologic ``Cluster`` of cells, each with its dictionary (needs
     TopologicPy and its OpenCASCADE backend, installed separately; see #115).
 

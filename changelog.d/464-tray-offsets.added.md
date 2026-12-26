@@ -1,0 +1,1 @@
+Trays that run on in line at levels too close for 90 degree vertical bends are joined by an offset: two 60, 45 or 30 degree bends, the steepest that fits, with a sloping riser between them, in `pathways.components`, the pathway plan, the routing graph, the bill of materials and IFC. Cable routes through one change, so `routing.ALGORITHM_VERSION` is 4.

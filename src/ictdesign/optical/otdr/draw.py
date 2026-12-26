@@ -31,6 +31,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from statistics import median
+from typing import Any
 
 from ...draw import (
     INK,
@@ -48,11 +49,11 @@ from ...draw import (
     translate,
 )  # fmt: skip
 from ...errors import ICTDesignError
-from ...precision import at_least, within
+from ...precision import at_least, fmt, round_down, round_up, within
 from .. import testing
 from ._analyze import noise_start_m
 from ._bidirectional import Bidirectional, Pair
-from ._model import Event, Trace
+from ._model import Event, Trace, _at_m
 from ._span import Span
 
 __all__ = [
@@ -146,14 +147,15 @@ def check(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[Even
         if loss_limit is not None and e.loss_db is not None and math.isfinite(e.loss_db):
             checked = True
             if e.loss_db > loss_limit:
-                reasons.append(f"loss {e.loss_db:.2f} dB is over {loss_limit:.2f} dB")
+                over = f"over {fmt(loss_limit, 'loss_db')}"
+                reasons.append(f"loss {fmt(e.loss_db, 'loss_db')} is {over}")
         # An event can be coded reflective and give no reflectance: nothing to check then.
         if (limits.reflectance_db is not None and e.is_reflective
                 and e.reflectance_db is not None):  # fmt: skip
             checked = True
             if e.reflectance_db > limits.reflectance_db:
-                reasons.append(f"reflectance {e.reflectance_db:.2f} dB is over "
-                               f"{limits.reflectance_db:.2f} dB")  # fmt: skip
+                reasons.append(f"reflectance {fmt(e.reflectance_db, 'reflectance_db')} is over "
+                               f"{fmt(limits.reflectance_db, 'reflectance_db')}")  # fmt: skip
         out.append(EventCheck(e, (not reasons) if checked else None, tuple(reasons)))
     return tuple(out)
 
@@ -210,12 +212,14 @@ def check_pairs(result: Bidirectional, limits: Limits) -> tuple[PairCheck, ...]:
             checked = True
             if p.loss_db > loss_limit:
                 what = "mean loss" if p.both else "loss"
-                reasons.append(f"{what} {p.loss_db:.2f} dB is over {loss_limit:.2f} dB")
+                over = f"over {fmt(loss_limit, 'loss_db')}"
+                reasons.append(f"{what} {fmt(p.loss_db, 'loss_db')} is {over}")
         refl = _pair_reflectance(p)
         if limits.reflectance_db is not None and refl is not None:
             checked = True
             if refl > limits.reflectance_db:
-                reasons.append(f"reflectance {refl:.2f} dB is over {limits.reflectance_db:.2f} dB")
+                over = f"over {fmt(limits.reflectance_db, 'reflectance_db')}"
+                reasons.append(f"reflectance {fmt(refl, 'reflectance_db')} is {over}")
         out.append(PairCheck(p, (not reasons) if checked else None, tuple(reasons)))
     return tuple(out)
 
@@ -273,12 +277,12 @@ def bidirectional_table(result: Bidirectional, *, limits: Limits | None = None,
     }
     nm = f", {result.wavelength_nm:g} nm" if result.wavelength_nm else ""
     head = title or f"Events from both ends{nm}"
-    summary = [f"fiber {result.length_m / 1000:.3f} km from A, {result.b_length_m / 1000:.3f} km "
-               "from B"]  # fmt: skip
+    summary = [f"fiber {fmt(result.length_m / 1000, 'length_km')} from A, "
+               f"{fmt(result.b_length_m / 1000, 'length_km')} from B"]  # fmt: skip
     if result.offset_m:
         summary.append(f"B lined up by {result.offset_m:+.1f} m")
     if result.total_loss_db is not None:
-        summary.append(f"events {result.total_loss_db:.2f} dB in all")
+        summary.append(f"events {fmt(result.total_loss_db, 'total_loss_db')} in all")
     d = Drawing(units="mm", stroke=0.3, font=2.4, title=head, desc=", ".join(summary) + ".",
                 styles=styles)  # fmt: skip
     d.add(Text(_LEFT, 0.0, head, 3.2, anchor="start", style="label"))
@@ -593,7 +597,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         km_step = _step(x1_km - x0_km, max(2, int(width_mm / 25)))
     else:
         km_step = _step(span_m / 1000.0, max(2, int(width_mm / 25)))
-        x0_km, x1_km = 0.0, math.ceil(span_m / 1000.0 / km_step - 1e-9) * km_step
+        x0_km, x1_km = 0.0, round_up(span_m / 1000.0 / km_step) * km_step
 
     def x_at(m: float) -> float:
         return _LEFT + (m / 1000.0 - x0_km) / (x1_km - x0_km) * width_mm
@@ -623,7 +627,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         d.add(Line(_LEFT, y_at(v), _LEFT + width_mm, y_at(v), style="grid"))
         d.add(Text(_LEFT - 1.5, y_at(v), _num(v, db_step), 2.2, anchor="end", style="muted"))
         v += db_step
-    km = math.ceil(x0_km / km_step - 1e-9) * km_step
+    km = round_up(x0_km / km_step) * km_step
     while km <= x1_km + km_step * 1e-6:  # a window ends between ticks: none past it
         x = x_at(km * 1000.0)
         d.add(Line(x, top, x, bottom, style="grid"))
@@ -636,14 +640,15 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     if expected:
         y = top - 3.5
         d.add(Text(_LEFT + width_mm + 1.5, y, "design", 2.0, anchor="start", style="muted"))
-        for i, e in enumerate(expected):
-            if not shown(e.position_m):
+        for i, want in enumerate(expected):
+            if not shown(want.position_m):
                 continue
-            d.add(Circle(x_at(e.position_m), y, 1.1, style="expected",
-                         title=f"Expected {e.kind}: {e.name}, {e.position_m:g} m, "
-                               f"up to {e.loss_db:.2f} dB",
-                         meta=Meta.of(f"expected-{i}", "otdr-expected", event_kind=e.kind,
-                                      position_m=e.position_m, loss_db=e.loss_db)))  # fmt: skip
+            d.add(Circle(x_at(want.position_m), y, 1.1, style="expected",
+                         title=f"Expected {want.kind}: {want.name}, {want.position_m:g} m, "
+                               f"up to {fmt(want.loss_db, 'loss_db')}",
+                         meta=Meta.of(f"expected-{i}", "otdr-expected", event_kind=want.kind,
+                                      position_m=want.position_m,
+                                      loss_db=want.loss_db)))  # fmt: skip
 
     # The noise bands, the curves, then the event markers over them.
     for s, band, style in zip(series, bands, ("noise", "overlay-noise"), strict=False):
@@ -670,7 +675,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
             d.add(Line(x, top, x, bottom, style=marker, meta=meta))
             mark_y = top + 2.0 if k == 0 else bottom - 2.0
             color = FAIL if failed else (SECONDARY if k else PRIMARY)
-            tip = f"{s.label(labels)} event {e.index}: {e.kind}, {pos / 1000:.3f} km"
+            tip = f"{s.label(labels)} event {e.index}: {e.kind}, {fmt(pos / 1000, 'length_km')}"
             if e.is_reflective:
                 d.add(Polygon(((x - 1.1, mark_y - 1.0), (x + 1.1, mark_y - 1.0), (x, mark_y + 1.0)),
                               fill=color, stroke=color, width=0.15, title=tip))  # fmt: skip
@@ -680,7 +685,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
             # Without the table, the marker carries the event's loss: a gain reads negative.
             text = str(e.index)
             if not table and e.loss_db is not None and not (end_event and e is s.trace.events[-1]):
-                text += f" · {e.loss_db:.2f} dB"
+                text += f" · {fmt(e.loss_db, 'loss_db')}"
             d.add(Text(x + 1.0, label_y, text, 2.0, anchor="start",
                        style="fail" if failed else "label"))  # fmt: skip
 
@@ -688,10 +693,10 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         lo_x = x_at(max(span.start_m, x0_km * 1000.0))
         hi_x = x_at(min(span.stop_m, x1_km * 1000.0))
         at_y = bottom - 6.0
-        text = f"{span.loss_db:.2f} dB · {span.db_per_km:.3f} dB/km"
+        text = f"{fmt(span.loss_db, 'loss_db')} · {span.db_per_km:.3f} dB/km"
         meta = Meta.of("span", "otdr-span", start_m=span.start_m, stop_m=span.stop_m,
                        loss_db=span.loss_db)  # fmt: skip
-        tip = f"Span {span.start_m:,.1f} m to {span.stop_m:,.1f} m: {text}"
+        tip = f"Span {_at_m(span.start_m)} to {_at_m(span.stop_m)}: {text}"
         d.add(Line(lo_x, at_y, hi_x, at_y, style="span", meta=meta, title=tip))
         for x in (lo_x, hi_x):
             d.add(Line(x, at_y - 1.5, x, at_y + 1.5, style="span"))
@@ -703,8 +708,10 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
 
     y = bottom + 10.0
     if span is not None:
-        d.add(Text(_LEFT, y, f"Span {span.start_m / 1000:.3f} to {span.stop_m / 1000:.3f} km: "
-                   f"{span.loss_db:.2f} dB, {span.db_per_km:.3f} dB/km", 2.6, anchor="start",
+        d.add(Text(_LEFT, y, f"Span {fmt(span.start_m / 1000, 'length_km', unit=False)} to "
+                   f"{fmt(span.stop_m / 1000, 'length_km')}: "
+                   f"{fmt(span.loss_db, 'loss_db')}, {span.db_per_km:.3f} "
+                   f"dB/km", 2.6, anchor="start",
                    style="label"))  # fmt: skip
         y += 6.0
     if limits:
@@ -718,11 +725,19 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     return d.fit(4)
 
 
-def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay: bool = False,
-         labels: tuple[str, str] | None = None, limits: Limits | None = None,
-         expected: Sequence[testing.Event] | None = None,
-         window_m: tuple[float, float] | None = None, descending: bool | None = None,
-         end_event: bool = True):  # fmt: skip
+def plot(
+    trace: Trace,
+    ax: Any = None,
+    *,
+    overlay: Trace | None = None,
+    reverse_overlay: bool = False,
+    labels: tuple[str, str] | None = None,
+    limits: Limits | None = None,
+    expected: Sequence[testing.Event] | None = None,
+    window_m: tuple[float, float] | None = None,
+    descending: bool | None = None,
+    end_event: bool = True,
+) -> Any:
     """Draw the trace on a matplotlib ``Axes``: the same curves, events, expected events and
     pass or fail as ``trace_drawing()``, without the event table.
 
@@ -747,8 +762,8 @@ def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay
     """
     try:
         import matplotlib.pyplot as plt
-    except ImportError as e:  # pragma: no cover - depends on the environment
-        raise ImportError("plot() needs matplotlib: pip install ictdesign[plot]") from e
+    except ImportError as exc:  # pragma: no cover - depends on the environment
+        raise ImportError("plot() needs matplotlib: pip install ictdesign[plot]") from exc
 
     if labels is None:
         labels = ("A to B", "B to A") if reverse_overlay else ("Trace", "Overlay")
@@ -787,9 +802,9 @@ def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay
             ax.annotate(str(e.index), (pos / 1000, 1.0 if k == 0 else 0.0),
                         xycoords=("data", "axes fraction"), xytext=(3, -10 if k == 0 else 4),
                         textcoords="offset points", color=c, fontsize=8)  # fmt: skip
-    for e in expected or ():
-        if lo_m <= e.position_m <= hi_m:
-            ax.plot([e.position_m / 1000], [1.0], marker="o", markerfacecolor="white",
+    for want in expected or ():
+        if lo_m <= want.position_m <= hi_m:
+            ax.plot([want.position_m / 1000], [1.0], marker="o", markerfacecolor="white",
                     markeredgecolor=MUTED, transform=ax.get_xaxis_transform(),
                     clip_on=False)  # fmt: skip
     if window_m is not None:
@@ -846,7 +861,8 @@ class _Series:
 
 
 def _series(t: Trace, descending: bool | None, reverse: bool, *, second: bool) -> _Series:
-    db, dist = t.samples_db, t.distances_m
+    dist = t.distances_m
+    db: Sequence[float] = t.samples_db
     n = min(len(db), len(dist))
     positions = [e.position_m for e in t.events if e.position_m is not None
                  and math.isfinite(e.position_m)]  # fmt: skip
@@ -1025,14 +1041,14 @@ def _summary(t: Trace) -> list[str]:
     out = []
     ends = [e.position_m for e in t.events if e.position_m is not None and _is_end(e)]
     if ends:
-        out.append(f"fiber {max(ends) / 1000:.3f} km")
+        out.append(f"fiber {fmt(max(ends) / 1000, 'length_km')}")
     if t.span_m is not None:
-        out.append(f"range {t.span_m / 1000:.3f} km")
+        out.append(f"range {fmt(t.span_m / 1000, 'length_km')}")
     # Instruments that don't work them out store 0 for the totals: no fiber loses nothing.
     if t.total_loss_db:
-        out.append(f"total loss {t.total_loss_db:.2f} dB")
+        out.append(f"total loss {fmt(t.total_loss_db, 'total_loss_db')}")
     if t.orl_db:
-        out.append(f"ORL {t.orl_db:.1f} dB")
+        out.append(f"ORL {fmt(t.orl_db, 'orl_db', places=1)}")
     if t.group_index is not None:
         out.append(f"IOR {t.group_index:.4f}")
     inst = " ".join(p for p in (t.instrument.maker, t.instrument.model) if p)
@@ -1056,7 +1072,8 @@ def _verdict(trace, overlay, checks, limits: Limits, labels) -> tuple[str, bool]
             passes = t.total_loss_db <= limits.total_loss_db
             ok = ok and passes
             verb = "passes" if passes else "fails"
-            text += f"; total loss {t.total_loss_db:.2f} dB {verb} ({limits.total_loss_db:.2f} dB)"
+            limit = fmt(limits.total_loss_db, "total_loss_db")
+            text += f"; total loss {fmt(t.total_loss_db, 'total_loss_db')} {verb} ({limit})"
         parts.append(who + text)
     return ("PASS" if ok else "FAIL") + ": " + ". ".join(parts) + ".", ok
 
@@ -1122,7 +1139,7 @@ def _opt(v: float | None) -> str:
 
 
 def _num(v: float, step: float) -> str:
-    places = max(0, -math.floor(math.log10(step) + 1e-9)) if step < 1 else 0
+    places = max(0, -round_down(math.log10(step))) if step < 1 else 0
     return f"{v:.{places}f}".replace("-0", "0") if abs(v) < step / 2 else f"{v:.{places}f}"
 
 

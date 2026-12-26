@@ -146,8 +146,8 @@ sees in color:
 >>> for p in cams:
 ...     for q in lighting.check(p, s, lux=0, task="observe"):
 ...         print(q.message)
-C5: at 0 lx it sees by its own infrared, which reaches 30 m; its observe band runs to 84.4 m. Add infrared or visible light, or move the camera nearer.
-C6: at 0 lx it sees by its own infrared, which reaches 30 m; its observe band runs to 84.4 m. Add infrared or visible light, or move the camera nearer.
+C5: at 0 lx it sees by its own infrared, which reaches 30 m; its observe band runs to 84.37 m. Add infrared or visible light, or move the camera nearer.
+C6: at 0 lx it sees by its own infrared, which reaches 30 m; its observe band runs to 84.37 m. Add infrared or visible light, or move the camera nearer.
 >>> lighting.mode(s, lux=1), [lighting.check(p, s, lux=1, task="observe") for p in cams]
 ('color', [[], [], [], [], [], []])
 ```

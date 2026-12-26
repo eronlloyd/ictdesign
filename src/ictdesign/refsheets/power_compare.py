@@ -6,6 +6,8 @@ Each system is worked with one example conductor and design limit, stated on the
 are examples to compare the systems by, not the most each can do.
 """
 
+from typing import TYPE_CHECKING
+
 from ..draw.chart import Axis, LineChart, Series
 from ..draw.sheets import Column, Table
 from ..power import fmp, limited
@@ -16,6 +18,10 @@ from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 DISTANCES_M = (10, 25, 50, 75, 100, 150, 200, 300, 500, 750, 1000)
@@ -128,7 +134,7 @@ def compare_rows() -> list[tuple[str, ...]]:
              info[n][3]) for n, v in systems()]  # fmt: skip
 
 
-def compare_drawing():
+def compare_drawing() -> "Drawing":
     """The comparison table, the chart and how to read them."""
     t = Table("One circuit, side by side",
               [Column("System", 42), Column("Voltage", 26), Column("Example run", 30),

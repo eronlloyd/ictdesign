@@ -77,7 +77,7 @@ def test_drawing_has_the_curve_markers_header_and_table():
     t = synthetic()
     d = trace_drawing(t)
     assert d.title == "OTDR trace, 1310 nm, 30 ns pulse"
-    assert "fiber 8.000 km, range 8.000 km" in d.desc and "ORL 38.5 dB" in d.desc
+    assert "fiber 8 km, range 8 km" in d.desc and "ORL 38.5 dB" in d.desc
     (curve,) = curves(d)
     assert len(curve.points) <= 2 * 1200  # thinned from 10,000 samples
     assert set(metas(d)) == {"event-1", "event-2", "event-3"}
@@ -174,8 +174,8 @@ def test_check_against_limits():
     t = synthetic()
     cks = check(t, Limits(event_loss_db=0.3, reflective_loss_db=0.5, reflectance_db=-45.0))
     assert [c.passed for c in cks] == [True, False, None]  # the end is not checked
-    assert cks[1].reasons == ("loss 0.60 dB is over 0.50 dB",
-                              "reflectance -40.00 dB is over -45.00 dB")  # fmt: skip
+    assert cks[1].reasons == ("loss 0.6 dB is over 0.5 dB",
+                              "reflectance -40 dB is over -45 dB")  # fmt: skip
     assert isinstance(cks[0], EventCheck)
     assert check(t, Limits(), end_event=False)[2].passed is None  # nothing to check
     assert check(t, Limits(reflectance_db=-20.0), end_event=False)[2].passed is True
@@ -194,10 +194,10 @@ def test_failures_are_drawn_and_summarized():
                                        total_loss_db=3.0))  # fmt: skip
     words = texts(d)
     verdict = next(w for w in words if w.startswith(("PASS", "FAIL")))
-    assert verdict == "FAIL: 1 of 2 events fail; total loss 3.50 dB fails (3.00 dB)."
+    assert verdict == "FAIL: 1 of 2 events fail; total loss 3.5 dB fails (3 dB)."
     assert any(isinstance(it, Line) and it.style == "fail-marker" for it in d.items)
     assert metas(d)["event-2"]["result"] == "fail"
-    assert "fail: loss 0.60 dB is over 0.50 dB" in words
+    assert "fail: loss 0.6 dB is over 0.5 dB" in words
     ok = trace_drawing(t, limits=Limits(event_loss_db=1.0, reflective_loss_db=1.0))
     assert "PASS: 2 events pass." in texts(ok)
 

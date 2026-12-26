@@ -178,7 +178,7 @@ and TIA-568 housing colors:
 ```pycon
 >>> for row in catalog.performance(fanout):
 ...     print(*row, sep=": ")
-Insertion loss, per mated pair: ≤ 0.50 dB, mean ≤ 0.25 dB (grade C)
+Insertion loss, per mated pair: ≤ 0.5 dB, mean ≤ 0.25 dB (grade C)
 Return loss, end A: ≥ 60 dB (grade 1)
 Return loss, end B: ≥ 45 dB (grade 2)
 Cable attenuation: 1 dB/km at 1310 and 1550 nm

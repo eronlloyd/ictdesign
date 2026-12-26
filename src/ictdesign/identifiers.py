@@ -34,12 +34,18 @@ True
 'AD02-35:01 / AG13-07:A1'
 """
 
+from __future__ import annotations
+
 import math
 import re
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
 from ._compat import keywords
 from .errors import ICTDesignError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .spaces.racks import Device, RackType
 
 
 class IdentifierError(ICTDesignError):
@@ -263,7 +269,7 @@ def panel_unit(
 
 
 @keywords("digits")
-def panel_of(rack: Rack, device, rack_type, *, digits: int = 2) -> Panel:
+def panel_of(rack: Rack, device: Device, rack_type: RackType, *, digits: int = 2) -> Panel:
     """The identifier of a panel mounted in a rack: ``device`` is a ``spaces.racks.Device``
     with a position and ``rack_type`` the ``RackType`` it is in.
 

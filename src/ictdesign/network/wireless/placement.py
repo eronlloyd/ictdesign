@@ -15,6 +15,7 @@ on the plan with north up, so 90 faces north (up the page).
 ['unplaced']
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ...errors import ICTDesignError
@@ -30,7 +31,7 @@ class PlacementError(ICTDesignError):
     """A placement that can't be built."""
 
 
-def inside(p: Point, outline) -> bool:
+def inside(p: Point, outline: Sequence[Point]) -> bool:
     """Whether ``p`` is inside the polygon ``outline`` (even-odd rule; a point on an edge is
     inside).
 
@@ -101,7 +102,7 @@ class Placement:
                 return a
         raise PlacementError(f"No antenna {name!r} is placed.")
 
-    def check(self, tree: Tree, *, outline=None) -> list[Problem]:
+    def check(self, tree: Tree, *, outline: Sequence[Point] | None = None) -> list[Problem]:
         """Antennas of the tree that aren't placed, placed antennas the tree doesn't have, and
         (with the floor's ``outline``) antennas off the floor."""
         in_tree = [a.name for a in tree.antennas()]

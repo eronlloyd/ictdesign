@@ -22,10 +22,11 @@ none, and two elements with the same description share a row.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
 from ..draw.text import text_width, wrap
-from .elements import Box, Element, Label, Point
+from .elements import Box, Element, Label, Point, SchematicError
 
 if TYPE_CHECKING:
     from .schematic import Schematic
@@ -45,7 +46,7 @@ class Frame(Box):
     moves = False
 
 
-def legend_entries(elements) -> list[tuple[str, Element]]:
+def legend_entries(elements: Iterable[Element]) -> list[tuple[str, Element]]:
     """Each distinct ``(description, sample)`` among ``elements``, in the order they first
     appear. Elements on the *notes* layer (a legend's own samples) are left out.
 
@@ -69,7 +70,7 @@ def legend_entries(elements) -> list[tuple[str, Element]]:
     return list(seen.items())
 
 
-def device_entries(elements) -> list[tuple[str, str]]:
+def device_entries(elements: Iterable[Element]) -> list[tuple[str, str]]:
     """Each IEEE C37.2 device function among ``elements``, by number, with its name.
 
     Parameters
@@ -95,12 +96,15 @@ def device_entries(elements) -> list[tuple[str, str]]:
         if e.device and e.layer_name.split("/")[0] != LAYER:
             for code, name in device_functions(e.device):
                 seen.setdefault(code, name)
-    return sorted(seen.items(), key=lambda kv: (int(re.match(r"\d+", kv[0])[0]), kv[0]))
+    return sorted(seen.items(), key=lambda kv: (int(re.split(r"\D", kv[0])[0]), kv[0]))
 
 
 def _sample(entry_of: Element) -> Element:
     """A fresh sample for ``entry_of``'s row, going right, on the notes layer."""
-    sample = entry_of.legend()[1]
+    row = entry_of.legend()
+    if row is None:
+        raise SchematicError(f"A {type(entry_of).__name__} has no legend entry.")
+    sample = row[1]
     sample.right().layer(LAYER)
     if sample.rotates:
         sample.length(SAMPLE_MM)
@@ -113,7 +117,7 @@ def _measure(d: Schematic, sample: Element) -> tuple[float, float, float, float]
 
     probe = Schematic(unit_mm=d.ctx.unit_mm, font_mm=d.ctx.font_mm, symbols=d.ctx.symbols)
     probe.add(sample)
-    return probe.bounds()
+    return probe.bounds() or (0.0, 0.0, 0.0, 0.0)
 
 
 def _framed(d: Schematic, at: Point | None, build) -> Frame:
@@ -125,8 +129,8 @@ def _framed(d: Schematic, at: Point | None, build) -> Frame:
     here, theta = d.here, d.theta
     first = len(d.elements)
     w, h = build((at[0] + PAD_MM, at[1] + PAD_MM))
-    frame = Frame("", w + 2 * PAD_MM, h + 2 * PAD_MM).right().anchor("nw").at(at)
-    d.add(frame)
+    frame = Frame("", w + 2 * PAD_MM, h + 2 * PAD_MM)
+    d.add(frame.right().anchor("nw").at(at))
     d.elements.insert(first, d.elements.pop())
     d.here, d.theta = here, theta
     return frame
@@ -198,8 +202,14 @@ def legend(d: Schematic, at: Point | None = None, *, title: str = "Legend") -> F
     return _framed(d, at, build)
 
 
-def notes(d: Schematic, texts, at: Point | None = None, *, title: str = "General notes",
-          width_mm: float = 90.0) -> Frame:  # fmt: skip
+def notes(
+    d: Schematic,
+    texts: Sequence[str],
+    at: Point | None = None,
+    *,
+    title: str = "General notes",
+    width_mm: float = 90.0,
+) -> Frame:
     """Add numbered general notes, framed and wrapped to ``width_mm``, with their top left at
     ``at`` (by default under the legend if there is one, else 10 mm right of the drawing).
     Return the frame.

@@ -15,6 +15,8 @@ plan drawings can tint them and the layout checks can test them for overlaps.
 1000.0
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from functools import cache
 
@@ -56,8 +58,9 @@ class Clearance:
 
     def union(self, other: Clearance) -> Clearance:
         """The larger of the two on every side: what meets both."""
+        front, rear, left, right = (max(self.side(s), other.side(s)) for s in SIDES)
         return Clearance(
-            *(max(self.side(s), other.side(s)) for s in SIDES),
+            front, rear, left, right,
             name=" + ".join(n for n in (self.name, other.name) if n),
             slug="+".join(n for n in (self.slug, other.slug) if n),
             source="; ".join(n for n in (self.source, other.source) if n),

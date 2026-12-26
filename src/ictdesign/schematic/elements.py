@@ -22,9 +22,12 @@ Elements carry data (``id``, ``data``) for labels and for ``Meta`` on interactiv
 check nothing: checks stay with the models a schematic is drawn from.
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
+from typing import Any
 
 from .._compat import keywords
 from ..draw.drawing import annotation, shape_bounds, walk
@@ -33,6 +36,7 @@ from ..draw.shapes import Line as LineShape
 from ..draw.text import text_width
 from ..draw.transform import IDENTITY, Transform
 from ..errors import ICTDesignError
+from ..precision import round_up
 
 Point = tuple[float, float]
 
@@ -119,7 +123,7 @@ class Element:
     ends: tuple[str, str] | None = None  # entry and exit anchors, whatever the direction
     obstacle = False  # routes keep out of it (``Schematic.route``)
     legend_text = ""  # what it means, in a legend; empty leaves it out
-    ident_type: type | None = None  # its TIA-606 identifier's class, if it takes one
+    ident_type: Any = None  # its TIA-606 identifier's class, if it takes one
 
     def __init__(self, label: str = "", *, device: str = "", ident: object = None, id: str = "",
                  layer: str = "", **data: object):  # fmt: skip
@@ -153,6 +157,13 @@ class Element:
     def __repr__(self) -> str:
         where = f" at {self.anchors['start']}" if self.placed else ""
         return f"<{type(self).__name__}{where} {id(self):#x}>"
+
+    @property
+    def placement(self) -> Placed:
+        """How the element was placed; an error until a schematic has placed it."""
+        if self.placed is None:
+            raise SchematicError(f"This {type(self).__name__} is not in a schematic yet.")
+        return self.placed
 
     # --- what a subclass draws -------------------------------------------------------------
 
@@ -345,7 +356,7 @@ class Element:
         group = Group(tuple(shapes), t, layer=self.layer_name, meta=meta)
         texts = self.text_items(ctx, anchors)
         bounds = self._bounds(group, texts, ctx, anchors)
-        extra = []
+        extra: list[tuple[str, str | None, float]] = []
         if rating := self.rating_text():
             extra.append((rating, None, 0.0))
         if self.device:
@@ -444,7 +455,7 @@ def _r(v: float) -> float:
 
 def _half_up(v: float) -> float:
     """Up to the next half millimeter, so fitted boxes have tidy sizes."""
-    return math.ceil(v * 2 - 1e-9) / 2
+    return round_up(v * 2) / 2
 
 
 def _round(p: Point) -> Point:
@@ -480,7 +491,7 @@ class Element2Term(Element):
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
         w = min(self.symbol_width(ctx), length_mm)
         a, b = (length_mm - w) / 2, (length_mm + w) / 2
-        shapes = []
+        shapes: list = []
         if w > 0:
             shapes += [LineShape(0, 0, a, 0, style="wire"), LineShape(b, 0, length_mm, 0,
                                                                      style="wire")]  # fmt: skip
@@ -512,7 +523,7 @@ class Arrow(Element2Term):
 
     kind = "arrow"
 
-    def __init__(self, label: str = "", *, double: bool = False, **kw):
+    def __init__(self, label: str = "", *, double: bool = False, **kw: Any):
         super().__init__(label, **kw)
         self.arrow = "both" if double else "end"
 
@@ -552,7 +563,7 @@ class Box(Element):
 
     def __init__(self, text: str = "", w_mm: float | None = None, h_mm: float | None = None, *,
                  pad_mm: float = 2.0, rx_mm: float = 0.0, label: str = "", id: str = "",
-                 layer: str = "", **data: object):  # fmt: skip
+                 layer: str = "", **data: Any):  # fmt: skip
         super().__init__(label, id=id, layer=layer, **data)
         self.text = text or (str(self.ident) if self.ident is not None else "")
         self.w_mm, self.h_mm, self.pad_mm, self.rx_mm = w_mm, h_mm, pad_mm, rx_mm
@@ -600,7 +611,7 @@ class Dot(Element):
     rotates = False
     moves = False
 
-    def __init__(self, label: str = "", *, open: bool = False, r_mm: float = 0.6, **kw):
+    def __init__(self, label: str = "", *, open: bool = False, r_mm: float = 0.6, **kw: Any):
         super().__init__(label, **kw)
         self.open, self.r_mm = open, r_mm
 
@@ -627,8 +638,15 @@ class Label(Element):
     rotates = False
     moves = False
 
-    def __init__(self, text: str, *, align: str = "middle", size_mm: float | None = None,
-                 style: str = "label", **kw):  # fmt: skip
+    def __init__(
+        self,
+        text: str,
+        *,
+        align: str = "middle",
+        size_mm: float | None = None,
+        style: str = "label",
+        **kw: Any,
+    ):
         if align not in ("start", "middle", "end"):
             raise SchematicError(f"align must be start, middle or end, not {align!r}.")
         super().__init__("", **kw)

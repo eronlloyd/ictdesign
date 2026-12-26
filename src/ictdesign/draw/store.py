@@ -34,6 +34,7 @@ SVG can be compared shape by shape later, not only as a picture.
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from dataclasses import MISSING, dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any
@@ -311,7 +312,7 @@ def _decode(v):
 
 def _build(data: dict, components: dict[str, Component] | None = None):
     kind = data.get("type")
-    cls = TYPES.get(kind)
+    cls = TYPES.get(str(kind))
     if cls is None:
         raise StoreError(f"Unknown type {kind!r} in a stored drawing; it may have been written by "
                          "a newer version of ictdesign.")  # fmt: skip
@@ -387,7 +388,7 @@ def _schema_2(data):
     return data
 
 
-MIGRATIONS: dict[int, object] = {1: _schema_2}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {1: _schema_2}
 
 
 def loads(text: str) -> Stored:

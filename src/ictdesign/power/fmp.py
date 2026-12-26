@@ -60,7 +60,7 @@ from math import sqrt
 from .._compat import keywords
 from ..data import by_slug
 from ..errors import ICTDesignError
-from ..precision import within
+from ..precision import fmt, within
 from .conductors import Conductor, loop_ohm
 
 __all__ = [
@@ -468,8 +468,9 @@ def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | C
         else:
             why = "the transmitter's and receiver's channel limits"
         per = " per channel" if channels > 1 else ""
-        fail(f"{load_w:g} W needs {current:.2f} A{per}; {length_m:g} m of {conductor.text} "
-             f"carries {limit_a:.2f} A{per} at most ({why}).")  # fmt: skip
+        fail(f"{load_w:g} W needs {fmt(current, 'current_a')}{per}; {length_m:g} m of "
+             f"{conductor.text} "
+             f"carries {fmt(limit_a, 'limit_a')}{per} at most ({why}).")  # fmt: skip
     receiver_v = round(v - current * r, 2)
     input_w = round(channels * current * v, 2)
     return LinkResult(name, transmitter, receiver, ct, conductor, length_m, load_w, channels,

@@ -30,8 +30,10 @@ says whether they cross, as a TIA-568 duplex channel must (transmit meets receiv
 []
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
 from .._compat import keywords, renamed
 from ..errors import ICTDesignError
@@ -220,8 +222,14 @@ class Plant:
         return cls(devices)
 
     @keywords("assembly")
-    def connect(self, a: list[tuple[str, Side, str]], b: list[tuple[str, Side, str]],
-                *, assembly: Assembly | None = None, **fields) -> Cable:  # fmt: skip
+    def connect(
+        self,
+        a: list[tuple[str, Side, str]],
+        b: list[tuple[str, Side, str]],
+        *,
+        assembly: Assembly | None = None,
+        **fields: Any,
+    ) -> Cable:
         """Add a cable from (device, side, port) triples on each end; returns it."""
         cable = Cable(tuple(Termination(*t) for t in a), tuple(Termination(*t) for t in b),
                       assembly, **fields)  # fmt: skip

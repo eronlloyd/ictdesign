@@ -4,6 +4,7 @@ NEMA VE 1 load class, and how a class's rating falls when the supports are farth
 its span."""
 
 import math
+from typing import TYPE_CHECKING
 
 from ..cabling.cables import CABLE_TYPES, CableLine
 from ..draw.chart import Axis, LineChart, Series
@@ -14,6 +15,10 @@ from ..units import in_to_mm
 from .blocks import GAP_MM, chart, column, compose, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 DEPTH_IN = 4
@@ -102,7 +107,7 @@ def span_table() -> DataTable:
                               "kg/m") for s in SPANS_M)), rows)  # fmt: skip
 
 
-def tray_drawing():
+def tray_drawing() -> "Drawing":
     """The fill and weight tables beside the span chart."""
     fill = Table(f"Cables per {DEPTH_IN} in deep ladder tray",
                  [Column("50 % / 25 %", 34), *(Column(f"{w} in", 26, "end") for w in WIDTHS_IN)],

@@ -26,9 +26,10 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from . import __version__
+from .precision import fmt
 
 PASS, FAIL, USAGE = 0, 1, 2
 
@@ -95,7 +96,7 @@ def _write_atomic(cat, out: Path, page: str, pdf: bool | None) -> list[Path]:
     return final
 
 
-def cmd_catalog(args, out, err, stdin) -> int:
+def cmd_catalog(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling import catalog
 
     fmt = args.format or ("csv" if args.skus.lower().endswith(".csv") else "toml")
@@ -169,18 +170,24 @@ def _power_text(r, wavelength_nm: int | None = None) -> str:
     at = f" at {wavelength_nm} nm" if wavelength_nm else ""
     rows = [
         ("Equipment", r.preset.label),
-        ("Path attenuation", f"{r.inp.attenuation_max_db:.2f} dB{at}"),
-        ("Supported attenuation", f"{r.min_attenuation_db:.2f} to {r.max_attenuation_db:.2f} dB"),
-        ("Received power", f"{r.rx_power_min_dbm:.2f} to {r.rx_power_max_dbm:.2f} dBm"),
-        ("Sensitivity margin", f"{r.sensitivity_margin_db:.2f} dB"),
-        ("Budget used", f"{r.used_pct:.0f} %"),
+        ("Path attenuation", f"{fmt(r.inp.attenuation_max_db, 'db')}{at}"),
+        (
+            "Supported attenuation",
+            f"{fmt(r.min_attenuation_db, 'db', unit=False)} to {fmt(r.max_attenuation_db, 'db')}",
+        ),
+        (
+            "Received power",
+            f"{fmt(r.rx_power_min_dbm, 'dbm', unit=False)} to {fmt(r.rx_power_max_dbm, 'dbm')}",
+        ),
+        ("Sensitivity margin", fmt(r.sensitivity_margin_db, "db")),
+        ("Budget used", fmt(r.used_pct, "pct")),
         ("Result", "pass" if r.passes else f"FAIL: {r.problem}"),
     ]
     w = max(len(k) for k, _ in rows)
     return "\n".join(f"{k.ljust(w)}  {v}" for k, v in rows)
 
 
-def cmd_budget(args, out, err, stdin) -> int:
+def cmd_budget(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical.budget import POWER_PRESETS
 
     if args.list:
@@ -212,7 +219,7 @@ def _budget_loss(ch, preset: str, waves) -> tuple[int, float]:
     return max(((int(nm), ch.total_loss(int(nm))) for nm in waves), key=lambda w: w[1])
 
 
-def cmd_channel(args, out, err, stdin) -> int:
+def cmd_channel(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel, wavelengths_for
 
     spec = _toml(_read(args.file, stdin), args.file)
@@ -237,8 +244,8 @@ def cmd_channel(args, out, err, stdin) -> int:
             }
         )
         lines += ["", f"Loss at {nm} nm (TIA-568.3 maxima)"]
-        lines += [f"  {r.what}: {r.db:.2f} dB" for r in rows]
-        lines.append(f"  Total: {total:.2f} dB")
+        lines += [f"  {r.what}: {fmt(r.db, 'db')}" for r in rows]
+        lines.append(f"  Total: {fmt(total, 'db')}")
     ok = not problems
     preset = args.preset or spec.get("preset")
     if preset and not problems:
@@ -278,7 +285,7 @@ def _traces(paths, what: str, analyze: bool = False, splitters: bool = False) ->
     return out
 
 
-def cmd_otdr(args, out, err, stdin) -> int:
+def cmd_otdr(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel
     from .optical import otdr
 
@@ -320,7 +327,7 @@ def cmd_otdr(args, out, err, stdin) -> int:
 # --- grid --------------------------------------------------------------------------------------
 
 
-def cmd_grid(args, out, err, stdin) -> int:
+def cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical import grid
 
     if args.kind == "cwdm":
@@ -344,7 +351,7 @@ def cmd_grid(args, out, err, stdin) -> int:
 # --- markups -----------------------------------------------------------------------------------
 
 
-def cmd_markups(args, out, err, stdin) -> int:
+def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import replace
 
     from .markups import (
@@ -419,7 +426,7 @@ def cmd_markups(args, out, err, stdin) -> int:
 # --- plan --------------------------------------------------------------------------------------
 
 
-def cmd_plan(args, out, err, stdin) -> int:
+def cmd_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .planning import case as cases
     from .planning.reference import PlanningError
 
@@ -585,7 +592,12 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-def main(argv: list[str] | None = None, out=None, err=None, stdin=None) -> int:
+def main(
+    argv: list[str] | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+    stdin: TextIO | None = None,
+) -> int:
     """Run ``ictutils`` with ``argv``; returns the exit code.
 
     Parameters

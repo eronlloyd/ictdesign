@@ -49,6 +49,8 @@ cable, a fanout for a breakout, and end B, in the order they are drawn, left to 
 True
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass, replace
 from functools import cache

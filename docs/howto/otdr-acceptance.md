@@ -54,7 +54,7 @@ length in the fiber (5 m at least). A clean shot passes:
 >>> result.passes
 True
 >>> print("\n".join(result.lines()))
-OTDR acceptance at 1310 nm: PASS (fiber 1,206.0 m, design 1,206.0 m)
+OTDR acceptance at 1310 nm: PASS (fiber 1,206 m, design 1,206 m)
   connection at 3 m (LC adapter): 0.38 dB, limit 0.75 dB
   connection at 1203 m (LC adapter): 0.38 dB, limit 0.75 dB
 ```
@@ -69,8 +69,8 @@ connector at the far panel fails on both:
 ... )
 >>> for p in otdr.compare(dirty, link, rl_grade="2").problems:
 ...     print(p.kind, p.position_m, "|", p.message)
-loss 1203.0 | connection at 1203 m (LC adapter): loses 1.20 dB, over its 0.75 dB limit
-reflectance 1203.0 | connection at 1203 m (LC adapter): reflects -35.0 dB, over its -45 dB limit
+loss 1203.0 | connection at 1203 m (LC adapter): loses 1.2 dB, over its 0.75 dB limit
+reflectance 1203.0 | connection at 1203 m (LC adapter): reflects -35 dB, over its -45 dB limit
 ```
 
 Each problem has a `kind`, a `message`, a `position_m`, the event it `refs` and a
@@ -89,7 +89,7 @@ link fails on its length and on every event past the first few hundred meters:
 >>> route = Channel((Equipment("Hut A", "lc"), feeder, Equipment("Hut B", "lc")))
 >>> osp = otdr.synthesize([], 4080.0, pulse_width_ns=100, seed=5)
 >>> [p.message for p in otdr.compare(osp, route).problems]
-["the fiber ends at 4,080.0 m, 80.0 m past the design's 4,000.0 m"]
+["the fiber ends at 4,080 m, 80 m past the design's 4,000 m"]
 ```
 
 Give `compare()` the cable's meters of fiber per meter of cable as `fiber_length_factor`
@@ -98,7 +98,7 @@ scales every designed position and the designed length before it compares:
 
 ```pycon
 >>> print("\n".join(otdr.compare(osp, route, fiber_length_factor=1.02).lines()))
-OTDR acceptance at 1310 nm: PASS (fiber 4,080.0 m, design 4,080.0 m)
+OTDR acceptance at 1310 nm: PASS (fiber 4,080 m, design 4,080 m)
 ```
 
 Leave it at 1 for patch cords and tight-buffered cable, where the two lengths are the same.
@@ -118,7 +118,7 @@ inside plant OS2 may lose 1.0 dB/km at 1310 nm:
 >>> near, far = (m.expected for m in otdr.compare(shot, link).matches)
 >>> spanned = otdr.compare(shot, link, span=(near, far))
 >>> print(spanned.lines()[-1])
-  span 3.0 m to 1,203.0 m: 0.48 dB (0.403 dB/km), limit 1.20 dB
+  span 3 m to 1,203 m: 0.48 dB (0.403 dB/km), limit 1.2 dB
 ```
 
 The trace drawing brackets the span and states it:
@@ -151,7 +151,7 @@ Give it the 1310 nm shot as `other` and it can:
 ```pycon
 >>> short = otdr.synthetic(link, 1310, 10, seed=3, extra=[otdr.SyntheticEvent(600.0, 0.15)])
 >>> [p.message for p in otdr.compare(bent, link, other=short).problems]
-['a bend at 600.0 m: 0.80 dB at the longer wavelength against 0.15 dB']
+['a bend at 600 m: 0.8 dB at the longer wavelength against 0.15 dB']
 ```
 
 ## Use both directions
@@ -177,8 +177,8 @@ so it reads 0.6 dB from A and a gain of 0.2 dB from B:
 >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
 >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
 >>> print("\n".join(otdr.bidirectional(a, b).lines()))
-Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
-  700.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
+Bidirectional at 1310 nm: fiber 2,000 m from A, 2,000 m from B
+  700 m: A 0.6 dB, B -0.2 dB, mean 0.2 dB (gainer)
 ```
 
 An event seen from one end only keeps that end's reading, and two traces whose ends disagree

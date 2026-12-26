@@ -20,10 +20,15 @@ wires in pin order below it, and a table of pins, colors, pairs, signals and PoE
 
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 PINS = 8
 
@@ -193,9 +198,13 @@ def _wire(x: float, y: float, w: float, h: float, pin: Pin) -> list:
 
 
 @keywords("poe", "title")
-def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"),
-                   signal: str | tuple[str, ...] = "1000base-t", *, poe: str | tuple[str, ...] = "",
-                   title: str = ""):  # fmt: skip
+def pinout_drawing(
+    wiring: tuple[str, ...] = ("T568A", "T568B"),
+    signal: str | tuple[str, ...] = "1000base-t",
+    *,
+    poe: str | tuple[str, ...] = "",
+    title: str = "",
+) -> "Drawing":
     """Each scheme's plug face, enlarged, with its wires in pin order below it, and a table of
     every pin: its wire and pair in each scheme, what it carries for each ``signal`` and its
     polarity for each ``poe`` alternative (one name, or several for a column each).

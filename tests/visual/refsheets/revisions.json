@@ -3,6 +3,14 @@
     "revision": 1,
     "digest": "fcd0d93f99d5d49217b0d5a137e536220ffafcc8b52b2823ff29f2da3dc6b7e9"
   },
+  "a-door-wired": {
+    "revision": 1,
+    "digest": "1e83d08b5f8990bc2074ba4f70c6d7f04e3e1d9aae619f940746ea42a2eef7ad"
+  },
+  "ai-interconnects": {
+    "revision": 1,
+    "digest": "c131a13bd5c98ed4c9f34243c8bbd9484406995dadc18df63e5fc004d6f66a62"
+  },
   "av-transports": {
     "revision": 1,
     "digest": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4"
@@ -18,6 +26,10 @@
   "breakouts": {
     "revision": 1,
     "digest": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488"
+  },
+  "busbar-and-liquid-loop": {
+    "revision": 1,
+    "digest": "25cdd6e01fa691c9601411d42a77077801176c69af9e3c0cfc2700f24698f1ce"
   },
   "cable-categories": {
     "revision": 1,
@@ -80,8 +92,8 @@
     "digest": "24605183c85c5c5e86aedf7e6eccac204d10c141b439178e9b4798fb1ca693cc"
   },
   "display-size": {
-    "revision": 1,
-    "digest": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4"
+    "revision": 2,
+    "digest": "7a62f74426eebce89528599f188b4246732acaaf031affdf0ce5d1205aaf41c6"
   },
   "door-hardware-at-a-glance": {
     "revision": 2,
@@ -96,8 +108,8 @@
     "digest": "b62a8d6e24452b23446547495641cb16a9d7c518148631ecd8758eda25676302"
   },
   "dwdm-grids": {
-    "revision": 1,
-    "digest": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b"
+    "revision": 2,
+    "digest": "a41dd9bad20c19a5d1a486026e0759660773ee2291f02dadf321cf6115a5b456"
   },
   "end-face-zones": {
     "revision": 1,
@@ -144,8 +156,12 @@
     "digest": "425076c59c5f9e02ae99fcfc6b60027701b1b7c7c52249119239b49bb30702cc"
   },
   "leaf-spine-fabrics": {
+    "revision": 2,
+    "digest": "a89f2da6ca92296153261bcf87bc6f7a4a80943e2ce833185ba45e7514985f13"
+  },
+  "link-fault-guide": {
     "revision": 1,
-    "digest": "f2f068cc0e13aea27667306dde0ccdb5a5a69735dffcd0ee42bcb210acc390d8"
+    "digest": "4636aacf12f818b1850e665324cf1c76cd05ea5d80883b0eefa69f9ca52fccd0"
   },
   "mpo-polarity": {
     "revision": 1,
@@ -156,8 +172,8 @@
     "digest": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f"
   },
   "otdr-event-signatures": {
-    "revision": 1,
-    "digest": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2"
+    "revision": 2,
+    "digest": "2650f8d689af601be0685e271d63bc16290434638a909c9494efa7d1bd82fd81"
   },
   "plug-id-card": {
     "revision": 1,
@@ -200,8 +216,8 @@
     "digest": "a92958c7f1f5839aa7467593e43168d2b2756736fcd722441402f0d348211414"
   },
   "reading-an-otdr-trace": {
-    "revision": 2,
-    "digest": "452dc42911c61bb4a57e36338d3df1faf0594e892677ec5e200e198fc7ef5010"
+    "revision": 3,
+    "digest": "191a48877efdce2502edd269cb829429f7d6798937c51e75105f22ad3af1e214"
   },
   "rf-basics": {
     "revision": 2,
@@ -244,12 +260,12 @@
     "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"
   },
   "tier1-testing": {
-    "revision": 1,
-    "digest": "b0bb84b1d527038b45fbf8c03d743d44d02a983606047b690aa374dd2b4c0700"
+    "revision": 2,
+    "digest": "06487dbe90d70dceebed5a6e5f307d96b909a291069b40d89e22345770f62166"
   },
   "transceiver-names": {
-    "revision": 2,
-    "digest": "558d45004b38ca47990db8219cf89574dd327e37f2a4bcc5c7374232dc64b3cc"
+    "revision": 3,
+    "digest": "2deaf2cfeb4fd4ce1d4a9e04487e9cbd10c2a4d0e4b5537cace173e2f7a472ee"
   },
   "tray-fill-and-spans": {
     "revision": 1,
@@ -262,6 +278,10 @@
   "ups-topologies": {
     "revision": 1,
     "digest": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a"
+  },
+  "vehicle-barrier-ratings": {
+    "revision": 1,
+    "digest": "33d482407c1fc3c822d4972bcbe4e9912362416544cc41061e0a1c068724a852"
   },
   "wavelength-bands": {
     "revision": 1,

@@ -39,6 +39,7 @@ True
 
 import math
 import re
+from typing import Any
 
 from ..draw.shapes import Arc, Circle, Polyline, Rect, Text
 from ..draw.shapes import Line as LineShape
@@ -133,7 +134,7 @@ class Breaker(Element2Term):
     default_layer = "power"
     symbol_mm = 4.0
 
-    def __init__(self, label: str = "", *, drawout: bool = False, **kw):
+    def __init__(self, label: str = "", *, drawout: bool = False, **kw: Any):
         super().__init__(label, **kw)
         self.drawout = drawout
         if drawout:
@@ -200,7 +201,7 @@ class Disconnect(Element2Term):
     default_layer = "power"
     symbol_mm = 5.0
 
-    def __init__(self, label: str = "", *, closed: bool = False, **kw):
+    def __init__(self, label: str = "", *, closed: bool = False, **kw: Any):
         super().__init__(label, **kw)
         self.closed = closed
 
@@ -398,7 +399,7 @@ class TransferSwitch(Box):
     legend_text = "Transfer switch"
     default_layer = "power"
 
-    def __init__(self, text: str = "ATS", *, alternate: str = "west", **kw):
+    def __init__(self, text: str = "ATS", *, alternate: str = "west", **kw: Any):
         if alternate not in ("west", "east"):
             raise SchematicError(f"alternate is west or east, not {alternate!r}.")
         super().__init__(text, **kw)
@@ -427,7 +428,7 @@ class UPS(Box):
     legend_text = "Uninterruptible power supply (UPS)"
     default_layer = "power"
 
-    def __init__(self, label: str = "", *, battery: bool = False, **kw):
+    def __init__(self, label: str = "", *, battery: bool = False, **kw: Any):
         super().__init__("", label=label, **kw)
         self.with_battery = battery
 
@@ -477,7 +478,7 @@ class Rectifier(Box):
     legend_text = "Rectifier"
     default_layer = "power"
 
-    def __init__(self, label: str = "", **kw):
+    def __init__(self, label: str = "", **kw: Any):
         super().__init__("", label=label, **kw)
 
     def size(self, ctx: Context) -> tuple[float, float]:
@@ -509,7 +510,7 @@ class Panelboard(Box):
     legend_text = "Panelboard or switchboard"
     default_layer = "power"
 
-    def __init__(self, text: str = "", taps: int = 1, **kw):
+    def __init__(self, text: str = "", taps: int = 1, **kw: Any):
         if taps < 1:
             raise SchematicError("A panelboard needs at least one tap.")
         super().__init__(text, **kw)
@@ -570,7 +571,7 @@ class RackPDU(Box):
     legend_text = "Rack power distribution unit (PDU)"
     default_layer = "power"
 
-    def __init__(self, text: str = "", *, outlets: int = 6, **kw):
+    def __init__(self, text: str = "", *, outlets: int = 6, **kw: Any):
         super().__init__(text, **kw)
         self.text = _lines(text, self.ratings())
         self.outlets = outlets

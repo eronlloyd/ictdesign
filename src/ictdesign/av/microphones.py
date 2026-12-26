@@ -39,8 +39,8 @@ another 6 dB:
 
 >>> [str(p) for p in check_gain("Lectern", d0_m=12, d1_m=4, d2_m=4.5, ds_m=0.6, ead_m=2,
 ...                             nom=4)]  # doctest: +NORMALIZE_WHITESPACE
-['error (feedback): Lectern: 13.0 dB of potential acoustic gain with 4 open microphones, under
- the 15.6 dB needed. Move the microphone closer to the talker, the loudspeakers farther from
+['error (feedback): Lectern: 12.98 dB of potential acoustic gain with 4 open microphones, under
+ the 15.56 dB needed. Move the microphone closer to the talker, the loudspeakers farther from
  the microphone, or open fewer microphones.']
 
 Every value is pending validation (#411).
@@ -50,14 +50,19 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from math import hypot, log10, radians, tan
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point, bounding_box
-from ..precision import EPS
+from ..precision import EPS, fmt
 from .problems import Problem
 from .rooms import Room
 from .seating import SeatingPlan
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 __all__ = [
     "MicError",
@@ -214,8 +219,8 @@ def check_gain(name: str, *, d0_m: float, d1_m: float, d2_m: float, ds_m: float,
     return [
         Problem(
             "feedback",
-            f"{name}: {pag:.1f} dB of potential acoustic gain with {mics}, under the "
-            f"{nag:.1f} dB needed. Move the microphone closer to the talker, the loudspeakers "
+            f"{name}: {fmt(pag, 'db')} of potential acoustic gain with {mics}, under the "
+            f"{fmt(nag, 'db')} needed. Move the microphone closer to the talker, the loudspeakers "
             "farther from the microphone, or open fewer microphones.",
             refs=(name,),
             source=_rule()["source"],
@@ -227,7 +232,7 @@ COVERED = "#1b64be"
 MISSED = "#f18a59"
 
 
-def mic_plan(room: Room, mics: Sequence[PlacedMic], seats: SeatingPlan):
+def mic_plan(room: Room, mics: Sequence[PlacedMic], seats: SeatingPlan) -> "Drawing":
     """The microphone zones in plan, as a fitted ``draw.Drawing`` in mm: the room's walls, each
     seat filled by whether a microphone picks it up, each microphone with its pickup circle and
     name, and a legend."""

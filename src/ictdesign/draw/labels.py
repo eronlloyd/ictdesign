@@ -25,12 +25,17 @@ import itertools
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
 from ..geometry.plan import line_length, offset_curve, point_along
 from .drawing import text_box
 from .shapes import Group, Meta, Style, Text
 from .text import text_width
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from . import Drawing
+
 
 __all__ = [
     "ALIGNS",
@@ -383,8 +388,14 @@ def _leader(anchor, ring) -> tuple[float, float]:
     return min(mids, key=lambda m: math.dist(m, anchor))
 
 
-def place_labels(drawing, labels: Sequence[Label], *, avoid: Sequence[str] = (),
-                 margin: float | None = None, leader_style: str = "") -> Placement:  # fmt: skip
+def place_labels(
+    drawing: "Drawing",
+    labels: Sequence[Label],
+    *,
+    avoid: Sequence[str] = (),
+    margin: float | None = None,
+    leader_style: str = "",
+) -> Placement:
     """Place labels where they are clear of the drawing and of each other, as QGIS's
     placement engine does: each tries its candidates in turn (round a point, along a line,
     inside an area), highest ``priority`` first, and takes the first that touches nothing.
@@ -439,13 +450,13 @@ def place_labels(drawing, labels: Sequence[Label], *, avoid: Sequence[str] = (),
         label = labels[i]
         keep = label.size * 0.2 if margin is None else margin
         gap = label.clearance + keep * 2  # clear of its own target, past the margin
-        t = label.target
-        if len(t) == 2 and not isinstance(t[0], tuple | list):
-            near = _around(label, float(t[0]), float(t[1]), gap)
+        spot = label.target
+        if len(spot) == 2 and not isinstance(spot[0], tuple | list):
+            near = _around(label, float(spot[0]), float(spot[1]), gap)
         elif label.area:
-            near = _inside(label, [(float(x), float(y)) for x, y in t])
+            near = _inside(label, [(float(x), float(y)) for x, y in spot])
         else:
-            near = _along(label, [(float(x), float(y)) for x, y in t], gap)
+            near = _along(label, [(float(x), float(y)) for x, y in spot], gap)
         chosen = None
         for cand in near:
             ring = _ring(cand)
