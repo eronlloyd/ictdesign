@@ -263,19 +263,48 @@ def _get(node, key: str):
     return value.get_object() if value is not None else None
 
 
-def _from_pdf(data: bytes, cap: int) -> list[Embedded]:
+def pdf_carriers(data: bytes) -> tuple[bool, list[int], int]:
+    """Where a PDF holds a design: whether as an attachment, the pages that point to one (from
+    0), and how many pages there are.
+
+    Parameters
+    ----------
+    data
+        The PDF's bytes.
+
+    Returns
+    -------
+    tuple[bool, list[int], int]
+        Attached or not, the pages, and the number of pages.
+
+    Raises
+    ------
+    EmbedError
+        The PDF can't be read.
+    """
+    attached, carried, total = _pdf_documents(data)
+    return bool(attached), sorted(i for pages in carried.values() for i in pages), total
+
+
+def _pdf_documents(data: bytes) -> tuple[list[bytes], dict[bytes, list[int]], int]:
+    """The documents attached, those the pages point to with their pages, and the page count."""
     reader = _reader(data)
-    # Each document found, and the pages that carry it: none when only the attachment does.
     carried: dict[bytes, list[int]] = {}
     try:
-        for text in reader.attachments.get(FILE_NAME) or []:
-            carried.setdefault(text, [])
+        attached = list(reader.attachments.get(FILE_NAME) or [])
         for i, page in enumerate(reader.pages):
             private = _get(_get(_get(page, "/PieceInfo"), "/" + PIECE), "/Private")
             if hasattr(private, "get_data"):
                 carried.setdefault(private.get_data(), []).append(i)
     except Exception as e:  # pypdf raises several types for a broken file
         raise EmbedError(f"The PDF's embedded files can't be read: {e}") from e
+    return attached, carried, len(reader.pages)
+
+
+def _from_pdf(data: bytes, cap: int) -> list[Embedded]:
+    attached, on, _ = _pdf_documents(data)
+    # Each document found, and the pages that carry it: none when only the attachment does.
+    carried = {text: on.get(text, []) for text in [*attached, *on]}
     if not carried:
         return []
     now = pdf_fingerprint(data)
@@ -446,7 +475,8 @@ def _from_svg(svg: str, cap: int) -> list[Embedded]:
     out = []
     for e in _tree(svg).iter(_SVG + "metadata"):
         if e.get("id") == SVG_ID:
-            text = e.text or ""
+            # A program that signs the file (C2PA content credentials) adds its own element in here.
+            text = (e.text or "") + "".join(child.tail or "" for child in e)
             doc = _parse(_unpack(text, cap) if e.get("data-encoding") == PACKED else text)
             was = _drawn(doc, SVG_METHOD)
             out.append(_embedded(doc, was == svg_fingerprint(svg) if was else None))
@@ -456,7 +486,7 @@ def _from_svg(svg: str, cap: int) -> list[Embedded]:
 # The element with either id the library writes: the design here, a stored drawing in draw.store.
 _ELEMENT = re.compile(
     r"""<metadata\b[^>]*?\sid=["']ictdesign(?:tools)?-(?:design|model)["'][^>]*>"""
-    r"(?:<!\[CDATA\[.*?\]\]>|[^<])*</metadata\s*>",
+    r"(?:<!\[CDATA\[.*?\]\]>|.)*?</metadata\s*>",
     re.S,
 )
 

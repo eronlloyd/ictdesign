@@ -254,6 +254,8 @@ Show, save or take out the design a PDF, SVG, DXF or PNG carries.
 | `--strip` *STRIP* | write a copy without the design, to share |
 | `--parts` | with --strip, take out the names of parts too: a PDF's part map, and what a DXF's entities say |
 | `--fail-on-change` | exit 1 if the drawing was edited since, or it can't be told |
+| `--recover` | report everything the file still says about its design, what other programs took out and what can be rebuilt |
+| `--known` *KNOWN* | with --recover, a file or folder of your designs to look for it among; repeatable |
 
 ## `ictutils takeoff`
 

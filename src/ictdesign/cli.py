@@ -818,6 +818,32 @@ def _save_embedded(one, path: str, out) -> None:
         _write(path, text.encode("utf-8"))
 
 
+def _recovery(args, out, data: bytes) -> int:
+    """The report on what is left of a design, with the designs in ``--known`` to look among."""
+    from dataclasses import asdict
+
+    from .draw import embed, recover
+
+    known: dict[str, Any] = {}
+    try:
+        for path in args.known or ():
+            found = recover.designs_in(path)
+            several = len(args.known) > 1
+            known |= {str(Path(path) / n) if several else n: m for n, m in found.items()}
+        r = recover.recover(data, known=known)
+    except embed.EmbedError as e:
+        raise InputError(f"{args.file}: {e}") from None
+    except ImportError as e:
+        raise InputError(str(e)) from None
+    said = {"level": r.level, "advice": r.advice, "ids": list(r.ids),
+            "carriers": [asdict(c) for c in r.carriers],
+            "known": [{"name": k.name, "by": k.by, "share": _r(k.share)} for k in r.known],
+            "parts": [{**asdict(p), "data": dict(p.data)} for p in r.parts],
+            "layers": list(r.layers), "words": list(r.words)}  # fmt: skip
+    _emit(out, said, args.json, str(r))
+    return PASS if r.designs or r.source else FAIL
+
+
 def cmd_design(args, out, err, stdin) -> int:
     from .draw import embed
     from .serialize import model_name
@@ -827,6 +853,11 @@ def cmd_design(args, out, err, stdin) -> int:
     if args.out == "-" and args.json:
         raise InputError("-o - and --json both print; use one")
     data = _read_bytes(args.file, stdin)
+    if args.recover or args.known:
+        if args.out or args.strip or args.id or args.fail_on_change:
+            raise InputError("--recover only reports; run it without -o, --strip, --id or "
+                             "--fail-on-change")  # fmt: skip
+        return _recovery(args, out, data)
     try:
         if args.strip:
             stripped = embed.strip_design(data, parts=args.parts)
@@ -1234,6 +1265,12 @@ def parser() -> argparse.ArgumentParser:
                    "what a DXF's entities say")  # fmt: skip
     p.add_argument("--fail-on-change", action="store_true",
                    help="exit 1 if the drawing was edited since, or it can't be told")  # fmt: skip
+    p.add_argument("--recover", action="store_true",
+                   help="report everything the file still says about its design, what other "
+                   "programs took out and what can be rebuilt")  # fmt: skip
+    p.add_argument("--known", action="append", metavar="PATH",
+                   help="with --recover, a file or folder of your designs to look for it among; "
+                   "repeatable")  # fmt: skip
     p.set_defaults(run=cmd_design)
 
     p = command("takeoff", "Count what a room holds on a bare PDF plan, from one example rack.")
