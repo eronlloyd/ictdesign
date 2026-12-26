@@ -1,0 +1,412 @@
+# Racks as products: a frame, what it comes with and what can be added to it, so a rack can be
+# specified, checked and counted before any equipment goes in (#519 phase 5). Read by
+# ictdesign.spaces.rack_products.
+#
+# [[frame]]: a rack frame: its form_factor (as in racks.toml), its outer size, load_kg (what it
+# may carry, accessories included), and where they are published the clear opening between its
+# uprights and the load above which it needs a cross brace, with the positions the brace may
+# take.
+#
+# [[pitch]]: the units a frame numbers its positions in: unit (RU of 44.45 mm, EIA/ECA-310, or
+# the 48 mm OU of Open Rack), how many fit, and above_base_mm, the bottom of unit 1 over the
+# top of the frame's base plate, where it is published.
+#
+# [[part]]: a part type, as in tray_assemblies.toml: its kind, level and unit, and the frames
+# it is made for. load_kg is what one of it may carry, max_weight_kg the most it may weigh, and
+# takes_units the units it uses up.
+#
+# [[line]]: quantity of a part that every rack on a frame comes with. A part with no line is an
+# option.
+#
+# Generic names only, no makers' part numbers. The OCP documents are listed in
+# ocp_documents.toml.
+
+# --- frames --------------------------------------------------------------------------------------
+
+[[frame]]
+slug = "two-post-45u"
+name = "Two-post telecom rack, 45U, 3 in channel"
+form_factor = "2-post-frame"
+outer_width_mm = 516
+outer_height_mm = 2134
+outer_depth_mm = 381
+load_kg = 453
+source = "Typical of makers' data sheets for an 84 in (2134 mm) aluminum two-post rack, 20.3 in wide on a 15 in base, 1,000 lb (453 kg) static, checked 2026-12-25 (needs validation, pending)"
+
+[[frame]]
+slug = "orv3"
+name = "Open Rack V3 frame, 44 OU"
+form_factor = "4-post-frame"
+outer_width_mm = 600
+outer_height_mm = 2286
+outer_depth_mm = 1068
+opening_width_mm = 543.4
+load_kg = 1400
+brace_over_kg = 800
+brace_first_unit = 18
+brace_last_unit = 27
+brace_unit = 23
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2; opening between the inner vertical members from OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), figure 6.1.1"
+
+# --- units --------------------------------------------------------------------------------------
+
+[[pitch]]
+slug = "two-post-45u-ru"
+frame = "two-post-45u"
+unit = "RU"
+unit_mm = 44.45
+count = 45
+source = "EIA/ECA-310 rack unit; 45 units is typical of makers' 84 in two-post racks (needs validation, pending)"
+
+[[pitch]]
+slug = "orv3-ou"
+frame = "orv3"
+unit = "OU"
+unit_mm = 48
+count = 44
+above_base_mm = 3.79
+source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.2 and figure 6.1.2.1: 48 mm OpenU, whose second boundary is 99.79 mm over the base plate, so unit 1 starts 99.79 - 2 x 48 = 3.79 mm over it; 44 OU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3"
+
+[[pitch]]
+slug = "orv3-ru"
+frame = "orv3"
+unit = "RU"
+unit_mm = 44.45
+count = 47
+above_base_mm = 3.79
+source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.3: 44.45 mm units, whose second boundary is 92.69 mm over the base plate, so unit 1 starts 92.69 - 2 x 44.45 = 3.79 mm over it; 47 RU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3"
+
+# --- two-post parts ------------------------------------------------------------------------------
+
+[[part]]
+slug = "rack-upright-3in"
+name = "Rack upright, 3 in channel, tapped rails"
+kind = "upright"
+level = "element"
+unit = "each"
+frames = ["two-post-45u"]
+source = "Two uprights a two-post rack: typical of makers' data sheets (needs validation, pending)"
+
+[[part]]
+slug = "rack-top-angle"
+name = "Rack top angle"
+kind = "top-angle"
+level = "element"
+unit = "each"
+frames = ["two-post-45u"]
+source = "Two top angles a two-post rack, one each side of the uprights: typical of makers' data sheets (needs validation, pending)"
+
+[[part]]
+slug = "rack-base-angle"
+name = "Rack base angle"
+kind = "base-angle"
+level = "element"
+unit = "each"
+frames = ["two-post-45u"]
+source = "Two base angles a two-post rack, with holes for floor anchors: typical of makers' data sheets (needs validation, pending)"
+
+[[part]]
+slug = "rack-assembly-bolt"
+name = "Rack assembly bolt, nut and lock washer"
+kind = "bolt"
+level = "hardware"
+unit = "each"
+frames = ["two-post-45u"]
+source = "Twelve bolts join a two-post rack's uprights to its angles: typical of makers' data sheets (needs validation, pending)"
+
+[[part]]
+slug = "rack-screw-12-24"
+name = "Equipment mounting screw, 12-24"
+kind = "screw"
+level = "hardware"
+unit = "each"
+frames = ["two-post-45u"]
+source = "24 to 40 screws ship with a two-post rack in makers' data sheets; the smaller count is used (needs validation, pending)"
+
+[[part]]
+slug = "rack-vertical-manager"
+name = "Vertical cable manager, rack height"
+kind = "vertical-manager"
+level = "accessory"
+unit = "each"
+frames = ["two-post-45u"]
+source = "Vertical cable managers bolt to either side of a two-post rack and are shared by racks in a row: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "rack-horizontal-manager-2u"
+name = "Horizontal cable manager, 2U"
+kind = "horizontal-manager"
+level = "accessory"
+unit = "each"
+frames = ["two-post-45u"]
+takes_units = 2
+source = "Horizontal cable managers take one or two units: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "rack-runway-kit"
+name = "Runway-to-rack mounting kit"
+kind = "runway-kit"
+level = "accessory"
+unit = "each"
+frames = ["two-post-45u"]
+source = "A plate and J-bolts tie a ladder runway to the rack's top angles, which braces the rack: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "rack-busbar"
+name = "Rack grounding busbar"
+kind = "busbar"
+level = "accessory"
+unit = "each"
+frames = ["two-post-45u"]
+source = "ANSI/TIA-607 rack bonding: equipment bonds to a rack bonding conductor or a rack busbar (needs validation, pending)"
+
+[[part]]
+slug = "rack-bonding-jumper"
+name = "Rack bonding jumper kit, two-hole lug"
+kind = "bonding-jumper"
+level = "accessory"
+unit = "each"
+frames = ["two-post-45u"]
+source = "ANSI/TIA-607 rack bonding: each rack bonds to the room's bonding system on its own, never through the next rack (needs validation, pending)"
+
+[[part]]
+slug = "rack-floor-anchor-kit"
+name = "Floor anchor kit, four anchors"
+kind = "anchor-kit"
+level = "accessory"
+unit = "each"
+frames = ["two-post-45u"]
+source = "A two-post rack is anchored to the floor through its base angles, commonly at four points; the anchor is chosen for the floor (needs validation, pending)"
+
+# --- Open Rack V3 parts --------------------------------------------------------------------------
+
+[[part]]
+slug = "orv3-frame"
+name = "Open Rack V3 frame, welded or assembled"
+kind = "frame"
+level = "element"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 6"
+
+[[part]]
+slug = "orv3-caster"
+name = "Caster"
+kind = "caster"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.6: four swivel casters, inside the rack's envelope; spare from the Meta specification, section 12.1"
+
+[[part]]
+slug = "orv3-leveler"
+name = "Leveling foot"
+kind = "leveler"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.7, which gives no count: four, one a corner, is assumed (needs validation, pending)"
+
+[[part]]
+slug = "orv3-ground-screw"
+name = "Green grounding screw, 8 mm hex head"
+kind = "ground-screw"
+level = "hardware"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 9: M5 grounding screws come with the rack; two for a two-hole lug is assumed (needs validation, pending)"
+
+[[part]]
+slug = "orv3-side-panel"
+name = "Side panel, air containment"
+kind = "side-panel"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.3"
+
+[[part]]
+slug = "orv3-cable-tray"
+name = "Front cable management tray kit, 3090 mm² a side"
+kind = "cable-tray"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.4"
+
+[[part]]
+slug = "orv3-busbar"
+name = "48 V busbar assembly"
+kind = "busbar"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.5"
+
+[[part]]
+slug = "orv3-filler-1ou"
+name = "Air filler blank, 1 OU"
+kind = "filler"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+takes_units = 1
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.6: blanks of several sizes close every unused position"
+
+[[part]]
+slug = "orv3-containment-extension"
+name = "Containment extension to 2413 mm"
+kind = "containment-extension"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.7"
+
+[[part]]
+slug = "orv3-it-bracket"
+name = "IT support bracket, pair"
+kind = "it-bracket"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+load_kg = 80
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.8: 80 kg a set"
+
+[[part]]
+slug = "orv3-power-shelf-bracket"
+name = "Power shelf support bracket, pair"
+kind = "power-shelf-bracket"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.9"
+
+[[part]]
+slug = "orv3-cross-brace"
+name = "Cross brace kit, 1 OU"
+kind = "cross-brace"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+takes_units = 1
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.2 and 12.10"
+
+[[part]]
+slug = "orv3-front-door"
+name = "Front door"
+kind = "front-door"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.11"
+
+[[part]]
+slug = "orv3-rear-door"
+name = "Rear door, split, or rear door heat exchanger"
+kind = "rear-door"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+max_weight_kg = 150
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.11: the rear door and its spacer weigh 150 kg at most"
+
+[[part]]
+slug = "orv3-stabilizer"
+name = "Stabilizer"
+kind = "stabilizer"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.12: left and right are the same part"
+
+[[part]]
+slug = "orv3-cable-clip"
+name = "Front cable clip, plastic"
+kind = "cable-clip"
+level = "hardware"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.13"
+
+[[part]]
+slug = "orv3-busbar-cover"
+name = "Busbar access cover"
+kind = "busbar-cover"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 12.14"
+
+[[part]]
+slug = "orv3-liquid-kit"
+name = "Blind mate liquid cooling kit"
+kind = "liquid-kit"
+level = "accessory"
+unit = "each"
+frames = ["orv3"]
+source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 12.15 and 14"
+
+# --- what each frame comes with ------------------------------------------------------------------
+
+[[line]]
+slug = "two-post-45u-rack-upright-3in"
+frame = "two-post-45u"
+part = "rack-upright-3in"
+quantity = 2
+source = "The part's own source, above"
+
+[[line]]
+slug = "two-post-45u-rack-top-angle"
+frame = "two-post-45u"
+part = "rack-top-angle"
+quantity = 2
+source = "The part's own source, above"
+
+[[line]]
+slug = "two-post-45u-rack-base-angle"
+frame = "two-post-45u"
+part = "rack-base-angle"
+quantity = 2
+source = "The part's own source, above"
+
+[[line]]
+slug = "two-post-45u-rack-assembly-bolt"
+frame = "two-post-45u"
+part = "rack-assembly-bolt"
+quantity = 12
+source = "The part's own source, above"
+
+[[line]]
+slug = "two-post-45u-rack-screw-12-24"
+frame = "two-post-45u"
+part = "rack-screw-12-24"
+quantity = 24
+source = "The part's own source, above"
+
+[[line]]
+slug = "orv3-orv3-frame"
+frame = "orv3"
+part = "orv3-frame"
+quantity = 1
+source = "The part's own source, above"
+
+[[line]]
+slug = "orv3-orv3-caster"
+frame = "orv3"
+part = "orv3-caster"
+quantity = 4
+source = "The part's own source, above"
+
+[[line]]
+slug = "orv3-orv3-leveler"
+frame = "orv3"
+part = "orv3-leveler"
+quantity = 4
+source = "The part's own source, above"
+
+[[line]]
+slug = "orv3-orv3-ground-screw"
+frame = "orv3"
+part = "orv3-ground-screw"
+quantity = 2
+source = "The part's own source, above"

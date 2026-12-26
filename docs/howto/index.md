@@ -75,6 +75,9 @@ package covers.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, field-made or prefabricated turns, and one bill of
   materials drawn as a schedule.
+- [Specify a rack as a product](rack-products.md): a two-post telecom rack and an Open Rack V3 as
+  products: the frame, its accessories, one bill of materials, and checks of load, cross brace and
+  units.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against

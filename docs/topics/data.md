@@ -32,7 +32,9 @@ TIA, BICSI, IEEE and ITU-T:
 - **OCP:** where an OCP document applies, it is the primary reference for AI hall layout,
   rack and power: the Open Data Center ML design principles (the `ocp-ml` hall profile in
   `data/clearances.toml`, checked by `spaces.hall`) and Open Rack V3 (`data/ocp.toml`,
-  `power.ocp`). TIA, BICSI and NVIDIA fill the gaps, and where a standard or the adopted code
+  `power.ocp`), whose frame and accessories are in `data/assemblies_racks.toml`.
+  [`ocp_documents.toml`](../reference/data/ocp_documents.md) lists every OCP document in use.
+  TIA, BICSI and NVIDIA fill the gaps, and where a standard or the adopted code
   is stricter, it still governs.
 
 These follow the same rules as every other row: each value cites its document, revision and
