@@ -1,0 +1,1 @@
+PLC splitters are SC/APC: `data/joins.toml` records the polish and its source, drawings color their ports green, sheets give the APC return loss alone, and `Channel.problems` reports a UPC plug in an APC port. For a splitter ordered with SC/UPC, set `Part("plc-splitter-1x8", polish="upc")` or write `polish upc` in the text form.
