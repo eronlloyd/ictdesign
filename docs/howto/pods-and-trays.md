@@ -1,6 +1,6 @@
 ---
 index: 107
-summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, the walk out and the open floor, and all of it as a layout to draw, check and route cables in."
+summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, how full its cables make each tray, the walk out and the open floor, and all of it as a layout to draw, check and route cables in."
 ---
 
 # Deal pods, MDAs and trays onto the rows
@@ -104,10 +104,9 @@ short straight piece between them.
 
 `PodTrays` sets the trays' sizes, height and kind, and whether one cross tray is enough.
 
-No cable has been routed yet, so a tray in this plan can still be too full. The layout is an ordinary
-one, so the [tray study](tray-study-file.md) and the
-[routing engine](tray-routing.md) read it like any other, and
-[a rule file](layout-rules.md) can judge what they find.
+No cable has been routed yet, so a tray in this plan can still be too full:
+[fill the trays](#fill-the-trays) to find out. The layout is an ordinary one, so the
+[tray study](tray-study-file.md) and the [routing engine](tray-routing.md) read it like any other.
 
 ## Give a pod a second way between its rows
 
@@ -154,6 +153,55 @@ Eight pods fit, and ten never will, whatever the arrangement. `proven` is True w
 reaches the limit, so there is nothing left to look for. When it is False, as here, one more pod may
 fit or may not: the limit leaves out a few rules that can only lower the count, such as that a pod's
 lines are next to each other. To raise the limit itself, change a size or the pod.
+
+## Fill the trays
+
+[`planning.floor.pod_cables`](../reference/planning/floor/pod_cables.md) lays the pods' cables in the
+plan's trays, each the shortest way. A `PodCable` says which cabinets send how many of which assembly
+to which others. `within` keeps it to one SU, one pod or the whole hall, `in_turn` deals the far ends
+round instead of joining every one, and `tray_tier` picks the tray, 1 the lowest. The quantities here
+are made up:
+
+```pycon
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.planning.floor.pod_cables import PodCable, add_fills, cabling
+>>> from ictdesign.routing.tray_study import TrayAssembly
+>>> cord = TrayAssembly("MPO cord", CableLine.custom(3.0, 1, label="MPO cord"))
+>>> trunk = TrayAssembly("144F trunk", CableLine.custom(10.7, 1, label="144F trunk"))
+>>> cables = [
+...     PodCable(cord, "GPU*", "NET", 72, within="su"),
+...     PodCable(cord, "NET", "SPINE", 144),
+...     PodCable(trunk, "SPINE", "MDA-A-*", 12, within="hall", in_turn=True, tray_tier=2),
+...     PodCable(trunk, "SPINE", "MDA-B-*", 12, within="hall", in_turn=True, tray_tier=2),
+... ]
+>>> filled = cabling(best, fuller, cables, slack_mm=2000)
+>>> top = max(filled.fills(), key=lambda f: f.fill_pct)
+>>> f"{top.pathway}, tray tier {top.tier}: {top.fill_pct:.0f} % full, limit {top.limit_pct:.0f} %"
+'Corridor 2 backbone tray, tray tier 2: 22 % full, limit 50 %'
+>>> f"{max(r.length_mm for r in filled.routes.values()) / 1000:.1f} m"
+'41.4 m'
+>>> d = add_fills(floor_plan(fuller, clearances=False, problems=False), filled)
+```
+
+<!-- output: d as tray-fills.svg -->
+![The hall with eight pods, its trays shaded by the share of their fill limit in use: up to a quarter along most rows, and up to a half where the cables gather at the corridors and in the upper cross tray](images/tray-fills.svg)
+
+Each tray shows the tier nearest its limit, and `tray_tier` picks one. The fills are the ones the
+[tray study](tray-study-file.md) finds, without its search for each way, so a whole hall takes
+under a second instead of minutes. That is fast enough to compare many plans. The lengths take
+each turn square, so they run a little long. For a plan you have chosen, `filled.study()` hands the
+same cables to the tray study, which draws them and lets you move them. Name some cabinets to study
+only their cables:
+
+```pycon
+>>> study = filled.study("P01-SPINE*")
+>>> len(study.routes), len(filled.routes)
+(40, 576)
+```
+
+A [rule file](layout-rules.md) judges `filled` as it does a study, so it can hold the fill, the longest
+cord and the number of pods at once. A plan with a row crossing gives its cables more than one way:
+study that one with the routing engine.
 
 ## Measure the walk out and the open floor
 
