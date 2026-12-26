@@ -7,36 +7,89 @@ Cooling a rack by liquid and by air. Read by ictdesign.spaces.cooling and
 ictdesign.spaces.survey.
 
 [[fluid]]: what carries the heat: density_kg_per_m3 and its specific heat cp_kj_per_kg_c
-near room temperature. A loop with glycol carries less per liter: use its maker's values.
+near room temperature. A loop with glycol carries less per liter: use its maker's
+values where you have them.
 
 [[limit]]: a planning number, with its unit in the slug.
+
+[[coupling]]: a quick disconnect of rack_equipment.toml: flow_factor_min is its least Cv, the US
+gallons of water a minute that pass at a drop of 1 psi.
+
+[[loop]]: what a rack frame of rack_products is specified for: its flow, its heat, the share the
+liquid takes, and the coupling of each tray.
+
+[[manifold]]: the pressure drop of a pair of manifolds: drop_a × flow² + drop_b × flow, in kPa
+with the flow in L/min, up to max_flow_lpm.
 ```
 
 ## `[[fluid]]`
 
-2 rows.
+3 rows.
 
 | `slug` | `name` | `density_kg_per_m3` | `cp_kj_per_kg_c` | Source |
 |---|---|---|---|---|
 | water | Water | 997 | 4.18 | [1] |
-| air | Air | 1.2 | 1.006 | [2] |
+| pg25 | PG25, 25 % propylene glycol | 1025 | 3.95 | [2] |
+| air | Air | 1.2 | 1.006 | [3] |
 
 **Sources**
 
 1. Water at 25 °C and atmospheric pressure, as in the IAPWS and NIST tables, rounded
-2. Dry air at 20 °C at sea level, as standard air is taken in HVAC practice; it is thinner at altitude
+2. Open Compute Project, Thermal Boundaries in AI Infrastructure (October 2026), table 2: its specific heat, and the density that gives its volumetric heat capacity
+3. Dry air at 20 °C at sea level, as standard air is taken in HVAC practice; it is thinner at altitude
 
 ## `[[limit]]`
 
-3 rows.
+4 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
 | air-cooled-rack-kw | 15 | [1] |
 | intake-low-c | 18 | [2] |
 | intake-high-c | 27 | [2] |
+| coupling-coolant-c | 65 | [3] |
 
 **Sources**
 
 1. Legrand data center cooling guide: room cooling with aisle containment handles about 8 to 15 kW a rack; the top of that range
 2. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range, 18 to 27 °C
+3. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: the hottest coolant a coupling works at
+
+## `[[coupling]]`
+
+4 rows.
+
+| `slug` | `flow_factor_min` | Source |
+|---|---|---|
+| uqd-02 | 0.3 | [1] |
+| uqd-04 | 1.1 | [1] |
+| uqd-06 | 2.2 | [1] |
+| uqd-08 | 3.6 | [1] |
+
+**Sources**
+
+1. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: least Cv, for water; correct it for another coolant
+
+## `[[loop]]`
+
+1 row.
+
+| `slug` | `max_flow_lpm` | `max_heat_kw` | `liquid_fraction` | `coupling` | Source |
+|---|---|---|---|---|---|
+| mgx | 350 | 250 | 0.85 | uqd-08 | [1] |
+
+**Sources**
+
+1. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 9, and section 8.1 for the UQDB08 couplings
+
+## `[[manifold]]`
+
+1 row.
+
+| `slug` | `drop_a` | `drop_b` | `max_flow_lpm` | Source |
+|---|---|---|---|---|
+| blind-mate-manifold | 0.00342 | 0.0208 | 80 | [1] |
+
+**Sources**
+
+1. Our own curve, kPa = a × flow² + b × flow, through the pressure drops of OCP Open Rack V3 Blind Mate Manifold Specification, Rev 1.0 (5 April 2024), figure 19: a pair of manifolds with PG25 at 25 °C, 10 to 80 L/min; within 3 % of them

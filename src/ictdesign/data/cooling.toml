@@ -2,9 +2,19 @@
 # ictdesign.spaces.survey.
 #
 # [[fluid]]: what carries the heat: density_kg_per_m3 and its specific heat cp_kj_per_kg_c
-# near room temperature. A loop with glycol carries less per liter: use its maker's values.
+# near room temperature. A loop with glycol carries less per liter: use its maker's
+# values where you have them.
 #
 # [[limit]]: a planning number, with its unit in the slug.
+#
+# [[coupling]]: a quick disconnect of rack_equipment.toml: flow_factor_min is its least Cv, the US
+# gallons of water a minute that pass at a drop of 1 psi.
+#
+# [[loop]]: what a rack frame of rack_products is specified for: its flow, its heat, the share the
+# liquid takes, and the coupling of each tray.
+#
+# [[manifold]]: the pressure drop of a pair of manifolds: drop_a × flow² + drop_b × flow, in kPa
+# with the flow in L/min, up to max_flow_lpm.
 
 [[fluid]]
 slug = "water"
@@ -12,6 +22,13 @@ name = "Water"
 density_kg_per_m3 = 997
 cp_kj_per_kg_c = 4.18
 source = "Water at 25 °C and atmospheric pressure, as in the IAPWS and NIST tables, rounded"
+
+[[fluid]]
+slug = "pg25"
+name = "PG25, 25 % propylene glycol"
+density_kg_per_m3 = 1025
+cp_kj_per_kg_c = 3.95
+source = "Open Compute Project, Thermal Boundaries in AI Infrastructure (October 2026), table 2: its specific heat, and the density that gives its volumetric heat capacity"
 
 [[fluid]]
 slug = "air"
@@ -34,3 +51,43 @@ source = "US Department of Energy, Best Practices Guide for Energy-Efficient Dat
 slug = "intake-high-c"
 value = 27
 source = "US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range, 18 to 27 °C"
+
+[[limit]]
+slug = "coupling-coolant-c"
+value = 65
+source = "OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: the hottest coolant a coupling works at"
+
+[[coupling]]
+slug = "uqd-02"
+flow_factor_min = 0.3
+source = "OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: least Cv, for water; correct it for another coolant"
+
+[[coupling]]
+slug = "uqd-04"
+flow_factor_min = 1.1
+source = "OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: least Cv, for water; correct it for another coolant"
+
+[[coupling]]
+slug = "uqd-06"
+flow_factor_min = 2.2
+source = "OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: least Cv, for water; correct it for another coolant"
+
+[[coupling]]
+slug = "uqd-08"
+flow_factor_min = 3.6
+source = "OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: least Cv, for water; correct it for another coolant"
+
+[[loop]]
+slug = "mgx"
+max_flow_lpm = 350
+max_heat_kw = 250
+liquid_fraction = 0.85
+coupling = "uqd-08"
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 9, and section 8.1 for the UQDB08 couplings"
+
+[[manifold]]
+slug = "blind-mate-manifold"
+drop_a = 0.00342
+drop_b = 0.0208
+max_flow_lpm = 80
+source = "Our own curve, kPa = a × flow² + b × flow, through the pressure drops of OCP Open Rack V3 Blind Mate Manifold Specification, Rev 1.0 (5 April 2024), figure 19: a pair of manifolds with PG25 at 25 °C, 10 to 80 L/min; within 3 % of them"
