@@ -199,6 +199,18 @@
         },
         "opacity": {
           "type": "number"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

@@ -172,7 +172,8 @@ def _appearance(kind: str, inner, rgb, text: str, wrap: bool = False, *, width_p
                 f"BT /Helv {size:.2f} Tf {r} {g} {b} rg {x:.2f} {y:.2f} Td "
                 f"({esc(text)}) Tj ET")  # fmt: skip
     leader = f"{stroke}\n{_path(kind, points, width_pt, False)}\n" if points else ""
-    lines = _wrap(text, x1 - x0 - 6) if wrap else [text]
+    lines = _wrap(text, x1 - x0 - 6) if wrap else text.split("\n")
+    lines = lines if wrap else lines[: max(1, int((y1 - y0 - 2) / 11))]  # those with room
     body = " ".join(f"({esc(t)}) Tj 0 -11 Td" for t in lines)
     return leader + (
         f"1 1 1 rg {stroke}\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re B\n"

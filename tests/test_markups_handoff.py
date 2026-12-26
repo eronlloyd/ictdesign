@@ -180,3 +180,14 @@ def test_a_line_needs_its_points():
         add_markup(sample_pdf(), kind="polygon", points_mm=[(1, 1), (2, 2)])
     with pytest.raises(MarkupError, match="needs a box"):
         add_markup(sample_pdf(), kind="cloud")
+
+
+def test_a_numbered_count_goes_out_with_its_labels():
+    aps = mark(1, "count", A, B, symbol="access-point", label="AP-09", comment="Ceiling")
+    pdf = mark_up(sheets(), [aps])
+    assert [m.text for m in read_markups(pdf)] == [
+        "AP-09\n2 counted: Access point\nCeiling",
+        "AP-10",
+    ]
+    got = answers(pdf, DesignMarkups((aps,)))
+    assert (got.new, got.reworded, got.moved) == ((), (), ())

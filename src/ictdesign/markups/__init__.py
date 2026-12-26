@@ -17,6 +17,8 @@ punch list (#444).
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
 * ``design``: markups on a design itself (``DesignMarkup``), before there is a PDF to mark.
+* ``symbols``: the symbols, numbered labels and legend of what a count on a design counts.
+* ``outlets``: a count laid out over a room, and made into the real outlets it stands for.
 * ``handoff``: ``mark_up`` puts those on a PDF for somebody else to answer in Revu or Acrobat,
   and ``answers`` reads back what they said and added.
 * ``synth``: ``synth(seed)`` makes a synthetic marked-up sheet with its answer key (every

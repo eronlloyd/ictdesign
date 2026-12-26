@@ -44,7 +44,7 @@ from typing import Any
 from ..draw.partmap import PartMap
 from ..draw.partmap import View as MapView
 from ..units import length_text
-from .design import DesignMarkup, DesignMarkups, MarkupReply, Status
+from .design import SYMBOLS, DesignMarkup, DesignMarkups, MarkupReply, Status
 from .partmap import _upright, read_part_map
 from .read import Markup, MarkupError, Reply, _pypdf, read_markups
 from .write import HELV_EM, _wrap, add_to
@@ -127,7 +127,10 @@ def _size(m: DesignMarkup) -> str:
     """What is lettered on a dimension, or how many a count is of."""
     if m.kind == "dimension":
         return length_text(m.length_mm, words=True)
-    return f"{len(m.points_mm)} counted" if m.kind == "count" else ""
+    if m.kind != "count":
+        return ""
+    n = len(m.points_mm)
+    return f"{n} counted" + (f": {SYMBOLS[m.symbol]}" if m.symbol else "")
 
 
 def _said(m: DesignMarkup) -> str:
@@ -155,6 +158,10 @@ def _places(m: DesignMarkup, view: MapView) -> list[dict]:
     if m.kind == "dot":
         return [{"box_mm": (x0, y0, 5.0, 5.0)}]
     if m.kind == "count":
+        if m.labels:  # each lettered with its own
+            wide = max(map(len, m.labels)) * HELV_EM * 9 * PT_MM * 1.12 + 4
+            return [{"kind": "text", "box_mm": (x - wide / 2, y - 2.5, wide, 5.0)}
+                    for x, y in points]  # fmt: skip
         return [{"box_mm": (x - 1.5, y - 1.5, 3.0, 3.0)} for x, y in points]
     # Words, centered on their point: the second one of a callout.
     x, y = points[-1]
@@ -211,8 +218,11 @@ def mark_up(pdf: bytes | str | Path, markups: Iterable[DesignMarkup]) -> bytes:
                       _STATE.get(r.status, ""), id=f"{ID}{m.number}-{n}")
                 for n, r in enumerate(m.replies, 1)]  # fmt: skip
         for n, place in enumerate(_places(m, view)):
-            add_to(writer, page, kind=_WRITE.get(m.kind, m.kind),
-                   text=_said(m) if n == 0 else "", author=m.by,
+            text = _said(m) if n == 0 else ""
+            if m.labels:
+                text = m.labels[n] + (f"\n{text}" if text else "")
+            kind = place.pop("kind", _WRITE.get(m.kind, m.kind))
+            add_to(writer, page, kind=kind, text=text, author=m.by,
                    subject=f"{m.number}. {m.kind.capitalize()}",
                    color=m.color or "#d6231f", id=f"{ID}{m.number}" + (f".{n}" if n else ""),
                    created=_when(m.date), weight=m.weight, fill=m.fill, opacity=m.opacity,
@@ -330,7 +340,9 @@ def answers(pdf: bytes | str | Path, sent: DesignMarkups,
             replies += [(number, r) for r in told]
             if _same_time(_iso(m.created), _iso(m.modified)):  # nobody changed it there
                 continue
-            if first and " ".join(m.text.split()) != " ".join(_said(was).split()):
+            if first and " ".join(m.text.split()) != " ".join(
+                [*was.labels[:1], *_said(was).split()]
+            ):
                 reworded.append(number)
             if _ref_of(was) in views and _far(up, was, int(ours[2] or 0), views[_ref_of(was)][1]):
                 moved.append(number)

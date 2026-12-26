@@ -35,7 +35,7 @@ from typing import Literal
 from ..errors import ICTDesignError
 
 __all__ = ["Anchor", "DesignMarkup", "DesignMarkupError", "DesignMarkups", "MarkupReply",
-           "SETTLED", "area_m2", "length_mm"]  # fmt: skip
+           "SETTLED", "SYMBOLS", "area_m2", "length_mm", "numbered"]  # fmt: skip
 
 # How many points a kind has, at least and at most.
 _ONE, _TWO, _PATH = (1, 1), (2, 2), (2, None)
@@ -48,6 +48,13 @@ _BOXES = ("cloud", "rectangle", "highlight", "ellipse")  # two corners
 
 Status = Literal["open", "waiting", "done", "closed", "declined"]
 SETTLED = ("closed", "declined")  # the statuses that need nothing more from anyone
+
+# What a count can be of, each with its name; ``markups.symbols`` draws them.
+SYMBOLS = {
+    "outlet": "Telecommunications outlet", "access-point": "Access point", "camera": "Camera",
+    "card-reader": "Card reader", "speaker": "Speaker", "display": "Display",
+    "floor-box": "Floor box",
+}  # fmt: skip
 
 
 class DesignMarkupError(ICTDesignError):
@@ -102,7 +109,13 @@ class DesignMarkup:
 
     ``color`` and ``fill`` are as ``#1257a8``, or empty for what whoever draws it uses.
     ``weight`` is how many times as heavy as usual its lines are, and ``opacity``, from 0 to 1,
-    is that of the fill."""
+    is that of the fill.
+
+    A ``count`` can say what it counts, by its ``symbol``, one of ``SYMBOLS``, and the ``label`` of
+    the first one, which ends in a number: ``labels`` numbers the rest on from it.
+
+    ``photos`` are pictures of what it is about, as their paths in the design's package, such as
+    ``photos/1.jpg``."""
 
     number: int
     kind: Literal[
@@ -130,6 +143,14 @@ class DesignMarkup:
     weight: float = 1.0
     fill: str = ""
     opacity: float = 0.25
+    symbol: str = ""
+    label: str = ""
+    photos: tuple[str, ...] = ()
+
+    @property
+    def labels(self) -> tuple[str, ...]:
+        """The label of each point of a count; none when it has no first one."""
+        return numbered(self.label, len(self.points_mm)) if self.label else ()
 
     @property
     def length_mm(self) -> float:
@@ -160,6 +181,14 @@ class DesignMarkup:
                 raise DesignMarkupError(f"“{color}” is not a color as #1257a8.")
         if not (self.weight > 0 and 0 <= self.opacity <= 1):
             raise DesignMarkupError("A weight is over 0, and an opacity from 0 to 1.")
+        if (self.symbol or self.label) and self.kind != "count":
+            raise DesignMarkupError("Only a count has a symbol or a label.")
+        if self.symbol and self.symbol not in SYMBOLS:
+            raise DesignMarkupError(f"“{self.symbol}” is not a symbol: use {', '.join(SYMBOLS)}.")
+        if self.label:
+            numbered(self.label, 1)
+        if any(not p or p.startswith("/") or ".." in p.split("/") for p in self.photos):
+            raise DesignMarkupError("A photo is a path in the design's package.")
         if len(self.anchors) not in (0, 1, ends):
             raise DesignMarkupError(f"A {self.kind} has up to {ends} anchor(s).")
         if any("kind" not in p for p in (*self.parts, *self.tail)):
@@ -182,6 +211,38 @@ class DesignMarkups:
         if min(numbers, default=1) < 1:
             raise DesignMarkupError("Markups are numbered from 1.")
         object.__setattr__(self, "last", max([self.last, *numbers]))
+
+
+def numbered(first: str, n: int) -> tuple[str, ...]:
+    """Labels that count up from the first, whose number keeps its zeros.
+
+    Parameters
+    ----------
+    first
+        The first label. It ends in a number.
+    n
+        How many labels to give.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The labels.
+
+    Raises
+    ------
+    DesignMarkupError
+        If the first one doesn't end in a number.
+
+    Examples
+    --------
+    >>> numbered("AP-08", 3)
+    ('AP-08', 'AP-09', 'AP-10')
+    """
+    start = first.rstrip("0123456789")
+    digits = first[len(start) :]
+    if not digits:
+        raise DesignMarkupError(f"The label “{first}” has no number at its end to count up from.")
+    return tuple(f"{start}{int(digits) + i:0{len(digits)}d}" for i in range(n))
 
 
 def length_mm(kind: str, points_mm: Sequence[tuple[float, float]]) -> float:

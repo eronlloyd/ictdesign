@@ -335,25 +335,39 @@ class _IfcIds:
 OUTLET_MM = 360.0  # an outlet symbol's width on the plan
 
 
-def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
+def draw_outlets(d: Drawing, layout: Layout, style: str = "") -> None:
     """Draw ``layout.outlets``: the TIA triangle, point down, at each outlet's point, boxed for
-    a floor box and ringed at a ceiling, with its tag beside it."""
-    from ..cabling.horizontal import check, jack_summary
+    a floor box and ringed at a ceiling, with its tag beside it. The styles are ``outlet``,
+    ``outlet-box`` and ``outlet-label``, with ``style`` in front of each."""
+    from ..cabling.horizontal import jack_summary
 
-    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
     w = OUTLET_MM
     h = w * 0.866
     for o in layout.outlets:
         x, y = o.x_mm, o.y_mm
         tri = ((x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x, y + h / 2))
         if o.mounting == "floor":
-            d.add(Rect(x - w * 0.7, y - w * 0.7, w * 1.4, w * 1.4, style="outlet-box"))
+            d.add(Rect(x - w * 0.7, y - w * 0.7, w * 1.4, w * 1.4, style=f"{style}outlet-box"))
         elif o.mounting == "ceiling":
-            d.add(Circle(x, y, w * 0.75, style="outlet-box"))
-        d.add(Polygon(tri, style="outlet", title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"))
+            d.add(Circle(x, y, w * 0.75, style=f"{style}outlet-box"))
+        d.add(
+            Polygon(
+                tri, style=f"{style}outlet", title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"
+            )
+        )
+        d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style=f"{style}outlet-label"))
+
+
+def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
+    """The outlets, those with a problem ringed, and the consolidation points."""
+    from ..cabling.horizontal import check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    w = OUTLET_MM
+    draw_outlets(d, layout)
+    for o in layout.outlets:
         if o.tag in flagged:
-            d.add(Circle(x, y, w, style="outlet-problem"))
-        d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style="outlet-label"))
+            d.add(Circle(o.x_mm, o.y_mm, w, style="outlet-problem"))
     for c in layout.consolidation_points:
         x, y = c.x_mm, c.y_mm
         diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
