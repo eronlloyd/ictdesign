@@ -536,6 +536,9 @@ def from_dict(data: dict, model: str | type | None = None) -> Any:
     fmt = data.pop("format", None)
     version = data.pop("schema", None)
     if model is None:
+        if fmt is None and "trace" in data:
+            raise SerializationError("format", "missing: this is a TRACE record, which "
+                                               "cabling.trace.loads reads.")  # fmt: skip
         if fmt is None:
             raise SerializationError("format", "missing; name the model or give its format.")
         model = fmt
