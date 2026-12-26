@@ -11,11 +11,22 @@ document gives them: weight_kg in service, shipping_kg as delivered, max_weight_
 designed to stay under, supply_w it delivers with one module spare, input_w it can take,
 backup_w it holds up, load_w it draws, cooling_w of heat it removes, and flow_lpm. A value no
 document gives is left out, never set to zero: the checks name it. label is the short name
-drawings use; floor_standing items stand beside a rack.
+drawings use; purpose says in a line what it does; floor_standing items stand beside a rack.
 
 [[holds]]: the modules that fill an item, side by side across its front.
 
 [[connection]]: what has to be connected to an item, how many, and on which face.
+
+[[power]]: the kind of power that goes in or out of an item, in the terms of a NetBox power feed:
+supply ac or dc, phase, the nominal range (nominal_min_v to nominal_max_v) and the range it works
+at (min_v to max_v), frequency, and for each of quantity inputs current_a, the breaker or fuse
+upstream (protection_a) and power_w. A three-phase voltage is between lines; a split DC supply is
+from pole to pole, 800 V for +/-400 V. via is the connector or the busbar.
+
+[[control]]: jacks that carry serial or signal wiring and no Ethernet: the NetBox console port
+type, how many, their names, what they carry and on which face.
+
+airflow of an item is by NetBox's names.
 
 [[port]]: a group of network ports on an item's front, as spaces.racks.InterfaceTemplate takes
 them: the NetBox interface type, how many, their names, and for pluggable ports the cage.
@@ -26,41 +37,42 @@ ocp_documents.toml.
 
 ## `[[item]]`
 
-31 rows.
+32 rows.
 
-| `slug` | `name` | `label` | `kind` | `width_mm` | `height_mm` | `depth_mm` | `supply_w` | `input_w` | `backup_w` | `max_weight_kg` | `floor_standing` | `weight_kg` | `shipping_kg` | `load_w` | `cooling_w` | `flow_lpm` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| psu-3kw | Power supply module, 3 kW | PSU 3 kW | psu | 73.5 | 40 | 524.5 | 3000 |  |  |  |  |  |  |  |  |  | [1] |
-| psu-12kw | Power supply module, 12 kW | PSU 12 kW | psu | 83.4 | 40 | 790 | 12000 |  |  |  |  |  |  |  |  |  | [2] |
-| psu-18kw | Power supply module, ±400 V DC to 50 V, 18 kW | PSU 18 kW | psu | 83.4 | 40 | 680 | 18000 |  |  |  |  |  |  |  |  |  | [3] |
-| bbu-3kw | Battery backup module, 3 kW | BBU 3 kW | bbu | 78.1 | 87.6 | 678.5 | 3000 |  |  |  |  |  |  |  |  |  | [4] |
-| pmm | Power monitoring module | PMM | monitor | 15 | 40.6 | 350 |  |  |  |  |  |  |  |  |  |  | [5] |
-| power-shelf-15kw | Power shelf, 1 OU, 15 kW | POWER SHELF 15 kW | power-shelf | 537 | 46 | 788.7 | 15000 |  |  |  |  |  |  |  |  |  | [6] |
-| power-shelf-72kw | Power shelf, 1 OU, 72 kW installed, 60 kW with one spare | POWER SHELF 72 kW | power-shelf | 537 | 46.2 | 867.5 | 60000 |  |  |  |  |  |  |  |  |  | [7] |
-| power-shelf-100kw-hvdc | Power shelf, 1 OU, ±400 V DC in, 100 kW | POWER SHELF 100 kW | power-shelf | 537 | 46.2 | 867.5 | 90000 | 100000 |  |  |  |  |  |  |  |  | [8] |
-| power-shelf-160kw-hvdc | Power shelf, 1 OU wide, ±400 V DC in, 160 kW | POWER SHELF 160 kW | power-shelf | 1086 | 46 | 885 |  | 160000 |  |  |  |  |  |  |  |  | [9] |
-| battery-shelf-15kw | Battery backup shelf, 2 OU, 15 kW | BATTERY SHELF 15 kW | battery-shelf | 537 | 92.3 | 787.5 |  |  | 15000 |  |  |  |  |  |  |  | [10] |
-| mgx-power-shelf | Power shelf, 1 RU, for an MGX rack | POWER SHELF | power-shelf | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [11] |
-| chassis-1ou | IT chassis, 1 OU | IT CHASSIS 1 OU | compute | 537 | 44.7 | 850 |  |  |  | 80 |  |  |  |  |  |  | [12] |
-| chassis-2ou | IT chassis, 2 OU | IT CHASSIS 2 OU | compute | 537 | 92.7 | 850 |  |  |  | 80 |  |  |  |  |  |  | [12] |
-| chassis-4ou | IT chassis, 4 OU | IT CHASSIS 4 OU | compute | 537 | 188.7 | 850 |  |  |  | 80 |  |  |  |  |  |  | [12] |
-| mgx-compute-tray | Compute tray, 1 RU, liquid cooled | COMPUTE TRAY | compute | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [13] |
-| mgx-switch-tray | Interconnect switch tray, 1 RU, liquid cooled | INTERCONNECT SWITCH | switch | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  | [14] |
-| management-switch-1ru | Management switch, 1 RU | MGMT SWITCH | switch | 438 | 44.45 | 400 |  |  |  |  |  |  |  |  |  |  | [15] |
-| interconnect-cartridge-27ru | Interconnect cartridge, 27 RU | CARTRIDGE | cartridge | 73.425 | 1206.73 | 175.93 |  |  |  |  |  |  |  |  |  |  | [16] |
-| blind-mate-manifold | Blind mate manifold, Open Rack V3 | MANIFOLD | manifold | 50.8 | 1984.41 | 56 |  |  |  |  |  |  |  |  |  |  | [17] |
-| rear-door-hx | Rear door heat exchanger, on floor mounts | REAR DOOR | rear-door | 716 | 2397.78 | 331.91 |  |  |  |  | true |  |  |  |  |  | [18] |
-| cdu-2mw | Coolant distribution unit, 2 MW, liquid to liquid | CDU 2 MW | cdu | 1657.35 | 2322.58 | 1074.17 |  |  |  |  | true | 3129.8 | 2404 | 74000 | 2000000 | 1892.7 | [19] |
-| power-rack | Disaggregated power rack, 1.1 MW | POWER RACK | power-rack | 600 | 2329 | 1219 | 1100000 |  |  | 2721.6 | true |  |  |  |  |  | [20] |
-| uqd-02 | Universal quick disconnect, size 02 | UQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 2.27 | [21] |
-| uqd-04 | Universal quick disconnect, size 04 | UQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 6.44 | [21] |
-| uqd-06 | Universal quick disconnect, size 06 | UQD06 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 11.36 | [21] |
-| uqd-08 | Universal quick disconnect, size 08 | UQD08 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 17.79 | [21] |
-| mqd-02 | Mini quick disconnect, size 02 | MQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 2.08 | [22] |
-| mqd-03 | Mini quick disconnect, size 03 | MQD03 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 4.54 | [22] |
-| mqd-04 | Mini quick disconnect, size 04 | MQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 6.81 | [22] |
-| bmqc | Blind mate quick connector, plug and socket | BMQC | coupling |  |  |  |  |  |  |  |  | 0.382 |  |  |  | 9 | [23] |
-| pbmc | Pivoting blind mate coupling | PBMC | coupling |  |  |  |  |  |  |  |  |  |  |  |  | 36 | [24] |
+| `slug` | `name` | `purpose` | `label` | `kind` | `width_mm` | `height_mm` | `depth_mm` | `supply_w` | `airflow` | `input_w` | `backup_w` | `max_weight_kg` | `floor_standing` | `weight_kg` | `shipping_kg` | `load_w` | `cooling_w` | `flow_lpm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| psu-3kw | Power supply module, 3 kW | Turns the shelf's AC into the rack's 51 V DC; a shelf holds six, one of them … | PSU 3 kW | psu | 73.5 | 40 | 524.5 | 3000 | front-to-rear |  |  |  |  |  |  |  |  |  | [1] |
+| psu-12kw | Power supply module, 12 kW | Turns the shelf's AC into the busbar's 50 V DC; a shelf holds six, one of the… | PSU 12 kW | psu | 83.4 | 40 | 790 | 12000 | front-to-rear |  |  |  |  |  |  |  |  |  | [2] |
+| psu-18kw | Power supply module, ±400 V DC to 50 V, 18 kW | Turns ±400 V DC from the power rack into the busbar's 50 V DC | PSU 18 kW | psu | 83.4 | 40 | 680 | 18000 | front-to-rear |  |  |  |  |  |  |  |  |  | [3] |
+| bbu-3kw | Battery backup module, 3 kW | Holds the busbar up when the power fails, and charges from it the rest of the… | BBU 3 kW | bbu | 78.1 | 87.6 | 678.5 | 3000 | front-to-rear |  |  |  |  |  |  |  |  |  | [4] |
+| pmm | Power monitoring module | Watches a power or battery shelf and reports it to the building's or rack's m… | PMM | monitor | 15 | 40.6 | 350 |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| pmi | Power monitoring interface module | Joins a shelf to its management and to the other shelves that share its load | PMI | monitor | 48 | 39.7 | 350 |  |  |  |  |  |  |  |  |  |  |  | [6] |
+| power-shelf-15kw | Power shelf, 1 OU, 15 kW | Feeds the rack's busbar from three-phase AC with six power supply modules | POWER SHELF 15 kW | power-shelf | 537 | 46 | 788.7 | 15000 | front-to-rear |  |  |  |  |  |  |  |  |  | [7] |
+| power-shelf-72kw | Power shelf, 1 OU, 72 kW installed, 60 kW with one spare | Feeds the rack's busbar from three-phase AC with six power supply modules | POWER SHELF 72 kW | power-shelf | 537 | 46.2 | 867.5 | 60000 | front-to-rear |  |  |  |  |  |  |  |  |  | [8] |
+| power-shelf-100kw-hvdc | Power shelf, 1 OU, ±400 V DC in, 100 kW | Feeds the rack's busbar from ±400 V DC with power supply modules | POWER SHELF 100 kW | power-shelf | 537 | 46.2 | 867.5 | 90000 | front-to-rear | 100000 |  |  |  |  |  |  |  |  | [9] |
+| power-shelf-160kw-hvdc | Power shelf, 1 OU wide, ±400 V DC in, 160 kW | Feeds a wide rack's busbar from ±400 V DC with power supply modules | POWER SHELF 160 kW | power-shelf | 1086 | 46 | 885 |  | front-to-rear | 160000 |  |  |  |  |  |  |  |  | [10] |
+| battery-shelf-15kw | Battery backup shelf, 2 OU, 15 kW | Holds the rack's busbar up in an outage with six battery modules | BATTERY SHELF 15 kW | battery-shelf | 537 | 92.3 | 787.5 |  | front-to-rear |  | 15000 |  |  |  |  |  |  |  | [11] |
+| mgx-power-shelf | Power shelf, 1 RU, for an MGX rack | Feeds the busbar of an MGX rack | POWER SHELF | power-shelf | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  |  | [12] |
+| chassis-1ou | IT chassis, 1 OU | The outer size a server or switch for an Open Rack may take; its inside is th… | IT CHASSIS 1 OU | compute | 537 | 44.7 | 850 |  |  |  |  | 80 |  |  |  |  |  |  | [13] |
+| chassis-2ou | IT chassis, 2 OU | The outer size a server or switch for an Open Rack may take; its inside is th… | IT CHASSIS 2 OU | compute | 537 | 92.7 | 850 |  |  |  |  | 80 |  |  |  |  |  |  | [13] |
+| chassis-4ou | IT chassis, 4 OU | The outer size a server or switch for an Open Rack may take; its inside is th… | IT CHASSIS 4 OU | compute | 537 | 188.7 | 850 |  |  |  |  | 80 |  |  |  |  |  |  | [13] |
+| mgx-compute-tray | Compute tray, 1 RU, liquid cooled | A server with processors and accelerators, cooled by liquid and fed by the bu… | COMPUTE TRAY | compute | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  |  | [14] |
+| mgx-switch-tray | Interconnect switch tray, 1 RU, liquid cooled | Joins the rack's accelerators to each other through the cartridges at the rea… | INTERCONNECT SWITCH | switch | 438 | 44.45 | 808 |  |  |  |  |  |  |  |  |  |  |  | [15] |
+| management-switch-1ru | Management switch, 1 RU | Joins the management ports of everything in the rack | MGMT SWITCH | switch | 438 | 44.45 | 400 |  |  |  |  |  |  |  |  |  |  |  | [16] |
+| interconnect-cartridge-27ru | Interconnect cartridge, 27 RU | Prebuilt high-speed cabling at the rear of the rack: compute and switch trays… | CARTRIDGE | cartridge | 73.425 | 1206.73 | 175.93 |  |  |  |  |  |  |  |  |  |  |  | [17] |
+| blind-mate-manifold | Blind mate manifold, Open Rack V3 | Carries coolant up the rear of the rack, to and from each tray's couplings | MANIFOLD | manifold | 50.8 | 1984.41 | 56 |  |  |  |  |  |  |  |  |  |  |  | [18] |
+| rear-door-hx | Rear door heat exchanger, on floor mounts | Cools the air that leaves the rack, with liquid from the building | REAR DOOR | rear-door | 716 | 2397.78 | 331.91 |  |  |  |  |  | true |  |  |  |  |  | [19] |
+| cdu-2mw | Coolant distribution unit, 2 MW, liquid to liquid | Moves heat from the racks' coolant loop to the building's water, and keeps th… | CDU 2 MW | cdu | 1657.35 | 2322.58 | 1074.17 |  |  |  |  |  | true | 3129.8 | 2404 | 74000 | 2000000 | 1892.7 | [20] |
+| power-rack | Disaggregated power rack, 1.1 MW | Turns the building's AC into ±400 V DC for the power shelves of other racks | POWER RACK | power-rack | 600 | 2329 | 1219 | 1100000 |  |  |  | 2721.6 | true |  |  |  |  |  | [21] |
+| uqd-02 | Universal quick disconnect, size 02 |  | UQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.27 | [22] |
+| uqd-04 | Universal quick disconnect, size 04 |  | UQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.44 | [22] |
+| uqd-06 | Universal quick disconnect, size 06 |  | UQD06 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 11.36 | [22] |
+| uqd-08 | Universal quick disconnect, size 08 |  | UQD08 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 17.79 | [22] |
+| mqd-02 | Mini quick disconnect, size 02 |  | MQD02 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.08 | [23] |
+| mqd-03 | Mini quick disconnect, size 03 |  | MQD03 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 4.54 | [23] |
+| mqd-04 | Mini quick disconnect, size 04 |  | MQD04 | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.81 | [23] |
+| bmqc | Blind mate quick connector, plug and socket |  | BMQC | coupling |  |  |  |  |  |  |  |  |  | 0.382 |  |  |  | 9 | [24] |
+| pbmc | Pivoting blind mate coupling |  | PBMC | coupling |  |  |  |  |  |  |  |  |  |  |  |  |  | 36 | [25] |
 
 **Sources**
 
@@ -69,51 +81,60 @@ ocp_documents.toml.
 3. OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 7.1
 4. OCP Open Rack V3 48V BBU Module, Revision 1.4, section 8.1; 3 kW discharge
 5. OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), section 7.1
-6. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 3.1 (six 3 kW modules, 15 kW with one spare, two AC inputs) and its mechanical section (537 x 46 x 788.7 mm)
-7. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 4.1 (six 12 kW modules, 60 kW with one spare, two AC inputs) and 6.1 (size)
-8. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 3.1 (six 18 kW modules, 100 kW input limit), 4.1 (two inputs) and 5.1 (size); it delivers less than its input limit, and what it delivers with one spare is taken as five modules, 90 kW (needs validation, pending)
-9. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
-10. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), introduction (six 3 kW modules, one spare) and section 6.1 (size); 15 kW is five of the six
-11. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5, which gives its position and no output; size taken as the 1 RU chassis of figure 5 (needs validation, pending)
-12. OCP Open Rack V3 IT Gear Design Guide, Revision 1.2 (3 June 2024), table 1.0 (recommended greatest height) and figure 1.1.3 (537 mm wide, 850 mm deep)
-13. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); its height is taken as the whole rack unit; the load is a property of the tray fitted, so it is given where the tray is placed
-14. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.1 and figures 5 and 8: the compute tray chassis; its height is taken as the whole rack unit
-15. Generic planning row: a 1 RU switch, its size typical of the kind (needs validation, pending)
-16. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors and cables depend on the interconnect and are not specified
-17. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 1: 50.8 x 56 mm greatest section, 1984.41 mm greatest length of tube
-18. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.10, its mount included
-19. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used
-20. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 6 and table 1 (one of three sizes); 6,000 lb target load; 1.1 MW is the top of table 5
-21. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: rated flow
-22. OCP MQD/MQDB Design Specification, version 1.0.0 (8 October 2026), operating table: minimum flow rating
-23. OCP Open Rack V3 Blind Mate Quick Connector Specification, Revision 1.0 (4 June 2024), tables 8.1.3 and 8.2.3 (193 g socket and 189 g plug at most) and its greatest flow rate, 9 L/min
-24. OCP Pivoting Blind Mate Coupling (PBMC) Specification, Revision 1.0 (15 April 2026), greatest flow rate; the plug alone weighs up to 330 g, so the pair has no weight here
+6. OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), mechanical requirements: its front view is 48 mm wide and 39.7 mm high (the line of text beside it has the two the other way around)
+7. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 3.1 (six 3 kW modules, 15 kW with one spare, two AC inputs) and its mechanical section (537 x 46 x 788.7 mm)
+8. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 4.1 (six 12 kW modules, 60 kW with one spare, two AC inputs) and 6.1 (size)
+9. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 3.1 (six 18 kW modules, 100 kW input limit), 4.1 (two inputs) and 5.1 (size); it delivers less than its input limit, and what it delivers with one spare is taken as five modules, 90 kW (needs validation, pending)
+10. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
+11. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), introduction (six 3 kW modules, one spare) and section 6.1 (size); 15 kW is five of the six
+12. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5, which gives its position and no output; size taken as the 1 RU chassis of figure 5 (needs validation, pending)
+13. OCP Open Rack V3 IT Gear Design Guide, Revision 1.2 (3 June 2024), table 1.0 (recommended greatest height) and figure 1.1.3 (537 mm wide, 850 mm deep)
+14. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figures 4 and 5 (438 mm wide, 808 mm deep); its height is taken as the whole rack unit; the load is a property of the tray fitted, so it is given where the tray is placed
+15. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.1 and figures 5 and 8: the compute tray chassis; its height is taken as the whole rack unit
+16. Generic planning row: a 1 RU switch, its size typical of the kind (needs validation, pending)
+17. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), figure 78: 73.425 mm wide and 1206.73 mm high; its depth is the middle of the 175.43 to 176.43 mm given. Its connectors and cables depend on the interconnect and are not specified
+18. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 1: 50.8 x 56 mm greatest section, 1984.41 mm greatest length of tube
+19. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.10, its mount included
+20. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 3.2: 65.25 x 91.44 x 42.29 in, 6,900 lb wet and 5,300 lb dry, 500 gpm, 2,000 kW, 74 kW used
+21. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 6 and table 1 (one of three sizes); 6,000 lb target load; 1.1 MW is the top of table 5
+22. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: rated flow
+23. OCP MQD/MQDB Design Specification, version 1.0.0 (8 October 2026), operating table: minimum flow rating
+24. OCP Open Rack V3 Blind Mate Quick Connector Specification, Revision 1.0 (4 June 2024), tables 8.1.3 and 8.2.3 (193 g socket and 189 g plug at most) and its greatest flow rate, 9 L/min
+25. OCP Pivoting Blind Mate Coupling (PBMC) Specification, Revision 1.0 (15 April 2026), greatest flow rate; the plug alone weighs up to 330 g, so the pair has no weight here
 
 ## `[[holds]]`
 
-6 rows.
+10 rows.
 
 | `slug` | `item` | `module` | `quantity` | Source |
 |---|---|---|---|---|
-| power-shelf-15kw-psu-3kw | power-shelf-15kw | psu-3kw | 6 | [1] |
-| power-shelf-72kw-psu-12kw | power-shelf-72kw | psu-12kw | 6 | [2] |
+| power-shelf-15kw-pmi | power-shelf-15kw | pmi | 1 | [1] |
+| power-shelf-15kw-psu-3kw | power-shelf-15kw | psu-3kw | 6 | [2] |
 | power-shelf-72kw-pmm | power-shelf-72kw | pmm | 1 | [3] |
-| power-shelf-100kw-hvdc-psu-18kw | power-shelf-100kw-hvdc | psu-18kw | 6 | [4] |
-| power-shelf-160kw-hvdc-psu-18kw | power-shelf-160kw-hvdc | psu-18kw | 11 | [5] |
-| battery-shelf-15kw-bbu-3kw | battery-shelf-15kw | bbu-3kw | 6 | [6] |
+| power-shelf-72kw-psu-12kw | power-shelf-72kw | psu-12kw | 6 | [4] |
+| power-shelf-100kw-hvdc-pmm | power-shelf-100kw-hvdc | pmm | 1 | [5] |
+| power-shelf-100kw-hvdc-psu-18kw | power-shelf-100kw-hvdc | psu-18kw | 6 | [6] |
+| power-shelf-160kw-hvdc-pmm | power-shelf-160kw-hvdc | pmm | 1 | [7] |
+| power-shelf-160kw-hvdc-psu-18kw | power-shelf-160kw-hvdc | psu-18kw | 11 | [8] |
+| battery-shelf-15kw-pmi | battery-shelf-15kw | pmi | 1 | [9] |
+| battery-shelf-15kw-bbu-3kw | battery-shelf-15kw | bbu-3kw | 6 | [10] |
 
 **Sources**
 
-1. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 3.1 (six 3 kW modules, 15 kW with one spare, two AC inputs) and its mechanical section (537 x 46 x 788.7 mm)
-2. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 4.1 (six 12 kW modules, 60 kW with one spare, two AC inputs) and 6.1 (size)
+1. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), sections 4.4 and 5.3.4: a monitoring module in each shelf, at the left of its block diagram
+2. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 3.1 (six 3 kW modules, 15 kW with one spare, two AC inputs) and its mechanical section (537 x 46 x 788.7 mm)
 3. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0, section 5.4: a monitoring module in each shelf
-4. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 3.1 (six 18 kW modules, 100 kW input limit), 4.1 (two inputs) and 5.1 (size)
-5. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
-6. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), introduction (six 3 kW modules, one spare) and section 6.1 (size); 15 kW is five of the six
+4. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 4.1 (six 12 kW modules, 60 kW with one spare, two AC inputs) and 6.1 (size)
+5. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, section 5.3.4 and figure 4: a monitoring module in each shelf, at the left
+6. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 3.1 (six 18 kW modules, 100 kW input limit), 4.1 (two inputs) and 5.1 (size)
+7. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 6.3.4 and figure 20: a monitoring module in each shelf, at the left
+8. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
+9. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), introduction and section 7: a monitoring module in each shelf
+10. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), introduction (six 3 kW modules, one spare) and section 6.1 (size); 15 kW is five of the six
 
 ## `[[connection]]`
 
-17 rows.
+18 rows.
 
 | `slug` | `item` | `kind` | `quantity` | `face` | Source |
 |---|---|---|---|---|---|
@@ -121,19 +142,20 @@ ocp_documents.toml.
 | power-shelf-72kw-ac-power | power-shelf-72kw | ac-power | 2 | rear | [2] |
 | power-shelf-100kw-hvdc-hvdc-power | power-shelf-100kw-hvdc | hvdc-power | 2 | rear | [3] |
 | power-shelf-160kw-hvdc-hvdc-power | power-shelf-160kw-hvdc | hvdc-power | 4 | rear | [4] |
-| mgx-compute-tray-liquid | mgx-compute-tray | liquid | 2 | rear | [5] |
-| mgx-switch-tray-liquid | mgx-switch-tray | liquid | 2 | rear | [5] |
-| power-shelf-15kw-busbar | power-shelf-15kw | busbar | 1 | rear | [6] |
-| power-shelf-72kw-busbar | power-shelf-72kw | busbar | 1 | rear | [6] |
-| power-shelf-100kw-hvdc-busbar | power-shelf-100kw-hvdc | busbar | 1 | rear | [6] |
-| power-shelf-160kw-hvdc-busbar | power-shelf-160kw-hvdc | busbar | 1 | rear | [6] |
-| battery-shelf-15kw-busbar | battery-shelf-15kw | busbar | 1 | rear | [6] |
-| mgx-power-shelf-busbar | mgx-power-shelf | busbar | 1 | rear | [6] |
-| chassis-1ou-busbar | chassis-1ou | busbar | 1 | rear | [6] |
-| chassis-2ou-busbar | chassis-2ou | busbar | 1 | rear | [6] |
-| chassis-4ou-busbar | chassis-4ou | busbar | 1 | rear | [6] |
-| mgx-compute-tray-busbar | mgx-compute-tray | busbar | 1 | rear | [6] |
-| mgx-switch-tray-busbar | mgx-switch-tray | busbar | 1 | rear | [6] |
+| blind-mate-manifold-liquid | blind-mate-manifold | liquid | 24 | front | [5] |
+| mgx-compute-tray-liquid | mgx-compute-tray | liquid | 2 | rear | [6] |
+| mgx-switch-tray-liquid | mgx-switch-tray | liquid | 2 | rear | [6] |
+| power-shelf-15kw-busbar | power-shelf-15kw | busbar | 1 | rear | [7] |
+| power-shelf-72kw-busbar | power-shelf-72kw | busbar | 1 | rear | [7] |
+| power-shelf-100kw-hvdc-busbar | power-shelf-100kw-hvdc | busbar | 1 | rear | [7] |
+| power-shelf-160kw-hvdc-busbar | power-shelf-160kw-hvdc | busbar | 1 | rear | [7] |
+| battery-shelf-15kw-busbar | battery-shelf-15kw | busbar | 1 | rear | [7] |
+| mgx-power-shelf-busbar | mgx-power-shelf | busbar | 1 | rear | [7] |
+| chassis-1ou-busbar | chassis-1ou | busbar | 1 | rear | [7] |
+| chassis-2ou-busbar | chassis-2ou | busbar | 1 | rear | [7] |
+| chassis-4ou-busbar | chassis-4ou | busbar | 1 | rear | [7] |
+| mgx-compute-tray-busbar | mgx-compute-tray | busbar | 1 | rear | [7] |
+| mgx-switch-tray-busbar | mgx-switch-tray | busbar | 1 | rear | [7] |
 
 **Sources**
 
@@ -141,8 +163,9 @@ ocp_documents.toml.
 2. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 4.1 (six 12 kW modules, 60 kW with one spare, two AC inputs) and 6.1 (size)
 3. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 3.1 (six 18 kW modules, 100 kW input limit), 4.1 (two inputs) and 5.1 (size)
 4. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 4.1 (eleven 18 kW modules, 160 kW input limit), 5.1 (four inputs) and 6.1 (size)
-5. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.1.4: a blind mate supply and return
-6. Open Rack V3 power comes and goes by a clip on the busbar at the middle of the rear: OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12
+5. OCP Open Rack V3 Blind Mate Manifold, 2D reference drawing (25 March 2024), sheet 2: 3/4-16 threaded ports in pairs 66 mm apart, a pair every 144 mm, the first 230.41 mm and the seventh pair 1142.41 mm from the lower end; port places are for reference and a maker may change them
+6. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 8.1.4: a blind mate supply and return
+7. Open Rack V3 power comes and goes by a clip on the busbar at the middle of the rear: OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12
 
 ## `[[port]]`
 
@@ -165,3 +188,94 @@ ocp_documents.toml.
 4. NVIDIA DGX GB Rack Scale Systems User Guide, as read for the NVL72 rows of racks.toml: one BMC port on the front of that maker's power shelf, taken as typical (needs validation, pending)
 5. Generic planning row: 48 RJ45 ports, typical of a 1 RU access switch (needs validation, pending)
 6. Generic planning row: four SFP28 uplinks, typical of a 1 RU access switch (needs validation, pending)
+
+## `[[power]]`
+
+29 rows.
+
+| `slug` | `item` | `direction` | `supply` | `phase` | `nominal_min_v` | `nominal_max_v` | `min_v` | `max_v` | `frequency_min_hz` | `frequency_max_hz` | `via` | `power_w` | `split` | `current_a` | `protection_a` | `quantity` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| psu-3kw-in | psu-3kw | in | ac | single-phase | 200 | 277 | 180 | 305 | 47 | 63 | rear blind-mate connector |  |  |  |  |  | [1] |
+| psu-3kw-out | psu-3kw | out | dc |  | 51 | 51 |  |  |  |  | rear blind-mate connector | 3000 |  |  |  |  | [2] |
+| psu-12kw-in | psu-12kw | in | ac | single-phase | 200 | 277 | 180 | 305 | 47 | 63 | rear blind-mate connector |  |  |  |  |  | [3] |
+| psu-12kw-out | psu-12kw | out | dc |  | 49 | 50 |  |  |  |  | rear blind-mate connector | 12000 |  |  |  |  | [4] |
+| psu-18kw-in | psu-18kw | in | dc |  | 800 | 820 | 760 | 840 |  |  | rear blind-mate connector |  | true |  |  |  | [5] |
+| psu-18kw-out | psu-18kw | out | dc |  | 50 | 50 |  |  |  |  | rear blind-mate connector | 18000 |  |  |  |  | [6] |
+| bbu-3kw-in | bbu-3kw | in | dc |  | 50.5 | 51 | 49 | 53 |  |  | rear blind-mate connector, charging | 265 |  | 5 |  |  | [7] |
+| bbu-3kw-out | bbu-3kw | out | dc |  | 47.5 | 48 |  |  |  |  | rear blind-mate connector, discharging | 3000 |  |  |  |  | [8] |
+| pmm-in | pmm | in | dc |  | 48 | 48 |  |  |  |  | rear card edge, from the shelf |  |  |  |  |  | [9] |
+| pmi-in | pmi | in | dc |  | 48 | 48 |  |  |  |  | rear card edge, from the shelf |  |  |  |  |  | [10] |
+| power-shelf-15kw-in | power-shelf-15kw | in | ac | three-phase | 346 | 480 |  |  | 50 | 60 | 7-pin pluggable input, one cord each |  |  |  | 20 | 2 | [11] |
+| power-shelf-15kw-out | power-shelf-15kw | out | dc |  | 51 | 51 |  |  |  |  | busbar clip, rear | 15000 |  |  |  |  | [12] |
+| power-shelf-72kw-in | power-shelf-72kw | in | ac | three-phase | 400 | 480 |  |  | 50 | 60 | 5-pin pluggable input, one cord each |  |  |  | 60 | 2 | [13] |
+| power-shelf-72kw-out | power-shelf-72kw | out | dc |  | 49 | 50 |  |  |  |  | bolted to the busbar, rear | 60000 |  |  |  |  | [14] |
+| power-shelf-100kw-hvdc-in | power-shelf-100kw-hvdc | in | dc |  | 800 | 820 |  |  |  |  | 6-pin HVDC input, one cord each | 50000 | true | 62.5 | 80 | 2 | [15] |
+| power-shelf-100kw-hvdc-out | power-shelf-100kw-hvdc | out | dc |  | 50 | 50 |  |  |  |  | bolted to the busbar, rear | 90000 |  |  |  |  | [16] |
+| power-shelf-160kw-hvdc-in | power-shelf-160kw-hvdc | in | dc |  | 800 | 820 |  |  |  |  | 6-pin HVDC input, one cord each | 40000 | true | 62.5 | 80 | 4 | [17] |
+| power-shelf-160kw-hvdc-out | power-shelf-160kw-hvdc | out | dc |  | 50 | 50 |  |  |  |  | bolted to the busbar, rear |  |  |  |  |  | [18] |
+| battery-shelf-15kw-in | battery-shelf-15kw | in | dc |  | 50.5 | 51 | 49 | 53 |  |  | busbar clip, rear, charging | 1590 |  |  |  |  | [19] |
+| battery-shelf-15kw-out | battery-shelf-15kw | out | dc |  | 47.5 | 48 |  |  |  |  | busbar clip, rear, discharging | 15000 |  |  |  |  | [20] |
+| chassis-1ou-in | chassis-1ou | in | dc |  | 51 | 51 | 46 | 52 |  |  | busbar clip, rear |  |  |  |  |  | [21] |
+| chassis-2ou-in | chassis-2ou | in | dc |  | 51 | 51 | 46 | 52 |  |  | busbar clip, rear |  |  |  |  |  | [21] |
+| chassis-4ou-in | chassis-4ou | in | dc |  | 51 | 51 | 46 | 52 |  |  | busbar clip, rear |  |  |  |  |  | [21] |
+| mgx-compute-tray-in | mgx-compute-tray | in | dc |  | 48 | 54 | 40 | 59.5 |  |  | busbar clip, rear |  |  |  |  |  | [22] |
+| mgx-switch-tray-in | mgx-switch-tray | in | dc |  | 48 | 54 | 40 | 59.5 |  |  | busbar clip, rear |  |  |  |  |  | [22] |
+| mgx-power-shelf-out | mgx-power-shelf | out | dc |  | 48 | 54 | 40 | 59.5 |  |  | busbar clip, rear |  |  |  |  |  | [23] |
+| cdu-2mw-in | cdu-2mw | in | ac | three-phase | 380 | 416 | 342 | 458 | 47 | 63 | 4-wire delta or 5-wire star feed | 74000 |  |  | 100 |  | [24] |
+| power-rack-in | power-rack | in | ac | three-phase | 400 | 480 | 360 | 528 | 47 | 63 | rack PDU; a second feed is an option |  |  |  |  |  | [25] |
+| power-rack-out | power-rack | out | dc |  | 800 | 820 |  |  |  |  | rack DC PDU | 1100000 | true |  |  |  | [26] |
+
+**Sources**
+
+1. OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.1 and table 1; the pinout has two AC contacts and earth
+2. OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), overview and section 3.11: fixed 51 V
+3. OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.1 and table 1; 12 kW from 218 V, 10 kW under it
+4. OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.11: 50 V with no load, 49 V at full load
+5. OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, section 3.1 and table 1
+6. OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0, introduction: 50 V, adjustable
+7. OCP Open Rack V3 48V BBU Module, Revision 1.4, section 4.4 and table 3: the most it takes from the busbar while it charges
+8. OCP Open Rack V3 48V BBU Module, Revision 1.4, introduction and section 4.3
+9. OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), section 4.4 and its edge connector pinout
+10. OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), edge connector pinout
+11. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), sections 3.1 (two cords, a 20 A NEC breaker for each) and 4.1 (200 to 277 V from phase to return, star, delta or single phase); the voltage between lines is that times the square root of 3, and star is the option taken here. The cord is in the AC WHIP specification, Revision 1.0: 277/480 V, 20 A, NEMA L22-20P
+12. OCP Open Rack V3 Power Shelf, Revision 1.0.1 (10 November 2022), section 4.2 (narrow-range 48 V, by the PSU specification) and OCP Open Rack V3 48V PSU Specification, Revision 1.0 (10 November 2022), section 3.11
+13. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), sections 4.1 (two cords, a 60 A NEC breaker for each) and 5.1 (230 to 277 V from phase to return, star or single phase); the voltage between lines is that times the square root of 3, and star is the option taken here
+14. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.2, and OCP Open Rack V3 HPR V2 12kW PSU Specification, Revision 1.0.0 (12 June 2026), section 4.11
+15. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, section 4.1: two inputs of 62.5 A, 80 A fuses
+16. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, sections 4.2 and 5.3.2, and OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0
+17. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), section 5.1: four inputs of 62.5 A, 80 A fuses; 160 kW shared by four
+18. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), sections 5.2 and 6.3.2, and OCP Open Rack V3 +/- 400V to 50V 18kW PSU, Revision 1.0.0
+19. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), section 8.1 and its charger table; six modules of 265 W each (OCP Open Rack V3 48V BBU Module, Revision 1.4, table 3)
+20. OCP Open Rack V3 BBU Shelf, Revision 1.1 (13 September 2022), section 8.1, and OCP Open Rack V3 48V BBU Module, Revision 1.4, section 4.3
+21. OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 12.1, option 1 (option 2 is 54 V, 52 to 56 V)
+22. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 6 and 6.1
+23. OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 6.1: 48, 51 or 54 V are typical; the document gives no input
+24. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 3.1 and 7.1: 100 A fuses on each line; one feed, two wanted
+25. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 7.1.1 and table 2
+26. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 7.3.1 and table 4
+
+## `[[control]]`
+
+8 rows.
+
+| `slug` | `item` | `type` | `count` | `name` | `carries` | `face` | Source |
+|---|---|---|---|---|---|---|---|
+| pmm-modbus | pmm | rj-45 | 2 | Modbus {n} | RS-485 Modbus | front | [1] |
+| pmi-modbus | pmi | rj-45 | 2 | Modbus {n} | RS-485 Modbus | front | [2] |
+| pmi-shelf | pmi | rj-45 | 2 | Shelf {n} | Current share, sync and CAN | front | [3] |
+| power-shelf-72kw-ish | power-shelf-72kw | rj-45 | 2 | ISH-{n} | Current share and sync | rear | [4] |
+| power-shelf-72kw-acl | power-shelf-72kw | rj-45 | 2 | ACL-{n} | AC loss and pulse signals | rear | [5] |
+| power-shelf-72kw-bb-temp | power-shelf-72kw | usb-c | 6 | BB-Temp {n} | Busbar temperature sensing | rear | [6] |
+| power-shelf-100kw-hvdc-ish | power-shelf-100kw-hvdc | rj-45 | 2 | ISH-{n} | Current share and sync | rear | [7] |
+| power-shelf-160kw-hvdc-ish | power-shelf-160kw-hvdc | rj-45 | 2 | ISH-{n} | Current share and sync | rear | [8] |
+
+**Sources**
+
+1. OCP Open Rack V3 HPR V2 Power Monitoring Module (PMM), Revision 1.0.0 (4 August 2026), section 4.3: to the rack management device, in a daisy chain of shelves
+2. OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), RJ45 connectors 1 and 2: to the rack management device; connector 2 and its pins by the revision history
+3. OCP Open Rack V3 Power Monitoring Interface (PMI) Module, Revision 1.0 (24 August 2022), RJ45 connectors 3 and 4: between shelves in parallel
+4. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.6: between power shelves
+5. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.5: to a battery shelf
+6. OCP Open Rack V3 HPR V2 72kW Power Shelf, Revision 1.0.0 (12 June 2026), section 6.3.7: three at each side; not USB data
+7. OCP Open Rack V3 HVDC-LVDC 100kW Power Shelf, Revision 1.0.0, figure 14: between power shelves
+8. OCP Open Rack Wide HVDC-LVDC 160kW Power Shelf, Revision 1.0.0 (18 December 2026), figure 17: between power shelves

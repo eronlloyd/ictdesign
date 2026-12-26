@@ -30,22 +30,34 @@ import math
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, replace
 from functools import cache
+from typing import Any, Literal
 
 from ..data import rows
 from ..draw import INK, MUTED, Dim, Drawing, Polygon, Rect, Style, Text, standard_layers
 from ..draw import Line as Stroke
 from ..parts.assembly import Line, PartType
-from .device_faces import Slot, face_items, face_layout
+from .device_faces import (
+    FACE_STYLES,
+    Slot,
+    face_callouts,
+    face_items,
+    face_layout,
+)
 from .racks import InterfaceTemplate, RackError
 
-__all__ = ["VIEWS", "Connection", "Equipment", "equipment", "equipment_items", "equipment_face",
+__all__ = ["VIEWS", "Connection", "ControlPort", "Equipment", "PowerSpec",
+           "equipment", "equipment_items", "equipment_face",
            "equipment_rear", "equipment_side_style", "equipment_isometric", "equipment_view",
-           "equipment_views", "isometric_box", "port_places", "EQUIPMENT_STYLES"]  # fmt: skip
+           "equipment_views", "isometric_box", "module_faces", "port_places",
+           "EQUIPMENT_STYLES"]  # fmt: skip
 
 
 # What a design has to know about a kind of part, beside its size and weight.
-_NEEDS = {"power-shelf": ("supply_w",), "power-rack": ("supply_w",), "compute": ("load_w",),
-          "switch": ("load_w",), "battery-shelf": ("backup_w",)}  # fmt: skip
+_NEEDS = {"power-shelf": ("supply_w", "power_in"), "power-rack": ("supply_w", "power_in"),
+          "compute": ("load_w", "power_in"), "switch": ("load_w", "power_in"),
+          "battery-shelf": ("backup_w", "power_in"), "psu": ("power_in",), "bbu": ("power_in",),
+          "monitor": ("power_in",),
+          "cdu": ("load_w", "power_in")}  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +72,111 @@ class Connection:
 
 
 @dataclass(frozen=True, slots=True)
+class PowerSpec:
+    """The power that goes ``in`` or ``out`` of a part, in the terms of a NetBox power feed:
+    ``supply`` (``ac`` or ``dc``), ``phase`` (``single-phase`` or ``three-phase``, AC only),
+    voltage and current.
+
+    ``nominal_min_v`` to ``nominal_max_v`` is the nominal range, and ``min_v`` to ``max_v`` what
+    the part works at. A three-phase voltage is between lines, and a ``split`` DC supply is from
+    pole to pole: 800 V for ±400 V. ``quantity`` is the number of inputs or outputs, and
+    ``current_a``, ``protection_a`` (the breaker or fuse upstream) and ``power_w`` are for each.
+    ``via`` is the connector or the busbar. A value its document does not give is None."""
+
+    direction: Literal["in", "out"]
+    supply: Literal["ac", "dc"]
+    nominal_min_v: float
+    nominal_max_v: float
+    phase: Literal["", "single-phase", "three-phase"] = ""
+    min_v: float | None = None
+    max_v: float | None = None
+    split: bool = False
+    frequency_min_hz: float | None = None
+    frequency_max_hz: float | None = None
+    current_a: float | None = None
+    protection_a: float | None = None
+    power_w: float | None = None
+    quantity: int = 1
+    via: str = ""
+    source: str = ""
+
+    def __post_init__(self):
+        if self.direction not in ("in", "out"):
+            raise RackError(f"Power goes in or out, not “{self.direction}”.")
+        if self.supply not in ("ac", "dc"):
+            raise RackError(f"A supply is ac or dc, not “{self.supply}”.")
+        if (self.supply == "ac") != (self.phase in ("single-phase", "three-phase")):
+            raise RackError("An AC supply is single-phase or three-phase, and a DC supply is "
+                            "neither.")  # fmt: skip
+        if self.split and self.supply == "ac":
+            raise RackError("Only a DC supply is split.")
+
+    def volts(self) -> str:
+        """The nominal voltage in words.
+
+        >>> equipment("psu-18kw").power[0].volts()
+        '±400 to ±410 V'
+        """
+        return _span(self.nominal_min_v, self.nominal_max_v, "V", self.split)
+
+    def text(self) -> str:
+        """The supply in a few words, as the catalog and NetBox show it.
+
+        >>> for p in equipment("psu-3kw").power:
+        ...     print(p.direction, p.text())
+        in Single-phase AC, 200 to 277 V, 47 to 63 Hz
+        out DC, 51 V
+        """
+        kind = f"{self.phase.capitalize()} AC" if self.phase else "DC"
+        words = [kind, self.volts()]
+        if self.frequency_min_hz is not None and self.frequency_max_hz is not None:
+            words.append(_span(self.frequency_min_hz, self.frequency_max_hz, "Hz"))
+        return ", ".join(words)
+
+    def to_netbox(self) -> dict[str, Any]:
+        """The fields of a NetBox power feed that could supply this input: ``supply``, ``phase``,
+        ``voltage`` and ``amperage``. The voltage is the highest nominal one for AC and the lowest
+        for DC, and the amperage is the upstream protection, else the input current. NetBox takes
+        ``single-phase`` for DC.
+
+        >>> equipment("power-shelf-72kw").power[0].to_netbox()
+        {'supply': 'ac', 'phase': 'three-phase', 'voltage': 480, 'amperage': 60}
+        """
+        out: dict[str, Any] = {
+            "supply": self.supply, "phase": self.phase or "single-phase",
+            "voltage": round(self.nominal_max_v if self.supply == "ac" else self.nominal_min_v),
+        }  # fmt: skip
+        amps = self.protection_a or self.current_a
+        if amps is not None:
+            out["amperage"] = round(amps)
+        return out
+
+
+@dataclass(frozen=True, slots=True)
+class ControlPort:
+    """A group of jacks that carry serial or signal wiring and no Ethernet, however much they look
+    like it: a power shelf's RJ45 jacks are RS-485. ``type`` is a NetBox console port type
+    (``rj-45``, ``usb-c``), ``name`` takes ``{n}``, and ``carries`` says what is on the wires."""
+
+    type: str
+    count: int
+    name: str
+    carries: str
+    face: str = "front"
+    source: str = ""
+
+    def names(self) -> list[str]:
+        """The name of each."""
+        return [self.name.format(n=n) for n in range(1, self.count + 1)]
+
+
+def _span(low: float, high: float, unit: str, split: bool = False) -> str:
+    sign, share = ("±", 2) if split else ("", 1)
+    a, b = f"{sign}{low / share:g}", f"{sign}{high / share:g}"
+    return f"{a} {unit}" if a == b else f"{a} to {b} {unit}"
+
+
+@dataclass(frozen=True, slots=True)
 class Equipment:
     """A part that goes in, on or beside a rack.
 
@@ -68,9 +185,11 @@ class Equipment:
     delivers with one module spare, ``input_w`` what its inputs can take, ``backup_w`` what it
     holds up in an outage, ``load_w`` what it draws, and ``cooling_w`` the heat it removes.
     ``holds`` are the modules that fill it, with how many of each, and
-    ``ports`` the network ports on its front. ``slots`` are where they and the module bays sit, for
-    a part of your own (``device_faces``). ``label`` is its short name
-    in a drawing. A value its document does not give is None."""
+    ``ports`` the network ports on its front. ``power`` is what kind of power goes in and out
+    (``PowerSpec``), ``controls`` its serial and signal jacks (``ControlPort``), and ``airflow``
+    the way air goes through, by NetBox's names. ``purpose`` says in a line what it does.
+    ``slots`` are where they and the module bays sit, for a part of your own (``device_faces``).
+    ``label`` is its short name in a drawing. A value its document does not give is None."""
 
     slug: str
     name: str
@@ -93,6 +212,10 @@ class Equipment:
     connections: tuple[Connection, ...] = ()
     ports: tuple[InterfaceTemplate, ...] = ()
     slots: tuple[Slot, ...] = ()
+    power: tuple[PowerSpec, ...] = ()
+    controls: tuple[ControlPort, ...] = ()
+    airflow: str = ""
+    purpose: str = ""
     source: str = ""
 
     def size_mm(self) -> tuple[float, float, float]:
@@ -101,9 +224,19 @@ class Equipment:
             raise RackError(f"{self.name} has no published size, so it can't be drawn or placed.")
         return self.width_mm, self.height_mm, self.depth_mm
 
+    @property
+    def power_in(self) -> tuple[PowerSpec, ...] | None:
+        """The power it takes, or None when its document does not say."""
+        return tuple(p for p in self.power if p.direction == "in") or None
+
+    @property
+    def power_out(self) -> tuple[PowerSpec, ...] | None:
+        """The power it gives, or None."""
+        return tuple(p for p in self.power if p.direction == "out") or None
+
     def missing(self) -> tuple[str, ...]:
-        """The values a design needs that are not known: its size, its weight, and what a
-        power shelf delivers or a tray draws.
+        """The values a design needs that are not known: its size, its weight, the kind of power
+        it takes, and what a power shelf delivers or a tray draws.
 
         >>> equipment("mgx-compute-tray").missing()
         ('weight_kg', 'load_w')
@@ -143,6 +276,14 @@ def _items() -> dict[str, Equipment]:
         ports.setdefault(t["item"], []).append(InterfaceTemplate(
             t["type"], t["count"], t["name"], t.get("cage", ""), t.get("per_cage", 1),
             t.get("mgmt_only", False)))  # fmt: skip
+    power: dict[str, list] = {}
+    for r in rows("rack_equipment", "power"):
+        fields = {k: v for k, v in r.items() if k not in ("slug", "item")}
+        power.setdefault(r["item"], []).append(PowerSpec(**fields))
+    controls: dict[str, list] = {}
+    for r in rows("rack_equipment", "control"):
+        fields = {k: v for k, v in r.items() if k not in ("slug", "item")}
+        controls.setdefault(r["item"], []).append(ControlPort(**fields))
     for r in rows("rack_equipment", "item"):  # modules are listed before what holds them
         inside = tuple((found[m], n) for m, n in held.get(r["slug"], ()))
         found[r["slug"]] = Equipment(
@@ -150,6 +291,8 @@ def _items() -> dict[str, Equipment]:
             holds=inside,
             connections=tuple(joined.get(r["slug"], ())),
             ports=tuple(ports.get(r["slug"], ())),
+            power=tuple(power.get(r["slug"], ())),
+            controls=tuple(controls.get(r["slug"], ())),
         )
     return found
 
@@ -188,20 +331,24 @@ _GROUP = {"psu": "power", "power-shelf": "power", "power-rack": "power", "bbu": 
           "battery-shelf": "battery", "compute": "compute", "switch": "switch",
           "manifold": "cooling", "rear-door": "cooling", "cdu": "cooling",
           "coupling": "cooling"}  # fmt: skip
-EQUIPMENT_STYLES = {
-    f"{group}-{face}": Style(fill=color, layer="equipment", stroke=INK, width=1.0)
-    for group, colors in _COLORS.items()
-    for face, color in zip(("front", "side", "top"), colors, strict=True)
-} | {
-    "detail": Style(layer="equipment", stroke="#52514e", width=0.7),
-    "vent": Style(layer="equipment", fill="#52514e", width=0.0),
-    "copper": Style(layer="equipment", fill="#c8743a", stroke=INK, width=0.8),
-    "small-label": Style(layer="equipment/labels", color=INK),
-    "tab": Style(layer="equipment", fill="#2f6db5", width=0.0),
-    "coolant": Style(layer="equipment", fill="#2a78d6", stroke=INK, width=0.8),
-    "gear-label": Style(layer="equipment/labels", color=INK),
-    "view-label": Style(layer="notes", color=MUTED),
-}
+EQUIPMENT_STYLES = (
+    {
+        f"{group}-{face}": Style(fill=color, layer="equipment", stroke=INK, width=1.0)
+        for group, colors in _COLORS.items()
+        for face, color in zip(("front", "side", "top"), colors, strict=True)
+    }
+    | {
+        "detail": Style(layer="equipment", stroke="#52514e", width=0.7),
+        "vent": Style(layer="equipment", fill="#52514e", width=0.0),
+        "copper": Style(layer="equipment", fill="#c8743a", stroke=INK, width=0.8),
+        "small-label": Style(layer="equipment/labels", color=INK),
+        "tab": Style(layer="equipment", fill="#2f6db5", width=0.0),
+        "coolant": Style(layer="equipment", fill="#2a78d6", stroke=INK, width=0.8),
+        "gear-label": Style(layer="equipment/labels", color=INK),
+        "view-label": Style(layer="notes", color=MUTED),
+    }
+    | {k: v for k, v in FACE_STYLES.items() if k != "face"}
+)
 _FLOOR_KINDS = ("power-rack", "cdu")
 
 
@@ -223,14 +370,23 @@ def _vents(x: float, y: float, w: float, h: float, pitch: float = 9.0) -> Iterab
 
 
 def _module_face(m: Equipment, x: float, y: float, w: float, h: float) -> list:
-    """A module in its bay: its face, a handle, and a vent when it is wide enough."""
+    """A module in its bay: what its ``device_faces`` rows put on its front, else a handle, and a
+    vent when it is wide enough."""
     g = _group(m)
     out: list = [Rect(x, y, w, h, style=f"{g}-front", title=m.name)]
-    if w >= 40:
+    layout = face_layout(m)
+    if layout.slots:
+        out += face_items(layout, x, y, styles=_slot_styles(g))
+    elif w >= 40:
         out += _vents(x + w * 0.12, y + h * 0.18, w * 0.76, h * 0.28)
         out.append(Rect(x + w * 0.25, y + h * 0.62, w * 0.5, h * 0.18, rx=h * 0.06,
                         style="plain-top"))  # fmt: skip
     return out
+
+
+def _slot_styles(group: str) -> dict[str, str]:
+    return {"port": "vent", "bay": f"{group}-top", "vent": f"{group}-top",
+            "module": "plain-front", "tab": "tab", "label": "small-label"}  # fmt: skip
 
 
 def port_places(e: Equipment) -> dict[str, tuple[float, float, float, float]]:
@@ -277,12 +433,6 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
             left, _, _, top = p.box_mm
             out += _module_face(m, x_mm + left, y_mm + h - top, p.width_mm, p.height_mm)
         layout = replace(layout, slots=tuple(s for s in layout.slots if s.kind != "bay"))
-    elif not layout.slots and e.kind == "compute":
-        # Four I/O bays across the front, over the full height: no document gives them.
-        bay = (w - 16) / 4
-        for i in range(4):
-            out.append(Rect(x_mm + 8 + i * bay + 2, y_mm + h * 0.12, bay - 4, h * 0.76, rx=2,
-                            style="compute-top"))  # fmt: skip
     elif e.kind in _FLOOR_KINDS:
         middle = x_mm + w / 2
         out += [
@@ -298,14 +448,12 @@ def equipment_face(e: Equipment, x_mm: float = 0, y_mm: float = 0, *, label: boo
                               style="detail"))  # fmt: skip
         size = 60.0
     elif e.kind == "manifold":
-        n = 24  # ports drawn, one a side for each row of trays; the real pitch varies
-        for i in range(n):
-            out.append(Rect(x_mm + w / 2 - 15, y_mm + (i + 0.5) * h / n - 15, 30, 30, rx=15,
-                            style="cooling-top"))  # fmt: skip
+        for p in layout.places().values():
+            left, _, _, top = p.box_mm
+            out.append(Rect(x_mm + left, y_mm + h - top, p.width_mm, p.height_mm,
+                            rx=p.width_mm / 2, style="cooling-top", title=p.name))  # fmt: skip
         return out
-    out += face_items(layout, x_mm, y_mm, seated=seated, styles={
-        "port": "vent", "bay": f"{g}-top", "vent": f"{g}-top", "module": "plain-front",
-        "tab": "tab", "label": "small-label"})  # fmt: skip
+    out += face_items(layout, x_mm, y_mm, seated=seated, styles=_slot_styles(g))
     across = _label_x(e, w)
     if label and across is not None:
         down = h * (0.25 if e.floor_standing else 0.5)
@@ -325,7 +473,11 @@ def equipment_rear(e: Equipment, x_mm: float = 0, y_mm: float = 0) -> list:
     if any(c.kind == "busbar" and c.face == "rear" for c in e.connections):
         out.append(Rect(x_mm + w / 2 - 20, y_mm + (h - clip) / 2, 40, clip, style="copper",
                         title="busbar clip"))  # fmt: skip
-    for p in face_layout(e, "rear").places("inlet").values():
+    layout = face_layout(e, "rear")
+    others = tuple(s for s in layout.slots if s.kind != "inlet")
+    out += face_items(replace(layout, slots=others), x_mm, y_mm,
+                      styles=_slot_styles(_group(e)))  # fmt: skip
+    for p in layout.places("inlet").values():
         left, _, _, top = p.box_mm
         liquid = p.name.startswith("liquid")
         out.append(Rect(x_mm + left, y_mm + h - top, p.width_mm, p.height_mm,
@@ -350,12 +502,11 @@ def _view_items(e: Equipment, view: str, x: float, y: float) -> list:
         return [Rect(x, y, d, h, style=f"{g}-side", title=f"{view} side")]
     out: list = [Rect(x, y, w, d, style=f"{g}-top", title=view)]
     if view == "top" and e.holds:  # modules slide in from the front, the lower edge
-        m, n = e.holds[0]
-        mw, _, md = m.size_mm()
-        every = [k.size_mm()[0] for k, q in e.holds for _ in range(q)]
-        space = max((w - sum(every)) / (len(every) + 1), 0)
-        out += [Rect(x + space + j * (mw + space), y + d - md, mw, md, style="detail",
-                     title=m.name) for j in range(n)]  # fmt: skip
+        modules = [m for m, n in e.holds for _ in range(n)]
+        for m, p in zip(modules, face_layout(e).places("bay").values(), strict=False):
+            mw, _, md = m.size_mm()
+            out.append(Rect(x + p.x_mm - mw / 2, y + d - md, mw, md, style="detail",
+                            title=m.name))  # fmt: skip
     return out
 
 
@@ -405,11 +556,88 @@ def isometric_box(size_mm: tuple[float, float, float], at: tuple[float, float, f
     ]
 
 
-def equipment_isometric(e: Equipment, at: tuple[float, float, float] = (0, 0, 0)) -> list:
+def _on_front(item: Rect | Stroke, h: float, at: tuple[float, float, float]) -> Polygon | Stroke:
+    """A shape of a front ``h`` high, turned onto the front of a solid at ``at`` in isometric
+    view."""
+    x, y, z = at
+
+    def turn(u: float, v: float) -> tuple[float, float]:
+        return _iso(x + u, y, z + h - v)
+
+    if isinstance(item, Stroke):
+        return Stroke(*turn(item.x1, item.y1), *turn(item.x2, item.y2), style=item.style)
+    left, top, w, tall = item.x, item.y, item.w, item.h
+    if item.rx and item.rx * 2 >= max(w, tall):  # a circle
+        rim = [math.radians(15 * i) for i in range(24)]
+        points = [(left + w / 2 * (1 + math.cos(a)), top + tall / 2 * (1 + math.sin(a)))
+                  for a in rim]  # fmt: skip
+    else:
+        points = [(left, top), (left + w, top), (left + w, top + tall), (left, top + tall)]
+    return Polygon(tuple(turn(u, v) for u, v in points), style=item.style, title=item.title)
+
+
+def equipment_isometric(e: Equipment, at: tuple[float, float, float] = (0, 0, 0), *,
+                        face: bool = True) -> list:  # fmt: skip
     """A part as a solid in isometric view, seen from the front, the right and above, with its
-    lower front left corner at ``at`` (right, back and up, mm)."""
+    lower front left corner at ``at`` (right, back and up, mm). What is on its front is drawn
+    too, without the names; ``face=False`` leaves the front plain."""
     g = _group(e)
-    return isometric_box(e.size_mm(), at, (f"{g}-front", f"{g}-side", f"{g}-top"), e.name)
+    out = isometric_box(e.size_mm(), at, (f"{g}-front", f"{g}-side", f"{g}-top"), e.name)
+    if face:
+        front = equipment_face(e, label=False)[1:]  # the first is the outline
+        out += [_on_front(i, e.size_mm()[1], at) for i in front if isinstance(i, Rect | Stroke)]
+    return out
+
+
+def module_faces(e: Equipment) -> Drawing:
+    """The front and the rear of a part side by side at full size in mm, with the name of
+    everything on them: the fan's vent, the handle and latch, the lights and the connectors.
+
+    >>> d = module_faces(equipment("psu-3kw"))
+    >>> d.title
+    'Power supply module, 3 kW, front and rear'
+    """
+    w, h, _ = e.size_mm()
+    wide = w > 200  # a shelf: the rear goes under the front
+    font = 11.0 if wide else 3.4
+    dr = Drawing(units="mm", title=f"{e.name}, front and rear",
+                 desc=f"The front and rear of {e.name}, with everything on them named.",
+                 font=font, stroke=0.3, styles=dict(EQUIPMENT_STYLES),
+                 layers=standard_layers())  # fmt: skip
+    at = down = 0.0
+    sides = [face_layout(e, "front"), face_layout(e, "rear")]
+    for layout in sides:
+        spread = max(len(layout.slots) * font * 1.6 - h, 0.0) / 2 if wide else 0.0
+        down += spread
+        items = equipment_face(e, at, down, label=False) if layout.side == "front" else (
+            equipment_rear(e, at, down))  # fmt: skip
+        named, right = face_callouts(layout, at, down, size_mm=font, style="view-label")
+        dr.add(*items, *named,
+               Text(at, down - font * 1.2, layout.side.upper(), font, anchor="start",
+                    style="view-label"))  # fmt: skip
+        if wide:
+            down += h + spread + font * 2.5
+        else:
+            at = max(right, at + w) + 12
+    if any(f.schematic or any(s.assumed for s in f.slots) for f in sides if f.slots):
+        low = max(h, down - font, *(i.y for i in dr.items if isinstance(i, Text)))
+        dr.add(Text(0, low + font * 2,
+                    "* place assumed: no document gives it", font * 0.9, anchor="start",
+                    style="view-label"))  # fmt: skip
+    return dr.fit(4)
+
+
+def _view_note(e: Equipment) -> str:
+    """What to know about a part's views: which places on it are not its document's."""
+    front, rear = face_layout(e), face_layout(e, "rear")
+    if e.kind == "compute" and not front.slots:
+        return "Envelope only: the front is set by the maker"
+    if e.floor_standing:
+        return "Outline to size; the front is schematic"
+    loose = any(f.schematic or any(s.assumed for s in f.slots) for f in (front, rear) if f.slots)
+    if loose:
+        return "Outline to size; some places on the front or rear are assumed"
+    return "Outline to size"
 
 
 def equipment_views(e: Equipment) -> Drawing:
@@ -445,16 +673,18 @@ def equipment_views(e: Equipment) -> Drawing:
             layer="equipment/dimensions"),
     ]  # fmt: skip
     iso = equipment_isometric(e)
-    pts = [p for s in iso for p in s.points]
+    pts = [p for s in iso if isinstance(s, Polygon) for p in s.points]
     dx, dy = w + gap - min(p[0] for p in pts), -gap - max(p[1] for p in pts)
-    items += [
-        Polygon(tuple((px + dx, py + dy) for px, py in s.points), style=s.style, title=s.title)
-        for s in iso
-    ]
+    for s in iso:
+        if isinstance(s, Stroke):
+            items.append(Stroke(s.x1 + dx, s.y1 + dy, s.x2 + dx, s.y2 + dy, style=s.style))
+        else:
+            items.append(Polygon(tuple((px + dx, py + dy) for px, py in s.points),
+                                 style=s.style, title=s.title))  # fmt: skip
     items += [
         Text(w + gap, low_y + d / 2, e.name, font * 1.2, anchor="start"),
-        Text(w + gap, low_y + d / 2 + font * 1.6, "Outline to size; bays, vents and inlets "
-             "schematic", font * 0.8, anchor="start", style="view-label"),
+        Text(w + gap, low_y + d / 2 + font * 1.6, _view_note(e), font * 0.8,
+             anchor="start", style="view-label"),
     ]  # fmt: skip
     dr.add(*items)
     return dr.fit(font)

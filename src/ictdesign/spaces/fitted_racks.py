@@ -60,6 +60,7 @@ from .rack_cabling import Link, Seated, cabling_parts, cabling_problems, link_up
 from .rack_equipment import (
     EQUIPMENT_STYLES,
     Equipment,
+    PowerSpec,
     equipment,
     equipment_face,
     equipment_isometric,
@@ -643,20 +644,51 @@ _WIDTHS_IN = {600.0: 21, 1200.0: 23}  # NetBox has 10, 19, 21 and 23 in: the nea
 _POWER_KINDS = {"ac-power": "AC{n}", "hvdc-power": "HVDC{n}", "busbar": "Busbar"}
 
 
-def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
-                     status: str = "planned") -> dict[str, list[dict[str, Any]]]:  # fmt: skip
+def _input_for(e: Equipment, kind: str) -> PowerSpec | None:
+    """The power that comes in by a kind of connection."""
+    if kind not in _POWER_KINDS:
+        return None
+    return next((p for p in e.power_in or () if (p.supply == "ac") == (kind == "ac-power")), None)
+
+
+def _module_type(m: Equipment) -> dict[str, Any]:
+    row: dict[str, Any] = {"manufacturer": "generic", "model": m.name}
+    if m.purpose:
+        row["description"] = m.purpose
+    if m.airflow:
+        row["airflow"] = m.airflow
+    if m.weight_kg is not None:
+        row.update(weight=m.weight_kg, weight_unit="kg")
+    return row
+
+
+def _control_templates(e: Equipment, owner: dict[str, str], prefix: str = "") -> list[dict]:
+    return [{**owner, "name": f"{prefix}{n}", "type": c.type, "description": c.carries}
+            for c in e.controls for n in c.names()]  # fmt: skip
+
+
+def fitted_to_netbox(rack: FittedRack, name: str, site: str, *, status: str = "planned",
+                     power_panel: str = "") -> dict[str, list[dict[str, Any]]]:  # fmt: skip
     """The rack and everything in it as NetBox objects, in the order they are created, in the
     shape of its REST API: ``manufacturers``, ``rack_types``, ``device_types``, ``module_types``,
-    ``power_port_templates``, ``interface_templates``, ``module_bay_templates``, ``racks``,
-    ``device_roles``, ``devices``,
-    ``modules`` and ``cables``. They refer to each other by slug, model or name, as
+    ``power_port_templates``, ``console_port_templates``, ``interface_templates``,
+    ``module_bay_templates``, ``racks``, ``device_roles``, ``devices``, ``modules``, ``cables``
+    and ``power_feeds``. They refer to each other by slug, model or name, as
     ``spaces.netbox.to_netbox`` does.
 
     Units are the rack's own: NetBox counts positions and has no unit height, so a rack of 44 OU
     is 44 units high, with the unit in custom field ``unit_mm``. A device type is the part in
     those units, and its slug ends in the unit. NetBox has no rail width for an Open Rack Wide,
     so it gets the widest, 23 in. Send the data with pynetbox or the REST API: this only
-    shapes it. A cable that leaves the rack is not in ``cables``: it has no far end yet.
+    shapes it.
+
+    The kind of power goes in each power port's description, as NetBox has no field for it there,
+    and in ``power_feeds``: with a ``power_panel``, one feed for each input from outside the rack
+    (supply, phase, voltage, amperage), left out without one, because a feed needs its panel.
+    ``console_port_templates`` are the RS-485 and signal jacks, which are no network interfaces.
+    A module's own ports hang on its ``module_type``, and ``{module}`` in their names is where
+    NetBox puts the bay's position. A cable that leaves the rack is not in ``cables``: it has no
+    far end yet.
 
     >>> data = fitted_to_netbox(fitted_rack("mgx-1.2-example"), "R01", "hall-1")
     >>> [(k, len(v)) for k, v in data.items() if k in ("device_types", "racks", "devices")]
@@ -681,6 +713,7 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
         if p.draws_w is not None:
             loads[p.item] = max(loads.get(p.item, 0), p.draws_w)
     types, ports, bays, interfaces = [], [], [], []
+    consoles: list[dict[str, Any]] = []
     modules: dict[str, dict[str, Any]] = {}
     for e in items:
         slug = f"{e.slug}-{suffix}"
@@ -689,6 +722,10 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
                                "is_full_depth": True}  # fmt: skip
         if e.weight_kg is not None:
             row.update(weight=e.weight_kg, weight_unit="kg")
+        if e.airflow:
+            row["airflow"] = e.airflow
+        if e.purpose:
+            row["description"] = e.purpose
         types.append(row)
         for c in e.connections:
             if c.kind not in _POWER_KINDS or (c.kind == "busbar" and e.kind == "power-shelf"):
@@ -696,9 +733,15 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
             for n in range(1, c.quantity + 1):
                 port: dict[str, Any] = {"device_type": slug, "type": "other",
                                         "name": _POWER_KINDS[c.kind].format(n=n)}  # fmt: skip
+                spec = _input_for(e, c.kind)
                 if c.kind == "busbar" and e in loads:
                     port["maximum_draw"] = round(loads[e])
+                elif spec and spec.power_w is not None:
+                    port["maximum_draw"] = round(spec.power_w)
+                if spec:
+                    port["description"] = spec.text()
                 ports.append(port)
+        consoles += _control_templates(e, {"device_type": slug})
         for t in e.ports:
             interfaces += [{"device_type": slug, "name": n, "type": t.type,
                             "mgmt_only": t.mgmt_only} for n in t.names()]  # fmt: skip
@@ -707,7 +750,12 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
             bays += [{"device_type": slug, "name": n, "position": n}
                      for n in face_layout(e).places("bay")]  # fmt: skip
         for m, n in e.holds:
-            modules.setdefault(m.slug, {"manufacturer": "generic", "model": m.name})
+            if m.slug not in modules:
+                modules[m.slug] = _module_type(m)
+                own = {"module_type": m.name}
+                consoles += _control_templates(m, own, f"{m.label} {{module}} ")
+                ports += [{**own, "name": f"{m.label} {{module}}", "type": "other",
+                           "description": p.text()} for p in m.power_in or ()]  # fmt: skip
             bays += [{"device_type": slug, "name": f"{m.label} {i}", "position": str(i)}
                      for i in range(1, n + 1)]  # fmt: skip
     for s in rack.modules:
@@ -732,12 +780,19 @@ def fitted_to_netbox(rack: FittedRack, name: str, site: str, *,
         fitted.append({"device": named[unit], "module_bay": cage,
                        "module_type": s.transceiver.name, "status": status})  # fmt: skip
     cables = [c.to_netbox() for c in rack_cables(rack, named)]
+    feeds = [{"power_panel": power_panel, "name": f"{named[str(p.unit)]}-{port}", "rack": name,
+              "status": status, "type": "primary", **spec.to_netbox()}
+             for p in rack.placed for c in p.item.connections if c.kind != "busbar"
+             if (spec := _input_for(p.item, c.kind)) and power_panel
+             for port in (_POWER_KINDS[c.kind].format(n=n)
+                          for n in range(1, c.quantity + 1))]  # fmt: skip
     return {
         "manufacturers": [{"name": "Generic", "slug": "generic"}],
         "rack_types": [rack_type], "device_types": types, "module_types": list(modules.values()),
-        "power_port_templates": ports, "interface_templates": interfaces,
+        "power_port_templates": ports, "console_port_templates": consoles,
+        "interface_templates": interfaces,
         "module_bay_templates": bays, "racks": [{"name": name, "site": site, "status": status,
                    "rack_type": rack_type["slug"]}],
         "device_roles": list(roles.values()), "devices": devices, "modules": fitted,
-        "cables": cables,
+        "cables": cables, "power_feeds": feeds,
     }  # fmt: skip

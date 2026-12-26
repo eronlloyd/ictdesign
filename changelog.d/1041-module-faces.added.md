@@ -1,0 +1,1 @@
+Draw power supplies, battery modules and monitoring modules with their fans, handles, latches, lights and rear connectors (`module_faces`), read off the Open Compute Project's own drawings, with assumed places marked.

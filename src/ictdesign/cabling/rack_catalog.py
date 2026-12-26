@@ -23,12 +23,14 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..data import rows as data_rows
 from ..draw import Meta, Rect, Text
 from ..draw.paginate import NOTICE
 from ..draw.text import truncate, wrap
+from ..spaces.device_faces import face_layout
 from ..spaces.fitted_racks import fitted_racks, fitted_views
 from ..spaces.rack_cabling import cabling_elevation, link_rows, uplinks
-from ..spaces.rack_equipment import equipment_items, equipment_views
+from ..spaces.rack_equipment import equipment_items, equipment_views, module_faces
 from ..spaces.rack_products import product_views, rack_frames, rack_parts, rack_product
 from .catalog import (
     BLOCK_H,
@@ -55,16 +57,18 @@ __all__ = ["frame_sheet", "master_catalog", "part_sheet", "rack_sheets", "write_
 
 _LINE_MM = 5.0
 _VALUES = (("weight_kg", "Weight", "{:g} kg"), ("shipping_kg", "Shipping weight", "{:g} kg"),
-           ("max_weight_kg", "Weight, at most", "{:g} kg"), ("supply_w", "Supply", "{:,.0f} W"),
+           ("max_weight_kg", "Weight, at most", "{:g} kg"),
+           ("supply_w", "Output power", "{:,.0f} W"),
            ("input_w", "Input, at most", "{:,.0f} W"), ("backup_w", "Backup", "{:,.0f} W"),
            ("load_w", "Load", "{:,.0f} W"), ("cooling_w", "Heat removed", "{:,.0f} W"),
            ("flow_lpm", "Coolant flow", "{:g} L/min"))  # fmt: skip
 _MISSING = {"width_mm": "width", "height_mm": "height", "depth_mm": "depth",
-            "weight_kg": "weight", "supply_w": "supply", "load_w": "load"}  # fmt: skip
+            "weight_kg": "weight", "supply_w": "output power", "load_w": "load",
+            "backup_w": "backup power", "power_in": "input power type"}  # fmt: skip
 
 
 _SHORT = {"psu": "PSU", "bbu": "BBU", "cdu": "CDU", "ac-power": "AC power",
-          "hvdc-power": "HVDC power"}  # fmt: skip
+          "hvdc-power": "HVDC power", "monitor": "Monitoring module"}  # fmt: skip
 
 
 def _words(kind: str) -> str:
@@ -94,13 +98,18 @@ def _note(d: Drawing, y: float, heading: str, text: str, bottom: float) -> float
     return y + 5
 
 
-def _sheet(title: str, drawing: Drawing | None, tables: Iterable[tuple[str, list]],
+def _sheet(title: str, drawing: Drawing | list[Drawing] | None, tables: Iterable[tuple[str, list]],
            notes: Iterable[tuple[str, str]], cat: Catalog, name: str, number: str, sheet: str,
            page: str) -> Drawing:  # fmt: skip
     d, w, h = _page(title, page)
     x = w - MARGIN - TABLE_W
-    if drawing is not None:
-        _place(d, drawing, MARGIN + 4, MARGIN + 4, x - MARGIN - 8, h - 2 * MARGIN - 12)
+    drawings = drawing if isinstance(drawing, list) else [drawing] if drawing else []
+    high = h - 2 * MARGIN - 12
+    first = 1.0 if len(drawings) == 1 else 0.6
+    boxes = [(MARGIN + 4, high * first - 2), (MARGIN + 4 + high * first, high * (1 - first) - 2)]
+    # The first is placed last: dimensions take the font of the drawing placed last.
+    for part, (top, tall) in reversed(list(zip(drawings, boxes, strict=False))):
+        _place(d, part, MARGIN + 4, top, x - MARGIN - 8, tall)
     y = MARGIN + 6
     for heading, table in tables:
         y = _table(d, x, y, TABLE_W, heading, table)
@@ -108,6 +117,34 @@ def _sheet(title: str, drawing: Drawing | None, tables: Iterable[tuple[str, list
         y = _note(d, y, heading, note, h - MARGIN - BLOCK_H)
     _title_block(d, w, h, cat, name, number, sheet)
     return d
+
+
+def _power_rows(e: Equipment) -> list[tuple[str, str]]:
+    """What goes in and out, as the rows of a table: the supply, then what each input takes."""
+    out: list[tuple[str, str]] = []
+    for p in e.power:
+        side = "Input" if p.direction == "in" else "Output"
+        name = side if p.quantity == 1 else f"{p.quantity} inputs, each"
+        if p.phase:
+            out += [(name, f"{p.phase.capitalize()} AC"), ("Voltage", p.volts())]
+        else:
+            out.append((name, f"DC, {p.volts()}"))
+        if p.min_v is not None and p.max_v is not None:
+            share, sign = (2, "±") if p.split else (1, "")
+            out.append(("Works at", f"{sign}{p.min_v / share:g} to {sign}{p.max_v / share:g} V"))
+        if p.frequency_min_hz is not None:
+            out.append(("Frequency", f"{p.frequency_min_hz:g} to {p.frequency_max_hz:g} Hz"))
+        amps = [f"{p.current_a:g} A"] if p.current_a is not None else []
+        amps += [f"{p.protection_a:g} A upstream"] if p.protection_a is not None else []
+        if amps:
+            out.append(("Current, protection" if len(amps) == 2 else
+                        "Protection" if p.protection_a else "Current",
+                        ", ".join(amps)))  # fmt: skip
+        if p.power_w is not None and p.power_w not in (e.supply_w, e.backup_w, e.load_w):
+            out.append(("Power, at most", f"{p.power_w:,.0f} W"))
+        if p.via:
+            out.append(("By", p.via))
+    return out
 
 
 def part_sheet(e: Equipment, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
@@ -139,14 +176,36 @@ def part_sheet(e: Equipment, catalog: Catalog | None = None, *, sheet: str = "1 
              if getattr(e, name) is not None]  # fmt: skip
     if e.missing():
         rows.append(("Not published", ", ".join(_MISSING[n] for n in e.missing())))
+    powered = {"busbar", "ac-power", "hvdc-power"} if e.power_in else set()
     joins = [(_words(c.kind), f"{c.quantity}, {c.face}")
-             for c in e.connections]  # fmt: skip
-    ports = [(f"{t.count} × {t.type}", f"{t.names()[0]} to {t.names()[-1]}" if t.count > 1
-              else t.names()[0]) for t in e.ports]  # fmt: skip
-    holds = [(m.label, f"× {n}") for m, n in e.holds]
-    tables = [("Specification", rows), ("Holds", holds), ("Connections", joins),
-              ("Network ports", ports)]  # fmt: skip
-    return _sheet(e.slug, equipment_views(e) if sized else None, tables, [("Source", e.source)],
+             for c in e.connections if c.kind not in powered]  # fmt: skip
+    typical = {r["name"] for r in data_rows("rack_equipment", "port")
+               if r["item"] == e.slug and "needs validation" in r["source"]}  # fmt: skip
+    ports = [(f"{t.count} × {t.type}{' *' if t.name in typical else ''}",
+              f"{t.names()[0]} to {t.names()[-1]}" if t.count > 1 else t.names()[0])
+             for t in e.ports]  # fmt: skip
+    jacks = [(f"{c.count} × {c.type.upper()}, {c.face}", c.carries) for c in e.controls]
+    held = [m for m, _ in e.holds]
+    jacks += [(f"{c.count} × {c.type.upper()}, {m.label}", c.carries)
+              for m in held for c in m.controls]  # fmt: skip
+    if any(c.type == "rj-45" for part in (e, *held) for c in part.controls):
+        jacks.append(("RJ-45 here", "Looks like Ethernet: never patch to a switch"))
+    if typical:
+        ports.append(("* typical", "not in the part's own document"))
+    if e.airflow:
+        rows.append(("Airflow", e.airflow.replace("-", " ").capitalize()))
+    if e.holds:
+        rows.append(("Holds", ", ".join(f"{n} × {m.label}" for m, n in e.holds)))
+    tables = [("Specification", rows), ("Power", _power_rows(e)),
+              ("Connections", joins), ("Network ports", ports),
+              ("Serial and signal jacks, not Ethernet", jacks)]  # fmt: skip
+    drawings = []
+    if sized:
+        drawings.append(equipment_views(e))
+        if not e.floor_standing and e.size_mm()[1] < 200 and face_layout(e).slots:
+            # too small to read in the views
+            drawings.append(module_faces(e))
+    return _sheet(e.slug, drawings, tables, [("What it does", e.purpose), ("Source", e.source)],
                   _catalog(catalog), e.name, e.slug, sheet, page)  # fmt: skip
 
 

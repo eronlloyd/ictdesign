@@ -514,7 +514,8 @@ def product_side(product: RackProduct) -> Drawing:
                 layers=standard_layers())  # fmt: skip
     d.add(*_side_items(product, 0.0),
           Dim(f.outer_depth_mm, 0, f.outer_depth_mm, f.outer_height_mm,
-              f"{f.outer_height_mm:g}", 90, vertical=True, layer="equipment/dimensions"))  # fmt: skip
+              f"{f.outer_height_mm:g}", 90, vertical=True,
+              layer="equipment/dimensions"))  # fmt: skip
     return d.fit(40)
 
 
