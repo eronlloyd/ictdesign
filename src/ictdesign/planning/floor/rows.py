@@ -18,7 +18,8 @@ skipped: when a plan is not found, there is none under these sizes. The searches
 row on its own terms; pods, trays and cables come after them. A how-to guide,
 [Fit rows of cabinets around a room's columns](https://docs.ictdesign.dev/howto/rows-around-columns/),
 goes with it. ``planning.floor.mirror`` carries a plan into a second hall, and
-``planning.floor.pods`` puts pods, MDAs and trays on it.
+``planning.floor.pods`` puts pods, MDAs and trays on it. When pods matter more than cabinets,
+``planning.floor.pod_fit`` picks the rows.
 
 >>> room = Room(20_000, 11_000, columns=((9_800, 5_000, 10_200, 5_400),))
 >>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
