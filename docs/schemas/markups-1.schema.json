@@ -199,6 +199,21 @@
         },
         "opacity": {
           "type": "number"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ref": {
+          "type": "string"
         }
       },
       "required": [
@@ -211,7 +226,7 @@
     "MarkupReply": {
       "type": "object",
       "title": "MarkupReply",
-      "description": "An answer to a markup: who it is ``by`` and its ``text``. One that changed the markup's ``status`` says to what, and may have no text. ``date`` is when, as ISO 8601.",
+      "description": "An answer to a markup: who it is ``by`` and its ``text``. One that changed the markup's ``status`` says to what, and may have no text. ``date`` is when, as ISO 8601. ``ref`` is its id in the file it came from, when it came from another program.",
       "properties": {
         "by": {
           "type": "string"
@@ -240,6 +255,9 @@
           ]
         },
         "date": {
+          "type": "string"
+        },
+        "ref": {
           "type": "string"
         }
       },

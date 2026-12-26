@@ -20,10 +20,13 @@ with ``reportlab`` (``ictdesign[pdf]``).
 
 import hashlib
 import io
+from collections.abc import Sequence
 from datetime import UTC, datetime
+from math import atan2, cos, pi, sin
 from pathlib import Path
 
-from .read import MarkupError, _Frame, _pypdf
+from ..draw.drawing import hex6
+from .read import MarkupError, Reply, _Frame, _pypdf
 
 __all__ = ["KINDS", "add_markup", "label_pages", "sample_pdf"]
 
@@ -36,7 +39,16 @@ KINDS = {
     "text": ("/FreeText", ""),
     "note": ("/Text", ""),
     "highlight": ("/Highlight", ""),
+    "line": ("/Line", ""),
+    "arrow": ("/Line", "/LineArrow"),
+    "dimension": ("/Line", "/LineDimension"),  # read back as a measurement
+    "polyline": ("/PolyLine", ""),
+    "polygon": ("/Polygon", ""),
+    "pen": ("/Ink", ""),
+    "stamp": ("/Stamp", ""),
 }
+_LEAST = {"line": 2, "arrow": 2, "dimension": 2, "polyline": 2, "polygon": 3, "pen": 2}  # points
+_ENDS = {"arrow": ("/None", "/OpenArrow"), "dimension": ("/OpenArrow", "/OpenArrow")}
 
 _COLORS = {
     "red": (1.0, 0.0, 0.0),
@@ -44,6 +56,14 @@ _COLORS = {
     "blue": (0.0, 0.0, 1.0),
     "green": (0.0, 0.5, 0.0),
 }
+
+
+def _rgb(color: str) -> tuple[float, ...]:
+    """A color by its name or as ``#1257a8``, each part from 0 to 1."""
+    if color.startswith("#"):
+        code = hex6(color).lstrip("#")
+        return tuple(round(int(code[i : i + 2], 16) / 255, 4) for i in (0, 2, 4))
+    return _COLORS.get(color, (1.0, 0.0, 0.0))
 
 
 def _date(when: datetime) -> str:
@@ -76,17 +96,56 @@ def _cloud_path(corners: list[tuple[float, float]], arc_pt: float = 10.0) -> str
     return "\n".join(ops + ["h S"])
 
 
-def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, text: str,
-                wrap: bool = False) -> str:  # fmt: skip
+def _head(at: tuple[float, float], away: tuple[float, float], size_pt: float) -> str:
+    """An open arrowhead at a point, on a line that comes from ``away``."""
+    turn = atan2(at[1] - away[1], at[0] - away[0])
+    (ax, ay), (bx, by) = ((at[0] - size_pt * cos(turn + d), at[1] - size_pt * sin(turn + d))
+                          for d in (pi / 7, -pi / 7))  # fmt: skip
+    return f"{ax:.2f} {ay:.2f} m {at[0]:.2f} {at[1]:.2f} l {bx:.2f} {by:.2f} l S"
+
+
+def _path(kind: str, points: list[tuple[float, float]], width_pt: float, filled: bool) -> str:
+    """The lines of a markup that goes through points, in page coordinates."""
+    (x0, y0), *rest = points
+    ops = [f"{x0:.2f} {y0:.2f} m", *(f"{x:.2f} {y:.2f} l" for x, y in rest)]
+    ops.append(("h /Fl gs B" if filled else "h S") if kind == "polygon" else "S")
+    size = 5 + 3 * width_pt
+    if kind in ("arrow", "dimension"):
+        ops.append(_head(points[-1], points[-2], size))
+    if kind in ("callout", "dimension"):
+        ops.append(_head(points[0], points[1], size))
+    return "\n".join(ops)
+
+
+def _appearance(kind: str, inner, rgb, text: str, wrap: bool = False, *, width_pt: float = 1.5,
+                fill=None, points: list[tuple[float, float]] | None = None) -> str:  # fmt: skip
     """The content of a markup's normal appearance, in page coordinates, so a viewer that
     draws only what a file gives (as PDFium does) shows it as Revu would."""
     r, g, b = rgb
     x0, y0, x1, y1 = inner
-    stroke = f"{r} {g} {b} RG 1.5 w 1 J 1 j"
+    stroke = f"{r} {g} {b} RG {width_pt:g} w 1 J 1 j"
+    if fill and kind in ("rectangle", "ellipse", "polygon"):
+        stroke += " {} {} {} rg".format(*fill)
+    paint = "/Fl gs B" if fill else "S"
+    if kind in _LEAST:
+        assert points
+        path = f"{stroke}\n{_path(kind, points, width_pt, bool(fill))}"
+        if kind != "dimension" or not text:
+            return path
+        # Its length stands on the middle of the line,
+        text = text.partition("\n")[0]
+        (ax, ay), (bx, by) = points[0], points[-1]
+        wide = len(text) * HELV_EM * 9 + 8
+        x0, y0 = (ax + bx - wide) / 2, (ay + by) / 2 - 7
+        flat = abs(bx - ax) >= abs(by - ay)
+        if (abs(bx - ax) - wide if flat else abs(by - ay) - 14) < 30:  # or beside a short one
+            x0, y0 = (x0, y0 + 14) if flat else (x0 + wide / 2 + 8, y0)
+        inner = (x0, y0, x0 + wide, y0 + 14)
+        return f"{path}\n" + _appearance("text", inner, rgb, text, width_pt=0.5)
     if kind == "cloud":
         return stroke + "\n" + _cloud_path([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
     if kind == "rectangle":
-        return f"{stroke}\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re S"
+        return f"{stroke}\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re {paint}"
     if kind == "ellipse":
         cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
         k = 0.5523  # four Bézier quarters make a circle
@@ -95,7 +154,7 @@ def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, 
         ops = [f"{cx + rx:.2f} {cy:.2f} m"]
         for q in quarters:
             ops.append(" ".join(f"{cx + u * rx:.2f} {cy + v * ry:.2f}" for u, v in q) + " c")
-        return stroke + "\n" + "\n".join(ops) + " S"
+        return stroke + "\n" + "\n".join(ops) + (f" h {paint}" if fill else " S")
     if kind == "highlight":
         return f"/Hl gs 1 1 0 rg\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re f"
     if kind == "note":
@@ -103,12 +162,20 @@ def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, 
                 f"{x0:.2f} {y1 - 14:.2f} 14 14 re B")  # fmt: skip
 
     def esc(v: str) -> str:
-        v = v.encode("latin-1", "replace").decode("latin-1")
+        v = v.encode("cp1252", "replace").decode("latin-1")
         return v.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
-    lines = _wrap(text, x1 - x0 - 6) if wrap else [text]
+    if kind == "stamp":  # one line, as large as fits
+        size = min((y1 - y0) * 0.6, (x1 - x0 - 8) / max(len(text) * 0.62, 1))
+        x, y = (x0 + x1 - len(text) * 0.62 * size) / 2, (y0 + y1) / 2 - 0.36 * size
+        return (f"{stroke}\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re S\n"
+                f"BT /Helv {size:.2f} Tf {r} {g} {b} rg {x:.2f} {y:.2f} Td "
+                f"({esc(text)}) Tj ET")  # fmt: skip
+    leader = f"{stroke}\n{_path(kind, points, width_pt, False)}\n" if points else ""
+    lines = _wrap(text, x1 - x0 - 6) if wrap else text.split("\n")
+    lines = lines if wrap else lines[: max(1, int((y1 - y0 - 2) / 11))]  # those with room
     body = " ".join(f"({esc(t)}) Tj 0 -11 Td" for t in lines)
-    return (
+    return leader + (
         f"1 1 1 rg {stroke}\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re B\n"
         f"BT /Helv 9 Tf {r} {g} {b} rg {x0 + 3:.2f} {y1 - 11:.2f} Td "
         f"{body.removesuffix(' 0 -11 Td')} ET"
@@ -131,16 +198,20 @@ def _wrap(text: str, width_pt: float, size_pt: float = 9.0) -> list[str]:
 
 
 def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
-               box_mm: tuple[float, float, float, float], text: str = "", author: str = "",
-               subject: str = "", status: str = "", status_by: str = "",
+               box_mm: tuple[float, float, float, float] | None = None, text: str = "",
+               author: str = "", subject: str = "", status: str = "", status_by: str = "",
                color: str = "red", columns: tuple[str, ...] = (), id: str = "",
-               created: datetime | None = None, wrap: bool = False) -> bytes:  # fmt: skip
+               created: datetime | None = None, wrap: bool = False,
+               points_mm: Sequence[tuple[float, float]] = (), weight: float = 1.0,
+               fill: str = "", opacity: float = 0.25, replies: Sequence[Reply] = ()
+               ) -> bytes:  # fmt: skip
     """The PDF with one markup added on ``page`` (from 0), over ``box_mm`` (x, y, width, height
     on the sheet as shown, mm, y down), of ``kind`` (one of ``KINDS``), saying ``text``, in
-    ``color`` (red, blue, green or black). A ``status`` (``Accepted``, ``Rejected``,
-    ``Completed``…) adds a reply by ``status_by`` (default: the author) that sets it. ``id`` is
-    the markup's ``NM``; without one it is made from its page, place and text, so the same call
-    gives the same file.
+    ``color``. A line, arrow, dimension, polyline, polygon or pen goes through ``points_mm``
+    instead, and a callout's first point is what its leader points at. A ``status`` (``Accepted``,
+    ``Rejected``, ``Completed``…) adds a reply by ``status_by`` (default: the author) that sets
+    it. ``id`` is the markup's ``NM``; without one it is made from its page, place and text, so
+    the same call gives the same file.
 
     Parameters
     ----------
@@ -151,7 +222,8 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     kind
         The markup's kind, one of ``KINDS``.
     box_mm
-        (x, y, width, height) on the sheet, in mm, y down.
+        (x, y, width, height) on the sheet, in mm, y down. For a kind that goes through
+        ``points_mm``, left out.
     text
         What it says.
     author
@@ -163,7 +235,7 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     status_by
         Who set the status; the author by default.
     color
-        ``red``, ``blue``, ``green`` or ``black``.
+        ``red``, ``blue``, ``green`` or ``black``, or a color as ``#1257a8``.
     columns
         Custom column values.
     id
@@ -173,6 +245,17 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     wrap
         For a text box, whether its appearance breaks the text into lines that fit the box
         (a viewer that redraws the box wraps it anyway).
+    points_mm
+        The points it goes through, on the sheet in mm, y down: from the tail of an arrow to its
+        head. For a callout, the point its leader is on.
+    weight
+        How many times as heavy as usual its lines are.
+    fill
+        The fill of a rectangle, ellipse or polygon, as a color; none by default.
+    opacity
+        The opacity of the fill, from 0 to 1.
+    replies
+        The replies to it, in order. One with a ``state`` sets the review status.
 
     Returns
     -------
@@ -182,9 +265,37 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     Raises
     ------
     MarkupError
-        If the kind isn't one of ``KINDS``, the page isn't in the file or the box is empty.
+        If the kind isn't one of ``KINDS``, the page isn't in the file, the box is empty or there
+        are too few points.
+
+    Examples
+    --------
+    >>> from ictdesign.markups import read_markups
+    >>> pdf = add_markup(sample_pdf(marked=False), kind="arrow", points_mm=[(60, 55), (90, 55)],
+    ...                  text="Move it here", color="#1257a8")
+    >>> [(m.kind, m.text, m.color) for m in read_markups(pdf)]
+    [('arrow', 'Move it here', '#1257a8')]
     """
     pypdf = _pypdf()
+    data = Path(pdf).read_bytes() if isinstance(pdf, (str, Path)) else bytes(pdf)
+    writer = pypdf.PdfWriter(clone_from=pypdf.PdfReader(io.BytesIO(data)))
+    add_to(writer, page, kind=kind, box_mm=box_mm, text=text, author=author, subject=subject,
+           status=status, status_by=status_by, color=color, columns=columns, id=id,
+           created=created, wrap=wrap, points_mm=points_mm, weight=weight, fill=fill,
+           opacity=opacity, replies=replies)  # fmt: skip
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def add_to(writer, page: int = 0, *, kind: str = "cloud",
+           box_mm: tuple[float, float, float, float] | None = None, text: str = "",
+           author: str = "", subject: str = "", status: str = "", status_by: str = "",
+           color: str = "red", columns: tuple[str, ...] = (), id: str = "",
+           created: datetime | None = None, wrap: bool = False,
+           points_mm: Sequence[tuple[float, float]] = (), weight: float = 1.0, fill: str = "",
+           opacity: float = 0.25, replies: Sequence[Reply] = ()) -> None:  # fmt: skip
+    """`add_markup` on a page of an open ``pypdf.PdfWriter``, for a file that gets many."""
     from pypdf.generic import (
         ArrayObject,
         DictionaryObject,
@@ -197,11 +308,14 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
 
     if kind not in KINDS:
         raise MarkupError(f"Unknown markup kind {kind!r}; use one of {', '.join(KINDS)}.")
-    x, y, w, h = box_mm
-    if w <= 0 or h <= 0:
+    if len(points_mm) < (least := _LEAST.get(kind, 0)):
+        raise MarkupError(f"A {kind} needs {least} points or more, not {len(points_mm)}.")
+    if kind in _LEAST:  # a flat line has a box with no height
+        xs_mm, ys_mm = zip(*points_mm, strict=True)
+        box_mm = (min(xs_mm), min(ys_mm), max(xs_mm) - min(xs_mm), max(ys_mm) - min(ys_mm))
+    elif box_mm is None or box_mm[2] <= 0 or box_mm[3] <= 0:
         raise MarkupError(f"A markup needs a box with width and height, not {box_mm}.")
-    data = Path(pdf).read_bytes() if isinstance(pdf, (str, Path)) else bytes(pdf)
-    writer = pypdf.PdfWriter(clone_from=pypdf.PdfReader(io.BytesIO(data)))
+    x, y, w, h = box_mm
     if not 0 <= page < len(writer.pages):
         raise MarkupError(f"The PDF has no page {page + 1}.")
     target = writer.pages[page]
@@ -211,7 +325,9 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     xs, ys = [c[0] for c in corners], [c[1] for c in corners]
     rect = ArrayObject(FloatObject(round(v, 3)) for v in (min(xs), min(ys), max(xs), max(ys)))
     when = _date(created or datetime(2026, 12, 14, 9, 0, tzinfo=UTC))
-    rgb = _COLORS.get(color, (1.0, 0.0, 0.0))
+    rgb, width_pt = _rgb(color), 1.5 * weight
+    inside = _rgb(fill) if fill else None
+    through = [frame.unpoint(*p) for p in points_mm] if kind in (*_LEAST, "callout") else []
     subtype, intent = KINDS[kind]
     nm = id or hashlib.sha1(f"{page}{box_mm}{kind}{text}".encode()).hexdigest()[:16].upper()
 
@@ -228,6 +344,24 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     })  # fmt: skip
     if intent:
         a[NameObject("/IT")] = NameObject(intent)
+
+    def flat(points) -> ArrayObject:
+        return ArrayObject(FloatObject(round(v, 3)) for p in points for v in p)
+
+    if weight != 1.0:
+        a[NameObject("/BS")] = DictionaryObject({NameObject("/W"): FloatObject(width_pt)})
+    if inside and kind in ("rectangle", "ellipse", "polygon"):
+        a[NameObject("/IC")] = ArrayObject(FloatObject(c) for c in inside)
+        a[NameObject("/FillOpacity")] = FloatObject(opacity)  # as Revu names it
+    if subtype == "/Line":
+        a[NameObject("/L")] = flat((through[0], through[-1]))
+        ends = _ENDS.get(kind)
+        if ends:
+            a[NameObject("/LE")] = ArrayObject(NameObject(e) for e in ends)
+    elif kind in ("polyline", "polygon"):
+        a[NameObject("/Vertices")] = flat(through)
+    elif kind == "pen":
+        a[NameObject("/InkList")] = ArrayObject([flat(through)])
     if kind == "cloud":
         a[NameObject("/Vertices")] = ArrayObject(FloatObject(round(v, 3)) for c in corners
                                                  for v in c)  # fmt: skip
@@ -243,12 +377,28 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         a[NameObject("/QuadPoints")] = ArrayObject(FloatObject(round(v, 3)) for v in quad)
     if columns:
         a[NameObject("/BSIColumnData")] = ArrayObject(s(c) for c in columns)
+    if kind == "callout" and through:  # its leader, from the point to the nearest side
+        tip = through[0]
+        near = (min(max(tip[0], min(xs)), max(xs)), min(max(tip[1], min(ys)), max(ys)))
+        through = [tip, near] if near != tip else []
+        if through:
+            a[NameObject("/CL")] = flat(through)
+            a[NameObject("/LE")] = NameObject("/OpenArrow")
     pad = 8.0 if kind == "cloud" else 0.0 if kind == "highlight" else 1.0
-    outer = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+    if kind in _LEAST or through:
+        pad = 5 + 4 * width_pt  # room for an arrowhead
+    pads = [pad] * 4
+    if kind == "callout" and through:  # the box is the text's, in a Rect with room for the leader
+        (tx, ty), _ = through
+        pads = [pad + max(min(xs) - tx, 0), pad + max(min(ys) - ty, 0),
+                pad + max(tx - max(xs), 0), pad + max(ty - max(ys), 0)]  # fmt: skip
+    if kind == "dimension":  # and for its length
+        pads = [max(pad, len(text.partition("\n")[0]) * HELV_EM * 9 + 18), pad + 16] * 2
+    outer = (min(xs) - pads[0], min(ys) - pads[1], max(xs) + pads[2], max(ys) + pads[3])
     rect = ArrayObject(FloatObject(round(v, 3)) for v in outer)
     a[NameObject("/Rect")] = rect
     if subtype in ("/Square", "/Circle", "/FreeText", "/Polygon"):
-        a[NameObject("/RD")] = ArrayObject(FloatObject(pad) for _ in range(4))
+        a[NameObject("/RD")] = ArrayObject(FloatObject(round(v, 3)) for v in pads)
     helv = DictionaryObject({
         NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
         NameObject("/BaseFont"): NameObject("/Helvetica"),
@@ -257,7 +407,7 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     form = StreamObject()
     inner = (min(xs), min(ys), max(xs), max(ys))
     bbox = rect
-    if frame.rot and subtype == "/FreeText":
+    if frame.rot and kind in ("callout", "text", "stamp") and not through:
         # Lettering stands upright on a page the viewer turns: drawn as it is read, then turned
         # back by the form's matrix, which the viewer fits to the markup's Rect.
         across, up = inner[2] - inner[0], inner[3] - inner[1]
@@ -267,13 +417,25 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         bbox = ArrayObject(FloatObject(round(v, 3)) for v in outer)
         c, d = {90: (0, 1), 180: (-1, 0), 270: (0, -1)}[frame.rot]
         form[NameObject("/Matrix")] = ArrayObject(NumberObject(v) for v in (c, d, -d, c, 0, 0))
-    form.set_data(_appearance(kind, outer, inner, rgb, text, wrap).encode("latin-1"))
+    form.set_data(
+        _appearance(
+            kind, inner, rgb, text, wrap, width_pt=width_pt, fill=inside, points=through
+        ).encode("latin-1")
+    )
     form.update({
         NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
         NameObject("/BBox"): bbox,
         NameObject("/Resources"): DictionaryObject({NameObject("/Font"): DictionaryObject({
             NameObject("/Helv"): helv})}),
     })  # fmt: skip
+    if inside:
+        resources = form["/Resources"]
+        assert isinstance(resources, DictionaryObject)
+        resources[NameObject("/ExtGState")] = DictionaryObject({
+            NameObject("/Fl"): DictionaryObject({
+                NameObject("/Type"): NameObject("/ExtGState"),
+                NameObject("/ca"): FloatObject(opacity),
+            })})  # fmt: skip
     if kind == "highlight":  # see-through, multiplied over the sheet, as a highlighter is
         resources = form["/Resources"]
         assert isinstance(resources, DictionaryObject)
@@ -287,21 +449,26 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     annots = target.get("/Annots")
     annots = annots.get_object() if annots is not None else ArrayObject()
     annots.append(ref)
+    answers = [(r.id or f"{nm}-{n}", r.author, r.text or r.state, r.state, r.created)
+               for n, r in enumerate(replies, 1)]  # fmt: skip
     if status:
+        answers.append((nm + "-S", status_by or author, status, status, None))
+    for name, by, said, state, at in answers:
+        then = _date(at) if at else when
         reply = DictionaryObject({
             NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Text"),
             NameObject("/Rect"): rect, NameObject("/IRT"): ref, NameObject("/RT"): NameObject("/R"),
-            NameObject("/T"): s(status_by or author), NameObject("/Contents"): s(status),
-            NameObject("/State"): s(status), NameObject("/StateModel"): s("Review"),
-            NameObject("/NM"): s(nm + "-S"), NameObject("/M"): s(when),
-            NameObject("/CreationDate"): s(when), NameObject("/F"): NumberObject(30),
-            NameObject("/P"): target.indirect_reference,
+            NameObject("/T"): s(by), NameObject("/Contents"): s(said),
         })  # fmt: skip
+        if state:
+            reply |= {NameObject("/State"): s(state), NameObject("/StateModel"): s("Review")}
+        reply |= {
+            NameObject("/NM"): s(name), NameObject("/M"): s(then),
+            NameObject("/CreationDate"): s(then), NameObject("/F"): NumberObject(30),
+            NameObject("/P"): target.indirect_reference,
+        }  # fmt: skip
         annots.append(writer._add_object(reply))
     target[NameObject("/Annots")] = annots
-    out = io.BytesIO()
-    writer.write(out)
-    return out.getvalue()
 
 
 def label_pages(pdf: bytes | str | Path, labels: list[str]) -> bytes:
