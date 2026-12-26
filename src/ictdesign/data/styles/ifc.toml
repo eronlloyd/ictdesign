@@ -34,6 +34,15 @@ material = { color = [0.27, 0.28, 0.30] }
 [styles.power]
 material = { color = [0.55, 0.16, 0.12] }
 
+[styles.battery]
+material = { color = [0.35, 0.55, 0.30] }
+
+[styles.cooling]
+material = { color = [0.25, 0.58, 0.62] }
+
+[styles.busbar]
+material = { color = [0.78, 0.45, 0.23] }
+
 [styles.cable-management]
 material = { color = [0.08, 0.08, 0.09] }
 

@@ -149,7 +149,7 @@ the maker. A lighter door and a cross brace, which takes one OU, clear both erro
 - [`spaces.racks`](../reference/spaces/racks.md) still counts every rack in 44.45 mm units, so
   `rack_type()` refuses the ORv3 frame until
   [48 mm units](https://github.com/eronlloyd/ictdesign/issues/935) are in.
-- Equipment, cables and transceivers join the product in later phases.
+- [Build a rack from its parts](fitted-racks.md) puts equipment in the frame.
 - The OCP documents the library works from are listed in
   [`ocp_documents.toml`](../reference/data/ocp_documents.md).
 

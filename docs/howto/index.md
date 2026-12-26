@@ -78,6 +78,8 @@ package covers.
 - [Specify a rack as a product](rack-products.md): a two-post telecom rack and an Open Rack V3 as
   products: the frame, its accessories, one bill of materials, and checks of load, cross brace and
   units.
+- [Build a rack from its parts](fitted-racks.md): a whole rack built from rack-scale parts: its bill
+  of materials, busbar current, checks, front and solid views.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against

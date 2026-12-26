@@ -1,0 +1,82 @@
+# Fitted racks: a frame with its options and everything placed in it, unit by unit (#519). Read by
+# ictdesign.spaces.fitted_racks.
+#
+# [[rack]]: a fitted rack: its frame and the busbar voltage its loads are given at.
+#
+# [[option]]: accessories of the frame, by kind, as spaces.rack_products takes them.
+#
+# [[place]]: quantity of an item from rack_equipment.toml, one above the other from unit up,
+# and the load_w of each.
+
+[[rack]]
+slug = "mgx-1.2-example"
+name = "MGX 1.2 example rack, 490 kW"
+frame = "mgx"
+busbar_v = 49
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5: the example configuration of the busbar heat table; 25 kW and 510 A a tray give 49 V"
+
+[[option]]
+slug = "mgx-1.2-example-busbar"
+rack = "mgx-1.2-example"
+kind = "busbar"
+quantity = 1
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 6"
+
+[[option]]
+slug = "mgx-1.2-example-manifold"
+rack = "mgx-1.2-example"
+kind = "manifold"
+quantity = 2
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3: a supply and a return"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-power-shelf-3"
+rack = "mgx-1.2-example"
+item = "mgx-power-shelf"
+unit = 3
+quantity = 6
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-compute-tray-10"
+rack = "mgx-1.2-example"
+item = "mgx-compute-tray"
+unit = 10
+quantity = 8
+load_w = 25000
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-switch-tray-18"
+rack = "mgx-1.2-example"
+item = "mgx-switch-tray"
+unit = 18
+quantity = 9
+load_w = 4500
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5: nine trays of 4.5 kW between the compute trays, taken as the interconnect switches"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-compute-tray-27"
+rack = "mgx-1.2-example"
+item = "mgx-compute-tray"
+unit = 27
+quantity = 10
+load_w = 25000
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-mgx-power-shelf-38"
+rack = "mgx-1.2-example"
+item = "mgx-power-shelf"
+unit = 38
+quantity = 6
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"
+
+[[place]]
+slug = "mgx-1.2-example-management-switch-1ru-45"
+rack = "mgx-1.2-example"
+item = "management-switch-1ru"
+unit = 45
+quantity = 2
+load_w = 110
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), table 5"

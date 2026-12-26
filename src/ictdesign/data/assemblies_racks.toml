@@ -12,8 +12,9 @@
 # top of the frame's base plate, where it is published.
 #
 # [[part]]: a part type, as in tray_assemblies.toml: its kind, level and unit, and the frames
-# it is made for. load_kg is what one of it may carry, max_weight_kg the most it may weigh, and
-# takes_units the units it uses up.
+# it is made for. load_kg is what one of it may carry, max_weight_kg the most it may weigh,
+# weight_kg what it weighs where that is published, rating_a the current a busbar is made for,
+# and takes_units the units it uses up.
 #
 # [[line]]: quantity of a part that every rack on a frame comes with. A part with no line is an
 # option.
@@ -48,6 +49,28 @@ brace_last_unit = 27
 brace_unit = 23
 source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2; opening between the inner vertical members from OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), figure 6.1.1"
 
+[[frame]]
+slug = "mgx"
+name = "MGX rack, 48 RU, extended to 1200 mm"
+form_factor = "4-post-frame"
+outer_width_mm = 600
+outer_height_mm = 2286
+outer_depth_mm = 1200
+opening_width_mm = 450
+load_kg = 1814
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 5.2 (4,000 lb of IT payload, 1,814 kg) and 5.2.2 (1200 mm deep with its rear extender); it is built on the Open Rack V3 frame, whose 600 x 2286 mm is assumed, as is the 450 mm clear opening of a 19 in rack (needs validation, pending)"
+
+[[frame]]
+slug = "orw"
+name = "Open Rack Wide frame, 44 OU"
+form_factor = "4-post-frame"
+outer_width_mm = 1200
+outer_height_mm = 2390
+outer_depth_mm = 1219
+opening_width_mm = 1094.4
+load_kg = 4700
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.2 (nominal size) and 4.3 (4,700 kg, with two cross braces, accessories included); opening from the OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawing, section Z-Z: 547.22 mm from an inner vertical to the middle of the rack"
+
 # --- units --------------------------------------------------------------------------------------
 
 [[pitch]]
@@ -75,6 +98,30 @@ unit_mm = 44.45
 count = 47
 above_base_mm = 3.79
 source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.1.3: 44.45 mm units, whose second boundary is 92.69 mm over the base plate, so unit 1 starts 92.69 - 2 x 44.45 = 3.79 mm over it; 47 RU from OCP Meta Open Rack Frame V3 Specification, Revision 1.3, section 6.3"
+
+[[pitch]]
+slug = "mgx-ru"
+frame = "mgx"
+unit = "RU"
+unit_mm = 44.45
+count = 48
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 6.3: 48 RU of positions on the busbar; 1RU pitch, section 5.2.1"
+
+[[pitch]]
+slug = "orw-ou"
+frame = "orw"
+unit = "OU"
+unit_mm = 48
+count = 44
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.4"
+
+[[pitch]]
+slug = "orw-ru"
+frame = "orw"
+unit = "RU"
+unit_mm = 44.45
+count = 47
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.4"
 
 # --- two-post parts ------------------------------------------------------------------------------
 
@@ -205,7 +252,7 @@ kind = "leveler"
 level = "accessory"
 unit = "each"
 frames = ["orv3"]
-source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.7, which gives no count: four, one a corner, is assumed (needs validation, pending)"
+source = "OCP Open Rack V3 Base Specification, Revision 1.1 (5 March 2024), section 6.7; four on the Meta frame, OCP Open Rack V3 Blind Mate Manifold Specification, Revision 1.0 (5 April 2024), section 7.4"
 
 [[part]]
 slug = "orv3-ground-screw"
@@ -346,6 +393,85 @@ unit = "each"
 frames = ["orv3"]
 source = "OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 12.15 and 14"
 
+# --- MGX parts -----------------------------------------------------------------------------------
+
+[[part]]
+slug = "mgx-frame"
+name = "MGX rack frame, on the Open Rack V3 frame"
+kind = "frame"
+level = "element"
+unit = "each"
+frames = ["mgx"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2"
+
+[[part]]
+slug = "mgx-rear-extender"
+name = "Rear rack extender, to 1200 mm"
+kind = "rear-extender"
+level = "accessory"
+unit = "each"
+frames = ["mgx"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2"
+
+[[part]]
+slug = "mgx-busbar-5000a"
+name = "Busbar, 48 V DC, 5000 A, liquid cooled"
+kind = "busbar"
+level = "accessory"
+unit = "each"
+frames = ["mgx"]
+weight_kg = 31
+rating_a = 5000
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), sections 6, 6.1 (5000 A at 40 °C) and 6.3 (31 kg typical)"
+
+[[part]]
+slug = "mgx-manifold"
+name = "Rack manifold, blind mate"
+kind = "manifold"
+level = "accessory"
+unit = "each"
+frames = ["mgx"]
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.3"
+
+# --- Open Rack Wide parts ------------------------------------------------------------------------
+
+[[part]]
+slug = "orw-frame"
+name = "Open Rack Wide frame"
+kind = "frame"
+level = "element"
+unit = "each"
+frames = ["orw"]
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4"
+
+[[part]]
+slug = "orw-busbar"
+name = "Busbar, Open Rack Wide"
+kind = "busbar"
+level = "accessory"
+unit = "each"
+frames = ["orw"]
+source = "OCP Open Rack Wide (ORW) Base Specification, version 1.0.1, frame drawings"
+
+[[part]]
+slug = "orw-it-bracket"
+name = "IT support shelf (rail), pair"
+kind = "it-bracket"
+level = "accessory"
+unit = "each"
+frames = ["orw"]
+load_kg = 125
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4.5.14: 125 kg a set"
+
+[[part]]
+slug = "orw-cross-brace"
+name = "Cross brace, Open Rack Wide"
+kind = "cross-brace"
+level = "accessory"
+unit = "each"
+frames = ["orw"]
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, sections 4.3 and 4.5.15: the load rating is tested with two"
+
 # --- what each frame comes with ------------------------------------------------------------------
 
 [[line]]
@@ -410,3 +536,24 @@ frame = "orv3"
 part = "orv3-ground-screw"
 quantity = 2
 source = "The part's own source, above"
+
+[[line]]
+slug = "mgx-frame"
+frame = "mgx"
+part = "mgx-frame"
+quantity = 1
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2"
+
+[[line]]
+slug = "mgx-rear-extender"
+frame = "mgx"
+part = "mgx-rear-extender"
+quantity = 1
+source = "OCP MGX Accelerated Computing Rack and Trays Design Specification, version 1.2.0 (6 October 2026), section 5.2.2: an option, taken here for the 1200 mm depth"
+
+[[line]]
+slug = "orw-frame"
+frame = "orw"
+part = "orw-frame"
+quantity = 1
+source = "OCP Open Rack Wide (ORW) Meta Design Specification, version 1.0.1, section 4"

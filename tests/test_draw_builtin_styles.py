@@ -141,7 +141,7 @@ def test_the_revit_look_comes_from_its_style_file():
 
 def test_the_ifc_colors_come_from_their_style_file():
     sheet = builtin_style("ifc")
-    assert len(STYLES) == len(sheet.styles) == 21
+    assert len(STYLES) == len(sheet.styles) == 24
     assert STYLES["space"] == (0.82, 0.86, 0.9, 0.85)
     assert sheet.styles["fiber"].material == Material((0.0, 0.72, 0.78))
 

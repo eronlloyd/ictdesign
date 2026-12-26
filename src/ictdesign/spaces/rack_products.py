@@ -1,8 +1,9 @@
 """Racks as products: a frame, the parts it comes with and the accessories added to it, so a
 rack can be specified, checked, counted and drawn before any equipment goes in (#519, phase 5).
 
-``data/assemblies_racks.toml`` has two frames to start from: the classic two-post telecom rack
-(``two-post-45u``) and the Open Compute Project's Open Rack V3 (``orv3``). ``rack_product``
+``data/assemblies_racks.toml`` has the classic two-post telecom rack (``two-post-45u``) and three
+frames of the Open Compute Project: Open Rack V3 (``orv3``), the MGX rack built on it (``mgx``)
+and Open Rack Wide (``orw``). ``rack_product``
 picks a frame and its options, by the kind of part:
 
 >>> two = rack_product("two-post-45u", {"vertical-manager": 2, "runway-kit": 1,
@@ -121,13 +122,16 @@ class RackFrame:
 @dataclass(frozen=True, slots=True)
 class RackPart:
     """A part made for some frames: its ``type``, what one may carry (``load_kg``), the most it
-    may weigh (``max_weight_kg``) and the units of the rack it uses up."""
+    may weigh (``max_weight_kg``), the units of the rack it uses up, and where they are published
+    what it weighs and the current a busbar is made for."""
 
     type: PartType
     frames: tuple[str, ...]
     load_kg: float | None = None
     max_weight_kg: float | None = None
     takes_units: int = 0
+    weight_kg: float | None = None
+    rating_a: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,7 +209,7 @@ def _parts() -> dict[str, RackPart]:
             PartType(f"generic:{r['slug']}", r["name"], r["kind"], r["level"], r["unit"],
                      source=r["source"]),
             tuple(r["frames"]), r.get("load_kg"), r.get("max_weight_kg"),
-            r.get("takes_units", 0),
+            r.get("takes_units", 0), r.get("weight_kg"), r.get("rating_a"),
         )
         for r in rows("assemblies_racks", "part")
     }  # fmt: skip
@@ -227,7 +231,7 @@ def rack_frames() -> dict[str, RackFrame]:
     """The frames in ``data/assemblies_racks.toml``, by slug.
 
     >>> list(rack_frames())
-    ['two-post-45u', 'orv3']
+    ['two-post-45u', 'orv3', 'mgx', 'orw']
     """
     out = {}
     for r in rows("assemblies_racks", "frame"):
@@ -285,7 +289,7 @@ def check(product: RackProduct, *, gear_kg: float = 0, units: int = 0, unit: str
         What ``units`` are, ``RU`` or ``OU``; the frame's own when left out.
     weights_kg
         The weight of one of each kind of option. Accessories count against the load, and an
-        option with no weight here is named in a warning.
+        option with no weight here, nor one in the catalog, is named in a warning.
     bracket_loads_kg
         The weight of each chassis that sits on a pair of IT support brackets.
     brace_unit
@@ -301,6 +305,8 @@ def check(product: RackProduct, *, gear_kg: float = 0, units: int = 0, unit: str
     out: list[Problem] = []
     if unknown := [k for k in weights if k not in product.options]:
         raise RackError(f"weights_kg has {', '.join(unknown)}, which the product does not.")
+    published = {k: known[k].weight_kg for k in product.options}
+    weights = {k: w for k, w in published.items() if w is not None} | weights
     if gear_kg < 0 or units < 0 or any(w < 0 for w in (*weights.values(), *bracket_loads_kg)):
         raise RackError("Weights and units can't be negative.")
 
