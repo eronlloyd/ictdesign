@@ -291,6 +291,18 @@ def test_no_drawn_bend_is_tighter_than_the_cable_allows(line, detail):
     assert bend_problems(d) == []
 
 
+def test_a_trunk_coils_at_the_radius_of_its_own_diameter():
+    # 10 x OD (TIA-568.3): a 10.7 mm trunk bends to 107 mm, not to 10 x the 3 mm it is drawn
+    trunk = parse("12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned, OS2, 110 m, od 10.7 mm")
+    assert assembly_bend(trunk, 3.0).installed.radius_mm == pytest.approx(107.0)
+    d = assembly_drawing(trunk)
+    run = next(it for it in d.items if dict((getattr(it, "meta", None) and it.meta.data) or ())
+               .get("line"))  # fmt: skip
+    assert dict(run.meta.data)["min-bend-radius-mm"] == "107"
+    assert bend_problems(d) == []
+    assert any("R 107 mm" in it.text for it in d.items if isinstance(it, Text))
+
+
 @pytest.mark.parametrize("asm", list(assemblies().values()), ids=lambda a: a.slug)
 def test_no_catalog_assembly_drawing_bends_too_tight(asm):
     for detail in ("detailed", "simple"):

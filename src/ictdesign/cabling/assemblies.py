@@ -1103,16 +1103,17 @@ def bend_rule_for(asm: Assembly, *, cord: bool = False) -> str:
 
 def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = False):
     """An assembly's least bend radius at rest and while pulled (``bends.BendRadii``), by its
-    cable's rule (``bend_rule_for``) and outside diameter: the diameter of its ``cable`` type
-    where it names one, else ``od_mm`` (as a drawing draws the cord), else the rule's typical
-    cable. ``cord=True`` gives a leg's or cord's bend, at ``od_mm``.
+    cable's rule (``bend_rule_for``) and outside diameter: its own ``cable_od_mm`` where it
+    gives one, else the diameter of its ``cable`` type, else ``od_mm`` (as a drawing draws the
+    cord), else the rule's typical cable. ``cord=True`` gives a leg's or cord's bend, at ``od_mm``.
 
     Parameters
     ----------
     asm
         The assembly.
     od_mm
-        The cable's (or cord's) outside diameter, where the assembly names no cable type.
+        The cable's (or cord's) outside diameter, where the assembly gives neither its own
+        diameter nor a cable type.
     cord
         One leg or cord rather than the whole cable.
 
@@ -1130,12 +1131,17 @@ def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = Fal
     (30.0, '10 × OD', 60.0)
     >>> assembly_bend(fan, 2.0, cord=True).installed.basis
     '25 mm'
+    >>> trunk = parse("12 × MPO-12/APC/unpinned → 12 × MPO-12/APC/unpinned, OS2, 20 m, od 10.7 mm")
+    >>> assembly_bend(trunk, 3.0).installed.radius_mm
+    107.0
     """
     from .bends import bend_radii
     from .cables import CABLE_TYPES
 
     od = od_mm
-    if not cord and asm.cable in CABLE_TYPES:
+    if not cord and asm.cable_od_mm:
+        od = asm.cable_od_mm
+    elif not cord and asm.cable in CABLE_TYPES:
         od = CABLE_TYPES[asm.cable].od_mm
     return bend_radii(bend_rule_for(asm, cord=cord), od)
 
