@@ -78,6 +78,7 @@ from ..draw import (
 from ..draw.drawing import Layer
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box
+from ..precision import EPS
 
 if TYPE_CHECKING:
     from ..cabling.osp import Placement
@@ -467,7 +468,9 @@ def straight_line(site: Site, placement: Placement | str, *, title: str | None =
     d = Drawing(units="mm", font=font, stroke=0.35, styles=dict(SITE_STYLES), layers=_layers(),
                 title=title or f"{p.name}: {p.type.label}",
                 desc=f"Straight-line diagram of cable {p.name}: {n} structures, "
-                     f"{segs and sum(s.length_m for s in segs):.0f} m of pathway.")  # fmt: skip
+                     f"{sum(s.length_m for s in segs):.0f} m of pathway."
+                     if segs else f"Straight-line diagram of cable {p.name}: {n} places, "
+                     "measured at its stations.")  # fmt: skip
     for k in ("sld-line", "sld-aerial", "structure", "pole", "closure", "slack"):
         d.styles[k] = replace(d.styles[k], width=0.5 if k.startswith("sld") else 0.3)
     xs = [10.0 + pitch * i for i in range(n)]
@@ -478,11 +481,20 @@ def straight_line(site: Site, placement: Placement | str, *, title: str | None =
         d.add(Text(mid, y - 3.5, s.pathway, font, style="sld-segment"))
         d.add(Text(mid, y + 4.0, f"{s.length_m:.1f} m · {s.placement}", font * 0.8,
                    style="sld-mark"))  # fmt: skip
+    if p.stations:  # measured, not routed: the length between marks, no pathway
+        for i, (one, two) in enumerate(itertools.pairwise(ms)):
+            d.add(Line(xs[i], y, xs[i + 1], y, style="sld-line", title="measured"))
+            d.add(Text((xs[i] + xs[i + 1]) / 2, y + 4.0,
+                       f"{two.arrive_m - one.leave_m:.1f} m · measured", font * 0.8,
+                       style="sld-mark"))  # fmt: skip
     poles = {q.tag for q in site.poles}
     stored: dict[str, dict[str, float]] = {}  # length of each kind of slack at each place
     for sk in p.slack:
         kinds = stored.setdefault(sk.at, {})
         kinds[sk.kind] = kinds.get(sk.kind, 0.0) + sk.length_m
+    for m in ms if p.stations else ():
+        if m.leave_m - m.arrive_m > EPS:
+            stored.setdefault(m.at, {})["coil"] = m.leave_m - m.arrive_m
     slack = {at: [f"{m:g} m {'closure slack' if k == 'closure' else k}" for k, m in kinds.items()]
              for at, kinds in stored.items()}  # fmt: skip
     breaks = {r.b for r in reels(site, p)[:-1]} | {c.at for c in site.closures}

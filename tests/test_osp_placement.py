@@ -6,6 +6,7 @@ from ictdesign.cabling.enclosures import enclosure_type
 from ictdesign.cabling.osp import (
     SCHEDULE_HEADER,
     Closure,
+    Mark,
     OspCableError,
     Placement,
     Slack,
@@ -187,3 +188,61 @@ def test_splice_plan_puts_a_cable_ending_at_the_closure_on_the_a_side():
     site.closures.append(Closure("SC", "HH-1"))
     plan = splice_plan(site, site.closures[0])
     assert [c.name for c in plan.a] == ["E"] and plan.b == [] and plan.splices == []
+
+
+def _measured() -> Placement:
+    """F measured at its sheath marks, as an inventory records it: 15 m coiled at HH-2."""
+    return Placement("F", "loose-tube-144", (), reel_m=450, stations=(
+        Mark("HH-0", 3000, 3000), Mark("HH-1", 3204, 3204), Mark("HH-2", 3410, 3425),
+        Mark("HH-3", 3630, 3630), Mark("P-2", 3700, 3700)))  # fmt: skip
+
+
+def test_stations_stand_in_for_the_path():
+    site = _site()
+    p = _measured()
+    site.cables.append(p)
+    assert marks(site, p) == list(p.stations)
+    assert segments(site, p) == []
+    assert length_m(site, p) == 700
+    assert [(r.a, r.b, r.length_m) for r in reels(site, p)] == [("HH-0", "P-2", 700)]
+    assert [x.kind for x in check(site)] == ["reel"]
+    site.closures.append(Closure("SC-1", "HH-2"))
+    assert [(r.a, r.b, r.length_m) for r in reels(site, p)] == [("HH-0", "HH-2", 425),
+                                                                ("HH-2", "P-2", 275)]  # fmt: skip
+    assert check(site) == []
+    assert splices(site, site.closures[0]) == 144
+    row = schedule(site)[0]
+    assert row[5] == "measured: HH-0 – HH-1 – HH-2 – HH-3 – P-2"
+    assert row[6:] == ("700.0", "15.0", "425 + 275", "3000 to 3700")
+
+
+def test_stations_from_one_length_and_off_the_site():
+    site = _site()
+    p = Placement.from_length("F", "loose-tube-72", "HH-0", "HH-9", 120.5, start_m=40)
+    assert p.stations == (Mark("HH-0", 40, 40), Mark("HH-9", 160.5, 160.5))
+    site.cables.append(p)
+    assert length_m(site, p) == 120.5
+    assert [(x.kind, x.refs) for x in check(site)] == [("path", ("F", "HH-9"))]
+
+
+@pytest.mark.parametrize(("stations", "words"), [
+    ((Mark("HH-0", 0, 0),), "at least two"),
+    ((Mark("HH-0", 0, 0), Mark("HH-1", 0, 0), Mark("HH-1", 5, 5)), "twice in a row"),
+    ((Mark("HH-0", 100, 100), Mark("HH-1", 40, 40)), "count up"),
+    ((Mark("HH-0", 0, 0), Mark("HH-1", 50, 45)), "count up"),
+])  # fmt: skip
+def test_stations_must_make_sense(stations, words):
+    with pytest.raises(OspCableError, match=words):
+        Placement("F", "loose-tube-72", (), stations=stations)
+
+
+def test_stations_take_no_path_or_slack():
+    ends = (Mark("HH-0", 0, 0), Mark("HH-1", 50, 50))
+    with pytest.raises(OspCableError, match="no path"):
+        Placement("F", "loose-tube-72", ("D-0",), stations=ends)
+    with pytest.raises(OspCableError, match="no path"):
+        Placement("F", "loose-tube-72", (), slack=(Slack("HH-0", 5),), stations=ends)
+    with pytest.raises(OspCableError, match="or gives its stations"):
+        Placement("F", "loose-tube-72", ())
+    with pytest.raises(OspCableError, match="longer than 0"):
+        Placement.from_length("F", "loose-tube-72", "HH-0", "HH-1", 0)

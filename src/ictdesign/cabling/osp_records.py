@@ -176,7 +176,7 @@ def from_site(site: Site) -> OspRecords:
     OspRecords
         Its records, in the site's order.
     """
-    from .osp import _pathways, length_m, segments, splices
+    from .osp import _pathways, length_m, marks, segments, splices
 
     ways = _pathways(site)
     places = {s.tag: (s.x_mm, s.y_mm) for s in site.structures}
@@ -192,8 +192,9 @@ def from_site(site: Site) -> OspRecords:
                 q2 = (round(q[0]), round(q[1]))
                 if not pts or pts[-1] != q2:
                     pts.append(q2)
+        ends = marks(site, c)
         cables.append(CableRecord(
-            f"cable:{c.name}", c.name, "backbone", segs[0].start, segs[-1].end, c.type.fibers,
+            f"cable:{c.name}", c.name, "backbone", ends[0].at, ends[-1].at, c.type.fibers,
             round(length_m(site, c), 2), cable_type=c.cable, points=tuple(pts)))  # fmt: skip
     enclosures = tuple(
         EnclosureRecord(f"closure:{k.tag}", k.tag, "closure", _xy(places.get(k.at, (0, 0))),
