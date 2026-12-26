@@ -1,6 +1,6 @@
 ---
 index: 180
-summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included."
+summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; and a design's own markups sent out on a PDF and read back."
 ---
 
 # Turn a marked-up PDF into a punch list
@@ -277,6 +277,60 @@ one or the other:
 ```console
 $ ictutils markups returned.pdf --clean issued.pdf --pdf report.pdf
 ```
+
+## Send a design's markups to somebody else
+
+Markups can also be left on a design itself, as `DesignMarkup` records in its file
+([versions of a design](design-versions.md#save-a-round-of-markups)). For a reviewer who has Revu and not
+the design, [`mark_up`](../reference/markups/handoff.md) puts them on a PDF of the drawings as real
+annotations. `view_ref` tells it which drawing each view of the sheets is:
+
+```pycon
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> from ictdesign.markups.design import DesignMarkup, DesignMarkups
+>>> from ictdesign.markups.handoff import answers, mark_up, view_ref
+>>> from ictdesign.spaces import placing
+>>> room = placing.from_text("""
+... room TR-1, 12 ft x 10 ft
+... rack R1, generic-4-post-42u, facing south, clearance front 36 in, rear 36 in
+...   left 40 in from west wall
+...   rear 36 in from north wall
+... """)
+>>> project = Project("TR-1", issue="For comment", stamps=())
+>>> sheets = SheetSet(project, [], "ANSI B", cover=False, index_number="")
+>>> plan = View(placing.drawing(room), sheets.area, title="Room plan", ref=view_ref())
+>>> sheets.sheets.append(Sheet("T-401", "Telecom room", [plan]))
+>>> ask = DesignMarkup(
+...     1, "callout", ((1300, 450), (2900, 450)), comment="Is 36 in enough behind R1?", by="Sam"
+... )
+>>> sent = mark_up(sheets.pdf(), [ask])
+>>> seen = page_png(sent, 0, dpi=100)
+```
+
+<!-- output: seen as markup-handoff.png -->
+![A sheet with the room plan and a callout that asks whether 36 in is enough behind the rack](images/markup-handoff.png)
+
+Everything a markup says is in that file, so give `mark_up` only those the reviewer should see. The
+design itself isn't in it.
+
+When the file comes back, `answers` reads what is new: the replies, each with the number of the markup it
+is on, and the markups they added, with their points in the design's own drawing. Here Lee draws an arrow on
+the same sheet:
+
+```pycon
+>>> returned = add_markup(
+...     sent, kind="arrow", points_mm=[(150, 100), (180, 100)], text="Move R1 this way", author="Lee"
+... )
+>>> found = answers(returned, DesignMarkups((ask,)))
+>>> [(m.number, m.kind, m.comment, m.by) for m in found.new]
+[(2, 'arrow', 'Move R1 this way', 'Lee')]
+>>> [[round(v) for v in p] for p in found.new[0].points_mm]
+[[1171, 861], [1891, 861]]
+```
+
+It also says which of yours were reworded, moved or deleted. Nothing is applied to the design: keep the new
+markups with yours, and the same file read again has nothing new. A PDF that was printed or flattened on
+the way has no annotations left to read, so ask for the file itself.
 
 ## Make synthetic marked-up sheets
 

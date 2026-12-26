@@ -119,7 +119,7 @@ def markup_from_json(d: dict) -> Markup:
         intent=d["intent"], label=d["label"],
         points_mm=tuple(tuple(p) for p in d["points_mm"]), columns=tuple(d["columns"]),
         replies=tuple(Reply(r["author"], r["text"], _when(r["created"]), r["state"],
-                            r["state_model"]) for r in d["replies"]),
+                            r["state_model"], r.get("id", "")) for r in d["replies"]),
         number=d["number"], flattened=bool(d.get("flattened", False)),
         raw=tuple(d["raw"].items()),
     )  # fmt: skip

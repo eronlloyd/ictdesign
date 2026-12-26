@@ -16,6 +16,9 @@ punch list (#444).
   the markups back and the punch list across every file as CSV or JSON Lines.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
+* ``design``: markups on a design itself (``DesignMarkup``), before there is a PDF to mark.
+* ``handoff``: ``mark_up`` puts those on a PDF for somebody else to answer in Revu or Acrobat,
+  and ``answers`` reads back what they said and added.
 * ``synth``: ``synth(seed)`` makes a synthetic marked-up sheet with its answer key (every
   part's box, each markup's kind, box, text, intent and part), for tests and training sets.
 * ``integrity``: ``check_integrity`` finds signs a PDF was changed after it was drawn:
