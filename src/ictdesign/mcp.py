@@ -15,8 +15,8 @@ longer than ``api.MAX_SECONDS`` comes back as a tool error.
 
 - Tools: ``lookup``; ``check_assembly``, ``check_channel``, ``check_rack``,
   ``check_cross_connect``; ``power_budget``; ``plan_ip`` and ``check_ip``; ``render``; and
-  ``design_edit``, ``design_check`` and ``design_from_text`` for a whole design
-  (``ictdesign.design``).
+  ``design_edit``, ``design_check``, ``design_from_text`` and
+  ``design_from_drawing`` for a whole design (``ictdesign.design``).
 - Resources: each data table as JSON (``ictdesign://tables/{table}``), each model's JSON
   Schema (``ictdesign://schemas/{model}``), the identifier and polarity rules
   (``ictdesign://rules/{topic}``) and a guide to the text forms (``ictdesign://guide``).
@@ -67,6 +67,10 @@ remove-rack, remove-device, add-basis, remove-basis. add-basis pins the edition 
 standard the design is held to (reference "nfpa-70", edition "2023", reason). Problems carry
 the path of the field they are about.
 
+Have a drawing instead? design_from_drawing(data) gives the design an SVG (its text) or a PDF,
+DXF or PNG (base64) carries, when it was drawn with its design inside. For a large file, run
+the command `ictutils design FILE -o design.json` where you can, rather than send it.
+
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
 polarity methods.
@@ -107,6 +111,10 @@ TOOLS: dict[str, tuple[Any, str]] = {
                      "in the document."),
     "design_from_text": (api.design_from_text, "Start a design document from a "
                          "cross-connect's text."),
+    "design_from_drawing": (api.design_from_drawing, "Get back the design document a PDF, "
+                            "SVG, DXF or PNG carries, if it was drawn with its design inside: "
+                            "the SVG's text, or another file as base64. Says whether the "
+                            "drawing was edited since."),
 }  # fmt: skip
 
 _PLAN_CHANNEL = """\

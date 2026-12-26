@@ -71,6 +71,16 @@ open. The [markups guide](markups.md) shows it end to end:
 $ ictutils markups set.pdf --pdf report.pdf --csv punch.csv --fail-on-open
 ```
 
+## Open the design in a drawing
+
+`ictutils design` shows the design a PDF, SVG, DXF or PNG carries, saves it as JSON, or writes a copy
+without it. The [smart drawings guide](smart-drawings.md#from-the-command-line) shows its output:
+
+```console
+$ ictutils design sheet.pdf -o design.json
+$ ictutils design sheet.pdf --strip to-share.pdf
+```
+
 ## Count what a plan holds
 
 `ictutils takeoff` reads a bare vector PDF of a telecom room, finds the racks from one example and
