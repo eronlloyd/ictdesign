@@ -1,6 +1,6 @@
 ---
 index: 403
-summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, each room served from a telecom room within reach, and a first set of outlets for each room."
+summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, each room served from a telecom room within reach, a first set of outlets for each room, and a connection for each tenant."
 ---
 
 # Read a mixed-use building floor by floor
@@ -231,6 +231,42 @@ of ours, not a wireless coverage design or a security review, so change them for
 Copy the file to keep a project's own rules, and read it with `read_rules`. In a room whose
 furniture is in the model, give its [work areas](../reference/cabling/work_areas.md) too: its data
 outlets then follow the desks, and the rules add the rest.
+
+## Connect each tenant
+
+The building's cabling ends where a tenant's begins. `connect`
+([`cabling.tenants`](../reference/cabling/tenants.md)) gives each shop, office suite and apartment
+a demarcation point on a wall and a drop from the nearest telecom room, around the other tenants'
+rooms:
+
+```pycon
+>>> from ictdesign.cabling.tenants import connect, feeds
+>>> for c in connect(ground):
+...     print(c.tenant, c.room, c.drop.name, c.length_m)
+Bay Books 104 Fiber to a suite 23.2
+Corner Table 105 Fiber to a suite 20.1
+Fern & Finch 102 Fiber to a suite 28.7
+>>> from ictdesign.cabling.tenants import plan as tenants_plan
+>>> homes = building[3]
+>>> d = tenants_plan(homes)
+```
+
+<!-- output: d as mixed-use-tenants.svg -->
+![Level 3 colored by apartment, with a demarcation point on a wall of each of the ten apartments and the way to it from the telecom room, along the corridor](images/mixed-use-tenants.svg)
+
+`feeds` adds the drops up. The ten apartments of a floor share one passive splitter, so a single
+strand goes on from the telecom room. With a home run from each, 20 would:
+
+```pycon
+>>> [(f.source, f.strands, f.splitters, f.onward) for f in feeds(connect(homes))]
+[('3T1', 20, 1, 1)]
+>>> [f.onward for f in feeds(connect(homes, dwelling="dwelling-home-run"))]
+[20]
+```
+
+The drops are starting values of ours in [`tenant_drops.toml`](../reference/data/tenant_drops.md), to
+agree with the owner and the access providers. A shop gets four strands, two of them spare. Where
+you want the point in another room, name it: `connect(ground, rooms={"Corner Table": "103"})`.
 
 ## See what the next issue changed
 
