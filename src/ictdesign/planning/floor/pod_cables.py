@@ -45,17 +45,16 @@ from functools import cached_property
 from itertools import pairwise
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
-from ...pathways.tray import STANDARDS
-from ...routing.assign import _State
-from ...routing.branches import _judge, _rank
 from ...routing.graph import Node, build
 from ...routing.tray_study import (
     Load,
     TierFill,
     TrayAssembly,
+    TrayFills,
     TrayRoute,
     TrayStudy,
     tray_study,
+    worst_fills,
 )
 from ...spaces.floor import Layout
 from .pods import PodCabinet, PodPlan, _centers, _tray_lines
@@ -132,55 +131,41 @@ class PodCabling:
     slack_mm: int
     standard: str
     fill_limit_pct: float | None
-    _runs: Mapping[tuple[str, int], Sequence[tuple[float, float, str, int]]] = field(
+    _runs: Mapping[tuple[str, int], Sequence[tuple[float, float, str, int, str]]] = field(
         repr=False, compare=False
     )
 
     @cached_property
     def _stretches(self) -> tuple[PodStretch, ...]:
-        state = _State(self.layout, self.standard, self.fill_limit_pct, {}, 0.0)
-        goal = STANDARDS[self.standard].target
-        size = {w.name: (w.width_mm, w.depth_mm, w.carrier, w.product)
-                for w in self.layout.pathways}  # fmt: skip
-        known: dict[tuple, tuple] = {}  # the same cables in the same tray come up again and again
+        measured = TrayFills(self.layout, self.assemblies, self.standard, self.fill_limit_pct)
         out = []
         for (name, tier), runs in sorted(self._runs.items()):
             step: dict[float, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-            for a, b, assembly, n in runs:
+            for a, b, assembly, n, _ in runs:
                 step[a][assembly] += n
                 step[b][assembly] -= n
             now: dict[str, int] = defaultdict(int)
             for at, end in pairwise(sorted(step)):
                 for assembly, n in step[at].items():
                     now[assembly] += n
-                mix = tuple(sorted((c, n) for c, n in now.items() if n))
-                if not mix:
-                    continue
-                k = (size[name], mix)
-                if k not in known:
-                    lines = [replace(self.assemblies[c].cable, count=n) for c, n in mix]
-                    grip, who = max((self.assemblies[c].grip_od_mm or 0.0, c) for c, _ in mix)
-                    rule = _judge(state, name, lines, goal)[1]
-                    known[k] = (*_judge(state, name, lines, goal, grip), rule, who)
-                fill, limit, target, depth, status, rule, who = known[k]
-                out.append(PodStretch(at, end, TierFill(
-                    name, tier, sum(n for _, n in mix), mix, round(fill, 2), round(limit, 2),
-                    target, None if depth is None else round(depth, 1), status,
-                    f"{at:.0f} to {end:.0f} mm", who if limit < rule else "")))  # fmt: skip
+                if mix := {c: n for c, n in sorted(now.items()) if n}:
+                    where = f"{at:.0f} to {end:.0f} mm"
+                    out.append(PodStretch(at, end, measured.fill(name, tier, mix, where)))
         return tuple(out)
 
     def stretches(self) -> tuple[PodStretch, ...]:
         """Every length of tray that carries cables, by tray, tray tier and place."""
         return self._stretches
 
+    def at(self, stretch: PodStretch) -> list[tuple[str, PodRoute, int]]:
+        """What runs along a stretch: each assembly, its route and how many."""
+        return [(assembly, self.routes[route], n)
+                for a, b, assembly, n, route in self._runs[stretch.fill.pathway, stretch.fill.tier]
+                if a <= stretch.start_mm and stretch.end_mm <= b]  # fmt: skip
+
     def fills(self) -> tuple[TierFill, ...]:
         """Every tray tier that carries cables, at its worst stretch, by tray then tier."""
-        worst: dict[tuple[str, int], TierFill] = {}
-        for s in self._stretches:
-            k = (s.fill.pathway, s.fill.tier)
-            if k not in worst or _rank(s.fill) > _rank(worst[k]):
-                worst[k] = s.fill
-        return tuple(worst.values())
+        return tuple(worst_fills(s.fill for s in self._stretches).values())
 
     def study(self, *names: str) -> TrayStudy:
         """The same cables as a tray study, each way found by the routing engine. A whole hall takes
@@ -275,7 +260,7 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
     assemblies: dict[str, TrayAssembly] = {}
     routes: dict[str, PodRoute] = {}
     held: dict[tuple[str, str, int], int] = defaultdict(int)
-    runs: dict[tuple[str, int], list[tuple[float, float, str, int]]] = defaultdict(list)
+    runs: dict[tuple[str, int], list[tuple[float, float, str, int, str]]] = defaultdict(list)
     laid: dict[str, tuple[list[Leg], float, str]] = {}
     drops_mm, lead_mm = _drops(cabinets, layout, prefix)
     ways = _Ways(plan, prefix, lead_mm)
@@ -291,7 +276,7 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
                                      flat_mm + drops_mm + 2 * slack_mm, tied)  # fmt: skip
             held[cable.name, route, x.tray_tier] += x.quantity
             for tray, s, e in legs:
-                runs[tray, x.tray_tier].append((s, e, cable.name, x.quantity))
+                runs[tray, x.tray_tier].append((s, e, cable.name, x.quantity, route))
     loads = tuple(Load(c, r, n, t) for (c, r, t), n in held.items())
     return PodCabling(plan, layout, assemblies, routes, loads, slack_mm, standard,
                       fill_limit_pct, runs)  # fmt: skip
@@ -345,21 +330,27 @@ def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
     Drawing
         The plan, with the fills added.
     """
-    from ...routing.density_report import _OVER, _RAMP, _said, _shade, _share
+    from ...routing.density_report import (
+        OVER_COLOR,
+        SHARE_COLORS,
+        limit_share,
+        share_color,
+        share_words,
+    )
 
     d.layers.setdefault(layer, Layer(label="Tray fill"))
     room, trays = cabling.plan.rows.room, {w.name: w for w in cabling.layout.pathways}
     shown = [s for s in cabling.stretches() if tray_tier in (None, s.fill.tier)]
-    for s in sorted(shown, key=lambda s: (s.fill.status == "over", _share(s.fill))):
+    for s in sorted(shown, key=lambda s: (s.fill.status == "over", limit_share(s.fill))):
         f, (a, b) = s.fill, (s.start_mm, s.end_mm)
         strip = (0, a, room.length_mm, b) if BACKBONE in f.pathway else (a, 0, b, room.width_mm)
         x0, y0, x1, y1 = room.in_building(strip)
         w0, z0, w1, z1 = trays[f.pathway].boxes()[0]
         x0, y0, x1, y1 = max(x0, w0), max(y0, z0), min(x1, w1), min(y1, z1)
-        share = _share(f)
-        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=_shade(share, f.status == "over"), layer=layer,
-                   title=f"{f.pathway}, tray tier {f.tier}: {f.cables:,} cables, "
-                         f"{f.fill_pct:.1f} % full, {_said(share)} of its limit"))  # fmt: skip
+        share, over = limit_share(f), f.status == "over"
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=share_color(share, over), layer=layer,
+                   title=f"{f.pathway}, tray tier {f.tier}: {f.cables:,} cables, {f.fill_pct:.1f} "
+                         f"% full, {share_words(share)} of its limit"))  # fmt: skip
     bounds = d.bounds()
     if bounds is None:
         return d
@@ -370,7 +361,7 @@ def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
     d.add(Text(x, y + size / 2, says, size, anchor="start", layer=layer))
     x += text_width(says, size) + size
     was = 0.0
-    for most, color in (*_RAMP, (math.inf, _OVER)):
+    for most, color in (*SHARE_COLORS, (math.inf, OVER_COLOR)):
         says = f"{was:g} to {most:g} %" if most < math.inf else "over the limit"
         d.add(Rect(x, y, size * 1.5, size, fill=color, layer=layer))
         d.add(Text(x + size * 2, y + size / 2, says, size, anchor="start", layer=layer))
