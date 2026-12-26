@@ -300,6 +300,7 @@ nav = [
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },
       { "spaces.racks" = "reference/spaces/racks.md" },
       { "spaces.rails" = "reference/spaces/rails.md" },
+      { "spaces.reissue" = "reference/spaces/reissue.md" },
       { "spaces.routes" = "reference/spaces/routes.md" },
       { "spaces.site" = "reference/spaces/site.md" },
       { "spaces.site_bom" = "reference/spaces/site_bom.md" },

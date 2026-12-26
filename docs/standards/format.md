@@ -335,7 +335,7 @@ A **markup**:
 | Field | Holds | |
 | --- | --- | --- |
 | `number` | its number in the design, from 1 | required |
-| `kind` | one point: `dot`, `text` or `stamp`; two corners: `cloud`, `rectangle`, `ellipse` or `highlight`; two ends: `line`, `arrow`, `dimension` or `callout`; two or more: `polyline` or `pen`; three or more: `polygon`; one or more: `count` | required |
+| `kind` | one point: `dot`, `text` or `stamp`; two corners: `cloud`, `rectangle`, `ellipse` or `highlight`; two ends: `line`, `arrow`, `dimension` or `callout`; three points: `angle` (a side, its corner, the other side) or `cloud-callout` (two corners, then its words); two or more: `polyline` or `pen`; three or more: `polygon`; one or more: `count` | required |
 | `points_mm` | where it is in the drawing, x to the right and y down | required |
 | `comment` | what it says | |
 | `by` | who made it, in the words they gave | |
@@ -357,6 +357,7 @@ A **markup**:
 | `label` | the label of the first point of a count, ending in a number; the rest are numbered on from it | |
 | `photos` | the paths of its photos in the package | |
 | `ref` | its id in the file of another program that it came from; a reply has one too | |
+| `checked` | true once somebody has looked at it again themselves | |
 
 An **anchor** has the `part` (its kind, then what names it) and `x_mm` and `y_mm`, the top left
 corner of that part's box in the drawing. A program that finds the part somewhere else MUST move
