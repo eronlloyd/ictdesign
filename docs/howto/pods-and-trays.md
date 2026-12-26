@@ -200,8 +200,9 @@ only their cables:
 ```
 
 A [rule file](layout-rules.md) judges `filled` as it does a study, so it can hold the fill, the longest
-cord and the number of pods at once. A plan with a row crossing gives its cables more than one way:
-study that one with the routing engine.
+cord and the number of pods at once, and [a search](search-a-hall.md) can try hundreds of plans against
+it. A plan with a row crossing gives its cables more than one way: study that one with the routing
+engine.
 
 ## Measure the walk out and the open floor
 

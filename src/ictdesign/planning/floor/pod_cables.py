@@ -38,10 +38,10 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
-from functools import cached_property
+from functools import cached_property, lru_cache
 from itertools import pairwise
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
@@ -62,6 +62,7 @@ from .rules import RuleError
 
 __all__ = ["PodCable", "PodCabling", "PodRoute", "PodStretch", "add_fills", "cabling"]
 
+_like = lru_cache(maxsize=1 << 16)(fnmatchcase)  # a search asks the same of every plan
 WITHIN = ("su", "pod", "hall")
 BACKBONE = " backbone tray"  # what every backbone tray's name ends with
 Leg = tuple[str, float, float]  # a tray, and from where to where along it
@@ -134,24 +135,32 @@ class PodCabling:
     _runs: Mapping[tuple[str, int], Sequence[tuple[float, float, str, int, str]]] = field(
         repr=False, compare=False
     )
+    _measured: dict[tuple[str, int], list[PodStretch]] = field(
+        repr=False, compare=False, default_factory=dict
+    )
 
     @cached_property
     def _stretches(self) -> tuple[PodStretch, ...]:
-        measured = TrayFills(self.layout, self.assemblies, self.standard, self.fill_limit_pct)
-        out = []
-        for (name, tier), runs in sorted(self._runs.items()):
+        for (name, tier), runs in self._runs.items():
+            if (name, tier) in self._measured:
+                continue
             step: dict[float, dict[str, int]] = defaultdict(lambda: defaultdict(int))
             for a, b, assembly, n, _ in runs:
                 step[a][assembly] += n
                 step[b][assembly] -= n
             now: dict[str, int] = defaultdict(int)
+            out = self._measured[name, tier] = []
             for at, end in pairwise(sorted(step)):
                 for assembly, n in step[at].items():
                     now[assembly] += n
                 if mix := {c: n for c, n in sorted(now.items()) if n}:
                     where = f"{at:.0f} to {end:.0f} mm"
-                    out.append(PodStretch(at, end, measured.fill(name, tier, mix, where)))
-        return tuple(out)
+                    out.append(PodStretch(at, end, self._trays.fill(name, tier, mix, where)))
+        return tuple(s for k in sorted(self._runs) for s in self._measured[k])
+
+    @cached_property
+    def _trays(self) -> TrayFills:
+        return TrayFills(self.layout, self.assemblies, self.standard, self.fill_limit_pct)
 
     def stretches(self) -> tuple[PodStretch, ...]:
         """Every length of tray that carries cables, by tray, tray tier and place."""
@@ -162,6 +171,29 @@ class PodCabling:
         return [(assembly, self.routes[route], n)
                 for a, b, assembly, n, route in self._runs[stretch.fill.pathway, stretch.fill.tier]
                 if a <= stretch.start_mm and stretch.end_mm <= b]  # fmt: skip
+
+    def only(self, keep: Callable[[PodRoute], bool]) -> PodCabling:
+        """The same plan with only some of its cables.
+
+        Parameters
+        ----------
+        keep
+            Whether a route's cables stay.
+
+        Returns
+        -------
+        PodCabling
+            The cabling without the others.
+        """
+        routes = {k: r for k, r in self.routes.items() if keep(r)}
+        runs = {k: [x for x in v if x[4] in routes] for k, v in self._runs.items()}
+        # a tray that keeps all its cables is as full as it was
+        same = {k: v for k, v in self._measured.items() if len(runs[k]) == len(self._runs[k])}
+        out = replace(self, routes=routes, _runs={k: v for k, v in runs.items() if v},
+                      loads=tuple(x for x in self.loads if x.route in routes),
+                      _measured=same)  # fmt: skip
+        out.__dict__["_trays"] = self._trays
+        return out
 
     def fills(self) -> tuple[TierFill, ...]:
         """Every tray tier that carries cables, at its worst stretch, by tray then tier."""
@@ -297,7 +329,7 @@ def _pairs(x: PodCable, cabinets: Sequence[PodCabinet]) -> list[tuple[PodCabinet
         g = group(c)
         if g is not None:
             for k, name in enumerate((x.a, x.b)):
-                if fnmatchcase(c.kind, name) or fnmatchcase(c.name, name):
+                if _like(c.kind, name) or _like(c.name, name):
                     ends.setdefault(g, ([], []))[k].append(c)
     out = []
     for starts, stops in ends.values():
