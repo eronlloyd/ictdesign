@@ -120,6 +120,8 @@ def _describe(m: DesignMarkup) -> str:
     size = ""
     if m.kind == "dimension":
         size = length_text(m.length_mm, words=True)
+    elif m.kind == "angle":
+        size = f"{m.angle_deg:.1f}°"
     elif m.kind == "count":
         size = f"{len(m.points_mm)} counted" + (f": {SYMBOLS[m.symbol]}" if m.symbol else "")
         size += f", {', '.join(m.labels)}" if m.labels else ""
@@ -128,7 +130,7 @@ def _describe(m: DesignMarkup) -> str:
 
 def _title(m: DesignMarkup) -> str:
     said = next((line.strip() for line in _describe(m).splitlines() if line.strip()), "")
-    said = said or f"{m.kind.capitalize()} on {m.floor}"
+    said = said or f"{m.kind.capitalize().replace('-', ' ')} on {m.floor}"
     return said if len(said) <= _TITLE else said[: _TITLE - 1] + "…"
 
 
@@ -142,8 +144,8 @@ def _dated(date: str, otherwise: str) -> str:
 
 def _outline(m: DesignMarkup) -> list[Point]:
     """The markup as a line: around a shape with two corners, or through its points."""
-    if m.kind in ("cloud", "rectangle", "highlight", "ellipse"):
-        (x0, y0), (x1, y1) = m.points_mm
+    if m.kind in ("cloud", "cloud-callout", "rectangle", "highlight", "ellipse"):
+        (x0, y0), (x1, y1) = m.points_mm[:2]
         return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
     if m.kind in ("dot", "count", "text", "stamp"):
         return []

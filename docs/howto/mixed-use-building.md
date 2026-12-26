@@ -184,6 +184,44 @@ back rooms that could become a second one:
 <!-- output: d as mixed-use-reach.svg -->
 ![A 100 m floor with one telecom room at its west end: the run to the west office is in green and the run on to the east office, past 90 m, in red](images/mixed-use-reach.svg)
 
+## See what the next issue changed
+
+The architect will send the model again. `compare`
+([`spaces.reissue`](../reference/spaces/reissue.md)) lists what is different on a floor, matched by
+the ids the architect's program gives each room, wall and door. Here a second reading of the same
+file stands in for the next issue, with room 201 made narrower and room 202 renamed:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.spaces.floor import floor_plan
+>>> from ictdesign.spaces.reissue import compare, overlay
+>>> last, new = building[2], building_from_ifc("mixed-use-building.ifc")[2]
+>>> i = next(i for i, room in enumerate(new.spaces) if room.name == "201")
+>>> room = new.spaces[i]
+>>> east = max(x for x, y in room.outline)
+>>> narrower = tuple((x - 1500 if x == east else x, y) for x, y in room.outline)
+>>> new.spaces[i] = replace(room, outline=narrower)
+>>> new.spaces[i + 1] = replace(new.spaces[i + 1], name="202A")
+>>> changes = compare(last, new)
+>>> for change in changes:
+...     print(change.number, change.message)
+1 Room 201 is resized, from 222.1 to 206.1 m².
+2 Room 202 is now named 202A.
+```
+
+`overlay` draws them on the new floor: as it was in blue, as it is in red, and each with its number in
+the list:
+
+```pycon
+>>> d = overlay(floor_plan(new), changes)
+```
+
+<!-- output: d as mixed-use-reissue.svg -->
+![Level 2 in plan with two changes: room 201 outlined in red, its old east side dashed in blue, and room 202A, renamed, outlined in red](images/mixed-use-reissue.svg)
+
+A model whose origin the architect moved is recognized, and only the real changes are listed. Pass the
+furniture of both issues to compare that too.
+
 ## Where to go next
 
 - [Plan one hall out of a whole building](one-hall.md) crops a floor to one room.

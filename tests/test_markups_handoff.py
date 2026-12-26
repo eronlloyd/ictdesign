@@ -45,7 +45,8 @@ EVERY = DesignMarkups((
     mark(10, "stamp", A, comment="Approved as noted"), mark(11, "line", A, B, weight=2),
     mark(12, "ellipse", A, B, fill="#d6231f"), mark(13, "polyline", A, B, C),
     mark(14, "polygon", A, B, C, color="#1c6b3a"), mark(15, "count", A, B, C),
-    mark(16, "dot", (300.0, 500.0), rack="R1"),
+    mark(16, "dot", (300.0, 500.0), rack="R1"), mark(17, "angle", A, (800.0, 2400.0), C),
+    mark(18, "cloud-callout", A, B, (3000.0, 2300.0)),
 ))  # fmt: skip
 
 
@@ -66,14 +67,18 @@ def edit(pdf: bytes, page: int, name: str, **entries) -> bytes:
 def test_every_kind_goes_out_as_what_it_is_and_nothing_comes_back_as_new():
     pdf = mark_up(sheets(), EVERY.markups)
     found = {m.id: m for m in read_markups(pdf)}
-    kinds = [found[f"ictdesign-{n}"].kind for n in range(1, 17)]
+    kinds = [found[f"ictdesign-{n}"].kind for n in range(1, 19)]
     assert kinds == ["note", "cloud", "rectangle", "highlight", "callout", "arrow", "pen",
                      "measurement", "text", "stamp", "line", "ellipse", "polyline", "polygon",
-                     "ellipse", "note"]  # fmt: skip
+                     "ellipse", "note", "polyline", "cloud"]  # fmt: skip
     assert found["ictdesign-16"].sheet == "T-402"
     assert found["ictdesign-8"].text.startswith("55 1/8 in\n")
     assert found["ictdesign-15"].text == "3 counted\nAbout the count"
     assert {"ictdesign-15.1", "ictdesign-15.2"} <= set(found)
+    # straight up from its corner, and straight along: a right angle
+    assert found["ictdesign-17"].text == "90.0°\nAbout the angle"
+    assert (found["ictdesign-18.1"].kind, found["ictdesign-18.1"].text) == (
+        "callout", "About the cloud-callout")  # fmt: skip
     assert found["ictdesign-14"].color == "#1c6b3a"
     got = answers(pdf, EVERY)
     assert (got.replies, got.new, got.reworded, got.moved, got.missing) == ((), (), (), (), ())
@@ -191,3 +196,14 @@ def test_a_numbered_count_goes_out_with_its_labels():
     ]
     got = answers(pdf, DesignMarkups((aps,)))
     assert (got.new, got.reworded, got.moved) == ((), (), ())
+
+
+def test_the_words_beside_a_cloud_can_be_changed_or_moved():
+    sent = DesignMarkups((mark(18, "cloud-callout", A, B, (3000.0, 2300.0)),))
+    pdf = mark_up(sheets(), sent.markups)
+    said = edit(pdf, 0, "ictdesign-18.1", Contents=TextStringObject("Not here"),
+                M=TextStringObject("D:20261222090000Z"))  # fmt: skip
+    got = answers(said, sent)
+    assert (got.reworded, got.moved, got.new, got.missing) == ((18,), (), (), ())
+    silent = DesignMarkups((mark(18, "cloud-callout", A, B, (3000.0, 2300.0), comment=""),))
+    assert [m.kind for m in read_markups(mark_up(sheets(), silent.markups))] == ["cloud"]

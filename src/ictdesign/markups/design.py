@@ -29,13 +29,13 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from math import hypot, pi, sqrt
+from math import acos, degrees, hypot, pi, sqrt
 from typing import Literal
 
 from ..errors import ICTDesignError
 
 __all__ = ["Anchor", "DesignMarkup", "DesignMarkupError", "DesignMarkups", "MarkupReply",
-           "SETTLED", "SYMBOLS", "area_m2", "length_mm", "numbered"]  # fmt: skip
+           "SETTLED", "SYMBOLS", "angle_deg", "area_m2", "length_mm", "numbered"]  # fmt: skip
 
 # How many points a kind has, at least and at most.
 _ONE, _TWO, _PATH = (1, 1), (2, 2), (2, None)
@@ -43,8 +43,9 @@ _POINTS: dict[str, tuple[int, int | None]] = {
     "dot": _ONE, "cloud": _TWO, "rectangle": _TWO, "highlight": _TWO, "callout": _TWO,
     "arrow": _TWO, "dimension": _TWO, "pen": _PATH, "text": _ONE, "stamp": _ONE, "line": _TWO,
     "ellipse": _TWO, "polyline": _PATH, "polygon": (3, None), "count": (1, None),
+    "angle": (3, 3), "cloud-callout": (3, 3),
 }  # fmt: skip
-_BOXES = ("cloud", "rectangle", "highlight", "ellipse")  # two corners
+_BOXES = ("cloud", "cloud-callout", "rectangle", "highlight", "ellipse")  # two corners
 
 Status = Literal["open", "waiting", "done", "closed", "declined"]
 SETTLED = ("closed", "declined")  # the statuses that need nothing more from anyone
@@ -93,8 +94,10 @@ class DesignMarkup:
     ``points_mm`` are in the drawing it is on, x to the right and y down: the point of a ``dot``;
     two opposite corners of a ``cloud``, ``rectangle`` or ``highlight``; what a ``callout`` is
     about, then the middle of its text; the tail and head of an ``arrow``; the ends of a
-    ``dimension``; the path of a ``pen``. ``rack`` and ``face`` name the elevation it is on;
-    without a ``rack`` it is on the drawing of the whole design. ``floor`` names the floor plan it
+    ``dimension``; the path of a ``pen``; the corner of an ``angle``, between a point on each of
+    its sides; two opposite corners of a ``cloud-callout``, then the middle of its text. ``rack``
+    and ``face`` name the elevation it is on; without a ``rack`` it is on the drawing of the whole
+    design. ``floor`` names the floor plan it
     is on instead, of the building in the file ``building`` whose model has the id
     ``building_id``.
 
@@ -118,12 +121,13 @@ class DesignMarkup:
 
     ``photos`` are pictures of what it is about, as their paths in the design's package, such as
     ``photos/1.jpg``. ``ref`` is its id in the file it came from, when it came from another
-    program, by which that program knows it again."""
+    program, by which that program knows it again. ``checked`` is True once somebody looked at it
+    again themselves, whatever its status."""
 
     number: int
     kind: Literal[
         "dot", "cloud", "rectangle", "highlight", "callout", "arrow", "dimension", "pen", "text",
-        "stamp", "line", "ellipse", "polyline", "polygon", "count",
+        "stamp", "line", "ellipse", "polyline", "polygon", "count", "angle", "cloud-callout",
     ]  # fmt: skip
     points_mm: tuple[tuple[float, float], ...]
     comment: str = ""
@@ -150,6 +154,7 @@ class DesignMarkup:
     label: str = ""
     photos: tuple[str, ...] = ()
     ref: str = ""
+    checked: bool = False
 
     @property
     def labels(self) -> tuple[str, ...]:
@@ -166,6 +171,11 @@ class DesignMarkup:
     def area_m2(self) -> float:
         """The area of a closed shape; 0 for the rest."""
         return area_m2(self.kind, self.points_mm)
+
+    @property
+    def angle_deg(self) -> float:
+        """The angle at the corner of an ``angle``; 0 for the rest."""
+        return angle_deg(self.points_mm) if self.kind == "angle" else 0.0
 
     def __post_init__(self):
         if not self.open and self.status == "open":  # only said to be closed
@@ -271,10 +281,10 @@ def length_mm(kind: str, points_mm: Sequence[tuple[float, float]]) -> float:
     >>> length_mm("polyline", [(0, 0), (3000, 0), (3000, 4000)])
     7000.0
     """
-    if kind in ("dot", "text", "stamp", "count"):
+    if kind in ("dot", "text", "stamp", "count", "angle"):
         return 0.0
     if kind in _BOXES:
-        (x0, y0), (x1, y1) = points_mm
+        (x0, y0), (x1, y1) = points_mm[:2]
         w, h = abs(x1 - x0), abs(y1 - y0)
         if kind != "ellipse":
             return 2.0 * (w + h)
@@ -305,10 +315,43 @@ def area_m2(kind: str, points_mm: Sequence[tuple[float, float]]) -> float:
     6.0
     """
     if kind in _BOXES:
-        (x0, y0), (x1, y1) = points_mm
+        (x0, y0), (x1, y1) = points_mm[:2]
         box = abs(x1 - x0) * abs(y1 - y0) / 1e6
         return box * pi / 4 if kind == "ellipse" else box
     if kind != "polygon":
         return 0.0
     ends = [*points_mm, points_mm[0]]
     return abs(sum(a * d - c * b for (a, b), (c, d) in pairwise(ends))) / 2e6
+
+
+def angle_deg(points_mm: Sequence[tuple[float, float]]) -> float:
+    """The angle at the second of three points, between the ways to the first and to the third.
+
+    Parameters
+    ----------
+    points_mm
+        A point on one side, the corner, and a point on the other side, as x and y.
+
+    Returns
+    -------
+    float
+        The angle, from 0 to 180 degrees. 0 when a side has no length.
+
+    Raises
+    ------
+    DesignMarkupError
+        If there aren't three points.
+
+    Examples
+    --------
+    >>> round(angle_deg([(1000, 0), (0, 0), (1000, 1000)]), 6)
+    45.0
+    """
+    if len(points_mm) != 3:
+        raise DesignMarkupError("An angle takes three points.")
+    (ax, ay), (cx, cy), (bx, by) = points_mm
+    one, other = (ax - cx, ay - cy), (bx - cx, by - cy)
+    size = hypot(*one) * hypot(*other)
+    if not size:
+        return 0.0
+    return degrees(acos(min(max((one[0] * other[0] + one[1] * other[1]) / size, -1.0), 1.0)))

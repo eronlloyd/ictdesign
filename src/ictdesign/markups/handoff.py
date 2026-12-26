@@ -58,14 +58,14 @@ _REPLY = re.compile(rf"{ID}\d+-\d+$")
 MOVED_MM = 1.0  # on the sheet: a viewer rounds what it saves
 TEXT_MM = 60.0  # the most a text box takes across the sheet
 PT_MM = 25.4 / 72
-_WRITE = {"dot": "note", "count": "ellipse"}  # the rest go by their own names
+_WRITE = {"dot": "note", "count": "ellipse", "angle": "polyline"}  # the rest go by their own names
 _READ: dict[str, str] = {
     "note": "dot", "attachment": "dot", "caret": "dot", "measurement": "dimension",
     "underline": "highlight", "strikeout": "highlight", "image": "rectangle",
     "redaction": "rectangle", "flattened": "rectangle",
 }  # fmt: skip
 _BOX = ("cloud", "rectangle", "highlight", "ellipse")
-_THROUGH = ("line", "arrow", "dimension", "polyline", "polygon", "pen")
+_THROUGH = ("line", "arrow", "dimension", "polyline", "polygon", "pen", "angle")
 _STATE = {"done": "Completed", "closed": "Accepted", "declined": "Rejected"}
 # What a review status means for the markup's author: it is dealt with, or it needs them.
 _STATUS: dict[str, Status] = {
@@ -127,6 +127,8 @@ def _size(m: DesignMarkup) -> str:
     """What is lettered on a dimension, or how many a count is of."""
     if m.kind == "dimension":
         return length_text(m.length_mm, words=True)
+    if m.kind == "angle":
+        return f"{m.angle_deg:.1f}°"
     if m.kind != "count":
         return ""
     n = len(m.points_mm)
@@ -135,6 +137,13 @@ def _size(m: DesignMarkup) -> str:
 
 def _said(m: DesignMarkup) -> str:
     return "\n".join(filter(None, (_size(m), m.comment)))
+
+
+def _lettered(m: DesignMarkup, nth: int = 0) -> str:
+    """What one of the annotations a markup becomes says: only the first has the comment, but for
+    the box of a cloud's words."""
+    said = m.comment if m.kind == "cloud-callout" and nth else "" if nth else _said(m)
+    return "\n".join(filter(None, (m.labels[nth] if m.labels else "", said)))
 
 
 def _when(date: str) -> datetime | None:
@@ -151,6 +160,15 @@ def _places(m: DesignMarkup, view: MapView) -> list[dict]:
     points = [(a * x + c * y + e, b * x + d * y + f) for x, y in m.points_mm]
     (x0, *_), (y0, *_) = (sorted(v) for v in zip(*points, strict=True))
     x1, y1 = max(p[0] for p in points), max(p[1] for p in points)
+    if m.kind == "cloud-callout":  # the cloud, and its words with a leader to it
+        (a, b), (c, d), (x, y) = points
+        (x0, x1), (y0, y1) = sorted((a, c)), sorted((b, d))
+        if not m.comment:
+            return [{"kind": "cloud", "box_mm": (x0, y0, x1 - x0, y1 - y0)}]
+        near = min(max(x, x0), x1), min(max(y, y0), y1)
+        box = _words_box(m.comment, x, y)
+        return [{"kind": "cloud", "box_mm": (x0, y0, x1 - x0, y1 - y0)},
+                {"kind": "callout", "box_mm": box, "wrap": True, "points_mm": [near]}]  # fmt: skip
     if m.kind in _BOX:
         return [{"box_mm": (x0, y0, max(x1 - x0, 0.5), max(y1 - y0, 0.5))}]
     if m.kind in _THROUGH:
@@ -168,11 +186,16 @@ def _places(m: DesignMarkup, view: MapView) -> list[dict]:
     if m.kind == "stamp":
         w, h = len(m.comment) * 3.0 + 6, 9.0
         return [{"box_mm": (x - w / 2, y - h / 2, w, h)}]
-    lines = _wrap(m.comment, TEXT_MM / PT_MM - 6)
+    return [{"box_mm": _words_box(m.comment, x, y), "wrap": True,
+             "points_mm": points[:1] if m.kind == "callout" else ()}]  # fmt: skip
+
+
+def _words_box(text: str, x: float, y: float) -> tuple[float, float, float, float]:
+    """The box some words take on a sheet, wrapped, centered on a point."""
+    lines = _wrap(text, TEXT_MM / PT_MM - 6)
     w = min(max(map(len, lines)) * HELV_EM * 9 * PT_MM * 1.12 + 4, TEXT_MM)
     h = (len(lines) * 11 + 5) * PT_MM
-    return [{"box_mm": (x - w / 2, y - h / 2, w, h), "wrap": True,
-             "points_mm": points[:1] if m.kind == "callout" else ()}]  # fmt: skip
+    return x - w / 2, y - h / 2, w, h
 
 
 def _views(parts: PartMap | None) -> dict[str, tuple[int, MapView]]:
@@ -218,12 +241,10 @@ def mark_up(pdf: bytes | str | Path, markups: Iterable[DesignMarkup]) -> bytes:
                       _STATE.get(r.status, ""), id=f"{ID}{m.number}-{n}")
                 for n, r in enumerate(m.replies, 1)]  # fmt: skip
         for n, place in enumerate(_places(m, view)):
-            text = _said(m) if n == 0 else ""
-            if m.labels:
-                text = m.labels[n] + (f"\n{text}" if text else "")
+            text = _lettered(m, n)
             kind = place.pop("kind", _WRITE.get(m.kind, m.kind))
             add_to(writer, page, kind=kind, text=text, author=m.by,
-                   subject=f"{m.number}. {m.kind.capitalize()}",
+                   subject=f"{m.number}. {m.kind.capitalize().replace('-', ' ')}",
                    color=m.color or "#d6231f", id=f"{ID}{m.number}" + (f".{n}" if n else ""),
                    created=_when(m.date), weight=m.weight, fill=m.fill, opacity=m.opacity,
                    replies=told if n == 0 else (), **place)  # fmt: skip
@@ -340,11 +361,11 @@ def answers(pdf: bytes | str | Path, sent: DesignMarkups,
             replies += [(number, r) for r in told]
             if _same_time(_iso(m.created), _iso(m.modified)):  # nobody changed it there
                 continue
-            if first and " ".join(m.text.split()) != " ".join(
-                [*was.labels[:1], *_said(was).split()]
-            ):
+            nth = int(ours[2] or 0)
+            words = _lettered(was, nth).split() if first or was.kind == "cloud-callout" else None
+            if words is not None and m.text.split() != words:
                 reworded.append(number)
-            if _ref_of(was) in views and _far(up, was, int(ours[2] or 0), views[_ref_of(was)][1]):
+            if _ref_of(was) in views and _far(up, was, nth, views[_ref_of(was)][1]):
                 moved.append(number)
             continue
         here = [v for v in page.views if v.ref in views] if page else []
@@ -369,8 +390,8 @@ def answers(pdf: bytes | str | Path, sent: DesignMarkups,
             replies=_new_replies(m, (), name), **where,
         ))  # fmt: skip
     missing = [n for n in _sent(data) if n in known and n not in seen]
-    return Answers(tuple(replies), tuple(new), tuple(reworded), tuple(dict.fromkeys(moved)),
-                   tuple(missing))  # fmt: skip
+    return Answers(tuple(replies), tuple(new), tuple(dict.fromkeys(reworded)),
+                   tuple(dict.fromkeys(moved)), tuple(missing))  # fmt: skip
 
 
 def _new_replies(
