@@ -80,7 +80,9 @@
             "ellipse",
             "polyline",
             "polygon",
-            "count"
+            "count",
+            "angle",
+            "cloud-callout"
           ]
         },
         "points_mm": {
@@ -214,6 +216,9 @@
         },
         "ref": {
           "type": "string"
+        },
+        "checked": {
+          "type": "boolean"
         }
       },
       "required": [

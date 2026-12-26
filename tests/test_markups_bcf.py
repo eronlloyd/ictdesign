@@ -36,6 +36,14 @@ def _markup(number=1, kind="cloud", points=((0, 0), (8000, 6000)), **more):
     return DesignMarkup(number, kind, points, **look | more)
 
 
+def test_an_angle_and_a_cloud_with_its_words_are_issues_too():
+    angle = _markup(1, "angle", ((1000, 0), (0, 0), (1000, 1000)), comment="Square?")
+    cloud = _markup(2, "cloud-callout", ((0, 0), (8000, 6000), (10000, 1000)))
+    z = zipfile.ZipFile(io.BytesIO(to_bcf([angle, cloud], FLOORS)))
+    text = b"".join(z.read(n) for n in z.namelist() if n.endswith("markup.bcf"))
+    assert "<Title>45.0°</Title>".encode() in text and b"Move this wall" in text
+
+
 def _edit(data, *changes, part="markup.bcf"):
     """The file with text in one kind of its parts replaced, as another program saves it."""
     out = io.BytesIO()
