@@ -3,6 +3,7 @@ a page names exists (a name that doesn't is left in the page as text)."""
 
 import re
 import sys
+import tomllib
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -43,3 +44,14 @@ def test_icons_take_the_pages_colors(name):
     assert ET.fromstring(text).get("viewBox") == "0 0 64 64"
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", text)  # a fixed color would vanish in one theme
     assert "ict-accent" in text
+
+
+def test_the_site_has_its_logo_and_favicon():
+    logo = (ROOT / "overrides/.icons/brand/logo.svg").read_text(encoding="utf-8")
+    assert "brand-accent" in logo
+    assert "currentColor" in logo
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", logo)
+    theme = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))["project"]["theme"]
+    assert theme["icon"]["logo"] == "brand/logo"
+    assert (ROOT / "docs" / theme["favicon"]).is_file()
+    assert (ROOT / "docs/images/brand/apple-touch-icon.png").is_file()
