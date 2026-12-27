@@ -60,7 +60,7 @@ from typing import Any
 from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
-from ..spaces.floor import Layout, polygon_area
+from ..spaces.floor import Keepout, Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
@@ -217,8 +217,13 @@ def inputs(layout: Layout) -> str:
     facts = {k: sorted(json.dumps(x, default=repr) if not dataclasses.is_dataclass(x)
                        else row(x) for x in getattr(layout, k, ()))
              for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
-    keep = [json.dumps(dataclasses.asdict(k), sort_keys=True, default=repr)
-            for k in layout.floor.keepouts]  # fmt: skip
+
+    def kept(k: Keepout) -> str:  # what a door is for and who may use it change no route
+        said = dataclasses.asdict(k)
+        del said["uses"], said["access"]
+        return json.dumps(said, sort_keys=True, default=repr)
+
+    keep = [kept(k) for k in layout.floor.keepouts]
     return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 

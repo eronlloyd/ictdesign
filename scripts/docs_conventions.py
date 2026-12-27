@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs" / "topics" / "conventions.md"
 
 TITLES = {"drawings": "Drawings and sheets", "pathways": "Trays and pathways",
+          "spaces": "Spaces",
           "routing": "Routing", "outside-plant": "Outside plant", "cabling": "Cabling",
           "terms": "Terms"}  # fmt: skip
 

@@ -179,6 +179,8 @@ class Keepout:
     z_max_mm: float | None = None  # None: up to the ceiling
     source_id: str = ""  # its id in the model it came from (spaces.keys)
     openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
+    uses: tuple[str, ...] = ()  # what a door is for, such as "check-in" (planning.floor.doors)
+    access: str = ""  # who may use a door, such as "restricted"
 
     @property
     def on_floor(self) -> bool:
