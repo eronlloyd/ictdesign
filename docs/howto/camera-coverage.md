@@ -308,3 +308,4 @@ To place the plan and the schedule on sheets of a construction set, see
 [DORI distances at a glance](../resources/reference-sheets.md#physical-security-and-av) reference sheet
 tabulates the farthest distance for each task for common cameras, and
 [Schedule a building's door hardware](door-hardware.md) covers the doors the cameras watch.
+In a data hall, [the hall planner places the cameras](hall-devices.md) under and between the trays.
