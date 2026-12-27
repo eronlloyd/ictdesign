@@ -19,6 +19,7 @@ whole panels on their own understructure: makers say they don't hold for cut one
 [[understructure]]: what one pedestal and one stringer carry.
 [[bracket]]: what holds a tray to the pedestals, and what one of them carries.
 [[cutout]]: the opening a cable grommet needs in a panel, in its middle or at its edge.
+[[conductor]]: conductors of a bonding grid under the floor, by what they bond.
 [[rule]]: other numbers, their `basis` "published" or "ours" (our own choice, open to change).
 
 Panels carry generic names, with the maker's product in the source. Where two of a maker's documents
@@ -76,7 +77,7 @@ check it against the document it names (#1140).
 
 ## `[[rule]]`
 
-14 rows.
+17 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
@@ -94,6 +95,9 @@ check it against the document it names (#1140).
 | post-clear-mm | 10 | ours | [12] |
 | base-mm | 102 | published | [13] |
 | cutout-edge-mm | 103.5 | published | [14] |
+| grid-spacing-mm | 2438.4 | published | [15] |
+| grid-most-mm | 3657.6 | published | [16] |
+| grid-ties | 2 | published | [17] |
 
 **Sources**
 
@@ -111,6 +115,9 @@ check it against the document it names (#1140).
 12. Our own: between the side of a tray and a pedestal's post
 13. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.2.E: at least 16 in² of bearing, here as a plate 4 in square (needs validation, #1140)
 14. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.4.A, option A: where it puts a cutout inside a panel, 4.075 in from the edge; used here as the least (needs validation, #1140)
+15. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: every 8 ft, about 4 pedestals, in each direction, given there as what ANSI/TIA-607 recommends; to be checked against the standard (needs validation, #1140)
+16. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: no further apart than 12 ft, about 6 pedestals, in each direction (needs validation, #1140)
+17. UFGS 27 05 26 (November 2025), Section 3.2.4.1.b: the room's busbar bonded to two or more of the grid's conductors (needs validation, #1140)
 
 ## `[[bracket]]`
 
@@ -137,3 +144,19 @@ check it against the document it names (#1140).
 
 1. Upsite, KoldLok 1010 and 3030 installation guide, tile interior: 9 1/4 by 6 3/4 in (needs validation, #1140)
 2. Upsite, KoldLok 1010 and 3030 installation guide, tile edge, long edge: 9 1/4 by 7 1/2 in (needs validation, #1140)
+
+## `[[conductor]]`
+
+3 rows.
+
+| `slug` | `label` | `size` | Source |
+|---|---|---|---|
+| grid | Bonding grid conductor | 6 AWG | [1] |
+| grid-tie | Bond from the grid to the room's busbar | 1/0 AWG | [2] |
+| grid-clamp-largest | Largest conductor a pedestal clamp takes | 1/0 AWG | [3] |
+
+**Sources**
+
+1. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: 6 AWG at least, as ANSI/TIA-607 has it (needs validation, #1140)
+2. Panduit, 27 05 26 guide specification, supplemental bonding grid: 1/0 AWG or larger (read from the maker's document through a text extractor; needs validation, #1140)
+3. Panduit, 27 05 26 guide specification, access floor grounding clamps GPQC07-1/0 and GPQC10-1/0: two conductors, 6 AWG to 1/0 AWG (needs validation, #1140)

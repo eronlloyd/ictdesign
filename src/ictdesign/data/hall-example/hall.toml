@@ -113,6 +113,39 @@ tray_tier = 2
 # systems = ["tate-strut", "tate-grid"]     # leave it out to try every one
 # safety_factor = 2                         # every maker's rating is brought to this
 
+# To place security cameras, take the marks off these lines. The camera is a made-up one, so put your
+# own picture size and lens angle in.
+# [cameras]
+# doors = "identify"                        # who came in; or recognize, observe, detect
+# floor = "observe"                         # what they do in the aisles and corridors
+# covered_pct = 95                          # of the open floor
+# height_mm = 2600                          # the lens, under the trays
+# h_px = 2560
+# v_px = 1440
+# hfov_deg = 90
+# to = ["MDA-*"]                            # the racks their cables go to
+
+# To place Wi-Fi access points, take the marks off these lines. What a row of cabinets takes from the
+# signal is a guess until a survey of a hall like yours.
+# [wireless]
+# type = "wifi6e-tri-band"
+# band = "5 GHz"
+# signal_dbm = -67                          # at least this, 1 m above the floor
+# covered_pct = 95                          # of the open floor
+# height_mm = 2600
+# row_loss_db = 10                          # through a row of cabinets
+# to = ["MDA-*"]
+
+# To place lights, take the marks off these lines. The levels and the light are made up, so put in the
+# levels your project works to and your maker's figures.
+# [lights]
+# lux = 500                                 # average down the middle of each aisle, 1 m up
+# face_lux = 200                            # average on the cabinets' fronts and rears, 1 m up
+# light_lm = 6000                           # lumens from one light
+# draw_w = 45
+# length_mm = 1200
+# height_mm = 2600                          # its underside, under the trays
+
 # Which distribution area each kind of rack is in, and which rows an area may stand in. This gives the
 # MDA the first four rows where pod 1 would start; the pod takes the rows that follow.
 # [distribution]

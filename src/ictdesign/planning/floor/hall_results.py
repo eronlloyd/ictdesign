@@ -18,7 +18,7 @@ its trays are.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
@@ -29,8 +29,11 @@ from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...supports.racking import tube
 from .areas import RESERVED, add_grid
+from .cameras import add_cameras
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
+from .hall_wifi import add_access_points
+from .lights import add_lights
 from .open_floor import floor_left_m2
 from .pod_cables import add_fills, cabling
 from .rules import RuleError
@@ -42,14 +45,17 @@ if TYPE_CHECKING:
     from ...problems import Problem
     from ...spaces.floor import Layout
     from ...supports.makers_grids import GridCheck
+    from .cameras import CameraPlan
     from .hall_file import HallFile
+    from .hall_wifi import WirelessPlan
+    from .lights import LightPlan
     from .pod_cables import PodCabling
     from .pods import PodPlan
     from .racking import RackingFit
     from .rules import RuleSet
     from .search import Design, Found
 
-__all__ = ["Finished", "every_cable", "finish", "plan", "results"]
+__all__ = ["Finished", "device_plans", "every_cable", "finish", "plan", "results"]
 
 ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
 
@@ -59,13 +65,17 @@ class Finished:
     """A ``design`` as it is to be built: its ``layout`` with the aisles closed and the racking up,
     and the areas near a door in place, as the hall's file asks. ``racking`` is None when it asks
     for none or, with the reason in ``why``, when none works. ``problems`` are what is wrong with
-    its reserved areas."""
+    its reserved areas. ``cameras``, ``wireless`` and ``lights`` are None when it asks
+    for none, and on every layout but the best, the only one they are worked out for."""
 
     design: Design
     layout: Layout
     racking: RackingFit | None = None
     why: str = ""
     problems: tuple[Problem, ...] = ()
+    cameras: CameraPlan | None = None
+    wireless: WirelessPlan | None = None
+    lights: LightPlan | None = None
 
 
 def finish(hall: HallFile, designs: Iterable[Design],
@@ -105,10 +115,22 @@ def finish(hall: HallFile, designs: Iterable[Design],
         # The areas go in last, so that none takes the place of a post.
         layout, wrong = hall.place_areas(fit.layout if fit else layout, rules)
         out.append(Finished(d, layout, fit, why, tuple(wrong)))
-    if not hall.racking:
-        return out
-    alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
-    return [m for _, tied in alike for m in sorted(tied, key=by_racking)]
+    if hall.racking:
+        alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
+        out = [m for _, tied in alike for m in sorted(tied, key=by_racking)]
+    return [_with_devices(hall, m) for m in out[:1]] + out[1:]
+
+
+def _with_devices(hall: HallFile, made: Finished) -> Finished:
+    """A layout with its lights first, since they need even spacing; then its cameras, which need a
+    clear view; then its access points."""
+    lit = hall.light(made.layout)
+    layout = lit.layout if lit else made.layout
+    seen = hall.watch(layout)
+    layout = seen.layout if seen else layout
+    air = hall.cover(layout)
+    layout = air.layout if air else layout
+    return replace(made, layout=layout, cameras=seen, wireless=air, lights=lit)
 
 
 def results(hall: HallFile, rules: RuleSet, found: Found,
@@ -134,7 +156,12 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         many plans broke each limit) and ``notes`` on the best layout. When the hall's file asks for
         racking, each layout has its ``racking``: the ``frame``, the ``post`` and ``beam`` tubes,
         the number of ``posts``, the ``steel_kg``, the ``heaviest_post_kg`` and the supports still
-        ``hung``. When it has fabrics, ``scenarios`` compares them on the best layout: each
+        ``hung``. When it asks for cameras, the best has its ``cameras``: how many are at
+        ``doors`` and over the ``floor``, the share of the open floor they cover
+        (``covered_pct``), and where each one hangs and looks (``places``).
+        ``wireless`` says the same of its access points, with each one's ``channel``, and ``lights``
+        how many there are, what they draw and how bright each aisle and corridor is (``lanes``).
+        When the hall has fabrics, ``scenarios`` compares them on the best layout: each
         ``scenario`` with its ``fabrics``, how many ``cables``, the ``tray`` nearest its limit with
         its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
         and the fabric that ``adds_most`` to that tray. When it asks for a ceiling, ``ceilings``
@@ -162,11 +189,15 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if hall.ceiling:
             ceilings = hall.ceilings(closed)
             notes += _ceiling(ceilings)
+        notes += _hung(made[0])
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
                          "left_out": d.left_out, "start": d.start,
-                         **({"racking": _racking(m)} if hall.racking else {})}
+                         **({"racking": _racking(m)} if hall.racking else {}),
+                         **({"cameras": _cameras(m.cameras)} if m.cameras else {}),
+                         **({"wireless": _wireless(m.wireless)} if m.wireless else {}),
+                         **({"lights": _lights(m.lights)} if m.lights else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
             **_scenarios(hall, rules, made),
             **({"ceilings": [_grid(c) for c in ceilings]} if hall.ceiling else {}),
@@ -192,8 +223,9 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     Drawing
         The plan.
     """
-    closed = (finished or finish(hall, [design])[0]).layout
-    d = add_fills(floor_plan(closed, clearances=False, problems=False), design.cabling)
+    made = finished or finish(hall, [design])[0]
+    closed = made.layout
+    d = add_fills(_bare(made), design.cabling)
     if planned := hall.planned():
         add_fabrics(d, design.cabling, planned.name, order=hall.fabrics())
     if hall.grid or hall.area:
@@ -201,7 +233,98 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     for n, routes in enumerate(hall.equipment_routes(closed)):
         if routes.longest:
             add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
+    if made.lights:
+        add_lights(d, made.lights, levels=False)
+    if made.cameras:
+        add_cameras(d, made.cameras, fans=False)
+    if made.wireless:
+        add_access_points(d, made.wireless, signal=False)
     return d
+
+
+def _bare(made: Finished) -> Drawing:
+    """The plan without the devices and lights placed on it, which have their own symbols."""
+    placed = {c.name for c in made.cameras.cameras} if made.cameras else set()
+    placed |= {p.name for p in made.wireless.points} if made.wireless else set()
+    placed |= {e.name for e in made.lights.lights} if made.lights else set()
+    layout = made.layout
+    floor = replace(layout.floor, keepouts=[k for k in layout.floor.keepouts
+                                            if k.name not in placed])  # fmt: skip
+    devices = [d for d in layout.devices if d.tag not in placed]
+    return floor_plan(replace(layout, floor=floor, devices=devices), clearances=False,
+                      problems=False)  # fmt: skip
+
+
+def device_plans(made: Finished) -> dict[str, Drawing]:
+    """What the cameras see, how strong the signal is and how bright the floor is, a plan of each.
+
+    Parameters
+    ----------
+    made
+        A design, as ``finish`` made it.
+
+    Returns
+    -------
+    dict[str, Drawing]
+        The plans by name, ``cameras``, ``wireless`` and ``lights``: those its hall's file asks for.
+    """
+    out: dict[str, Drawing] = {}
+    if made.cameras:
+        out["cameras"] = add_cameras(_bare(made), made.cameras)
+    if made.wireless:
+        out["wireless"] = add_access_points(_bare(made), made.wireless)
+    if made.lights:
+        out["lights"] = add_lights(_bare(made), made.lights)
+    return out
+
+
+def _cameras(plan: CameraPlan) -> dict[str, Any]:
+    at_doors = sum(c.job != "floor" for c in plan.cameras)
+    return {"doors": at_doors, "floor": len(plan.cameras) - at_doors,
+            "covered_pct": plan.covered_pct,
+            "places": [{"name": c.name, "for": c.job, "x_mm": c.spot.at[0], "y_mm": c.spot.at[1],
+                        "height_mm": c.spot.z_mm, "facing_deg": c.placement.facing_deg,
+                        "tilt_deg": c.placement.mount.tilt_deg,
+                        **({"rack": c.rack, "cable_m": c.cable_m} if c.rack else {})}
+                       for c in plan.cameras]}  # fmt: skip
+
+
+def _wireless(plan: WirelessPlan) -> dict[str, Any]:
+    return {"band": plan.needs.band, "signal_dbm": plan.needs.signal_dbm,
+            "covered_pct": plan.covered_pct,
+            "places": [{"name": p.name, "x_mm": p.spot.at[0], "y_mm": p.spot.at[1],
+                        "height_mm": p.spot.z_mm, "channel": p.channel,
+                        **({"rack": p.rack, "cable_m": p.cable_m} if p.rack else {})}
+                       for p in plan.points]}  # fmt: skip
+
+
+def _lights(plan: LightPlan) -> dict[str, Any]:
+    return {"count": len(plan.lights), "draw_w": plan.draw_w, "height_mm": plan.needs.height_mm,
+            "lanes": [{"name": e.name, "lights": e.count, "lux": e.lux, "least_lux": e.least_lux,
+                       **({} if e.face_lux is None else {"face_lux": e.face_lux})}
+                      for e in plan.lanes]}  # fmt: skip
+
+
+def _hung(made: Finished) -> list[str]:
+    """The cameras, access points and lights, and what they can't do."""
+    out = []
+    if made.cameras:
+        said = _cameras(made.cameras)
+        out.append(f"{len(made.cameras.cameras)} cameras: {said['doors']} at doors and "
+                   f"{said['floor']} over the floor, which cover {made.cameras.covered_pct:g} % "
+                   "of it.")  # fmt: skip
+    if made.wireless:
+        w = made.wireless
+        out.append(f"{_count(len(w.points), 'access point')}: {w.covered_pct:g} % of the floor has "
+                   f"{w.needs.signal_dbm:g} dBm or more at {w.needs.band}.")  # fmt: skip
+    if made.lights:
+        e = made.lights
+        dim = sum(p.kind == "dim" for p in e.problems)
+        out.append(f"{_count(len(e.lights), 'light')} that draw {e.draw_w:g} W; "
+                   + (f"{_count(dim, 'level')} under what is asked for." if dim
+                      else "every aisle and corridor has its level."))  # fmt: skip
+    return out + [p.message for plan in (made.cameras, made.wireless, made.lights) if plan
+                  for p in plan.problems]  # fmt: skip
 
 
 def every_cable(hall: HallFile, design: Design) -> PodCabling:
