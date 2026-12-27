@@ -42,13 +42,12 @@ from ...routing.core import Found, search
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
+from .circulation import Grid, Spot
 from .rules import RuleError
 
 __all__ = ["OPEN_KINDS", "Walk", "Walks", "add_walk", "walks"]
 
 OPEN_KINDS = ("door", "working-space")  # keepouts a person can walk through
-
-Spot = tuple[int, int]  # a place where two lines cross: the numbers of its x and y lines
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,10 +236,9 @@ def add_walk(d: Drawing, walk: Walk, *, color: str = "#c2410c", layer: str = "wa
     return d
 
 
-class _Open:
+class _Open(Grid):
     """The floor the middle of a person's way can be on: the room and all that stands in it, with
-    half a way taken off around each. Its lines run along every edge, so a shortest walk needs to
-    turn only where two cross."""
+    half a way taken off around each (``circulation.Grid``)."""
 
     def __init__(self, layout: Layout, doors: Sequence[Keepout], way: float):
         self.half = half = way / 2
@@ -250,65 +248,23 @@ class _Open:
         solid += _merged(_whole(r.box_mm) for r in layout.racks)
         solid += [_whole(bounding_box(k.outline)) for k in layout.floor.keepouts
                   if k.on_floor and k.kind not in OPEN_KINDS]  # fmt: skip
-        self.solid = [(a - half, b - half, c + half, d + half) for a, b, c, d in solid]
+        solid += [_whole(box) for c in closures(layout) for box, _ in c.barriers()]
+        solid = [(a - half, b - half, c + half, d + half) for a, b, c, d in solid]
         self.doors = [(k.name, *_doorstep(_whole(bounding_box(k.outline)), outline, half))
                       for k in doors]  # fmt: skip
         self.gates = [(a, b) for c in closures(layout) if c.containment.doors
                       for a, b, _ in c.ends()]  # fmt: skip
-        xs = {x0 + half, x1 - half}
-        ys = {y0 + half, y1 - half}
-        for a, b, c, d in self.solid:
-            xs |= {a, c}
-            ys |= {b, d}
-        for _, (x, y), _ in self.doors:
-            xs.add(x)
-            ys.add(y)
-        self.xs = sorted(x for x in xs if x0 + half <= x <= x1 - half)
-        self.ys = sorted(y for y in ys if y0 + half <= y <= y1 - half)
-        nx, ny = len(self.xs), len(self.ys)
-        # whether each cell between lines, and each piece of a line, is shut
-        self.cell = [[False] * ny for _ in range(nx)]
-        self.across = [[False] * ny for _ in range(nx)]  # from (i, j) to (i + 1, j)
-        self.along = [[False] * ny for _ in range(nx)]  # from (i, j) to (i, j + 1)
-        self.spot = [[False] * ny for _ in range(nx)]
-        for a, b, c, d in self.solid:
-            i0, i1 = bisect_left(self.xs, a), bisect_left(self.xs, c)
-            j0, j1 = bisect_left(self.ys, b), bisect_left(self.ys, d)
-            # lines strictly inside the box
-            in_x = range(i0 + (i0 < nx and self.xs[i0] == a), i1)
-            in_y = range(j0 + (j0 < ny and self.ys[j0] == b), j1)
-            for i in range(i0, min(i1, nx)):
-                for j in range(j0, min(j1, ny)):
-                    self.cell[i][j] = True
-                for j in in_y:
-                    self.across[i][j] = True
-            for i in in_x:
-                for j in range(j0, min(j1, ny)):
-                    self.along[i][j] = True
-                for j in in_y:
-                    self.spot[i][j] = True
+        super().__init__((x0 + half, y0 + half, x1 - half, y1 - half), solid,
+                         [step[0] for _, step, _ in self.doors],
+                         [step[1] for _, step, _ in self.doors])  # fmt: skip
 
     def search(self, doors: Sequence[str]) -> Found:
         """The way from every spot to the nearest of the doors."""
         starts = []
-        for name, (x, y), _ in self.doors:
-            i, j = bisect_left(self.xs, x), bisect_left(self.ys, y)
-            if name in doors and i < len(self.xs) and j < len(self.ys) and (
-                    self.at((i, j)) == (x, y) and not self.spot[i][j]):  # fmt: skip
-                starts.append(((i, j), self.half))
-        return search(starts, self._steps)
-
-    def _steps(self, at: Spot, far: float) -> Iterator[tuple[Spot, float, None]]:
-        """The next spot each way along an open line, and how far that one then is."""
-        (i, j), xs, ys = at, self.xs, self.ys
-        if i + 1 < len(xs) and not self.across[i][j]:
-            yield (i + 1, j), far + xs[i + 1] - xs[i], None
-        if i and not self.across[i - 1][j]:
-            yield (i - 1, j), far + xs[i] - xs[i - 1], None
-        if j + 1 < len(ys) and not self.along[i][j]:
-            yield (i, j + 1), far + ys[j + 1] - ys[j], None
-        if j and not self.along[i][j - 1]:
-            yield (i, j - 1), far + ys[j] - ys[j - 1], None
+        for name, step, _ in self.doors:
+            if name in doors and (spot := self.find(step)):
+                starts.append((spot, self.half))
+        return search(starts, self.steps)
 
     def _path(self, spot: Spot, far: dict[Spot, float], step: Point) -> list[Point]:
         """A shortest way to a door from a spot, straight on where it can be. ``step`` is the way
@@ -316,9 +272,7 @@ class _Open:
         out = [self.at(spot)]
         while far[spot] > self.half:
             x, y = out[-1]
-            on = [
-                q for q, long, _ in self._steps(spot, far[spot]) if far[q] + long == 2 * far[spot]
-            ]
+            on = [q for q, long, _ in self.steps(spot, far[spot]) if far[q] + long == 2 * far[spot]]
             ways = [(self.xs[i] - x, self.ys[j] - y) for i, j in on]
             straight = [u * step[0] + v * step[1] > 0 for u, v in ways]
             k = straight.index(True) if True in straight else 0
@@ -367,9 +321,6 @@ class _Open:
                 longest = most
                 best = (x0 + (c - p + a - b + 2 * w) / 4, y0 + (c - p + b - a + 2 * h) / 4)
         return best
-
-    def at(self, spot: Spot) -> Point:
-        return self.xs[spot[0]], self.ys[spot[1]]
 
     def front(self, r: PlacedRack, far: dict[Spot, float]) -> Point | None:
         """The place a walk reaches that is nearest to half a way before the middle of a rack's

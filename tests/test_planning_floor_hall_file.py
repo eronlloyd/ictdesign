@@ -157,6 +157,40 @@ def test_a_roof_over_the_ceiling_is_noted(folder):
     assert said in run(file)[1]
 
 
+CRATE = """[equipment]
+doors = ["{door}"]
+[[equipment.load]]
+name = "Crate"
+length_mm = 1300
+width_mm = 700
+height_mm = 2200
+weight_kg = 1200
+side_mm = 100
+[search]"""
+
+
+def test_equipment_is_checked_and_drawn_when_the_file_asks(folder):
+    before = json.loads(run(folder / "hall.toml", "--json")[1])
+    door = load(folder / "hall.toml").room.door[0].name
+    file = edit(folder, "[search]", CRATE.format(door=door))
+    data = json.loads(run(file, "-o", folder / "out", "--json")[1])
+    assert (data["layouts"], data["search"]) == (before["layouts"], before["search"])
+    (routes,) = load(file).equipment_routes(serialize.load(folder / "out" / "layout-1.json"))
+    far = routes.longest
+    assert routes.cut_off == ()
+    assert (f"Crate: the longest route is {far.length_m:.1f} m, from {door} to {far.rack}; "
+            f"its tightest place is {far.pinch.width_mm:g} mm wide.") in data["notes"]  # fmt: skip
+    assert "The floor has no rolling load: Crate puts up to 5.9 kN on one wheel." in data["notes"]
+    drawn = (folder / "out" / "layout-1.svg").read_text()
+    assert f"Crate: {far.length_m:.1f} m from {door}" in drawn
+
+
+def test_equipment_by_a_door_that_is_not_there(folder):
+    code, _, err = run(edit(folder, "[search]", CRATE.format(door="Dock 9")))
+    assert code == 2
+    assert "Dock 9" in err
+
+
 def test_a_room_that_holds_nothing_is_an_error_that_says_why(folder):
     code, _, err = run(edit(folder, "17600", "4000"))
     assert code == 2
@@ -213,6 +247,7 @@ def test_the_room_can_come_from_one_space_of_a_building_model(folder):
         ('name = "Small hall"', "name = ", "can't be read as TOML"),
         ("[search]", '[containment]\naisle = "warm"\n[search]', "containment.aisle: "),
         ("quantity = 27", "quantity = 0", "cable[0]: "),
+        ("[search]", '[equipment]\ndoors = ["Way in"]\n[search]', "equipment"),
     ],
 )
 def test_a_mistake_is_named(folder, old, new, said):

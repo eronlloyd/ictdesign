@@ -117,5 +117,8 @@ height_mm = 2400    # the roof; the tallest cabinet's height when left out
 swing = true        # doors that swing into the corridor; they slide if not
 ```
 
+Doors narrower than their aisle take `door_mm`. [A crated cabinet or a lift](equipment-routes.md) has to
+fit through them and under the roof.
+
 The search is the same with and without it. The notes under the results count the aisles closed and the
 panels they need, and name the first corridor, tray or column in the way.
