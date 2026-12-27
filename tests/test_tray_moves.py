@@ -12,6 +12,7 @@ from ictdesign.ifc.model import ifc_model
 from ictdesign.pathways import moves
 from ictdesign.pathways.assemblies import bom
 from ictdesign.pathways.components import (
+    ALONG,
     ComponentError,
     accessories,
     check_fittings,
@@ -274,7 +275,7 @@ def test_trays_are_aluminum_or_black():
         components(climb(finish="pink"))
 
 
-@pytest.mark.parametrize("slug", sorted(accessories()))
+@pytest.mark.parametrize("slug", [s for s, r in accessories().items() if r["on"] in ALONG])
 def test_what_is_fitted_goes_on_every_piece(slug):
     lay = climb(45, fitted=(slug,))
     plain = climb(45)

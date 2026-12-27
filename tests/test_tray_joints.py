@@ -12,7 +12,7 @@ from ictdesign.draw import Group, Polygon, Rect
 from ictdesign.ifc.model import ifc_model
 from ictdesign.pathways import joints as module
 from ictdesign.pathways.assemblies import bom
-from ictdesign.pathways.components import components
+from ictdesign.pathways.components import check_waterfalls, components
 from ictdesign.pathways.drops import Sleeve
 from ictdesign.pathways.firestop import RatedBarrier, penetrations
 from ictdesign.pathways.joints import (
@@ -23,9 +23,11 @@ from ictdesign.pathways.joints import (
     joints,
     longest_run_m,
 )
+from ictdesign.pathways.moves import check_moves
 from ictdesign.pathways.review import route
 from ictdesign.pathways.trapezes import check_trapezes, tributaries_mm
 from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.racks import Rack, rack_type
 
 LADDER, BASKET = "generic:ladder-12x4", "generic:basket-12x4"
 
@@ -114,11 +116,11 @@ def test_fiberglass_has_nothing_to_bond():
 
 
 def test_every_joint_says_why():
-    assert set(joint_kinds()) == {"splice", "expansion", "site-turn", "gap"}
+    assert set(joint_kinds()) == {"splice", "expansion", "hinge", "site-turn", "gap"}
     assert all(r["why"] and r["source"] for r in joint_kinds().values())
 
 
-# --- the fittings between two lengths --------------------------------------------------------------
+# --- the fittings between two lengths -------------------------------------------------------------
 
 
 def test_a_splice_takes_no_tray():
@@ -155,7 +157,82 @@ def test_a_basket_splits_upward_in_wire():
     assert min(xs) == pytest.approx(-max(xs), abs=1)  # both arms of it
 
 
-# --- through a wall, up in the open, and at an angle -----------------------------------------------
+# --- the parts that go in one place ---------------------------------------------------------------
+
+
+def counted(lay, **kw):
+    return {slug.removeprefix("generic:"): n for n, _, slug, _, _ in bom(lay, **kw)}
+
+
+def test_an_expansion_splice_takes_the_place_of_a_plain_one():
+    lay = hall(tray("A", (500, 1000), (99500, 1000)), size=(100000, 3000))
+    plain, bonded = counted(lay), counted(lay, bonding=True)
+    assert "bonding-jumper" not in plain
+    assert bonded["expansion-splice-kit"] == 1 and bonded["bonding-jumper"] == 2
+    assert bonded["splice-plate-kit"] == plain["splice-plate-kit"] - 1
+    [j] = [j for j in joints(lay) if j.kind == "expansion"]
+    sections = (j.at[0] - 500) / (12 * 304.8)
+    assert sections == pytest.approx(round(sections))  # where two sections meet
+    model = ifc_model(lay, bonding=True)
+    assert {j.key, f"{j.key}:plates"} <= {e.key for e in model.elements}
+    assert j.key not in {e.key for e in ifc_model(lay).elements}
+
+
+def test_a_jumper_reaches_both_trays_across_a_gap():
+    lay = hall(tray("A", (500, 1000), (4000, 1000)), tray("B", (4600, 1000), (8000, 1000)))
+    [e] = [e for e in ifc_model(lay, bonding=True).elements if e.key == "joint:gap:B"]
+    path = e.geometry[0].path
+    ends = sorted(e.origin[0] + x for x in (path[0][0], path[-1][0]))
+    assert ends[0] < 4000 and ends[1] > 4600
+    assert min(z for _, _, z in path) < path[0][2] - 50  # it hangs slack
+
+
+def test_a_blind_end_closes_only_a_free_end():
+    fitted = ("blind-end",)
+    a = tray("A", (500, 1000), (4000, 1000), fitted=fitted)
+    b = tray("B", (4000, 1000), (4000, 5000), fitted=fitted)
+    lay = hall(a, b)
+    ends = [c for c in components(lay) if c.kind == "blind-end"]
+    assert [(c.key, c.points[0][:2], c.arms[0]) for c in ends] == [
+        ("blind-end:A:start", (500, 1000), (-1, 0)),
+        ("blind-end:B:end", (4000, 5000), (0, 1)),
+    ]
+    assert counted(lay)["ladder-12x4-blind-end"] == 2
+
+
+def test_a_hinged_splice_makes_the_turn_no_bend_is_made_for():
+    turn = ((500, 1000), (3000, 1000), (5000, 1500))  # 14 degrees
+    [p] = check_moves(hall(tray("A", *turn)))
+    assert p.kind == "tray-angle"
+    lay = hall(tray("A", *turn, fitted=("hinged-splice",)))
+    assert check_moves(lay) == []
+    [hinge] = [c for c in components(lay) if c.kind == "bend"]
+    assert hinge.radius_mm == 0 and hinge.fitted == ("hinged-splice",)
+    assert hinge.reach_mm == pytest.approx(
+        hinge.width_mm / 2 * math.tan(math.radians(hinge.angle_deg / 2)), abs=0.1
+    )
+    parts = counted(lay)
+    assert parts["hinged-splice-kit"] == 1
+    assert not any("bend" in name for name in parts)
+    assert kinds(lay) == {"hinge": 1}
+
+
+def test_a_made_angle_keeps_its_bend():
+    lay = hall(tray("A", (500, 1000), (3000, 1000), (3000, 3000), fitted=("hinged-splice",)))
+    assert "ladder-12x4-bend-90" in counted(lay)
+
+
+def test_a_bottom_drop_out_is_in_the_middle_of_the_tray():
+    way = tray("A", (500, 1000), (4000, 1000), fitted=("bottom-drop-out",))
+    lay = hall(way)
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="R1"), 2000, 500)
+    [out] = [c for c in components(lay) if c.kind == "waterfall"]
+    assert out.points[0][1] == 1000
+    assert check_waterfalls(lay) == []
+    assert counted(lay)["ladder-12x4-bottom-drop-out"] == 1
+
+
+# --- through a wall, up in the open, and at an angle ----------------------------------------------
 
 
 @pytest.mark.parametrize(("width_mm", "what"), [(450, "cable-tray"), (200, "cables")])
@@ -192,7 +269,7 @@ def test_a_run_at_an_angle_is_drawn_at_that_angle():
     assert min(long) == pytest.approx(304.8, abs=6)  # its width, on the slant
 
 
-# --- the guide's gallery ---------------------------------------------------------------------------
+# --- the guide's gallery --------------------------------------------------------------------------
 
 
 def test_the_gallery_draws_every_fitting():

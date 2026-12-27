@@ -919,26 +919,25 @@
    }
   },
   "G9": {
-   "graph": "5aee182c885dbd5f0f3ec7af307aef162aba2bf06c9e6a77752e142352530352",
+   "graph": "e3ba5a50f80af2a8a0f9e2d38690739ad0ae5dea8db275caef49c22b4074721c",
    "route": {
     "cost": [
      0,
-     8093,
-     8093,
+     8092,
+     8092,
      0,
      0,
-     8
+     7
     ],
     "keys": [
      "rack:A01",
      "pathway:Tray A:1:s1",
      "pathway:Tray A:1:s2",
-     "fitting:Tray A:v1+Tray B:v0",
      "pathway:Tray B:1:s1",
      "rack:B01"
     ],
-    "length_mm": 8093,
-    "stamp": "631cb6d096d36096c02617c3c55014d7aeb2ee6f208946ce8dcef519eceadfd0"
+    "length_mm": 8092,
+    "stamp": "63ff229bd7137fc4015a423f092491f8e8a874e7c62fc8a2abea2066f8cb537f"
    }
   },
   "G9b": {

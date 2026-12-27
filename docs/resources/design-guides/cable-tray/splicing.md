@@ -48,6 +48,7 @@ too. The question at every joint is whether the metal still conducts:
 ...     print(f"{row['label']} (jumpers: {row.get('jumpers', 0)}). {row['why']}")
 Splice between sections (jumpers: 0). A plate or clamp the maker lists for bonding, tight on bare metal, carries the fault; a painted one doesn't until the paint is off.
 Expansion splice (jumpers: 2). Its plates slide in slotted holes, so they can't be counted on to conduct: one jumper on each side.
+Hinged splice (jumpers: 0). The makers we read list theirs as bonded without a jumper. Check yours, and add one on each side if it isn't listed.
 Basket turned or joined on site (jumpers: 1). The wires that carried the current were cut to make the turn.
 Gap in the tray (jumpers: 1). Two trays that stop short of each other, at a wall or between levels, are two separate pieces of metal.
 ```
@@ -88,6 +89,27 @@ Close up, the ends of the two baskets and the turn made on site:
 <!-- output: plan as joints.svg -->
 ![Two baskets in plan that stop short of each other, with the gap to bond across marked](images/joints.svg)
 
+Ask for the bonding, and the jumpers join the model and the bill of materials. Jumpers are green here:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> from ictdesign.pathways.assemblies import bom
+>>> for quantity, unit, part, name, level in bom(hall, bonding=True):
+...     if "xpansion" in name or "jumper" in name:
+...         print(f"{quantity:g} {name}")
+1 Expansion splice kit (two slotted plates)
+4 Bonding jumper, 16 in
+>>> model = ifc_model(near, detail="fine", bonding=True)
+>>> model.spaces = []
+>>> bonded = model_view(model, azimuth_deg=30, elevation_deg=30, labels=False)
+```
+
+<!-- output: bonded as bonded.svg -->
+![The two baskets with a green jumper across the gap between them and another under the turn](images/bonded.svg)
+
+A sold jumper can be as short as 16 in (400 mm), so measure the gap before you order one.
+
 ## A bonding checklist
 
 - **Each end** of the route is bonded to a busbar, and long routes at points between. One maker says about every 60 ft
@@ -108,7 +130,8 @@ Sources: ABB Thomas & Betts, [metal cable tray technical
 information](https://tnb.ca.abb.com/en/pdf-catalogues/cable-tray-systems/tnb-cable-tray/Technical_information.pdf),
 pp. A19 and A26 to A29; Panduit, [wire basket overhead cable tray
 guide](https://www.panduit.com/content/dam/panduit/en/wire-routing-management-protection/documents/frag01-sa-eng-wire-basket-overhead-cable-tray/wire-basket-overhead-cable-tray-web-frag01-sa-eng.pdf);
-Eaton, [cable tray guide
+Snake Tray, [aluminum cable tray
+accessories](https://www.snaketray.com/product-catalog/aluminum-cable-tray/accessories/); Eaton, [cable tray guide
 specification](https://eaton.com/content/dam/eaton/products/support-systems/cable-management/full-cable-tray-specification-document.pdf),
 2.02 and 3.02; NFPA 70, 392.60; ANSI/TIA-607;
 [`data/tray_joints.toml`](../../../reference/data/tray_joints.md).

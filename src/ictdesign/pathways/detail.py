@@ -62,7 +62,7 @@ from .components import (
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from collections.abc import Mapping
 
-    from ..draw import Drawing
+    from ..draw import Drawing, Polygon
     from ..spaces.floor import Layout
 
 __all__ = ["add_pathways", "counts", "pathway_plan"]
@@ -493,6 +493,17 @@ def _support(c: Component) -> list:
     return out
 
 
+def _blind_end(c: Component, mat: str) -> Polygon:
+    """The plate that closes the end of a tray, drawn as deep as a rail."""
+    from ..draw import Polygon
+
+    (x, y), (ux, uy), h = c.points[0][:2], c.arms[0], c.width_mm / 2
+    a, b = (x + uy * h, y - ux * h), (x - uy * h, y + ux * h)
+    return Polygon(_quad(a, b, (ux, uy), 0.0, RAIL_MM), style=f"rail-{mat}",
+                   title=f"{c.key}: blind end", layer="pathways/carriers",
+                   meta=_kind("blind-end"))  # fmt: skip
+
+
 def _waterfall(c: Component, mat: str) -> list:
     from ..draw import Arc, Polygon
 
@@ -502,10 +513,13 @@ def _waterfall(c: Component, mat: str) -> list:
     w = c.width_mm / 2
     a = (p[0] - ux * w, p[1] - uy * w)
     b = (p[0] + ux * w, p[1] + uy * w)
-    tab = _quad(a, b, (nx, ny), 0.0, WATERFALL_MM)
+    through = "bottom-drop-out" in c.fitted  # it curves down both ways from the tray's middle
+    tab = _quad(a, b, (nx, ny), -WATERFALL_MM if through else 0.0, WATERFALL_MM)
     out: list = [Polygon(tab, style=f"waterfall-{mat}", title=f"{c.key}: waterfall to "
                          f"{c.mount.removeprefix('rack:')}", layer="pathways/waterfalls",
                          meta=_kind("waterfall"))]  # fmt: skip
+    if through:
+        return out
     angle = math.degrees(math.atan2(-ny, nx))  # page degrees, y down
     out.append(Arc(p[0], p[1], WATERFALL_MM * 0.8, angle - 60, angle + 60, style="waterfall-edge"))
     return out
@@ -671,6 +685,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     for c in parts:
         if c.kind == "riser":
             d.add(*_riser(c, key_of[material_of(c.product)]))
+        elif c.kind == "blind-end":
+            d.add(_blind_end(c, key_of[material_of(c.product)]))
     if supports:
         for c in parts:
             if c.kind == "support":

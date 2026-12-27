@@ -24,6 +24,9 @@ cover-ventilated: Cover, ventilated, on ladder, ventilated, solid, basket, chann
 solid-bottom: Solid bottom, on ladder, ventilated, basket
 side-panels: Solid side panels, on ladder, basket
 divider: Divider, on ladder, ventilated, solid, basket, channel
+blind-end: Blind end, on ladder, ventilated, solid, basket, channel
+hinged-splice: Hinged splice, on ladder, ventilated, solid
+bottom-drop-out: Drop-out through the bottom, on ladder, ventilated, solid, basket
 >>> room = Layout(Floor("Room", rect(0, 0, 4000, 6200), ceiling_mm=3500))
 >>> for n, (carrier, fitted) in enumerate(
 ...     (
@@ -80,6 +83,37 @@ data and control cables goes from 50 % to 40 %. That is this guide's reading of 
 authority. And a **cover** on power cables lowers what they may carry once it runs more than 6 ft (1.8 m) without
 openings: see 392.80.
 
+## Parts that go in one place
+
+Three more go where they are needed. A **blind end** closes each end that meets nothing. A **hinged splice** makes a turn
+at an angle no bend is made at, from two lengths of tray and a pair of plates. A **bottom drop-out** lets cables down
+through the middle of the tray over each cabinet. Name them the same way:
+
+```pycon
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> ends = Layout(Floor("Ends", rect(0, 0, 9000, 3600), ceiling_mm=3300))
+>>> _ = ends.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A1"), 6900, 1000)
+>>> def ladder(name, points, *fitted):
+...     return Pathway(name, points, 304.8, 2500, product="generic:ladder-12x4", fitted=fitted)
+>>> ends.pathways += [
+...     ladder("Turned", ((400, 2300), (2600, 2300), (4700, 1800)), "hinged-splice", "blind-end"),
+...     ladder("Over", ((5500, 1500), (8700, 1500)), "bottom-drop-out", "blind-end"),
+... ]
+>>> for quantity, unit, part, name, level in bom(ends):
+...     if any(word in name for word in ("Blind", "Hinged", "Drop-out")):
+...         print(f"{quantity:g} {name}")
+1 Hinged splice kit (two adjustable plates)
+1 Drop-out through the bottom, generic:ladder-12x4
+4 Blind end, generic:ladder-12x4
+>>> close = look(ends, 30, 40)
+```
+
+<!-- output: close as one-place.svg -->
+![A ladder that turns a slight angle on hinged splices with both ends closed, and one with a drop-out through its bottom over a cabinet](images/one-place.svg)
+
+A hinged turn has no radius: its inside corner is square, so check the cables' bend there. Put a support within 24 in
+(600 mm) on each side of it.
+
 ## What to put on the drawing yourself
 
 These are ordinary parts that the library doesn't draw or count yet:
@@ -87,13 +121,13 @@ These are ordinary parts that the library doesn't draw or count yet:
 | Part | Job |
 | --- | --- |
 | Hold-down clamps and guides | Fix the tray at one support and let it slide at the others |
-| Blind ends | Close the end of a tray |
-| Bonding jumpers and ground clamps | Carry fault current across a joint: see [splicing and bonding](splicing.md) |
-| Expansion and hinged splices | Take up movement, or a small change of angle |
 | Box connectors and conduit clamps | Leave the tray in conduit |
 | Cover clamps | Hold covers down, more of them outdoors |
 | Cable cleats, straps and rollers | Hold cables, and pull them |
 | Labels and warning signs | Name the tray, and say it is no walkway |
+
+Bonding jumpers and expansion splices are drawn and counted when you ask for them: see [splicing and
+bonding](splicing.md).
 
 ## Finish
 
@@ -103,7 +137,9 @@ is off it.
 
 ---
 
-Sources: Eaton, *B-Line series Cable Tray Systems* (CA302006EN); NFPA 70, 392.22(A) and 392.80;
+Sources: Eaton, *B-Line series Cable Tray Systems* (CA302006EN) and [adjustable splice plate
+instructions](https://www.eaton.com.cn/content/dam/eaton/products/support-systems/cable-management/imperial-cable-tray/flexible-horizontal-adjustable-splice-plate-instructions-il302022en.pdf);
+Snake Tray, [aluminum cable tray accessories](https://www.snaketray.com/product-catalog/aluminum-cable-tray/accessories/); NFPA 70, 392.22(A) and 392.80;
 [`data/tray_accessories.toml`](../../../reference/data/tray_accessories.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against

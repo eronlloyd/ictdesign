@@ -28,18 +28,20 @@ temperature change of 25 °F, which is how makers publish it.
 
 ## `[[joint]]`
 
-4 rows.
+5 rows.
 
 | `slug` | `label` | `why` | `jumpers` | Source |
 |---|---|---|---|---|
 | splice | Splice between sections | A plate or clamp the maker lists for bonding, tight on bare metal, carries th… |  | [1] |
 | expansion | Expansion splice | Its plates slide in slotted holes, so they can't be counted on to conduct: on… | 2 | [2] |
-| site-turn | Basket turned or joined on site | The wires that carried the current were cut to make the turn. | 1 | [3] |
-| gap | Gap in the tray | Two trays that stop short of each other, at a wall or between levels, are two… | 1 | [4] |
+| hinge | Hinged splice | The makers we read list theirs as bonded without a jumper. Check yours, and a… |  | [3] |
+| site-turn | Basket turned or joined on site | The wires that carried the current were cut to make the turn. | 1 | [4] |
+| gap | Gap in the tray | Two trays that stop short of each other, at a wall or between levels, are two… | 1 | [5] |
 
 **Sources**
 
 1. Panduit, Wyr-Grid overhead cable tray guide (FRAG01-SA-ENG): bolted splices bond when paint is removed under them (needs validation, pending)
 2. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28 (needs validation, pending)
-3. Panduit, Wyr-Grid overhead cable tray guide (FRAG01-SA-ENG): radius intersections must be bonded, by a listed splice or a split bolt and conductor (needs validation, pending)
-4. NEC 392.60 and NEMA BI 50016 (formerly VE 2): tray that is not continuous is bonded across the break (needs validation, pending)
+3. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN); Snake Tray, aluminum cable tray accessories (snaketray.com): no bonding jumper required (needs validation, pending)
+4. Panduit, Wyr-Grid overhead cable tray guide (FRAG01-SA-ENG): radius intersections must be bonded, by a listed splice or a split bolt and conductor (needs validation, pending)
+5. NEC 392.60 and NEMA BI 50016 (formerly VE 2): tray that is not continuous is bonded across the break (needs validation, pending)

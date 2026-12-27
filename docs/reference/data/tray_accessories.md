@@ -3,19 +3,21 @@
 # `tray_accessories.toml`
 
 ```text
-What can be fitted along a whole tray, named in a pathway's `fitted`: covers, a solid bottom,
-side panels and a divider. pathways.components puts them on every length, turn, climb and riser of
+What can be fitted to a whole tray, named in a pathway's `fitted`. Covers, a solid bottom, side
+panels and a divider run along it: pathways.components puts them on every length, turn, climb and riser of
 the tray, ifc.model draws them, and pathways.assemblies counts them: by the meter on a straight
 length, and one for each fitting.
 
-`on` is where it goes: `top`, `bottom`, `sides` or `middle`. `solid_bottom` marks the one that
+`on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
+meets nothing, `turns` at each turn of an angle no fitting is made at, or `drops` where cables leave
+the tray over a rack. `solid_bottom` marks the one that
 makes the tray's fill count as a solid tray's. `carriers` lists the trays it is made for. Generic
 names only (needs validation, pending).
 ```
 
 ## `[[accessory]]`
 
-5 rows.
+8 rows.
 
 | `slug` | `label` | `on` | `carriers` | `solid_bottom` | Source |
 |---|---|---|---|---|---|
@@ -24,6 +26,9 @@ names only (needs validation, pending).
 | solid-bottom | Solid bottom | bottom | [ladder, ventilated, basket] | true | [3] |
 | side-panels | Solid side panels | sides | [ladder, basket] |  | [4] |
 | divider | Divider | middle | [ladder, ventilated, solid, basket, channel] |  | [5] |
+| blind-end | Blind end | ends | [ladder, ventilated, solid, basket, channel] |  | [6] |
+| hinged-splice | Hinged splice | turns | [ladder, ventilated, solid] |  | [7] |
+| bottom-drop-out | Drop-out through the bottom | drops | [ladder, ventilated, solid, basket] |  | [8] |
 
 **Sources**
 
@@ -32,3 +37,6 @@ names only (needs validation, pending).
 3. Eaton, B-Line series Cable Tray Systems (CA302006EN) and Legrand, Cablofil catalog: a sheet laid in a ladder or wire tray. Counting it as a solid-bottom tray for fill is our reading of NEC 392.22(A) (needs validation, pending)
 4. Ours: a sheet inside each side of a wire tray, or closing a ladder's sides below its rails; ask the maker whether it is offered (needs validation)
 5. Eaton, B-Line series Cable Tray Systems (CA302006EN): barrier strips, straight and for fittings (needs validation, pending)
+6. Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)
+7. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs, no bonding jumper needed, a support within 24 in on each side (needs validation, pending)
+8. Snake Tray, aluminum cable tray accessories (snaketray.com): a rounded drop-out that protects cable as it leaves the tray; fitting it through the bottom is ours (needs validation, pending)

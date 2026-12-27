@@ -35,7 +35,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-13 rows.
+16 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -52,6 +52,9 @@ and installation guides and a project should confirm them against the product it
 | slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [11] |
 | jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [12] |
 | waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [13] |
+| expansion-splice-kit | Expansion splice kit (two slotted plates) | splice-kit | accessory | each | [ladder, ventilated, solid, channel, basket] | [14] |
+| hinged-splice-kit | Hinged splice kit (two adjustable plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [15] |
+| bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [16] |
 
 **Sources**
 
@@ -68,10 +71,13 @@ and installation guides and a project should confirm them against the product it
 11. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
 12. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
 13. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
+14. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)
+15. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)
+16. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
 
 ## `[[line]]`
 
-25 rows.
+26 rows.
 
 | `slug` | `on` | `part` | `quantity` | `widths_in` | `quantities` | `turns` | Source |
 |---|---|---|---|---|---|---|---|
@@ -100,6 +106,7 @@ and installation guides and a project should confirm them against the product it
 | stand-hold-down-clip | stand | hold-down-clip | 2 |  |  |  | [18] |
 | jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [23] |
 | waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [24] |
+| hinged-turn-hinged-splice-kit | hinged-turn | hinged-splice-kit | 1 |  |  |  | [25] |
 
 **Sources**
 
@@ -127,3 +134,4 @@ and installation guides and a project should confirm them against the product it
 22. Two anchors a base plate (needs validation, pending)
 23. One fastener a J-hook (needs validation, pending)
 24. Two bolts a waterfall (needs validation, pending)
+25. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)

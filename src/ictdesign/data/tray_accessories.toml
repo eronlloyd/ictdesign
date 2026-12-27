@@ -1,9 +1,11 @@
-# What can be fitted along a whole tray, named in a pathway's `fitted`: covers, a solid bottom,
-# side panels and a divider. pathways.components puts them on every length, turn, climb and riser of
+# What can be fitted to a whole tray, named in a pathway's `fitted`. Covers, a solid bottom, side
+# panels and a divider run along it: pathways.components puts them on every length, turn, climb and riser of
 # the tray, ifc.model draws them, and pathways.assemblies counts them: by the meter on a straight
 # length, and one for each fitting.
 #
-# `on` is where it goes: `top`, `bottom`, `sides` or `middle`. `solid_bottom` marks the one that
+# `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
+# meets nothing, `turns` at each turn of an angle no fitting is made at, or `drops` where cables leave
+# the tray over a rack. `solid_bottom` marks the one that
 # makes the tray's fill count as a solid tray's. `carriers` lists the trays it is made for. Generic
 # names only (needs validation, pending).
 
@@ -42,3 +44,24 @@ label = "Divider"
 on = "middle"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
 source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): barrier strips, straight and for fittings (needs validation, pending)"
+
+[[accessory]]
+slug = "blind-end"
+label = "Blind end"
+on = "ends"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
+source = "Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)"
+
+[[accessory]]
+slug = "hinged-splice"
+label = "Hinged splice"
+on = "turns"
+carriers = ["ladder", "ventilated", "solid"]
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs, no bonding jumper needed, a support within 24 in on each side (needs validation, pending)"
+
+[[accessory]]
+slug = "bottom-drop-out"
+label = "Drop-out through the bottom"
+on = "drops"
+carriers = ["ladder", "ventilated", "solid", "basket"]
+source = "Snake Tray, aluminum cable tray accessories (snaketray.com): a rounded drop-out that protects cable as it leaves the tray; fitting it through the bottom is ours (needs validation, pending)"

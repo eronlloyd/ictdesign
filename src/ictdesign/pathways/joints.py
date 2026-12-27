@@ -16,7 +16,7 @@ trays stop short of each other.
 >>> for kind in ("splice", "expansion", "site-turn", "gap"):
 ...     here = [j for j in found if j.kind == kind]
 ...     print(kind, len(here), sum(j.jumpers for j in here))
-splice 29 0
+splice 28 0
 expansion 1 2
 site-turn 1 1
 gap 1 1
@@ -74,6 +74,11 @@ class Joint:
     at: Point3
     refs: tuple[str, ...]
     jumpers: int
+
+    @property
+    def key(self) -> str:
+        """Its key: its kind and the last of what it joins (``joint:gap:Hallway``)."""
+        return f"joint:{self.kind}:{self.refs[-1]}"
 
 
 def joint_kinds() -> dict[str, dict[str, Any]]:
@@ -157,13 +162,19 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
 
     straight = [c for c in parts if c.kind == "segment"]
     mouths = [
-        c for c in parts if c.kind not in ("segment", "support", "riser-support", "waterfall")
+        c
+        for c in parts
+        if c.kind not in ("segment", "support", "riser-support", "waterfall", "blind-end")
     ]
-    for c in straight:
-        if not c.key.endswith(":s1") and c.key.rpartition(":")[2].startswith("s"):
-            add("splice", c.points[0], c.key)
+    between = [  # the second and later sections of each run
+        c
+        for c in straight
+        if c.key.rpartition(":")[2].startswith("s") and not c.key.endswith(":s1")
+    ]
     for f in mouths:
-        if f.kind in ("bend", "tee", "cross") and f.carrier in FIELD_TURNS:
+        if "hinged-splice" in f.fitted:
+            add("hinge", f.points[0], f.key)
+        elif f.kind in ("bend", "tee", "cross") and f.carrier in FIELD_TURNS:
             add("site-turn", f.points[0], f.key)
         else:  # a made piece: a splice at each of its arms
             for ux, uy in f.arms:
@@ -175,9 +186,19 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
         longest = longest_run_m(material_key(run.product), change_c) * 1000
         n = round_up(run.length_mm / longest) - 1
         (x0, y0, z), (x1, y1, _) = run.points
-        for i in range(1, n + 1):
+        spliced = [c for c in between if c.key.rpartition(":")[0] == run.key]
+        for i in range(1, n + 1):  # as evenly as the splices allow
             s = i / (n + 1)
-            add("expansion", (x0 + (x1 - x0) * s, y0 + (y1 - y0) * s, z), run.key)
+            at = (x0 + (x1 - x0) * s, y0 + (y1 - y0) * s, z)
+            if spliced:
+                near = min(spliced, key=lambda c: math.dist(c.points[0], at))
+                spliced.remove(near)
+                between.remove(near)
+                add("expansion", near.points[0], run.key, near.key)
+            else:
+                add("expansion", at, run.key)
+    for c in between:
+        add("splice", c.points[0], c.key)
     ends = [(w, w.points[i], _out(w.points[i], w.points[j]))
             for w in layout.pathways for i, j in ((0, 1), (-1, -2))
             if any(c.pathway == w.name for c in straight)]  # fmt: skip

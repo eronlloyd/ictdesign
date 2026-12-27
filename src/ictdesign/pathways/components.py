@@ -265,18 +265,22 @@ def sweep_radius(w: Pathway, carrier: str | None = None,
 
 @cache
 def accessories() -> dict[str, dict]:
-    """What can be fitted along a tray (``Pathway.fitted``), by slug, from
+    """What can be fitted to a tray (``Pathway.fitted``), by slug, from
     ``data/tray_accessories.toml``: its ``label``, where it goes (``on``) and the carriers it is
     made for, each with a ``source``.
 
-    >>> sorted(accessories())
-    ['cover', 'cover-ventilated', 'divider', 'side-panels', 'solid-bottom']
+    >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
+    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'divider', 'hinged-splice',
+     'side-panels', 'solid-bottom']
     """
     return data.by_slug("tray_accessories", "accessory")
 
 
+ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
+
+
 def _fitted(w: Pathway, carrier: str) -> tuple[str, ...]:
-    """What is fitted along a pathway, with its divider."""
+    """What is fitted to a pathway, with its divider."""
     known = accessories()
     for slug in w.fitted:
         if slug not in known:
@@ -1215,6 +1219,30 @@ def components(layout: Layout) -> list[Component]:
     return _build(layout)[0]
 
 
+def _hinged(n: _Node, ways: dict[str, Pathway]) -> bool:
+    """Whether a turn is made with hinged splices: they are fitted, and no bend is made for it."""
+    kind, angle = n.kind()
+    if kind != "bend" or angle is None or n.reduced():
+        return False
+    return (min(abs(angle - a) for a in fitting_kinds()["bend"]["angles_deg"]) > 0.5
+            and all("hinged-splice" in ways[name].fitted for name in n.pathways))  # fmt: skip
+
+
+def _blind_ends(w: Pathway, carrier: str, prod: Product, taken: Sequence[Point3]
+                ) -> list[Component]:  # fmt: skip
+    """A blind end on each end of ``w`` that is at none of the points ``taken``."""
+    out = []
+    for which, (x, y), before in (("start", w.points[0], w.points[1]),
+                                  ("end", w.points[-1], w.points[-2])):  # fmt: skip
+        at = (x, y, w.elevation_mm)
+        if any(math.dist(at, p) <= SNAP_MM for p in taken):
+            continue
+        out.append(Component(f"blind-end:{w.name}:{which}", "blind-end", w.name, carrier, prod,
+                             (_pt(*at),), prod.outer_mm, prod.depth_mm, w.service,
+                             arms=(_unit(before, (x, y)),)))  # fmt: skip
+    return out
+
+
 def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float, float]]]:
     """The components, and every straight run too short for the fittings at its ends: its
     key, pathway, length and the length its fittings take, in mm."""
@@ -1230,6 +1258,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
         if kind != "bend" and all(carriers[name][0] == "conduit" for name in n.pathways):
             radius = 0.0  # conduits meet three or four ways in a box, not in a sweep
+        if _hinged(n, ways):
+            radius = 0.0  # two lengths cut at an angle, with no fitting between them
         half = min(n.widths) / 2 if n.reduced() else n.half
         fit[id(n)] = (radius, _reach(kind, angle, radius, half))
 
@@ -1404,18 +1434,39 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         if not lo - _EPS <= h <= hi + _EPS and lo - _EPS <= -h <= hi + _EPS:
             nx, ny = -nx, -ny
         rk = rack_key(layout, p)
+        if "bottom-drop-out" in w.fitted:
+            h = 0.0  # in the middle of the tray
         out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                              w.name, carrier, prod,
                              (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
                              min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
-                             arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
-    along_it = {w.name: _fitted(w, carriers[w.name][0]) for w in layout.pathways}
+                             arms=((nx + 0.0, ny + 0.0),), mount=rk,
+                             fitted=() if h else ("bottom-drop-out",)))  # fmt: skip
+    where = {slug: row["on"] for slug, row in accessories().items()}
+    fitted = {w.name: _fitted(w, carriers[w.name][0]) for w in layout.pathways}
+    along_it = {
+        name: tuple(s for s in slugs if where[s] in ALONG) for name, slugs in fitted.items()
+    }
     out = [replace(c, fitted=along_it[c.pathway]) if along_it[c.pathway] and c.kind not in _PLAIN
            else c for c in out]  # fmt: skip
+    hinges = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if _hinged(n, ways)}
+    out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
+    met = [(*n.point, n.z) for n in cut_nodes]
+    met += [c.points[0] for c in out if c.kind == "waterfall"]
+    for w in layout.pathways:
+        if "blind-end" in fitted[w.name]:
+            out += _blind_ends(w, *carriers[w.name], met)
     return _clear_waterfalls(out), short
 
 
-_PLAIN = ("support", "riser-support", "jhook", "waterfall", "connector")  # nothing fits along these
+_PLAIN = (
+    "support",
+    "riser-support",
+    "jhook",
+    "waterfall",
+    "connector",
+    "blind-end",
+)  # nothing fits along these
 
 
 def _free_end(layout: Layout, w: Pathway, at, toward) -> tuple[float, float] | None:
@@ -2073,7 +2124,8 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
     ``FRONT_TOLERANCE_MM`` behind the face or out over the aisle is reported with the
     distance to move the tray. A tray that ends at a cabinet front drops its cables off its
     end, the waterfall across it: there the lip should meet the face and the cabinet sit on
-    the tray's centerline. A tray that crosses the rack front to back is left alone."""
+    the tray's centerline. A tray that crosses the rack front to back is left alone, and so is a
+    drop-out through the bottom."""
     from ..problems import Problem
     from ..spaces.floor import FACINGS
     from ..spaces.keys import rack_key
@@ -2083,7 +2135,7 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
     ways = {w.name: w for w in layout.pathways}
     out = []
     for c in parts:
-        if c.kind != "waterfall" or c.mount not in racks:
+        if c.kind != "waterfall" or c.mount not in racks or "bottom-drop-out" in c.fitted:
             continue
         p = racks[c.mount]
         fx, fy = FACINGS[p.facing]

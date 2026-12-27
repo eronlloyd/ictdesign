@@ -37,6 +37,12 @@ why = "Its plates slide in slotted holes, so they can't be counted on to conduct
 source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28 (needs validation, pending)"
 
 [[joint]]
+slug = "hinge"
+label = "Hinged splice"
+why = "The makers we read list theirs as bonded without a jumper. Check yours, and add one on each side if it isn't listed."
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN); Snake Tray, aluminum cable tray accessories (snaketray.com): no bonding jumper required (needs validation, pending)"
+
+[[joint]]
 slug = "site-turn"
 label = "Basket turned or joined on site"
 jumpers = 1

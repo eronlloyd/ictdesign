@@ -358,7 +358,8 @@ def check_moves(layout: Layout, *, field_turns: Sequence[str] = FIELD_TURNS) -> 
     parts, short = build(layout)
     made = fitting_kinds()["bend"]["angles_deg"]
     for c in parts:
-        if c.kind != "bend" or c.carrier in (*field_turns, "conduit") or c.angle_deg is None:
+        if (c.kind != "bend" or c.carrier in (*field_turns, "conduit") or c.angle_deg is None
+                or "hinged-splice" in c.fitted):  # fmt: skip
             continue
         if min(abs(c.angle_deg - a) for a in made) > 0.5:
             say("tray-angle", f"{' and '.join(c.pathways)} turns {c.angle_deg:.0f} degrees, and "

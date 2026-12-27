@@ -148,6 +148,33 @@ source = "A waterfall (drop-out) bolted to the tray's side rail or edge wire, ty
 
 # --- lines ---------------------------------------------------------------------------------------
 
+[[part]]
+slug = "expansion-splice-kit"
+name = "Expansion splice kit (two slotted plates)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "channel", "basket"]
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)"
+
+[[part]]
+slug = "hinged-splice-kit"
+name = "Hinged splice kit (two adjustable plates)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid"]
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)"
+
+[[part]]
+slug = "bonding-jumper"
+name = "Bonding jumper, 16 in"
+kind = "jumper"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "channel", "basket", "runway", "wireway"]
+source = "Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)"
+
 [[line]]
 slug = "section-joint-splice-plate-kit"
 on = "section-joint"
@@ -333,3 +360,10 @@ on = "waterfall"
 part = "waterfall-bolt"
 quantity = 2
 source = "Two bolts a waterfall (needs validation, pending)"
+
+[[line]]
+slug = "hinged-turn-hinged-splice-kit"
+on = "hinged-turn"
+part = "hinged-splice-kit"
+quantity = 1
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)"

@@ -48,7 +48,7 @@ cables leave without a fitting. Over a cabinet, the lip has to meet the cabinet'
 | --- | --- | --- |
 | Side | Over the rail or the wires | Cabinets under the tray's edge |
 | End | The last length of tray | A run that ends over a rack or a wall |
-| Bottom | Through the floor of the tray | Cabinets straight below, one bundle each |
+| Bottom | Through the floor of the tray (`fitted=("bottom-drop-out",)`) | Cabinets straight below, one bundle each |
 | Center | A slot in the middle | Trays hung from the center |
 
 Choose the radius from the cable, as for a bend. A lip of 4 in (100 mm) is what the library draws.

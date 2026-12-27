@@ -108,6 +108,9 @@ material = { color = [0.66, 0.67, 0.69] }
 [styles.support]
 material = { color = [0.45, 0.46, 0.48] }
 
+[styles.bonding]
+material = { color = [0.13, 0.55, 0.28] }
+
 [styles.manager]
 material = { color = [0.55, 0.57, 0.60] }
 
