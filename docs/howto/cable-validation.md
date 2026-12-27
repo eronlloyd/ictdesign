@@ -1,5 +1,6 @@
 ---
 index: 292
+group: "Networks and PON"
 summary: "a GPU cluster's named cables written as the workbook NVIDIA's Cable Validation Tool checks the installed fabric against."
 ---
 

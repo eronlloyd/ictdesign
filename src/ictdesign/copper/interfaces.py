@@ -25,6 +25,7 @@ False
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 
@@ -219,8 +220,14 @@ def _reach(i: Interface, category) -> float | None:
 
 
 @keywords("connections", "coax", "length_m")
-def assess(iface: str | Interface, spans=(), *, connections: int | None = None,
-           coax: str = "", length_m: float = 0.0) -> Assessment:  # fmt: skip
+def assess(
+    iface: str | Interface,
+    spans: Sequence[Span] = (),
+    *,
+    connections: int | None = None,
+    coax: str = "",
+    length_m: float = 0.0,
+) -> Assessment:
     """Whether ``iface`` works over a link: a list of twisted-pair ``Span``s (with
     ``connections``, default the channel's four) for BASE-T, or ``length_m`` of ``coax`` for
     SDI. DOCSIS levels are assessed by ``copper.budget``.

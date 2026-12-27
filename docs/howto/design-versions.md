@@ -1,5 +1,6 @@
 ---
 index: 187
+group: "Drawings and sheets"
 summary: "named versions kept in a design's own file: save a checkpoint, record an issue, see what changed in words, and go back without losing anything."
 ---
 

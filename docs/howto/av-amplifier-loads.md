@@ -1,5 +1,6 @@
 ---
 index: 394
+group: "A/V"
 summary: "taps on 25, 70.7 and 100 V lines, low-impedance zones, headroom, line loss and the zone schedule."
 ---
 

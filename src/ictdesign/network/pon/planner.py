@@ -34,9 +34,10 @@ the ratio stands for a cascade too.
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from ..._compat import keywords
-from ...precision import EPS, at_least, within
+from ...precision import EPS, at_least, fmt, within
 from .budget import ont_budgets
 from .classes import PathClass, PonError, path_class
 from .reach import port_reach
@@ -147,14 +148,14 @@ def _option(n: int, cls: PathClass, distance_m: float, drop_m: float, subscriber
     why = ""
     if not at_least(margin, 0.0):
         if not within(b.max_loss_db, cls.max_loss_db):
-            why = (f"Over the power budget: the path can lose {b.max_loss_db:.1f} dB, over the "
+            why = (f"Over the power budget: the path can lose {fmt(b.max_loss_db, 'db')}, over the "
                    f"class maximum of {cls.max_loss_db:g} dB.")  # fmt: skip
         else:
-            why = f"Over the power budget by {-margin:.1f} dB at a receiver."
+            why = f"Over the power budget by {fmt(-margin, 'db')} at a receiver."
     else:
         reach = port_reach(plan, pon_class=cls.slug, write=False).onts["ont-1"]
         if not reach.passes:
-            why = f"Past the {reach.limit} by {-reach.spare_km:.2f} km."
+            why = f"Past the {reach.limit} by {fmt(-reach.spare_km, 'km')}."
     splitters = math.ceil(outputs / n)
     ports = (math.ceil(subscribers / n) if subscribers else 0, splitters if subscribers else 0)
     fill = 100 * subscribers / (splitters * n)
@@ -190,7 +191,7 @@ class PortPlan:
         return not self.problems
 
 
-def plan_areas(areas: Sequence[dict], **defaults) -> PortPlan:
+def plan_areas(areas: Sequence[dict], **defaults: Any) -> PortPlan:
     """Plan several serving areas: each a dict of ``plan_area``'s arguments (``name``,
     ``units``, ``distance_m`` and any others), with ``defaults`` for what an area leaves out.
 

@@ -438,7 +438,7 @@ class _Reader:
         return m
 
 
-def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcModel:
+def from_ifc(file: Any, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
     ``story``; the site, for a file with no story (an outside plant model, ``ifc.osp``). With
     ``kernel``, a body ``ifc.read`` does not read itself (a boundary representation, a swept

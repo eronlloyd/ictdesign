@@ -26,6 +26,7 @@ Coaxial splitters lose more at higher frequency, and an unbalanced splitter's po
 """
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -120,7 +121,7 @@ def category(name: str) -> ConnectorCategory:
     return found
 
 
-def mated_category(parts) -> TwistedPair:
+def mated_category(parts: Iterable[str]) -> TwistedPair:
     """The category a set of mated parts (cable, cords, jacks, plugs, panels) performs at: the
     lowest of them.
 

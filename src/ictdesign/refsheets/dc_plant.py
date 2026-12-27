@@ -100,7 +100,7 @@ def worked() -> str:
             f"6 AWG it gets {far.end_v:.2f} V: out.")  # fmt: skip
 
 
-def dc_drawing():
+def dc_drawing() -> Drawing:
     """The window ladder beside the reach table and the worked example."""
     reach = Table(f"Feed reach at end of discharge ({PLANT.min_v:g} V)",
                   [Column("Conductor", 30), *(Column(f"{p} W", 20, "end") for p in LOADS_W)],
@@ -149,5 +149,5 @@ def dc_plants() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(reach_table(),),
         category="Power",
-        revision=2,  # the ictdesign.dev logo in the footer
+        revision=3,  # r3: IBM Plex and the new logo
     )

@@ -46,7 +46,7 @@ from __future__ import annotations
 import math
 from itertools import pairwise
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..parts.assembly import part_key
 from ..parts.formfactors import form_factor
@@ -454,7 +454,7 @@ def rack_model(rack: FittedRack, *, schema: str = "IFC4X3_ADD2", project: str = 
 
 
 def write_rack_ifc(what: FittedRack | Equipment, path: str | Path, *,
-                   schema: str = "IFC4X3_ADD2", project: str = "", **kw) -> None:  # fmt: skip
+                   schema: str = "IFC4X3_ADD2", project: str = "", **kw: Any) -> None:  # fmt: skip
     """Write a part or a fitted rack to ``path`` (an ``.ifc`` file).
 
     Parameters

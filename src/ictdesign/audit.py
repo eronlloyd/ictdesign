@@ -34,9 +34,16 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from importlib import resources
+from typing import TYPE_CHECKING
 
 from .errors import ICTDesignError
 from .provisions import Assessment, Deviation, Document, Provision, assess, loads
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .draw.partmap import PartMap
+    from .draw.sheets import SheetSet
+    from .spaces.floor import Layout
+
 
 __all__ = ["PREFIX", "Audit", "AuditError", "AuditTest", "Item", "Row", "Scene", "audit",
            "checklist", "checklists", "parse_test", "scene_from_layout",
@@ -343,7 +350,7 @@ def _at(obj) -> tuple[float, float] | None:
     return None
 
 
-def scene_from_layout(layout) -> Scene:
+def scene_from_layout(layout: "Layout") -> Scene:
     """What a floor layout (``spaces.floor.Layout``) holds: each space as an item of its kind
     (``telecommunications-room``, ``entrance-room``...), and its racks, pathways, busbars,
     outlets, devices, switches, enclosures, rated barriers, entrance items, risers and
@@ -406,7 +413,7 @@ def scene_from_layout(layout) -> Scene:
     return Scene(tuple(items), kinds, True, "floor layout")
 
 
-def scene_from_sheet_set(sheet_set) -> Scene:
+def scene_from_sheet_set(sheet_set: "SheetSet") -> Scene:
     """What a sheet set (``draw.sheets.SheetSet``) shows: a ``set`` item (``cover``,
     ``index``, ``general_notes``, ``revisions``, ``keyplan``), a ``project`` item (its title
     block fields: ``name``, ``number``, ``client``, ``date``, ``drawn``, ``checked``,
@@ -448,7 +455,7 @@ def scene_from_sheet_set(sheet_set) -> Scene:
                  "sheet set")  # fmt: skip
 
 
-def scene_from_part_map(part_map) -> Scene:
+def scene_from_part_map(part_map: "PartMap") -> Scene:
     """What a PDF made by ictdesign shows through its part map (``markups.read_part_map``):
     each part as an item of its kind, and a ``sheet`` item a page. The map doesn't say which
     room a part is in, so ``per`` tests are unknown; kinds that appear on no page can't be told

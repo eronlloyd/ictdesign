@@ -1,5 +1,6 @@
 ---
 index: 390
+group: "A/V"
 summary: "the room plan with seats, tables, displays, devices and the viewing area, the seating chart, the display wall's elevation, and the room schedule."
 ---
 

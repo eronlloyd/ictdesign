@@ -1,5 +1,6 @@
 ---
 index: 90
+group: "Drawings and sheets"
 summary: "symbols of lines, fills, markers, generated geometry and effects, labels placed clear of each other, and style files that restyle any drawing by its data and color 3D model views and IFC files."
 ---
 

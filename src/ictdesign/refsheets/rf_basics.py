@@ -222,7 +222,7 @@ def rf_basics() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="rf-basics",
-        revision=3,  # the ictdesign.dev logo in the footer
+        revision=4,  # r4: IBM Plex and the new logo
         title="RF basics: decibels, EIRP, path loss and the noise floor",
         lede=(
             "Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so a "

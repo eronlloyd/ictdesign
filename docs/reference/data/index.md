@@ -109,7 +109,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pol.toml`](pol.md) | ont, olt, switch, draw | 11 |  |
 | [`pole_hardware.toml`](pole_hardware.md) | bolt, part | 27 |  |
 | [`pole_loading.toml`](pole_loading.md) | class_load, grade | 15 | provisional |
-| [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh | 31 |  |
+| [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh, olt_card, ont, terminal | 40 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
@@ -117,7 +117,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`racking.toml`](racking.md) | tube, steel, rule | 17 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |
-| [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
+| [`rf_bands.toml`](rf_bands.md) | band, wifi_channels | 27 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
@@ -143,7 +143,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 38 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 6 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`tenant_drops.toml`](tenant_drops.md) | drop | 3 |  |

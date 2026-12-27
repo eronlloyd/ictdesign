@@ -24,10 +24,16 @@ from __future__ import annotations
 
 import dataclasses
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Protocol
 
 from . import core
 from .graph import ALGORITHM_VERSION, Edge, Graph, RoutingError, digest
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.cables import CableLine
+    from .rules import Finding
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -122,9 +128,36 @@ def _bends(e: Edge, need: float) -> bool:
     return e.radius_mm > 0 and e.radius_mm >= need
 
 
-def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
-             bend_radius_mm: float | None = None, rules=None, avoid: frozenset[str] = frozenset(),
-             max_length_mm: int | None = None) -> Route:  # fmt: skip
+class Judge(Protocol):
+    """What the search asks of its rules: ``routing.rules.Rules`` answers it, and so does
+    anything that adds to them, such as the room left in each run when many cables are placed."""
+
+    @property
+    def rows(self) -> Any: ...
+    @property
+    def barriers(self) -> Any: ...
+    @property
+    def plenums(self) -> Any: ...
+    @property
+    def cable_listing(self) -> str: ...
+    def judge(self, e: Edge) -> tuple[Finding, ...]: ...
+    def allows(self, e: Edge) -> bool: ...
+    def extra(self, e: Edge) -> Cost: ...
+    def check(self, route: Route) -> list[Finding]: ...
+
+
+def shortest(
+    graph: Graph,
+    a: str,
+    b: str,
+    *,
+    slack_mm: int = 0,
+    cable: CableLine | None = None,
+    bend_radius_mm: float | None = None,
+    rules: Judge | None = None,
+    avoid: frozenset[str] = frozenset(),
+    max_length_mm: int | None = None,
+) -> Route:
     """The cheapest route from rack ``a`` to rack ``b`` (their keys, ``rack:A01``).
 
     Parameters
@@ -180,6 +213,7 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
             keep = f"a bend radius of {need:g} mm" if need else "its cables from square turns"
             raise RoutingError(f"No route from {a} to {b} keeps {keep}; the shortest turns too "
                                f"tightly at {', '.join(why)}.")  # fmt: skip
+        assert rules is not None  # without rules, the loose search fails too
         ruled = [f.message for e in loose[2] for f in rules.judge(e) if f.action == "pruned"]
         raise RoutingError(f"No route from {a} to {b} keeps its rules: "
                            f"{' '.join(dict.fromkeys(ruled))}")  # fmt: skip
@@ -253,8 +287,15 @@ def start(a: str) -> tuple[str, str, tuple[int, int, int]]:
     return (a, "", (0, 0, 0))
 
 
-def moves(graph: Graph, state: tuple, a: str, b: str, need_mm: float, rules=None,
-          avoid=frozenset()):  # fmt: skip
+def moves(
+    graph: Graph,
+    state: tuple,
+    a: str,
+    b: str,
+    need_mm: float,
+    rules: Judge | None = None,
+    avoid: frozenset[str] = frozenset(),
+) -> Iterator[tuple[Edge, tuple[Any, ...]]]:
     """Each edge a cable in search ``state`` may take on its way from rack ``a`` to rack
     ``b``, with the state it leaves the cable in, in the graph's edge order: never back inside
     a fitting, never through a rack, never round a corner nothing sweeps it round (a cable

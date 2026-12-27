@@ -23,10 +23,16 @@ import csv
 import io
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..geometry.plan import bounding_box, inside
 from ..problems import Problem as BaseProblem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from .floor import Layout, Space
+
 
 __all__ = ["TRSize", "Rules", "tr_sizes", "rules", "tr_size", "served_m2", "dimensions_mm",
            "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
@@ -112,7 +118,7 @@ def tr_size(area_m2: float) -> TRSize | None:
     return next((t for t in tr_sizes() if area_m2 <= t.max_served_m2), None)
 
 
-def dimensions_mm(space) -> tuple[float, float]:
+def dimensions_mm(space: "Space") -> tuple[float, float]:
     """A space's extent, the shorter side first.
 
     Parameters
@@ -135,7 +141,7 @@ def _centroid(space) -> tuple[float, float]:
     return (x0 + x1) / 2, (y0 + y1) / 2
 
 
-def served_m2(layout, space) -> float:
+def served_m2(layout: "Layout", space: "Space") -> float:
     """The floor area a space serves: the work areas whose ``served_by`` is it or that hold an
     outlet served from it; for a TR or TE that none names and that is alone of its kind on the
     floor, the floor's whole area.
@@ -180,7 +186,7 @@ def _m(mm: float) -> str:
     return f"{mm / 1000:g} m"
 
 
-def check(layout, rule: str = "tia-569") -> list[Problem]:
+def check(layout: "Layout", rule: str = "tia-569") -> list[Problem]:
     """Which telecommunications spaces of the layout are too small, or serve too much: a TR
     smaller than its served area needs or serving more than one TR may (add a room), an
     equipment or entrance room under its least area, a TE serving more than one TE may, and a TR
@@ -247,7 +253,7 @@ def _needs(layout, s, r: Rules) -> str:
     return f"{max(r.er_min_m2, round(served * r.er_area_pct / 100, 1)):g} m²"
 
 
-def schedule(layout, rule: str = "tia-569") -> list[tuple]:
+def schedule(layout: "Layout", rule: str = "tia-569") -> list[tuple]:
     """The room sizing schedule: a row for each TR, TE, equipment and entrance room, with the
     columns of ``SCHEDULE_HEADER``.
 
@@ -278,7 +284,7 @@ def schedule(layout, rule: str = "tia-569") -> list[tuple]:
     return out
 
 
-def schedule_csv(layout) -> str:
+def schedule_csv(layout: "Layout") -> str:
     """The room sizing schedule as CSV text: a header row, then ``schedule``'s rows.
 
     Parameters
@@ -298,7 +304,9 @@ def schedule_csv(layout) -> str:
     return buffer.getvalue()
 
 
-def schedule_table(layout, *, text_mm: float = 2.0, title: str = "Room sizing"):
+def schedule_table(
+    layout: "Layout", *, text_mm: float = 2.0, title: str = "Room sizing"
+) -> "Table":
     """The room sizing schedule as a ``draw.sheets.Table``, to place on a sheet.
 
     Parameters

@@ -15,6 +15,7 @@ from itertools import pairwise
 
 from ..draw import Dim, Drawing, Rect, Text
 from ..draw.drawing import INK
+from ..precision import fmt
 from .checks import FrameResult
 from .frames import Frame
 
@@ -74,7 +75,8 @@ def plan(frame: Frame, result: FrameResult | None = None, *, columns: Iterable[B
     for name, x, y in marks:
         d.add(Rect(x - t * 0.3, y - t * 0.3, t * 0.6, t * 0.6, fill=INK, title=name))
         if name in held:
-            d.add(Text(x + t * 0.5, y - t * 0.8, f"{held[name].load_kg:.0f} kg", t * 0.8,
+            d.add(Text(x + t * 0.5, y - t * 0.8,
+                       fmt(held[name].load_kg, "load_kg", places=0), t * 0.8,
                        anchor="start"))  # fmt: skip
     for a, b in pairwise(sorted(at[1])):
         d.add(Dim(a, low[1], b, low[1], f"{b - a:.0f}", t * 3))
