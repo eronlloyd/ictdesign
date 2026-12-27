@@ -161,6 +161,8 @@ Where the maker gives no uniform load, `structure` keeps the layout's own defaul
 
 ## Learn more
 
+- [Run trays under a raised floor](underfloor-pathways.md): trays clear of the pedestals, crossings and
+  cable cutouts.
 - [Move equipment through a hall](equipment-routes.md): the way a cabinet takes from the door.
 - [Lay out a data hall](floor-plan.md): floors, tile grids and rows of racks.
 - [Carry a pod's pathways on a floor-supported racking](pod-racking.md): its posts need a way

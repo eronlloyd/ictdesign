@@ -27,6 +27,7 @@ from ..problems import Problem
 from ..supports.frames import Frame
 from ..supports.grids import ceiling_grid
 from ..supports.strut import SupportError, rod
+from .clashes import Solid, solids, touching
 
 if TYPE_CHECKING:
     from ..geometry.plan import Box
@@ -108,31 +109,30 @@ def in_the_way(layout: Layout, frame: Frame, at: Placement | None = None) -> lis
     from ..spaces.keys import rack_name
 
     at = at or Placement(0, 0)
-    steel: list[tuple[Box, float, float, str]] = []
+    steel: list[Solid] = []
     for m in frame.members:
         half = m.section.width_mm / 2
-        steel.append((_strip(at.point(*m.start), at.point(*m.end), half),
-                      at.z_mm + m.underside_mm, at.z_mm + m.z_mm, m.name))  # fmt: skip
+        steel.append(Solid(m.name, _strip(at.point(*m.start), at.point(*m.end), half),
+                           at.z_mm + m.underside_mm, at.z_mm + m.z_mm))  # fmt: skip
     for h in frame.hangers:
         p = at.point(h.x_mm, h.y_mm)
         half = rod(h.size).diameter_mm / 2
-        steel.append((_strip(p, p, half), at.z_mm + h.bottom_mm, at.z_mm + h.top_mm, h.name))
+        steel.append(Solid(h.name, _strip(p, p, half), at.z_mm + h.bottom_mm, at.z_mm + h.top_mm))
     out: list[Problem] = []
 
-    def hit(boxes: Sequence[Box], low: float, high: float, name: str, what: str = "") -> None:
-        part = next((s[3] for s in steel for b in boxes if s[1] < high - 1 and low + 1 < s[2]
-                     and boxes_overlap(s[0], b)), None)  # fmt: skip
-        if part:
+    def hit(thing: Sequence[Solid], what: str = "") -> None:
+        for part in touching(steel, thing, slack_mm=1)[:1]:
+            name = thing[0].name
             out.append(Problem("frame-clash", f"{part} of {frame.name} runs into {name}{what}.",
                                (frame.name, part, name)))  # fmt: skip
 
     for k in layout.floor.keepouts:
         high = math.inf if k.z_max_mm is None else k.z_max_mm
-        hit([bounding_box(k.outline)], k.z_min_mm, high, k.name, f" ({k.kind})")
+        hit([Solid(k.name, bounding_box(k.outline), k.z_min_mm, high)], f" ({k.kind})")
     for w in layout.pathways:
-        hit(w.boxes(), w.elevation_mm, w.elevation_mm + w.depth_mm, w.name)
+        hit(solids(w))
     for r in layout.racks:
-        hit([r.box_mm], 0.0, top_mm(r), rack_name(layout, r))
+        hit([Solid(rack_name(layout, r), r.box_mm, 0.0, top_mm(r))])
     return out
 
 
