@@ -745,6 +745,85 @@ def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
     return data, "\n".join([text, *(f"Note: {n}" for n in data["notes"])])
 
 
+# --- hall-score ---------------------------------------------------------------------------------
+
+
+def cmd_hall_score(args, out, err, stdin) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.hall_file import load
+    from .planning.floor.search import search
+    from .planning.scorecard import SuLoad, compare, score_hall, score_sheets
+
+    if len(args.halls) > 2:
+        raise InputError("give one hall's file, or two to compare")
+    if (args.su_gpus is None) != (args.su_kw is None) or (args.ra and args.su_gpus is not None):
+        raise InputError("say what an SU holds with --ra, or with --su-gpus and --su-kw together")
+    picks = args.layout or [1] * len(args.halls)
+    halls = args.halls * len(picks) if len(args.halls) == 1 else args.halls
+    if len(halls) != len(picks) or len(picks) > 2:
+        raise InputError("give --layout once for each layout, two at most")
+    scores = []
+    rows: list[tuple[str, ...]]
+    try:
+        su = SuLoad.of(args.ra) if args.ra else None
+        if args.su_gpus is not None:
+            su = SuLoad(args.su_gpus, args.su_kw, "as given")
+        read = {}
+        for file, n in zip(halls, picks, strict=True):
+            if file not in read:
+                hall = load(file)
+                read[file] = hall, search(**hall.request(), workers=args.workers,
+                                          folder=args.searched)  # fmt: skip
+            hall, found = read[file]
+            scores.append(score_hall(hall, found, n - 1, su=su, rack_kg=_weights(args.rack_kg),
+                                     floor_rating_kn_m2=args.floor_rating))  # fmt: skip
+    except (ICTDesignError, OSError) as e:
+        raise InputError(str(e)) from None
+    if args.out:
+        _write(args.out, score_sheets(*scores).pdf())
+    if len(scores) == 2:
+        c = compare(*scores)
+        data = c.to_data()
+        rows = [(r.name + (f" ({r.unit})" if r.unit else ""), *r.values, r.difference,
+                 "" if r.better is None else "AB"[r.better]) for r in c.rows]  # fmt: skip
+        text = _table(rows, ("Measure", "A", "B", "B less A", "Better"))
+        text += "".join(f"\n{x} is {s.name}." for x, s in zip("AB", scores, strict=True))
+    else:
+        s = scores[0]
+        data = s.to_data()
+        rows = [(m.name + (f" ({m.unit})" if m.unit else ""), m.text,
+                 ", ".join(x for x in ("assumed" if m.assumed else "", m.note) if x))
+                for m in s.measures]  # fmt: skip
+        text = _table(rows, (s.name, "", "Note"))
+    text += "\n"
+    taken: dict[str, None] = {}
+    for x, s in zip("AB", scores, strict=False):
+        which = f"{x}: " if len(scores) == 2 else ""
+        text += f"\n{which}What limited the count: {s.limited_by}"
+        text += "".join(f"\n{which}Problem: {p}" for p in s.problems)
+        taken |= dict.fromkeys(f"\nAssumed: {a.item}: {a.value} ({a.basis}). To confirm: "
+                               f"{a.confirm}." for a in s.assumptions)  # fmt: skip
+    text += "".join(taken)
+    data["files"] = [args.out] if args.out else []
+    if args.out:
+        text += f"\nWritten: {args.out}"
+    _emit(out, data, args.json, text)
+    return PASS if all(s.ok for s in scores) else FAIL
+
+
+def _weights(given: list[str]) -> dict[str, float]:
+    """What cabinets weigh, from ``KIND=KG``."""
+    out = {}
+    for x in given:
+        kind, _, kg = x.partition("=")
+        try:
+            out[kind] = float(kg)
+        except ValueError:
+            raise InputError(f"--rack-kg {x}: write a kind of cabinet and its weight, such as "
+                             "GPU*=1472") from None  # fmt: skip
+    return out
+
+
 # --- packages -----------------------------------------------------------------------------------
 
 
@@ -1352,6 +1431,28 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
     p.set_defaults(run=cmd_hall_plan)
+
+    p = command("hall-score", "Say what a hall's layout yields, or compare two layouts.")
+    p.add_argument("halls", nargs="+", metavar="hall",
+                   help="the hall's file, as hall-plan reads it, or two to compare")  # fmt: skip
+    p.add_argument("--layout", type=int, action="append", metavar="N",
+                   help="which layout, by hall-plan's number (default: 1); give it twice to "
+                   "compare two layouts")  # fmt: skip
+    p.add_argument("-o", "--out", metavar="FILE", help="write the scores as sheets, PDF")
+    p.add_argument("--searched", metavar="FOLDER",
+                   help="where hall-plan kept its search (its folder's searched), to read it again "
+                   "instead of searching")  # fmt: skip
+    p.add_argument("--ra", metavar="NAME", help="an SU is this reference architecture's, such as "
+                   "dgx-gb200")  # fmt: skip
+    p.add_argument("--su-gpus", type=int, metavar="N", help="the GPUs in an SU")
+    p.add_argument("--su-kw", type=float, metavar="KW", help="what an SU's compute racks draw")
+    p.add_argument("--rack-kg", action="append", default=[], metavar="KIND=KG",
+                   help="what a kind of cabinet weighs loaded, such as 'GPU*=1472'")  # fmt: skip
+    p.add_argument("--floor-rating", type=float, metavar="KN_M2",
+                   help="the load the floor may carry, from the structural engineer")  # fmt: skip
+    p.add_argument("--workers", type=int, default=1, metavar="N",
+                   help="how many processes to search with (default: 1)")  # fmt: skip
+    p.set_defaults(run=cmd_hall_score)
 
     p = command("pack", "Make one *.ict file from the folder of a design.")
     p.add_argument("folder", help="the folder, with its ictdesign.toml")
