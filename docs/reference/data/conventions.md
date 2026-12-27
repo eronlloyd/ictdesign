@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-46 rows.
+47 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -50,6 +50,7 @@ design it checks, matched against applies_to.
 | pipe-drip-pan | pathways | A coolant pipe that runs over power or telecom has a drip pan. | convention | warning | [pipe-above] | [data-hall] |  | [ictdesign.pathways.services.check_services, tests/test_row_services.py::test… | [] | 2026-12-27 | [4] |
 | power-tray | pathways | A row's power tray runs below its telecom tray and over the rear of the cabin… | convention | warning | [power-tray-tier, power-tray-side] | [data-hall] | Its place varies by design: give check_power_trays the tier and the side your… | [ictdesign.pathways.components.check_power_trays, tests/test_power_trays.py::… | [] | 2026-12-27 | [1] |
 | model-view-order | drawings | In a 3D view, every part hides exactly what is behind it: faces are ordered w… | convention | error | [] | [] |  | [ictdesign.geometry.visible.paint_order, tests/test_visible.py::test_a_pod_on… | [] | 2026-12-27 | [1] |
+| model-view-true-size | drawings | In a 3D view, every part is drawn the size it is: a line that closes a gap be… | convention | error | [] | [] |  | [tests/test_visible.py::test_a_cut_face_is_drawn_no_bigger_than_it_is] | [] | 2026-12-27 | [1] |
 | trapeze-width | pathways | A trapeze's strut runs 5 in past each side of what it carries, with room for … | convention | warning | [] | [] |  | [ictdesign.supports.frames.trapeze, tests/test_supports.py::test_a_trapeze_is… | [] | 2026-12-27 | [5] |
 | junction-fittings | pathways | Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each… | convention | warning | [] | [] |  | [ictdesign.pathways.components.fitting_outline, tests/test_routing_branches.p… | [tray_fittings] | 2026-12-23 | [1] |
 | one-tray-width | pathways | A tray keeps one width through its whole run and round its bends; it changes … | convention | warning | [tray-reducer] | [] | Where a reducer is specified, override the convention with the reason. | [ictdesign.pathways.components.check_widths, tests/test_pathways_detail.py::t… | [] | 2026-12-26 | [1] |
