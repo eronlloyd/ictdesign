@@ -731,6 +731,7 @@ def _reel_problems(site, p: Placement) -> list[Problem]:
 def _check_stations(site, p: Placement) -> list[Problem]:
     places = {s.tag for s in site.structures} | {q.tag for q in site.poles}
     places |= {b.name for b in site.buildings} | {s.name for s in site.spaces}
+    places |= set(site.rooms())
     out = [Problem("path", f"{p.name} is measured at {m.at}, which is not on the site.",
                    (p.name, m.at)) for m in p.stations if m.at not in places]  # fmt: skip
     return out + _reel_problems(site, p)

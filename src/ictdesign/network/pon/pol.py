@@ -78,11 +78,14 @@ ONT next to it is not:
 ()
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ...cabling.horizontal import FIBER_MEDIA, OTHER_MEDIA, Outlet, link_rules
 from ...copper.poe import Port, Switch
@@ -94,6 +97,10 @@ from ...spaces.floor import Layout, Space
 from .budget import OntBudget, ont_budgets
 from .classes import PonError, path_class
 from .odn import Odn
+
+if TYPE_CHECKING:
+    from ...spaces.site import Site
+    from .osp import SitePon
 
 __all__ = [
     "KINDS",
@@ -115,6 +122,7 @@ __all__ = [
     "plan",
     "switch_type",
     "switched",
+    "to_site_pon",
 ]
 
 KINDS = ("optical", "poe", "ports", "copper", "reach")
@@ -768,3 +776,104 @@ def compare(layout: Layout, *, onts: Iterable[str] = ("desktop-4", "wall-8", "en
     s = switched(layout, switch=switch, room=room, rules=rules)
     out.append(Option({"lan": "switched"}, None, s, s.problems, _scores_lan(s)))
     return out
+
+
+def to_site_pon(layout: Layout, p: PolPlan, *, cable: str = "drop-flat-12",
+                building: str = "Building") -> tuple[Site, SitePon]:  # fmt: skip
+    """A POL plan carried over to the site model, as a ``spaces.site.Site`` and a
+    ``network.pon.osp.SitePon``, so it reaches the PON's drawings
+    (``network.pon.osp_views``: the tree per OLT port, the loss ladder per ONT, the fiber
+    assignments) and its ``budgets`` and ``check``.
+
+    The site has one building, ``building``, holding a copy of the layout: its spaces are the
+    rooms the parts stand in (``Site.rooms``). The OLTs and splitters stand in the plan's
+    room, each splitter patched to its OLT port with that port's attenuator
+    (``attenuator_db``); each ONT stands in its work area, fed over its own fiber cable
+    ``F-<ONT>`` of type ``cable``, measured at its two ends (``Placement.from_length``) with
+    the plan's ``fiber_m``. A zone (``zone_mm``) or an outlet outside a work area becomes a
+    small space of its own at the ONT: a zone distribution area or a work area. As in the
+    plan, each leg counts its two splices and no connectors, so the budgets are the plan's.
+
+    Parameters
+    ----------
+    layout
+        The floor layout the plan was made for.
+    p
+        The plan (``plan``), made with no feeder (``feeder_m`` 0).
+    cable
+        The fiber cable type of each ONT's run (``data/osp_cables.toml``), which sets the
+        fiber colors of the assignments.
+    building
+        The building's name.
+
+    Returns
+    -------
+    tuple[Site, SitePon]
+        The site and the PON on it.
+
+    Raises
+    ------
+    PonError
+        A plan whose splitters are fed over a feeder.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.horizontal import Outlet
+    >>> from ictdesign.network.pon.osp import budgets, check
+    >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+    >>> lay = Layout(Floor("Level 2", rect(0, 0, 40000, 10000)), spaces=[
+    ...     Space("telecommunications-room", "TR-2", rect(0, 0, 4000, 4000)),
+    ...     Space("work-area", "Office 1", rect(4000, 0, 6000, 6000))])
+    >>> lay.outlets.append(Outlet("2-01A", 7000, 100, served_from="TR-2"))
+    >>> p = plan(lay)
+    >>> site, pon = to_site_pon(lay, p)
+    >>> check(site, pon)
+    []
+    >>> [(s.name, s.feed, s.attenuator_db) for s in pon.splitters]
+    [('SP-1', 'OLT-1/1', 1.0)]
+    >>> b = budgets(site, pon)["ONT-01"]
+    >>> b.max_loss_db == p.onts[0].optical.max_loss_db
+    True
+    """
+    import copy
+
+    from ...cabling.osp import Placement
+    from ...spaces.floor import rect
+    from ...spaces.site import Site, SiteBuilding
+    from .osp import Olt as SiteOlt
+    from .osp import Ont, SitePon, Splitter
+
+    lay = copy.deepcopy(layout)
+    names = {s.name for s in lay.spaces}
+    for o in p.onts:
+        if o.space not in names:
+            kind = "zda" if o.space.startswith("Zone ") else "work-area"
+            lay.spaces.append(Space(kind, o.space, rect(o.x_mm - 500, o.y_mm - 500, 1000, 1000)))
+            names.add(o.space)
+    outline = lay.floor.outline
+    site = Site(building, buildings=[SiteBuilding(building, outline, layouts=[lay])])
+    ports = p.olt.pon_ports
+    pon = SitePon()
+    pon.olts = [SiteOlt(f"OLT-{k + 1}", p.room, ports=ports, pon_class=p.pon_class,
+                        connectors=0) for k in range(p.olts)]  # fmt: skip
+    for i, odn in enumerate(p.odns):
+        legs = {e.v: e.attrs for e in odn.graph.edges}
+        sp = next(e.v for e in odn.graph.edges if e.u == odn.olt)
+        if legs[sp]["length_m"]:
+            raise PonError("to_site_pon draws splitters in the room, patched to their OLT "
+                           "ports: plan with no feeder (feeder_m 0).")  # fmt: skip
+        name = f"SP-{i + 1}"
+        feed = f"OLT-{i // ports + 1}/{i % ports + 1}"
+        pon.splitters.append(Splitter(name, p.room, feed, (), split=f"1:{p.split}",
+                                      attenuator_db=p.pads_db[i]))  # fmt: skip
+        for ont in sorted((e.v for e in odn.graph.edges if e.u == sp),
+                          key=lambda n: legs[n]["port"]):  # fmt: skip
+            port = legs[ont]["port"] + 1
+            o = next(q for q in p.onts if q.name == ont)
+            cables: tuple[str, ...] = ()
+            if o.space != p.room:
+                site.cables.append(Placement.from_length(f"F-{o.name}", cable, p.room, o.space,
+                                                         o.fiber_m))  # fmt: skip
+                cables = (f"F-{o.name}",)
+            pon.onts.append(Ont(o.name, o.space, f"{name}/{port}", cables, connectors=0))
+    return site, pon

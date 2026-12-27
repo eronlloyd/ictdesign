@@ -1,0 +1,1 @@
+`network.pon.pol.to_site_pon` carries a passive optical LAN plan over to the site model, so the PON tree, loss ladders and fiber assignments of `network.pon.osp_views` draw it with the plan's own budgets. `Site.rooms` makes the spaces of a building's floor layouts places a PON part or a measured cable can stand at, and a splitter in its feed's room is patched to it with no cable.
