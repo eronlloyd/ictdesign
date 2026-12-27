@@ -165,5 +165,8 @@ trays, such as ANSI MH16.1 for storage racks, and designs it for earthquakes, wi
 plates and anchors. `result.joint_moment_n_m` is the moment each joint has to take. The parts list
 counts four anchors for each base plate, which is typical but not designed.
 
+Busways, busbars and coolant pipes can lie on it too: see
+[bring power, coolant and data to every cabinet](services-over-a-row.md).
+
 [Stand a whole hall's trays on racking](hall-racking.md) lays out the posts and beams for every pod of a
 hall plan.

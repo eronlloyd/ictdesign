@@ -183,6 +183,58 @@ captured = "2026-12-14"
 source = "ictdesign design convention"
 
 [[convention]]
+slug = "service-openings"
+area = "pathways"
+rule = "Every service over a cabinet ends at an opening in its roof that takes it, bends no tighter than its hose or cable allows, stays over its own cabinet, and shares an opening with another kind of service only when there is no other."
+basis = "convention"
+severity = "error"
+kinds = ["no-opening", "no-connection", "connection-moved", "opening-shared"]
+applies_to = ["data-hall"]
+exceptions = "Where services go over a row is the design's to say (pathways.services). Cabinets fed from below need no roof openings."
+enforced_by = [
+  "ictdesign.pathways.connections.check_connections",
+  "tests/test_row_services.py::test_connections_bend_no_tighter_and_go_round_what_is_there",
+  "tests/test_row_services.py::test_openings_are_shared_only_when_they_run_out",
+]
+data = ["racks", "row_services"]
+source = "ictdesign convention, set in design review on 2026-12-27"
+captured = "2026-12-27"
+
+[[convention]]
+slug = "telecom-cable-entry"
+area = "pathways"
+rule = "Telecom goes to a cabinet's vertical cable managers, inside or outside, shared evenly between them; a cabinet with none takes it over the front, one bundle to each horizontal manager."
+basis = "convention"
+severity = "error"
+kinds = ["manager-clash"]
+applies_to = ["data-hall", "telecom-room"]
+exceptions = "Expect two vertical managers a cabinet. The Open Rack V3 has a cable zone at each side of its front."
+enforced_by = [
+  "ictdesign.pathways.connections.check_connections",
+  "tests/test_row_services.py::test_cables_go_to_both_vertical_managers_of_an_open_rack",
+  "tests/test_row_services.py::test_with_no_vertical_manager_cables_flow_over_the_front",
+]
+data = ["racks", "row_services"]
+source = "ictdesign convention, set in design review on 2026-12-27; OCP Meta Open Rack Frame V3 Specification, Revision 1.3, sections 7.7 and 12.4"
+captured = "2026-12-27"
+
+[[convention]]
+slug = "pipe-drip-pan"
+area = "pathways"
+rule = "A coolant pipe that runs over power or telecom has a drip pan."
+basis = "convention"
+severity = "warning"
+kinds = ["pipe-above"]
+applies_to = ["data-hall"]
+enforced_by = [
+  "ictdesign.pathways.services.check_services",
+  "tests/test_row_services.py::test_services_that_clash_or_drip_are_found",
+]
+data = []
+source = "ictdesign convention; Vertiv CoolChip fluid network data sheet SL-80583 offers drip pans for overhead headers"
+captured = "2026-12-27"
+
+[[convention]]
 slug = "power-tray"
 area = "pathways"
 rule = "A row's power tray runs below its telecom tray and over the rear of the cabinets, unless the design says where else it goes, and has no waterfalls."

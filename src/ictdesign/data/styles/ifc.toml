@@ -58,11 +58,29 @@ material = { color = [0.78, 0.64, 0.22] }
 [styles.power-carrier]
 material = { color = [0.70, 0.26, 0.20] }
 
+[styles.ac-busway]
+material = { color = [0.70, 0.26, 0.20] }
+
+[styles.dc-busbar]
+material = { color = [0.78, 0.45, 0.23] }
+
+[styles.coolant-supply]
+material = { color = [0.16, 0.47, 0.75] }
+
+[styles.coolant-return]
+material = { color = [0.36, 0.72, 0.82] }
+
+[styles.opening]
+material = { color = [0.08, 0.08, 0.09] }
+
 [styles.conduit]
 material = { color = [0.66, 0.67, 0.69] }
 
 [styles.support]
 material = { color = [0.45, 0.46, 0.48] }
+
+[styles.manager]
+material = { color = [0.55, 0.57, 0.60] }
 
 [styles.fiber]
 material = { color = [0.00, 0.72, 0.78] }

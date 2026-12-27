@@ -1516,6 +1516,92 @@ def _racking_elements(layout: Layout, schema: str) -> list[Element]:
     return out
 
 
+_WITHIN_MM = 100.0  # how far a vertical manager inside a rack stops from its floor and its top
+
+
+def _service_elements(layout: Layout, schema: str) -> list[Element]:
+    """Busways, busbars and pipes over the rows (``pathways.services``), what joins them to the
+    cabinets (``pathways.connections``) and the openings those go in by."""
+    from ..spaces.hall import top_mm
+    from ..spaces.keys import rack_name
+
+    out = []
+    trays = {w.name: w.service for w in layout.pathways}
+    kinds = {r.name: r.kind for r in layout.service_runs}
+    systems = {"power": ("system:electrical",), "telecom": ("system:communication",)}
+    for r in layout.service_runs:
+        a, b = r.points
+        pipe = r.service == "coolant"
+        length = _r(math.dist(a, b))
+        what = ("IfcPipeSegment", "RIGIDSEGMENT") if pipe else ("IfcCableSegment", "BUSBARSEGMENT")
+        pre, obj = resolve(schema, *what, object_type="")
+        shape = (Geometry("tube_x", radius=_r(r.width_mm / 2), wall=_r(r.wall_mm),
+                          z0=_r(r.height_mm / 2), dx=length) if pipe else
+                 Geometry("box", (0.0, _r(-r.width_mm / 2), 0.0, length, r.width_mm,
+                                  r.height_mm)))  # fmt: skip
+        props = _pset("ICT_ServiceRun", ("Kind", _label(r.kind)), ("Size", _label(r.size)),
+                      ("Elevation", ("IfcLengthMeasure", _r(r.elevation_mm))),
+                      ("Weight", ("IfcMassPerLengthMeasure", r.kg_per_m)))  # fmt: skip
+        out.append(Element(f"service:{r.name}", what[0], pre, obj, r.name,
+                           _xyz(*a, r.elevation_mm), _dir(b[0] - a[0], b[1] - a[1]),
+                           geometry=(shape,), style=r.kind, psets=(props,),
+                           systems=systems.get(r.service, ())))  # fmt: skip
+    used = {(c.rack, c.opening) for c in layout.connections}
+    for p in layout.racks if used else ():
+        name = rack_name(layout, p)
+        for o in p.rack.rack_type.openings:
+            if (name, o.name) not in used:
+                continue
+            pre, obj = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORVOID",
+                               object_type="")  # fmt: skip
+            w, d = (o.width_mm, o.depth_mm)
+            corners = [p.local(o.left_mm + u * w / 2, o.back_mm + v * d / 2)
+                       for u, v in ((-1, -1), (1, 1))]  # fmt: skip
+            x0, x1 = sorted(c[0] for c in corners)
+            y0, y1 = sorted(c[1] for c in corners)
+            out.append(Element(f"opening:{name}:{o.name}", "IfcBuildingElementProxy", pre, obj,
+                               f"{name}, {o.name} opening", _xyz(x0, y1, top_mm(p)),
+                               geometry=(Geometry("box", (0.0, 0.0, 0.0, _r(x1 - x0), _r(y1 - y0),
+                                                          2.0)),),
+                               style="opening"))  # fmt: skip
+    for p in layout.racks:
+        kind, name = p.rack.rack_type, rack_name(layout, p)
+        for m in kind.managers:
+            within = 0 < m.left_mm < (kind.outer_width_mm or math.inf)
+            low, high = (_WITHIN_MM, top_mm(p) - _WITHIN_MM) if within else (0.0, top_mm(p))
+            w, d, t = m.width_mm / 2, m.depth_mm / 2, SHEET_MM
+            channel = ((-w, -d), (-w, d), (w, d), (w, -d), (w - t, -d), (w - t, d - t),
+                       (t - w, d - t), (t - w, -d))  # fmt: skip
+            x, y = p.local(m.left_mm, m.back_mm)
+            at = [p.local(m.left_mm + u, m.back_mm + v) for u, v in channel]  # open to the front
+            pre, obj = resolve(schema, "IfcCableCarrierSegment", "USERDEFINED",
+                               object_type="CABLEMANAGER")  # fmt: skip
+            out.append(Element(f"manager:{name}:{m.name}", "IfcCableCarrierSegment", pre, obj,
+                               f"{name}, {m.name}", _xyz(x, y, low),
+                               geometry=(Geometry("prism", outline=tuple(
+                                   (_r(q[0] - x), _r(y - q[1])) for q in at), z0=0.0,
+                                   dz=_r(high - low)),),
+                               style="manager",
+                               systems=("system:communication",)))  # fmt: skip
+    for c in layout.connections:
+        coolant = c.service == "coolant"
+        what = ("IfcPipeSegment", "FLEXIBLESEGMENT") if coolant else ("IfcCableSegment",
+                                                                      "CABLESEGMENT")  # fmt: skip
+        pre, obj = resolve(schema, *what, object_type="")
+        look = {"power": "power-cable", "telecom": "fiber"}.get(
+            c.service, kinds.get(c.run, "coolant-supply"))  # fmt: skip
+        path = tuple(_xyz(*q) for q in c.points)
+        props = _pset("ICT_Connection", ("From", _label(c.run)), ("Rack", _label(c.rack)),
+                      ("Opening", _label(c.opening)),
+                      ("BendRadius", ("IfcPositiveLengthMeasure", c.bend_radius_mm)),
+                      ("Length", ("IfcPositiveLengthMeasure", c.length_mm)))  # fmt: skip
+        out.append(Element(f"connection:{c.name}", what[0], pre, obj, c.name, (0.0, 0.0, 0.0),
+                           geometry=(Geometry("disk", radius=_r(c.od_mm / 2), path=path),),
+                           style=look, psets=(props,),
+                           systems=systems.get(trays.get(c.run, c.service), ())))  # fmt: skip
+    return out
+
+
 def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Element]]:
     """Aisle containment (a proxy over the aisle it closes) and coordination zones
     (``IfcSpatialZone`` RESERVATION, USERDEFINED in IFC4), from ``spaces.solids`` and
@@ -1633,6 +1719,7 @@ def ifc_model(
     m.spaces = [e for e in m.spaces if e.ifc_class == "IfcSpace"]
     contained, m.zones = _zone_elements(layout, schema)
     m.elements += contained + _racking_elements(layout, schema)
+    m.elements += _service_elements(layout, schema)
     if plant is not None:
         ports = {p.key: (e, p) for e in relems for p in e.ports}
         celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)

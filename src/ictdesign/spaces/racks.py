@@ -33,7 +33,7 @@ from functools import cache
 from typing import Any, Literal, get_args
 
 from .._compat import keywords, renamed
-from ..data import LENGTH_MM, rows, value
+from ..data import LENGTH_MM, by_slug, rows, value
 from ..draw import (
     INK,
     MUTED,
@@ -96,6 +96,97 @@ class Role:
     color: str = "#898781"
 
 
+OPENING_FACES = ("roof", "floor")
+OPENING_SERVICES = ("telecom", "power", "coolant")
+
+
+@dataclass(frozen=True, slots=True)
+class Opening:
+    """An opening in a cabinet's roof or floor where cables and hoses pass: the middle of it from
+    the cabinet's left side (``left_mm``, as seen from the front) and from its front
+    (``back_mm``), its size across the cabinet and from front to rear, and what it ``takes``:
+    telecom, power, coolant."""
+
+    name: str
+    left_mm: float
+    back_mm: float
+    width_mm: float
+    depth_mm: float
+    takes: tuple[str, ...] = OPENING_SERVICES
+    face: str = "roof"
+
+    def __post_init__(self):
+        if self.width_mm <= 0 or self.depth_mm <= 0:
+            raise RackError(f"Opening {self.name}: give it a size.")
+        if self.face not in OPENING_FACES:
+            raise RackError(f"Opening {self.name}: it is in the {' or '.join(OPENING_FACES)}.")
+        if not self.takes or set(self.takes) - set(OPENING_SERVICES):
+            raise RackError(f"Opening {self.name}: it takes {', '.join(OPENING_SERVICES)}.")
+
+
+@dataclass(frozen=True, slots=True)
+class VerticalManager:
+    """A vertical cable manager (VCM) as tall as its rack: the middle of it from the rack's left
+    side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size
+    across the rack and from front to rear. One inside the rack is reached through an opening in
+    the roof over it, or straight from above in an open frame. One bolted to the outside has its
+    middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width."""
+
+    name: str
+    left_mm: float
+    back_mm: float
+    width_mm: float
+    depth_mm: float
+    takes: tuple[str, ...] = ("telecom",)
+
+    def __post_init__(self):
+        if self.width_mm <= 0 or self.depth_mm <= 0:
+            raise RackError(f"Vertical manager {self.name}: give it a size.")
+        if not self.takes or set(self.takes) - set(OPENING_SERVICES):
+            raise RackError(f"Vertical manager {self.name}: it takes "
+                            f"{', '.join(OPENING_SERVICES)}.")  # fmt: skip
+
+
+def with_managers(rack_type: RackType, width_mm: float, depth_mm: float, *,
+                  outside: bool = False, face: str = "front", inset_mm: float = 0.0
+                  ) -> RackType:  # fmt: skip
+    """A rack type with a vertical manager on its left and its right.
+
+    Parameters
+    ----------
+    rack_type
+        The rack type, which needs its outer width and depth.
+    width_mm, depth_mm
+        One manager's size across the rack and from front to rear.
+    outside
+        Whether they are bolted to the rack's sides instead of standing inside them.
+    face
+        ``front`` or ``rear``: which end of the rack they are at.
+    inset_mm
+        How far they stand back from that face.
+
+    Returns
+    -------
+    RackType
+        The rack type with the two added to its ``managers``.
+
+    >>> wide = with_managers(rack_type("generic-cabinet-45u-800x1200"), 150, 200, inset_mm=50)
+    >>> [(m.name, m.left_mm, m.back_mm) for m in wide.managers]
+    [('front left manager', 75.0, 150.0), ('front right manager', 725.0, 150.0)]
+    """
+    wide, deep = rack_type.outer_width_mm, rack_type.outer_depth_mm
+    if wide is None or deep is None:
+        raise RackError(f"{rack_type.model}: its outer width and depth are not known.")
+    if face not in ("front", "rear"):
+        raise RackError("face is front or rear.")
+    left = -width_mm / 2 if outside else width_mm / 2
+    back = inset_mm + depth_mm / 2
+    back = back if face == "front" else deep - back
+    return replace(rack_type, managers=(*rack_type.managers, *(
+        VerticalManager(f"{face} {side} manager", x, back, width_mm, depth_mm)
+        for side, x in (("left", left), ("right", wide - left)))))  # fmt: skip
+
+
 @dataclass(frozen=True, slots=True)
 class RackType:
     """A rack or cabinet model with NetBox DCIM field names: height in units, form factor,
@@ -116,6 +207,8 @@ class RackType:
     slug: str = ""
     source: str = ""
     unit_mm: float = RACK_UNIT_MM  # its unit pitch: 44.45 (EIA/ECA-310) or 48 (OpenU)
+    openings: tuple[Opening, ...] = ()  # where cables and hoses go in
+    managers: tuple[VerticalManager, ...] = ()  # its vertical cable managers
 
     def __post_init__(self):
         if self.u_height < 1:
@@ -927,6 +1020,30 @@ def _length(row, key):
     return value(row, key, LENGTH_MM)
 
 
+def _openings(row) -> tuple[Opening, ...]:
+    """The openings a rack type's ``openings`` patterns of ``data/racks.toml`` put in its roof:
+    one at each side, at each of a pattern's ends."""
+    out = []
+    for slug in row.get("openings", ()):
+        p = by_slug("racks", "openings")[slug]
+        w, d, side, end = (_length(p, k) for k in ("width", "depth", "side_edge", "end_edge"))
+        wide, deep = _length(row, "outer_width"), _length(row, "outer_depth")
+        ys = {"front": end + d / 2, "rear": deep - end - d / 2}
+        xs = {"left": side + w / 2, "right": wide - side - w / 2}
+        out += [Opening(f"{at} {name}", x, ys[at], w, d, tuple(p["takes"]))
+                for at in p["ends"] for name, x in xs.items()]  # fmt: skip
+    return tuple(out)
+
+
+def _managed(rack_type: RackType, row) -> RackType:
+    """The rack type with the vertical managers of the pattern its row names."""
+    if "managers" not in row:
+        return rack_type
+    p = by_slug("racks", "managers")[row["managers"]]
+    return with_managers(rack_type, _length(p, "width"), _length(p, "depth"), face=p["face"],
+                         outside=p["outside"], inset_mm=_length(p, "inset"))  # fmt: skip
+
+
 @cache
 def rack_types() -> dict[str, RackType]:
     """The rack types in ``data/racks.toml``, by slug.
@@ -938,7 +1055,7 @@ def rack_types() -> dict[str, RackType]:
     """
     out = {}
     for r in rows("racks", "rack_type"):
-        out[r["slug"]] = RackType(
+        out[r["slug"]] = _managed(RackType(
             model=r["model"], u_height=r["u_height"], form_factor=r["form_factor"],
             width=r.get("width", 19), starting_unit=r.get("starting_unit", 1),
             desc_units=r.get("desc_units", False),
@@ -948,7 +1065,8 @@ def rack_types() -> dict[str, RackType]:
             weight_kg=value(r, "weight", WEIGHT_KG),
             max_weight_kg=value(r, "max_weight", WEIGHT_KG),
             slug=r["slug"], source=r["source"], unit_mm=r.get("unit_mm", RACK_UNIT_MM),
-        )  # fmt: skip
+            openings=_openings(r),
+        ), r)  # fmt: skip
     return out
 
 
@@ -1445,6 +1563,7 @@ __all__ = ["RackError",
     "Problem",
     "InstalledModule", "ModuleBayTemplate", "ModuleType", "Rack", "RackReport",
     "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
+    "Opening", "OPENING_FACES", "OPENING_SERVICES", "VerticalManager", "with_managers",
     "RackType", "Role", "check", "device_type", "device_types", "elevation",
     "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",

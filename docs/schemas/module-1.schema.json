@@ -767,6 +767,45 @@
       ],
       "additionalProperties": false
     },
+    "Opening": {
+      "type": "object",
+      "title": "Opening",
+      "description": "An opening in a cabinet's roof or floor where cables and hoses pass: the middle of it from the cabinet's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), its size across the cabinet and from front to rear, and what it ``takes``: telecom, power, coolant.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "face": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "left_mm",
+        "back_mm",
+        "width_mm",
+        "depth_mm"
+      ],
+      "additionalProperties": false
+    },
     "Override": {
       "type": "object",
       "title": "Override",
@@ -1247,6 +1286,18 @@
         },
         "unit_mm": {
           "type": "number"
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Opening"
+          }
+        },
+        "managers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VerticalManager"
+          }
         }
       },
       "required": [
@@ -1428,6 +1479,42 @@
       "required": [
         "service",
         "rating"
+      ],
+      "additionalProperties": false
+    },
+    "VerticalManager": {
+      "type": "object",
+      "title": "VerticalManager",
+      "description": "A vertical cable manager (VCM) as tall as its rack: the middle of it from the rack's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size across the rack and from front to rear. One inside the rack is reached through an opening in the roof over it, or straight from above in an open frame. One bolted to the outside has its middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "left_mm",
+        "back_mm",
+        "width_mm",
+        "depth_mm"
       ],
       "additionalProperties": false
     }

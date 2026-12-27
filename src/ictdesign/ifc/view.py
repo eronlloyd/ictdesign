@@ -161,14 +161,14 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
             if g.kind == "disk":
                 pts = [project(_world(e, p)) for p in g.path]
                 width = max(2 * g.radius, 4.0)
-                faces.extend(Surface(ends, width=width) for ends in pairwise(pts))
+                faces.extend(Surface(ends, width=width) for ends in _joined(pts, width))
                 looks.extend([("", _hex(rgb, 1.0), "")] * (len(pts) - 1))
                 continue
             all_faces = _faces(g)
             bottom = min(p[2] for f, _ in all_faces for p in f)
             for face, holes in all_faces:
                 world = [_world(e, p) for p in face]
-                if e.ifc_class in _OUTLINED:
+                if e.ifc_class in _OUTLINED and e.style != "opening":
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
                         continue  # a space: only its floor outline
                     lines.append(Polygon(tuple(project(p)[:2] for p in world), fill=None,
@@ -204,6 +204,33 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                            halo_width=18.0))  # fmt: skip
         _label_site(d, model, project)
     return d.fit(200.0)
+
+
+def _joined(pts: list[tuple[float, float, float]], width: float):
+    """The stretches of a round line, each run on past its bends until the outside of the bend is
+    closed, so that a sweep looks round and not frayed."""
+    n = len(pts) - 1
+    way = []
+    for a, b in pairwise(pts):
+        size = math.hypot(b[0] - a[0], b[1] - a[1])
+        way.append(((b[0] - a[0]) / size, (b[1] - a[1]) / size, size) if size > 0 else None)
+
+    def past(i: int, j: int) -> float:
+        """How far stretch ``i`` runs on into ``j``."""
+        u, v = way[i], way[j] if 0 <= j < n else None
+        if u is None or v is None:
+            return 0.0
+        half = math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))) / 2
+        return width / 2 * min(1.0, math.tan(half))
+
+    for i, (a, b) in enumerate(pairwise(pts)):
+        u = way[i]
+        if u is None:
+            yield a, b
+            continue
+        s, t = past(i, i - 1) / u[2], past(i, i + 1) / u[2]
+        yield (tuple(p - s * (q - p) for p, q in zip(a, b, strict=True)),
+               tuple(q + t * (q - p) for p, q in zip(a, b, strict=True)))  # fmt: skip
 
 
 def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: str) -> None:

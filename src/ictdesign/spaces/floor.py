@@ -49,8 +49,10 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..cabling.devices import AccessSwitch, Device
     from ..cabling.enclosures import Enclosure
     from ..cabling.horizontal import ConsolidationPoint, Outlet
+    from ..pathways.connections import Connection
     from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
     from ..pathways.firestop import RatedBarrier
+    from ..pathways.services import ServiceRun
     from ..pathways.systems import PathwaySystem
     from ..routing.rules import Plenum
     from ..supports.racking import Racking
@@ -529,6 +531,8 @@ class Layout:
     risers: list[Riser] = field(default_factory=list)
     profile: str = ""  # a spaces.hall aisle profile, such as "ocp-ml"; "" checks none
     racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
+    service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
+    connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else

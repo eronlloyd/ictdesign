@@ -323,6 +323,9 @@ package covers.
   IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
   tenant, an area schedule, each room served from a telecom room within reach, a first set of
   outlets for each room, a connection for each tenant, the riser and a drawing set.
+- [Bring power, coolant and data to every cabinet](services-over-a-row.md): power, DC busbars,
+  coolant pipes and telecom tray placed over a row wherever the design wants them, each joined to an
+  opening in every cabinet's roof, and the racking checked under all of it.
 <!-- how-to list: end -->
 
 More recipes are on the way:
