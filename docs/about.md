@@ -81,7 +81,7 @@ export a function of that model. The full argument is in
 
 ## My vision
 
-I think design engineering is entering the same disruption that software engineering has been
+I think design engineering is facing the same disruption that software engineering has been
 through, and that our work will soon begin to shift quickly. Coding by hand in an IDE is giving way
 to AI-assisted development. In the same way, AEC work will move on from manual input in
 spreadsheets and legacy CAD and BIM applications, and ICT design will become agentic first,
