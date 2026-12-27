@@ -592,7 +592,7 @@ class ElevationMark:
             raise HallError(f"Face must be front or rear, not “{self.face}”.")
 
 
-class _View:
+class ElevationView:
     """A vertical view: plan points become u (left to right), heights become y = -z."""
 
     def __init__(self, origin: Point, direction: Point):
@@ -606,9 +606,12 @@ class _View:
         return min(us), max(us)
 
 
-def _band(v: _View, b: Box, z0: float, z1: float, style: str, title: str = "") -> Rect:
+def elevation_band(
+    v: ElevationView, b: Box, z0_mm: float, z1_mm: float, style: str, title: str = ""
+) -> Rect:
+    """A plan box from height ``z0_mm`` to ``z1_mm`` as a rectangle in the view ``v``."""
     u0, u1 = v.span(b)
-    return Rect(u0, -z1, u1 - u0, z1 - z0, style=style, title=title)
+    return Rect(u0, -z1_mm, u1 - u0, z1_mm - z0_mm, style=style, title=title)
 
 
 def _strip(items) -> tuple:
@@ -616,7 +619,7 @@ def _strip(items) -> tuple:
                  and getattr(it, "style", "") != "hidden")  # fmt: skip
 
 
-def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Box,
+def _context(d: Drawing, layout: Layout, v: ElevationView, lo: float, hi: float, cut: Box,
              problems: set) -> list[tuple[float, str]]:  # fmt: skip
     """The slab, raised floor, ceiling, pathways, overhead keepouts, coordination zones and
     perforated tiles in the band ``cut``, from u ``lo`` to ``hi``; the levels to mark."""
@@ -648,7 +651,7 @@ def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Bo
             color = ZONE_KINDS[z.kind].color
             d.styles[f"zone-{z.kind}"] = Style(fill=color, opacity=0.14, stroke=color, width=8.0,
                                                dash=True, layer="spaces/zones")  # fmt: skip
-            r = _band(v, z.box, z.z_min_mm, z.z_max_mm, f"zone-{z.kind}", z.name)
+            r = elevation_band(v, z.box, z.z_min_mm, z.z_max_mm, f"zone-{z.kind}", z.name)
             d.add(r)
             text = f"{z.name} · {z.z_min_mm:g}–{z.z_max_mm:g}"
             if r.w > 2500:  # along the view: inside its top edge
@@ -659,7 +662,7 @@ def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Bo
         if k.on_floor or not boxes_overlap(bounding_box(k.outline), cut):
             continue
         kt = _keep_top(k, fl.ceiling_mm)
-        r = _band(v, bounding_box(k.outline), k.z_min_mm, kt, "keepout-high", k.name)
+        r = elevation_band(v, bounding_box(k.outline), k.z_min_mm, kt, "keepout-high", k.name)
         d.add(r)
         d.add(Text(r.x + r.w / 2, r.y + r.h + 90, k.name, 90, style="keepout-label"))
     for w in layout.pathways:
@@ -670,7 +673,7 @@ def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Bo
         if w.kind == "underfloor":
             style = "tray-power" if w.service == "power" else "tray-under"
         for pb in boxes:
-            r = _band(v, pb, w.elevation_mm, w.elevation_mm + w.depth_mm, style, w.name)
+            r = elevation_band(v, pb, w.elevation_mm, w.elevation_mm + w.depth_mm, style, w.name)
             d.add(r)
             if w.name in problems:
                 d.add(Rect(r.x, r.y, r.w, r.h, style="problem"))
@@ -733,7 +736,7 @@ def _flagged(layout: Layout) -> tuple[set[int], set[str]]:
     return racks, ways
 
 
-def _drops(d: Drawing, layout: Layout, v: _View, racks: list[PlacedRack]) -> None:
+def _drops(d: Drawing, layout: Layout, v: ElevationView, racks: list[PlacedRack]) -> None:
     """Each rack's cable drop from the overhead pathway over it: a waterfall where the cables
     leave the tray's edge and the drop down to the rack's top, with its length."""
     from .routes import drops as find_drops
@@ -802,7 +805,7 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
         dx, dy = -dx, -dy
     x0 = min(p.box_mm[0] for p in racks)
     y0 = min(p.box_mm[1] for p in racks)
-    v = _View((x0, y0), (dx, dy))
+    v = ElevationView((x0, y0), (dx, dy))
     box = (x0, y0, max(p.box_mm[2] for p in racks), max(p.box_mm[3] for p in racks))
     cut = (box[0] - 300, box[1] - 300, box[2] + 300, box[3] + 300)
     lo, hi = v.span(box)
@@ -882,7 +885,7 @@ def section(layout: Layout, line: SectionLine, *, problems: bool = True,
     Drawing
         The section.
     """
-    v = _View(line.start, line.direction)
+    v = ElevationView(line.start, line.direction)
     (ax, ay), (bx, by) = line.start, line.end
     cut = (min(ax, bx) - 1, min(ay, by) - 1, max(ax, bx) + 1, max(ay, by) + 1)
     lo, hi = sorted((v.u(line.start), v.u(line.end)))
@@ -1265,6 +1268,8 @@ __all__ = [
     "ElevationMark",
     "Heights",
     "SectionLine",
+    "ElevationView",
+    "elevation_band",
     "ZoneKind",
     "check_heights",
     "overhead",

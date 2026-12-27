@@ -53,15 +53,14 @@ from ..geometry.plan import Box, Point, bounding_box, boxes_overlap
 from ..precision import COINCIDENT_MM, fmt, snap, within
 from ..problems import Problem
 from ..spaces.floor import Pathway
-from ..spaces.hall import _band, _View
+from ..spaces.hall import ElevationView, elevation_band
 from ..spaces.raised_floor import (
-    _FILE,
     FloorLoad,
     RaisedFloor,
     RaisedFloorError,
-    _both,
-    _rule,
+    floor_rule,
     framing_plan,
+    load_text,
 )
 from ..units import STANDARD_GRAVITY, in_to_mm, lbf_to_n
 from .clashes import Solid, check_crossings, joined, solids, touching
@@ -102,7 +101,7 @@ class Space:
 
 
 def _post_mm() -> float:
-    return in_to_mm(by_slug(_FILE, "understructure")["bolted-stringer"]["post_in"])
+    return in_to_mm(by_slug("raised_floors", "understructure")["bolted-stringer"]["post_in"])
 
 
 def space(floor: RaisedFloor) -> Space:
@@ -119,7 +118,9 @@ def space(floor: RaisedFloor) -> Space:
         The room, with the depth of panel and stringer from the ``framing-depth-mm`` rule.
     """
     pitch = min(floor.grid.pitch_mm, floor.grid.py)
-    return Space(-_rule("framing-depth-mm"), -float(floor.height_mm), round(pitch - _post_mm(), 1))
+    return Space(
+        -floor_rule("framing-depth-mm"), -float(floor.height_mm), round(pitch - _post_mm(), 1)
+    )
 
 
 def _some(names: Sequence[str]) -> str:
@@ -164,14 +165,14 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
         fitting, so they are no problem.
     """
     room, ways = space(floor), _ours(pathways)
-    clear, e = _rule("tray-clear-mm"), COINCIDENT_MM
-    posts = _posts(floor, _post_mm() / 2 + _rule("post-clear-mm"))
+    clear, e = floor_rule("tray-clear-mm"), COINCIDENT_MM
+    posts = _posts(floor, _post_mm() / 2 + floor_rule("post-clear-mm"))
     out: list[Problem] = []
     for w in ways:
         top, boxes = w.elevation_mm + w.depth_mm, w.boxes()
         hit = touching(posts, solids(w))
         if hit:
-            wide = w.width_mm + 2 * _rule("post-clear-mm") > room.between_mm + e
+            wide = w.width_mm + 2 * floor_rule("post-clear-mm") > room.between_mm + e
             tip = (f"It is too wide for the {_mm(room.between_mm)} between two posts." if wide
                    else "Move it: see between_posts.")  # fmt: skip
             out.append(Problem("underfloor-post", f"{w.name} runs into {len(hit)} "
@@ -243,14 +244,14 @@ def between_posts(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pathw
     """
     given = list(pathways)
     room, g = space(floor), floor.grid
-    beside = _post_mm() / 2 + _rule("post-clear-mm")
+    beside = _post_mm() / 2 + floor_rule("post-clear-mm")
 
     def lane(w: Pathway, v: float, start: float, pitch: float) -> float:
         slack = beside + w.width_mm / 2
         if 2 * slack > pitch + COINCIDENT_MM:
             raise RaisedFloorError(f"{w.name} is {_mm(w.width_mm)} wide: too wide for the "
                                    f"{_mm(room.between_mm)} between two posts.")  # fmt: skip
-        off = _rule("base-mm") / 2 + _rule("post-clear-mm") + w.width_mm / 2
+        off = floor_rule("base-mm") / 2 + floor_rule("post-clear-mm") + w.width_mm / 2
         if 2 * off <= pitch:  # clear of the base plates too, for its stands
             slack = off
         line = start + (v - start) // pitch * pitch
@@ -266,7 +267,7 @@ def between_posts(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pathw
             if min(abs(a[0] - b[0]), abs(a[1] - b[1])) > COINCIDENT_MM:
                 raise RaisedFloorError(f"{w.name} isn't square to the floor's grid.")
             flat.append(_level(a, b))
-        top = room.top_mm - _rule("tray-clear-mm") - w.depth_mm
+        top = room.top_mm - floor_rule("tray-clear-mm") - w.depth_mm
         if top < room.slab_mm - COINCIDENT_MM:
             raise RaisedFloorError(f"{w.name} is {_mm(w.depth_mm)} deep: too deep for the "
                                    f"{_mm(room.clear_mm)} under the stringers.")  # fmt: skip
@@ -312,8 +313,8 @@ def check_stands(floor: RaisedFloor, parts: Iterable[Component]) -> list[Problem
     list[Problem]
         A ``stand-pedestal`` problem for each stand in the way.
     """
-    around = _rule("base-mm") / 2
-    bases, free = _posts(floor, around), _rule("post-clear-mm")
+    around = floor_rule("base-mm") / 2
+    bases, free = _posts(floor, around), floor_rule("post-clear-mm")
     out = []
     for c in parts:
         if c.kind != "support" or c.mount != "stand":
@@ -459,7 +460,7 @@ def check_brackets(loads: Iterable[BracketLoad], *,
     RaisedFloorError
         There is no such bracket.
     """
-    rows = by_slug(_FILE, "bracket")
+    rows = by_slug("raised_floors", "bracket")
     if bracket_slug not in rows:
         raise RaisedFloorError(f"No bracket “{bracket_slug}”; one of {', '.join(rows)}.")
     most = lbf_to_n(rows[bracket_slug]["load_lb"]) / 1000
@@ -468,8 +469,8 @@ def check_brackets(loads: Iterable[BracketLoad], *,
         if not within(b.load_kn, most):
             over.setdefault(b.pathway, []).append(b)
     return [Problem("bracket", f"{name}: {len(found)} of its brackets carry more than "
-                    f"{_both(most)}, up to {_both(max(b.load_kn for b in found))}. Hold it with "
-                    "stands on the slab between them.", tuple(b.pedestal for b in found),
+                    f"{load_text(most)}, up to {load_text(max(b.load_kn for b in found))}. Hold it "
+                    "with stands on the slab between them.", tuple(b.pedestal for b in found),
                     source=rows[bracket_slug]["source"])
             for name, found in over.items()]  # fmt: skip
 
@@ -505,7 +506,7 @@ def cutout(floor: RaisedFloor, tile: str, side: str = "") -> Box:
         raise RaisedFloorError(f"No tile {tile} on this floor.")
     if side not in ("", "north", "south", "east", "west"):
         raise RaisedFloorError(f"A cutout is at the north, south, east or west, not “{side}”.")
-    r = by_slug(_FILE, "cutout")["grommet-edge" if side else "grommet-middle"]
+    r = by_slug("raised_floors", "cutout")["grommet-edge" if side else "grommet-middle"]
     a, b, c, d = t.box
     w, h = r["long_mm"], r["short_mm"]
     if side in ("east", "west"):
@@ -551,7 +552,7 @@ def check_cutouts(floor: RaisedFloor) -> list[Problem]:
     list[Problem]
         The problems, by cutout.
     """
-    least = _rule("cutout-edge-mm")
+    least = floor_rule("cutout-edge-mm")
     out, seen = [], set()
     for c in floor.cutouts:
         t = floor.tile_at(((c[0] + c[2]) / 2, (c[1] + c[3]) / 2))
@@ -698,7 +699,7 @@ def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
     """
     from ..draw import Drawing, Line, Rect, Text
 
-    v = _View(line.start, line.direction)
+    v = ElevationView(line.start, line.direction)
     lo, hi = sorted((v.u(line.start), v.u(line.end)))
     (cx0, cy0, cx1, cy1), k = bounding_box((line.start, line.end)), abs(line.direction[1])
     cut = (cx0 - k, cy0 - (1 - k), cx1 + k, cy1 + (1 - k))  # 1 mm each side of the line
@@ -712,7 +713,7 @@ def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
                 stroke=pen, font=em)  # fmt: skip
 
     def band(b: Box, low: float, high: float) -> tuple[float, float, float, float]:
-        r = _band(v, b, low, high, "")
+        r = elevation_band(v, b, low, high, "")
         a, c = max(r.x, lo), min(r.x + r.w, hi)
         return a, r.y, c - a, r.h
 
@@ -721,7 +722,7 @@ def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
     deep, panel_mm = -room.top_mm, -room.top_mm * 0.55
     side, ahead = (0 if line.direction[1] else 1), sum(line.look) > 0
     behind = max(t.box[side + 2] for t in tiles) if ahead else min(t.box[side] for t in tiles)
-    base, post = _rule("base-mm"), _post_mm()
+    base, post = floor_rule("base-mm"), _post_mm()
     for p in floor.pedestals:
         at, u = (p.x_mm, p.y_mm), v.u((p.x_mm, p.y_mm))
         if abs(at[side] - behind) > COINCIDENT_MM or not lo <= u <= hi:

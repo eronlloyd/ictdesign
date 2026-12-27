@@ -88,9 +88,9 @@ def test_runs_cross_only_at_separate_heights():
     assert kinds(check_underfloor(room(), [a, b])) == ["pathway-crossing"]
     assert check_underfloor(room(), [a, replace(b, elevation_mm=-400)]) == []
     # at one height a fitting joins two telecom trays, but never one to a power tray
-    level = replace(b, elevation_mm=-300)
-    assert check_underfloor(room(), [a, level]) == []
-    assert kinds(check_underfloor(room(), [a, replace(level, service="power")])) == [
+    flat = replace(b, elevation_mm=-300)
+    assert check_underfloor(room(), [a, flat]) == []
+    assert kinds(check_underfloor(room(), [a, replace(flat, service="power")])) == [
         "pathway-crossing"
     ]
 
