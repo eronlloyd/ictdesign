@@ -89,13 +89,13 @@ Here are two 2 in and two 4 in conduits that turn a corner side by side, on thei
 ...     off = 160 * n
 ...     points = ((400, 1000 + off), (4600 - off, 1000 + off), (4600 - off, 4200))
 ...     corridor.pathways.append(conduit(f"C-{n + 1}", points, f"emt-{size}"))
->>> model = ifc_model(corridor, detail="fine")
+>>> model = ifc_model(corridor, detail="fine", share=True)
 >>> model.spaces = []
 >>> view = model_view(model, azimuth_deg=25, elevation_deg=35, labels=False)
 ```
 
 <!-- output: view as rack.svg -->
-![Four conduits side by side that turn a corner together on trapezes](images/rack.svg)
+![Four conduits side by side that turn a corner together on shared trapezes](images/rack.svg)
 
 Conduits that turn together look best, and take least room, with elbows of growing radius about one center. That takes
 bends made to order. Stock elbows all have one radius, so leave more room between the conduits at the corner.
