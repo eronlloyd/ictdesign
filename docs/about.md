@@ -12,7 +12,7 @@ becomes.
 
 When I worked in telecom utility operations, I did ICT engineering with open source tools: Python,
 pandas, Jupyter, QGIS, PostGIS, NetBox, LibreOffice, OpenStreetMap, GeoPackage and nmap. My team
-and I ran circles around the larger organizations we dealt with, most of which managed all their
+and I often outperformed the larger organizations we dealt with, most of which managed all their
 infrastructure in spreadsheets and Visio.
 
 Then I moved into consulting in architecture, engineering and construction (AEC), and to tools
