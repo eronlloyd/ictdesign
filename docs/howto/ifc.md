@@ -141,6 +141,9 @@ its support span (from [`pathways.components.fill`](../reference/pathways/compon
 <!-- output: d as ifc-room.svg -->
 ![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
 
+A raised floor and its bonding grid go in with `raised_floor` and `bonding_grid`: see
+[Fit a cage onto an existing raised floor](raised-floor-retrofit.md#hand-over-a-model).
+
 Named pathway systems (`layout.systems`) are written as `IfcDistributionSystem`s of their
 own, beside these service systems: see [Work with a pathway system](pathway-systems.md#write-the-systems-to-ifc).
 
