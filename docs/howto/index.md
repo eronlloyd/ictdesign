@@ -249,6 +249,9 @@ package covers.
   a plan or an elevation.
 - [Build an IngeTrazo component library](ingetrazo-library.md): every cataloged part as an IngeTrazo
   component, some with options, formulas and doors that open on a click.
+- [Fit out a building drawn in IngeTrazo](ingetrazo-round-trip.md): a building drawn in IngeTrazo,
+  its racks and trays designed in Python, and both back in one IngeTrazo model for renderings and
+  IFC, updated in place when the design changes.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.

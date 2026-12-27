@@ -58,8 +58,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
            "IfcModelError",
-           "ifc_model", "route_text", "STYLES", "PHASES", "element_record",
-           "surface"]  # fmt: skip
+           "ifc_model", "added_parts", "at_elevation", "route_text", "STYLES", "PHASES",
+           "element_record", "surface"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
@@ -1506,6 +1506,83 @@ def ifc_model(
         if _system_key(rec.name) in used
     ]
     return m
+
+
+def added_parts(model: IfcModel) -> IfcModel:
+    """The model without what was read from another IFC model: only the parts you added.
+
+    A room, wall or rack that ``ifc.site`` or ``ifc.read`` gave keeps its GlobalId as its key
+    (``ifc:…``), so it is already in the building's own model. Write the rest beside that model,
+    and nothing is there twice. A part that you added to something read, such as a server in the
+    architect's rack, stays.
+
+    Parameters
+    ----------
+    model
+        The model of the whole design, building included.
+
+    Returns
+    -------
+    IfcModel
+        A new model, at the same place.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
+    >>> room = Space("telecommunications-room", "TR 1", rect(0, 0, 3000, 3000),
+    ...              source_id="ifc:1UDCtQ03jLNfxWLWWK5dJF")
+    >>> layout = Layout(Floor("Level 1", rect(0, 0, 3000, 3000)), spaces=[room])
+    >>> layout.pathways.append(Pathway("Tray", ((500, 500), (2500, 500))))
+    >>> whole = ifc_model(layout)
+    >>> added = added_parts(whole)
+    >>> len(whole.spaces), len(added.spaces), len(whole.elements) == len(added.elements)
+    (1, 0, True)
+    """
+
+    def added(those: list[Element]) -> list[Element]:
+        return [e for e in those if not e.key.startswith("ifc:")]
+
+    elements, spaces, zones = added(model.elements), added(model.spaces), added(model.zones)
+    used = {e.type_key for e in elements}
+    systems = {s for e in elements for s in e.systems}
+    ports = {p.key for e in elements for p in e.ports}
+    keep = {e.key for e in (*elements, *spaces, *zones)}
+    groups = list(model.groups)
+    while True:  # a group of groups goes when the last one in it does
+        held = keep | {g.key for g in groups}
+        left = [replace(g, members=m) for g in groups
+                if (m := tuple(k for k in g.members if k in held))]  # fmt: skip
+        if left == groups:
+            break
+        groups = left
+    return replace(
+        model, spaces=spaces, elements=elements, zones=zones, groups=groups,
+        types=[t for t in model.types if t.key in used],
+        systems=[s for s in model.systems if s.key in systems],
+        connections=[c for c in model.connections if ports.issuperset(c)],
+    )  # fmt: skip
+
+
+def at_elevation(model: IfcModel) -> list[Element]:
+    """A model's elements, without the holes in walls and slabs (``IfcOpeningElement``), at their
+    height in the building: a model's own heights are from its story's floor. For the formats that
+    have no stories.
+
+    Parameters
+    ----------
+    model
+        The model.
+
+    Returns
+    -------
+    list[Element]
+        The elements.
+    """
+    up = model.elevation_mm
+    solid = [e for e in model.elements if e.ifc_class != "IfcOpeningElement"]
+    if not up:
+        return solid
+    return [replace(e, origin=(*e.origin[:2], _r(e.origin[2] + up))) for e in solid]
 
 
 def _collections(layout: Layout, elements: list[Element]) -> list[Group]:

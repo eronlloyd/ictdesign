@@ -37,13 +37,24 @@ from __future__ import annotations
 import json
 import math
 import uuid
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 from ..parts.assembly import part_key
 from .guid import NAMESPACE
-from .model import Detail, Element, ElementType, Geometry, IfcModel, Point3, element_record, surface
+from .model import (
+    Detail,
+    Element,
+    ElementType,
+    Geometry,
+    IfcModel,
+    Point3,
+    at_elevation,
+    element_record,
+    surface,
+)
 from .view import _normal, _world
 
 __all__ = ["igz_document", "write_igz"]
@@ -149,7 +160,8 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
 
     types = {t.key: t for t in model.types}
     systems = {s.key: s.name for s in model.systems}
-    everything = [*model.spaces, *model.elements]
+    # its rooms and elements together, so that they move alike
+    everything = at_elevation(replace(model, elements=[*model.spaces, *model.elements]))
     by_key = {e.key: e for e in everything}
     children: dict[str, list[Element]] = {}
     for e in everything:
@@ -291,7 +303,8 @@ def igz_document(model: IfcModel) -> dict[str, Any]:
 
     top = children.get("", [])
     groups = nested({e.key: group(e, None) for e in top}, top)
-    name = model.story_key or model.project
+    # two designs for one story are two documents, so that one never takes the other's place
+    name = "/".join(filter(None, (model.project, model.story_key)))
     return {
         "igz_format": 1,
         "app_version": f"ictdesign {__version__}",
