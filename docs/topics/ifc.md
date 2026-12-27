@@ -106,7 +106,11 @@ pathway   IfcCableCarrierSegment      CABLELADDERSEGMENT  RUNWAY       Runway A,
 pathway   IfcDiscreteAccessory        USERDEFINED         SPLICEKIT    Runway butt splice kit
 pathway   IfcElementAssembly          SUPPORTINGASSEMBLY               Trapeze support, Runway A
 pathway   IfcMember                   MEMBER                           Strut channel
-pathway   IfcCableCarrierSegment      CONDUITSEGMENT                   Feed, run 1
+pathway   IfcCableCarrierSegment      CONDUITSEGMENT                   Feed, run 1, section 1
+pathway   IfcDiscreteAccessory        USERDEFINED         BOXCONNECTOR EMT box connector, conduit:emt-27
+pathway   IfcDiscreteAccessory        USERDEFINED         BUSHING      Insulating conduit bushing, conduit:emt-27
+pathway   IfcDiscreteAccessory        USERDEFINED         COUPLING     EMT coupling, conduit:emt-27
+pathway   IfcDiscreteAccessory        USERDEFINED         CONDUITCLAMP Conduit strut clamp, conduit:emt-27
 waterfall IfcCableCarrierFitting      TRANSITION          WATERFALL    Waterfall over A01
 keepout   IfcBuildingElementProxy     USERDEFINED         KEEPOUT      Column C3
 rack      IfcFurniture                TECHNICALCABINET                 A01
@@ -247,8 +251,8 @@ section to the next.
 ```pycon
 >>> [s.name for s in m.systems]
 ['Telecommunications', 'Electrical']
->>> m.connections[:2]
-[('pathway:Runway A:1:s1:port:2', 'pathway:Runway A:1:s2:port:1'), ('port:PP-A01-1:front:1', 'cable:PC-01:port:a1')]
+>>> m.connections[:3]
+[('pathway:Runway A:1:s1:port:2', 'pathway:Runway A:1:s2:port:1'), ('pathway:Feed:1:s1:port:2', 'pathway:Feed:1:s2:port:1'), ('port:PP-A01-1:front:1', 'cable:PC-01:port:a1')]
 ```
 
 So a BIM tool can follow PC-01 from one panel to the other, and a cord's route through the

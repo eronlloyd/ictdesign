@@ -346,13 +346,15 @@ error (pull): Conduit C-1 runs 22 m with 270° of bends from C-1 start to C-1 en
 ```
 
 The sleeve into Office 201 is too small for three cables, and the conduit has three 90° turns
-between its ends. A larger sleeve and a pull box at the second turn clear both:
+between its ends. A larger sleeve and a pull box between the second turn and the third clear both.
+The box goes on a straight stretch, not at a turn, so the cables still pull round an elbow, and
+it is sized from its conduit when it is given no size of its own:
 
 ```pycon
 >>> lay.pathway_items[2] = Sleeve(
 ...     "S-1", 24000, 5000, diameter_mm=27, outlets=("2-201", "2-202"), rated=True
 ... )
->>> lay.pathway_items.append(PullBox("PB-1", 30500, 8000, "C-1"))
+>>> lay.pathway_items.append(PullBox("PB-1", 30500, 5000, "C-1"))
 >>> check_pathway(lay)
 []
 >>> plan = floor_plan(lay, title="Level 2 horizontal pathway")

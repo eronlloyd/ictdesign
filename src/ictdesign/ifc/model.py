@@ -58,8 +58,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
            "IfcModelError",
-           "ifc_model", "route_text", "STYLES", "PHASES", "element_record",
-           "surface"]  # fmt: skip
+           "ifc_model", "added_parts", "at_elevation", "route_text", "STYLES", "PHASES",
+           "element_record", "surface"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
@@ -315,6 +315,9 @@ RAIL_MM = (38.0, 9.5)  # runway stringer, 1.5 by 3/8 in, for drawing
 RUNG_MM = 25.0
 
 
+BOX_MARGIN_MM = 25.0  # a pull box's depth past its conduit each side, for drawing only
+
+
 def _carrier_shape(c: Component, length: float) -> tuple[Geometry, ...]:
     """A carrier's cross-section swept along its local x."""
     w, d = c.product.width_mm, c.product.depth_mm
@@ -358,6 +361,8 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         return (_waterfall_shape(c),)
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
+        if c.kind == "bend" and c.radius_mm:
+            return (_elbow_shape(c, r),)
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
     if c.vertical:
         return _vertical_shape(c)
@@ -365,6 +370,37 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         return _swept_shape(c, d)
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _elbow_shape(c: Component, r: float) -> Geometry:
+    """A conduit elbow: a hollow circle of outside radius ``r`` swept round its centerline from
+    one arm's mouth to the other's, in the fitting's own frame."""
+    from ..pathways.components import centerline
+    from .write import _circle
+
+    ax = _dir(*c.arms[0])
+    x, y = c.points[0][:2]
+    path = [_local(ax, (px - x, y - py)) for px, py in centerline(c)]
+    ux, uy = _local(ax, (c.arms[1][0], -c.arms[1][1]))
+    ways = [(-1.0, 0.0)]  # in along the first arm, round, and out along the second
+    ways += [(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[2:], strict=False)]
+    ways.append((ux, uy))
+    loops = [_circle(r, 0.0, r), _circle(c.product.width_mm / 2, 0.0, r)[::-1]]
+    ring = [p for loop in loops for p in loop]
+    n, k = len(ring), len(loops[0])
+    points = []
+    for (px, py), (dx, dy) in zip(path, ways, strict=True):
+        d = math.hypot(dx, dy)
+        points += [(_r(px - q * dy / d), _r(py + q * dx / d), _r(z)) for q, z in ring]
+    last = n * (len(path) - 1)
+    faces: list[tuple] = [(tuple(reversed(range(k))), (tuple(reversed(range(k, n))),)),
+             (tuple(range(last, last + k)), (tuple(range(last + k, last + n)),))]  # fmt: skip
+    for b in range(0, last, n):
+        for lo, hi in ((0, k), (k, n)):
+            for i in range(lo, hi):
+                j = i + 1 if i + 1 < hi else lo
+                faces.append(((b + i, b + j, b + n + j, b + n + i), ()))
+    return Geometry("mesh", points=tuple(points), faces=tuple(faces))
 
 
 def _waterfall_shape(c: Component, step_deg: float = 7.5) -> Geometry:
@@ -647,22 +683,31 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
     """Each pathway piece with what it is made of (``pathways.assemblies``, #519): its
     assembly type in ``ICT_Assembly``, its accessories (splice kits, hold-down clips) as
     ``IfcDiscreteAccessory`` parts aggregated under it at its placement, and its hardware
-    (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements."""
+    (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements. A conduit's end
+    fittings go under the length they end; its pull boxes are ``IfcJunctionBox``es."""
     from ..parts.assembly import Composite, explode
     from ..pathways.assemblies import occurrences
 
     occ = {o.key: o for o in occurrences(layout, parts)}
     kinds = {c.key: c.kind for c in parts}
+    fitted: dict[str, list] = {}  # a conduit length's key -> the ends on it
+    for end in occ.values():
+        if end.key.startswith("conduit-end:"):
+            name = end.key.removeprefix("conduit-end:").rpartition(":")[0]
+            at = (end.at.x_mm, end.at.y_mm)
+            held = min((c for c in parts if c.kind == "segment" and c.pathway == name),
+                       key=lambda c: min(math.dist(p[:2], at) for p in c.points))  # fmt: skip
+            fitted.setdefault(held.key, []).append(end)
     result: list[Element] = []
-    for e in out:
+    for e in [*out, *_pull_boxes(layout, occ, schema)]:
         o = occ.get(e.key) if not e.parent else None
         if o is None:
             result.append(e)
             continue
-        skip = _DRAWN_PARTS.get(kinds[e.key], ())
+        skip = _DRAWN_PARTS.get(kinds.get(e.key, ""), ())
         hardware: dict[str, float] = {}
         accessories = []
-        for p in explode(o)[1:]:
+        for p in [*explode(o)[1:], *_end_parts(e.key, fitted.get(e.key, ()))]:
             if isinstance(p.type, Composite):
                 continue
             level = p.type.level
@@ -700,6 +745,43 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
                                   e.x_axis, parent=e.key,
                                   psets=(_pset("ICT_Part", *props),)))  # fmt: skip
     return result
+
+
+def _end_parts(key: str, ends) -> list:
+    """The parts of a conduit's ``ends``, keyed under the length ``key`` they are on
+    (``pathway:C-1:1/start-bushing:1``)."""
+    from ..parts.assembly import explode
+
+    return [replace(p, key=f"{key}/{end.key.rpartition(':')[2]}-{p.key.rpartition('/')[2]}")
+            for end in ends for p in explode(end)[1:]]  # fmt: skip
+
+
+def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
+    """The layout's pull boxes on conduit pathways, each an ``IfcJunctionBox`` centered on its
+    conduit, as deep as the conduit and ``BOX_MARGIN_MM`` either side of it."""
+    from ..pathways.components import carrier_of
+    from ..pathways.drops import PullBox, box_side_mm
+
+    ways = {w.name: w for w in layout.pathways}
+    out = []
+    for box in layout.pathway_items:
+        key = f"pull-box:{box.tag}"
+        if not isinstance(box, PullBox) or key not in occ:
+            continue
+        w = ways[box.pathway]
+        power = w.service == "power"
+        pre, obj = resolve(schema, "IfcJunctionBox", "POWER" if power else "DATA")
+        side, deep = box_side_mm(layout, box), carrier_of(w)[1].outer_mm + 2 * BOX_MARGIN_MM
+        out.append(Element(
+            key, "IfcJunctionBox", pre, obj, f"Pull box {box.tag}",
+            _xyz(box.x_mm, box.y_mm, w.elevation_mm - BOX_MARGIN_MM), tag=box.tag,
+            geometry=(Geometry("box", (_r(-side / 2), _r(-side / 2), 0.0, _r(side), _r(side),
+                                       _r(deep))),),
+            style="conduit",
+            psets=(_pset("ICT_PullBox", ("Pathway", _label(w.name)),
+                         ("Size", ("IfcPositiveLengthMeasure", _r(side)))),),
+            systems=("system:electrical" if power else "system:communication",)))  # fmt: skip
+    return out
 
 
 def _num(v: float) -> str:
@@ -1506,6 +1588,83 @@ def ifc_model(
         if _system_key(rec.name) in used
     ]
     return m
+
+
+def added_parts(model: IfcModel) -> IfcModel:
+    """The model without what was read from another IFC model: only the parts you added.
+
+    A room, wall or rack that ``ifc.site`` or ``ifc.read`` gave keeps its GlobalId as its key
+    (``ifc:…``), so it is already in the building's own model. Write the rest beside that model,
+    and nothing is there twice. A part that you added to something read, such as a server in the
+    architect's rack, stays.
+
+    Parameters
+    ----------
+    model
+        The model of the whole design, building included.
+
+    Returns
+    -------
+    IfcModel
+        A new model, at the same place.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
+    >>> room = Space("telecommunications-room", "TR 1", rect(0, 0, 3000, 3000),
+    ...              source_id="ifc:1UDCtQ03jLNfxWLWWK5dJF")
+    >>> layout = Layout(Floor("Level 1", rect(0, 0, 3000, 3000)), spaces=[room])
+    >>> layout.pathways.append(Pathway("Tray", ((500, 500), (2500, 500))))
+    >>> whole = ifc_model(layout)
+    >>> added = added_parts(whole)
+    >>> len(whole.spaces), len(added.spaces), len(whole.elements) == len(added.elements)
+    (1, 0, True)
+    """
+
+    def added(those: list[Element]) -> list[Element]:
+        return [e for e in those if not e.key.startswith("ifc:")]
+
+    elements, spaces, zones = added(model.elements), added(model.spaces), added(model.zones)
+    used = {e.type_key for e in elements}
+    systems = {s for e in elements for s in e.systems}
+    ports = {p.key for e in elements for p in e.ports}
+    keep = {e.key for e in (*elements, *spaces, *zones)}
+    groups = list(model.groups)
+    while True:  # a group of groups goes when the last one in it does
+        held = keep | {g.key for g in groups}
+        left = [replace(g, members=m) for g in groups
+                if (m := tuple(k for k in g.members if k in held))]  # fmt: skip
+        if left == groups:
+            break
+        groups = left
+    return replace(
+        model, spaces=spaces, elements=elements, zones=zones, groups=groups,
+        types=[t for t in model.types if t.key in used],
+        systems=[s for s in model.systems if s.key in systems],
+        connections=[c for c in model.connections if ports.issuperset(c)],
+    )  # fmt: skip
+
+
+def at_elevation(model: IfcModel) -> list[Element]:
+    """A model's elements, without the holes in walls and slabs (``IfcOpeningElement``), at their
+    height in the building: a model's own heights are from its story's floor. For the formats that
+    have no stories.
+
+    Parameters
+    ----------
+    model
+        The model.
+
+    Returns
+    -------
+    list[Element]
+        The elements.
+    """
+    up = model.elevation_mm
+    solid = [e for e in model.elements if e.ifc_class != "IfcOpeningElement"]
+    if not up:
+        return solid
+    return [replace(e, origin=(*e.origin[:2], _r(e.origin[2] + up))) for e in solid]
 
 
 def _collections(layout: Layout, elements: list[Element]) -> list[Group]:

@@ -81,8 +81,8 @@ package covers.
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
   distribution systems and edit them in place.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
-  and support as an assembly of its parts, field-made or prefabricated turns, and one bill of
-  materials drawn as a schedule.
+  and support as an assembly of its parts, conduit runs and pull boxes too, field-made or
+  prefabricated turns, and one bill of materials drawn as a schedule.
 - [Specify a rack as a product](rack-products.md): a two-post telecom rack and an Open Rack V3 as
   products: the frame, its accessories, one bill of materials, and checks of load, cross brace and
   units.
@@ -252,6 +252,9 @@ package covers.
   a plan or an elevation.
 - [Build an IngeTrazo component library](ingetrazo-library.md): every cataloged part as an IngeTrazo
   component, some with options, formulas and doors that open on a click.
+- [Fit out a building drawn in IngeTrazo](ingetrazo-round-trip.md): a building drawn in IngeTrazo,
+  its racks and trays designed in Python, and both back in one IngeTrazo model for renderings and
+  IFC, updated in place when the design changes.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
   from the drawing's own text and lines, worked calculations lined up on their equals signs, and
   SymPy expressions, with alt text.

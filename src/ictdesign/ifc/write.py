@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
@@ -585,7 +586,9 @@ def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization
     from .. import __version__
 
     ifcopenshell = require_ifcopenshell()
-    w = _Writer(model, ifcopenshell, style)
+    # a model knows no more which wall an opening cuts, and one that cuts nothing is not valid IFC
+    solid = [e for e in model.elements if e.ifc_class != "IfcOpeningElement"]
+    w = _Writer(replace(model, elements=solid), ifcopenshell, style)
     return w.write(issued, author, organization or CREDIT, notice, __version__, ifcopenshell)
 
 

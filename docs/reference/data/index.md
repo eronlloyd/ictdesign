@@ -42,6 +42,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
+| [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 39 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold | 13 |  |
@@ -148,7 +149,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 43 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
-| [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
+| [`tray_sections.toml`](tray_sections.md) | section | 6 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |

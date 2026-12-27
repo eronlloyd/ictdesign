@@ -36,7 +36,7 @@ def test_what_the_room_holds():
             count[e.ifc_class] = count.get(e.ifc_class, 0) + 1
     assert count["IfcFurniture"] == 3
     assert count["IfcCableSegment"] == 8
-    assert count["IfcCableCarrierSegment"] == 4  # 2 + 1 runway runs, 1 conduit
+    assert count["IfcCableCarrierSegment"] == 5  # 2 + 1 runway runs, 2 conduit lengths
     assert count["IfcCableCarrierFitting"] == 1 + 3  # the tee and a waterfall over each rack
     assert count["IfcElementAssembly"] == 8  # supports: 6 trapezes for the runway, 2 for conduit
     racks = [e for e in m.elements if e.ifc_class == "IfcFurniture"]
