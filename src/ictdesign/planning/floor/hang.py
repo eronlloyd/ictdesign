@@ -19,7 +19,8 @@ device's size and weight, with its underside at a height, or says what is in the
 
 From the building it hangs on two rods with a strut between them, which ``drop`` gives as a
 ``supports.frames.Frame`` to check and count, so the way up has to be clear as well as the place.
-Inside a closed aisle it is fixed to the aisle's roof, and no rod goes through the roof.
+Inside a closed aisle it is fixed to the aisle's roof, and no rod goes through the roof. A camera is
+held by one rigid pole instead (``Body.hold``, ``supports.poles``), since a trapeze lets it sway.
 
 ``check_drops`` works out what every rod and anchor holds:
 
@@ -49,6 +50,7 @@ from ...spaces.hall import Heights, top_mm
 from ...spaces.keys import rack_name
 from ...supports.checks import Load, analyze
 from ...supports.frames import OVERHANG_MM, Frame, Tier, trapeze
+from ...supports.poles import why_none
 from ...supports.racking import tube
 from .open_floor import _corridors
 from .rules import RuleError
@@ -70,15 +72,19 @@ ON_THE_FLOOR = ("door", "working-space", "reserved")  # kept clear for people, u
 
 @dataclass(frozen=True, slots=True)
 class Body:
-    """What hangs: its ``name``, its size in plan and up, and its weight with its bracket."""
+    """What hangs: its ``name``, its size in plan and up, and its weight with its bracket. ``hold``
+    is what holds it from the building: ``strut`` on two rods, or one ``pole``."""
 
     name: str
     width_mm: float
     depth_mm: float
     height_mm: float
     weight_kg: float
+    hold: str = "strut"
 
     def __post_init__(self) -> None:
+        if self.hold not in ("strut", "pole"):
+            raise RuleError(f"{self.name}: it is held by a strut or a pole, not by {self.hold}.")
         if min(self.width_mm, self.depth_mm, self.height_mm) <= 0 or self.weight_kg < 0:
             raise RuleError(f"{self.name}: give its size, and a weight of 0 or more.")
 
@@ -94,8 +100,11 @@ class Body:
         return x - w, y - d, x + w, y + d
 
     def held_box(self, at: Point) -> Box:
-        """The box it covers with its strut, which reaches past both ends of its longer side."""
+        """The box it covers with its strut, which reaches past both ends of its longer side. A
+        pole takes no more room than its device."""
         x0, y0, x1, y1 = self.box(at)
+        if self.hold == "pole":
+            return x0, y0, x1, y1
         if self.width_mm >= self.depth_mm:
             return x0 - OVERHANG_MM, y0, x1 + OVERHANG_MM, y1
         return x0, y0 - OVERHANG_MM, x1, y1 + OVERHANG_MM
@@ -114,8 +123,8 @@ class Solid:
 @dataclass(frozen=True, slots=True)
 class Spot:
     """A place a device hangs: its middle in plan ``at`` and the height of its underside,
-    ``z_mm``. It hangs ``on`` the building's ``structure``, by rods ``rod_mm`` long, or on the
-    ``roof`` of the closed aisle named ``under``, with no rods."""
+    ``z_mm``. It hangs ``on`` the building's ``structure``, by rods or a pole ``rod_mm`` long, or
+    on the ``roof`` of the closed aisle named ``under``, with no rods."""
 
     at: Point
     z_mm: float
@@ -474,9 +483,9 @@ def drop(name: str, body: Body, spot: Spot, *, anchor: str = "beam-clamp",
     -------
     Frame | None
         The frame, centered on the device and along its longer side; None for one on a closed
-        aisle's roof.
+        aisle's roof or on a pole.
     """
-    if spot.on != "structure":
+    if spot.on != "structure" or body.hold == "pole":
         return None
     top = spot.z_mm + body.height_mm
     return trapeze(name, [Tier(top + STRUT_MM, body.long_mm)], top + spot.rod_mm, size=size,
@@ -497,11 +506,16 @@ def check_drops(hung: Iterable[tuple[str, Body, Spot]], *,
     Returns
     -------
     list[Problem]
-        Each strut, rod, nut or anchor over its rating (``supports.checks``).
+        Each strut, rod, nut or anchor over its rating (``supports.checks``), and each pole that
+        is not made so long (``pole-length``) or does not hold its device (``pole-load``).
     """
     out: list[Problem] = []
     seen: dict[tuple[Body, float], Sequence[Problem]] = {}
     for name, body, spot in hung:
+        if body.hold == "pole" and spot.on == "structure":
+            if why := why_none(spot.rod_mm, body.weight_kg):
+                out.append(Problem(why[0], f"{name}: {why[1]}.", (name,)))
+            continue
         frame = drop(name, body, spot, anchor=anchor)
         if frame is None:
             continue

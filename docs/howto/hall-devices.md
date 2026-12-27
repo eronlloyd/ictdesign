@@ -77,9 +77,9 @@ that sees most of what is still uncovered:
 
 ```pycon
 >>> [(c.name, c.job, c.rack, c.cable_m) for c in best.cameras.cameras[:3]]
-[('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-B-08', 30.1)]
+[('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-A-07', 18.6)]
 >>> len(best.cameras.cameras), best.cameras.covered_pct
-(23, 95.0)
+(25, 95.7)
 >>> d = plans["cameras"]
 ```
 
@@ -93,9 +93,9 @@ cameras](camera-coverage.md) explains how many pixels it takes to identify or ob
 
 ```pycon
 >>> [(p.name, p.channel, p.rack, p.cable_m) for p in best.wireless.points]
-[('AP-01', 36, 'MDA-A-08', 16.7), ('AP-02', 40, 'MDA-B-02', 8.4)]
+[('AP-01', 36, 'MDA-A-08', 17.0), ('AP-02', 40, 'MDA-B-02', 8.4)]
 >>> best.wireless.covered_pct
-96.0
+95.9
 >>> d = plans["wireless"]
 ```
 
@@ -116,9 +116,10 @@ takes more, say so:
 
 ## What holds them
 
-A device hangs from the building on two rods with a strut between them, clear of everything on the way
-up. In a closed aisle it is fixed to the roof. Each support is checked, and one over its rating is among
-the plan's `problems`:
+A light or an access point hangs from the building on two rods with a strut between them. A camera hangs on
+one rigid pole, since rods let it sway and blur the picture. The way up is clear of everything, and in a
+closed aisle the device is fixed to the roof. Each support is checked, and one over its rating, or a pole
+no maker makes so long, is among the plan's `problems`:
 
 ```pycon
 >>> light = best.lights.lights[0]
@@ -128,6 +129,8 @@ the plan's `problems`:
 ()
 ```
 
+The poles are in [`device_poles.toml`](../reference/data/device_poles.md), and
+[`supports.poles`](../reference/supports/poles.md) picks one by its length and the camera's weight.
 [`planning.floor.hang`](../reference/planning/floor/hang.md) says what keeps a device from hanging at any
 other place.
 
@@ -140,12 +143,13 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 ```pycon
 >>> from ictdesign.planning.floor.hall_parts import hung, materials, model
 >>> for quantity, unit, part, name, _ in materials(best):
-...     if part.startswith(("generic:camera", "generic:access", "generic:light", "generic:cat6a")):
+...     if part.startswith(("generic:camera", "generic:access", "generic:light", "generic:pole")):
 ...         print(quantity, unit, name)
-23 each Camera
+25 each Camera
 2 each Access point
 174 each Light
-365.3 m Category 6A cable, from a device to its rack
+25 each Telescopic ceiling pole
+100 each Anchor for a ceiling pole's plate
 >>> devices = {f"hung:{d.name}" for d in hung(best)}
 >>> built = model(best)
 >>> sorted({e.ifc_class for e in built.elements if e.key in devices})
@@ -164,7 +168,7 @@ with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_part
 ```
 
 <!-- output: view as hall-devices-model.svg -->
-![A corner of the example hall in 3D: rows of black cabinets under yellow basket trays, with lights along the aisles and the corridor and blue cameras, each on its strut and rods](images/hall-devices-model.svg)
+![A corner of the example hall in 3D: rows of black cabinets under yellow basket trays, with lights along the aisles and the corridor and blue cameras, each light on a strut and two rods and each camera on one pole](images/hall-devices-model.svg)
 
 The camera and access point cables are counted as Category 6A. Cameras, access points and lights carry no
 product name: put in the ones you buy.

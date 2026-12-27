@@ -827,6 +827,24 @@ data = []
 source = "ictdesign design convention"
 captured = "2026-12-27"
 
+[[convention]]
+slug = "camera-pole"
+area = "security"
+rule = "A security camera hangs from the ceiling on one rigid support pole, never on the rods and strut of a trapeze."
+basis = "convention"
+severity = "error"
+kinds = ["pole-length", "pole-load"]
+applies_to = ["data-hall"]
+exceptions = "In a closed aisle a camera is fixed to the aisle's roof."
+enforced_by = [
+  "ictdesign.planning.floor.hang.check_drops",
+  "tests/test_hall_parts.py::test_a_camera_is_on_a_pole_and_never_on_rods",
+  "tests/test_hall_parts.py::test_a_pole_too_long_or_too_weak_is_an_error",
+]
+data = ["device_poles"]
+source = "ictdesign design convention"
+captured = "2026-12-27"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

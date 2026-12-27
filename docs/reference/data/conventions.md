@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-47 rows.
+48 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -83,6 +83,7 @@ design it checks, matched against applies_to.
 | tray-riser-straight | pathways | A riser does not twist: the trays above and below it leave along one line, an… | convention | warning | [tray-twist] | [] |  | [ictdesign.pathways.moves.check_moves, tests/test_tray_moves.py::test_a_riser… | [] | 2026-12-27 | [1] |
 | tray-joint-bonding | pathways | Every splice, expansion joint, site-made turn and gap in a metal tray is foun… | convention | warning | [tray-gap, tray-expansion] | [] | Fiberglass tray has nothing to bond. | [ictdesign.pathways.joints.check_joints, tests/test_tray_joints.py::test_a_ga… | [tray_joints] | 2026-12-27 | [1] |
 | route-review | pathways | A pathway's whole route is reviewed at once, and each issue is marked where i… | convention | warning | [tray-obstructed, tray-width, tray-load] | [] |  | [ictdesign.pathways.review.route, tests/test_route_review.py::test_every_issu… | [] | 2026-12-27 | [1] |
+| camera-pole | security | A security camera hangs from the ceiling on one rigid support pole, never on … | convention | error | [pole-length, pole-load] | [data-hall] | In a closed aisle a camera is fixed to the aisle's roof. | [ictdesign.planning.floor.hang.check_drops, tests/test_hall_parts.py::test_a_… | [device_poles] | 2026-12-27 | [1] |
 
 **Sources**
 

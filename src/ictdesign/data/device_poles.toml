@@ -1,0 +1,33 @@
+# Poles that hold a camera from a ceiling. Read by ictdesign.supports.poles.
+#
+# [[pole]]: one rigid pole with a plate at the ceiling and a pipe thread at the device. `least_mm`
+# and `most_mm` are how long it can be set, `extended_mm` how long it gets with the maker's extension
+# pipes, `load_lb` what it holds and `weight_lb` its own weight at its shortest. `pipe_in` is the
+# trade size of the pipe the device screws onto, and `od_in` that size's outside diameter, as in
+# conduit_dimensions.toml (the makers' sheets give only the thread). `lengths_mm` are the lengths of
+# one that is not adjustable.
+#
+# Generic names; the maker whose rating a row records is in its source. Read through a page
+# summarizer, and a project confirms every figure against the product it buys (needs validation,
+# pending).
+
+[[pole]]
+slug = "pole-telescopic"
+name = "Telescopic ceiling pole"
+pipe_in = "1-1/2"
+od_in = 1.900
+least_mm = 1151
+most_mm = 2136
+extended_mm = 5000
+load_lb = 22
+weight_lb = 9
+source = "Axis Communications, AXIS T91B50 Telescopic Ceiling Mount datasheet (en-US, 280012): 1151 to 2136 mm, up to 5 m with extension pipes of 30 and 100 cm, 10 kg (22 lb), 1.5 in NPS thread (needs validation, pending)"
+
+[[pole]]
+slug = "pole-fixed"
+name = "Fixed ceiling pole"
+pipe_in = "1-1/2"
+od_in = 1.900
+lengths_mm = [1000, 2000]
+load_lb = 55
+source = "B-Tech AV Mounts, BT5965 specification sheet, US: drops of 40 and 80 in (1 and 2 m), 55 lb, 1.5 in NPT thread; its own weight is not given (needs validation, pending)"

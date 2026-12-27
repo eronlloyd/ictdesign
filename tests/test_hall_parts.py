@@ -9,10 +9,12 @@ import pytest
 from ictdesign.cli import main
 from ictdesign.ifc.write import model_to_ifc
 from ictdesign.pathways.assemblies import bom
+from ictdesign.planning.floor.cameras import CameraNeeds
 from ictdesign.planning.floor.hall_file import example_texts, load, write_example
 from ictdesign.planning.floor.hall_parts import Hung, elements, hung, materials, model, parts
 from ictdesign.planning.floor.hall_results import finish
-from ictdesign.planning.floor.hang import Body, Spot
+from ictdesign.planning.floor.hang import Body, Spot, check_drops
+from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
 
 DOME = Body("camera", 150, 150, 150, 2.0)
@@ -76,6 +78,33 @@ def test_a_strut_runs_along_a_long_device_both_ways():
         assert strut.x_axis == held.x_axis == ((1, 0) if size[0] > size[1] else (0, 1))
         assert strut.geometry[0].box[3] > 1200
         assert light.frame.hangers[1].x_mm - light.frame.hangers[0].x_mm > 1200
+
+
+def test_a_camera_is_on_a_pole_and_never_on_rods(made):
+    body = CameraNeeds().body()
+    assert body.hold == "pole"
+    camera = Hung("CAM-01", "camera", body, Spot((3000, 2000), 2600, rod_mm=1250))
+    assert camera.frame is None and camera.pole.slug == "pole-telescopic"
+    got = {row[2]: row[0] for row in parts([camera])}
+    assert got["generic:pole-telescopic"] == 1 and got["generic:pole-anchor"] == 4
+    assert not any("rod" in part or "strut" in part for part in got)
+    _, held, pole, plate = elements([camera])
+    assert pole.parent == plate.parent == held.key and held.origin == (3000, -2000, 2750)
+    low, high = (at[2] for at in pole.geometry[0].path)
+    assert (low, high + plate.geometry[0].box[5]) == (0, 1250)
+    on_poles = [h for h in hung(made[0]) if h.on_pole]
+    assert {h.kind for h in on_poles} == {"camera"} and all(h.pole for h in on_poles)
+
+
+def test_a_pole_too_long_or_too_weak_is_an_error():
+    needs, heavy = CameraNeeds(), CameraNeeds(weight_kg=12)
+    say = [check_drops([("CAM-01", n.body(), Spot((0, 0), 2600, rod_mm=long))])
+           for n, long in ((needs, 1250), (needs, 5100), (heavy, 1250), (heavy, 2000))]  # fmt: skip
+    assert [[p.kind for p in found] for found in say] == [[], ["pole-length"], ["pole-load"], []]
+    assert say[1][0].severity == "error"
+    assert Hung("CAM-01", "camera", heavy.body(), Spot((0, 0), 2600, rod_mm=1250)).pole is None
+    with pytest.raises(RuleError, match="a strut or a pole"):
+        Body("camera", 150, 150, 150, 2.0, "rope")
 
 
 def test_the_hall_has_every_device_in_both(made):
