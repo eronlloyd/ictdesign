@@ -196,9 +196,9 @@ package covers.
 - [Count the cables to buy for a hall](cable-bom.md): turn a hall plan's routed cables into a bill
   of materials: how many of each assembly in each stock length, by fabric, with the runs no stock
   length reaches.
-- [Check that two MDAs' trunks run apart](diverse-trunks.md): check that two MDAs' trunks run apart:
-  the trays and corridors they share, the pods one cut takes off both, and the same check with the
-  routing engine.
+- [Say what each door of a hall is for](hall-doors.md): say which door of a data hall is for
+  check-in, which are emergency exits and where equipment comes in, check each against the
+  corridors, and measure the walk from check-in to every pod.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
@@ -221,6 +221,9 @@ package covers.
 - [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): fit a colocation cage onto a
   raised floor that is already there: measure the floor, find the panels to change for the cabinets
   and their way in, add trays, airflow panels and bonding, and hand it over as an IFC model.
+- [Check that two MDAs' trunks run apart](diverse-trunks.md): check that two MDAs' trunks run apart:
+  the trays and corridors they share, the pods one cut takes off both, and the same check with the
+  routing engine.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

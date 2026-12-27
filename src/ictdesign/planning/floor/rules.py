@@ -359,6 +359,44 @@ def walk_m(design: TrayStudy | Layout, doors: str = "*", way_mm: float = 915,
     return max(w.longest.length_m for w in every)
 
 
+@measure("m")
+def check_in_walk_m(design: TrayStudy | Layout, stat: str = "max", name: str = "Pod *",
+                    way_mm: float = 915) -> float:  # fmt: skip
+    """The walk between the check-in door and a pod (``planning.floor.doors``): to the front of its
+    nearest cabinet.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one, with its doors' uses.
+    stat
+        ``"max"`` for the farthest pod or ``"mean"`` for the average.
+    name
+        The areas to walk to; ``*`` stands for any letters.
+    way_mm
+        The narrowest way people walk through.
+
+    Returns
+    -------
+    float
+        The walk in meters.
+
+    Raises
+    ------
+    RuleError
+        No door is for check-in, no walk reaches an area, or ``stat`` is unknown.
+    """
+    from .doors import pod_walks
+
+    if stat not in ("max", "mean"):
+        raise RuleError(f"check_in_walk_m: stat is max or mean, not {stat!r}.")
+    try:
+        found = pod_walks(_layout(design), name=name, way_mm=way_mm)
+    except RuleError as e:
+        raise RuleError(f"check_in_walk_m: {e}") from None
+    return found.longest[1].length_m if stat == "max" else found.mean_m
+
+
 @measure("m²")
 def open_floor_m2(design: TrayStudy | Layout, shortest_side_mm: float = 0, work_mm: float = 1200,
                   door_mm: float = 3000, corridor_mm: float = 3050) -> float:  # fmt: skip

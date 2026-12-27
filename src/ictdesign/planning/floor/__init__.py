@@ -42,7 +42,9 @@ by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an opti
 where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
 two MDAs run apart.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
-the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
+the open floor left. ``planning.floor.doors`` says what each door is for, checks it against the
+corridors and measures the walk from the check-in door to every pod.
+``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
 the doors to every row, and what stops it. ``planning.floor.raised`` lays a hall's raised floor
 and checks it under the cabinets, the equipment and the racking.
 ``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
