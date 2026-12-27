@@ -1,0 +1,61 @@
+# Channel cable tray working loads by width and support span, as one maker publishes them, for
+# pathways.tray.channel_rating. Channel is a narrow, shallow tray with no side rails to speak of,
+# so it carries far less than a ladder. One row per width and material: the inside width and depth
+# (width_in, depth_in), the support spans the maker lists (spans_ft) and the working load at each
+# (loads_lb_per_ft, in the same order). The rows are the ventilated channel, which in this table
+# never carries more than the solid one. Ratings for other makers differ: take a project's from
+# the tray it buys (needs validation, pending).
+
+[[rating]]
+slug = "b-line-aluminum-3"
+material = "aluminum"
+width_in = 3
+depth_in = 1.25
+spans_ft = [5, 6, 10, 12]
+loads_lb_per_ft = [17, 12, 4, 3]
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN (January 2026), p. E-19: ventilated aluminum channel, 3 in wide (needs validation, pending)"
+
+[[rating]]
+slug = "b-line-aluminum-4"
+material = "aluminum"
+width_in = 4
+depth_in = 1.75
+spans_ft = [5, 6, 10, 12]
+loads_lb_per_ft = [46, 32, 12, 8]
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN (January 2026), p. E-19: ventilated aluminum channel, 4 in wide (needs validation, pending)"
+
+[[rating]]
+slug = "b-line-aluminum-6"
+material = "aluminum"
+width_in = 6
+depth_in = 1.75
+spans_ft = [5, 6, 10, 12]
+loads_lb_per_ft = [60, 42, 15, 10]
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN (January 2026), p. E-19: ventilated aluminum channel, 6 in wide (needs validation, pending)"
+
+[[rating]]
+slug = "b-line-steel-3"
+material = "steel"
+width_in = 3
+depth_in = 1.25
+spans_ft = [5, 6, 10, 12]
+loads_lb_per_ft = [24, 17, 6, 4]
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN (January 2026), p. E-19: ventilated steel channel, 3 in wide (needs validation, pending)"
+
+[[rating]]
+slug = "b-line-steel-4"
+material = "steel"
+width_in = 4
+depth_in = 1.75
+spans_ft = [5, 6, 10, 12]
+loads_lb_per_ft = [52, 36, 13, 9]
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN (January 2026), p. E-19: ventilated steel channel, 4 in wide (needs validation, pending)"
+
+[[rating]]
+slug = "b-line-steel-6"
+material = "steel"
+width_in = 6
+depth_in = 1.75
+spans_ft = [5, 6, 10, 12]
+loads_lb_per_ft = [59, 41, 15, 10]
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN (January 2026), p. E-19: ventilated steel channel, 6 in wide (needs validation, pending)"

@@ -35,6 +35,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
+| [`channel_loads.toml`](channel_loads.md) | rating | 6 |  |
 | [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 9 | provisional |
 | [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 13 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
@@ -143,7 +144,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 43 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |

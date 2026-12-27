@@ -87,6 +87,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
     from ..cabling.cables import CableLine
     from ..spaces.floor import Layout, Pathway
+    from .tray import LoadInput
 
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
@@ -96,7 +97,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
            "SupportLoad", "support_loads",
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
-           "support_rules", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
+           "support_rules", "tray_load", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
            "FRONT_TOLERANCE_MM", "joins"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
@@ -1389,8 +1390,9 @@ def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,
 TRAPEZE_OVERHANG_MM = 75.0  # how far a trapeze bar reaches past the tray each side, typical
 ROD_INSET_MM = 30.0  # a hanger rod's distance in from the bar's end, typical
 FITTING_SUPPORT_MM = 609.6  # a support within 2 ft of each side of a fitting (pending)
-FITTING_SUPPORT_SOURCE = ("NEMA VE 2, Cable Tray Installation Guidelines: supports within 2 ft "
-                          "of each side of a fitting (needs validation, pending)")  # fmt: skip
+FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: "
+                          "supports within 2 ft of each side of a fitting (needs validation, "
+                          "pending)")  # fmt: skip
 
 
 def rods(c: Component) -> list[tuple[float, float]]:
@@ -1564,7 +1566,8 @@ class SupportLoad:
         return None if not self.rated_kg else self.cable_kg / self.rated_kg * 100
 
 
-LOAD_SOURCE = "NEMA VE 1 working load at the support span (needs validation, pending)"
+LOAD_SOURCE = ("The tray's working load at its support span, from pathways.tray: a NEMA BI 50015 "
+               "(formerly VE 1) class or a maker's rating (needs validation, pending)")  # fmt: skip
 
 
 def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
@@ -1575,7 +1578,7 @@ def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
     Each support carries the tray from halfway to the support before it to halfway to the
     next (to the run's end for the first and last), and the cables of every stretch of the
     plan (``pathways.routing.route_cables``) along that length, by their weight per meter.
-    The rating is the tray's working load at its support span (``pathways.tray``, NEMA VE 1;
+    The rating is the tray's working load at its support span (``tray_load``;
     needs validation, pending) times that span, as ``TrayFillResult.support_load_kg`` gives
     it; a support over it is a ``support-load`` warning. The tray's own weight is not in the
     library's product data, so it is left out (add it from the maker's data).
@@ -1834,6 +1837,28 @@ def _compass(x: float, y: float) -> str:
     return "south" if y > 0 else "north"
 
 
+def tray_load(c: Component) -> LoadInput:
+    """How a segment of open tray or runway is rated, for ``pathways.tray``: its product's
+    support span, with a maker's working load for channel (``pathways.tray.channel_rating``) and
+    the tray type's typical rating for the rest.
+
+    Parameters
+    ----------
+    c
+        The segment.
+
+    Returns
+    -------
+    LoadInput
+        The support span and rating, to give ``pathways.tray.calculate`` as ``load``.
+    """
+    from .tray import LoadInput, channel_rating
+
+    if c.carrier == "channel":
+        return channel_rating(c.width_mm, c.product.span_m)
+    return LoadInput(span_m=c.product.span_m)
+
+
 @keywords("standard")
 def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
     """A segment's fill and load for the cables through it: a ``pathways.tray``
@@ -1859,11 +1884,8 @@ def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
     if c.carrier in _TRAY_FILL:
         from .tray import calculate
 
-        span = c.product.span_m
-        from .tray import LoadInput
-
         return calculate(standard, _TRAY_FILL[c.carrier], c.width_mm, c.depth_mm, list(lines),
-                         load=LoadInput(span_m=span))  # fmt: skip
+                         load=tray_load(c))  # fmt: skip
     if c.carrier == "conduit" and c.product.conduit:
         from .conduit import calculate as conduit_fill
 

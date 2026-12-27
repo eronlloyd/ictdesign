@@ -69,8 +69,8 @@ Each cable takes the shortest route through the trays, as
 [`spaces.routes`](../reference/spaces/routes.md) finds it, and lists the segments, fittings
 and waterfalls it passes by their keys. The same keys name those parts in the components
 list, the IFC model and NetBox. Where the 12 in row meets the 18 in spine, the turn is a 12 in bend and
-a reducer on the spine (`...:reducer`), as NEMA VE 1 makes no reducing elbow, so each fitting's
-rails meet the runs on either side of it.
+a reducer on the spine (`...:reducer`), as NEMA BI 50015 (formerly VE 1) makes no reducing
+elbow, so each fitting's rails meet the runs on either side of it.
 
 ## The fill of every stretch
 
@@ -308,8 +308,8 @@ them off:
 [`pathways.components`](../reference/pathways/components.md) places supports under each
 straight run by the rules in
 [`support_rules.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/support_rules.toml),
-each with its source (NEC 392.30(A), NEC 358.30(A) and NEMA VE 2; all need validation,
-pending): one at each end, within 2 ft of a fitting or of a free end of tray (3 ft of a
+each with its source (NEC 392.30(A), NEC 358.30(A) and NEMA BI 50016 (formerly VE 2); all
+need validation, pending): one at each end, within 2 ft of a fitting or of a free end of tray (3 ft of a
 conduit's end), the rest at most one support span apart, and every splice within a quarter
 span of a support, moving the nearest support onto the splice where the spans allow. A run
 short enough for one support within reach of both its ends gets one hanger, not two. Over
@@ -334,9 +334,11 @@ warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through 
 
 `support_loads` adds up what the routed cables weigh on each support: the tray from halfway
 to the support before it to halfway to the next, times the weight per meter of the cables in
-each stretch of it. It compares that with the tray's working load at its support span (NEMA
-VE 1, needs validation, pending) and warns of a support over it. The tray's own weight is not
-in the product data, so add it from the maker's. For the 72-cable plan above:
+each stretch of it. It compares that with the tray's working load at its support span and warns
+of a support over it. The rating is a NEMA load class for most trays, and a maker's own table for
+channel, which carries far less than a ladder
+([`channel_loads.toml`](../reference/data/channel_loads.md)); both need validation (pending). The
+tray's own weight is not in the product data, so add it from the maker's. For the 72-cable plan above:
 
 ```pycon
 >>> from ictdesign.pathways.components import support_loads

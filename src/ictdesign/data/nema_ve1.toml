@@ -1,9 +1,9 @@
-# NEMA VE 1, Metal Cable Tray Systems: load/span classes. Read by
+# NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: load/span classes. Read by
 # ictdesign.pathways.tray. A class is the support span in feet and a letter for the
 # working load: 12B is 75 lb/ft at a 12 ft span. Working loads are cable loads and include
 # the standard's 1.5 safety factor.
 
-source = "NEMA VE 1, Metal Cable Tray Systems, load/span class designations"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems, load/span class designations"
 spans_ft = [8, 12, 16, 20]
 
 [loads_lb_per_ft]

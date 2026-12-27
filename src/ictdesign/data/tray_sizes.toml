@@ -18,14 +18,14 @@ widths_in = [6, 9, 12, 18, 24, 30, 36]
 widths_mm = [150, 225, 300, 450, 600, 750, 900]
 depths_in = [3, 4, 5, 6, 8]
 depths_mm = [75, 100, 125, 150, 200]
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending)"
 
 [[family]]
 slug = "basket"
 label = "Wire mesh (basket) tray"
 carriers = ["basket"]
-widths_in = [2, 4, 6, 8, 12, 16, 18, 20, 24]
-widths_mm = [50, 100, 150, 200, 300, 400, 450, 500, 600]
+widths_in = [2, 4, 6, 8, 12, 16, 18, 20, 24, 30, 32, 36]
+widths_mm = [50, 100, 150, 200, 300, 400, 450, 500, 600, 750, 800, 900]
 depths_in = [2, 4, 6]
 depths_mm = [50, 100, 150]
-source = "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending)"
+source = "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending)"

@@ -43,7 +43,7 @@ project should confirm against the product it buys.
 
 **Sources**
 
-1. NEMA VE 1, Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)
+1. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)
 2. Cable runway (ladder rack) junctions are square unless a radius kit is fitted: typical of makers' runway systems
 3. Typical inside radius of a tray or runway waterfall (radius drop-out) as makers publish it (needs validation, pending)
 

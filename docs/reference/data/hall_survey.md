@@ -51,5 +51,5 @@ an error or a warning. The questions are this library's; the source is what each
 10. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range
 11. ANSI/TIA-569 equipment room clearance in front of a rack (spaces.clearances)
 12. 12 in above a tray: owner standards (data/clearances.toml), and NEC 2026 392.18(F), which has exceptions, information technology rooms under 645.5 among them (needs validation)
-13. NEC 392.22(A) fill and NEMA VE 1 load classes (pathways.tray)
+13. NEC 392.22(A) fill and NEMA BI 50015 (formerly VE 1) load classes (pathways.tray)
 14. ANSI/TIA-607 bonding of racks and cabinets

@@ -255,7 +255,7 @@ def test_bends_and_radius_kits():
     assert p.is_error and p.refs == ("fitting:Row A:v1+Spine:v0", "BIG")
     assert "over a 305 mm inside radius (usual for ladder)" in p.message
     assert "the 600 mm BIG needs" in p.message
-    assert "NEMA VE 1" in p.source
+    assert "NEMA BI 50015" in p.source
     kit = route_cables(lay, [big], radius_kits={"fitting:Row A:v1+Spine:v0": 610})
     assert [p.kind for p in kit.problems] == []
     small = route_cables(lay, [big], radius_kits={"Row A": 400})

@@ -14,6 +14,7 @@ from ictdesign.pathways.assemblies import (
 )
 from ictdesign.pathways.components import components
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+from ictdesign.units import in_to_mm
 
 
 def _room(product="generic:ladder-12x4", raised=False):
@@ -59,13 +60,48 @@ def test_ladder_counts_follow_the_data_rows():
 def test_basket_turns_in_the_field_or_from_radius_kits():
     lay = _room("generic:basket-12x4")
     field, prefab = _counts(lay), _counts(lay, field_turns=())
-    turns = 2  # the bend and the tee
+    turns = 2  # the bend and the tee, 12 in wide
     assert field["generic:basket-12x4-straight"] == prefab["generic:basket-12x4-straight"] + turns
-    assert field["generic:basket-field-bend-kit"] == 4 * turns
+    assert field["generic:basket-field-bend-kit"] == 6 + 4
     assert prefab["generic:basket-radius-kit"] == turns
     assert "generic:basket-radius-kit" not in field
     tee = next(o for o in occurrences(lay) if o.type.kind == "tee")
     assert tee.type.slug == "generic:basket-12x4-tee-field"
+
+
+@pytest.mark.parametrize(
+    ("width_in", "kits"), [(2, 2), (4, 3), (8, 3), (12, 4), (24, 4), (30, 5), (32, 5), (36, 5)]
+)
+def test_a_wider_basket_takes_more_splice_kits(width_in, kits):
+    # Cablofil installation instructions p. 8 and B-Line CA302006EN p. D-15: the larger.
+    for on in ("section-joint", "fitting-arm", "connector"):
+        lines = assembly_lines(on, "basket", in_to_mm(width_in))
+        assert [(p.slug, n) for p, n in lines] == [("generic:basket-splice-kit", kits)]
+
+
+def test_a_metric_basket_counts_as_the_inch_size_it_is_sold_as():
+    assert assembly_lines("section-joint", "basket", 300) == assembly_lines(
+        "section-joint", "basket", in_to_mm(12)
+    )
+
+
+@pytest.mark.parametrize(("turn", "at_12_in", "at_24_in"),
+                         [("bend", 6, 11), ("tee", 4, 4), ("cross", 8, 8)])  # fmt: skip
+def test_field_turns_are_counted_by_width_and_kind(turn, at_12_in, at_24_in):
+    for width_in, clamps in ((12, at_12_in), (24, at_24_in)):
+        lines = assembly_lines("field-turn", "basket", in_to_mm(width_in), turn)
+        assert [n for _, n in lines] == [clamps]
+
+
+def test_a_cross_takes_two_radius_kits():
+    assert {t: assembly_lines("prefab-turn", "basket", turn=t)[0][1]
+            for t in ("bend", "tee", "cross")} == {"bend": 1, "tee": 1, "cross": 2}  # fmt: skip
+
+
+def test_the_bill_of_materials_uses_the_trays_own_width():
+    narrow, wide = (_counts(_room(f"generic:basket-{w}x4")) for w in (12, 24))
+    assert wide["generic:basket-field-bend-kit"] == 11 + 4
+    assert narrow["generic:basket-field-bend-kit"] == 6 + 4
 
 
 def test_ladder_made_in_the_field_on_request():

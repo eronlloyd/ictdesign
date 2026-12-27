@@ -468,7 +468,7 @@ Every telecommunications space bonds to one busbar, the PBB, which bonds to the 
 
 ### Cable tray fill and spans: how many cables, how far between supports
 
-r1 · 1 page
+r2 · 1 page
 
 [![Table of the most cables a 4 in deep ladder tray holds at the NEC 50 % limit and the TIA 25 % target, at 6 in, 12 in, 18 in, 24 in wide: Cat 6 288 / 144, 577 / 288, 866 / 433, 1155 / 577; Cat 6A 169 / 84, 339 / 169, 509 / 254, 679 / 339; Cat 6A shielded 140 / 70, 280 / 140, 420 / 210, 561 / 280. Table of a full 12 in tray's weight against classes 12A, 12B, 12C: Cat 6 22.3 kg/m, 30 %, 20 %, 15 %; Cat 6A 20.2 kg/m, 27 %, 18 %, 14 %; Cat 6A shielded 18.8 kg/m, 25 %, 17 %, 13 %. Line chart of each class's working load from 1.5 to 6 m spans, flat to its 3.66 m span and falling with the square of the span beyond.](sheets/tray-fill-and-spans.png){ loading=lazy }](sheets/tray-fill-and-spans-letter.pdf)
 
@@ -477,11 +477,11 @@ A tray fills by area long before most communications cable gets heavy, but the s
 - **Print:** [PDF, US Letter](sheets/tray-fill-and-spans-letter.pdf) · [PDF, ISO A4](sheets/tray-fill-and-spans-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/tray-fill-and-spans.png) · [SVG](sheets/tray-fill-and-spans.svg)
 - **Data:** [JSON](../howto/data/tray-fill-and-spans.json) · [NEMA VE 1 working load by support span CSV](../howto/data/tray-fill-and-spans-spans.csv)
-- **To be verified:** NEC 392.22(A), TIA-569 fill practice and NEMA VE 1 classes
+- **To be verified:** NEC 392.22(A), TIA-569 fill practice and NEMA BI 50015 (formerly VE 1) classes
 
 ### Cable tray sizes: widths, depths, cross-section and volume
 
-r2 · 3 pages
+r3 · 3 pages
 
 [![A dimensioned section of a 12 by 4 inch ladder tray (300 by 100 mm metric) with its side rails, rung, loading area and 50 percent fill shaded, and sections of ladder, ventilated trough, solid-bottom and wire basket tray with their NEC fill limits (50, 50, 40 and 50 percent). Tables of cross-section and volume per length for each width and depth. Inch tray, in square inches and cubic inches per foot: 6 in: 3 in 18 · 216, 4 in 24 · 288, 5 in 30 · 360, 6 in 36 · 432, 8 in 48 · 576; 9 in: 3 in 27 · 324, 4 in 36 · 432, 5 in 45 · 540, 6 in 54 · 648, 8 in 72 · 864; 12 in: 3 in 36 · 432, 4 in 48 · 576, 5 in 60 · 720, 6 in 72 · 864, 8 in 96 · 1,152; 18 in: 3 in 54 · 648, 4 in 72 · 864, 5 in 90 · 1,080, 6 in 108 · 1,296, 8 in 144 · 1,728; 24 in: 3 in 72 · 864, 4 in 96 · 1,152, 5 in 120 · 1,440, 6 in 144 · 1,728, 8 in 192 · 2,304; 30 in: 3 in 90 · 1,080, 4 in 120 · 1,440, 5 in 150 · 1,800, 6 in 180 · 2,160, 8 in 240 · 2,880; 36 in: 3 in 108 · 1,296, 4 in 144 · 1,728, 5 in 180 · 2,160, 6 in 216 · 2,592, 8 in 288 · 3,456. Metric tray, in square centimeters and liters per meter: 150 mm: 75 mm 112.5 · 11.2, 100 mm 150 · 15, 125 mm 187.5 · 18.8, 150 mm 225 · 22.5, 200 mm 300 · 30; 225 mm: 75 mm 168.8 · 16.9, 100 mm 225 · 22.5, 125 mm 281.2 · 28.1, 150 mm 337.5 · 33.8, 200 mm 450 · 45; 300 mm: 75 mm 225 · 22.5, 100 mm 300 · 30, 125 mm 375 · 37.5, 150 mm 450 · 45, 200 mm 600 · 60; 450 mm: 75 mm 337.5 · 33.8, 100 mm 450 · 45, 125 mm 562.5 · 56.2, 150 mm 675 · 67.5, 200 mm 900 · 90; 600 mm: 75 mm 450 · 45, 100 mm 600 · 60, 125 mm 750 · 75, 150 mm 900 · 90, 200 mm 1,200 · 120; 750 mm: 75 mm 562.5 · 56.2, 100 mm 750 · 75, 125 mm 937.5 · 93.8, 150 mm 1,125 · 112.5, 200 mm 1,500 · 150; 900 mm: 75 mm 675 · 67.5, 100 mm 900 · 90, 125 mm 1,125 · 112.5, 150 mm 1,350 · 135, 200 mm 1,800 · 180. Further pages give wire basket sizes and the cable area each size allows at its fill limit.](sheets/cable-tray-sizes.png){ loading=lazy }](sheets/cable-tray-sizes-letter.pdf)
 
@@ -490,7 +490,7 @@ Tray is sold by inside width and loading depth: 6 to 36 in (150 to 900 mm) wide,
 - **Print:** [PDF, US Letter](sheets/cable-tray-sizes-letter.pdf) · [PDF, ISO A4](sheets/cable-tray-sizes-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/cable-tray-sizes.png) · [SVG](sheets/cable-tray-sizes.svg)
 - **Data:** [JSON](../howto/data/cable-tray-sizes.json) · [Ladder, ventilated and solid-bottom tray CSV](../howto/data/cable-tray-sizes-trays.csv) · [Wire mesh (basket) tray CSV](../howto/data/cable-tray-sizes-basket.csv)
-- **To be verified:** NEMA VE 1 standard widths, loading depths and metric designations (#707); Wire basket sizes against makers' catalogs (#707); NEC 392.22(A) fill for basket tray, with the AHJ
+- **To be verified:** NEMA BI 50015 (formerly VE 1) standard widths, loading depths and metric designations (#707); Wire basket sizes against makers' catalogs (#707); NEC 392.22(A) fill for basket tray, with the AHJ
 
 ### Duct banks and conduit colors: a section and the color code
 
