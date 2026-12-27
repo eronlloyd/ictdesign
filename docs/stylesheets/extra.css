@@ -20,7 +20,7 @@
 .md-typeset .hero-logo .twemoji {
   display: block;
   width: 100%;
-  max-width: 17rem;
+  max-width: 22rem;
   height: auto;
 }
 .md-typeset .hero-logo .twemoji svg {
@@ -146,7 +146,8 @@
 .brand-accent {
   fill: var(--ict-brand-accent);
 }
-/* In the header and the phone menu the logo says the name, so the text beside it is hidden. */
+/* In the header and the phone menu the logo says the name, so the text beside it is hidden. The
+   theme gives a logo a square button, so the phone menu's is let out to the logo's width. */
 .md-header__button.md-logo,
 .md-nav--primary .md-nav__title[for="__drawer"] .md-logo {
   color: var(--ict-brand-ink);
@@ -158,6 +159,9 @@
 }
 .md-nav--primary .md-nav__title[for="__drawer"] {
   font-size: 0;
+}
+.md-nav--primary .md-nav__title[for="__drawer"] .md-logo {
+  width: auto;
 }
 @media screen and (min-width: 76.25em) {
   .md-header__title:not(.md-header__title--active) .md-header__topic:first-child {
