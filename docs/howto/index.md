@@ -175,6 +175,9 @@ package covers.
 - [Reserve areas of a hall's floor](reserve-floor-areas.md): name a hall's floor tiles as a grid and
   keep areas free for a parked lift, staging or later growth: by tiles, by an exact corner and size,
   or near a door, checked against cabinets, corridors, walks and floor load.
+- [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
+  grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
+  panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
