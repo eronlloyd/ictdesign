@@ -66,6 +66,7 @@ from .services import ServiceError
 if TYPE_CHECKING:
     from ..spaces.floor import Layout, PlacedRack
     from ..spaces.racks import Opening, VerticalManager
+    from .components import Component
 
 __all__ = ["Link", "Connection", "OVER_FRONT", "link", "connect", "check_connections"]
 
@@ -151,7 +152,7 @@ class _Source:
     tray: bool
 
 
-def _sources(layout: Layout, parts) -> list[_Source]:
+def _sources(layout: Layout, parts: Sequence[Component]) -> list[_Source]:
     out = []
     for r in layout.service_runs:
         (ax, ay), (bx, by) = r.points
@@ -229,7 +230,7 @@ def _under(o: Opening, m: VerticalManager, end_mm: float) -> _Entry | None:
 def _front(p: PlacedRack, top: float) -> list[list[_Entry]]:
     """The ways over a cabinet's front, for each bundle in turn: at the left and the right of the
     equipment, down to each horizontal manager in the front, the highest first."""
-    from ..spaces.floor import frame
+    from ..spaces.rack_views import frame
     from .managers import side_width_mm
 
     kind = p.rack.rack_type
@@ -340,7 +341,7 @@ class _Way:
                 for way in ("less", "more"):
                     start.append(((n, s.at_mm, mid, way, s.half_mm), g[3]))
 
-        def expand(state: Any, cost: float):
+        def expand(state: Any, cost: float) -> Iterator[tuple[Any, float, None]]:
             n, c, z, way, kept = state
             if way == "in":
                 return

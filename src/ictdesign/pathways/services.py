@@ -72,7 +72,7 @@ class ServiceError(ICTDesignError):
 @cache
 def service_rule(slug: str) -> float:
     """A number of ``data/row_services.toml``, by its slug."""
-    return by_slug("row_services", "rule")[slug]["value"]
+    return float(by_slug("row_services", "rule")[slug]["value"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +90,7 @@ class RowService:
     name: str = ""
     drip_pan: bool = False
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.kind not in SERVICES:
             raise ServiceError(f"No service is called {self.kind!r}: one of {', '.join(SERVICES)}.")
 
@@ -111,7 +111,7 @@ class ServiceRun:
     wall_mm: float = 0.0  # of a pipe
     drip_pan: bool = False
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         (ax, ay), (bx, by) = self.points
         if (ax == bx) == (ay == by):
             raise ServiceError(f"{self.name}: it runs straight, along x or y.")
