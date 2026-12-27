@@ -6,6 +6,8 @@
   ``Frame``, with its cut list and its parts for ``parts.assembly.bom``;
 * ``supports.checks``: the load on every member, joint, rod and anchor of a frame, what is over
   its rating, and the anchor loads the structural engineer needs;
+* ``supports.grids``: ceiling grids of channel on rods, laid out around columns and beams, and
+  bridges from beam to beam; ``supports.frame_views`` draws a frame in plan;
 * ``supports.racking`` and ``supports.racking_views``: racking of steel posts and beams that stands
   on the floor and carries the trays over a pod, its checks and its drawing.
 

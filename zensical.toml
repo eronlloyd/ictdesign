@@ -179,6 +179,7 @@ nav = [
       { "pathways.ductbank" = "reference/pathways/ductbank.md" },
       { "pathways.ductbank_views" = "reference/pathways/ductbank_views.md" },
       { "pathways.firestop" = "reference/pathways/firestop.md" },
+      { "pathways.grids" = "reference/pathways/grids.md" },
       { "pathways.grips" = "reference/pathways/grips.md" },
       { "pathways.locates" = "reference/pathways/locates.md" },
       { "pathways.managers" = "reference/pathways/managers.md" },
@@ -204,7 +205,9 @@ nav = [
     { "Supports" = [
       "reference/supports/index.md",
       { "supports.checks" = "reference/supports/checks.md" },
+      { "supports.frame_views" = "reference/supports/frame_views.md" },
       { "supports.frames" = "reference/supports/frames.md" },
+      { "supports.grids" = "reference/supports/grids.md" },
       { "supports.racking" = "reference/supports/racking.md" },
       { "supports.racking_views" = "reference/supports/racking_views.md" },
       { "supports.strut" = "reference/supports/strut.md" },
