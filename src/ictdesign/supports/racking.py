@@ -34,6 +34,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from itertools import pairwise
+from typing import Any
 
 from ..data import by_slug
 from ..parts.assembly import Line, PartType
@@ -43,7 +44,7 @@ from ..units import in2_to_mm2, in_to_mm, lb_per_ft_to_kg_per_m, psi_to_mpa
 from .checks import Check, _beam, _solve
 from .strut import G_N_PER_KG, SupportError
 
-__all__ = ["Tube", "tubes", "tube", "rule", "allowable_compression_kg", "Racking", "Carried",
+__all__ = ["Tube", "tubes", "tube", "rule", "allowable_compression_kg", "Joist", "Racking", "Carried",
            "Resting", "PostLoad", "RackingResult", "analyze_racking", "lightest"]  # fmt: skip
 
 POST_KIND = "racking-post"  # the kind of ``spaces.floor.Keepout`` a post of a racking is
@@ -127,9 +128,40 @@ def allowable_compression_kg(t: str | Tube, length_mm: float) -> float:
 
 
 @dataclass(frozen=True, slots=True)
+class Joist:
+    """A piece between two beams, along x or y from ``start`` to ``end``, for what spans less than a
+    bay: trays of wire basket need a support about every 1.5 m. It is the beams' tube, level with
+    them, and rests on them without holding them against turning."""
+
+    start: Point
+    end: Point
+
+    def __post_init__(self):
+        if not (self.start[0] < self.end[0]) ^ (self.start[1] < self.end[1]) or (
+            self.start[0] > self.end[0] or self.start[1] > self.end[1]):  # fmt: skip
+            raise SupportError("A joist runs along x or y, toward the higher number.")
+
+    @property
+    def axis(self) -> int:
+        """The way it runs: 0 for x, 1 for y."""
+        return 0 if self.start[1] == self.end[1] else 1
+
+    @property
+    def at_mm(self) -> float:
+        """Where its line is, across the way it runs."""
+        return self.start[1 - self.axis]
+
+    @property
+    def span_mm(self) -> float:
+        """How far it spans."""
+        return self.end[self.axis] - self.start[self.axis]
+
+
+@dataclass(frozen=True, slots=True)
 class Racking:
     """Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``,
-    joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes."""
+    joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes.
+    ``joists`` lie between the beams at every level."""
 
     name: str
     xs_mm: tuple[float, ...]
@@ -138,6 +170,7 @@ class Racking:
     post: str = "hss-4x4x1/4"
     beam: str = "hss-3x3x3/16"
     without: tuple[Point, ...] = ()
+    joists: tuple[Joist, ...] = ()
     kind: str = field(default="racking", init=False)
 
     def __post_init__(self):
@@ -154,6 +187,13 @@ class Racking:
             for line in self._lines(axis):
                 if len(line[1]) < 2:
                     raise SupportError(f"{self.name}: a line of posts needs at least two.")
+        for j in self.joists:
+            lines = dict(self._lines(1 - j.axis))
+            for end in (j.start, j.end):
+                posts = lines.get(end[j.axis])
+                if posts is None or not posts[0] < j.at_mm < posts[-1]:
+                    raise SupportError(f"{self.name}: a joist ends at {end[0]:g}, {end[1]:g}, "
+                                       "where there is no beam.")  # fmt: skip
 
     @property
     def posts(self) -> list[Point]:
@@ -188,9 +228,12 @@ class Racking:
         along = 0 if start[1] == end[1] else 1
         a, b = sorted((start[along], end[along]))
         side = start[1 - along]
-        return [v for v, posts in self._lines(1 - along)
-                if a - _ON_MM <= v <= b + _ON_MM and posts[0] - _ON_MM <= side - width_mm / 2
-                and side + width_mm / 2 <= posts[-1] + _ON_MM]  # fmt: skip
+        pieces = [(v, posts[0], posts[-1]) for v, posts in self._lines(1 - along)]
+        pieces += [(j.at_mm, j.start[j.axis], j.end[j.axis]) for j in self.joists
+                   if j.axis == 1 - along]  # fmt: skip
+        return sorted({v for v, lo, hi in pieces if a - _ON_MM <= v <= b + _ON_MM
+                       and lo - _ON_MM <= side - width_mm / 2
+                       and side + width_mm / 2 <= hi + _ON_MM})  # fmt: skip
 
     @property
     def clear_mm(self) -> float:
@@ -215,17 +258,24 @@ class Racking:
 
     @property
     def weight_kg(self) -> float:
-        """The weight of its posts and beams."""
+        """The weight of its posts, beams and joists."""
         return round(sum(q * w for q, w in self._steel()), 1)
 
     def _steel(self) -> list[tuple[float, float]]:
         post, beam = tube(self.post), tube(self.beam)
         lengths = sum(math.dist(a, b) - post.side_mm for a, b, _ in self.beams) / 1000
+        lengths += sum(mm * n for mm, n in self._joist_cuts().items()) / 1000
         return [(len(self.posts) * self.levels_mm[-1] / 1000, post.weight_kg_per_m),
                 (lengths, beam.weight_kg_per_m)]  # fmt: skip
 
+    def _joist_cuts(self) -> Counter[int]:
+        """How many joists of each length to cut."""
+        side = tube(self.beam).side_mm
+        return Counter(round(j.span_mm - side) for j in self.joists for _ in self.levels_mm)
+
     def parts(self) -> tuple[Line, ...]:
-        """Its posts and beams by length, base plates, joints and floor anchors, for
+        """Its posts and beams by length (joists count as beams), base plates, joints and floor
+        anchors, for
         ``parts.assembly.bom``. Four anchors a base plate is typical (needs validation, pending)."""
         out = []
         for t, role, (length, _) in zip((tube(self.post), tube(self.beam)), ("post", "beam"),
@@ -238,17 +288,23 @@ class Racking:
                                  "base-plate", "accessory"), n))  # fmt: skip
         out.append(Line(PartType("generic:racking-beam-joint", "Rigid beam to post joint",
                                  "beam-joint", "accessory"), 2 * len(self.beams)))  # fmt: skip
+        if self.joists:
+            out.append(Line(PartType("generic:racking-joist-seat", "Seat for the end of a joist",
+                                     "joist-seat", "accessory"),
+                            2 * len(self.joists) * len(self.levels_mm)))  # fmt: skip
         out.append(Line(PartType("generic:racking-floor-anchor", "Floor anchor for a base plate",
                                  "floor-anchor", "hardware"), 4 * n))  # fmt: skip
         return tuple(out)
 
     def cut_list(self) -> list[tuple[int, str, int]]:
-        """What to cut: (quantity, part, length in mm), posts first, longest beams first."""
+        """What to cut: (quantity, part, length in mm), posts first, then beams and joists, the
+        longest of each first."""
         post, beam = tube(self.post), tube(self.beam)
         cuts = Counter(round(math.dist(a, b) - post.side_mm) for a, b, _ in self.beams)
         return [(len(self.posts), f"{post.name}, post", round(self.levels_mm[-1])),
-                *((n, f"{beam.name}, beam", mm)
-                  for mm, n in sorted(cuts.items(), reverse=True))]  # fmt: skip
+                *((n, f"{beam.name}, {what}", mm)
+                  for what, of in (("beam", cuts), ("joist", self._joist_cuts()))
+                  for mm, n in sorted(of.items(), reverse=True))]  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -334,13 +390,15 @@ def analyze_racking(racking: Racking, carried: Iterable[Carried | Resting]) -> R
     beam, post = tube(racking.beam), tube(racking.post)
     own = beam.weight_kg_per_m / 1000 * G_N_PER_KG
     # (axis, line, level) -> the loads on that line of beams, along the axis
-    loads: dict[tuple[int, float, int], list[Spread]] = {}
+    # and, until ``_joists`` passes them on, (joist, level) -> the loads on it
+    loads: dict[Any, list[Spread]] = {}
     for c in carried:
         if isinstance(c, Resting):
             _rest(racking, c, loads, problems)
         else:
             _put(racking, c, loads, problems)
     checks: list[Check] = []
+    _joists(racking, loads, checks)
     down: dict[Point, float] = dict.fromkeys(
         racking.posts, post.weight_kg_per_m / 1000 * racking.levels_mm[-1] * G_N_PER_KG
     )
@@ -411,6 +469,39 @@ def _level(racking: Racking, c, problems: list[Problem]) -> int | None:
     return level
 
 
+def _land(racking: Racking, axis: int, at: float, level: int, spread: Spread,
+          loads: dict) -> bool:  # fmt: skip
+    """Put a load on the line of beams, or the joist, that runs along ``axis`` at ``at``: whether
+    there is one under all of it."""
+    lo, hi, _ = spread
+    for v, posts in racking._lines(axis):
+        if abs(v - at) <= _ON_MM and posts[0] - _ON_MM <= lo and hi <= posts[-1] + _ON_MM:
+            loads.setdefault((axis, v, level), []).append(spread)
+            return True
+    for j in racking.joists:
+        if (j.axis == axis and abs(j.at_mm - at) <= _ON_MM and j.start[axis] - _ON_MM <= lo
+                and hi <= j.end[axis] + _ON_MM):  # fmt: skip
+            loads.setdefault((j, level), []).append(spread)
+            return True
+    return False
+
+
+def _joists(racking: Racking, loads: dict, checks: list[Check]) -> None:
+    """Every joist under its load and its own weight, and what each end puts on its beam."""
+    t = tube(racking.beam)
+    own = t.weight_kg_per_m / 1000 * G_N_PER_KG
+    for j in racking.joists:
+        a, b, half = j.start[j.axis], j.end[j.axis], t.side_mm / 2
+        for i in range(len(racking.levels_mm)):
+            here = [(a, b, own), *loads.pop((j, i), ())]
+            _check_beam(racking, j.axis, j.at_mm, a, b, i, here, checks)
+            far = sum(q * (e - s) * ((s + e) / 2 - a) for s, e, q in here) / (b - a)
+            total = sum(q * (e - s) for s, e, q in here)
+            for end, n in ((a, total - far), (b, far)):
+                loads.setdefault((1 - j.axis, end, i), []).append(
+                    (j.at_mm - half, j.at_mm + half, n / t.side_mm))  # fmt: skip
+
+
 def _rest(racking: Racking, c: Resting, loads: dict, problems: list[Problem]) -> None:
     """``c`` on the one beam it names."""
     level = _level(racking, c, problems)
@@ -418,13 +509,9 @@ def _rest(racking: Racking, c: Resting, loads: dict, problems: list[Problem]) ->
         return
     mid = c.at[c.axis]
     lo, hi = mid - c.width_mm / 2, mid + c.width_mm / 2
-    for v, posts in racking._lines(c.axis):
-        if (abs(v - c.at[1 - c.axis]) <= _ON_MM and posts[0] - _ON_MM <= lo
-                and hi <= posts[-1] + _ON_MM):  # fmt: skip
-            loads.setdefault((c.axis, v, level), []).append(
-                (lo, hi, c.kg * G_N_PER_KG / c.width_mm)
-            )
-            return
+    if _land(racking, c.axis, c.at[1 - c.axis], level, (lo, hi, c.kg * G_N_PER_KG / c.width_mm),
+             loads):  # fmt: skip
+        return
     problems.append(Problem("not-carried", f"{c.name} has no beam of {racking.name} under it.",
                             (c.name, racking.name)))  # fmt: skip
 
@@ -459,30 +546,36 @@ def _put(racking: Racking, c: Carried, loads: dict, problems: list[Problem]) -> 
         start = a if i == 0 else (under[i - 1] + v) / 2
         end = b if i == len(under) - 1 else (v + under[i + 1]) / 2
         n = c.kg_per_m * (end - start) / 1000 * G_N_PER_KG
-        loads.setdefault((across, v, level), []).append((lo, hi, n / c.width_mm))
+        _land(racking, across, v, level, (lo, hi, n / c.width_mm), loads)
 
 
 def _check_beams(racking: Racking, axis: int, at: float, posts: Sequence[float],
                  on: Sequence[Sequence[Spread]], checks: list[Check]) -> None:  # fmt: skip
     """The worst beam in bending and in sag so far, each worked out on two simple supports."""
-    t = tube(racking.beam)
     for i, spreads in enumerate(on):
         for a, b in pairwise(posts):
-            here = [(max(s, a) - a, min(e, b) - a, q) for s, e, q in spreads if s < b and e > a]
-            span = b - a
-            solved = _beam(span, _modulus_mpa() * t.inertia_mm4, [0, span], [], here)
-            where = "xy"[axis] + f" from {a:g} to {b:g} at {at:g}, level {i + 1}"
-            for c in (
-                Check(f"{racking.name} beam along {where}", "bending",
-                      round(max(solved.moment_nmm) / 1000, 1), round(t.moment_n_m, 1), "N·m"),
-                Check(f"{racking.name} beam along {where}", "sag",
-                      round(max(solved.sag_mm), 2), round(span / rule("sag-ratio"), 2), "mm"),
-            ):  # fmt: skip
-                was = next((o for o in checks if o.kind == c.kind), None)
-                if was is None:
-                    checks.append(c)
-                elif c.value / c.limit > was.value / was.limit:
-                    checks[checks.index(was)] = c
+            _check_beam(racking, axis, at, a, b, i, spreads, checks)
+
+
+def _check_beam(racking: Racking, axis: int, at: float, a: float, b: float, level: int,
+                spreads: Sequence[Spread], checks: list[Check]) -> None:  # fmt: skip
+    """One beam or joist, from ``a`` to ``b``, in place of the worst so far if it is worse."""
+    t = tube(racking.beam)
+    here = [(max(s, a) - a, min(e, b) - a, q) for s, e, q in spreads if s < b and e > a]
+    span = b - a
+    solved = _beam(span, _modulus_mpa() * t.inertia_mm4, [0, span], [], here)
+    where = "xy"[axis] + f" from {a:g} to {b:g} at {at:g}, level {level + 1}"
+    for c in (
+        Check(f"{racking.name} beam along {where}", "bending",
+              round(max(solved.moment_nmm) / 1000, 1), round(t.moment_n_m, 1), "N·m"),
+        Check(f"{racking.name} beam along {where}", "sag",
+              round(max(solved.sag_mm), 2), round(span / rule("sag-ratio"), 2), "mm"),
+    ):  # fmt: skip
+        was = next((o for o in checks if o.kind == c.kind), None)
+        if was is None:
+            checks.append(c)
+        elif c.value / c.limit > was.value / was.limit:
+            checks[checks.index(was)] = c
 
 
 def _check_posts(racking: Racking, bends: dict, thrust: dict, problems: list[Problem]) -> Check:
