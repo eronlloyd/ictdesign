@@ -221,6 +221,9 @@ package covers.
 - [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): fit a colocation cage onto a
   raised floor that is already there: measure the floor, find the panels to change for the cabinets
   and their way in, add trays, airflow panels and bonding, and hand it over as an IFC model.
+- [Check that two MDAs' trunks run apart](diverse-trunks.md): check that two MDAs' trunks run apart:
+  the trays and corridors they share, the pods one cut takes off both, and the same check with the
+  routing engine.
 - [Check a hall's structural loads](structural-loads.md): what a planned hall puts on its floor and
   roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
   engineer's ratings or assumed ones.

@@ -1,10 +1,10 @@
 """What a hall plan's search found, as plain data and as a drawing (#994).
 
 ``results`` gives each layout with what its rules measure, the most pods the room could hold, and
-notes on the best layout: cables too short for their run or with no stock lengths, what closing its
-aisles takes, where its reserved areas are, how far each load of equipment goes, and what it puts on
-the structure. ``plan`` draws
-a layout with how full its trays are.
+notes on the best layout: cables too short for their run or with no stock lengths, what the trunks
+of its MDAs share, what closing its aisles takes, where its reserved areas are, how far each load of
+equipment goes, and what it puts on the structure. ``plan`` draws a layout with how full its trays
+are.
 ``ictutils hall-plan`` and the MCP server's ``hall_plan`` tool say the same, from here.
 
 >>> from ictdesign.planning.floor.hall_file import example
@@ -14,7 +14,7 @@ a layout with how full its trays are.
 >>> found = search(**request, target_value=8)
 >>> said = results(hall, request["rules"], found)
 >>> said["layouts"][0]["goals"]["pods"], said["most_pods_possible"], len(said["notes"])
-(8, 9, 2)
+(8, 9, 3)
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from ..structural_loads import add_loads
 from .areas import RESERVED, add_grid
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
+from .diverse_paths import diverse_paths
 from .doors import door_ways, pod_walks
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     from ...supports.makers_grids import GridCheck
     from ..structural_loads import HallLoads
     from .cameras import CameraPlan
+    from .diverse_paths import SharedPaths
     from .equipment import EquipmentRoutes
     from .hall_file import HallFile
     from .hall_wifi import WirelessPlan
@@ -201,6 +203,10 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         the makers' grids that hold the best layout's trays: each ``system``, its hangers
         ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of its
         rating.
+        When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
+        layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
+        the ``corridors`` and the ``shared_tray_m``, and the pods that losing one tray or fitting
+        ``cut_off`` from both.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
@@ -208,6 +214,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
     billed = None
     doors: dict[str, Any] = {}
     floor: dict[str, Any] = {}
+    paths: tuple[SharedPaths, ...] = ()
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
     if found.crowded and found.designs:
@@ -218,6 +225,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         billed = bill(hall, best) if hall.cables() else None
         notes += _too_short(best.cabling, hall.stock_lengths())
         notes += billed.notes() if billed else []
+        paths = diverse_paths(best.cabling)
+        notes += [_apart(x) for x in paths]
         notes += _closed(hall, rules, closed)
         notes += _racked(made)
         notes += _distribution(best.plan)
@@ -248,6 +257,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                         for n, m in enumerate(made, 1) for d in [m.design]],
             **({"ceilings": [_grid(c) for c in ceilings]} if hall.ceiling else {}),
             **_scenarios(hall, rules, made), **floor,
+            **({"paths": [_shared(x) for x in paths]} if paths else {}),
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             **doors,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
@@ -500,6 +510,35 @@ def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
              f"with {_count(blanks, 'blanking panel')}; "
              f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
     return notes + _first(hall.check_closed(closed, rules))
+
+
+def _shared(x: SharedPaths) -> dict[str, Any]:
+    """What two MDAs' trunks share, in numbers."""
+    return {"a": x.a, "b": x.b, "gap_m": x.gap_m, "diverse": x.diverse,
+            "corridors": list(x.corridors), "shared_tray_m": round(x.shared_m, 3),
+            "cut_off": list(x.cut_off)}  # fmt: skip
+
+
+def _apart(x: SharedPaths) -> str:
+    """Whether two MDAs' trunks run apart, in one note."""
+    if x.diverse:
+        return f"the trunks of {x.a} and {x.b} share no tray and no main corridor."
+    if not (x.a_trunks and x.b_trunks):
+        return x.problems()[0].message
+    corridors = f"main corridor{'s' if x.corridors[1:] else ''} {_and(map(str, x.corridors))}"
+    what = [corridors] if x.corridors else []
+    if x.trays:
+        what.append(f"{fmt(x.shared_m, 'length_m', places=1)} of tray")
+    if x.cut_off:
+        lost = f"Losing one tray or fitting can take a pod off both: {_and(x.cut_off)}."
+    else:
+        lost = "No pod loses both to one tray or fitting."
+    return f"the trunks of {x.a} and {x.b} share {_and(what)}. {lost}"
+
+
+def _and(names: Iterable[str]) -> str:
+    *some, last = names
+    return f"{', '.join(some)} and {last}" if some else last
 
 
 def _distribution(plan: PodPlan) -> list[str]:
