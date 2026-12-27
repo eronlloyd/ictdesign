@@ -81,7 +81,7 @@ side, and each rod runs from the ceiling to just under the strut:
 >>> for q, unit, slug, name, level in bom(lay):
 ...     print(f"{q:>5.4g} {unit:<4} {slug}")
     9 each generic:basket-12x4-straight
-6.367 m    generic:strut-41x41-12ga-slotted
+7.823 m    generic:strut-41x41-12ga-slotted
 19.36 m    generic:rod-3-8
    28 each generic:hold-down-clip
    32 each generic:basket-splice-kit
@@ -146,7 +146,7 @@ rod in a channel cast into the slab holds:
 
 ```pycon
 >>> print(check_trapezes(hall, share=True)[1][1].problems[0])
-error (anchor-load): rod-1: the beam clamp holds 185.1 kg, over its 149.7 kg rating.
+error (anchor-load): rod-1: the beam clamp holds 185.3 kg, over its 149.7 kg rating.
 >>> stronger = TrapezeParts(size="1/2", anchor="channel-insert")
 >>> [p for _, r in check_trapezes(hall, share=True, made_of=stronger) for p in r.problems]
 []
@@ -189,7 +189,7 @@ the conduit's trade size, rounded up to a stock box:
     1 each conduit:emt-103-elbow-90-r48in
     1 each generic:pull-box-36in
     7 each conduit:emt-103-coupling
-2.114 m    generic:strut-41x41-12ga-slotted
+2.946 m    generic:strut-41x41-12ga-slotted
 9.461 m    generic:rod-3-8
     8 each conduit:emt-103-conduit-clamp
     4 each conduit:emt-103-box-connector

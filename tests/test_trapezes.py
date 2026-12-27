@@ -62,7 +62,7 @@ def test_stacked_and_side_by_side_trays_share(turn):
     assert {tuple(h.pathway for h in t.holds) for t in found} == {("Top", "Side", "Low"), ("Far",)}
     t = found[0]
     assert [m.z_mm for m in t.frame.members] == [3400, 3000]
-    assert t.frame.members[0].length_mm == pytest.approx(500 + 304.8 + 150)
+    assert t.frame.members[0].length_mm == pytest.approx(500 + 304.8 + 254)
     # Each tray sits on the strut where it is in plan.
     for h in t.holds:
         c = next(c for c in supports if c.key == h.key)

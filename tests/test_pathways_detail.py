@@ -146,7 +146,7 @@ def test_rods_straddle_the_tray():
 def test_support_clash_with_an_overhead_keepout():
     lay = room()
     assert components.check_supports(lay) == []  # a support within 2 ft of the bend each side
-    lay.floor.keepouts.append(Keepout("Light", rect(2700, 550, 150, 150), "lighting", 2700, 2800))
+    lay.floor.keepouts.append(Keepout("Light", rect(2700, 500, 150, 150), "lighting", 2700, 2800))
     clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
     assert len(clash) == 1
     assert clash[0].refs == ("pathway:Tray:1:support:2", "Light")
@@ -158,9 +158,9 @@ def test_support_clash_with_an_overhead_keepout():
     assert len(rings) == 2
     rings = [r for r in rings if getattr(r, "meta", None) and r.meta.kind == "problem"]
     assert len(rings) == 1
-    assert (round(rings[0].cx), round(rings[0].cy)) == (2771, 638)
+    assert (round(rings[0].cx), round(rings[0].cy)) == (2771, 586)
     # Below the tray, or on the floor, it is no clash.
-    lay.floor.keepouts[-1] = Keepout("Light", rect(2700, 550, 150, 150), "lighting", 1000, 2000)
+    lay.floor.keepouts[-1] = Keepout("Light", rect(2700, 500, 150, 150), "lighting", 1000, 2000)
     assert not [p for p in components.check_supports(lay) if p.kind == "support-clash"]
 
 

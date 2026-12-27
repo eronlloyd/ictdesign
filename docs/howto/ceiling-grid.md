@@ -125,10 +125,10 @@ nearer the first beam:
 >>> from ictdesign.supports.frames import Tier, cut_list
 >>> from ictdesign.supports.grids import beam_bridge
 >>> bridge = beam_bridge("Bridge 1", 3000, [Tier(3200, 600)], z_mm=4100, at_mm=1000)
->>> held = analyze(bridge, [Load("tier-1", 90, 75, 675, "Tray")])
+>>> held = analyze(bridge, [Load("tier-1", 90, 127, 727, "Tray")])
 >>> for problem in held.problems:
 ...     print(problem)
-error (bending): bridge: bending reaches 552.0 N·m, over the 428.8 N·m rating.
+error (bending): bridge: bending reaches 538.0 N·m, over the 428.8 N·m rating.
 ```
 
 A single channel is not strong enough over that length, so take two back to back:
@@ -137,12 +137,12 @@ A single channel is not strong enough over that length, so take two back to back
 >>> bridge = beam_bridge(
 ...     "Bridge 1", 3000, [Tier(3200, 600)], z_mm=4100, at_mm=1000, bridge="41x83-12ga-double"
 ... )
->>> held = analyze(bridge, [Load("tier-1", 90, 75, 675, "Tray")])
+>>> held = analyze(bridge, [Load("tier-1", 90, 127, 727, "Tray")])
 >>> held.problems, [(a.name, a.load_kg) for a in held.anchors]
-((), [('seat-1', 76.2), ('seat-2', 45.2)])
+((), [('seat-1', 76.4), ('seat-2', 45.3)])
 >>> for row in cut_list([bridge]):
 ...     print(row)
-(1, 'Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted', 750)
+(1, 'Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted', 854)
 (1, 'Strut channel, 1-5/8 x 6-1/2 in, 12 gauge, back to back, slotted', 3150)
 (2, 'Threaded rod, 3/8 in', 827)
 ```

@@ -5,8 +5,8 @@ the way a viewer shows it, with no dependency: each solid's faces turned to the 
 the model's colors (``ifc.model.STYLES``, or a style file's materials), shaded by the way they
 face, far ones first. Spaces
 and keepouts are drawn as outlines so they do not hide what is in them; cables are drawn along
-their path. It is a quick look for docs and reports, not a renderer: faces are sorted by their
-middles, which is right for the boxes and runs of a telecom room.
+their path. What hides what is worked out exactly (``geometry.visible.paint_order``), and a face
+is cut only where it has to be, so the picture stays a small vector drawing.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.ifc.model import ifc_model
@@ -25,6 +25,7 @@ from itertools import pairwise
 
 from ..draw import Drawing, Polygon, Polyline, Style, Text
 from ..draw.styles import StyleSheet, material_of
+from ..geometry.visible import Piece, Surface, paint_order
 from .model import Element, Geometry, IfcModel, element_record, surface
 
 __all__ = ["model_view", "projection"]
@@ -42,14 +43,14 @@ def _world(e: Element, p) -> tuple[float, float, float]:
     return ox + p[0] * ax - p[1] * ay, oy + p[0] * ay + p[1] * ax, oz + p[2]
 
 
-def _faces(g: Geometry) -> list[list[tuple[float, float, float]]]:
+def _faces(g: Geometry) -> list[tuple[list, list]]:
+    """A geometry's faces, each as the points of its outline and of its holes."""
     from .write import _mesh
 
-    if g.kind == "mesh":
-        pts, faces = list(g.points), [(list(o), [list(h) for h in hs]) for o, hs in g.faces]
-    else:
-        pts, faces = _mesh(g)
-    return [[(pts[i][0], pts[i][1], pts[i][2]) for i in outer] for outer, _ in faces]
+    pts, faces = _mesh(g)
+    at = [(p[0], p[1], p[2]) for p in pts]
+    return [([at[i] for i in outer], [[at[i] for i in h] for h in holes])
+            for outer, holes in faces]  # fmt: skip
 
 
 def _normal(face) -> tuple[float, float, float]:
@@ -61,37 +62,6 @@ def _normal(face) -> tuple[float, float, float]:
         ny += (z0 - z1) * (x0 + x1)
         nz += (x0 - x1) * (y0 + y1)
     return nx, ny, nz
-
-
-PIECE_MM = 250.0  # long faces are cut into pieces this long, so they sort by depth
-LONG = 3.0  # a face this many times longer than it is wide is a long one
-
-
-def _pieces(face):
-    """A long, thin four-sided face (a hanger rod, a tray's side or floor) cut across into
-    pieces ``PIECE_MM`` long, so it sorts by depth piece by piece rather than by its middle,
-    each with the sides (0 to 3, from its first corner) on the face's edge. Any other face
-    comes back whole, with ``None``."""
-    if len(face) != 4:
-        return [(face, None)]
-    a, b, c, d = face
-    ab, ad = max(math.dist(a, b), math.dist(d, c)), max(math.dist(a, d), math.dist(b, c))
-    if max(ab, ad) <= PIECE_MM or max(ab, ad) < LONG * min(ab, ad):
-        return [(face, None)]  # short, or squat like a cabinet's side: sorts well whole
-    n = max(1, math.ceil(ab / PIECE_MM)) if ab > ad else 1
-    m = max(1, math.ceil(ad / PIECE_MM)) if ad >= ab else 1
-
-    def at(i, j):  # i of n along a to b, j of m along a to d
-        u, v = i / n, j / m
-        return tuple((1 - u) * (1 - v) * a[k] + u * (1 - v) * b[k] + u * v * c[k]
-                     + (1 - u) * v * d[k] for k in range(3))  # fmt: skip
-
-    out = []
-    for i in range(n):
-        for j in range(m):
-            sides = [s for s, edge in enumerate((j == 0, i == n - 1, j == m - 1, i == 0)) if edge]
-            out.append(([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], sides))
-    return out
 
 
 def projection(azimuth_deg: float = 30.0, elevation_deg: float = 35.0, *, plan: bool = False):
@@ -173,7 +143,8 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     project = projection(azimuth_deg, elevation_deg)
 
     types = {t.key: t for t in model.types}
-    faces: list[tuple[float, Polygon | Polyline]] = []
+    faces: list[Surface] = []
+    looks: list[tuple[str, str, str]] = []  # each face's fill, edge and style
     lines: list[Polygon | Polyline] = []
     see_through: dict[str, Style] = {}
     for e in model.spaces + model.zones + model.elements:
@@ -189,14 +160,13 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
         for g in geometry:
             if g.kind == "disk":
                 pts = [project(_world(e, p)) for p in g.path]
-                for p0, p1 in pairwise(pts):
-                    faces.append(((p0[2] + p1[2]) / 2 - 1.0, Polyline(
-                        ((p0[0], p0[1]), (p1[0], p1[1])), stroke=_hex(rgb, 1.0),
-                        width=max(2 * g.radius, 4.0))))  # fmt: skip
+                width = max(2 * g.radius, 4.0)
+                faces.extend(Surface(ends, width=width) for ends in pairwise(pts))
+                looks.extend([("", _hex(rgb, 1.0), "")] * (len(pts) - 1))
                 continue
             all_faces = _faces(g)
-            bottom = min(p[2] for f in all_faces for p in f)
-            for face in all_faces:
+            bottom = min(p[2] for f, _ in all_faces for p in f)
+            for face, holes in all_faces:
                 world = [_world(e, p) for p in face]
                 if e.ifc_class in _OUTLINED:
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
@@ -215,33 +185,40 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 fill, edge = _hex(rgb, k), _hex(rgb, k * 0.8)
                 if mat is not None and mat.edges:
                     edge = mat.edges
-                for piece, sides in _pieces(world):
-                    pts2 = [project(p) for p in piece]
-                    depth = sum(p[2] for p in pts2) / len(pts2)
-                    flat = tuple((p[0], p[1]) for p in pts2)
-                    if sides is None:
-                        faces.append((depth, Polygon(flat, fill=fill, stroke=edge, width=1.0,
-                                                     style=look)))  # fmt: skip
-                        continue
-                    faces.append((depth, Polygon(flat, fill=fill, stroke=fill, width=1.0,
-                                                 style=look)))  # fmt: skip
-                    faces.extend((depth - 0.01, Polyline((flat[i], flat[(i + 1) % 4]),
-                                                         stroke=edge, width=1.0))
-                                 for i in sides)  # fmt: skip
+                faces.append(Surface(
+                    tuple(project(p) for p in world),
+                    tuple(tuple(project(_world(e, p)) for p in h) for h in holes)))  # fmt: skip
+                looks.append((fill, edge, look))
     d = Drawing(title=title or model.story)
     d.styles.update(see_through)
     d.add(*lines)
-    d.add(*(shape for _, shape in sorted(faces, key=lambda f: -f[0])))
+    for piece in paint_order(faces):
+        _paint(d, piece, faces[piece.index], *looks[piece.index])
     if labels:
         for e in model.elements:
             if e.ifc_class == "IfcFurniture":
                 shell = types[e.type_key].geometry if e.type_key in types else ()
-                top = max((p[2] for g in shell for f in _faces(g) for p in f), default=2000.0)
+                top = max((p[2] for g in shell for f, _ in _faces(g) for p in f), default=2000.0)
                 u, v, _ = project(_world(e, (300.0, 500.0, top + 150)))
                 d.add(Text(u, v, e.name, 140.0, color="#111111", halo="#ffffff",
                            halo_width=18.0))  # fmt: skip
         _label_site(d, model, project)
     return d.fit(200.0)
+
+
+def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: str) -> None:
+    """Draw a face in one shape when it is whole, or its parts and then its own edges."""
+    if face.width:
+        d.add(*(Polyline(p, stroke=edge, width=face.width) for p in piece.parts))
+        return
+    if piece.whole and not face.holes:
+        d.add(Polygon(tuple((x, y) for x, y, _ in face.outline), fill=fill, stroke=edge,
+                      width=1.0, style=look))  # fmt: skip
+        return
+    # a line of the fill's color closes the hairline between two parts; it would show in glass
+    seam = None if look else fill
+    d.add(*(Polygon(p, fill=fill, stroke=seam, width=1.0, style=look) for p in piece.parts))
+    d.add(*(Polyline(ends, stroke=edge, width=1.0) for ends in piece.edges))
 
 
 def _label_site(d: Drawing, model: IfcModel, project) -> None:
@@ -256,7 +233,7 @@ def _label_site(d: Drawing, model: IfcModel, project) -> None:
     size = max(140.0, max(max(xs) - min(xs), max(ys) - min(ys)) / 60)
     for e in marked:
         top = max((p[2] for g in e.geometry
-                   for p in (g.path if g.kind == "disk" else (q for f in _faces(g) for q in f))),
+                   for p in (g.path if g.kind == "disk" else (q for f, _ in _faces(g) for q in f))),
                   default=0.0)  # fmt: skip
         u, v, _ = project(_world(e, (0.0, 0.0, top)))
         d.add(Text(u, v - size, e.name, size, color="#111111", halo="#ffffff",
