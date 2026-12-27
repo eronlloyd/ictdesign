@@ -130,3 +130,5 @@ scenario = "Day one"
 the one it planned for, and writes `layout-1-cables.csv`: every cable with its fabric, its assembly, the
 cabinets it joins and its length. When no layout, or a smaller one, keeps the tray limit, it says which
 fabric adds most to the fullest tray, with the fill and the limit.
+
+[Count the cables to buy for a hall](cable-bom.md) adds the same cables up by fabric and stock length.
