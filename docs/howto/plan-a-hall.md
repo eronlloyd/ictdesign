@@ -105,18 +105,18 @@ Python, the same file gives the arguments of a search:
 
 ```pycon
 >>> from ictdesign.planning.floor.hall_file import load, write_example
->>> from ictdesign.planning.floor.pod_cables import add_fills
+>>> from ictdesign.planning.floor.hall_results import plan
 >>> from ictdesign.planning.floor.search import search
->>> from ictdesign.spaces.floor import floor_plan
 >>> files = write_example("hall-2")
 >>> hall = load("hall-2/hall.toml")
 >>> found = search(**hall.request())
 >>> found.best.goals
 {'pods': 8, 'tray-room': 22.3}
->>> d = add_fills(floor_plan(found.best.layout, clearances=False, problems=False), found.best.cabling)
+>>> d = plan(hall, found.best)
 ```
 
 <!-- output: d as plan-a-hall.svg -->
 ![The example hall with eight pods either side of two main corridors, the two MDAs in blue, rows clear of the three columns, and every tray shaded by how much of its fill limit is used](images/plan-a-hall.svg)
 
-This is the drawing the command writes to `layout-1.svg`.
+This is the drawing the command writes to `layout-1.svg`. An agent can plan a hall too, with
+[the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
