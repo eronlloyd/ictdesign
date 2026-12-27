@@ -149,3 +149,68 @@ A single channel is not strong enough over that length, so take two back to back
 ```
 
 When the beams can't take the load either, [racking](pod-racking.md) carries the trays from the floor.
+
+## Compare the makers' ceilings
+
+Most structural ceilings in data centers are bought as a system, and rated as a whole.
+[`supports.makers_grids`](../reference/supports/makers_grids.md) has six of them, from
+[`data/ceiling_grids.toml`](../reference/data/ceiling_grids.md). One maker prints an ultimate load,
+another a load with a safety factor of 2 taken off, so `ratings` brings them all to 2 unless told
+otherwise:
+
+```pycon
+>>> from ictdesign.supports.makers_grids import ratings
+>>> for r in ratings():
+...     if r.along_ft == r.across_ft == 4:
+...         print(f"{r.name:<34}{r.uniform_lb_per_ft2:>6g} lb/ft2{r.point_lb:>6g} lb")
+Tate Strut at 4 x 4 ft               219 lb/ft2  1750 lb
+Tate Grid at 4 x 4 ft                 50 lb/ft2   380 lb
+Tate Grid+ LEC at 4 x 4 ft            75 lb/ft2   475 lb
+Gordon Grid Pro at 4 x 4 ft         34.5 lb/ft2   357 lb
+Armstrong DynaMax at 4 x 4 ft       62.6 lb/ft2   380 lb
+Armstrong DynaMax Plus at 4 x 4 ft  81.2 lb/ft2  1090 lb
+```
+
+Give it the loads. `hung_from` takes them from a layout's own trapezes, each tray at its full rated load,
+as a point for each rod:
+
+```pycon
+>>> from ictdesign.pathways.grids import hung_from
+>>> from ictdesign.spaces.floor import Pathway
+>>> hall = Layout(Floor("Hall", rect(0, 0, 12000, 9000), ceiling_mm=4200))
+>>> for i, y in enumerate((2000, 4500, 7000), 1):
+...     hall.pathways.append(
+...         Pathway(f"T{i}", ((1000, y), (11000, y)), product="generic:ladder-24x4", elevation_mm=2700)
+...     )
+>>> hung = hung_from(hall)
+>>> print(len(hung), "rods,", round(max(h.kg for h in hung)), "kg on the most loaded")
+24 rods, 118 kg on the most loaded
+```
+
+`choose` tries every system and spacing, and lists those that hold it all, the fewest hangers first:
+
+```pycon
+>>> from ictdesign.supports.makers_grids import choose
+>>> room = (0, 0, 12000, 9000)
+>>> for c in choose(hung, room)[:4]:
+...     print(f"{c.rating.name:<34}{c.hangers:>4} hangers{c.used_pct:>6} %")
+Tate Strut at 8 x 8 ft              30 hangers  41.8 %
+Tate Strut at 8 x 6 ft              36 hangers  41.8 %
+Tate Strut at 6 x 6 ft              48 hangers  31.3 %
+Tate Strut at 8 x 4 ft              54 hangers  41.8 %
+```
+
+`check_grid` says what is wrong with one of them:
+
+```pycon
+>>> from ictdesign.supports.makers_grids import check_grid
+>>> wide = next(r for r in ratings("armstrong-dynamax-plus") if r.along_ft == 8)
+>>> for problem in check_grid(wide, hung, room).problems:
+...     print(problem.message)
+237 kg hangs at trapeze:pathway:T1:1:support:2 rod-1 and within a bay of it: with what is spread there, 193 % of what Armstrong DynaMax Plus at 8 x 4 ft takes. Hang it from more places, or use a stronger grid.
+```
+
+Points closer together than the hangers count as one, and a point and what is spread around it add up.
+That is a cautious rule of ours: the makers don't say how the two combine. The ratings are for loads
+straight down that don't move, were read from the makers' documents by a program, and need validation.
+In [a hall's file](plan-a-hall.md), `[ceiling]` asks for the same list for the best layout.
