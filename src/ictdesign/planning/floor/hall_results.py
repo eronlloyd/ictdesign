@@ -23,19 +23,23 @@ from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
 from ...geometry.plan import bounding_box
+from ...precision import fmt
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...supports.racking import tube
 from .areas import RESERVED, add_grid
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
+from .doors import door_ways, pod_walks
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
 from .hall_wifi import add_access_points
 from .lights import add_lights
 from .open_floor import floor_left_m2
 from .pod_cables import add_fills, cabling
+from .rows import Spacing
 from .rules import RuleError
+from .walks import Walk, add_walk, walks
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -172,11 +176,16 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
         and the fabric that ``adds_most`` to that tray. When it has cables, ``bill`` is the best
         layout's bill of materials for every fabric (``bill``), with one line for all the cables of
-        an assembly that have no stock length.
+        an assembly that have no stock length. When the file says what its doors are for, ``doors``
+        has each ``door`` of the best layout with its ``use``, its ``access``, what it
+        ``opens_onto`` and how far it stands off the corridor's middle (``off_mm``), and ``walks``
+        the longest walk to a way out, with every door (``out_m``) and with each one ``blocked``,
+        and the walk from the check-in door ``to_pods``, the ``longest_m`` and the ``mean_m``.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
     billed = None
+    doors: dict[str, Any] = {}
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
     if found.crowded and found.designs:
@@ -192,6 +201,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
         notes += _moved(hall, closed)
+        doors, said = _doors(hall, rules, closed)
+        notes += said
         notes += _hung(made[0])
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
@@ -204,6 +215,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                         for n, m in enumerate(made, 1) for d in [m.design]],
             **_scenarios(hall, rules, made),
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
+            **doors,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
@@ -236,6 +248,8 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     for n, routes in enumerate(hall.equipment_routes(closed)):
         if routes.longest:
             add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
+    if hall.doors:
+        _add_walks(d, closed)
     if made.lights:
         add_lights(d, made.lights, levels=False)
     if made.cameras:
@@ -243,6 +257,20 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     if made.wireless:
         add_access_points(d, made.wireless, signal=False)
     return d
+
+
+def _add_walks(d: Drawing, layout: Layout) -> None:
+    """The longest walk out, and the walk from the check-in door to the farthest pod, each on a
+    layer of its own that is hidden at first."""
+    try:
+        add_walk(d, walks(layout).longest, layer="walks/out", label="Longest walk out",
+                 visible=False)  # fmt: skip
+        pod, far = pod_walks(layout).longest
+    except RuleError:  # the notes say why
+        return
+    add_walk(d, far, color="#1c5aa3", layer="walks/check-in", label="Longest walk from check-in",
+             said=f"{pod}: {fmt(far.length_m, 'walk_m', places=1)} from {far.door}",
+             visible=False)  # fmt: skip
 
 
 def _bare(made: Finished) -> Drawing:
@@ -481,6 +509,43 @@ def _first(problems: Iterable[Problem]) -> list[str]:
     for p in problems:
         kinds.setdefault(p.kind, []).append(p.message)
     return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
+
+
+def _doors(hall: HallFile, rules: RuleSet, closed: Layout) -> tuple[dict[str, Any], list[str]]:
+    """The best layout's doors and walks as data, and what to say of them."""
+    if not hall.doors:
+        return {}, []
+    known = {k.name: k for k in closed.floor.keepouts if k.kind == "door"}
+    ways = door_ways(closed, widest_mm=Spacing.of(rules).corridor_mm[1])
+    data: dict[str, Any] = {"doors": [
+        {"door": w.door, "use": list(known[w.door].uses), "access": known[w.door].access,
+         "wall": w.wall, "width_mm": w.width_mm, "opens_onto": w.onto, "name": w.name,
+         "off_mm": w.off_mm} for w in ways]}  # fmt: skip
+    notes = [p.message for p in hall.check_doors(closed, rules)]
+    said: dict[str, Any] = {}
+
+    def long(w: Walk) -> str:
+        return fmt(w.length_m, "walk_m", places=1)
+
+    try:
+        out = walks(closed)
+        blocked = {}
+        for door in out.doors if len(out.doors) > 1 else ():
+            blocked[door] = out.without(door).longest
+        said |= {"out_m": out.longest.length_m,
+                 "blocked": {door: w.length_m for door, w in blocked.items()}}  # fmt: skip
+        worst = max(blocked, key=lambda door: blocked[door].length_mm, default=None)
+        also = f", and {long(blocked[worst])} with {worst} blocked" if worst else ""
+        notes.append(f"the longest walk to a way out is {long(out.longest)}{also}.")
+        inside = pod_walks(closed)
+        pod, far = inside.longest
+        said |= {"to_pods": {p: w.length_m for p, w in inside.walks.items()},
+                 "longest_m": far.length_m, "mean_m": inside.mean_m}  # fmt: skip
+        notes.append(f"the walk from {far.door} to a pod is {long(far)} at most, to {pod}, and "
+                     f"{fmt(inside.mean_m, 'walk_m', places=1)} on average.")  # fmt: skip
+    except RuleError as e:
+        notes += str(e).splitlines()
+    return data | {"walks": said}, notes
 
 
 def _moved(hall: HallFile, closed: Layout) -> list[str]:

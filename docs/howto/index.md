@@ -193,6 +193,9 @@ package covers.
 - [Count the cables to buy for a hall](cable-bom.md): turn a hall plan's routed cables into a bill
   of materials: how many of each assembly in each stock length, by fabric, with the runs no stock
   length reaches.
+- [Say what each door of a hall is for](hall-doors.md): say which door of a data hall is for
+  check-in, which are emergency exits and where equipment comes in, check each against the
+  corridors, and measure the walk from check-in to every pod.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.

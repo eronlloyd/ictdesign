@@ -91,6 +91,19 @@ tray_tier = 2
 # height_mm = 2400                          # the roof; the tallest cabinet's height when left out
 # swing = true                              # doors that swing into the corridor; they slide if not
 
+# What each door is for: its place is the room's. Each is restricted (locked from outside, free to
+# leave from inside) unless you give access = "open".
+# [doors]
+# no_doors_on = ["north", "south"]          # walls that should have no door
+#
+# [[doors.door]]
+# name = "Way in"
+# use = ["check-in", "equipment"]           # one door for people; cabinets may come in by it too
+#
+# [[doors.door]]
+# name = "*"                                # every other door
+# use = ["emergency"]
+
 # What has to get to every cabinet, and by which doors: made-up sizes, so put your own in.
 # [equipment]
 # doors = ["Way in"]

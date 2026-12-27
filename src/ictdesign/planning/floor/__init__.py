@@ -41,8 +41,10 @@ and compares what they do to the trays, and ``planning.floor.cable_bom`` counts 
 by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
 where busy flows cross in the trays.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
-the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
-the doors to every row, and what stops it. ``planning.floor.search`` tries hundreds of layouts
+the open floor left. ``planning.floor.doors`` says what each door is for, checks it against the
+corridors and measures the walk from the check-in door to every pod.
+``planning.floor.equipment`` finds how a crated cabinet or a lift gets from the doors to every row,
+and what stops it. ``planning.floor.search`` tries hundreds of layouts
 against a rule file and returns the best, and ``planning.floor.advice`` says which rule to change
 when that falls short of a goal (#994). ``planning.floor.hall_file`` reads all of that from one
 TOML file, for ``ictutils hall-plan``, and ``planning.floor.hall_results`` says and draws what a
