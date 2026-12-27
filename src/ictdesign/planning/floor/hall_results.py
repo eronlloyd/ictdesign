@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from ...draw import Drawing
     from ...problems import Problem
     from ...spaces.floor import Layout
+    from ...supports.makers_grids import GridCheck
     from .cameras import CameraPlan
     from .diverse_paths import SharedPaths
     from .equipment import EquipmentRoutes
@@ -187,9 +188,14 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         says what the trunks of each two share in the best layout: the MDAs ``a`` and ``b``, the
         ``gap_m`` between them, whether they are ``diverse``, the ``corridors`` and the
         ``shared_tray_m``, and the pods that losing one tray or fitting ``cut_off`` from both.
+        When it asks for a ceiling,
+        ``ceilings`` are the makers' grids that hold the best layout's trays: each ``system``, its
+        hangers ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the
+        ``used_pct`` of its rating.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
+    ceilings: list[GridCheck] = []
     billed = None
     floor: dict[str, Any] = {}
     paths: tuple[SharedPaths, ...] = ()
@@ -210,6 +216,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
         notes += _first(check_raceways(closed))
+        if hall.ceiling:
+            ceilings = hall.ceilings(closed)
+            notes += _ceiling(ceilings)
         routes = hall.equipment_routes(closed)
         notes += _moved(hall, routes)
         if up := hall.check_floor(best.plan, closed, routes):
@@ -225,6 +234,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                          **({"wireless": _wireless(m.wireless)} if m.wireless else {}),
                          **({"lights": _lights(m.lights)} if m.lights else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
+            **({"ceilings": [_grid(c) for c in ceilings]} if hall.ceiling else {}),
             **_scenarios(hall, rules, made), **floor,
             **({"paths": [_shared(x) for x in paths]} if paths else {}),
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
@@ -536,6 +546,22 @@ def _first(problems: Iterable[Problem]) -> list[str]:
     for p in problems:
         kinds.setdefault(p.kind, []).append(p.message)
     return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
+
+
+def _grid(c: GridCheck) -> dict[str, Any]:
+    r = c.rating
+    return {"system": r.system.name, "along_ft": r.along_ft, "across_ft": r.across_ft,
+            "hangers": c.hangers, "used_pct": c.used_pct}  # fmt: skip
+
+
+def _ceiling(ceilings: Sequence[GridCheck]) -> list[str]:
+    if not ceilings:
+        return ["none of the ceiling grids holds the trays at their full rated load: use "
+                "racking, or more supports for each tray."]  # fmt: skip
+    c = ceilings[0]
+    return [f"{c.rating.name} holds the trays at their full rated load, on {c.hangers:,} hangers, "
+            f"with {fmt(c.used_pct, 'pct', places=0)} of its rating used. The structural engineer "
+            "confirms it."]  # fmt: skip
 
 
 def _tiles(names: Sequence[str]) -> str:

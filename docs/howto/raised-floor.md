@@ -170,3 +170,5 @@ Where the maker gives no uniform load, `structure` keeps the layout's own defaul
   through a raised floor to the slab.
 - [Put a hall plan on a raised floor](raised-floor-hall.md): a planned hall's cabinets, way in and racking
   posts, checked tile by tile.
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): all of these checks on one job, with an
+  IFC model of the floor.

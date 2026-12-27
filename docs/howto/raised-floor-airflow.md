@@ -1,5 +1,5 @@
 ---
-index: 142
+index: 143
 group: "Spaces and data halls"
 summary: "cool racks through a raised floor: the air through a panel at a pressure, enough airflow panels in each cold aisle for the heat of its racks, what leaks, and how much of the space under the floor the trays take."
 ---
@@ -164,3 +164,5 @@ panels.
 - [Run trays under a raised floor](underfloor-pathways.md).
 - [Bond a raised floor](raised-floor-bonding.md).
 - [Put a hall plan on a raised floor](raised-floor-hall.md).
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): all of these checks on one job, in the
+  order of the work.
