@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING, Literal
 
 from ...geometry.plan import bounding_box, boxes_overlap
 from ...pathways.components import Component, components
-from ...pathways.racking import DOOR_REACH_MM, in_the_way, loads_on, put_up
+from ...pathways.racking import DOOR_REACH_MM, from_slab, in_the_way, loads_on, put_up
 from ...precision import PARALLEL
 from ...problems import Problem
 from ...spaces.containment import closures
@@ -119,8 +119,9 @@ class RackingFit:
 
     @property
     def steel_kg(self) -> float:
-        """What the posts, beams and joists weigh."""
-        return round(sum(r.weight_kg for r in self.layout.racking), 1)
+        """What the posts, beams and joists weigh, the posts from the slab up."""
+        return round(sum(from_slab(self.layout, r, ())[0].weight_kg
+                         for r in self.layout.racking), 1)  # fmt: skip
 
     @property
     def heaviest_kg(self) -> float:
@@ -396,7 +397,8 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
     for i, (post, beam) in enumerate(pairs):
         results = []
         for r, (carried, _) in zip(frames, loads, strict=True):
-            results.append(analyze_racking(replace(r, post=post, beam=beam), carried))
+            stood = from_slab(layout, replace(r, post=post, beam=beam), carried)
+            results.append(analyze_racking(*stood))
             # Heavier steel does not help what lies on no beam.
             weak = any(p.kind != "not-carried" for p in results[-1].problems)
             if weak and i + 1 < len(pairs):
