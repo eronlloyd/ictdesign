@@ -426,13 +426,27 @@ def pdf(drawings: list[Drawing] | None = None) -> bytes:
                      subject=f"{notice(YEAR)} ({LICENSE_URL})")  # fmt: skip
 
 
+def svg(d: Drawing) -> bytes:
+    """A sheet as an SVG, with its credit and license in the metadata."""
+    return svg_file(d, metadata={
+        "title": d.title, "creator": CREDIT, "publisher": CREDIT, "date": YEAR,
+        "rights": notice(YEAR), "license": LICENSE_URL,
+    })  # fmt: skip
+
+
+def images() -> dict[str, bytes]:
+    """The two sheets that the docs show: the overview, and the DGX B200's."""
+    drawings = pages()
+    b200 = 1 + list(architectures()).index("dgx-b200")
+    return {"nvidia-su-cables-overview.svg": svg(drawings[0]),
+            "nvidia-su-cables-b200.svg": svg(drawings[b200])}  # fmt: skip
+
+
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     drawings = pages()
     for i, d in enumerate(drawings, 1):
-        meta = {"title": d.title, "creator": CREDIT, "publisher": CREDIT, "date": YEAR,
-                "rights": notice(YEAR), "license": LICENSE_URL}  # fmt: skip
-        (out / f"nvidia-su-cables-{i:02d}.svg").write_bytes(svg_file(d, metadata=meta))
+        (out / f"nvidia-su-cables-{i:02d}.svg").write_bytes(svg(d))
     (out / "nvidia-su-cables.pdf").write_bytes(pdf(drawings))
 
 

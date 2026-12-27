@@ -38,6 +38,12 @@ sources, as PDF, PNG, SVG and data files. They cover:
 - [Physical security and A/V](reference-sheets.md#physical-security-and-av), and [standards and
   units](reference-sheets.md#standards-and-units)
 
+## NVIDIA cable sheets
+
+[NVIDIA DGX SuperPOD cable sheets](nvidia-cable-sheets.md) list every cable that one scalable unit of
+nine reference architectures takes, from the H100 to Vera Rubin, by fabric: each one drawn, with the
+optic at each end, NVIDIA's part, the count and how that count is known.
+
 ## More to look up
 
 - [Data files](../reference/data/index.md): every table of reference data in the library, each row

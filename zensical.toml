@@ -838,6 +838,7 @@ nav = [
       ] },
     ] },
     { "Reference sheets" = "resources/reference-sheets.md" },
+    { "NVIDIA cable sheets" = "resources/nvidia-cable-sheets.md" },
   ] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
