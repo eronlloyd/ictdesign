@@ -2,6 +2,7 @@
 
 import doctest
 import math
+from dataclasses import replace
 from itertools import pairwise
 
 import pytest
@@ -91,6 +92,44 @@ def test_conduit_products_come_from_nec_table_4():
         product("conduit:emt-30")
     with pytest.raises(ComponentError, match="not a pathway product"):
         product("generic:ladder-99x9")
+
+
+@pytest.mark.parametrize(("slug", "od_in", "span_m"), [
+    ("emt-27", 1.163, 3.0), ("emt-103", 4.5, 3.0), ("rmc-103", 4.5, 3.0),
+    ("rmc-threaded-53", 2.375, 4.8768), ("rmc-threaded-78", 3.5, 6.096),
+    ("pvc40-16", 0.84, 0.9144), ("pvc40-53", 2.375, 1.524), ("pvc80-103", 4.5, 2.1336),
+])  # fmt: skip
+def test_conduit_outside_diameter_and_support_spacing(slug, od_in, span_m):
+    p = product(f"conduit:{slug}")
+    assert p.outer_mm == pytest.approx(od_in * 25.4, abs=0.001)
+    assert p.span_m == span_m
+
+
+def test_every_conduit_size_has_a_wall_and_a_spacing():
+    from ictdesign.pathways.conduit import CONDUIT_TYPES
+    from ictdesign.pathways.ductbank import OUTSIDE_DIAMETERS_MM
+
+    for kind, ct in CONDUIT_TYPES.items():
+        for size in ct.areas_mm2:
+            p = product(f"conduit:{kind}-{size}")
+            assert p.outer_mm > p.width_mm and p.span_m > 0
+            if kind != "emt" and size in OUTSIDE_DIAMETERS_MM:  # as a duct bank draws it
+                assert p.outer_mm == pytest.approx(OUTSIDE_DIAMETERS_MM[size], abs=0.1)
+    with pytest.raises(ComponentError):
+        product("conduit:emt-threaded-27")
+
+
+@pytest.mark.parametrize(("slug", "most_mm"), [("pvc40-27", 914.4), ("pvc80-103", 2133.6)])
+def test_pvc_conduit_is_supported_closer_than_metal(slug, most_mm):
+    lay = Layout(Floor("TR", rect(0, 0, 12000, 4000), ceiling_mm=3000))
+    lay.pathways.append(Pathway("C", ((500, 500), (11500, 500)), product=f"conduit:{slug}",
+                                elevation_mm=2700))  # fmt: skip
+    xs = [c.points[0][0] for c in components(lay) if c.kind == "support"]
+    assert max(b - a for a, b in pairwise(xs)) <= most_mm
+    assert not comp.check_supports(lay)
+    metal = [replace(c, product=product(f"conduit:{slug}")) for c in components(
+        replace(lay, pathways=[replace(lay.pathways[0], product="conduit:emt-27")]))]  # fmt: skip
+    assert "support-span" in {p.kind for p in comp.check_supports(lay, metal)}
 
 
 def test_a_pathway_without_a_product_takes_its_own_size():
