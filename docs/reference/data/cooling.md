@@ -40,7 +40,7 @@ with the flow in L/min, up to max_flow_lpm.
 
 ## `[[limit]]`
 
-4 rows.
+6 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -48,12 +48,15 @@ with the flow in L/min, up to max_flow_lpm.
 | intake-low-c | 18 | [2] |
 | intake-high-c | 27 | [2] |
 | coupling-coolant-c | 65 | [3] |
+| tcs-pipe-low-c | 20 | [4] |
+| tcs-pipe-high-c | 70 | [4] |
 
 **Sources**
 
 1. Legrand data center cooling guide: room cooling with aisle containment handles about 8 to 15 kW a rack; the top of that range
 2. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range, 18 to 27 °C
 3. OCP Universal Quick Disconnect (UQD) Specification, version 2.0.0 (22 September 2026), operating table: the hottest coolant a coupling works at
+4. OCP Modular Technology Cooling System for Cloud Scale, Rev 1: the TCS pipe system's design temperature range, 20 °C to 70 °C
 
 ## `[[coupling]]`
 
@@ -93,3 +96,41 @@ with the flow in L/min, up to max_flow_lpm.
 **Sources**
 
 1. Our own curve, kPa = a × flow² + b × flow, through the pressure drops of OCP Open Rack V3 Blind Mate Manifold Specification, Rev 1.0 (5 April 2024), figure 19: a pair of manifolds with PG25 at 25 °C, 10 to 80 L/min; within 3 % of them
+
+## `[[cdu]]`
+
+1 row.
+
+| `slug` | `name` | `width_in` | `height_in` | `depth_in` | `wet_lb` | `dry_lb` | `heat_kw` | `flow_lpm` | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| deschutes-2mw | Project Deschutes 2 MW CDU | 65.25 | 91.44 | 42.29 | 6900 | 5300 | 2000 | 1892.7 | [1] |
+
+**Sources**
+
+1. OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 3.1 summary table and 4.1: 65.25 × 91.44 × 42.29 in (W × H × D), 6900 lb wet, 5300 lb dry, about 2 MW of heat and 500 GPM (1892.7 L/min)
+
+## `[[rear_door]]`
+
+1 row.
+
+| `slug` | `name` | `height_mm` | `width_mm` | `depth_mm` | `gap_mm` | Source |
+|---|---|---|---|---|---|---|
+| deschutes-rdhx | Project Deschutes rear-door heat exchanger | 2397.78 | 716 | 331.91 | 94.81 | [1] |
+
+**Sources**
+
+1. OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 18.10: 2397.78 mm high, 716 mm wide (5 mm wider than the 711 mm IT rack), 331.91 mm deep, at least 94.81 mm from the IT rack
+
+## `[[branch_line]]`
+
+2 rows.
+
+| `slug` | `name` | `heat_kw` | `flow_m_per_s` | `rise_c` | Source |
+|---|---|---|---|---|---|
+| dn25 | 1 in / DN25 branch line | 56 | 2.3 | 10 | [1] |
+| dn50 | 2 in / DN50 branch line | 214 | 2.3 | 10 | [2] |
+
+**Sources**
+
+1. OCP Modular Technology Cooling System for Cloud Scale white paper (25 August 2025), 3.8 Branch Line Considerations: at 2.3 m/s and ΔT 10 °C a 1 in / DN25 branch line carries about 56 kW
+2. OCP Modular Technology Cooling System for Cloud Scale white paper (25 August 2025), 3.8 Branch Line Considerations: at 2.3 m/s and ΔT 10 °C a 2 in / DN50 branch line carries about 214 kW (170 to 220 kW elsewhere in 3.8)

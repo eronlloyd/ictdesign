@@ -32,7 +32,7 @@ def test_accessories_are_parts_and_hardware_is_counted():
     # Every accessory of the bill of materials is written once, except a trapeze's strut and
     # rods, which the export already writes as members with their own shape.
     counts = {slug: q for q, unit, slug, _, level in bom(lay) if level == "accessory"
-              and unit == "each" and slug not in ("generic:strut-41",)}  # fmt: skip
+              and unit == "each" }  # fmt: skip
     written: dict[str, int] = {}
     for e in acc:
         slug = _psets(e)["ICT_Part"]["Part"][1]
@@ -40,7 +40,7 @@ def test_accessories_are_parts_and_hardware_is_counted():
     assert written == counts
     support = next(e for e in m.elements if e.predefined == "SUPPORTINGASSEMBLY")
     hardware = _psets(support)["ICT_Hardware"]
-    assert hardware["generic:rod-nut-washer"] == ("IfcInteger", 4)  # two rods, two each
+    assert hardware["generic:hex-nut-3-8"] == ("IfcInteger", 4)  # two rods, two each
     assert not any(e.key.startswith(f"{support.key}/strut") for e in acc)
 
 

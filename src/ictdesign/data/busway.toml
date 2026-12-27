@@ -1,0 +1,58 @@
+# Overhead busway: the track that carries power over a row of racks, tapped at each rack. Read by
+# ictdesign.planning.power_cooling.
+#
+# [[busway]]: one size of a track busway with five bars (three phases, neutral and ground):
+# amperage_a it carries continuously, and its housing: width_in across the row, height_in, and
+# weight_lb_per_ft without its tap boxes. max_v is the highest voltage between lines.
+#
+# Generic names only, no makers' part numbers. Take the sizes from the busway chosen.
+
+[[busway]]
+slug = "track-250a"
+name = "Track busway, 250 A, five copper bars"
+amperage_a = 250
+max_v = 600
+width_in = 1.73
+height_in = 8.27
+weight_lb_per_ft = 5.3
+source = "Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf"
+
+[[busway]]
+slug = "track-400a"
+name = "Track busway, 400 A, five aluminum bars"
+amperage_a = 400
+max_v = 600
+width_in = 1.97
+height_in = 8.07
+weight_lb_per_ft = 6.72
+source = "Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf"
+
+[[busway]]
+slug = "track-600a"
+name = "Track busway, 600 A, five copper bars"
+amperage_a = 600
+max_v = 600
+width_in = 2.05
+height_in = 8.46
+weight_lb_per_ft = 10.9
+source = "Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf"
+
+[[busway]]
+slug = "track-800a"
+name = "Track busway, 800 A, five aluminum bars"
+amperage_a = 800
+max_v = 600
+width_in = 3.19
+height_in = 9.13
+weight_lb_per_ft = 14.11
+source = "Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf"
+
+[[busway]]
+slug = "track-1000a"
+name = "Track busway, 1,000 A, five aluminum bars"
+amperage_a = 1000
+max_v = 600
+width_in = 4.09
+height_in = 9.13
+weight_lb_per_ft = 18.62
+source = "Vertiv Powerbar iMPB data sheet, SL-70397 (EN-NA), five-bar housings, listed to UL 857 and rated for continuous current: https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf"

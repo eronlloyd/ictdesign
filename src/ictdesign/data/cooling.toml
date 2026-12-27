@@ -91,3 +91,60 @@ drop_a = 0.00342
 drop_b = 0.0208
 max_flow_lpm = 80
 source = "Our own curve, kPa = a × flow² + b × flow, through the pressure drops of OCP Open Rack V3 Blind Mate Manifold Specification, Rev 1.0 (5 April 2024), figure 19: a pair of manifolds with PG25 at 25 °C, 10 to 80 L/min; within 3 % of them"
+
+# [[cdu]]: a coolant distribution unit placed on the floor: its footprint, height, weights and
+# what it carries. Read by ictdesign.spaces.cooling (#937).
+
+[[cdu]]
+slug = "deschutes-2mw"
+name = "Project Deschutes 2 MW CDU"
+width_in = 65.25
+height_in = 91.44
+depth_in = 42.29
+wet_lb = 6900
+dry_lb = 5300
+heat_kw = 2000
+flow_lpm = 1892.7
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 3.1 summary table and 4.1: 65.25 × 91.44 × 42.29 in (W × H × D), 6900 lb wet, 5300 lb dry, about 2 MW of heat and 500 GPM (1892.7 L/min)"
+
+# [[rear_door]]: a rear-door heat exchanger hung behind an IT rack: its size and the least gap
+# behind the rack, which a row adds to the rack's depth.
+
+[[rear_door]]
+slug = "deschutes-rdhx"
+name = "Project Deschutes rear-door heat exchanger"
+height_mm = 2397.78
+width_mm = 716
+depth_mm = 331.91
+gap_mm = 94.81
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), 18.10: 2397.78 mm high, 716 mm wide (5 mm wider than the 711 mm IT rack), 331.91 mm deep, at least 94.81 mm from the IT rack"
+
+# [[branch_line]]: a TCS branch line from the row header to one rack: its size and about the
+# heat it carries at a typical flow and rise (flow_m_per_s, rise_c), within the pipe system's
+# design temperatures.
+
+[[branch_line]]
+slug = "dn25"
+name = "1 in / DN25 branch line"
+heat_kw = 56
+flow_m_per_s = 2.3
+rise_c = 10
+source = "OCP Modular Technology Cooling System for Cloud Scale white paper (25 August 2025), 3.8 Branch Line Considerations: at 2.3 m/s and ΔT 10 °C a 1 in / DN25 branch line carries about 56 kW"
+
+[[branch_line]]
+slug = "dn50"
+name = "2 in / DN50 branch line"
+heat_kw = 214
+flow_m_per_s = 2.3
+rise_c = 10
+source = "OCP Modular Technology Cooling System for Cloud Scale white paper (25 August 2025), 3.8 Branch Line Considerations: at 2.3 m/s and ΔT 10 °C a 2 in / DN50 branch line carries about 214 kW (170 to 220 kW elsewhere in 3.8)"
+
+[[limit]]
+slug = "tcs-pipe-low-c"
+value = 20
+source = "OCP Modular Technology Cooling System for Cloud Scale, Rev 1: the TCS pipe system's design temperature range, 20 °C to 70 °C"
+
+[[limit]]
+slug = "tcs-pipe-high-c"
+value = 70
+source = "OCP Modular Technology Cooling System for Cloud Scale, Rev 1: the TCS pipe system's design temperature range, 20 °C to 70 °C"

@@ -1,5 +1,5 @@
 ---
-index: 120
+index: 125
 summary: "DWDM slots, filter narrowing, OSNR and latency (advanced)."
 ---
 

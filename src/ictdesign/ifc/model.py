@@ -861,18 +861,26 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
 
 
 def _support(c: Component, schema: str) -> list[Element]:
+    from ..pathways.trapezes import trapeze_of
+    from ..supports.strut import rod
+
     (x, y, top), (_, _, bottom) = c.points
     seg = c.key.rsplit(":support:", 1)[0]
     ax = _dir(*c.arms[0])
     p, o = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", object_type="")
-    w = c.width_mm
     if c.mount == "trapeze":
-        name, drop = "Trapeze support", top - bottom
-        strut = Geometry("box", (-20.0, _r(-w / 2 - 80), -42.0, 40.0, _r(w + 160), 42.0))
-        rods = [Geometry("box", (-5.0, _r(s * (w / 2 + 50) - 5), 0.0, 10.0, 10.0, _r(drop)))
-                for s in (-1, 1)]  # fmt: skip
-        parts = [("strut", "Strut channel", strut), ("rod:1", "Threaded rod", rods[0]),
-                 ("rod:2", "Threaded rod", rods[1])]  # fmt: skip
+        name = "Trapeze support"
+        frame = trapeze_of([c]).frame  # across the run: its x is y here
+        [bar] = frame.members
+        sec = bar.section
+        parts = [("strut", "Strut channel", Geometry("box", (
+            _r(-sec.width_mm / 2), _r(bar.start[0]), _r(-sec.height_mm), _r(sec.width_mm),
+            _r(bar.length_mm), _r(sec.height_mm))))]  # fmt: skip
+        for i, h in enumerate(frame.hangers, 1):
+            d = rod(h.size).diameter_mm
+            parts.append((f"rod:{i}", "Threaded rod", Geometry("box", (
+                _r(-d / 2), _r(h.x_mm - d / 2), _r(h.bottom_mm - bottom), _r(d), _r(d),
+                _r(h.length_mm)))))  # fmt: skip
         origin = _xyz(x, y, bottom)
     else:
         name, rise = "Pedestal stand", top - bottom

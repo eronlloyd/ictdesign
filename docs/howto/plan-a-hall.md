@@ -118,5 +118,6 @@ Python, the same file gives the arguments of a search:
 <!-- output: d as plan-a-hall.svg -->
 ![The example hall with eight pods either side of two main corridors, the two MDAs in blue, rows clear of the three columns, and every tray shaded by how much of its fill limit is used](images/plan-a-hall.svg)
 
-This is the drawing the command writes to `layout-1.svg`. An agent can plan a hall too, with
-[the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
+This is the drawing the command writes to `layout-1.svg`.
+[Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
+cooled. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).

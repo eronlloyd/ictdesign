@@ -52,9 +52,12 @@ def test_ladder_counts_follow_the_data_rows():
     assert c["generic:ladder-12x4-bend-90"] == 1 and c["generic:ladder-12x4-tee"] == 1
     assert c["generic:splice-plate-kit"] == joints + arms
     assert c["generic:splice-bolt"] == 8 * (joints + arms)
-    assert c["generic:strut-41"] == supports and c["generic:hold-down-clip"] == 2 * supports
-    # Two rods a trapeze, each the 600 mm drop from the ceiling to the tray.
-    assert c["generic:threaded-rod-m10"] == pytest.approx(2 * 0.6 * supports)
+    # A strut 75 mm past the tray on each side.
+    strut_m = (304.8 + 150) / 1000
+    assert c["generic:strut-41x41-12ga-slotted"] == pytest.approx(strut_m * supports)
+    assert c["generic:hold-down-clip"] == 2 * supports
+    # Two rods a trapeze: the 600 mm drop to the tray, the 41.3 mm strut and 50 mm for the nut.
+    assert c["generic:rod-3-8"] == pytest.approx(2 * 0.6913 * supports, abs=0.001 * supports)
 
 
 def test_basket_turns_in_the_field_or_from_radius_kits():
@@ -115,7 +118,7 @@ def test_stands_under_a_raised_floor():
     c = _counts(lay)
     supports = sum(p.kind == "support" for p in components(lay))
     assert c["generic:floor-stand"] == supports and c["generic:slab-anchor"] == 2 * supports
-    assert "generic:strut-41" not in c
+    assert not any(slug.startswith("generic:strut") for slug in c)
 
 
 def test_vertical_bends_risers_jhooks_and_waterfalls():
@@ -135,12 +138,9 @@ def test_vertical_bends_risers_jhooks_and_waterfalls():
 
 
 def test_lines_and_parts_come_from_the_data():
-    assert set(part_types()) >= {"generic:splice-plate-kit", "generic:threaded-rod-m10"}
-    assert part_types()["generic:threaded-rod-m10"].unit == "m"
-    assert [p.slug for p, _ in assembly_lines("trapeze", "runway")] == [
-        "generic:strut-41", "generic:threaded-rod-m10", "generic:beam-clamp",
-        "generic:rod-nut-washer",
-    ]  # runway has no hold-down clips  # fmt: skip
+    assert set(part_types()) >= {"generic:splice-plate-kit", "generic:hold-down-clip"}
+    assert assembly_lines("trapeze", "runway") == []  # runway has no hold-down clips
+    assert [p.slug for p, _ in assembly_lines("trapeze", "ladder")] == ["generic:hold-down-clip"]
     assert assembly_lines("field-turn", "ladder") == []
 
 
