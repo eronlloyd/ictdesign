@@ -127,3 +127,55 @@
 .md-typeset .profile:focus-within {
   border-color: var(--md-accent-fg-color);
 }
+
+/* The package icons (overrides/.icons/ict), written as :ict-spaces: in a page. Each takes the
+   text's color, with one part in the accent, so it follows the light and dark themes. */
+:root {
+  --ict-icon-accent: #1b64be;
+}
+[data-md-color-scheme="slate"] {
+  --ict-icon-accent: #6aaef5;
+}
+.ict-accent {
+  fill: var(--ict-icon-accent);
+}
+.ict-accent-line {
+  stroke: var(--ict-icon-accent);
+}
+
+.areas .grid.cards .twemoji {
+  height: 1.2em;
+  vertical-align: text-bottom;
+}
+.areas .grid.cards .twemoji svg {
+  width: 1.3em;
+}
+
+/* A list whose bullets are package icons: short entries flow into columns, and a --wide list
+   keeps one entry a row, its text lined up beside the icon. */
+.md-typeset .icon-list > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin-left: 0;
+  list-style: none;
+}
+.md-typeset .icon-list--wide > ul {
+  grid-template-columns: 1fr;
+}
+.md-typeset .icon-list > ul > li {
+  position: relative;
+  min-height: 1.5rem;
+  margin: 0;
+  padding-left: 2.1rem;
+}
+.md-typeset .icon-list > ul > li > .twemoji:first-child {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 1.4rem;
+}
+.md-typeset .icon-list > ul > li > .twemoji:first-child svg {
+  width: 1.4rem;
+  max-height: none;
+}

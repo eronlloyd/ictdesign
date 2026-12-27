@@ -1,0 +1,43 @@
+"""The package icons in ``overrides/.icons/ict``: every area and discipline has one, and every icon
+a page names exists (a name that doesn't is left in the page as text)."""
+
+import re
+import sys
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+ICONS = ROOT / "overrides/.icons/ict"
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import docs_indexes  # noqa: E402 (needs the scripts folder on the path)
+import docs_reference  # noqa: E402 (needs the scripts folder on the path)
+
+NAMES = {p.stem for p in ICONS.glob("*.svg")}
+
+
+def test_every_area_has_an_icon():
+    assert set(docs_reference.AREAS) <= NAMES
+
+
+def test_every_howto_group_has_an_icon():
+    assert set(docs_indexes.GROUPS.values()) <= NAMES
+
+
+def test_pages_name_icons_that_exist():
+    used = {
+        name
+        for page in (ROOT / "docs").rglob("*.md")
+        for name in re.findall(r":ict-([a-z]+):", page.read_text(encoding="utf-8"))
+    }
+    assert used == NAMES
+
+
+@pytest.mark.parametrize("name", sorted(NAMES))
+def test_icons_take_the_pages_colors(name):
+    text = (ICONS / f"{name}.svg").read_text(encoding="utf-8")
+    assert ET.fromstring(text).get("viewBox") == "0 0 64 64"
+    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", text)  # a fixed color would vanish in one theme
+    assert "ict-accent" in text
