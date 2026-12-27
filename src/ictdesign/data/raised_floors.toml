@@ -10,6 +10,7 @@
 # [[understructure]]: what one pedestal and one stringer carry.
 # [[bracket]]: what holds a tray to the pedestals, and what one of them carries.
 # [[cutout]]: the opening a cable grommet needs in a panel, in its middle or at its edge.
+# [[conductor]]: conductors of a bonding grid under the floor, by what they bond.
 # [[rule]]: other numbers, their `basis` "published" or "ours" (our own choice, open to change).
 #
 # Panels carry generic names, with the maker's product in the source. Where two of a maker's documents
@@ -280,3 +281,39 @@ label = "Brush grommet at a panel's edge, its long side along it"
 long_mm = 235
 short_mm = 190
 source = "Upsite, KoldLok 1010 and 3030 installation guide, tile edge, long edge: 9 1/4 by 7 1/2 in (needs validation, #1140)"
+
+[[rule]]
+slug = "grid-spacing-mm"
+value = 2438.4
+basis = "published"
+source = "UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: every 8 ft, about 4 pedestals, in each direction, given there as what ANSI/TIA-607 recommends; to be checked against the standard (needs validation, #1140)"
+
+[[rule]]
+slug = "grid-most-mm"
+value = 3657.6
+basis = "published"
+source = "UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: no further apart than 12 ft, about 6 pedestals, in each direction (needs validation, #1140)"
+
+[[rule]]
+slug = "grid-ties"
+value = 2
+basis = "published"
+source = "UFGS 27 05 26 (November 2025), Section 3.2.4.1.b: the room's busbar bonded to two or more of the grid's conductors (needs validation, #1140)"
+
+[[conductor]]
+slug = "grid"
+label = "Bonding grid conductor"
+size = "6 AWG"
+source = "UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: 6 AWG at least, as ANSI/TIA-607 has it (needs validation, #1140)"
+
+[[conductor]]
+slug = "grid-tie"
+label = "Bond from the grid to the room's busbar"
+size = "1/0 AWG"
+source = "Panduit, 27 05 26 guide specification, supplemental bonding grid: 1/0 AWG or larger (read from the maker's document through a text extractor; needs validation, #1140)"
+
+[[conductor]]
+slug = "grid-clamp-largest"
+label = "Largest conductor a pedestal clamp takes"
+size = "1/0 AWG"
+source = "Panduit, 27 05 26 guide specification, access floor grounding clamps GPQC07-1/0 and GPQC10-1/0: two conductors, 6 AWG to 1/0 AWG (needs validation, #1140)"

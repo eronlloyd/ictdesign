@@ -185,6 +185,7 @@ as the cabinets is a question for the floor's maker.
 
 ## Learn more
 
+- [Bond a raised floor](raised-floor-bonding.md): the grid that bonds the pedestals, racks and trays.
 - [Frame a raised floor and check its loads](raised-floor.md): pedestals, stringers and panels.
 - [Bring racks in over a raised floor](raised-floor-access.md): ramps, doors and stronger panels.
 - [Route cables through a data hall's trays](tray-routing.md): the cables in these trays, and how full

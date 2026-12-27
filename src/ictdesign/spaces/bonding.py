@@ -445,9 +445,11 @@ class Bond:
     """A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a
     rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another
     busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``)
-    for the rest. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty:
-    ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar,
-    ending at its target when the layout has it; ``rise_m`` adds its vertical run."""
+    for the rest. A rack or pathway bonded to the grid under a raised floor names a ``grid`` bond's
+    tag as its ``busbar`` and starts at its first point. ``kind`` is one of
+    ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may
+    be); ``points`` route it on the plan after the busbar, ending at its target when the layout has
+    it; ``rise_m`` adds its vertical run."""
 
     tag: str
     kind: str
@@ -560,6 +562,15 @@ def needs_bond(w: "Pathway") -> bool:
     return not (carrier == "conduit" and prod.conduit.startswith("pvc"))
 
 
+def _bar_of(layout, bond: Bond) -> str:
+    """The tag of the busbar a bond reaches: its own, or where it starts at a bonding grid's bond
+    (``raised_floor_bonding``), that one's."""
+    for b in bonds(layout):
+        if b.kind == "grid" and b.tag == bond.busbar and b is not bond:
+            return b.busbar
+    return bond.busbar
+
+
 def _target(layout, bond: Bond) -> tuple[float, float] | None:
     """Where a bond ends on the plan: its rack's center, the pathway point nearest its last
     point, or the busbar it names."""
@@ -664,7 +675,7 @@ def rooms(layout: "Layout") -> list[BondedRoom]:
     level = layout.floor.level or 1
     for bar in busbars(layout):
         s = busbar_space(layout, bar)
-        mine = [b for b in bonds(layout) if b.busbar == bar.tag]
+        mine = [b for b in bonds(layout) if _bar_of(layout, b) == bar.tag]
         racks = [r for r in layout.racks if s is not None and _rack_in(layout, r, s)]
         rbc = {b.to for b in mine if b.kind == "rbc"}
         bonded = [r for r in racks if {r.rack.name, layout.label(r)} & rbc]
@@ -715,7 +726,7 @@ def plan_check(layout: "Layout") -> list[Problem]:
     racks = {n for r in layout.racks for n in (r.rack.name, layout.label(r)) if n}
     ways = {w.name for w in layout.pathways}
     for b in bonds(layout):
-        if b.busbar not in bars:
+        if _bar_of(layout, b) not in bars:
             out.append(Problem("target", f"{b.tag} starts at {b.busbar}, no busbar on this plan.",
                                (b.tag,)))  # fmt: skip
         elif (b.kind == "rbc" and b.to not in racks) or (b.kind == "pathway" and b.to not in ways):
@@ -724,7 +735,7 @@ def plan_check(layout: "Layout") -> list[Problem]:
                                "on this plan.", (b.tag,)))  # fmt: skip
     for name, bars_ in served.items():
         space = next(s for s in layout.spaces if s.name == name)
-        mine = [b for b in bonds(layout) if b.busbar in {x.tag for x in bars_}]
+        mine = [b for b in bonds(layout) if _bar_of(layout, b) in {x.tag for x in bars_}]
         rbc = {b.to for b in mine if b.kind == "rbc"}
         for r in layout.racks:
             if _rack_in(layout, r, space) and not {r.rack.name, layout.label(r)} & rbc:
