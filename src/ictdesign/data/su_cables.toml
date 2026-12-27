@@ -4,6 +4,7 @@
 # [[architecture]]: one document: its number, version and dates (published, and updated, when
 # its web page last changed), the nodes in an SU and what a node is, whether it names cables and
 # optics (names_parts), and its fabric's row in superpods.toml (superpod).
+# [[fabric]]: what one of an architecture's fabrics runs on: the network and its port speed.
 # [[part]]: a cord or an optic: media (mmf, smf or copper), connectors, an optic's ports and
 # reach, NVIDIA's part number and model, and a cord's assembly string for cabling.build, at an
 # example length.
@@ -132,6 +133,204 @@ updated = "2026-12-16"
 names_parts = true
 source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27"
 
+[[fabric]]
+architecture = "dgx-h100"
+fabric = "compute"
+network = "InfiniBand NDR, 400G"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h100"
+fabric = "storage"
+network = "InfiniBand NDR, 400G"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h100"
+fabric = "in-band"
+network = "Ethernet, 100G"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h100"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h200"
+fabric = "compute"
+network = "InfiniBand NDR, 400G"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h200"
+fabric = "storage"
+network = "InfiniBand NDR, 400G"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h200"
+fabric = "in-band"
+network = "Ethernet, 200G"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-h200"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b200"
+fabric = "compute"
+network = "InfiniBand NDR, 400G"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b200"
+fabric = "storage"
+network = "InfiniBand NDR, 400G"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b200"
+fabric = "in-band"
+network = "Ethernet"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b200"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-ethernet"
+fabric = "compute"
+network = "Spectrum-4 Ethernet, 400G"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-ethernet"
+fabric = "storage"
+network = "Ethernet, 400G"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-ethernet"
+fabric = "in-band"
+network = "Ethernet"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-ethernet"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-xdr"
+fabric = "compute"
+network = "InfiniBand XDR, 800G"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-xdr"
+fabric = "storage"
+network = "Ethernet, 400G"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-xdr"
+fabric = "in-band"
+network = "Ethernet"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-b300-xdr"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-gb200"
+fabric = "compute"
+network = "InfiniBand NDR, 400G, three switch tiers"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-gb200"
+fabric = "front end"
+network = "Ethernet, 4 × 200G a tray"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-gb200"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-gb300"
+fabric = "compute"
+network = "InfiniBand XDR, 800G"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[fabric]]
+architecture = "dgx-gb300"
+fabric = "front end"
+network = "Ethernet, 2 × 400G a tray"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[fabric]]
+architecture = "dgx-gb300"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[fabric]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "compute"
+network = "InfiniBand XDR, 800G, two planes"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, https://docs.nvidia.com/dgx-superpod-reference-architecture-with-dgx-vera-rubin-nvl72.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[fabric]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "front end"
+network = "Ethernet, 2 × 400G a tray"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, https://docs.nvidia.com/dgx-superpod-reference-architecture-with-dgx-vera-rubin-nvl72.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[fabric]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, https://docs.nvidia.com/dgx-superpod-reference-architecture-with-dgx-vera-rubin-nvl72.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[fabric]]
+architecture = "dgx-rubin-nvl8"
+fabric = "compute"
+network = "InfiniBand XDR, 800G"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-rubin-nvl8"
+fabric = "storage"
+network = "Ethernet, 400G"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-rubin-nvl8"
+fabric = "in-band"
+network = "Ethernet"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27"
+
+[[fabric]]
+architecture = "dgx-rubin-nvl8"
+fabric = "out-of-band"
+network = "Ethernet, 1G"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27"
+
 [[part]]
 slug = "mpo12-smf-cord"
 kind = "cord"
@@ -139,8 +338,8 @@ name = "MPO-12 single-mode cord"
 media = "smf"
 connectors = "MPO-12/APC to MPO-12/APC"
 model = "MFP7E30"
-assembly = "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 30 m, type B, od 3 mm"
-source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables"
+assembly = "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 30 m, type B, fibers 8, od 3 mm"
+source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables; NVIDIA MFP7E30-Nxxx product specifications: 8 active fibers, crossed (type B), 3 mm, and the pin map"
 
 [[part]]
 slug = "mpo12-mmf-cord"
@@ -149,8 +348,8 @@ name = "MPO-12 multimode cord"
 media = "mmf"
 connectors = "MPO-12/APC to MPO-12/APC"
 model = "MFP7E10"
-assembly = "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OM4, 30 m, type B, od 3 mm"
-source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables"
+assembly = "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OM4, 30 m, type B, fibers 8, od 3 mm"
+source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables; NVIDIA MFP7E10-Nxxx product specifications: 8 active fibers, crossed (type B), 3 mm, and the pin map"
 
 [[part]]
 slug = "mpo12-mmf-splitter"
@@ -1922,3 +2121,8 @@ source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001
 architectures = ["dgx-rubin-nvl8"]
 text = "The document counts no management cords"
 source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01)"
+
+[[question]]
+architectures = ["dgx-b200", "dgx-b300-ethernet", "dgx-b300-xdr", "dgx-gb200", "dgx-rubin-nvl8"]
+text = "NVIDIA's text gives no leg length for the splitter cord. The assembly line here assumes 0.5 m"
+source = "NVIDIA MFP7E20-Nxxx product specifications"

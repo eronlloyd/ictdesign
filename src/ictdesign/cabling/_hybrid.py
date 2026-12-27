@@ -727,7 +727,8 @@ def _legs(h: Hybrid, side: str) -> list[list[_Leg]]:
 
 
 def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
-                   slack_over_m: float | None = SLACK_OVER_M) -> Drawing:  # fmt: skip
+                   slack_over_m: float | None = SLACK_OVER_M,
+                   width_mm: float | None = None) -> Drawing:  # fmt: skip
     """The hybrid from the side, cable length not to scale: one shared jacket, its line and
     part number on it, breaking out at each end into the fiber unit's leg, splitting into its
     cords and plugs (drawn as ``assemblies.assembly_drawing`` draws them), and a leg for each
@@ -736,7 +737,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     resistance.
 
     ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly. A hybrid
-    longer than ``slack_over_m`` coils its jacket, as ``assembly_drawing`` coils a cable."""
+    longer than ``slack_over_m`` coils its jacket, as ``assembly_drawing`` coils a cable, and
+    ``width_mm`` widens the drawing along the straight jacket, as it does there."""
     if detail not in ("detailed", "simple"):
         raise HybridError("detail is detailed or simple.")
     from ..draw import (
@@ -766,7 +768,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
         draw_lane_map,
         slack_coil,
         slack_loops,
-        slack_radius_mm,  # fmt: skip
+        slack_radius_mm,
+        spare_width_mm,  # fmt: skip
     )
     from .bends import bend_radii, length_text
     from .splices import jacket
@@ -855,6 +858,9 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     coil_mm = (2 * rc_jacket + 8 + 14 + (loops - 1) * max(1.5 * jacket_w + 0.8, 0.25 * rc_jacket)
                if loops else 0.0)  # fmt: skip
     jacket_mm = max(JACKET_MM, coil_mm)
+    around_mm = 2 * 22 + len_a + len_b + 2 * (cord_mm + unit_run) + 8  # all but the jacket
+    spare_mm = spare_width_mm(around_mm + jacket_mm, width_mm)
+    jacket_mm += spare_mm
     xa = 22.0  # end A's mating faces
     ea = xa + len_a  # its boots
     fa = ea + cord_mm + unit_run  # end A's furcation
@@ -894,7 +900,9 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     runs: list[tuple[tuple, str, float, float]] = []
     meta = Meta(id=h.part_number, kind="hybrid",
                 data=(("line", describe(h)), ("part-number", h.part_number)))  # fmt: skip
-    runs.append((slack_coil(fa, fb, top + mid, loops, jacket_w, rc_jacket), "jacket",
+    coil_a, coil_b = fa + spare_mm / 2, fb - spare_mm / 2  # the coil keeps its shape
+    coil = slack_coil(coil_a, coil_b, top + mid, loops, jacket_w, rc_jacket)
+    runs.append((((fa, top + mid), *coil[1:-1], (fb, top + mid)), "jacket",
                  jacket_bend.installed.radius_mm, jacket_w))  # fmt: skip
 
     def side_view(side: str) -> None:
@@ -990,7 +998,7 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
         out.add(Text(x, top + height + 13, f"End {side} breakout: fiber leg {b.fiber_m:g} m, "
                      f"power leg {b.power_m:g} m", 2.6, anchor=anchor, style="quiet"))  # fmt: skip
 
-    coil_radius(out, fa, fb, top + mid, loops, jacket_w, rc_jacket,
+    coil_radius(out, coil_a, coil_b, top + mid, loops, jacket_w, rc_jacket,
                 jacket_bend.installed.radius_mm)  # fmt: skip
     y = top + height + 22
     parts = [
