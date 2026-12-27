@@ -33,7 +33,7 @@ class SuCablesError(ICTDesignError):
 
 
 __all__ = ["SuCablesError", "Architecture", "SuPart", "SuCount", "PublishedTotal",
-           "architectures", "su_part_types", "su_counts", "su_parts", "cord_lengths",
+           "architectures", "su_fabrics", "su_part_types", "su_counts", "su_parts", "cord_lengths",
            "cord_part_number", "published_totals", "open_questions"]  # fmt: skip
 
 
@@ -120,6 +120,34 @@ def _known(slug: str) -> str:
     if slug not in known:
         raise SuCablesError(f"No cable counts for {slug!r}; use one of {', '.join(known)}.")
     return slug
+
+
+def su_fabrics(slug: str) -> dict[str, str]:
+    """An architecture's fabrics, each with the network it runs on.
+
+    Parameters
+    ----------
+    slug
+        The architecture, one of ``architectures()``.
+
+    Returns
+    -------
+    dict[str, str]
+        The network and its port speed, by fabric.
+
+    Raises
+    ------
+    SuCablesError
+        The architecture has no counts.
+
+    Examples
+    --------
+    >>> su_fabrics("dgx-gb300")["front end"]
+    'Ethernet, 2 × 400G a tray'
+    """
+    _known(slug)
+    every = rows("su_cables", "fabric")
+    return {r["fabric"]: r["network"] for r in every if r["architecture"] == slug}
 
 
 def su_counts(slug: str) -> list[SuCount]:
@@ -313,7 +341,7 @@ def open_questions(slug: str) -> list[str]:
 
     Examples
     --------
-    >>> open_questions("dgx-gb200")
+    >>> open_questions("dgx-gb300")
     ['The document names no cables or optics, so every part is inferred from its port types']
     """
     _known(slug)
