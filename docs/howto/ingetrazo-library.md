@@ -9,7 +9,8 @@ summary: "every cataloged part as an IngeTrazo component, some with options, for
 a folder tree in which each folder is a category and each `.igz` file is one component. This recipe
 writes the parts catalog that way with
 [`ifc.igz_library`](../reference/ifc/igz_library.md), then gives a component options of its own. It
-follows [Build a rack from its parts](fitted-racks.md#take-it-into-3d), which writes one rack.
+follows [Build a rack from its parts](fitted-racks.md#take-it-into-3d), which writes one rack. For a whole
+room, see [Fit out a building drawn in IngeTrazo](ingetrazo-round-trip.md).
 
 IngeTrazo isn't needed to write the files. The components with options need version 0.6.6 or later.
 

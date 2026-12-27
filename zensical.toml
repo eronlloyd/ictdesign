@@ -74,6 +74,7 @@ nav = [
     { "Specify a rack as a product" = "howto/rack-products.md" },
     { "Build a rack from its parts" = "howto/fitted-racks.md" },
     { "Build an IngeTrazo component library" = "howto/ingetrazo-library.md" },
+    { "Fit out a building drawn in IngeTrazo" = "howto/ingetrazo-round-trip.md" },
     { "Lay out a device's face" = "howto/device-faces.md" },
     { "Keep crossing cables apart with a cable bridge" = "howto/cable-bridges.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },

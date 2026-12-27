@@ -25,7 +25,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .model import IfcModel, element_record, surface
+from .model import IfcModel, at_elevation, element_record, surface
 from .view import _faces, _world
 
 __all__ = ["to_obj", "write_obj"]
@@ -57,7 +57,7 @@ def to_obj(model: IfcModel, *, materials: str = "model.mtl") -> tuple[str, str]:
     looks: dict[tuple[float, ...], str] = {}
     used: dict[str, int] = {}
     count = 0
-    for e in model.elements:
+    for e in at_elevation(model):
         t = types.get(e.type_key)
         geometry = [g for g in e.geometry or (t.geometry if t else ()) if g.kind != "disk"]
         if not geometry:

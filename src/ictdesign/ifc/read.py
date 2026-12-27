@@ -9,8 +9,10 @@ the layout and plant they were made from.
   (``ifc.write.model_to_ifc``) with the same GlobalIds. Tessellated solids come back as
   ``mesh`` geometry, swept disks (cables) as ``disk`` and extrusions (the spaces, walls and
   columns of architects' models; trays and ducts of MEP ones) as a ``mesh`` whose first face is
-  the profile; boolean cuts keep the solid they cut. Other shapes, such as boundary
-  representations, are read with ``kernel=True``, through IfcOpenShell's geometry kernel.
+  the profile; boolean cuts keep the solid they cut. ``kernel=True`` reads the rest through
+  IfcOpenShell's geometry kernel: other shapes, such as boundary representations, and walls and
+  slabs with their openings cut out. The openings are elements of the model too, for what they
+  say (a shaft); the writers leave them out.
 * ``to_layout(model)`` rebuilds the ``Layout`` and, when the file has cables, the ``Plant``
   that ``ifc.write`` wrote: the floor, its spaces and keepouts, the pathways (from
   ``ICT_PathwayDesign``), the racks with their devices (catalog types by slug, others from the
@@ -78,6 +80,7 @@ class _Reader:
 
         self.f, self.ue, self.up, self.np = f, ue, up, np
         self.use_kernel, self._settings = kernel, cast(Any, None)
+        self._whole = cast(Any, None)
         self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
         stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
         if story is not None:
@@ -265,22 +268,31 @@ class _Reader:
         faces += [((i, (i + 1) % n, n + (i + 1) % n, n + i), ()) for i in range(n)]
         return Geometry("mesh", points=tuple(pts), faces=tuple(faces))  # type: ignore[arg-type]
 
-    def kernel(self, obj) -> tuple[Geometry, ...]:
+    def kernel(self, obj, *, whole: bool = False) -> tuple[Geometry, ...]:
         """The body as IfcOpenShell's geometry kernel triangulates it, in the element's frame
-        (mm): for shapes ``solid`` does not read, when ``from_ifc(kernel=True)`` asks."""
+        (mm): for shapes ``solid`` does not read, when ``from_ifc(kernel=True)`` asks. With
+        ``whole``, flat faces stay whole, with their holes: for a wall cut by its openings."""
         import ifcopenshell.geom
 
         if self._settings is None:
             self._settings = ifcopenshell.geom.settings()
+            self._whole = ifcopenshell.geom.settings()
+            self._whole.set(
+                "triangulation-type",
+                ifcopenshell.ifcopenshell_wrapper.POLYHEDRON_WITH_HOLES,
+            )
         try:
-            shape = ifcopenshell.geom.create_shape(self._settings, obj)
+            shape = ifcopenshell.geom.create_shape(self._whole if whole else self._settings, obj)
         except RuntimeError:
             return ()
         geometry = cast(Any, shape).geometry
         v, f = geometry.verts, geometry.faces
         pts = tuple((round(v[i] * 1000, 6) + 0.0, round(v[i + 1] * 1000, 6) + 0.0,
                      round(v[i + 2] * 1000, 6) + 0.0) for i in range(0, len(v), 3))  # fmt: skip
-        faces = tuple(((f[i], f[i + 1], f[i + 2]), ()) for i in range(0, len(f), 3))
+        if whole:
+            faces = tuple((rings[0], rings[1:]) for rings in geometry.polyhedral_faces_with_holes)
+        else:
+            faces = tuple(((f[i], f[i + 1], f[i + 2]), ()) for i in range(0, len(f), 3))
         return (Geometry("mesh", points=pts, faces=faces),) if pts else ()
 
     def shape(self, rep) -> tuple[tuple[Geometry, ...], str, bool]:
@@ -302,7 +314,9 @@ class _Reader:
         for rep in obj.Representation.Representations:
             if rep.RepresentationIdentifier in ("Body", None):
                 geometry, style, mapped = self.shape(rep)
-                if not geometry and not mapped and self.use_kernel:
+                if self.use_kernel and getattr(obj, "HasOpenings", None):
+                    geometry = self.kernel(obj, whole=True) or geometry
+                elif not geometry and not mapped and self.use_kernel:
                     geometry = self.kernel(obj)
                 return geometry, style
         return (), ""
@@ -437,7 +451,8 @@ def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcMode
     story
         The story's name or GlobalId; the first by default.
     kernel
-        Whether to triangulate other bodies with IfcOpenShell's geometry kernel.
+        Whether to triangulate other bodies with IfcOpenShell's geometry kernel, and cut the
+        openings out of the walls and slabs that have them.
 
     Returns
     -------
@@ -474,7 +489,8 @@ def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False
     story
         The story's name or GlobalId; the first by default.
     kernel
-        Whether to triangulate other bodies with IfcOpenShell's geometry kernel.
+        Whether to triangulate other bodies with IfcOpenShell's geometry kernel, and cut the
+        openings out of the walls and slabs that have them.
 
     Returns
     -------
