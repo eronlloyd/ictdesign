@@ -32,6 +32,7 @@ leave to the structural engineer.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from functools import partial
@@ -179,11 +180,11 @@ def _containment(layout: Layout, racking: Racking) -> tuple[list[Carried | Resti
         top = c.containment.top_mm(layout)
         wide = (x1 - x0) if c.upright else (y1 - y0)
         axis = 0 if c.upright else 1  # the beam over a door runs across the aisle
-        lines = racking.ys_mm if c.upright else racking.xs_mm
+        lines = racking.across(axis, mid[axis], c.door_mm)
         ends, framed = [], []
         for end in (y0, y1) if c.upright else (x0, x1):
             # A beam this near the end carries the doors, and the roof reaches it.
-            near = min(lines, key=partial(_away, end))
+            near = min(lines, key=partial(_away, end), default=math.inf)
             framed.append(_away(end, near) <= DOOR_REACH_MM)
             at = near if framed[-1] else end
             ends.append((mid[0], at) if c.upright else (at, mid[1]))
@@ -248,7 +249,7 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
             if boxes_overlap(box, aisle):
                 say("racking-aisle", f"{post} stands in a {kind} aisle.", post)
     steel = [(box, 0.0, top, post) for post, box in posts]
-    for (ax, ay), (bx, by), z in racking.beams:
+    for (ax, ay), (bx, by), z in racking.pieces:
         h = side / 2
         steel.append(((ax - h, ay - h, bx + h, by + h), z - side, z, f"a beam of {racking.name}"))
     for k in layout.floor.keepouts:

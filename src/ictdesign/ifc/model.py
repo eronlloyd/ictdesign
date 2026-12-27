@@ -1476,7 +1476,7 @@ def _racking_elements(layout: Layout, schema: str) -> list[Element]:
     bp, bo = resolve(schema, "IfcBeam", "BEAM", object_type="")
 
     def told(values) -> tuple:
-        return _label(" ".join(f"{v:g}" for v in values))
+        return _label(" ".join(f"{v:.10g}" for v in values))
 
     for r in layout.racking:
         key = f"racking:{r.name}"
@@ -1487,7 +1487,11 @@ def _racking_elements(layout: Layout, schema: str) -> list[Element]:
                            psets=(_pset("ICT_Racking", ("Xs", told(r.xs_mm)), ("Ys", told(r.ys_mm)),
                                         ("Levels", told(r.levels_mm)), ("Post", _label(r.post)),
                                         ("Beam", _label(r.beam)),
-                                        ("Without", told(v for p in r.without for v in p))),
+                                        ("Without", told(v for p in r.without for v in p)),
+                                        ("Joists", told(v for j in r.joists
+                                                        for v in (*j.start, *j.end))),
+                                        ("Broken", told(v for a, b in r.broken
+                                                        for v in (*a, *b)))),
                                   )))  # fmt: skip
         half = post.side_mm / 2
         for x, y in r.posts:
@@ -1497,12 +1501,14 @@ def _racking_elements(layout: Layout, schema: str) -> list[Element]:
                                geometry=(Geometry("box", (_r(-half), _r(-half), 0.0, post.side_mm,
                                                           post.side_mm,
                                                           _r(r.levels_mm[-1]))),)))  # fmt: skip
-        for n, ((ax, ay), (bx, by), z) in enumerate(r.beams, 1):
+        beams = len(r.beams)
+        for n, ((ax, ay), (bx, by), z) in enumerate(r.pieces, 1):
+            what, no = ("beam", n) if n <= beams else ("joist", n - beams)
             wide = beam.side_mm
             along = ay == by
-            long = (bx - ax if along else by - ay) - post.side_mm
+            long = (bx - ax if along else by - ay) - (post if what == "beam" else beam).side_mm
             size = (_r(long), wide) if along else (wide, _r(long))
-            out.append(Element(f"{key}/beam:{n}", "IfcBeam", bp, bo, f"{r.name} beam {n}",
+            out.append(Element(f"{key}/{what}:{no}", "IfcBeam", bp, bo, f"{r.name} {what} {no}",
                                _xyz((ax + bx) / 2, (ay + by) / 2, z - wide), description=beam.name,
                                style="support", parent=key,
                                geometry=(Geometry("box", (_r(-size[0] / 2), _r(-size[1] / 2), 0.0,

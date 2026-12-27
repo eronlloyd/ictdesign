@@ -882,9 +882,15 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
     mount = "trapeze" if w.kind == "overhead" else "stand"
     out = []
     held = _on_racking(layout, seg)
-    if held:  # a racking's beams hold it, and trapezes only where they don't reach
+    if held:  # a racking's beams hold it, and trapezes where they don't reach or are too far apart
         lo, hi = min(held), max(held)
-        at = sorted([*held, *(t for t in at if lo - t > reach0 or t - hi > reach1)])
+        between = [
+            p + (q - p) * i / n
+            for p, q in pairwise(sorted(held))
+            for n in [math.ceil((q - p) / span - _EPS / span)]
+            for i in range(1, n)
+        ]
+        at = sorted([*held, *between, *(t for t in at if lo - t > reach0 or t - hi > reach1)])
     for i, t in enumerate(at):
         f = t / length if length else 0.5
         x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f

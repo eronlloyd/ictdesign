@@ -44,8 +44,9 @@ from ..units import in2_to_mm2, in_to_mm, lb_per_ft_to_kg_per_m, psi_to_mpa
 from .checks import Check, _beam, _solve
 from .strut import G_N_PER_KG, SupportError
 
-__all__ = ["Tube", "tubes", "tube", "rule", "allowable_compression_kg", "Joist", "Racking", "Carried",
-           "Resting", "PostLoad", "RackingResult", "analyze_racking", "lightest"]  # fmt: skip
+__all__ = ["Tube", "tubes", "tube", "rule", "allowable_compression_kg", "Joist", "Racking",
+           "Carried", "Resting", "PostLoad", "RackingResult", "analyze_racking",
+           "lightest"]  # fmt: skip
 
 POST_KIND = "racking-post"  # the kind of ``spaces.floor.Keepout`` a post of a racking is
 _ON_MM = 1.0  # a load this near a level rests on it
@@ -161,7 +162,9 @@ class Joist:
 class Racking:
     """Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``,
     joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes.
-    ``joists`` lie between the beams at every level."""
+    ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam
+    between them: a column of the building stands there. A post left with no beam along one way
+    leans on those the other way."""
 
     name: str
     xs_mm: tuple[float, ...]
@@ -171,6 +174,7 @@ class Racking:
     beam: str = "hss-3x3x3/16"
     without: tuple[Point, ...] = ()
     joists: tuple[Joist, ...] = ()
+    broken: tuple[tuple[Point, Point], ...] = ()
     kind: str = field(default="racking", init=False)
 
     def __post_init__(self):
@@ -184,14 +188,20 @@ class Racking:
         if set(self.without) - there:
             raise SupportError(f"{self.name}: a post left out is not on the grid.")
         for axis in (0, 1):
-            for line in self._lines(axis):
-                if len(line[1]) < 2:
+            for _, posts in self._lines(axis):
+                if len(posts) < 2:
                     raise SupportError(f"{self.name}: a line of posts needs at least two.")
+        pairs = {(a, b) for a, b in self._pairs()}
+        if set(self.broken) - pairs:
+            raise SupportError(f"{self.name}: a broken beam is not between two posts in a row.")
+        for axis in (0, 1):
+            if not self._runs(axis):
+                raise SupportError(f"{self.name}: it has no beam along {'xy'[axis]}.")
         for j in self.joists:
-            lines = dict(self._lines(1 - j.axis))
+            lines = self._runs(1 - j.axis)
             for end in (j.start, j.end):
-                posts = lines.get(end[j.axis])
-                if posts is None or not posts[0] < j.at_mm < posts[-1]:
+                if not any(v == end[j.axis] and posts[0] < j.at_mm < posts[-1]
+                           for v, posts in lines):  # fmt: skip
                     raise SupportError(f"{self.name}: a joist ends at {end[0]:g}, {end[1]:g}, "
                                        "where there is no beam.")  # fmt: skip
 
@@ -227,13 +237,16 @@ class Racking:
             return []
         along = 0 if start[1] == end[1] else 1
         a, b = sorted((start[along], end[along]))
-        side = start[1 - along]
-        pieces = [(v, posts[0], posts[-1]) for v, posts in self._lines(1 - along)]
-        pieces += [(j.at_mm, j.start[j.axis], j.end[j.axis]) for j in self.joists
-                   if j.axis == 1 - along]  # fmt: skip
-        return sorted({v for v, lo, hi in pieces if a - _ON_MM <= v <= b + _ON_MM
-                       and lo - _ON_MM <= side - width_mm / 2
-                       and side + width_mm / 2 <= hi + _ON_MM})  # fmt: skip
+        return [v for v in self.across(1 - along, start[1 - along], width_mm)
+                if a - _ON_MM <= v <= b + _ON_MM]  # fmt: skip
+
+    def across(self, axis: int, at_mm: float, width_mm: float) -> list[float]:
+        """Where the beams and joists that run along x (``axis`` 0) or y (1) are: those that reach
+        under all of something ``width_mm`` wide around ``at_mm``."""
+        pieces = [(v, posts[0], posts[-1]) for v, posts in self._runs(axis)]
+        pieces += [(j.at_mm, j.start[axis], j.end[axis]) for j in self.joists if j.axis == axis]
+        return sorted({v for v, lo, hi in pieces if lo - _ON_MM <= at_mm - width_mm / 2
+                       and at_mm + width_mm / 2 <= hi + _ON_MM})  # fmt: skip
 
     @property
     def clear_mm(self) -> float:
@@ -248,13 +261,36 @@ class Racking:
     @property
     def beams(self) -> list[tuple[Point, Point, float]]:
         """Its beams, each from post to post with the height of its top."""
+        gone = set(self.broken)
+        return [(a, b, z) for a, b in self._pairs() if (a, b) not in gone for z in self.levels_mm]
+
+    def _pairs(self) -> list[tuple[Point, Point]]:
+        """Each two posts next to each other in a line."""
         out = []
         for axis in (0, 1):
             for v, posts in self._lines(axis):
-                for a, b in pairwise(posts):
-                    ends = ((a, v), (b, v)) if axis == 0 else ((v, a), (v, b))
-                    out += [(*ends, z) for z in self.levels_mm]
+                out += [((a, v), (b, v)) if axis == 0 else ((v, a), (v, b))
+                        for a, b in pairwise(posts)]  # fmt: skip
         return out
+
+    def _runs(self, axis: int) -> list[tuple[float, list[float]]]:
+        """The lines of posts along x or y, cut where a beam is left out: those with a beam."""
+        gone = set(self.broken)
+        out = []
+        for v, posts in self._lines(axis):
+            run = posts[:1]
+            for a, b in pairwise(posts):
+                if (((a, v), (b, v)) if axis == 0 else ((v, a), (v, b))) in gone:
+                    out.append((v, run))
+                    run = []
+                run.append(b)
+            out.append((v, run))
+        return [(v, run) for v, run in out if len(run) > 1]
+
+    @property
+    def pieces(self) -> list[tuple[Point, Point, float]]:
+        """Its beams, then its joists at each level, as ``beams`` has them."""
+        return [*self.beams, *((j.start, j.end, z) for j in self.joists for z in self.levels_mm)]
 
     @property
     def weight_kg(self) -> float:
@@ -389,7 +425,7 @@ def analyze_racking(racking: Racking, carried: Iterable[Carried | Resting]) -> R
     problems: list[Problem] = []
     beam, post = tube(racking.beam), tube(racking.post)
     own = beam.weight_kg_per_m / 1000 * G_N_PER_KG
-    # (axis, line, level) -> the loads on that line of beams, along the axis
+    # (axis, line, its first post, level) -> the loads on that run of beams, along the axis
     # and, until ``_joists`` passes them on, (joist, level) -> the loads on it
     loads: dict[Any, list[Spread]] = {}
     for c in carried:
@@ -405,22 +441,24 @@ def analyze_racking(racking: Racking, carried: Iterable[Carried | Resting]) -> R
     frames = {}
     level_n = [0.0] * len(racking.levels_mm)
     for axis in (0, 1):
-        for at, posts in racking._lines(axis):
+        for at, posts in racking._runs(axis):
             on = []
             for i in range(len(racking.levels_mm)):
-                here = [(posts[0], posts[-1], own), *loads.get((axis, at, i), ())]
+                here = [(posts[0], posts[-1], own), *loads.get((axis, at, posts[0], i), ())]
                 level_n[i] += sum(q * (e - s) for s, e, q in here)
                 on.append(here)
-            frames[axis, at] = (posts, on)
+            frames[axis, at, posts[0]] = (posts, on)
             _check_beams(racking, axis, at, posts, on, checks)
     push = rule("sideways-share")
     # Each post's bending about its two axes, story by story, under the load and the push.
-    bends: dict[tuple[Point, int], list[list[float]]] = {}
-    thrust: dict[tuple[Point, int], list[float]] = {}
-    shear: dict[Point, float] = {}
+    stories = [(p, i) for p in racking.posts for i in range(len(racking.levels_mm))]
+    bends = {k: [[0.0, 0.0], [0.0, 0.0]] for k in stories}
+    thrust = dict.fromkeys(stories, 0.0)
+    shear = dict.fromkeys(racking.posts, 0.0)
     sway = joint = 0.0
-    for (axis, at), (posts, on) in frames.items():
-        share = [n * push / len(racking._lines(axis)) for n in level_n]
+    count = {a: sum(k[0] == a for k in frames) for a in (0, 1)}
+    for (axis, at, _), (posts, on) in frames.items():
+        share = [n * push / count[axis] for n in level_n]
         still = _frame(posts, racking.levels_mm, on, [0.0] * len(share), post, beam)
         pushed = [_frame(posts, racking.levels_mm, on, [w * way for w in share], post, beam)
                   for way in (1, -1)]  # fmt: skip
@@ -429,12 +467,11 @@ def analyze_racking(racking: Racking, carried: Iterable[Carried | Resting]) -> R
         for j, v in enumerate(posts):
             p = (v, at) if axis == 0 else (at, v)
             down[p] += still.thrust_n[j][0]
-            shear[p] = max(shear.get(p, 0.0), *(abs(f.shear_n[j]) for f in pushed))
+            shear[p] = max(shear[p], *(abs(f.shear_n[j]) for f in pushed))
             for i in range(len(racking.levels_mm)):
-                bends.setdefault((p, i), []).append(
-                    [still.moment_nmm[j][i], max(f.moment_nmm[j][i] for f in pushed)]
-                )
-                thrust.setdefault((p, i), []).append(max(f.thrust_n[j][i] for f in pushed))
+                bends[p, i][axis] = [still.moment_nmm[j][i],
+                                     max(f.moment_nmm[j][i] for f in pushed)]  # fmt: skip
+                thrust[p, i] += max(f.thrust_n[j][i] for f in pushed)
     checks.append(_check_posts(racking, bends, thrust, problems))
     height = racking.levels_mm[-1]
     checks.append(Check(racking.name, "sway", round(sway, 1),
@@ -474,9 +511,9 @@ def _land(racking: Racking, axis: int, at: float, level: int, spread: Spread,
     """Put a load on the line of beams, or the joist, that runs along ``axis`` at ``at``: whether
     there is one under all of it."""
     lo, hi, _ = spread
-    for v, posts in racking._lines(axis):
+    for v, posts in racking._runs(axis):
         if abs(v - at) <= _ON_MM and posts[0] - _ON_MM <= lo and hi <= posts[-1] + _ON_MM:
-            loads.setdefault((axis, v, level), []).append(spread)
+            loads.setdefault((axis, v, posts[0], level), []).append(spread)
             return True
     for j in racking.joists:
         if (j.axis == axis and abs(j.at_mm - at) <= _ON_MM and j.start[axis] - _ON_MM <= lo
@@ -498,8 +535,8 @@ def _joists(racking: Racking, loads: dict, checks: list[Check]) -> None:
             far = sum(q * (e - s) * ((s + e) / 2 - a) for s, e, q in here) / (b - a)
             total = sum(q * (e - s) for s, e, q in here)
             for end, n in ((a, total - far), (b, far)):
-                loads.setdefault((1 - j.axis, end, i), []).append(
-                    (j.at_mm - half, j.at_mm + half, n / t.side_mm))  # fmt: skip
+                _land(racking, 1 - j.axis, end, i,
+                      (j.at_mm - half, j.at_mm + half, n / t.side_mm), loads)  # fmt: skip
 
 
 def _rest(racking: Racking, c: Resting, loads: dict, problems: list[Problem]) -> None:
@@ -591,7 +628,7 @@ def _check_posts(racking: Racking, bends: dict, thrust: dict, problems: list[Pro
         if not most:
             slim = True
             continue
-        axial = sum(thrust[p, i])
+        axial = thrust[p, i]
         euler = _euler_mpa(t, length) * t.area_mm2
         if 1.6 * axial >= euler:
             return Check(f"{racking.name} post at {p[0]:g}, {p[1]:g}", "post", 999.0, 100.0, "%")
