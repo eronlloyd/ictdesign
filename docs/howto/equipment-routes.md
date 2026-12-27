@@ -147,3 +147,9 @@ side_mm = 100
 A made-up room gives a door's height as `height_mm` and the floor's rolling load as `rolling_kn`. The
 notes under the results have each load's longest route, its tightest place and the rows it can't get to.
 What stops a load is a note, and doesn't rule a layout out.
+
+## Check a raised floor panel by panel
+
+The check above compares a load with one rolling load for the whole floor.
+[Bring racks in over a raised floor](raised-floor-access.md) follows the routes over a raised floor's
+panels, and finds the ones that have to be stronger.

@@ -140,6 +140,7 @@ Panels of two makers, or of two thicknesses, don't always fit the same pedestals
 panel from the maker of the floor that is there, and ask whether it needs heavier stringers: the
 3,000 lb panel does. The cabinets still have to cross the 1,250 lb
 panels on their way in, so that way needs stronger panels or plates too.
+[Bring racks in over a raised floor](raised-floor-access.md) finds which ones.
 
 ## Use the ratings in a layout
 
