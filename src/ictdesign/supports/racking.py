@@ -17,8 +17,10 @@ beam and post:
 Diagonal braces would shut the aisles and the cabinets' doors, so there are none: the joints of
 beams and posts are rigid, and the frame stands sideways by bending. Each line of posts is solved as
 a plane frame with pinned feet, under the load and a sideways push of 2 % of it. Posts are checked
-in compression and bending together, by the rules of ANSI/AISC 360 with a length factor of 2 for a
-frame that can sway.
+in compression and bending together, by the direct analysis method of ANSI/AISC 360 (Chapter C): the
+frame is solved again with four fifths of its stiffness, and with the bending its own load adds when
+it leans, so a frame whose beams are too slight to hold its posts up is found out. A post is then as
+long as its story.
 
 Not checked, and for the structural engineer: earthquakes, the joints and base plates themselves
 (``RackingResult.joint_moment_n_m`` is the moment each joint has to take), the slab or raised floor
@@ -469,10 +471,37 @@ def analyze_racking(racking: Racking, carried: Iterable[Carried | Resting]) -> R
             down[p] += still.thrust_n[j][0]
             shear[p] = max(shear[p], *(abs(f.shear_n[j]) for f in pushed))
             for i in range(len(racking.levels_mm)):
-                bends[p, i][axis] = [still.moment_nmm[j][i],
-                                     max(f.moment_nmm[j][i] for f in pushed)]  # fmt: skip
                 thrust[p, i] += max(f.thrust_n[j][i] for f in pushed)
-    checks.append(_check_posts(racking, bends, thrust, problems))
+    # Again, leaning under its own load: what each post carries from both its frames is known now.
+    steady = True
+    for axis in (0, 1):
+        framed = {(p, i) for (a, at, _), (posts, _) in frames.items() if a == axis
+                  for v in posts for p in [(v, at) if axis == 0 else (at, v)]
+                  for i in range(len(level_n))}  # fmt: skip
+        # A post with no beam this way leans on the others, which then hold its load too.
+        more = [sum(n for (_, i), n in thrust.items() if i == k)
+                / sum(n for (p, i), n in thrust.items() if i == k and (p, i) in framed)
+                for k in range(len(level_n))]  # fmt: skip
+        for (a, at, _), (posts, on) in frames.items():
+            if a != axis:
+                continue
+            spots = [(v, at) if axis == 0 else (at, v) for v in posts]
+            lean = [[thrust[p, i] * more[i] for i in range(len(level_n))] for p in spots]
+            share = [n * push / count[axis] for n in level_n]
+            still, *pushed = (_frame(posts, racking.levels_mm, on, [w * way for w in share], post,
+                                     beam, lean) for way in (0, 1, -1))  # fmt: skip
+            steady &= still.steady
+            joint = max(joint, *(f.joint_nmm for f in (still, *pushed)))
+            for j, p in enumerate(spots):
+                for i in range(len(level_n)):
+                    bends[p, i][axis] = [still.moment_nmm[j][i],
+                                         max(f.moment_nmm[j][i] for f in pushed)]  # fmt: skip
+    if steady:
+        checks.append(_check_posts(racking, bends, thrust, problems))
+    else:
+        problems.append(Problem("racking-post", f"{racking.name}: it would fall sideways under its "
+                                "load. Use larger tubes.", (racking.name,), "error",
+                                _SOURCE))  # fmt: skip
     height = racking.levels_mm[-1]
     checks.append(Check(racking.name, "sway", round(sway, 1),
                         round(height / rule("sway-ratio"), 1), "mm"))  # fmt: skip
@@ -623,19 +652,14 @@ def _check_posts(racking: Racking, bends: dict, thrust: dict, problems: list[Pro
     worst = Check(f"{racking.name} posts", "post", 0.0, 100.0, "%")
     slim = False
     for (p, i), pair in bends.items():
-        length = (levels[i + 1] - levels[i]) * rule("sway-length-factor")
+        length = levels[i + 1] - levels[i]
         most = allowable_compression_kg(t, length) * G_N_PER_KG
         if not most:
             slim = True
             continue
-        axial = thrust[p, i]
-        euler = _euler_mpa(t, length) * t.area_mm2
-        if 1.6 * axial >= euler:
-            return Check(f"{racking.name} post at {p[0]:g}, {p[1]:g}", "post", 999.0, 100.0, "%")
-        grow = 1 / (1 - 1.6 * axial / euler)  # the sway's own second-order bending
         (x0, x1), (y0, y1) = pair
-        bend = max(x1 + y0, x0 + y1) * grow / (t.moment_n_m * 1000)
-        part = axial / most
+        bend = max(x1 + y0, x0 + y1) / (t.moment_n_m * 1000)
+        part = thrust[p, i] / most
         used = part + 8 / 9 * bend if part >= 0.2 else part / 2 + bend
         if used * 100 > worst.value:
             worst = Check(f"{racking.name} post at {p[0]:g}, {p[1]:g}", "post",
@@ -657,13 +681,19 @@ class _Solved:
     shear_n: list[float]
     sway_mm: float
     joint_nmm: float
+    steady: bool = True  # whether it stands under its own load
 
 
 def _frame(posts: Sequence[float], levels: Sequence[float], on: Sequence[Sequence[Spread]],
-           push_n: Sequence[float], post: Tube, beam: Tube) -> _Solved:  # fmt: skip
+           push_n: Sequence[float], post: Tube, beam: Tube,
+           lean_n: Sequence[Sequence[float]] | None = None) -> _Solved:  # fmt: skip
     """A line of posts and its beams as a rigid plane frame on pinned feet, by the stiffness
-    method. Node (post j, height i) has three movements: sideways, down and turning."""
-    e = _modulus_mpa()
+    method. Node (post j, height i) has three movements: sideways, down and turning.
+
+    With ``lean_n``, the compression in each post story by story, it is ANSI/AISC 360's direct
+    analysis for allowable strength: the stiffness cut to four fifths, and less for a post past half
+    its yield load, and the load times 1.6 pushing on the posts as they lean."""
+    e = _modulus_mpa() * (rule("stiffness-left") if lean_n else 1.0)
     rows = len(levels) + 1
     heights = (0.0, *levels)
     size = 3 * rows * len(posts)
@@ -675,8 +705,12 @@ def _frame(posts: Sequence[float], levels: Sequence[float], on: Sequence[Sequenc
     f = [0.0] * size
     members = []
 
-    def add(a: int, b: int, length: float, t: Tube, upright: bool, fixed: list[float]) -> None:
-        ax, bi = e * t.area_mm2 / length, e * t.inertia_mm4 / length**3
+    def add(a: int, b: int, length: float, t: Tube, upright: bool, fixed: list[float],
+            axial: float = 0.0) -> None:  # fmt: skip
+        used = min(axial / (_yield_mpa() * t.area_mm2), 0.99)
+        soft = 4 * used * (1 - used) if used > 0.5 else 1.0
+        ax, bi = e * t.area_mm2 / length, e * soft * t.inertia_mm4 / length**3
+        g = axial / (30 * length)  # what the compression takes off
         # Along the member, across it and turning, at each end.
         ke = [[0.0] * 6 for _ in range(6)]
         ke[0][0] = ke[3][3] = ax
@@ -689,6 +723,14 @@ def _frame(posts: Sequence[float], levels: Sequence[float], on: Sequence[Sequenc
         ), strict=True):  # fmt: skip
             for c, v in zip((1, 2, 4, 5), row, strict=True):
                 ke[r][c] = v * bi
+        for r, row in zip((1, 2, 4, 5) if g else (), (
+            (36, 3 * length, -36, 3 * length),
+            (3 * length, 4 * length**2, -3 * length, -(length**2)),
+            (-36, -3 * length, 36, -3 * length),
+            (3 * length, -(length**2), -3 * length, 4 * length**2),
+        ), strict=False):  # fmt: skip
+            for c, v in zip((1, 2, 4, 5), row, strict=True):
+                ke[r][c] -= v * g
         # A beam runs along x with "across" down. A post runs up: along is -down, across is x, and
         # its turning keeps the same hand as the beams'.
         spots = (
@@ -703,7 +745,8 @@ def _frame(posts: Sequence[float], levels: Sequence[float], on: Sequence[Sequenc
 
     for j in range(len(posts)):
         for i in range(rows - 1):
-            add(dof(j, i), dof(j, i + 1), heights[i + 1] - heights[i], post, True, [0.0] * 6)
+            add(dof(j, i), dof(j, i + 1), heights[i + 1] - heights[i], post, True, [0.0] * 6,
+                rule("load-factor") * lean_n[j][i] if lean_n else 0.0)  # fmt: skip
     for i in range(1, rows):
         for j in range(len(posts) - 1):
             a, b = posts[j], posts[j + 1]
@@ -718,6 +761,7 @@ def _frame(posts: Sequence[float], levels: Sequence[float], on: Sequence[Sequenc
                 k[d][c] = k[c][d] = 0.0
             k[d][d], f[d] = solid[d][d], 0.0
     u = _solve(k, f, band)
+    steady = all(k[i][i] > 0 for i in range(size))  # its pivots, after the elimination
     moment = [[0.0] * (rows - 1) for _ in posts]
     thrust = [[0.0] * (rows - 1) for _ in posts]
     shear = [0.0] * len(posts)
@@ -734,7 +778,7 @@ def _frame(posts: Sequence[float], levels: Sequence[float], on: Sequence[Sequenc
         else:
             joint = max(joint, abs(ends[2]), abs(ends[5]))
     top = max(abs(u[dof(j, rows - 1)]) for j in range(len(posts)))
-    return _Solved(moment, thrust, shear, top, joint)
+    return _Solved(moment, thrust, shear, top, joint, steady)
 
 
 def _held(a: float, b: float, spreads: Sequence[Spread]) -> list[float]:
