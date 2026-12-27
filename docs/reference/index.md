@@ -23,6 +23,11 @@ each time the docs' images are regenerated. Select one to open the area.
     **[Pathways](pathways/index.md)**: conduit, tray and duct bank fill, trade sizes, pulling
     tensions and microtrenches.
 
+-   [![A two-tier strut trapeze on a pair of threaded rods, with the load on each anchor](images/supports.svg)](supports/index.md)
+
+    **[Supports](supports/index.md)**: strut channel framing for overhead mounting: parts, frames,
+    load checks and the anchor load schedule.
+
 -   [![An MPO-8 to eight LC breakout: the MPO plug, the cable, a furcation and eight LC plugs, with both end faces and the lane map](images/cabling.svg)](cabling/index.md)
 
     **[Cabling](cabling/index.md)**: cables, connectors, assemblies, channels, polarity, splicing

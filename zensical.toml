@@ -198,6 +198,12 @@ nav = [
       { "pathways.underground" = "reference/pathways/underground.md" },
       { "pathways.vault_hardware" = "reference/pathways/vault_hardware.md" },
     ] },
+    { "Supports" = [
+      "reference/supports/index.md",
+      { "supports.checks" = "reference/supports/checks.md" },
+      { "supports.frames" = "reference/supports/frames.md" },
+      { "supports.strut" = "reference/supports/strut.md" },
+    ] },
     { "Cabling" = [
       "reference/cabling/index.md",
       { "cabling.assemblies" = "reference/cabling/assemblies.md" },
@@ -724,6 +730,7 @@ nav = [
       { "stock_lengths.toml" = "reference/data/stock_lengths.md" },
       { "strand.toml" = "reference/data/strand.md" },
       { "structural.toml" = "reference/data/structural.md" },
+      { "strut.toml" = "reference/data/strut.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "support_rules.toml" = "reference/data/support_rules.md" },
       { "takeoff.toml" = "reference/data/takeoff.md" },
@@ -951,5 +958,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 tags_allowed = [
     "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "modules",
     "network", "optical", "parts", "pathways", "planning", "power", "refsheets", "routing",
-    "schematic", "security", "spaces", "takeoff", "underlay",
+    "schematic", "security", "spaces", "supports", "takeoff", "underlay",
 ]
