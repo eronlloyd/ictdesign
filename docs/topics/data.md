@@ -26,7 +26,9 @@ TIA, BICSI, IEEE and ITU-T:
 - **NVIDIA:** the DGX SuperPOD and GB200 NVL72 reference architectures and transceiver
   documents give the scalable units, rails, switch and cable counts, optics and rack power
   that `network.rail`, `planning` and the fabric fiber counts build on (`data/superpods.toml`,
-  `data/racks.toml`, `data/transceivers.toml`).
+  `data/racks.toml`, `data/transceivers.toml`). [`su_cables.toml`](../reference/data/su_cables.md)
+  adds the cords and optics one scalable unit takes, read by
+  [`network.su_cables`](../reference/network/su_cables.md).
 - **AMD:** the Helios rack-scale platform gives its compute trays, scale-out ports and
   switches, provisional until AMD publishes its reference architecture in full.
 - **OCP:** where an OCP document applies, it is the primary reference for AI hall layout,
@@ -40,7 +42,9 @@ TIA, BICSI, IEEE and ITU-T:
 These follow the same rules as every other row: each value cites its document, revision and
 section, is written as published, and is marked provisional until it has been checked. Values
 are cited, never copied: the documents' text and tables are not reproduced, and no vendor
-product data (names, part numbers, prices) is scraped or shipped. Issue
+product data (names, part numbers, prices) is scraped or shipped. The one exception is
+`su_cables.toml`: it gives NVIDIA's part numbers, never prices, for the cords and optics that its
+reference architectures list or need, and marks each number the document itself doesn't give. Issue
 [#181](https://github.com/eronlloyd/ictdesign/issues/181) tracks each OCP document from
 review to adoption.
 
