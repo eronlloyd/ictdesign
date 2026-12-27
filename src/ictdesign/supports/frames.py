@@ -20,7 +20,7 @@ holds every member its rod passes through, so one pair of rods carries every tie
 >>> for qty, unit, _, name, _ in bom([Occurrence("support:T1", t)]):
 ...     print(qty, unit, name)
 1.5 m Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
-2.783 m Threaded rod, 3/8 in
+2.7826 m Threaded rod, 3/8 in
 2 each Beam clamp, 3/8 in rod
 8 each Hex nut, 3/8 in
 8 each Square washer, 3/8 in
@@ -254,7 +254,9 @@ class Frame:
             length[p] = length.get(p, 0) + m.length_mm / 1000
         for h in self.hangers:
             r = rod(h.size)
-            p = PartType(f"generic:rod-{_flat(h.size)}", r.name, "rod", unit="m", source=r.source)
+            p = PartType(
+                f"generic:rod-{_flat(h.size)}", r.name, "rod", "accessory", "m", source=r.source
+            )
             length[p] = length.get(p, 0) + h.length_mm / 1000
             if h.hung_from:
                 add(_nut(h.size), 1)
@@ -271,7 +273,7 @@ class Frame:
             add(_nut(j.size), j.nuts)
             add(PartType(f"generic:strut-bolt-{_flat(j.size)}", f"Hex bolt, {j.size} in",
                          "strut-bolt", "hardware"), j.nuts)  # fmt: skip
-        return (*(Line(p, round(q, 3)) for p, q in length.items()),
+        return (*(Line(p, round(q, 4)) for p, q in length.items()),
                 *(Line(p, n) for p, n in count.items()))  # fmt: skip
 
 
@@ -282,14 +284,14 @@ def _flat(size: str) -> str:
 def _channel(m: Member) -> PartType:
     s = m.section
     holes = "" if m.hole == "solid" else f", {m.hole.replace('-', ' ')}"
-    return PartType(f"generic:strut-{s.slug}-{m.hole}", s.name + holes, "strut", unit="m",
-                    source=s.source)  # fmt: skip
+    return PartType(f"generic:strut-{s.slug}-{m.hole}", s.name + holes, "strut",
+                    "accessory", "m", source=s.source)  # fmt: skip
 
 
 def _anchor(slug: str, size: str) -> PartType:
     a = anchor(slug)
     return PartType(f"generic:{slug}-{_flat(size)}", f"{a.name}, {size} in rod", "anchor",
-                    "accessory", source=a.source)  # fmt: skip
+                    "hardware", source=a.source)  # fmt: skip
 
 
 def _nut(size: str) -> PartType:

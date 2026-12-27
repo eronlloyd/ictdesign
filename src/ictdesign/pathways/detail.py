@@ -406,6 +406,8 @@ def _radius(c: Component, r: float, style: str) -> list:
 
 def _support(c: Component) -> list:
     from ..draw import Circle, Polygon
+    from ..supports.strut import profile
+    from .trapezes import TrapezeParts
 
     p = c.points[0][:2]
     u = c.arms[0] if c.arms else (1.0, 0.0)
@@ -418,7 +420,7 @@ def _support(c: Component) -> list:
         b = (p[0] + u[0] * s, p[1] + u[1] * s)
         return [Polygon(_quad(a, b, n, -s, s), style="stand", title=tip, meta=_kind("support"))]
     reach = h + TRAPEZE_OVERHANG_MM
-    bar = 41.3  # a strut channel's width, 1-5/8 in
+    bar = profile(TrapezeParts().profile).width_mm
     a = (p[0] - u[0] * bar / 2, p[1] - u[1] * bar / 2)
     b = (p[0] + u[0] * bar / 2, p[1] + u[1] * bar / 2)
     out: list = [Polygon(_quad(a, b, n, -reach, reach), style="trapeze", title=tip,

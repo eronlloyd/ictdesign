@@ -11,8 +11,10 @@ component's own key, placed at its first point and turned along its first arm. I
   (a straight section stood upright), a J-hook or a waterfall;
 * the accessories and hardware ``data/tray_assemblies.toml`` puts on it: splice kits where the
   second and later sections of a run meet the one before, and on each arm of a fitting; a
-  trapeze's strut, hanger rods (by the length of the drop), anchors, nuts and hold-down clips;
-  a stand's post and slab anchors; a J-hook's fastener and a waterfall's bolts.
+  support's hold-down clips;
+  a stand's post and slab anchors; a J-hook's fastener and a waterfall's bolts;
+* for a trapeze, its strut and hanger rods by cut length, anchors, nuts and washers, from its
+  frame (``pathways.trapezes``). ``share=True`` hangs pathways that line up from one trapeze.
 
 A wire basket turns in the field: a bend, tee or cross is cut from a straight section and closed
 with bolted clamps, more of them the wider the tray. ``field_turns`` lists the carriers made
@@ -23,17 +25,18 @@ its radius kit. Every count is a typical value and needs validation.
 >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
 >>> lay.pathways.append(Pathway("Ladder", ((500, 500), (5500, 500), (5500, 3500)),
 ...                             product="generic:ladder-12x4", elevation_mm=2400))
->>> for row in bom(lay):
-...     print(row)
-(3, 'each', 'generic:ladder-12x4-straight', 'Straight section, generic:ladder-12x4', 'element')
-(1, 'each', 'generic:ladder-12x4-bend-90', 'Horizontal bend 90°, generic:ladder-12x4', 'element')
-(3, 'each', 'generic:splice-plate-kit', 'Splice plate kit (two plates)', 'accessory')
-(5, 'each', 'generic:strut-41', 'Strut channel, 41 mm (1 5/8 in), trapeze bar', 'accessory')
-(6, 'm', 'generic:threaded-rod-m10', 'Threaded rod, M10 (3/8 in)', 'accessory')
-(10, 'each', 'generic:hold-down-clip', 'Hold-down clip (tray to support)', 'accessory')
-(24, 'each', 'generic:splice-bolt', 'Splice bolt, nut and washer', 'hardware')
-(10, 'each', 'generic:beam-clamp', 'Beam clamp or ceiling anchor for a hanger rod', 'hardware')
-(20, 'each', 'generic:rod-nut-washer', 'Hex nut and washer for a hanger rod', 'hardware')
+>>> for qty, unit, slug, _, level in bom(lay):
+...     print(qty, unit, slug, level)
+3 each generic:ladder-12x4-straight element
+1 each generic:ladder-12x4-bend-90 element
+3 each generic:splice-plate-kit accessory
+2.274 m generic:strut-41x41-12ga-slotted accessory
+6.913 m generic:rod-3-8 accessory
+10 each generic:hold-down-clip accessory
+24 each generic:splice-bolt hardware
+10 each generic:beam-clamp-3-8 hardware
+20 each generic:hex-nut-3-8 hardware
+20 each generic:square-washer-3-8 hardware
 
 ``assembly_type(component)`` gives one piece's type, and ``parts.assembly.explode`` its parts,
 each keyed under the piece (``fitting:Ladder:v1/splice-kit:1``):
@@ -72,7 +75,7 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from functools import cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from .. import data
 from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
@@ -80,6 +83,7 @@ from ..parts.assembly import bom as _bom
 from ..precision import EPS
 from ..units import in_to_mm
 from .components import SNAP_MM, Component, carrier_of, components, fitting_kinds
+from .trapezes import trapeze_of, trapezes
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
@@ -224,10 +228,13 @@ def _arms(c: Component) -> int:
     return len(c.arms) or fitting_kinds().get(c.kind, {}).get("arms", 2)
 
 
-def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS) -> AssemblyType:
+def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
+                  framed: bool = True) -> AssemblyType:  # fmt: skip
     """One component as an assembly type: the piece and what ``data/tray_assemblies.toml``
     puts on it. A turn (bend, tee or cross) on a carrier in ``field_turns`` is a straight
-    section cut and bent in the field; on basket otherwise, a radius kit."""
+    section cut and bent in the field; on basket otherwise, a radius kit. A trapeze has its
+    strut, rods and anchors (``pathways.trapezes``), left out with ``framed=False`` for one that
+    shares another's."""
     carrier = c.carrier
     lines: list[Line] = []
     kind = c.kind
@@ -245,14 +252,15 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS) -> Ass
     if kind == "support":
         on = "stand" if c.mount == "stand" else "trapeze"
         drop_m = abs(c.points[0][2] - c.points[1][2]) / 1000 if len(c.points) > 1 else 0.0
-        for p, n in assembly_lines(on, carrier):
-            q = n * drop_m if p.unit == "m" else n
-            if q > 0:
-                lines.append(Line(p, _q(q)))
-        lines += sized
+        if on == "trapeze" and framed and drop_m:
+            lines += trapeze_of([c]).frame.parts()
+        lines += _lines(on, c) + sized
         name = "Floor stand" if on == "stand" else "Trapeze support"
+        if on == "trapeze" and not framed:
+            on, name = "trapeze-place", "Place on a shared trapeze"
         what = f"{carrier}-{c.product.slug}" if sized else carrier
-        return AssemblyType(f"generic:{on}-{what}-{_q(drop_m * 1000)}mm", name, "support",
+        size = f"{_q(c.width_mm)}x{_q(drop_m * 1000)}mm"
+        return AssemblyType(f"generic:{on}-{what}-{size}", name, "support",
                             tuple(lines) or (Line(_piece(c)),), ifc_class="IfcElementAssembly",
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind in ("jhook", "waterfall"):
@@ -360,21 +368,30 @@ def _placement(c: Component) -> Placement:
 
 
 def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
-                field_turns: Sequence[str] = FIELD_TURNS) -> list[Occurrence]:  # fmt: skip
+                field_turns: Sequence[str] = FIELD_TURNS,
+                share: bool = False) -> list[Occurrence]:  # fmt: skip
     """One occurrence for each component of the layout (or of ``parts``), in their order,
     keyed by the component's key; then the ends and pull boxes of the conduit pathways among
-    them."""
+    them. With ``share``, pathways that line up hang from shared trapezes
+    (``pathways.trapezes``), each an occurrence of its own keyed ``trapeze:`` and the first
+    support it stands for."""
     parts = components(layout) if parts is None else parts
-    out = [Occurrence(c.key, assembly_type(c, field_turns), _placement(c)) for c in parts]
+    out = [Occurrence(c.key, assembly_type(c, field_turns, framed=not share), _placement(c))
+           for c in parts]  # fmt: skip
+    if share:
+        out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
+                for t in trapezes(layout, parts, share=True)]  # fmt: skip
     return out + _conduit_ends(layout, parts)
 
 
 def bom(layout: Layout, parts: Sequence[Component] | None = None, *,
         field_turns: Sequence[str] = FIELD_TURNS,
-        levels: Iterable[str] = ("element", "accessory", "hardware")) -> list[tuple]:  # fmt: skip
+        levels: Iterable[str] = ("element", "accessory", "hardware"),
+        share: bool = False) -> list[tuple]:  # fmt: skip
     """The layout's pathway bill of materials, as ``parts.assembly.bom`` gives it: (quantity,
-    unit, part, name, level) lines, elements first."""
-    return _bom(occurrences(layout, parts, field_turns=field_turns), tuple(levels))
+    unit, part, name, level) lines, elements first; with ``share``, on shared
+    trapezes."""
+    return _bom(occurrences(layout, parts, field_turns=field_turns, share=share), tuple(levels))
 
 
 _LEVEL_HEADINGS = {"element": "Pathway pieces", "accessory": "Accessories",
@@ -403,7 +420,7 @@ def bom_table(layout: Layout, parts: Sequence[Component] | None = None, *,
         if lv != level:
             level = lv
             rows.append(Heading(_LEVEL_HEADINGS[lv]))
-        rows.append((f"{q:g}", unit, slug, name))
+        rows.append((f"{round(q, 2):g}", unit, slug, name))
     cols = [Column("Qty", 14, "end"), Column("Unit", 12), Column("Part", 62), Column("Name", 82)]
     notes = ["Counts are typical of makers' catalogs and installation guides "
              "(data/tray_assemblies.toml): confirm them against the product bought "
