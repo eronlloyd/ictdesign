@@ -1,0 +1,444 @@
+"""Logos for title blocks: the ictdesign logo, which the library's own examples show, and a
+reader that makes a drawing of yours from an SVG file.
+
+A sheet set's title block shows ``Project.logo`` above the designer's name. A project that names
+no firm shows ``ictdesign_logo()`` there as an example; a firm puts its own in its place:
+
+>>> from ictdesign.draw.logos import ictdesign_logo, read_logo
+>>> from ictdesign.draw.sheets import Project
+>>> mark = read_logo('<svg viewBox="0 0 30 10"><path fill="#a00" d="M0 0H30V10H0Z"/></svg>')
+>>> project = Project("Example data center", firm="Example Design Group", logo=mark)
+>>> project.logo.view
+(0.0, 0.0, 30.0, 10.0)
+>>> [round(v, 1) for v in ictdesign_logo().view[2:]]
+[175.8, 70.8]
+
+``read_logo`` reads filled and stroked ``path``, ``rect``, ``circle``, ``ellipse``, ``polygon``
+and ``polyline`` elements, in groups with transforms, in plain colors. That is what a logo
+exported with its text turned to outlines holds. It refuses what it can't draw the same (text,
+pictures, gradients, style sheets, clips and masks) instead of leaving it out. The result is
+vector shapes, so the logo is sharp in SVG, PDF and DXF alike.
+
+The ictdesign logo and name are not covered by the library's license: use them in examples and
+to credit the library, not as your own mark.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterator
+from functools import cache
+from importlib.resources import files
+from itertools import pairwise
+from pathlib import Path
+from typing import NamedTuple
+from xml.etree import ElementTree as ET
+
+from ..errors import ICTDesignError
+from .drawing import INK, Drawing
+from .shapes import Hatch, Polygon, Polyline, Style
+from .transform import IDENTITY, Transform
+
+__all__ = ["LogoError", "ictdesign_logo", "read_logo"]
+
+Point = tuple[float, float]
+Ring = list[Point]
+
+ENDINGS = ("", "tools", "training")  # ictdesign, ictdesign.tools and ictdesign.training
+FLATNESS = 0.0003  # how far a curve's chords may stray, as a share of the logo's longer side
+
+NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+TOKEN = re.compile(rf"[MmLlHhVvCcSsQqTtAaZz]|{NUMBER.pattern}")
+ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+COLORS = {"black": "#000000", "white": "#ffffff", "currentcolor": INK}
+PASSED = frozenset(("title", "desc", "metadata", "defs", "namedview"))  # nothing to draw
+SHAPES = frozenset(("path", "rect", "circle", "ellipse", "polygon", "polyline"))
+REFUSED = ("clip-path", "mask", "filter", "opacity", "fill-opacity", "stroke-opacity")
+
+
+class LogoError(ICTDesignError):
+    """A logo that can't be read, or an ending the ictdesign logo doesn't have."""
+
+
+class _Look(NamedTuple):
+    """What a group hands down to the shapes in it."""
+
+    fill: str = "#000000"
+    stroke: str = "none"
+    width: float = 1.0
+    rule: str = "nonzero"
+
+
+@cache
+def _packaged(ending: str) -> str:
+    name = f"static/ictdesign-{ending}.svg" if ending else "static/ictdesign.svg"
+    return files(__package__).joinpath(name).read_text(encoding="utf-8")
+
+
+def ictdesign_logo(ending: str = "") -> Drawing:
+    """The ictdesign logo, in navy and blue for white paper.
+
+    Parameters
+    ----------
+    ending
+        ``"tools"`` or ``"training"`` for those sites' logos; empty for ictdesign's own.
+
+    Raises
+    ------
+    LogoError
+        For any other ending.
+    """
+    if ending not in ENDINGS:
+        raise LogoError(f"no ictdesign logo ends in {ending!r}: use one of "
+                        f"{', '.join(repr(e) for e in ENDINGS)}")  # fmt: skip
+    return read_logo(_packaged(ending))
+
+
+def read_logo(source: str | Path) -> Drawing:
+    """A drawing of the logo in an SVG file.
+
+    Parameters
+    ----------
+    source
+        The file's path, or the SVG itself as text.
+
+    Returns
+    -------
+    Drawing
+        The logo's shapes, in the SVG's own units: a title block scales it to fit.
+
+    Raises
+    ------
+    LogoError
+        When the SVG doesn't parse, has no size or no shapes, or holds something a drawing
+        can't show the same, such as text or a gradient.
+    """
+    text = source if isinstance(source, str) and "<" in source else _file(source)
+    if "<!DOCTYPE" in text or "<!ENTITY" in text:
+        text = re.sub(r"<!DOCTYPE[^>\[]*>", "", text)
+        if "<!DOCTYPE" in text or "<!ENTITY" in text:
+            raise LogoError("the logo's SVG declares entities: export it as plain SVG")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise LogoError(f"the logo is not an SVG file: {exc}") from None
+    if _tag(root) != "svg":
+        raise LogoError(f"the logo is not an SVG file: it holds <{_tag(root)}>")
+    view = _view(root)
+    tolerance = max(view[2], view[3]) * FLATNESS
+    items = list(_shapes(root, IDENTITY, _Look(), tolerance))
+    if not items:
+        raise LogoError("the logo's SVG has no shapes to draw")
+    fills = sorted({it.fill for it in items if isinstance(it, Polygon) and it.fill})
+    styles = {_style(c): Style(hatch=Hatch(), cad_color=True) for c in fills}  # filled in CAD too
+    return Drawing(view=view, stroke=0.0, title=_title(root), styles=styles).add(*items)
+
+
+def _style(color: str) -> str:
+    return f"logo-{color.lstrip('#')}"
+
+
+def _file(source: str | Path) -> str:
+    try:
+        return Path(source).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise LogoError(f"can't read the logo {source}: {exc}") from None
+
+
+def _tag(el: ET.Element) -> str:
+    return str(el.tag).rpartition("}")[2]
+
+
+def _title(root: ET.Element) -> str:
+    return next((el.text or "" for el in root if _tag(el) == "title"), "").strip()
+
+
+def _view(root: ET.Element) -> tuple[float, float, float, float]:
+    box = [float(v) for v in NUMBER.findall(root.get("viewBox", ""))]
+    if len(box) != 4:
+        size = [NUMBER.match(root.get(k, "")) for k in ("width", "height")]
+        box = [0.0, 0.0, *(float(m.group()) for m in size if m)]
+    if len(box) != 4 or box[2] <= 0 or box[3] <= 0:
+        raise LogoError("the logo's SVG needs a viewBox, or a width and a height")
+    return box[0], box[1], box[2], box[3]
+
+
+def _color(value: str) -> str:
+    v = value.strip().lower()
+    v = COLORS.get(v, v)
+    if m := re.fullmatch(r"rgb\((\d+),\s*(\d+),\s*(\d+)\)", v):
+        v = "#" + "".join(f"{min(255, int(c)):02x}" for c in m.groups())
+    if re.fullmatch(r"#[0-9a-f]{3}", v):
+        v = "#" + "".join(c * 2 for c in v[1:])
+    if v != "none" and not re.fullmatch(r"#[0-9a-f]{6}", v):
+        raise LogoError(f"can't draw the logo's color {value!r}: use plain hex colors, such as "
+                        "#1b64be")  # fmt: skip
+    return v
+
+
+def _look(props: dict[str, str], parent: _Look) -> _Look:
+    width = NUMBER.match(props.get("stroke-width", ""))
+    return _Look(
+        _color(props["fill"]) if "fill" in props else parent.fill,
+        _color(props["stroke"]) if "stroke" in props else parent.stroke,
+        float(width.group()) if width else parent.width,
+        props.get("fill-rule", parent.rule),
+    )
+
+
+def _transform(text: str) -> Transform:
+    t = IDENTITY
+    for name, args in re.findall(r"(\w+)\s*\(([^)]*)\)", text):
+        v = [float(n) for n in NUMBER.findall(args)]
+        if name == "matrix" and len(v) == 6:
+            t = t @ Transform(*v)
+        elif name == "translate" and v:
+            t = t @ Transform.translate(*v[:2])
+        elif name == "scale" and v:
+            t = t @ Transform.scale(*v[:2])
+        elif name == "rotate" and v:
+            t = t @ Transform.rotate(-v[0], *v[1:3])
+        else:
+            raise LogoError(f"can't read the logo's transform {name}({args})")
+    return t
+
+
+def _shapes(
+    el: ET.Element, t: Transform, look: _Look, tolerance: float
+) -> Iterator[Polygon | Polyline]:
+    """The polygons and lines of an element and those in it, bottom to top."""
+    for child in el:
+        tag = _tag(child)
+        if tag in PASSED:
+            continue
+        if tag != "g" and tag not in SHAPES:
+            hint = ": turn its text into outlines first" if tag == "text" else ""
+            raise LogoError(f"can't draw the logo's <{tag}>{hint}")
+        props = {_local(k): v for k, v in child.attrib.items()}
+        for part in props.pop("style", "").split(";"):
+            key, _, value = part.partition(":")
+            if value:
+                props[key.strip()] = value.strip()
+        if props.get("display") == "none":
+            continue
+        for key in REFUSED:
+            if props.get(key, "1").strip() not in ("1", "1.0", "none"):
+                raise LogoError(f"can't draw the logo's {key}")
+        inner = t @ _transform(props.get("transform", ""))
+        mine = _look(props, look)
+        if tag == "g":
+            yield from _shapes(child, inner, mine, tolerance)
+            continue
+        scale = math.sqrt(abs(inner.determinant)) or 1.0
+        runs = [([inner.apply(*p) for p in ring], closed)
+                for ring, closed in _outlines(tag, props, tolerance / scale)]  # fmt: skip
+        if mine.fill != "none":
+            for ring in _solid([r for r, _ in runs], evenodd=mine.rule == "evenodd"):
+                yield Polygon(tuple(ring), fill=mine.fill, style=_style(mine.fill))
+        if mine.stroke != "none" and mine.width > 0:
+            for ring, closed in runs:
+                yield Polyline(tuple(ring + ring[:1] if closed else ring), stroke=mine.stroke,
+                               width=mine.width * scale)  # fmt: skip
+
+
+def _local(name: str) -> str:
+    return name.rpartition("}")[2]
+
+
+def _outlines(tag: str, props: dict[str, str], tolerance: float) -> list[tuple[Ring, bool]]:
+    """A shape's outlines as points, each with whether it is closed."""
+    if tag == "path":
+        return _path(props.get("d", ""), tolerance)
+    if tag in ("polygon", "polyline"):
+        v = [float(n) for n in NUMBER.findall(props.get("points", ""))]
+        return [(list(zip(v[::2], v[1::2], strict=False)), tag == "polygon")]
+
+    def size(key: str) -> float:
+        m = NUMBER.match(props.get(key, ""))
+        return float(m.group()) if m else 0.0
+
+    if tag == "rect":
+        x, y, w, h = (size(k) for k in ("x", "y", "width", "height"))
+        rx = min(size("rx") or size("ry"), w / 2)
+        ry = min(size("ry") or size("rx"), h / 2)
+        if not rx:
+            return [([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], True)]
+        a = f"a{rx} {ry} 0 0 1"
+        return _path(f"M{x + rx} {y}h{w - 2 * rx}{a} {rx} {ry}v{h - 2 * ry}{a} {-rx} {ry}"
+                     f"h{2 * rx - w}{a} {-rx} {-ry}v{2 * ry - h}{a} {rx} {-ry}z",
+                     tolerance)  # fmt: skip
+    cx, cy = size("cx"), size("cy")
+    rx, ry = (size("r"), size("r")) if tag == "circle" else (size("rx"), size("ry"))
+    a = f"a{rx} {ry} 0 0 1"
+    return _path(f"M{cx - rx} {cy}{a} {2 * rx} 0{a} {-2 * rx} 0z", tolerance)
+
+
+def _path(d: str, tolerance: float) -> list[tuple[Ring, bool]]:
+    """The subpaths of an SVG path as points, its curves cut into chords."""
+    runs: list[tuple[Ring, bool]] = []
+    ring: Ring = []
+    x = y = 0.0
+    control: Point | None = None  # the last curve's second control point, for S and T
+    before = ""
+    for cmd, v in _commands(d):
+        up = cmd.upper()
+        if up == "Z":
+            if ring:
+                runs.append((ring, True))
+                x, y = ring[0]
+            ring, before = [], "Z"
+            continue
+        ox, oy = (x, y) if cmd.islower() else (0.0, 0.0)
+        if up == "M":
+            if len(ring) > 1:
+                runs.append((ring, False))
+            ring = []
+        elif not ring:
+            ring = [(x, y)]
+        if up == "H":
+            pts = [(ox + v[0], y)]
+        elif up == "V":
+            pts = [(x, oy + v[0])]
+        elif up == "A":
+            pts = _arc((x, y), v[:5], (ox + v[5], oy + v[6]), tolerance)
+        else:
+            pts = [(ox + v[i], oy + v[i + 1]) for i in range(0, len(v), 2)]
+        if up in "CSQT":
+            if up in "ST":
+                follows = before in ("CS" if up == "S" else "QT") and control is not None
+                pts.insert(0, (2 * x - control[0], 2 * y - control[1])
+                           if follows and control else (x, y))  # fmt: skip
+            control = pts[-2]
+            pts = _bezier([(x, y), *pts], tolerance)
+        ring += pts
+        x, y = pts[-1]
+        before = up
+    if len(ring) > 1:
+        runs.append((ring, False))
+    return runs
+
+
+def _commands(d: str) -> Iterator[tuple[str, list[float]]]:
+    """The path's commands with their numbers, repeats written out."""
+    tokens = TOKEN.findall(d)
+    i, cmd = 0, ""
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            cmd = tokens[i]
+            i += 1
+        elif not cmd or cmd in "Zz":
+            raise LogoError("the logo's path is damaged: it has numbers with no command")
+        n = ARITY[cmd.upper()]
+        if cmd.upper() == "A" and i + 4 < len(tokens):
+            i = _split_flags(tokens, i)
+        args = tokens[i : i + n]
+        if len(args) < n or any(a.isalpha() for a in args):
+            raise LogoError(f"the logo's path is damaged: {cmd} needs {n} numbers")
+        yield cmd, [float(a) for a in args]
+        i += n
+        if cmd in "Mm":
+            cmd = "L" if cmd == "M" else "l"  # more points after a move are lines
+
+
+def _split_flags(tokens: list[str], i: int) -> int:
+    """An arc's two flags may be written with no space after them ("01.5" is 0, 1 and .5)."""
+    for k in (i + 3, i + 4):
+        if k < len(tokens) and len(tokens[k]) > 1 and tokens[k][0] in "01":
+            tokens[k : k + 1] = [tokens[k][0], tokens[k][1:]]
+    return i
+
+
+def _bezier(p: list[Point], tolerance: float) -> list[Point]:
+    """A quadratic or cubic curve's points after its first, close enough to the curve."""
+    degree = len(p) - 1
+    bend = max(math.hypot(a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1])
+               for a, b, c in zip(p, p[1:], p[2:], strict=False))  # fmt: skip
+    n = max(1, math.ceil(math.sqrt(degree * (degree - 1) * bend / (8 * tolerance))))
+    out = []
+    for k in range(1, n + 1):
+        t, q = k / n, p
+        while len(q) > 1:
+            q = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1])
+                 for a, b in pairwise(q)]  # fmt: skip
+        out.append(q[0])
+    return out
+
+
+def _arc(start: Point, v: list[float], end: Point, tolerance: float) -> list[Point]:
+    """An elliptical arc's points after its first (SVG 2, implementation notes on arcs)."""
+    rx, ry, tilt, large, sweep = abs(v[0]), abs(v[1]), math.radians(v[2]), v[3], v[4]
+    if not rx or not ry or start == end:
+        return [end]
+    cos, sin = math.cos(tilt), math.sin(tilt)
+    hx, hy = (start[0] - end[0]) / 2, (start[1] - end[1]) / 2
+    x1, y1 = cos * hx + sin * hy, cos * hy - sin * hx
+    grow = math.sqrt(max(1.0, (x1 / rx) ** 2 + (y1 / ry) ** 2))
+    rx, ry = rx * grow, ry * grow
+    under = (rx * y1) ** 2 + (ry * x1) ** 2
+    k = math.sqrt(max(0.0, (rx * ry) ** 2 - under) / under) * (1 if large != sweep else -1)
+    cx1, cy1 = k * rx * y1 / ry, -k * ry * x1 / rx
+    a0 = math.atan2((y1 - cy1) / ry, (x1 - cx1) / rx)
+    turn = math.atan2((-y1 - cy1) / ry, (-x1 - cx1) / rx) - a0
+    if sweep and turn < 0:
+        turn += math.tau
+    elif not sweep and turn > 0:
+        turn -= math.tau
+    step = 2 * math.acos(max(0.0, 1 - tolerance / max(rx, ry)))
+    n = max(1, math.ceil(abs(turn) / step))
+    mx, my = (start[0] + end[0]) / 2, (start[1] + end[1]) / 2
+    out = []
+    for i in range(1, n):
+        a = a0 + turn * i / n
+        px, py = cx1 + rx * math.cos(a), cy1 + ry * math.sin(a)
+        out.append((mx + cos * px - sin * py, my + sin * px + cos * py))
+    return [*out, end]
+
+
+def _area(ring: Ring) -> float:
+    return sum(a[0] * b[1] - b[0] * a[1]
+               for a, b in zip(ring, ring[1:] + ring[:1], strict=True)) / 2  # fmt: skip
+
+
+def _inside(p: Point, ring: Ring) -> bool:
+    hit = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1], strict=True):
+        if (ay > p[1]) != (by > p[1]) and p[0] < ax + (p[1] - ay) * (bx - ax) / (by - ay):
+            hit = not hit
+    return hit
+
+
+def _solid(rings: list[Ring], *, evenodd: bool) -> list[Ring]:
+    """The filled outlines, each with its holes joined to it by a cut of no width, because a
+    ``Polygon`` is one outline."""
+    rings = [r for r in rings if len(r) > 2 and _area(r)]
+    around = [[j for j, o in enumerate(rings)
+               if j != i and abs(_area(o)) > abs(_area(r)) and _inside(r[0], o)]
+              for i, r in enumerate(rings)]  # fmt: skip
+    turn = [1 if evenodd or _area(r) > 0 else -1 for r in rings]
+
+    def filled(count: int) -> bool:
+        return bool(count % 2 if evenodd else count)
+
+    holes: dict[int, list[Ring]] = {}
+    for i, r in enumerate(rings):
+        outer = sum(turn[j] for j in around[i])
+        if not filled(outer) and filled(outer + turn[i]):
+            holes.setdefault(i, [])
+        elif filled(outer) and not filled(outer + turn[i]):
+            owner = min((j for j in around[i] if not filled(sum(turn[k] for k in around[j]))),
+                        key=lambda j: abs(_area(rings[j])))  # fmt: skip
+            holes.setdefault(owner, []).append(r)
+    return [_joined(rings[i], cut) for i, cut in sorted(holes.items())]
+
+
+def _joined(ring: Ring, holes: list[Ring]) -> Ring:
+    """``ring`` with each hole reached by the shortest cut from it, there and back."""
+    left = [h if _area(h) * _area(ring) < 0 else h[::-1] for h in holes]
+    while left:
+        # The shortest cut from the outline to any hole can cross neither.
+        _, k, i, j = min((math.dist(p, q), k, i, j) for k, h in enumerate(left)
+                         for i, p in enumerate(ring) for j, q in enumerate(h))  # fmt: skip
+        h = left.pop(k)
+        ring = [*ring[: i + 1], *h[j:], *h[: j + 1], *ring[i:]]
+    return ring

@@ -97,6 +97,7 @@ with a cover and a sheet index. `split` cuts the drawing area, less the sheet no
 into the boxes the views go in:
 
 ```pycon
+>>> from ictdesign.draw.logos import ictdesign_logo
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 >>> project = Project(
 ...     "North campus outside plant",
@@ -105,6 +106,7 @@ into the boxes the views go in:
 ...     date="2027-01-27",
 ...     drawn="CDG",
 ...     checked="EL",
+...     logo=ictdesign_logo(),
 ... )
 >>> ss = SheetSet(project, [], "ARCH D")
 >>> area = ss.split(notes=True)[0]
