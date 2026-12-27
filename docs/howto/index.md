@@ -28,7 +28,7 @@ Find your discipline:
   the field.
 - [Spread a long cable drawing over pages](long-drawings.md): a long cable channel or assembly drawn
   at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with
-  matching continuation marks and a numbered key.
+  matching continuation marks and a numbered key, then placed in a sheet set.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
