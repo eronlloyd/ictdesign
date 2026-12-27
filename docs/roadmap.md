@@ -31,6 +31,7 @@ minor version may change the API.
 | 0.5.3 | 2026-12-16 | [Agents, wireless, IP plans and the physical channel](blog/posts/2026-12-16-0-5-3-wireless-ip-plans-problems.md): an [MCP server](howto/mcp-server.md), one `Problem` type for every check, passive DAS and ERCES coverage, an IP address planner, and cabling from the outlet to the entrance |
 | 0.6 | 2026-12-20 | [IFC, pathways in 3D, security and A/V](blog/posts/2026-12-20-0-6-ifc-pathways-security-av.md): layouts written and read as IFC, cables routed through tray, physical security and A/V packages, PON design, the rest of the power package and style files ([press kit](press/0.6/ictdesign-0.6-feature-catalog.pdf)) |
 | 0.6.1 | 2026-12-26 | [Python 3.12, AI racks and design guides](blog/posts/2026-12-26-0-6-1-python-3-12-ai-racks.md): Python 3.12 and 3.13, the tools to install and check AI racks, three [design guides](resources/design-guides/index.md), long drawings over pages, tray offsets and route elevations, and Wi-Fi channel plans |
+| 0.6.2 | 2026-12-27 | [Long assemblies, PON orders and a Wi-Fi survey](blog/posts/2026-12-27-0-6-2-long-assemblies-pon-orders.md): assemblies and hybrid cables spread over pages and sheets, generic [PON parts](reference/network/pon/parts.md) with your own part numbers, and a guide to calibrating a Wi-Fi prediction |
 
 **OTDR traces** ([`optical.otdr`](reference/optical/otdr.md), #153), written clean-room
 from a cited field table, and introduced in
@@ -52,15 +53,13 @@ the table's fields and check the analysis against a second instrument's.
 Each milestone lists its open and closed issues on GitHub. The order is open for discussion in
 [the roadmap issue](https://github.com/eronlloyd/ictdesign/issues/149).
 
-**Carried over from 0.6.1.** Open work that 0.6.1 leaves for the releases after it:
+**Carried over from 0.6.2.** Open work that 0.6.2 leaves for the releases after it:
 
 - **AI halls:** Open Rack frames and the OCP hall profiles (#935, #181), DC power for AI halls
   (#936) and liquid cooling (#937).
 - **IFC:** adding a design to an architect's model without losing any of the building (#945).
-- **Drawings:** long assembly drawings paginated by default, in sheet sets too (#918).
 - **Validation:** the ERCES clauses against IFC 510, NFPA 1225 and BICSI 006 (#565).
-- **Docs:** when the library raises an error and when a check reports a problem (#919), and the
-  rest of the content plans (#421 to #423, #426, #428, #978).
+- **Docs:** the rest of the content plans (#421 to #423, #426, #428, #978).
 
 **0.6.x: wireless design, refined.** A series of 0.6 releases, five or more, each taking
 wireless design further: RF over fiber and active and hybrid DAS; Wi-Fi access point counts,

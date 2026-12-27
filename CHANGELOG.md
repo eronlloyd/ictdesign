@@ -13,6 +13,40 @@ release. Work for a later milestone that is already in the package, such as the 
 and power work in 0.5.2, waits in that version's folder (`changelog.d/0.6/`) and is provisional
 until that version.
 
+## 0.6.2 (2026-12-27)
+
+<!-- --8<-- [start:v0-6-2] -->
+Version 0.6.2 finishes what 0.6.1 started. A long assembly or hybrid cable spreads over pages and
+sheets at a set scale, generic PON parts take your own part numbers and prices and become an order
+list, and two new pages cover calibrating a Wi-Fi prediction with a survey and when the library
+raises an error or reports a problem. Nothing in your code needs to change.
+
+### Added
+- **Generic PON parts and an order list.** `network.pon.parts` has OLT line cards, ONTs, splitters,
+  coexistence elements, hubs and drop terminals that take your own part number, vendor and price,
+  and `order` turns a plan into what to buy, with costs. The new sizes in `data/pon.toml` are
+  planning values that need validation. See
+  [Draw an FDH and schedule a PON](https://www.ictdesign.dev/howto/pon-schedules/) (#374).
+- **Calibrate a Wi-Fi prediction with a survey**: a [how-to guide](https://www.ictdesign.dev/howto/wifi-survey/) that reads
+  readings from a CSV, finds the wall the plan got wrong and corrects the coverage map (#423).
+- **Long assemblies over pages and sheets.** `cabling.assemblies.assembly_pages` draws an assembly or
+  hybrid cable to scale over as many pages as it needs, never cutting a plug, leg or slack coil.
+  `sheets=` on it, `channel_pages` and `draw.paginate` names the sheets of a `SheetSet`, so match lines
+  link between them, and `draw.paginate.fit_problems` warns when one page would print text too small.
+  See [Spread a long cable drawing over pages](https://www.ictdesign.dev/howto/long-drawings/) (#918).
+- **When a function raises and when it reports**: a new page,
+  [errors and problems](https://www.ictdesign.dev/topics/errors-and-problems/), says when to expect an `ICTDesignError`, a
+  list of `Problem`s or a result with `passes` (#919).
+
+### Fixed
+- **Clipped groups on sheets.** A `SheetSet` view drew all of a drawing's clipped groups
+  (`Group.clip`); it now shows only the clipped part (#918).
+- **Match line notes on short strips.** `draw.paginate` printed the notes of two match lines over
+  each other where a page held only a short piece of the drawing; they now take a second line and
+  stay on the page. The loss table of `cabling.channels.channel_drawing` clears the channel's
+  dimension (#1090).
+<!-- --8<-- [end:v0-6-2] -->
+
 ## 0.6.1 (2026-12-26)
 
 <!-- --8<-- [start:v0-6-1] -->
