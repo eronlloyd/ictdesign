@@ -25,6 +25,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   and which rows each area may stand in (``planning.floor.distribution``);
 * ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
   (``planning.floor.racking``); leave it out and they hang from the building;
+* ``[ceiling]``: makers' structural ceilings to try the hung trays' load on
+  (``supports.makers_grids``);
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -53,6 +55,8 @@ from typing import Any, Literal
 
 from ...cabling.build import parse
 from ...errors import ICTDesignError
+from ...geometry.plan import bounding_box
+from ...pathways.grids import hung_from
 from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
@@ -61,6 +65,8 @@ from ...spaces.containment import check_containment, close_aisles
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
+from ...supports.makers_grids import GridCheck, choose
+from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
 from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
@@ -73,9 +79,9 @@ from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT
 
-__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallCable", "HallContainment",
-           "HallDistribution", "HallEquipment", "HallFile", "HallGrid", "HallPods",
-           "HallRoom", "HallSearch", "HallThing", "example", "example_texts", "load",
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallCable", "HallCeiling",
+           "HallContainment", "HallDistribution", "HallEquipment", "HallFile", "HallGrid",
+           "HallPods", "HallRoom", "HallSearch", "HallThing", "example", "example_texts", "load",
            "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
@@ -213,6 +219,16 @@ class HallDistribution:
 
 
 @dataclass(frozen=True, slots=True)
+class HallCeiling:
+    """The makers' ceiling grids to try under the hall's hung trays: ``systems`` by their slugs in
+    ``data/ceiling_grids.toml``, or every one when it is left out, with their ratings brought to
+    ``safety_factor``."""
+
+    systems: tuple[str, ...] = ()
+    safety_factor: float = 2.0
+
+
+@dataclass(frozen=True, slots=True)
 class HallSearch:
     """How to search, as ``planning.floor.search.search`` takes it. ``scenario`` names the one to
     plan for; every fabric is on when it is left out."""
@@ -246,6 +262,7 @@ class HallFile:
     area: tuple[ReservedArea, ...] = ()
     distribution: HallDistribution | None = None
     racking: HallRacking | None = None
+    ceiling: HallCeiling | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -258,6 +275,34 @@ class HallFile:
             They can't be read.
         """
         return load_rules(Path(self.folder) / self.rules)
+
+    def ceilings(self, layout: Layout) -> list[GridCheck]:
+        """The structural ceilings of ``[ceiling]`` that would hold what hangs in a layout, each
+        tray at its full rated load, the fewest hangers first.
+
+        Parameters
+        ----------
+        layout
+            A finished layout for this hall.
+
+        Returns
+        -------
+        list[GridCheck]
+            As ``supports.makers_grids.choose``; empty when the file has no ``[ceiling]``.
+
+        Raises
+        ------
+        RuleError
+            It names a system or a safety factor that can't be used.
+        """
+        if self.ceiling is None:
+            return []
+        want = self.ceiling
+        try:
+            return choose(hung_from(layout, share=True), bounding_box(layout.floor.outline),
+                          only=want.systems, safety_factor=want.safety_factor)  # fmt: skip
+        except SupportError as e:
+            raise RuleError(f"ceiling: {e}") from None
 
     def layout(self) -> Layout:
         """The empty room, with its columns, its doors and the areas reserved at a place.

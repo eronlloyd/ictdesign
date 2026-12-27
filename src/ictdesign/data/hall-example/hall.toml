@@ -108,6 +108,11 @@ tray_tier = 2
 # gap_mm = 120                              # in the row, for each post
 # bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
 
+# When the trays hang from the building, the makers' ceiling grids that would hold them.
+# [ceiling]
+# systems = ["tate-strut", "tate-grid"]     # leave it out to try every one
+# safety_factor = 2                         # every maker's rating is brought to this
+
 # Which distribution area each kind of rack is in, and which rows an area may stand in. This gives the
 # MDA the first four rows where pod 1 would start; the pod takes the rows that follow.
 # [distribution]

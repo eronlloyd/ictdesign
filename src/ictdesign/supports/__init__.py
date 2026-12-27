@@ -8,6 +8,8 @@
   its rating, and the anchor loads the structural engineer needs;
 * ``supports.grids``: ceiling grids of channel on rods, laid out around columns and beams, and
   bridges from beam to beam; ``supports.frame_views`` draws a frame in plan;
+* ``supports.makers_grids``: structural ceilings sold as a system, by their makers' ratings, and
+  which of them hold a set of loads;
 * ``supports.racking`` and ``supports.racking_views``: racking of steel posts and beams that stands
   on the floor and carries the trays over a pod, its checks and its drawing.
 

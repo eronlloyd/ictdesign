@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
+from ...precision import fmt
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...supports.racking import tube
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
     from ...draw import Drawing
     from ...problems import Problem
     from ...spaces.floor import Layout
+    from ...supports.makers_grids import GridCheck
     from .hall_file import HallFile
     from .pod_cables import PodCabling
     from .pods import PodPlan
@@ -135,10 +137,14 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         ``hung``. When it has fabrics, ``scenarios`` compares them on the best layout: each
         ``scenario`` with its ``fabrics``, how many ``cables``, the ``tray`` nearest its limit with
         its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
-        and the fabric that ``adds_most`` to that tray.
+        and the fabric that ``adds_most`` to that tray. When it asks for a ceiling, ``ceilings``
+        are the makers' grids that hold the best layout's trays: each ``system``, its hangers
+        ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the
+        ``used_pct`` of its rating.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes = []
+    ceilings: list[GridCheck] = []
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
     if found.crowded and found.designs:
@@ -153,6 +159,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _areas(hall, closed, made[0].problems)
         notes += _first(check_raceways(closed))
         notes += _moved(hall, closed)
+        if hall.ceiling:
+            ceilings = hall.ceilings(closed)
+            notes += _ceiling(ceilings)
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
@@ -160,6 +169,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                          **({"racking": _racking(m)} if hall.racking else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
             **_scenarios(hall, rules, made),
+            **({"ceilings": [_grid(c) for c in ceilings]} if hall.ceiling else {}),
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
@@ -326,6 +336,22 @@ def _first(problems: Iterable[Problem]) -> list[str]:
     for p in problems:
         kinds.setdefault(p.kind, []).append(p.message)
     return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
+
+
+def _grid(c: GridCheck) -> dict[str, Any]:
+    r = c.rating
+    return {"system": r.system.name, "along_ft": r.along_ft, "across_ft": r.across_ft,
+            "hangers": c.hangers, "used_pct": c.used_pct}  # fmt: skip
+
+
+def _ceiling(ceilings: Sequence[GridCheck]) -> list[str]:
+    if not ceilings:
+        return ["none of the ceiling grids holds the trays at their full rated load: use "
+                "racking, or more supports for each tray."]  # fmt: skip
+    c = ceilings[0]
+    return [f"{c.rating.name} holds the trays at their full rated load, on {c.hangers:,} hangers, "
+            f"with {fmt(c.used_pct, 'pct', places=0)} of its rating used. The structural engineer "
+            "confirms it."]  # fmt: skip
 
 
 def _moved(hall: HallFile, closed: Layout) -> list[str]:
