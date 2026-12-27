@@ -212,6 +212,9 @@ package covers.
 - [Put a hall plan on a raised floor](raised-floor-hall.md): stand a planned hall on a raised floor:
   the panels under every cabinet and along the way in, the tiles that need a stronger panel or more
   pedestals, and racking posts that go through to the slab.
+- [Cool a room through a raised floor](raised-floor-airflow.md): cool racks through a raised floor:
+  the air through a panel at a pressure, enough airflow panels in each cold aisle for the heat of
+  its racks, what leaks, and how much of the space under the floor the trays take.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

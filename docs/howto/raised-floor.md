@@ -161,6 +161,7 @@ Where the maker gives no uniform load, `structure` keeps the layout's own defaul
 
 ## Learn more
 
+- [Cool a room through a raised floor](raised-floor-airflow.md): airflow panels for each cold aisle.
 - [Run trays under a raised floor](underfloor-pathways.md): trays clear of the pedestals, crossings and
   cable cutouts.
 - [Move equipment through a hall](equipment-routes.md): the way a cabinet takes from the door.
