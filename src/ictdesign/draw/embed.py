@@ -23,6 +23,10 @@ pixels for a PNG), so a file saved again by a viewer still matches and an edited
 doesn't. It is a fingerprint, not a signature: anyone who can write the file can write a new
 one. A file put together from several can carry several designs: ``read_designs`` gives them all.
 
+A design kept with its versions (``ictdesign.versions``) can go in as one of them:
+``design=versions.for_drawing(p, "C01")`` adds the version's record, so the sheet says which
+issue it shows. ``Embedded.version`` reads it, and the drawing's id is then the version's.
+
 Printing to a new file keeps only what is drawn, so no embedded data survives it; a design
 stamp on the sheet (``draw.stamp``) still says which design it was.
 
@@ -61,10 +65,13 @@ import zlib
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree as ET
 
 from ..errors import ICTDesignError
+
+if TYPE_CHECKING:
+    from ..versions import Version
 
 __all__ = ["FILE_NAME", "FORMAT", "SCHEMA", "EmbedError", "Embedded", "mask", "read_design",
            "read_designs", "strip_design"]  # fmt: skip
@@ -83,6 +90,7 @@ PNG_METHOD = "ictdesign-png-1"
 _CHUNK = 252  # characters in one string of an XRECORD; older CAD programs take 255
 _PNG = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 256 * 1024 * 1024  # unpacked; a file that unpacks to more is refused
+_VERSION = "ictdesign.version"
 _SVG = "{http://www.w3.org/2000/svg}"
 
 
@@ -109,6 +117,13 @@ class Embedded:
         """The first model, for a file that carries one."""
         return self.records[0]
 
+    @property
+    def version(self) -> Version | None:
+        """The saved version or issue the drawing shows, or None when it names none."""
+        from ..versions import Version
+
+        return next((r for r in self.records if isinstance(r, Version)), None)
+
 
 # --- the document --------------------------------------------------------------------------------
 
@@ -116,6 +131,35 @@ class Embedded:
 def _digest(records: list[dict]) -> str:
     text = json.dumps(records, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _id(records: list[dict], digest: str = "") -> str:
+    """The id of a drawing's records: the version's own when one of them is a version, so that
+    every sheet of an issue has the same id whichever records it carries."""
+    from ..serialize import content_hash
+
+    saved = [r for r in records if r.get("format") == _VERSION]
+    whole = content_hash(saved[0]) if len(saved) == 1 else digest or _digest(records)
+    return whole.removeprefix("sha256:")[:12]
+
+
+def _check_version(records: list[dict]) -> None:
+    """Refuse a version beside records it doesn't hold: the sheet would name the wrong issue."""
+    from ..serialize import content_hash
+
+    saved = [r for r in records if r.get("format") == _VERSION]
+    if not saved:
+        return
+    others = [r for r in records if r.get("format") != _VERSION]
+    if len(saved) > 1 or not others:
+        raise EmbedError("Embed one version, with the design it holds: see "
+                         "versions.for_drawing.")  # fmt: skip
+    held = set(saved[0].get("files", {}).values())
+    for r in others:
+        if content_hash(r) not in held:
+            kind, name = r["format"].removeprefix("ictdesign."), saved[0]["name"]
+            raise EmbedError(f"The {kind} is not as version {name} has it. Embed what "
+                             "versions.for_drawing gives, or leave the version out.")  # fmt: skip
 
 
 def _records(design: Any) -> list[dict]:
@@ -133,7 +177,7 @@ def _records(design: Any) -> list[dict]:
 
 def record_id(design: Any) -> str:
     """The id a file that carries ``design`` gives it (``Embedded.id``): the first 12 digits of
-    its records' hash.
+    its records' hash, or of the version's id when one of them is a version.
 
     Parameters
     ----------
@@ -145,7 +189,7 @@ def record_id(design: Any) -> str:
     str
         The id.
     """
-    return _digest(_records(design)).removeprefix("sha256:")[:12]
+    return _id(_records(design))
 
 
 def document(design: Any, drawing: dict | None = None) -> str:
@@ -166,11 +210,13 @@ def document(design: Any, drawing: dict | None = None) -> str:
     Raises
     ------
     EmbedError
-        There is no model, or one is not a model the library can write as JSON.
+        There is no model, one is not a model the library can write as JSON, or a version
+        doesn't hold the others.
     """
     from .. import __version__
 
     records = _records(design)
+    _check_version(records)
     doc: dict[str, Any] = {"format": FORMAT, "schema": SCHEMA, "library": __version__,
                            "producer": "ictdesign.dev", "hash": _digest(records)}  # fmt: skip
     if drawing:
@@ -207,7 +253,7 @@ def _embedded(doc: dict, matches: bool | None) -> Embedded:
 
     return Embedded(tuple(from_dict(r) for r in doc["records"]), matches,
                     str(doc.get("library", "")),
-                    doc["hash"].removeprefix("sha256:")[:12])  # fmt: skip
+                    _id(doc["records"], doc["hash"]))  # fmt: skip
 
 
 def _drawn(doc: dict, method: str) -> dict | None:

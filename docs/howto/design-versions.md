@@ -119,7 +119,13 @@ a version that was changed, or a copy of a file that is missing:
 
 That catches damage and slips. It doesn't prove who made a version, because someone who changes one
 can work out the hashes again. To compare with what you sent, note the `id` of the issue where you
-sent it.
+sent it, or let the drawing carry it.
+
+## Put the issue in its drawings
+
+`versions.for_drawing(p, "C01")` gives what a drawing of an issue carries. Pass it as `design` when you
+write the PDF, SVG, DXF or PNG, and the file names the issue and opens as the design it had.
+[Put a design in its drawing file](smart-drawings.md#say-which-issue-it-shows) shows how.
 
 ## From the command line
 

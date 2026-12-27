@@ -122,6 +122,10 @@ class Recovery:
     def advice(self) -> str:
         """What can be rebuilt from here, and how."""
         if self.designs:
+            shown = [e.version for e in self.designs if e.version is not None]
+            if shown and all(e.matches is not False for e in self.designs):
+                return (f"The whole design opens, as {_list(v.said for v in shown)}: read it "
+                        "with read_design.")  # fmt: skip
             if any(e.matches is False for e in self.designs):
                 return ("The whole design opens, but the drawing was changed after it went in. "
                         "Compare the two before you rely on either.")  # fmt: skip
@@ -155,6 +159,10 @@ class Recovery:
         lines = [f"  {c.name.ljust(width)}  {c.state.ljust(7)}  {c.detail}".rstrip()
                  for c in self.carriers]  # fmt: skip
         return "\n".join([*lines, self.advice])
+
+
+def _list(said) -> str:
+    return " and ".join(dict.fromkeys(said))
 
 
 def _label(id_: str) -> str:
@@ -318,7 +326,8 @@ def designs_in(path: str | Path) -> dict[str, Any]:
     Returns
     -------
     dict[str, object]
-        The models, by file name and, for a version, its name.
+        The models, by file name. A version is there whole, by its name, as
+        ``versions.for_drawing`` gives it, and each of its records by its file.
 
     Raises
     ------
@@ -350,7 +359,10 @@ def designs_in(path: str | Path) -> dict[str, Any]:
             p = package.load(f)
             keep(name, p.records)
             for v in versions.versions(p):
-                keep(f"{name}, version {v.name}", versions.at(p, v.name).records)
+                called, held = f"{name}, version {v.name}", versions.at(p, v.name).records
+                if held:
+                    out[called] = versions.for_drawing(p, v.name)
+                out |= {f"{called} ({file})": record for file, record in held.items()}
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return out
@@ -360,11 +372,15 @@ def _names(model: Any) -> set[str]:
     """The names a design's drawings show: its racks, devices and spaces, but for those too short
     to tell anything."""
     from ..design import Design
+    from ..spaces.floor import Layout
 
-    if not isinstance(model, Design):
+    if not isinstance(model, Design | Layout):
         return set()
-    names = {s.name for s in model.spaces} | {r.name for r in model.racks}
-    names |= {d.name for r in model.racks for d in r.devices}
+    names = {s.name for s in model.spaces}
+    if isinstance(model, Layout):
+        names |= {r.rack.name for r in model.racks}
+    else:
+        names |= {r.name for r in model.racks} | {d.name for r in model.racks for d in r.devices}
     return {n for n in names if n and len(n) >= 3}
 
 

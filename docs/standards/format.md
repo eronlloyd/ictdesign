@@ -481,8 +481,13 @@ yet first, and then MUST save the restored state as a new version.
 **V-9. Dates and people.** A date and a name are what the person saving the version gives. A
 program that fills them in for that person MUST let them change both.
 
+**V-10. A drawing of a version.** A drawing that carries records of a version, and the `version`
+record with them, shows that version. A writer MUST NOT put a version beside a record that it does
+not hold. The id of such a drawing is the id of the version, whichever of its records it carries.
+
 [Keep versions of a design in its file](../howto/design-versions.md) shows how the library and
-`ictutils` do this.
+`ictutils` do this, and [Put a design in its drawing file](../howto/smart-drawings.md) how a
+drawing carries one.
 
 ## 7. An example
 

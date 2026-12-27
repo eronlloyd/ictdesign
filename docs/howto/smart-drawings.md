@@ -1,6 +1,6 @@
 ---
 index: 186
-summary: "a design embedded in the sheet drawn from it, as a PDF, SVG, DXF or PNG, read back, edited and redrawn, checked against the drawing, stamped with a QR link for printing, and stripped or masked before the file is shared."
+summary: "a design or a floor layout embedded in the sheet drawn from it, as a PDF, SVG, DXF or PNG, read back, edited and redrawn, checked against the drawing, tied to the issue it shows, stamped with a QR link for printing, and stripped or masked before the file is shared."
 ---
 
 # Put a design in its drawing file and open it again
@@ -117,6 +117,60 @@ JPEG. A DXF keeps it when ezdxf saves it again, from R2000 on; LibreCAD drops it
 the part details with it. AutoCAD, BricsCAD and Revit are not tested yet. What each program keeps is listed in
 [#964](https://github.com/eronlloyd/ictdesign/issues/964).
 
+## Say which issue it shows
+
+A design kept in a `*.ict` file can hold its own [versions](design-versions.md). `for_drawing` gives
+what a drawing of one of them carries: its records, and the version itself. Everything the design
+holds goes along, so a [floor layout](../reference/spaces/floor.md) does too:
+
+```pycon
+>>> from ictdesign import package, versions
+>>> from ictdesign.spaces.floor import (
+...     Floor,
+...     Keepout,
+...     Layout,
+...     PlacedRack,
+...     Space,
+...     floor_plan,
+...     rect,
+... )
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> walls = rect(0, 0, 4000, 3000)
+>>> door = Keepout("Door D1", rect(2800, 2900, 900, 200), "door")
+>>> room = Space("telecommunications-room", "TR-1", walls)
+>>> cabinet = Rack(rack_type("generic-4-post-42u"), name="A")
+>>> floor = Layout(
+...     Floor("Level 1", walls, keepouts=[door]),
+...     [room],
+...     racks=[PlacedRack(cabinet, 1500, 900, space=room)],
+... )
+>>> p = package.package("Level 1", new, floor)
+>>> p = versions.save(p, "C01", purpose="For construction", date="2026-12-10", by="Sam")
+>>> plan = floor_plan(floor)
+>>> issued = pdf_pages([plan], design=versions.for_drawing(p, "C01"))
+```
+
+<!-- output: plan as smart-drawing-floor.svg -->
+![Plan of room TR-1 with rack A and its doorway, drawn from the layout in issue C01](images/smart-drawing-floor.svg)
+
+The file says which issue it is, so you can ask what has changed since it went out:
+
+```pycon
+>>> shown = read_design(issued).version
+>>> shown.said
+'issue C01, for construction, 2026-12-10, by Sam'
+>>> p = p.replace(move(new, "FP-A1", 30))
+>>> for change in versions.diff(versions.at(p, shown.name), p):
+...     print(change.message)
+FP-A1 moves from U40 to U30 in rack A.
+```
+
+The records have to be the ones the version holds, and a drawing that would name the wrong issue is
+refused. To carry only some of them, name their kinds: `versions.for_drawing(p, "C01", "layout")`.
+Whichever they are, the drawing's id is the version's own, so a design stamp made with
+`DesignStamp.of` prints the same id on every sheet of an issue. The version's note and the name of
+who saved it go into the file too.
+
 ## Stamp the sheet, for when it is printed
 
 A design stamp is drawn on the sheet, so it survives paper. It is a QR code that holds a link you
@@ -189,7 +243,8 @@ The design is not in the file. Look for ict-d24a-5070-8992 among your designs.
 
 The parts still name the design, so its id is known. Give `recover` the designs you keep, and it
 finds the one the drawing was made from. `designs_in` reads them from a folder of `.json` files and
-`.ict` packages, with every [version](design-versions.md) a package holds:
+`.ict` packages, with every [version](design-versions.md) a package holds, so a sheet leads back to
+the issue it was printed from:
 
 ```pycon
 >>> from pathlib import Path
