@@ -148,6 +148,44 @@ These numbers are made up. The type of floor decides which ratings govern:
 For a raised floor, pass what [`check_raised`](raised-floor-hall.md) found as `raised`. It has checked
 the panels one by one, and the ratings here are then the slab's.
 
+## Check them from the hall's file
+
+[`ictutils hall-plan`](plan-a-hall.md) checks the best layout when the hall's file has a `[structure]`
+table. Everything in it can be left out:
+
+```toml
+[room]
+# with the room's size, columns and doors
+distributed_kn_m2 = 12                      # spread evenly
+rolling_kn = 9                              # on one wheel
+
+[structure]
+floor = "suspended-slab"                    # or "slab-on-grade"
+concentrated_kn = 9                         # on one foot or post
+hanging_kn_m2 = 1.5
+source = "Drawing S-001"
+rack_systems = {"GPU*" = "dgx-gb200"}       # cabinets that are a known system, for its weight
+weight_kg = {"*" = 900}                     # the others, full
+impact_factor = 1.25
+loads = {snow = "0.96 kN/m²"}               # what the engineers gave for the other loads
+```
+
+What rolls in comes from [`[equipment]`](equipment-routes.md), the racking's posts from
+[`[racking]`](hall-racking.md), and the panels from [`[raised_floor]`](raised-floor-hall.md), where `floor`
+is the slab under them. The command notes what is over a rating and what is still assumed, and writes the
+plan above as `layout-1-loads.svg`. From Python, the same table is a
+[`HallStructure`](../reference/planning/floor/structure.md):
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.planning.floor.structure import HallStructure
+>>> table = HallStructure(rack_systems={"GPU*": "dgx-gb200"}, weight_kg={"*": 900})
+>>> hall = replace(example(), structure=table)
+>>> filed = hall.check_loads(best.plan, best.layout, cabling=best.cabling)
+>>> filed.heaviest.with_aisles_kn_m2, [c.name for c in filed.checks if not c.ok]
+(8.3, ['Cabinet and half its aisles'])
+```
+
 ## List what is still assumed
 
 ```pycon

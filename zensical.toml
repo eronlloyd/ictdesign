@@ -467,6 +467,7 @@ nav = [
       { "planning.floor.rows" = "reference/planning/floor/rows.md" },
       { "planning.floor.rules" = "reference/planning/floor/rules.md" },
       { "planning.floor.search" = "reference/planning/floor/search.md" },
+      { "planning.floor.structure" = "reference/planning/floor/structure.md" },
       { "planning.floor.walks" = "reference/planning/floor/walks.md" },
       { "planning.graphs" = "reference/planning/graphs.md" },
       { "planning.modules" = "reference/planning/modules.md" },

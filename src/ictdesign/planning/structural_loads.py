@@ -344,6 +344,7 @@ def _at_rest(
     layout: Layout,
     weights: Sequence[RackWeight],
     feet: int,
+    kinds: Mapping[str, str],
     assumed: dict[str, Parameter],
     problems: list[Problem],
 ) -> list[RackAtRest]:
@@ -351,7 +352,8 @@ def _at_rest(
     out, rated, empty, used = [], [], [], set()
     for p in layout.racks:
         name, kind = p.rack.name, p.rack.rack_type
-        w = next((x for x in weights if fnmatchcase(name, x.racks)), None)
+        called = (name, kinds.get(name, name))
+        w = next((x for x in weights if any(fnmatchcase(c, x.racks) for c in called)), None)
         if w is not None:
             kg = w.weight_kg
             used.add(w)
@@ -556,7 +558,8 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
                      ratings: FloorRatings | None = None, *, cabling: PodCabling | None = None,
                      routes: Iterable[EquipmentRoutes] = (), raised: RaisedHall | None = None,
                      posts: Iterable[PostLoad] = (), kg_per_m: Mapping[str, float] | None = None,
-                     impact_factor: float | None = None) -> HallLoads:  # fmt: skip
+                     impact_factor: float | None = None,
+                     kinds: Mapping[str, str] | None = None) -> HallLoads:  # fmt: skip
     """Work out what a hall puts on its floor and on the structure above, and check it.
 
     Parameters
@@ -582,6 +585,8 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
         What a pathway weighs itself, by its name, with ``*`` for any letters. Busways need it.
     impact_factor
         What a wheel's load is multiplied by for joints and sills.
+    kinds
+        The kind of each cabinet, by its name; ``weights`` may then name kinds.
 
     Returns
     -------
@@ -609,7 +614,7 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
                             "give 1 or more.")  # fmt: skip
     problems: list[Problem] = []
     feet = max(layout.floor.structure.casters, 1)
-    racks = _at_rest(layout, weights, feet, assumed, problems)
+    racks = _at_rest(layout, weights, feet, kinds or {}, assumed, problems)
     moves = _on_the_move(routes, impact_factor)
     overhead, strips = _strips(layout, cabling, kg_per_m or {}, assumed, problems)
     hanging = _hanging(layout, strips)
