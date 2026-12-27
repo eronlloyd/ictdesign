@@ -66,7 +66,7 @@ from typing import Any
 from ... import __version__
 from ...spaces.floor import Layout
 from ...spaces.racks import Rack
-from .pod_cables import PodCable, PodCabling, cabling
+from .pod_cables import PodCable, PodCabling, PodStretch, cabling
 from .pod_fit import fit_pods
 from .pods import Mda, Pod, PodPlan, PodRacks, PodTrays
 from .rows import Line, Room, Row, RowPlan, Spacing
@@ -120,7 +120,9 @@ class Found:
     than ``at_most`` pods. ``finished`` is False when the search was stopped, and ``done`` of its
     ``total`` starts had ended. ``broken`` counts the plans that broke each limit, by its id; a
     plan that could not have been among the best isn't measured.
-    ``why`` is the first reason a plan couldn't be measured. ``digest`` is the fingerprint of all
+    ``why`` is the first reason a plan couldn't be measured. ``crowded`` names the area rule
+    (``planning.floor.distribution``) that first put too many cables in a tray, with the fill and
+    the limit; it is empty when none did. ``digest`` is the fingerprint of all
     that was asked."""
 
     designs: tuple[Design, ...]
@@ -131,6 +133,12 @@ class Found:
     broken: Mapping[str, int]
     why: str
     digest: str
+    crowded: str = ""
+
+    @property
+    def reason(self) -> str:
+        """What is known of why no layout, or no better one, was found; empty when nothing is."""
+        return " ".join(x for x in (self.crowded, self.why) if x)
 
     @property
     def best(self) -> Design:
@@ -145,7 +153,7 @@ class Found:
             return self.designs[0]
         by = ", ".join(f"{k} {n}" for k, n in Counter(self.broken).most_common())
         said = f". Plans that broke each: {by}." if by else ": the search was stopped too soon."
-        raise RuleError(f"No layout found meets every limit{said} {self.why}".rstrip())
+        raise RuleError(f"No layout found meets every limit{said} {self.reason}".rstrip())
 
 
 def sizes(rules: RuleSet, post_gap_mm: int = 0,
@@ -317,7 +325,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     why = next((x["why"] for x in base if x["at_most"] and x["why"]), "")
     designs = tuple(ask.design(name, x) for name, x in _merge(ask, todo, everything)[:keep])
     return Found(designs, max((x["at_most"] for x in base), default=0), finished, len(done),
-                 len(todo), dict(broken), why, kept.digest)  # fmt: skip
+                 len(todo), dict(broken), why, kept.digest,
+                 next((x["crowded"] for x in base if x.get("crowded")), ""))  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -493,6 +502,8 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
             )
             continue
         broken[wrong.id] += 1
+        if ask.racks.areas and "crowded" not in out and (said := _crowded(t, wrong)):
+            out["crowded"] = said
         t.wrong = wrong
         t.rest()
         heapq.heappush(line, (t.after(), n, t))
@@ -504,10 +515,13 @@ def _trimmed(t: _Try, wrong: Limit) -> _Try | None:
     """The plan without the pods that add most to the limit its cables break, one after another
     until they keep it. None when no pod can stay, or it isn't the cables."""
     keep = {p.number for p in t.plan.pods}
+    areas = t.plan.racks.areas
+    # The MDA stands by these pods, so they stay, and so do the ones before them.
+    stay = max((r.pod for r in areas.rule if isinstance(r.pod, int)), default=0) if areas else 0
     pod = {c.name: c.pod for c in t.plan.cabinets()}
     got = t.cabling
     while len(keep) > 1:
-        adds = _adds(got, wrong, pod)
+        adds = {q: v for q, v in _adds(got, wrong, pod).items() if q > stay}
         if not adds:
             return None
         keep.discard(max(adds, key=lambda q: (adds[q], q)))
@@ -526,11 +540,8 @@ def _adds(got: PodCabling, wrong: Limit, pod: Mapping[str, int]) -> dict[int, fl
     adds: dict[int, float] = defaultdict(float)
     args = wrong.args
     if wrong.at_most is not None and wrong.measure in FILLS:
-        name, tier = args.get("pathway", "*"), args.get("tray_tier")
-        share = wrong.measure == "limit_used_pct"
-        there = [s for s in got.stretches()
-                 if fnmatchcase(s.fill.pathway, name) and tier in (None, s.fill.tier)]  # fmt: skip
-        worst = max(there, key=lambda s: s.fill.fill_pct / ((share and s.fill.limit_pct) or 1))
+        worst = _worst(got, wrong)
+        assert worst is not None  # it broke the limit
         for assembly, r, n in got.at(worst):
             for q in {pod[r.a], pod[r.b]}:
                 adds[q] += n * got.assemblies[assembly].cable.od_mm ** 2
@@ -543,6 +554,38 @@ def _adds(got: PodCabling, wrong: Limit, pod: Mapping[str, int]) -> dict[int, fl
                     adds[q] = max(adds[q], r.length_mm)
     adds.pop(0, None)  # the MDAs stay
     return adds
+
+
+def _worst(got: PodCabling, wrong: Limit) -> PodStretch | None:
+    """The fullest stretch of tray that a limit on the fill reads."""
+    name, tier = wrong.args.get("pathway", "*"), wrong.args.get("tray_tier")
+    share = wrong.measure == "limit_used_pct"
+    there = [s for s in got.stretches()
+             if fnmatchcase(s.fill.pathway, name) and tier in (None, s.fill.tier)]  # fmt: skip
+    return max(there, key=lambda s: s.fill.fill_pct / ((share and s.fill.limit_pct) or 1),
+               default=None)  # fmt: skip
+
+
+def _crowded(t: _Try, wrong: Limit) -> str:
+    """The area rule whose racks send the most cable through the tray that breaks a limit on the
+    fill, with the fill and the limit; empty when it isn't the fill, or no such rack does."""
+    areas = t.plan.racks.areas
+    if not areas or wrong.measure not in FILLS or wrong.at_most is None:
+        return ""
+    worst = _worst(t.cabling, wrong)
+    assert worst is not None  # it broke the limit
+    area_of = {c.name: t.plan.racks.area(c.kind) for c in t.plan.cabinets()}
+    adds: dict[str, float] = defaultdict(float)
+    for assembly, r, n in t.cabling.at(worst):
+        for area in {area_of[r.a], area_of[r.b]}:
+            adds[area] += n * t.cabling.assemblies[assembly].cable.od_mm ** 2
+    ruled = [a for a in adds if areas.of(a)]
+    if not ruled:
+        return ""
+    rule = areas.of(max(ruled, key=lambda a: (adds[a], a)))[0]
+    unit = "% full" if wrong.measure == "tray_fill_pct" else "% of its fill limit"
+    return (f"With the {rule.name}, {worst.fill.pathway} would be {t.limits[wrong.id]:.0f} {unit}; "
+            f"the limit is {wrong.at_most:g} %.")  # fmt: skip
 
 
 def _places(plan: PodPlan) -> tuple:

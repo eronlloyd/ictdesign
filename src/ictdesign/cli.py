@@ -740,7 +740,7 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
             f"\n\nNo layout under these rules can hold more than {_count(found.at_most, 'pod')}."
         )
     else:
-        text = f"No layout found meets every limit. {found.why}".rstrip()
+        text = f"No layout found meets every limit. {found.reason}".rstrip()
     broke = {x.id: x.name for x in rules.limits}
     if found.broken:
         by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())

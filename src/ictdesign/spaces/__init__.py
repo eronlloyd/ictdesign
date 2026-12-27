@@ -13,6 +13,8 @@ telecommunications bonding, checked and sized, with its busbars and bonds on the
 conduits, protectors and demarcation points (``entrance``), the sizes of its telecommunications
 rooms for the area they serve (``sizing``), a small room's heat and cooling units (``heatgain``)
 and its light level (``lightlevel``), where a hall's columns could stand before its structure is
-modeled (``structural``), its capacity plan, one set of numbers every discipline works from
-(``capacity``), and the site around its buildings, where the outside plant runs (``site``), drawn
-as an outside plant plan, a strand map and a cable's straight-line diagram (``site_plan``)."""
+modeled (``structural``), its raised floor, framed and checked under its cabinets
+(``raised_floor``), the way in over it (``raised_floor_access``), its capacity plan, one set of
+numbers every discipline works from (``capacity``), and the site around its buildings, where the
+outside plant runs (``site``), drawn as an outside plant plan, a strand map and a cable's
+straight-line diagram (``site_plan``)."""

@@ -83,7 +83,7 @@ bending   379.3 of 6131 N·m
 sag        0.18 of 4.03 mm
 post        1.6 of 100 %
 sway        0.5 of 15 mm
-joint     271.8 of 6131 N·m
+joint     272.4 of 6131 N·m
 ```
 
 There are no diagonal braces, because they would shut the aisles. The frame stands by its rigid joints, so

@@ -890,7 +890,7 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                              f"{found.done} of {found.total} starts done: ictutils hall-plan "
                              "searches them all.", severity="warning"))  # fmt: skip
     elif not found.designs:
-        wrong.append(f"No layout found meets every limit. {found.why}".rstrip())
+        wrong.append(f"No layout found meets every limit. {found.reason}".rstrip())
     if svg and found.designs:
         racks = len(made[0].layout.racks)
         if racks > MAX_HALL_RACKS:

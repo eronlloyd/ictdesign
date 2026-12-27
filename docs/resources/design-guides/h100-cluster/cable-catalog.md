@@ -273,6 +273,12 @@ or see [Make a cable assembly catalog](../../../howto/catalog.md). `catalog.writ
 index as CSV and HTML and each sheet as an SVG. The next page [grows the cluster](scaling.md) to
 four SUs, where trunks replace many of these cords.
 
+## Compare with NVIDIA's own counts
+
+This catalog is for one hall. The [NVIDIA cable sheets](../../nvidia-cable-sheets.md) give the
+counts and NVIDIA's part numbers for any H100 scalable unit, before a hall is chosen, and for eight
+other DGX SuperPOD architectures.
+
 ## Sources
 
 The counts are those of the earlier pages, with their sources. The transceivers' connectors are rows

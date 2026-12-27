@@ -107,6 +107,54 @@ def test_a_portal_pushed_sideways():
     assert s.sway_mm == pytest.approx(drift, rel=0.005)
 
 
+def falls_at_n(posts, monkeypatch, beam=BEAM, h=2700.0):
+    """The load on each post at which a one-story frame falls sideways, its stiffness uncut."""
+    real = module.rule
+    monkeypatch.setattr(module, "rule", lambda s: 1.0 if s in ("stiffness-left", "load-factor")
+                        else real(s))  # fmt: skip
+    lo, hi = 1e3, 1e6
+    for _ in range(40):
+        load = (lo + hi) / 2
+        s = _frame(posts, [h], [[]], [0], POST, beam, [[load]] * len(posts))
+        lo, hi = (load, hi) if s.steady else (lo, load)
+    return lo
+
+
+def test_a_frame_falls_sideways_at_the_load_the_closed_form_gives(monkeypatch):
+    # A portal on pinned feet falls where x tan(x) = 6 (Ib / L) / (Ic / h), x = h sqrt(P / EI).
+    h, span = 2700.0, 2400.0
+    ratio = 6 * (BEAM.inertia_mm4 / span) / (POST.inertia_mm4 / h)
+    lo, hi = 0.0, math.pi / 2
+    for _ in range(60):
+        x = (lo + hi) / 2
+        lo, hi = (x, hi) if x * math.tan(x) < ratio else (lo, x)
+    assert math.pi / x == pytest.approx(2.87, abs=0.01)  # its effective length factor
+    by_hand = x**2 * _modulus_mpa() * POST.inertia_mm4 / h**2
+    assert falls_at_n([0, span], monkeypatch) == pytest.approx(by_hand, rel=0.01)
+
+
+def test_beams_that_cannot_bend_make_a_post_twice_as_long(monkeypatch):
+    stiff = replace(BEAM, inertia_mm4=1e12)
+    euler = math.pi**2 * _modulus_mpa() * POST.inertia_mm4 / (2 * 2700.0) ** 2
+    assert falls_at_n([0, 2400], monkeypatch, stiff) == pytest.approx(euler, rel=0.01)
+
+
+def test_leaning_adds_bending_as_the_load_grows():
+    push, h, span = 1000.0, 2700.0, 2400.0
+    upright = _frame([0, span], [h], [[]], [push], POST, BEAM)
+    light, heavy = (_frame([0, span], [h], [[]], [push], POST, BEAM, [[n]] * 2)
+                    for n in (1.0, 20000.0))  # fmt: skip
+    assert light.moment_nmm[0][0] == pytest.approx(upright.moment_nmm[0][0], rel=0.001)
+    assert heavy.moment_nmm[0][0] > 1.2 * upright.moment_nmm[0][0]
+
+
+def test_a_racking_that_would_fall_sideways_is_told():
+    # 3 in posts 5 m tall under beams as slight: each could carry its load if its top were held.
+    r = Racking("R", (0, 3600), (0, 3600), (5000,), post="hss-3x3x3/16")
+    q = analyze_racking(r, [Resting("T", (x, 1800), 1, 5000, 610, 9000) for x in (0, 3600)])
+    assert any("fall sideways" in p.message for p in q.problems)
+
+
 # --- a racking under load ------------------------------------------------------------------------
 
 
@@ -146,7 +194,7 @@ def test_what_is_too_much_is_said():
     q = analyze_racking(grid(), [Carried("T", (0, 600), (4800, 600), 2700, 9000, 610)])
     kinds = {p.kind for p in q.problems}
     assert "racking-beam" in kinds and "racking-post" in kinds
-    slim = analyze_racking(grid(post="hss-3x3x3/16", levels_mm=(3000,)), [])
+    slim = analyze_racking(grid(post="hss-3x3x3/16", levels_mm=(6500,)), [])
     assert [p.kind for p in slim.problems] == ["racking-post"]
     assert "too slender" in slim.problems[0].message
 
