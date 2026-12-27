@@ -48,3 +48,21 @@ def test_a_door_between_two_rooms_is_a_gap_tagged_with_its_number(name, tagged):
     assert "door-mark" not in styles
     assert ("door-label" in styles) == tagged
     assert "Keepout" not in {p.text for p in parts if isinstance(p, Text)}
+
+
+@pytest.mark.parametrize(
+    ("box", "outward"),
+    [((0, 2000, 100, 1000), (-1, 0)), ((7900, 2000, 100, 1000), (1, 0)),
+     ((3000, 0, 1000, 100), (0, -1)), ((3000, 5900, 1000, 100), (0, 1))],
+)  # fmt: skip
+@pytest.mark.parametrize(
+    ("name", "leaves"),
+    [("Exit", True), ("Fire-exit 2", True), ("D1", False), ("Exiting hall", False)],
+)  # fmt: skip
+def test_an_exits_arrow_points_out(box, outward, name, leaves):
+    door = Keepout(name, rect(*box), "door")
+    parts = [p for p, *_ in floor_plan(Layout(Floor("Room", ROOM, [door]))).walk()]
+    tip, *back = next(p.points for p in parts if isinstance(p, Polygon) and p.style == "door-mark")
+    way = [tip[i] - (back[0][i] + back[1][i]) / 2 for i in (0, 1)]
+    assert way == [v * (300 if leaves else -300) for v in outward]
+    assert all(0 < x < 8000 and 0 < y < 6000 for x, y in (tip, *back))  # it stays in the room

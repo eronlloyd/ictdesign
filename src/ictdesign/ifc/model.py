@@ -2150,7 +2150,7 @@ def _holed(k: Keepout, top: float) -> Geometry:
 def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]:
     """Each racking (``supports.racking``) as an assembly of its posts, as columns, and beams, with
     what rebuilds it in ``ICT_Racking``. Its posts start ``down`` mm under the finished
-    floor, on the slab."""
+    floor, on the slab, or on the panels where their ``footing`` is."""
     from ..supports.racking import tube
 
     out = []
@@ -2174,16 +2174,19 @@ def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]
                                         ("Joists", told(v for j in r.joists
                                                         for v in (*j.start, *j.end))),
                                         ("Broken", told(v for a, b in r.broken
-                                                        for v in (*a, *b)))),
+                                                        for v in (*a, *b))),
+                                        ("Footing", _label(r.footing) if r.footing != "slab"
+                                                    else None)),
                                   )))  # fmt: skip
         half = post.side_mm / 2
+        low = down if r.footing == "slab" else 0.0
         for x, y in r.posts:
             name = r.label((x, y))
             out.append(Element(f"{key}/post:{name.rsplit(' ', 1)[1]}", "IfcColumn", cp, co, name,
                                _xyz(x, y, 0.0), description=post.name, style="support", parent=key,
                                geometry=(Geometry("box", (
-                                   _r(-half), _r(-half), 0.0 - down, post.side_mm, post.side_mm,
-                                   _r(r.levels_mm[-1] + down))),)))  # fmt: skip
+                                   _r(-half), _r(-half), 0.0 - low, post.side_mm, post.side_mm,
+                                   _r(r.levels_mm[-1] + low))),)))  # fmt: skip
         beams = len(r.beams)
         for n, ((ax, ay), (bx, by), z) in enumerate(r.pieces, 1):
             what, no = ("beam", n) if n <= beams else ("joist", n - beams)

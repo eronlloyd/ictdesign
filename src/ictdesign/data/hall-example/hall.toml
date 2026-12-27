@@ -108,6 +108,7 @@ tray_tier = 2
 # [racking]
 # gap_mm = 120                              # in the row, for each post
 # bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
+# footing = "slab"                          # on a raised floor: "panels" where posts can't go through it
 
 # When the trays hang from the building, the makers' ceiling grids that would hold them.
 # [ceiling]

@@ -879,8 +879,9 @@ _DOOR_NUMBER = 8  # the longest name taken for a door's number, such as 1-104A
 
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
-    it also gets a mark pointing in and a tag with its name or number; between two rooms, a tag
-    alone, when its name is as short as a door number. Which way it swings is not known."""
+    it also gets a mark pointing in, or out of an exit, and a tag with its name or number;
+    between two rooms, a tag alone, when its name is as short as a door number. Which way it
+    swings is not known."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -904,8 +905,9 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     tip = far if way > 0 else near
     if wall is not None:
         tip += way * 420
-        d.add(Polygon((at(tip, mid), at(tip - way * 300, mid - 200),
-                       at(tip - way * 300, mid + 200)), style="door-mark"))  # fmt: skip
+        point, back = (tip - way * 300, tip) if k.leads_out else (tip, tip - way * 300)
+        d.add(Polygon((at(point, mid), at(back, mid - 200), at(back, mid + 200)),
+                      style="door-mark"))  # fmt: skip
     half, deep = text_width(k.name, 200) / 2 + 80, 320
     lo = min(tip + way * 80, tip + way * (80 + deep))
     x, y = at(lo, mid - half)

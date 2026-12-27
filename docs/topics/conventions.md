@@ -114,6 +114,14 @@ A column grid's first lines are A and 1: letters and numbers start at the first 
 - **Enforced by:** `tests/test_structural.py::test_the_first_column_lines_are_a_and_1`
 - **Source:** ictdesign design convention
 
+### exit-arrow-out
+
+On a plan, the arrow at a door that people only leave by points out of the room; at any other door in an outside wall it points in.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `ictdesign.spaces.floor.floor_plan`, `tests/test_floor_doors.py::test_an_exits_arrow_points_out`
+- **Source:** ictdesign design convention
+
 ## Trays and pathways
 
 ### swept-fittings

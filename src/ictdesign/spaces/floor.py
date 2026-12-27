@@ -181,6 +181,17 @@ class Keepout:
     openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
 
     @property
+    def leads_out(self) -> bool:
+        """Whether it is a door people only leave by: its name has the word exit or egress in it.
+        A plan's arrow points out of it.
+
+        >>> [Keepout(n, (), "door").leads_out for n in ("Exit", "Fire exit 2", "Way in")]
+        [True, True, False]
+        """
+        words = self.name.lower().replace("-", " ").split()
+        return self.kind == "door" and ("exit" in words or "egress" in words)
+
+    @property
     def on_floor(self) -> bool:
         return self.z_min_mm <= 0 and (self.z_max_mm is None or self.z_max_mm > 0)
 
