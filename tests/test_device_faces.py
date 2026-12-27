@@ -22,19 +22,19 @@ def test_a_switch_shows_its_transceiver_cages():
     svg = to_svg(elevation(rack(Device(device_type("switch-48-1u"), 38, name="SW-1")),
                            faces=("front",), ports=True), interactive=True)  # fmt: skip
     assert svg.count('data-device="SW-1"') == 48 + 4 + 1
-    assert 'data-id="device-0-interface-port-uplink4"' in svg
+    assert 'data-id="port:SW-1:front:uplink4"' in svg
     assert "cage-sfp-plus" in svg
 
 
 def test_switch_ports_are_numbered_down_each_column():
     svg = to_svg(elevation(rack(Device(device_type("switch-48-1u"), 38, name="SW-1")),
                            faces=("front",), ports=True), interactive=True)  # fmt: skip
-    one, two, three = (spot(svg, f"device-0-interface-port-{n}") for n in (1, 2, 3))
+    one, two, three = (spot(svg, f"port:SW-1:front:{n}") for n in (1, 2, 3))
     assert one[0] == two[0] and two[1] > one[1]  # 2 below 1
     assert three[0] > one[0] and three[1] == one[1]  # 3 beside 1
     up1, up2 = (
-        spot(svg, "device-0-interface-port-uplink1"),
-        spot(svg, "device-0-interface-port-uplink2"),
+        spot(svg, "port:SW-1:front:uplink1"),
+        spot(svg, "port:SW-1:front:uplink2"),
     )
     assert up1[0] == up2[0] and up2[1] > up1[1]
 
@@ -42,7 +42,7 @@ def test_switch_ports_are_numbered_down_each_column():
 def test_panels_keep_numbering_along_the_row():
     svg = to_svg(elevation(rack(Device(device_type("patch-panel-48-2u"), 38, name="PP")),
                            faces=("front",), ports=True), interactive=True)  # fmt: skip
-    one, two = spot(svg, "device-0-front-port-1"), spot(svg, "device-0-front-port-2")
+    one, two = spot(svg, "port:PP:front:1"), spot(svg, "port:PP:front:2")
     assert two[0] > one[0] and two[1] == one[1]
 
 
@@ -56,7 +56,7 @@ def test_see_through_outlines_half_depth_devices_with_their_rear_ports():
     plain = to_svg(elevation(r, faces=("rear",), ports=True), interactive=True)
     assert "FE-1" not in plain  # NetBox leaves a half-depth device's rear units free
     seen = to_svg(elevation(r, faces=("rear",), ports=True, see_through=True), interactive=True)
-    assert 'data-id="device-0-rear-port-mpo-4"' in seen and ">FE-1<" in seen
+    assert 'data-id="port:FE-1:rear:MPO 4"' in seen and ">FE-1<" in seen
 
 
 def test_a_cross_connect_routes_an_uplink_to_its_cage():

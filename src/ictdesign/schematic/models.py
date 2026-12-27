@@ -902,7 +902,7 @@ def _space_kinds() -> dict:
 
 # --- backbone -------------------------------------------------------------------------------------
 
-BB_ROOM_W, BB_COL_MM, BB_LANE_MM, BB_TIE_MM = 70.0, 90.0, 3.0, 3.0
+BB_ROOM_W, BB_ROOM_GAP_MM, BB_LANE_MM, BB_TIE_MM = 70.0, 10.0, 3.0, 3.0
 
 
 def _short_media(media: str) -> str:
@@ -968,23 +968,27 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
             ties[end].append(c.name)
     height = {s.name: max(26.0, 12.0 + BB_TIE_MM * len(ties[s.name])) for s in building.spaces}
     pitch = max(height.values(), default=26.0) + 24.0
-    top_y = {f: -(f - low) * pitch for f in floors}
 
-    # Columns: spaces on a floor side by side; then, right of them, a shaft for each pathway
-    # with a lane in it for each of its cables.
+    # Spaces on a floor one under another, so no cable crosses a room on its way out; then, right
+    # of them, a shaft for each pathway with a lane in it for each of its cables. The lowest
+    # floor's first space is at 0, and each floor stands a pitch over the one below.
     room_at: dict[str, tuple[float, float]] = {}
-    col: dict[int, int] = {}
-    for s in building.spaces:
-        k = col.get(s.floor, 0)
-        col[s.floor] = k + 1
-        room_at[s.name] = (k * BB_COL_MM, top_y[s.floor])
+    top_y: dict[int, float] = {}
+    base, below = 0.0, low
+    for f in floors:
+        mine = [s for s in building.spaces if s.floor == f]
+        drop = [sum(height[o.name] + BB_ROOM_GAP_MM for o in mine[:k]) for k in range(len(mine))]
+        top_y[f] = 0.0 if f == low else base - (f - below) * pitch - drop[-1]
+        for s, dy in zip(mine, drop, strict=True):
+            room_at[s.name] = (0.0, top_y[f] + dy)
+        base, below = top_y[f], f
     known = {p.name for p in building.pathways}
     groups = [(p.name, [c for c in building.cables if c.pathways and c.pathways[0] == p.name])
               for p in building.pathways]  # fmt: skip
     groups.append(
         ("", [c for c in building.cables if not c.pathways or c.pathways[0] not in known])
     )
-    x = max(col.values(), default=1) * BB_COL_MM - (BB_COL_MM - BB_ROOM_W) + 22
+    x = BB_ROOM_W + 22
     lane: dict[str, float] = {}
     shafts = []
     for name, cables in groups:
@@ -1052,7 +1056,7 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
         d += Label(f"Floor {f}", align="end").at((-6, top_y[f] + pitch / 2 - 12))
 
     # The schedule: each cable, then each pathway's fill.
-    y = (top_y[low] if floors else 0.0) + height.get(main.name if main else "", 26.0) + 14
+    y = max((room_at[s.name][1] + height[s.name] for s in building.spaces), default=26.0) + 14
     for c in building.cables:
         unit = "f" if c.family in ("smf", "mmf") else " pr"
         cols = [c.name, f"{c.count}{unit} {_short_media(c.media)}", f"{c.length_m:g} m",

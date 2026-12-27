@@ -27,6 +27,7 @@ from __future__ import annotations
 import contextlib
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
@@ -1167,7 +1168,7 @@ class _PortRow:
     names: list[str]
 
 
-def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str) -> list:
+def _port_shapes(key: str, dev: Device, face: str, x0: float, y: float, side: str) -> list:
     """The ports of a device on one face, as placements of each connector's component with a
     ``Meta`` per port. ``side`` is which templates show: the device's ``front`` (with its
     interfaces, whose ``Meta`` side is ``interface``: fixed ones such as RJ45 as jacks, those in
@@ -1178,6 +1179,7 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
 
     dt = dev.ports_type
     rows_of: list[_PortRow] = []
+    taken: set[str] = set()  # a front port and an interface can have one name
 
     def add(t: PortTemplate, c, kind: str, component, names: list[str] | None = None) -> None:
         if c is not None:
@@ -1217,7 +1219,7 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
         if known:
             if kind != "interface":
                 out += [replace(u, layer=PORTS) for u in adapters(known, c.slug, dx=x0, dy=y)]
-            out += _port_uses(i, dev, y, x0, row, known)
+            out += _port_uses(key, dev, y, x0, row, known, taken)
             continue
         places = None
         if kind == "interface" and t.count >= 4:  # switches stack ports in pairs: 2 rows
@@ -1231,7 +1233,7 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
             places = _column_major(places)
         else:
             out += [replace(u, layer=PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
-        out += _port_uses(i, dev, y, x0, row, places)
+        out += _port_uses(key, dev, y, x0, row, places, taken)
     return out
 
 
@@ -1261,11 +1263,16 @@ def _known_places(dt: DeviceType, side: str, names: list[str], height_mm: float,
     return out
 
 
-def _port_uses(i: int, dev: Device, y: float, x0: float, row: _PortRow, places: list) -> list:
+def _port_uses(key: str, dev: Device, y: float, x0: float, row: _PortRow, places: list,
+               taken: set[str]) -> list:  # fmt: skip
     """A template's ports as placements of its component, each with its ``Meta``."""
+    from .keys import port_key, unique_key
+
     t, kind, out = row.template, row.kind, []
+    # A port's key says the side of the device it is on, as in the IFC model.
+    own, on = key.removeprefix("device:"), "rear" if kind == "rear" else "front"
     for place, name in zip(places, row.names, strict=True):
-        meta = Meta.of(id=f"device-{i}-{kind}-port-{_key(name)}", kind="port",
+        meta = Meta.of(id=unique_key(port_key(own, on, name), taken), kind="port",
                        device=dev.label, port=name, type=t.type, side=kind,
                        positions=str(t.positions))  # fmt: skip
         what = "interface" if kind == "interface" else f"{kind} port"
@@ -1278,19 +1285,21 @@ def _port_uses(i: int, dev: Device, y: float, x0: float, row: _PortRow, places: 
 PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 
-@keywords("report", "ports", "see_through")
+@keywords("report", "ports", "see_through", "ids")
 def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
-              ports: bool = False, see_through: bool = False) -> Drawing:  # fmt: skip
+              ports: bool = False, see_through: bool = False,
+              ids: Sequence[str] = ()) -> Drawing:  # fmt: skip
     """Front and rear elevations side by side, in mm, with unit numbers on the rails, each device
     labeled to fit, full-depth devices shown from behind on the other face, and devices with a
     problem outlined. As NetBox draws a rack, a face shows the devices mounted on it in their
     role's color and the full-depth devices mounted on the other face from behind, in gray
     under their own name; a half-depth device on the other face leaves its units free, unless
     ``see_through`` outlines it, so a panel's rear ports (an enclosure's MPO trunks) can be
-    reviewed from the rear. Devices carry a ``Meta`` (id ``device-<index>``, kind ``device``) for
+    reviewed from the rear. Devices carry a ``Meta`` (kind ``device``, its id the device's key
+    in ``spaces.keys``, ``device:<name>``, which stays when other devices come and go) for
     ``to_svg(interactive=True)``. With ``ports``, devices with port templates show their ports
     (front ports on the face they are mounted on, rear ports from behind when full depth), each
-    a ``Meta`` of kind ``port`` with id ``device-<index>-<front|rear>-port-<name>``, and the
+    a ``Meta`` of kind ``port`` with id ``port:<device>:<front|rear>:<name>``, and the
     label moves to the left of the ports; shapes are styled by name (``rail``, ``unit``, ``behind``,
     ``problem``, ``role-<slug>``) for ``to_svg(classes=True)``.
 
@@ -1306,13 +1315,21 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
         Whether to draw the devices' ports.
     see_through
         Whether to outline half-depth devices mounted on the other face, with their rear ports.
+    ids
+        An id for each device, when the rack is drawn beside others (``keys.device_keys``);
+        its own devices' keys by default.
 
     Returns
     -------
     Drawing
         The elevations, in mm.
     """
+    from .keys import device_keys
+
     rt = rack.rack_type
+    ids = ids or device_keys([rack])[0]
+    if len(ids) != len(rack.devices):
+        raise RackError(f"{len(ids)} ids for {len(rack.devices)} devices: give one for each.")
     report = report or check(rack)
     flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}
     height = rt.u_height * RACK_UNIT_MM
@@ -1384,7 +1401,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             role = f"role-{_key(dt.role.slug)}" if dt.role else "device"
             style = "see-through" if through else "behind" if seen_from_behind else role
             label = dev.label
-            meta = Meta.of(id=f"device-{i}", kind="device", name=dev.label,
+            meta = Meta.of(id=ids[i], kind="device", name=dev.label,
                            position=f"{dev.position:g}", face=dev.face,
                            u_height=f"{dt.u_height:g}")  # fmt: skip
             title = f"{dev.label} · U{dev.position:g} · {dt.u_height:g}U · {dev.face}"
@@ -1396,7 +1413,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             side = "rear" if seen_from_behind else "front"
             shown = []
             if ports and (not seen_from_behind or dt.is_full_depth or through):
-                shown = _port_shapes(i, dev, face, x0, y, side)
+                shown = _port_shapes(ids[i], dev, face, x0, y, side)
             room = (PORT_LABEL_MM - 4) if shown else RACK_WIDTH_MM - 2 * RAIL_MM - 16
             size = fit_size(label, min(LABEL_MM, h * 0.5), room, smallest=4.0)
             if size is None:

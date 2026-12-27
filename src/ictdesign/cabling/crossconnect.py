@@ -27,6 +27,7 @@ from ..draw import (
     translate,
 )
 from ..draw.route import nudge, orthogonal, simplify
+from ..spaces.keys import cable_key, device_keys, unique_key
 from ..spaces.racks import RACK_WIDTH_MM, Rack, elevation
 from .connections import Plant, Side, Termination
 
@@ -86,6 +87,9 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
     drawn on that face routed between them. Cables with an end not shown (a rear port, a rack
     not in the row) are listed in the drawing's description instead.
 
+    Racks, devices, ports and cables carry a ``Meta`` whose id is their key in ``spaces.keys``
+    (``rack:B``, ``device:FP-B1``, ``port:FP-B1:front:12``, ``cable:C-01``), each its own.
+
     Parameters
     ----------
     plant
@@ -103,7 +107,8 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
         The elevations with the cables routed.
     """
     pitch = RACK_WIDTH_MM + GAP_MM
-    elevations = [elevation(r, faces=(face,), ports=True) for r in racks]
+    elevations = [elevation(r, faces=(face,), ports=True, ids=ids)
+                  for r, ids in zip(racks, device_keys(racks), strict=True)]  # fmt: skip
     styles: dict[str, Style] = {}
     for e in elevations:
         styles.update(e.styles)
@@ -114,10 +119,12 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
     # The rows, and where each port is.
     items: list = []
     spots: dict[Termination, PortSpot] = {}
+    taken: set[str] = set()
     for n, (rack, e) in enumerate(zip(racks, elevations, strict=True)):
         dx = GAP_MM + n * pitch
         items.append(Group(tuple(e.items), translate(dx, 0), title=rack.label,
-                           meta=Meta.of(id=f"rack-{n}", kind="rack", name=rack.label)))  # fmt: skip
+                           meta=Meta.of(id=unique_key(f"rack:{rack.name or f'#{n + 1}'}", taken),
+                                        kind="rack", name=rack.label)))  # fmt: skip
         items.append(Text(dx + RACK_WIDTH_MM / 2, -TITLE_MM + 4, rack.label, 14,
                           style="rack-name"))  # fmt: skip
         for it in e.items:
@@ -146,6 +153,9 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
             routes.append(simplify([(sa.x, sa.y), (sa.x, ya), *middle, (sb.x, yb),
                                     (sb.x, sb.y)]))  # fmt: skip
             drawn.append((i, a, b))
+    # A cable's key; one with several runs on this face has them all under it.
+    cable_ids = {i: unique_key(cable_key(plant.cables[i]), taken)
+                 for i in sorted({i for i, *_ in drawn})}  # fmt: skip
     for points, (i, a, b) in zip(nudge(routes, SPACING_MM), drawn, strict=True):
         cable = plant.cables[i]
         length = cable.cable_length
@@ -155,7 +165,7 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
             bits.append(f"{length[0]:g} {length[1]}")
         items.append(Polyline(tuple(points), stroke=_color(plant, i), width=1.2, layer="cabling",
                               title=" · ".join(b for b in bits if b),
-                              meta=Meta.of(id=f"cable-{i}", kind="cable", a=str(a), b=str(b),
+                              meta=Meta.of(id=cable_ids[i], kind="cable", a=str(a), b=str(b),
                                            status=cable.status)))  # fmt: skip
 
     width = GAP_MM + len(racks) * pitch
