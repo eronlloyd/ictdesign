@@ -128,6 +128,10 @@ def test_the_release_pages_match_the_changelog():
     assert changelog.stale_pages() == []
 
 
+def test_no_changelog_link_goes_to_the_retired_docs_address():
+    assert "](https://docs.ictdesign.tools" not in (ROOT / "CHANGELOG.md").read_text("utf-8")
+
+
 def test_each_version_gets_a_page_a_line_and_a_menu_entry(tmp_path):
     found = changelog.fragments(write(tmp_path / "d", {"7-x.added.md": "X (#7).\n"}))
     text = changelog.build("0.2.0", "2026-02-02", CHANGELOG, found)
