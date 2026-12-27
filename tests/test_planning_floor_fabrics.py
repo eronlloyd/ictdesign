@@ -263,7 +263,8 @@ def test_a_cable_may_name_one_cabinet():
          "cable[0]: this is the map of OOBM, not Other."),
         ('assembly = "Patch', 'assembly = "Red', "oobm.toml: cable[0]: no assembly is called Red"),
         (MAP[1:], "x", "can't be read as TOML"),
-        (MAP[MAP.index("[[assembly]]"):], "assembly = []\ncable = []", "gives the fabric's name and its cables"),
+        (MAP[MAP.index("[[assembly]]"):], "assembly = []\ncable = []",
+         "gives the fabric's name and its cables"),
     ],
 )  # fmt: skip
 def test_f8_a_map_that_cannot_be_used(folder, old, new, said):

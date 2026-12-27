@@ -759,8 +759,8 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
                   "" if x["limit_pct"] is None else f"{x['limit_pct']:g}",
                   "yes" if x["keeps"] else "no", x["adds_most"]) for x in every]  # fmt: skip
         text += f"\n\nFabrics in layout 1, planned for {data['planned_for']}:\n"
-        text += _table(lines, ("Scenario", "Cables", "Tray nearest its limit", "Tray tier", "Fill (%)",
-                               "Limit (%)", "Keeps it", "Adds most"))  # fmt: skip
+        text += _table(lines, ("Scenario", "Cables", "Tray nearest its limit", "Tray tier",
+                               "Fill (%)", "Limit (%)", "Keeps it", "Adds most"))  # fmt: skip
     if advice is not None:
         text += f"\n\n{advice}"
         data["advice"] = {

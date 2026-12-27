@@ -22,7 +22,7 @@ whether they stay in an SU, a pod or the hall. Several halls can use the same ma
 >>> from ictdesign.planning.floor.hall_file import load, write_example
 >>> folder = Path(mkdtemp())
 >>> hall_file, _ = write_example(folder)
->>> _ = (folder / "oobm.toml").write_text('''
+>>> _ = (folder / "oobm.toml").write_text("""
 ... format = "ictdesign.fabric-map"
 ... schema = 1
 ... name = "OOBM"
@@ -37,7 +37,7 @@ whether they stay in an SU, a pod or the hall. Several halls can use the same ma
 ... b = "NET"
 ... quantity = 30
 ... within = "su"
-... ''')
+... """)
 ```
 
 ## Name the fabrics and the scenarios
@@ -49,7 +49,9 @@ fabrics turned on together:
 >>> text = hall_file.read_text()
 >>> text = text.replace('rules = "rules.toml"', 'rules = "rules.toml"\nfabric_maps = ["oobm.toml"]')
 >>> text = text.replace("[[cable]]", '[[cable]]\nfabric = "Production"')
->>> _ = hall_file.write_text(text + '''
+>>> _ = hall_file.write_text(
+...     text
+...     + """
 ... [[cable]]
 ... fabric = "Storage"
 ... assembly = "MPO trunk"
@@ -63,7 +65,8 @@ fabrics turned on together:
 ... [[scenario]]
 ... name = "Day one"
 ... fabrics = ["Production", "OOBM"]
-... ''')
+... """
+... )
 >>> hall = load(hall_file)
 >>> hall.fabrics()
 ('Production', 'Storage', 'OOBM')
@@ -87,8 +90,10 @@ Here is the plan with the most [pods](pods-and-trays.md), with every fabric's ca
 >>> plan = fit_pods(Room.of(ask["room"]), Spacing.of(ask["rules"]), ask["racks"]).best
 >>> laid = cabling(plan, plan.place(ask["room"], ask["rack"]), ask["cables"])
 >>> for x in compare(laid, hall.scenarios(), ask["rules"]):
-...     print(f"{x.scenario.name}: {x.cables:,} cables, {x.tray} {x.fill_pct} % full, keeps the "
-...           f"limit: {x.keeps}, adds most: {x.adds_most}")
+...     print(
+...         f"{x.scenario.name}: {x.cables:,} cables, {x.tray} {x.fill_pct} % full, keeps the "
+...         f"limit: {x.keeps}, adds most: {x.adds_most}"
+...     )
 Day one: 63,744 cables, Row 12 tray 23.59 % full, keeps the limit: True, adds most: Production
 All fabrics: 65,024 cables, Row 13 tray 80.53 % full, keeps the limit: False, adds most: Storage
 ```
