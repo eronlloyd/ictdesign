@@ -6,7 +6,7 @@ hide:
 
 <div class="hero" markdown>
 <div class="hero-brand" markdown>
-<p class="hero-wordmark"><span>ict</span>design</p>
+<p class="hero-logo" role="img" aria-label="ictdesign.dev" markdown>:brand-logo:</p>
 
 # Design ICT Infrastructure as Code
 
@@ -15,6 +15,7 @@ one model that checks itself.</p>
 
 [Get started](intro/overview.md){ .md-button .md-button--primary }
 [Tutorial](intro/tutorial01.md){ .md-button }
+[About](about.md){ .md-button }
 </div>
 <figure class="hero-figure" markdown>
 ![A row of eight cabinets in 3D under a ladder tray that sweeps round to a main distribution area. A fiber and a copper bundle drop from each cabinet over a waterfall and run in the tray to the MDA. Panels standing on the tray show its fill stretch by stretch, rising from 4 % to 33 %, green under the 25 % target line and orange past it, with callouts for the dense stretch, the sweep's radius against the fiber's bend radius, the hangers' spacing, a cabinet's drop and the MDA, and a legend of the run's numbers](images/hero-light.svg#only-light)
@@ -192,57 +193,61 @@ The documentation has four kinds of page, each with its own job:
 
 ## The library by area
 
-- **Pathways:** [conduit fill](reference/pathways/conduit.md) ·
+<div class="icon-list icon-list--wide" markdown>
+
+- :ict-pathways: **Pathways:** [conduit fill](reference/pathways/conduit.md) ·
   [cable tray](reference/pathways/tray.md) · [pulling tension](reference/pathways/pull.md) ·
   [duct banks](reference/pathways/ductbank.md) ·
   [microtrenches](reference/pathways/microtrench.md) · [cable routing](reference/routing.md)
-- **Cabling:** [channels](reference/cabling/channels.md) ·
+- :ict-cabling: **Cabling:** [channels](reference/cabling/channels.md) ·
   [assemblies](reference/cabling/assemblies.md) · [polarity](reference/cabling/polarity.md) ·
   [splices](reference/cabling/splices.md) · [connectors](reference/cabling/connectors.md) ·
   [catalogs](reference/cabling/catalog.md) · [hybrid cables](reference/cabling/hybrids.md)
-- **Optical links:** [fiber categories](reference/optical/media.md) ·
+- :ict-optical: **Optical links:** [fiber categories](reference/optical/media.md) ·
   [loss budgets](reference/optical/budget.md) · [dispersion](reference/optical/dispersion.md) ·
   [transceivers](reference/optical/interfaces.md) · [OSNR](reference/optical/osnr.md) ·
   [WDM grids](reference/optical/grid.md) · [filters](reference/optical/filters.md) ·
   [testing](reference/optical/testing.md)
-- **Copper links:** [cable categories](reference/copper/media.md) ·
+- :ict-copper: **Copper links:** [cable categories](reference/copper/media.md) ·
   [channel budgets](reference/copper/budget.md) · [pinouts](reference/copper/pinouts.md) ·
   [PoE](reference/copper/poe.md) · [testing](reference/copper/testing.md)
-- **Parts:** [connector plugs](reference/parts/plugs.md) ·
+- :ict-parts: **Parts:** [connector plugs](reference/parts/plugs.md) ·
   [form factors](reference/parts/formfactors.md) ·
   [transceiver specifications](reference/parts/specifications.md) ·
   [the parts catalog](howto/parts-catalog.md)
-- **Spaces:** [racks and cabinets](reference/spaces/racks.md) ·
+- :ict-spaces: **Spaces:** [racks and cabinets](reference/spaces/racks.md) ·
   [floor layouts](reference/spaces/floor.md) · [data halls](reference/spaces/hall.md) ·
   [cable routes](reference/spaces/routes.md) · [bonding](reference/spaces/bonding.md) ·
   [backbones](reference/spaces/backbone.md) · [capacity plans](reference/spaces/capacity.md) ·
   [identifiers](reference/identifiers.md)
-- **Power:** [PoE](reference/power/poe.md) · [conductors](reference/power/conductors.md) ·
+- :ict-power: **Power:** [PoE](reference/power/poe.md) · [conductors](reference/power/conductors.md) ·
   [branch circuits](reference/power/circuits.md) · [DC plants](reference/power/dc.md) ·
   [UPS](reference/power/ups.md) · [fault managed power](reference/power/fmp.md)
-- **Planning:** [data hall plans](reference/planning/index.md)
-- **Networks:** [subnets](reference/network/subnet.md) · [PON](reference/network/pon.md) ·
+- :ict-planning: **Planning:** [data hall plans](reference/planning/index.md)
+- :ict-network: **Networks:** [subnets](reference/network/subnet.md) · [PON](reference/network/pon.md) ·
   [leaf-spine](reference/network/clos.md) · [ROADM](reference/network/roadm.md) ·
   [GPU clusters for NetBox](reference/network/netbox.md) ·
   [wireless](reference/network/wireless.md)
-- **Physical security:** [topic guide](topics/security.md) ·
+- :ict-security: **Physical security:** [topic guide](topics/security.md) ·
   [doors and hardware](reference/security/doors.md) ·
   [egress checks](reference/security/egress.md) · [cameras](reference/security/video.md) ·
   [coverage](reference/security/coverage.md) · [lighting](reference/security/lighting.md) ·
   [recording](reference/security/recording.md) · [sheets](reference/security/sheets.md)
-- **A/V:** [topic guide](topics/av.md) · [rooms](reference/av/rooms.md) ·
+- :ict-av: **A/V:** [topic guide](topics/av.md) · [rooms](reference/av/rooms.md) ·
   [seating](reference/av/seating.md) · [displays](reference/av/display.md) ·
   [sightlines](reference/av/sightlines.md) · [devices](reference/av/devices.md) ·
   [drawings](reference/av/drawings.md)
-- **Command line:** [`ictutils`](reference/cli.md)
-- **Standards:** [TRACE 0.1](standards/trace.md), for documenting rack connections
-- **Drawings:** [the drawing engine](reference/draw/index.md) ·
+- :ict-terminal: **Command line:** [`ictutils`](reference/cli.md)
+- :ict-refsheets: **Standards:** [TRACE 0.1](standards/trace.md), for documenting rack connections
+- :ict-draw: **Drawings:** [the drawing engine](reference/draw/index.md) ·
   [network topologies](reference/draw/graph.md) · [reference sheets](resources/reference-sheets.md)
-- **Schematics:** [topic guide](topics/schematics.md) ·
+- :ict-schematic: **Schematics:** [topic guide](topics/schematics.md) ·
   [the `schematic` package](reference/schematic/index.md) ·
   [power symbols](reference/schematic/power.md) · [telecom symbols](reference/schematic/telecom.md)
-- **IFC models:** [write a layout](reference/ifc/write.md) · [read a model](reference/ifc/read.md) ·
+- :ict-ifc: **IFC models:** [write a layout](reference/ifc/write.md) · [read a model](reference/ifc/read.md) ·
   [3D views](reference/ifc/view.md) · [how-to](howto/ifc.md)
+
+</div>
 
 ## License
 

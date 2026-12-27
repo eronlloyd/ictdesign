@@ -670,6 +670,9 @@ nav = [
 [project.theme]
 custom_dir = "overrides"
 language = "en"
+favicon = "images/brand/favicon.ico"
+# overrides/.icons/brand/logo.svg: inline, so stylesheets/extra.css colors it for each theme.
+icon.logo = "brand/logo"
 features = [
   "content.action.edit",
   "content.code.copy",
@@ -715,6 +718,10 @@ md_in_html = {}
 tables = {}
 toc.permalink = true
 pymdownx.details = {}
+# The package icons in overrides/.icons/ict, written as :ict-spaces: in a page.
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.options.custom_icons = ["overrides/.icons"]
 pymdownx.highlight.anchor_linenums = true
 pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
