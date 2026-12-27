@@ -2098,7 +2098,15 @@ def _segments_used(path, segments: list[Element]) -> tuple[str, ...]:
 # --- spaces ---------------------------------------------------------------------------------------
 
 
-_SOLID = ("duct", "beam", "column", "slab", "wall", "plumbing")  # keepouts seen as things
+_SOLID = (
+    "duct",
+    "beam",
+    "column",
+    "slab",
+    "wall",
+    "plumbing",
+    "ceiling",
+)  # keepouts seen as things
 
 
 def _space_elements(layout: Layout, schema: str, detail: str = "usual") -> list[Element]:

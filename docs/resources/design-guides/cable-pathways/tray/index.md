@@ -59,7 +59,7 @@ heat out. [Solid and ventilated trough](solid.md) covers both.
 ## Who it is for
 
 Designers who place tray on a plan and answer for it later, and reviewers of their drawings. No other guide is
-needed first. To run the code, [install ictdesign](../../../intro/install.md).
+needed first. To run the code, [install ictdesign](../../../../intro/install.md).
 
 ---
 

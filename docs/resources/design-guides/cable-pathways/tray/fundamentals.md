@@ -30,7 +30,7 @@ A ladder puts its steel in the beam. A basket is mostly surface. A solid tray ha
 
 ## Sizes
 
-[`data/tray_sizes.toml`](../../../reference/data/tray_sizes.md) holds the sizes trays are commonly made in:
+[`data/tray_sizes.toml`](../../../../reference/data/tray_sizes.md) holds the sizes trays are commonly made in:
 
 ```pycon
 >>> from ictdesign.data import by_slug
@@ -54,8 +54,8 @@ and the bottom.
 
 ---
 
-Sources: [`data/tray_sizes.toml`](../../../reference/data/tray_sizes.md) and
-[`pathways.tray`](../../../reference/pathways/tray.md), with the sources of their values; Eaton, *B-Line
+Sources: [`data/tray_sizes.toml`](../../../../reference/data/tray_sizes.md) and
+[`pathways.tray`](../../../../reference/pathways/tray.md), with the sources of their values; Eaton, *B-Line
 series Cable Tray Systems* (CA302006EN), section C.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against

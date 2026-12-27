@@ -218,6 +218,8 @@ def _piece(c: Component) -> PartType:
     if c.kind in ("bend", *VERTICAL_BENDS):
         a = _angle(c)
         return _sized(c, f"{c.kind}-{a}", f"{label} {a}°")
+    if c.carrier == "conduit" and c.kind in ("tee", "cross"):  # conduits branch in a box
+        return _sized(c, f"junction-box-{_arms(c)}", f"Junction box for {_arms(c)} conduits")
     return _sized(c, c.kind, label)
 
 
@@ -409,10 +411,12 @@ def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence
                                  (Line(body),)),
                     Placement(_q(box.x_mm), _q(box.y_mm), _q(w.elevation_mm))))  # fmt: skip
                 continue
+            branched = any(_branches_in(c, box) for c in parts)  # its ends are the branch's
+            ends = () if branched else tuple(Line(p, n * 2) for p, n in end)
             out.append(Occurrence(
                 f"pull-box:{box.tag}",
-                AssemblyType(f"{piece.slug}-{prod.slug}", piece.name, "pull-box",
-                             (Line(piece), *(Line(p, n * 2) for p, n in end))),
+                AssemblyType(f"{piece.slug}-{prod.slug}{'-branched' if branched else ''}",
+                             piece.name, "pull-box", (Line(piece), *ends)),
                 Placement(_q(box.x_mm), _q(box.y_mm), _q(w.elevation_mm))))  # fmt: skip
     return out
 
@@ -487,6 +491,7 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     parts = components(layout) if parts is None else parts
     out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=not share), c),
                       _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
+    out = _in_boxes(layout, parts, out)
     if share:
         out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
                 for t in trapezes(layout, parts, share=True)]  # fmt: skip
@@ -494,6 +499,25 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     if bonding:
         out = _bonding(layout, out)
     return out + _conduit_ends(layout, parts)
+
+
+def _in_boxes(layout: Layout, parts: Sequence[Component],
+              out: list[Occurrence]) -> list[Occurrence]:  # fmt: skip
+    """``out`` with only the conduits' ends left of a branch made in one of the layout's pull
+    boxes, which are counted by themselves."""
+    at = {c.key for c in parts for b in layout.pathway_items if _branches_in(c, b)}
+    return [replace(o, type=replace(o.type, slug=f"{o.type.slug}-in-pull-box",
+                                    name="Conduit ends in a pull box", lines=o.type.lines[1:]))
+            if o.key in at and isinstance(o.type, AssemblyType) and len(o.type.lines) > 1
+            else o for o in out]  # fmt: skip
+
+
+def _branches_in(c: Component, box: object) -> bool:
+    from .drops import PullBox
+
+    return (c.carrier == "conduit" and c.kind in ("tee", "cross") and isinstance(box, PullBox)
+            and not box.body and box.pathway in (c.pathways or (c.pathway,))
+            and math.dist((box.x_mm, box.y_mm), c.points[0][:2]) <= SNAP_MM)  # fmt: skip
 
 
 def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:

@@ -2,6 +2,7 @@
 
 import math
 from collections import Counter
+from dataclasses import replace
 
 import pytest
 
@@ -12,7 +13,8 @@ from ictdesign.pathways.components import components
 from ictdesign.pathways.detail import pathway_plan
 from ictdesign.pathways.drops import PullBox, pull_runs
 from ictdesign.pathways.jhooks import check_climbs, check_hooks
-from ictdesign.pathways.moves import go_over
+from ictdesign.pathways.joints import check_joints
+from ictdesign.pathways.moves import go_over, go_under
 from ictdesign.pathways.review import Carried, route
 from ictdesign.pathways.transitions import (
     REACH_MM,
@@ -126,6 +128,12 @@ def test_conduit_goes_over_a_duct():
     assert rows["EMT box connector, conduit:emt-53"] == 2
 
 
+def test_a_tray_over_a_duct_has_no_gap_to_bond():
+    """The tray before a narrow duct faces the one after it, but the one over it joins them."""
+    lay = _layout(*go_over(TRAY, DUCT, climb_deg=45), keepouts=[DUCT])
+    assert [p.kind for p in check_joints(lay)] == []
+
+
 def test_a_climb_counts_toward_the_pull():
     """Two turns in plan and a riser: 90 x 4 is over the 180° a cable may be pulled round."""
     low = Pathway("C-1", ((500, 500), (3000, 500), (3000, 3000), (6000, 3000)), 60, 2700,
@@ -190,3 +198,48 @@ def test_hooks_step_up_but_dont_carry_a_riser():
     assert p.kind == "climb"
     issues = route(_layout(a, riser), ["H-1", "H-2"]).review()
     assert [i.problem.at_mm for i in issues] == [(4800, 0, 4200)]
+
+
+def test_a_support_under_a_beam_hangs_from_it():
+    beam = Keepout("Beam", rect(4200, 0, 300, 7000), "beam", 2700, 4400)
+    lay = _layout(*go_under(replace(TRAY, points=((400, 3500), (8600, 3500))), beam),
+                  keepouts=[beam])  # fmt: skip
+    tops = {c.points[0][2] for c in components(lay)
+            if c.kind == "support" and c.pathway.endswith("under Beam")}  # fmt: skip
+    assert tops == {2700}
+    assert route(lay, [w.name for w in lay.pathways]).review() == []
+
+
+def test_hooks_dip_under_a_beam():
+    beam = Keepout("Beam", rect(4200, 0, 300, 7000), "beam", 2700, 4400)
+    way = Pathway("H", ((400, 3500), (8600, 3500)), 100, 2700, product="generic:jhook-4")
+    hooks = components(_layout(*go_under(way, beam), keepouts=[beam]))
+    low = [c for c in hooks if c.points[0][2] < 2700]
+    assert len(low) == 2
+    assert len({c.points[0][:2] for c in hooks}) == len(hooks)
+
+
+def test_hooks_through_a_closed_ceiling():
+    way = Pathway("H", ((500, 3500), (11500, 3500)), 100, 2700, product="generic:jhook-4")
+    x = through_conduits(way, CLOSED, [CableLine.of("cat6a", 60)], "emt-78")
+    assert len(x.conduits) == 2
+    ends = [c.points[0][0] for c in components(_layout(*x.pathways)) if c.kind == "jhook"]
+    assert 3600 in ends
+    assert 8400 in ends
+    with pytest.raises(TransitionError, match="conduit already"):
+        through_conduits(x.conduits[0], CLOSED, FULL)
+
+
+@pytest.mark.parametrize("boxed", [True, False])
+def test_conduits_branch_in_a_box(boxed):
+    main = Pathway("C-1", ((500, 3500), (11500, 3500)), 60, 2700, product="conduit:emt-53")
+    branch = Pathway("C-2", ((4000, 3500), (4000, 6500)), 60, 2700, product="conduit:emt-53")
+    lay = _layout(main, branch)
+    if boxed:
+        lay.pathway_items.append(PullBox("PB-1", 4000, 3500, "C-1"))
+    rows = {r[3]: r[0] for r in map(tuple, bom(lay))}
+    boxes = [name for name in rows if "box" in name.lower() and "connector" not in name]
+    assert boxes == (
+        ["Pull box, 16 x 16 in"] if boxed else ["Junction box for 3 conduits, conduit:emt-53"]
+    )
+    assert rows["EMT box connector, conduit:emt-53"] == 6  # three free ends and three at the box

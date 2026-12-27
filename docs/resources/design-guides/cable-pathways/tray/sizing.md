@@ -9,7 +9,7 @@ Fill is the area of the cables over the area of the tray inside. For data and co
 50 % for ladder and ventilated, and 40 % for solid. Round cables never pack tight, so 50 % by area looks full.
 Design the first installation to **25 %**, which leaves as much again for later.
 
-[`pathways.tray`](../../../reference/pathways/tray.md) works it out. Here are 200 Category 6A cables in each type:
+[`pathways.tray`](../../../../reference/pathways/tray.md) works it out. Here are 200 Category 6A cables in each type:
 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
@@ -83,7 +83,7 @@ much as a single span, so keep splices away from the middle of a span and avoid 
 ---
 
 Sources: NFPA 70 Article 392 as described in Eaton, *B-Line series Cable Tray Systems* (CA302006EN), pp. C-12 to C-18;
-[`pathways.tray`](../../../reference/pathways/tray.md). The 25 % target is common design practice.
+[`pathways.tray`](../../../../reference/pathways/tray.md). The 25 % target is common design practice.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

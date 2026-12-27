@@ -129,8 +129,8 @@ T-2 is 331 mm too short to go around Column B2 at 45 degrees: turn sooner, use a
 ---
 
 Sources: fitting angles as described for NEMA BI 50015 (formerly VE 1) in makers' catalogs;
-[`data/tray_fittings.toml`](../../../reference/data/tray_fittings.md);
-[`pathways.moves`](../../../reference/pathways/moves.md).
+[`data/tray_fittings.toml`](../../../../reference/data/tray_fittings.md);
+[`pathways.moves`](../../../../reference/pathways/moves.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

@@ -33,7 +33,7 @@ Flexible types are harder to pull through. Many owners allow them on telecom onl
 ## What size
 
 A conduit with three or more cables may be 40 % full. Two cables are the awkward case: they may fill only 31 %.
-[`calculate`](../../../reference/pathways/conduit.md) gives the fill, and the smallest size that passes:
+[`calculate`](../../../../reference/pathways/conduit.md) gives the fill, and the smallest size that passes:
 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
@@ -48,7 +48,7 @@ A conduit with three or more cables may be 40 % full. Two cables are the awkward
 
 Sizes are metric designators: 27 is 1 in, 53 is 2 in and 103 is 4 in. The fill limit is the most the code allows, not a
 target. A long run with two bends is hard to pull at 40 %, and the next cable means pulling the old ones out.
-[Size pathways for horizontal cables](../../../howto/horizontal-pathways.md) has the drops to outlets.
+[Size pathways for horizontal cables](../../../../howto/horizontal-pathways.md) has the drops to outlets.
 
 ## Bends decide the pull
 
@@ -230,7 +230,7 @@ few inches. Many owners forbid them on telecom, and the library warns.
 
 ## Getting past what is in the way
 
-[`moves`](../../../reference/pathways/moves.md) works on a conduit too. Going around a column costs four bends, so use 45s:
+[`moves`](../../../../reference/pathways/moves.md) works on a conduit too. Going around a column costs four bends, so use 45s:
 four of them come to 180 degrees, which is the whole allowance for one pull.
 
 ```pycon
@@ -267,8 +267,8 @@ stainless-hanger: 62 of 181 kg []
 ```
 
 Conduits that run side by side share a trapeze, which
-[`pathways.trapezes`](../../../reference/pathways/trapezes.md) checks with the weight of them all.
-[Hold up conduit](../../../howto/conduit-supports.md) has the clamps, and the loads by size.
+[`pathways.trapezes`](../../../../reference/pathways/trapezes.md) checks with the weight of them all.
+[Hold up conduit](../../../../howto/conduit-supports.md) has the clamps, and the loads by size.
 
 ## Let it move
 
@@ -288,7 +288,7 @@ apart. An expansion fitting takes up the movement, set open by an amount that de
 
 - **Every end has a bushing.** A cut edge strips cable jackets.
 - **Conduit through a rated wall is firestopped twice**: around the outside, and inside around the cables. See
-  [penetrations and firestop](../cable-tray/penetrations.md).
+  [penetrations and firestop](../tray/penetrations.md).
 - **Seal the end** where a conduit comes in from outside, against water, gas and animals.
 - **Metal conduit is bonded** at both ends. It is no substitute for the telecom bonding conductor.
 - **Leave a pull string** in every empty conduit, and label both ends.
@@ -319,9 +319,9 @@ through a duct, and is of PVC in a place that warms up:
 ---
 
 Sources: NFPA 70, Chapter 9 Table 1 and Articles 314, 344, 352 and 358; ANSI/TIA-569 (length, bends and bend radius);
-[`data/conduit_dimensions.toml`](../../../reference/data/conduit_dimensions.md),
-[`data/conduit_fittings.toml`](../../../reference/data/conduit_fittings.md) and
-[`data/conduit_supports.toml`](../../../reference/data/conduit_supports.md), with the source of each figure.
+[`data/conduit_dimensions.toml`](../../../../reference/data/conduit_dimensions.md),
+[`data/conduit_fittings.toml`](../../../../reference/data/conduit_fittings.md) and
+[`data/conduit_supports.toml`](../../../../reference/data/conduit_supports.md), with the source of each figure.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

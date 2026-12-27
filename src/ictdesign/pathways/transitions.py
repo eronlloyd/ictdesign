@@ -74,9 +74,9 @@ class TransitionError(ICTDesignError, ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Crossing:
-    """A tray carried through a closed place in conduits: the tray ``before`` and ``after`` it, the
-    ``conduits`` between them, and the ``cables`` in each conduit by its name. The conduits
-    left out of ``cables`` are ``spare``."""
+    """A tray or hooks carried through a closed place in conduits: the run ``before`` and
+    ``after`` it, the ``conduits`` between them, and the ``cables`` in each conduit by its name.
+    The conduits left out of ``cables`` are ``spare``."""
 
     before: Pathway
     conduits: tuple[Pathway, ...]
@@ -289,7 +289,8 @@ def through_conduits(way: Pathway, closed: Sequence[Point], lines: Sequence[Cabl
                      conduit: str = "emt-103", *, rows: int = 1, spare: int = 0,
                      spacing_mm: float | None = None, row_spacing_mm: float | None = None,
                      past_mm: float = PAST_MM, gap_mm: float = GAP_MM) -> Crossing:  # fmt: skip
-    """A tray cut where a closed ceiling starts, carried across it in conduits, and started again.
+    """A tray or a line of J-hooks cut where a closed ceiling starts, carried across it in
+    conduits, and started again.
 
     The conduits stand in full columns, so a count that doesn't fill them leaves more spares than
     asked for. They are centered on the tray, the lowest row level with its bottom, and
@@ -298,7 +299,7 @@ def through_conduits(way: Pathway, closed: Sequence[Point], lines: Sequence[Cabl
     Parameters
     ----------
     way
-        The tray.
+        The tray, or the hooks.
     closed
         The outline of the place no one can reach, in plan.
     lines
@@ -326,8 +327,8 @@ def through_conduits(way: Pathway, closed: Sequence[Point], lines: Sequence[Cabl
     TransitionError
         If the tray doesn't cross the place, or has no room for the conduits' ends beside it.
     """
-    if carrier_of(way)[0] in ("conduit", "jhook"):
-        raise TransitionError(f"{way.name} is not a tray.")
+    if carrier_of(way)[0] == "conduit":
+        raise TransitionError(f"{way.name} is a conduit already.")
     if rows < 1 or spare < 0:
         raise TransitionError("Give at least one row, and no fewer than 0 spares.")
     if not 0 <= gap_mm <= REACH_MM:

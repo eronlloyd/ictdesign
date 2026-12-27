@@ -64,7 +64,7 @@ A hook has two limits, and a third belongs to its fastener. All three have to ho
 ```
 
 Those counts are the lowest of three makers' figures, so the design holds whichever one is bought.
-[Check J-hooks for count and load](../../../howto/check-j-hooks.md) compares the makers, and covers loops, slings and
+[Check J-hooks for count and load](../../../../howto/check-j-hooks.md) compares the makers, and covers loops, slings and
 U-hooks.
 
 Leave room. A hook that is full on the first day has no place for the next cable, and moving a bundle to a bigger hook
@@ -101,7 +101,7 @@ hook as if it were a pulley: lift it in instead.
 
 ## Getting past what is in the way
 
-[`moves`](../../../reference/pathways/moves.md) routes a hook run around, over or under an obstacle, as it does a tray:
+[`moves`](../../../../reference/pathways/moves.md) routes a hook run around, over or under an obstacle, as it does a tray:
 
 ```pycon
 >>> from ictdesign.pathways.moves import go_around
@@ -197,7 +197,7 @@ cables that also goes through a duct:
 - **Every fastener** is named, and suits the structure it is fixed to.
 - **Nothing hangs** from the ceiling grid, its wires, pipes or ducts.
 - **Firestop**: hooks stop at a rated wall, and the cables go through in a sleeve. See
-  [penetrations and firestop](../cable-tray/penetrations.md).
+  [penetrations and firestop](../tray/penetrations.md).
 - **Air spaces**: hooks and ties above a ceiling used for return air are listed for it, as the cable is.
 - **Power** has its own supports, and the distance from it is on the drawing.
 
@@ -205,7 +205,7 @@ cables that also goes through a duct:
 
 Sources: ANSI/TIA-569 (distance between supports); Belden, [installing
 J-hooks](https://www.belden.com/blog/installing-j-hooks-avoid-these-mistakes-to-maintain-network-uptime); nVent, *CADDY* catalog (F1185B-NAEN); Panduit and Eaton B-Line J-hook
-catalogs; [`data/jhooks.toml`](../../../reference/data/jhooks.md), with the page for each figure.
+catalogs; [`data/jhooks.toml`](../../../../reference/data/jhooks.md), with the page for each figure.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

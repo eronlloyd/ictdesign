@@ -104,7 +104,7 @@ the category and never a maker's system. That choice, and its number on the draw
 
 Sources: UL systems [C-AJ-4047](https://apps.rectorseal.com/fsg/systems/XHEZ.C-AJ-4047) and
 [W-L-4021](https://apps.rectorseal.com/fsg/systems/XHEZ.W-L-4021), as published by a maker; NFPA 70, 300.21;
-[`pathways.firestop`](../../../reference/pathways/firestop.md).
+[`pathways.firestop`](../../../../reference/pathways/firestop.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

@@ -1126,7 +1126,7 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
         if t in held:
             pts = (_pt(x, y, z), _pt(x, y, z))
         elif mount == "trapeze":
-            pts = (_pt(x, y, top_z), _pt(x, y, z))
+            pts = (_pt(x, y, _hung_from(layout, (x, y), z, top_z)), _pt(x, y, z))
         else:
             slab = -(layout.floor.structure.raised_floor_mm or abs(z) + seg.depth_mm)
             pts = (_pt(x, y, z), _pt(x, y, min(slab, z)))
@@ -1223,7 +1223,7 @@ def _riser_supports(layout: Layout, riser: Component, w: Pathway) -> list[Compon
     return out
 
 
-def _jhooks(w: Pathway, prod: Product, top_z: float) -> list[Component]:
+def _jhooks(layout: Layout, w: Pathway, prod: Product, top_z: float) -> list[Component]:
     spacing = (prod.spacing_m or prod.span_m) * 1000
     out: list[Component] = []
     pts = w.points
@@ -1236,15 +1236,18 @@ def _jhooks(w: Pathway, prod: Product, top_z: float) -> list[Component]:
             x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
             out.append(Component(f"{w.name and 'pathway:' + w.name}:hook:{len(out) + 1}",
                                  "jhook", w.name, "jhook", prod,
-                                 (_pt(x, y, w.elevation_mm), _pt(x, y, top_z)), prod.width_mm,
+                                 (_pt(x, y, w.elevation_mm),
+                                  _pt(x, y, _hung_from(layout, (x, y), w.elevation_mm, top_z))),
+                                 prod.width_mm,
                                  prod.depth_mm, w.service, arms=(_unit(a, b),)))  # fmt: skip
     return out
 
 
 def _one_hook_each(layout: Layout, parts: list[Component]) -> list[Component]:
     """The parts with one J-hook where the runs of two J-hook pathways meet end to end, not one
-    for each. Where one run is higher, by no more than the way to the next hook, the upper hook
-    stays: the cable climbs to it from the hook before."""
+    for each. Where one run is higher, by no more than the way to the next hook, the shorter run
+    keeps its hook, or the upper one of two alike: the cable climbs or drops to it from the
+    hook before."""
     ends = {(w.name, p) for w in layout.pathways for p in (w.points[0], w.points[-1])}
     kept: dict[str, Component] = {}
     last: dict[tuple, str] = {}
@@ -1262,12 +1265,23 @@ def _one_hook_each(layout: Layout, parts: list[Component]) -> list[Component]:
             continue
         if abs(z - other.points[0][2]) > (c.product.spacing_m or c.product.span_m) * 1000:
             continue
-        drop, keep = (c, other) if z <= other.points[0][2] else (other, c)
+        # The shorter run keeps it: it is the one that gets over or under something.
+        drop, keep = sorted((c, other), key=lambda h: (-left[h.pathway], h.points[0][2]))
         if left[drop.pathway] > 1:
             left[drop.pathway] -= 1
             del kept[drop.key]
             last[spot] = keep.key
     return list(kept.values())
+
+
+def _hung_from(layout: Layout, p, z: float, top_z: float) -> float:
+    """What a support at ``z`` hangs from under a ceiling at ``top_z``: a beam, where it is right
+    under one."""
+    from ..geometry.plan import inside
+
+    beams = [k.z_min_mm for k in layout.floor.keepouts
+             if k.kind == "beam" and k.z_min_mm > z and inside(p, k.outline)]  # fmt: skip
+    return min([top_z, *beams])
 
 
 def _ceiling(layout: Layout, p, z: float = 0.0) -> float:
@@ -1395,7 +1409,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     for w in layout.pathways:
         carrier, prod = carriers[w.name]
         if carrier == "jhook":
-            out += _jhooks(w, prod, _ceiling(layout, w.points[0], w.elevation_mm))
+            out += _jhooks(layout, w, prod, _ceiling(layout, w.points[0], w.elevation_mm))
             continue
         size = prod.outer_mm
         section = section_length(w, carrier, prod)[0]

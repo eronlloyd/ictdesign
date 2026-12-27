@@ -140,7 +140,7 @@ is off it.
 Sources: Eaton, *B-Line series Cable Tray Systems* (CA302006EN) and [adjustable splice plate
 instructions](https://www.eaton.com.cn/content/dam/eaton/products/support-systems/cable-management/imperial-cable-tray/flexible-horizontal-adjustable-splice-plate-instructions-il302022en.pdf);
 Snake Tray, [aluminum cable tray accessories](https://www.snaketray.com/product-catalog/aluminum-cable-tray/accessories/); NFPA 70, 392.22(A) and 392.80;
-[`data/tray_accessories.toml`](../../../reference/data/tray_accessories.md).
+[`data/tray_accessories.toml`](../../../../reference/data/tray_accessories.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

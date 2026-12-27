@@ -57,7 +57,7 @@ Choose the radius from the cable, as for a bend. A lip of 4 in (100 mm) is what 
 
 A cable bridge is a plate over a cross, at the top of the tray's sides. One flow passes under it with the tray's full
 depth, and the other goes over. It is optional. Add one where two busy flows cross, and nowhere else.
-[`propose`](../../../howto/cable-bridges.md) measures the crossing and says whether one is worth it:
+[`propose`](../../../../howto/cable-bridges.md) measures the crossing and says whether one is worth it:
 
 ```pycon
 >>> from ictdesign.cabling.cables import CableLine
@@ -99,8 +99,8 @@ Three things make a bridge work:
 ---
 
 Sources: Legrand, *Cablofil* accessory sheets CABCS0710 and CABCS0709 for bridge kits;
-[`pathways.bridges`](../../../reference/pathways/bridges.md);
-[`data/tray_fittings.toml`](../../../reference/data/tray_fittings.md).
+[`pathways.bridges`](../../../../reference/pathways/bridges.md);
+[`data/tray_fittings.toml`](../../../../reference/data/tray_fittings.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

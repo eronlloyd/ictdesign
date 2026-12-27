@@ -88,8 +88,8 @@ Where both must stay at one level and the crossing is busy, a [cable bridge](wat
 
 ---
 
-Sources: [`data/tray_fittings.toml`](../../../reference/data/tray_fittings.md);
-[`pathways.components`](../../../reference/pathways/components.md).
+Sources: [`data/tray_fittings.toml`](../../../../reference/data/tray_fittings.md);
+[`pathways.components`](../../../../reference/pathways/components.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

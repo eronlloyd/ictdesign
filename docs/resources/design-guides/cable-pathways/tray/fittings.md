@@ -25,7 +25,7 @@ library but not to this gallery fails its tests.
 | Waterfall | Let cables leave without a sharp edge | Its lip must line up with the cabinet |
 
 The list, with a source for each row, is in
-[`data/tray_fittings.toml`](../../../reference/data/tray_fittings.md):
+[`data/tray_fittings.toml`](../../../../reference/data/tray_fittings.md):
 
 ```pycon
 >>> from ictdesign.pathways.components import fitting_kinds

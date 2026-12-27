@@ -56,7 +56,7 @@ duct blocks only the levels it occupies. Draw the straight line first, then ask 
 <!-- output: plan as planning.svg -->
 ![A tray drawn straight through a duct and a column, each clash outlined and numbered](images/planning.svg)
 
-[`pathways.review`](../../../reference/pathways/review.md) wraps the whole route: it runs every check the library has
+[`pathways.review`](../../../../reference/pathways/review.md) wraps the whole route: it runs every check the library has
 for tray, and gives each issue a place on the drawing. The next three chapters are the ways out of these two.
 
 ## Choose the level

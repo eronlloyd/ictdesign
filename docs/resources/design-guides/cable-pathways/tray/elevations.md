@@ -140,7 +140,7 @@ A dip collects water and dust in a solid tray. Drain it, or go over.
 
 Sources: ABB Thomas & Betts, [metal cable tray technical
 information](https://tnb.ca.abb.com/en/pdf-catalogues/cable-tray-systems/tnb-cable-tray/Technical_information.pdf),
-p. A24 for supports at fittings; [`pathways.moves`](../../../reference/pathways/moves.md).
+p. A24 for supports at fittings; [`pathways.moves`](../../../../reference/pathways/moves.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

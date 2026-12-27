@@ -63,7 +63,7 @@ Hang it every 5 ft (1.5 m) unless the maker's table for that exact tray allows m
 ---
 
 Sources: Eaton, *B-Line series Cable Tray Systems* (CA302006EN), section D and p. D-4; Legrand, *Cablofil*
-catalog and installation guide; [`data/basket_loads.toml`](../../../reference/data/basket_loads.md).
+catalog and installation guide; [`data/basket_loads.toml`](../../../../reference/data/basket_loads.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.

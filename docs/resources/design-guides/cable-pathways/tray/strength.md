@@ -148,7 +148,7 @@ Main carries 100 kg/m, over the 74 kg/m it is rated for at a 3.66 m span: use a 
 Sources: OSHA, [safety and health information bulletin 01-16-2009](https://obis.osha.gov/dts/shib/shib011609.html); ABB
 Thomas & Betts, [metal cable tray technical
 information](https://tnb.ca.abb.com/en/pdf-catalogues/cable-tray-systems/tnb-cable-tray/Technical_information.pdf),
-pp. A17, A18, A24 and A26; [`pathways.trapezes`](../../../reference/pathways/trapezes.md). How the sides give way is a
+pp. A17, A18, A24 and A26; [`pathways.trapezes`](../../../../reference/pathways/trapezes.md). How the sides give way is a
 description of ordinary beam behavior and not a maker's test.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against

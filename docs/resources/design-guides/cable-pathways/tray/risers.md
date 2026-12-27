@@ -119,8 +119,8 @@ that covers your building may ask for it.
 
 ---
 
-Sources: [`pathways.moves`](../../../reference/pathways/moves.md) and
-[`data/support_rules.toml`](../../../reference/data/support_rules.md) for riser supports. The cover height is common
+Sources: [`pathways.moves`](../../../../reference/pathways/moves.md) and
+[`data/support_rules.toml`](../../../../reference/data/support_rules.md) for riser supports. The cover height is common
 practice.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against

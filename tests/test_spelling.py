@@ -208,10 +208,26 @@ IZE_RE = re.compile(rf"^(?:{'|'.join(sorted(set(IZE)))})is{IZE_ENDINGS}$")
 
 # Lines that keep a British spelling on purpose: (path, text on the line, why).
 ALLOWED = [
-    ("docs/resources/design-guides/cable-tray/elevations.md", "tnb.ca.abb.com", "ABB's address"),
-    ("docs/resources/design-guides/cable-tray/fittings.md", "tnb.ca.abb.com", "ABB's address"),
-    ("docs/resources/design-guides/cable-tray/splicing.md", "tnb.ca.abb.com", "ABB's address"),
-    ("docs/resources/design-guides/cable-tray/strength.md", "tnb.ca.abb.com", "ABB's address"),
+    (
+        "docs/resources/design-guides/cable-pathways/tray/elevations.md",
+        "tnb.ca.abb.com",
+        "ABB's address",
+    ),
+    (
+        "docs/resources/design-guides/cable-pathways/tray/fittings.md",
+        "tnb.ca.abb.com",
+        "ABB's address",
+    ),
+    (
+        "docs/resources/design-guides/cable-pathways/tray/splicing.md",
+        "tnb.ca.abb.com",
+        "ABB's address",
+    ),
+    (
+        "docs/resources/design-guides/cable-pathways/tray/strength.md",
+        "tnb.ca.abb.com",
+        "ABB's address",
+    ),
     ("docs/contributing.md", "(not *fibre*)", "the policy names the spelling it rules out"),
     ("docs/contributing.md", "`FibreError`", "the policy shows how identifiers are split"),
     ("docs/contributing.md", "both give *fibre*", "the policy shows how identifiers are split"),

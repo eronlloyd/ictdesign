@@ -134,7 +134,7 @@ Snake Tray, [aluminum cable tray
 accessories](https://www.snaketray.com/product-catalog/aluminum-cable-tray/accessories/); Eaton, [cable tray guide
 specification](https://eaton.com/content/dam/eaton/products/support-systems/cable-management/full-cable-tray-specification-document.pdf),
 2.02 and 3.02; NFPA 70, 392.60; ANSI/TIA-607;
-[`data/tray_joints.toml`](../../../reference/data/tray_joints.md).
+[`data/tray_joints.toml`](../../../../reference/data/tray_joints.md).
 
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.
