@@ -616,6 +616,7 @@ nav = [
       { "cables.toml" = "reference/data/cables.md" },
       { "capacity.toml" = "reference/data/capacity.md" },
       { "ceiling_assumptions.toml" = "reference/data/ceiling_assumptions.md" },
+      { "channel_loads.toml" = "reference/data/channel_loads.md" },
       { "circuits.toml" = "reference/data/circuits.md" },
       { "clearances.toml" = "reference/data/clearances.md" },
       { "components.toml" = "reference/data/components.md" },

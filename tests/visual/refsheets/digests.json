@@ -89,13 +89,13 @@
     "a4": "729b506efd7dfbe4efdd7cd65fe9e11fa915da5c88624ef54f3389f223812769"
   },
   "cable-tray-sizes": {
-    "wide": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42",
-    "letter": "4bdffe31e77cefeafd9ddef65aa492b5b83ca1a513909c874ead7dbb0b9751c5",
-    "a4": "8c554f763da05ecbaa235d06795ab4dfaaced275f023a7fd92e3c8f2fcb84db9"
+    "wide": "6ec557ad6dc4c7050772ab01707b724b1ab9a0cf12824a33aa38f74e7c59c18e",
+    "letter": "4959f315aa35ebfec61db8462b667866730235ec2c567af91021320ed4b899e1",
+    "a4": "6c3068684f2085faa4d4b35cf9524e3b5c3b11cfdac38035125c4d7fbb3cf5b0"
   },
   "cable-tray-sizes/tray-6x3-in": {
-    "letter": "35232a107cb92217d0c256108ff92576c74580063e24023b97b03fd56221e6d3",
-    "a4": "8ee6a6ca9e46749d271981ef31a0581d05b2387ceae212d243e011ca586a682b"
+    "letter": "56e98b5b7c98bb1092ea5f9a3d094507bf1fac22eb4c7e9668cce389b7d05727",
+    "a4": "a83f3bc3dfb048dbf7b6abdd74bc6cea092b6faade21da47dea2ab8a28d1ec50"
   },
   "common-equations": {
     "letter-portrait": "fb51950c1d2c49f95da85af798cf6e8b1a3a14e6fbe3570f47cc2bb77c9dad49",
@@ -631,13 +631,13 @@
     "a4": "d33178ccf52fd1b13d445320d4dbe74d8e6cef9baa6f53ae73c902b1eb395d85"
   },
   "tray-fill-and-spans": {
-    "wide": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635",
-    "letter": "203669e53b5a481b5f0fd4ecd5400554adc6d1f2fe21a9f66a13ca2575e846cc",
-    "a4": "406093970cdb2e7022b2c939417e5a5c10ef666aa15947a688a774d3331dc44b"
+    "wide": "e8600575f6c42dcb3286fb866ed29d36fc0c8d9f4fadbb117acc241eed2f86d2",
+    "letter": "417e2a183af6492207cdc51cf3c28f0ec61fef0c86be5666b27be7a6758ac847",
+    "a4": "b61629a4e174858d8e225aeacd6eb3584f68e0ee2f6596ea98a860f88cf8bedb"
   },
   "tray-fill-and-spans/12a": {
-    "letter": "8280aedb618ead01f6c77b02cb27e0c34841f8a632f3eae2ef584391864de3c2",
-    "a4": "2dea859d6be440a8c1fb7990136a69c16416654fc92d72a76ef23e49fd6059d5"
+    "letter": "3dc6292c7481a8eff233c4e1df3bb9a00b77bbcdbdc6f8680e236807933357d5",
+    "a4": "98e5fbfd4a7fd520530f23f1643c6a20512183318643d23bd481d491e4aadcd7"
   },
   "units-for-ict": {
     "wide": "7d0cbbffc0be5c43377c692b70b2046c59d6d729a375bcca7765a049ea07183f",

@@ -129,7 +129,7 @@ question = "Does the tray have room and load rating left for the fabric's cables
 kind = "yes"
 unit = ""
 severity = "error"
-source = "NEC 392.22(A) fill and NEMA VE 1 load classes (pathways.tray)"
+source = "NEC 392.22(A) fill and NEMA BI 50015 (formerly VE 1) load classes (pathways.tray)"
 
 [[item]]
 slug = "bonding"

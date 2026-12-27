@@ -8,13 +8,13 @@
 slug = "tray"
 carriers = ["ladder", "ventilated", "solid"]
 length_in = 144
-source = "NEMA VE 1, Metal Cable Tray Systems: straight sections in standard lengths of 10, 12, 20 and 24 ft; 12 ft taken as typical (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: straight sections in standard lengths of 10, 12, 20 and 24 ft; 12 ft taken as typical (needs validation, pending)"
 
 [[section]]
 slug = "channel"
 carriers = ["channel"]
 length_in = 120
-source = "NEMA VE 1, Metal Cable Tray Systems: channel cable tray in 10 ft and 20 ft lengths; 10 ft taken as typical (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: channel cable tray in 10 ft and 20 ft lengths; 10 ft taken as typical (needs validation, pending)"
 
 [[section]]
 slug = "basket"

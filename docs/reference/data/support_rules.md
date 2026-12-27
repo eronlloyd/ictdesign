@@ -25,8 +25,8 @@ confirm against the code it is built to and the product it buys (needs validatio
 
 **Sources**
 
-1. NEC 392.30(A) (cable tray supported at intervals per the installation instructions) and NEMA VE 2: supports at most the product's rated span apart (needs validation, pending)
-2. NEMA VE 2, Cable Tray Installation Guidelines: a support within 2 ft of each side of a fitting (needs validation, pending)
-3. NEMA VE 2, Cable Tray Installation Guidelines: a run's free end is not left cantilevered; a support within 2 ft of it, as at a fitting (design default, needs validation, pending)
-4. NEMA VE 2, Cable Tray Installation Guidelines: splices between a support and the quarter point of the span, not at mid-span (needs validation, pending)
+1. NEC 392.30(A) (cable tray supported at intervals per the installation instructions) and NEMA BI 50016 (formerly VE 2): supports at most the product's rated span apart (needs validation, pending)
+2. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: a support within 2 ft of each side of a fitting (needs validation, pending)
+3. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: a run's free end is not left cantilevered; a support within 2 ft of it, as at a fitting (design default, needs validation, pending)
+4. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: splices between a support and the quarter point of the span, not at mid-span (needs validation, pending)
 5. NEC 358.30(A) and 344.30(A): EMT and RMC fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)

@@ -98,7 +98,7 @@ Copper weighs five times as much for each link, and takes ten times the room.
 
 - The rod, its anchor and the structure above are a structural engineer's to check, with
   seismic bracing where the code asks for it.
-- People lean on trays. NEMA VE 1 trays aren't walkways: say so on the drawing.
+- People lean on trays. NEMA BI 50015 (formerly VE 1) trays aren't walkways: say so on the drawing.
 - Leave [12 in clear above the tray](hall-survey.md) so the next cable can be laid in, not
   pulled in.
 - For the load on every hanger of a routed layout, use

@@ -31,13 +31,13 @@ should confirm against the product it buys (needs validation, pending).
 
 **Sources**
 
-1. NEMA VE 1, Metal Cable Tray Systems: horizontal elbow fittings, commonly 30, 45, 60 and 90 degrees (needs validation, pending)
-2. NEMA VE 1, Metal Cable Tray Systems: horizontal tee fittings (needs validation, pending)
-3. NEMA VE 1, Metal Cable Tray Systems: horizontal cross fittings (needs validation, pending)
-4. NEMA VE 1, Metal Cable Tray Systems: splice plates join two runs in line (needs validation, pending)
-5. NEMA VE 1, Metal Cable Tray Systems: straight reducer fittings join runs of different widths (needs validation, pending)
-6. NEMA VE 1, Metal Cable Tray Systems: vertical outside elbow, turning a run down over an outside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)
-7. NEMA VE 1, Metal Cable Tray Systems: vertical inside elbow, turning a run up from an inside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)
-8. NEMA VE 1, Metal Cable Tray Systems: vertical tee fittings, a branch rising or dropping from a run (needs validation, pending)
-9. NEMA VE 2, Cable Tray Installation Guidelines: vertical runs between vertical bends (needs validation, pending)
+1. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: horizontal elbow fittings, commonly 30, 45, 60 and 90 degrees (needs validation, pending)
+2. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: horizontal tee fittings (needs validation, pending)
+3. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: horizontal cross fittings (needs validation, pending)
+4. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: splice plates join two runs in line (needs validation, pending)
+5. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: straight reducer fittings join runs of different widths (needs validation, pending)
+6. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: vertical outside elbow, turning a run down over an outside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)
+7. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: vertical inside elbow, turning a run up from an inside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)
+8. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: vertical tee fittings, a branch rising or dropping from a run (needs validation, pending)
+9. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: vertical runs between vertical bends (needs validation, pending)
 10. TIA-569-E, Telecommunications Pathways and Spaces: cables leaving a tray over a radiused drop-out (needs validation, pending)

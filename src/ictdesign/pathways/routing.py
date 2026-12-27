@@ -53,7 +53,15 @@ from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM, snap, within
 from ..problems import Problem as BaseProblem
-from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
+from .components import (
+    _TRAY_FILL,
+    SNAP_MM,
+    VERTICAL_KINDS,
+    Component,
+    along,
+    components,
+    tray_load,
+)
 from .components import fill as component_fill
 from .components import runs as joined_runs
 
@@ -848,7 +856,7 @@ def _laned(c: Component, here: list[Cable], lanes: Sequence[Lane], standard: str
            dense_pct: float | None, t0: float, t1: float) -> Stretch:  # fmt: skip
     """A stretch of a tray with lanes, each lane's fill worked out on its own."""
     from ..cabling.cables import FillError
-    from .tray import LaneInput, LoadInput, calculate_lanes
+    from .tray import LaneInput, calculate_lanes
 
     taken: dict[str, list[Cable]] = {ln.name: [] for ln in lanes}
     for t in here:
@@ -857,7 +865,7 @@ def _laned(c: Component, here: list[Cable], lanes: Sequence[Lane], standard: str
         result = calculate_lanes(standard, _TRAY_FILL[c.carrier], c.width_mm, c.depth_mm,
                                  [LaneInput(ln.width_mm, [t.line for t in taken[ln.name]],
                                             ln.name) for ln in lanes],
-                                 load=LoadInput(span_m=c.product.span_m))  # fmt: skip
+                                 load=tray_load(c))  # fmt: skip
     except FillError as e:
         raise RoutingError(f"{c.pathway}: {e}") from None
     fills = []

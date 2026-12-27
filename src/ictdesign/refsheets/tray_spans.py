@@ -95,7 +95,8 @@ def span_table() -> DataTable:
         {"id": k.lower(), "class": k, "span_m": round(tray.LOAD_CLASSES[k].span_m, 2),
          **{f"load_at_{s:g}m_kg_per_m".replace(".", "_"): round(rating(k, s), 1)
             for s in SPANS_M},
-         "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"} for k in CLASSES)  # fmt: skip
+         "source": "NEMA BI 50015 (formerly VE 1) load/span classes, data/nema_ve1.toml"}
+        for k in CLASSES)  # fmt: skip
     return DataTable("spans", "NEMA VE 1 working load by support span", "class",
                      (Field("class", "Class"), Field("span_m", "Rated span", "m"),
                       *(Field(f"load_at_{s:g}m_kg_per_m".replace(".", "_"), f"At {s:g} m",
@@ -139,6 +140,7 @@ def tray_fill_and_spans() -> ReferenceSheet:
            "3.66 m span and falling with the square of the span beyond.")  # fmt: skip
     return ReferenceSheet(
         slug="tray-fill-and-spans",
+        revision=2,  # NEMA BI 50015, the new number of VE 1
         title="Cable tray fill and spans: how many cables, how far between supports",
         lede=(
             "A tray fills by area long before most communications cable gets heavy, but the "
@@ -155,9 +157,9 @@ def tray_fill_and_spans() -> ReferenceSheet:
         sources=(
             tray.STANDARDS["nec"].reference,
             tray.STANDARDS["tia"].reference,
-            "NEMA VE 1 load/span classes, data/nema_ve1.toml",
+            "NEMA BI 50015 (formerly VE 1) load/span classes, data/nema_ve1.toml",
         ),  # fmt: skip
-        verify=("NEC 392.22(A), TIA-569 fill practice and NEMA VE 1 classes",),
+        verify=("NEC 392.22(A), TIA-569 fill practice and NEMA BI 50015 (formerly VE 1) classes",),
         formats=("wide", "letter", "a4"),
         data=(span_table(),),
         category="Pathways and spaces",

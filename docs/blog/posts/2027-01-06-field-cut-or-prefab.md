@@ -40,7 +40,7 @@ A 12 in wire basket along one wall turns down the next, with a branch off it:
 
 ## Cut in the field
 
-By default a basket turn is made in the field. The bend uses up a straight section of its own, four bend kits close it, and splice kits join it to the runs:
+By default a basket turn is made in the field. The bend uses up a straight section of its own, six bend kits close it (a 24 in tray takes eleven), and splice kits join it to the runs:
 
 ```pycon
 >>> from ictdesign.parts.assembly import explode
@@ -51,9 +51,9 @@ By default a basket turn is made in the field. The bend uses up a straight secti
 >>> for o in explode(bend)[1:3]:
 ...     print(o.quantity, o.type.slug)
 1 generic:basket-12x4-straight
-4 generic:basket-field-bend-kit
+6 generic:basket-field-bend-kit
 >>> sum(o.quantity for o in explode(bend) if "splice-kit" in o.key)
-4
+8
 ```
 
 ## Bought as a radius kit
@@ -68,7 +68,7 @@ By default a basket turn is made in the field. The bend uses up a straight secti
 ...     print(o.quantity, o.type.slug)
 1 generic:basket-radius-kit
 >>> sum(o.quantity for o in explode(kit) if "splice-kit" in o.key)
-4
+8
 ```
 
 ## Side by side
@@ -83,7 +83,7 @@ The two lists differ in the straight sections, the bend kits and the radius kits
 ...     if field.get(slug) != prefab.get(slug):
 ...         print(f"{slug:<32} {field.get(slug, 0):>4g} {prefab.get(slug, 0):>4g}")
 generic:basket-12x4-straight        9    7
-generic:basket-field-bend-kit       8    0
+generic:basket-field-bend-kit      10    0
 generic:basket-radius-kit           0    2
 ```
 

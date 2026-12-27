@@ -449,7 +449,7 @@ def cable_tray_sizes() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="cable-tray-sizes",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # wire basket to 36 in; NEMA BI 50015
         title="Cable tray sizes: widths, depths, cross-section and volume",
         lede=(
             f"Tray is sold by inside width and loading depth: {tray.widths_in[0]:g} to "
@@ -478,7 +478,8 @@ def cable_tray_sizes() -> ReferenceSheet:
             STANDARDS["tia"].reference.rstrip("."),
         ),  # fmt: skip
         verify=(
-            "NEMA VE 1 standard widths, loading depths and metric designations (#707)",
+            "NEMA BI 50015 (formerly VE 1) standard widths, loading depths and metric "
+            "designations (#707)",
             "Wire basket sizes against makers' catalogs (#707)",
             "NEC 392.22(A) fill for basket tray, with the AHJ",
         ),

@@ -20,7 +20,7 @@ carrier = "ladder"
 width_in = 6
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ladder-12x4"
@@ -28,7 +28,7 @@ carrier = "ladder"
 width_in = 12
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ladder-18x4"
@@ -36,7 +36,7 @@ carrier = "ladder"
 width_in = 18
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ladder-24x4"
@@ -44,7 +44,7 @@ carrier = "ladder"
 width_in = 24
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ladder-30x4"
@@ -52,7 +52,7 @@ carrier = "ladder"
 width_in = 30
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ladder-36x6"
@@ -60,7 +60,7 @@ carrier = "ladder"
 width_in = 36
 depth_in = 6
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ventilated-12x4"
@@ -68,7 +68,7 @@ carrier = "ventilated"
 width_in = 12
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "ventilated-24x4"
@@ -76,7 +76,7 @@ carrier = "ventilated"
 width_in = 24
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "solid-12x4"
@@ -84,7 +84,7 @@ carrier = "solid"
 width_in = 12
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "solid-24x4"
@@ -92,7 +92,7 @@ carrier = "solid"
 width_in = 24
 depth_in = 4
 span_ft = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
 
 [[generic.products]]
 slug = "channel-4x2"
@@ -100,7 +100,7 @@ carrier = "channel"
 width_in = 4
 depth_in = 2
 span_ft = 8
-source = "NEMA VE 1, Metal Cable Tray Systems: channel cable tray, 3 to 6 in wide; typical 8 ft span"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: channel cable tray, 3 to 6 in wide; typical 8 ft span"
 
 [[generic.products]]
 slug = "basket-12x4"

@@ -27,7 +27,7 @@ source = "ANSI/TIA-568.3-D, outside plant optical fiber cable bend radius, not u
 slug = "tray"
 carriers = ["ladder", "ventilated", "solid", "channel"]
 radius_in = 12
-source = "NEMA VE 1, Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)"
 
 [[fitting]]
 slug = "runway"

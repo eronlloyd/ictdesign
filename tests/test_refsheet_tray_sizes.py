@@ -54,7 +54,7 @@ def test_hand_calculation():
 
 def test_data_tables():
     t, b = sizes_table("tray"), sizes_table("basket")
-    assert len(t.rows) == 7 * 5 and len(b.rows) == 9 * 3
+    assert len(t.rows) == 7 * 5 and len(b.rows) == 12 * 3
     assert all(r["source"] for r in (*t.rows, *b.rows))
     assert "fill_40_in2" not in b.rows[0]
 
@@ -64,4 +64,4 @@ def test_the_sheet_fits_every_format():
     assert s.category == "Pathways and spaces"
     assert s.pages == 3
     assert all(not s.check(f) for f in s.formats)
-    assert any("NEMA VE 1" in v for v in s.verify)
+    assert any("NEMA BI 50015" in v for v in s.verify)
