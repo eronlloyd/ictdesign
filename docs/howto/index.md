@@ -215,6 +215,9 @@ package covers.
 - [Cool a room through a raised floor](raised-floor-airflow.md): cool racks through a raised floor:
   the air through a panel at a pressure, enough airflow panels in each cold aisle for the heat of
   its racks, what leaks, and how much of the space under the floor the trays take.
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): fit a colocation cage onto a
+  raised floor that is already there: measure the floor, find the panels to change for the cabinets
+  and their way in, add trays, airflow panels and bonding, and hand it over as an IFC model.
 - [Check a hall's structural loads](structural-loads.md): what a planned hall puts on its floor and
   roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
   engineer's ratings or assumed ones.

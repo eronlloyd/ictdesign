@@ -36,13 +36,14 @@ from ...draw import Drawing, Group, Meta, Rect, Text
 from ...geometry.plan import Box, bounding_box, boxes_overlap
 from ...precision import within
 from ...problems import Problem
-from ...spaces.floor import Grid, Layout
+from ...spaces.floor import Layout
 from ...spaces.keys import rack_name
 from ...spaces.raised_floor import (
     FloorLoad,
     FloorResult,
     RaisedFloor,
     RaisedFloorError,
+    RowTiles,
     check_loads,
     floor_rule,
     panel,
@@ -52,7 +53,7 @@ from ...spaces.raised_floor import (
 )
 from ...spaces.raised_floor_access import Way, WayIn, check_way_in
 from ...supports.racking import tube
-from .areas import RESERVED, FloorGrid, Length, ReservedArea, _letters, _mm
+from .areas import RESERVED, FloorGrid, Length, ReservedArea, _mm
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -116,21 +117,6 @@ class HallRaisedFloor:
                      if any(fnmatchcase(n, who) for n in names)), None)  # fmt: skip
 
 
-class _Tiles(Grid):
-    """The tiles of a ``FloorGrid``, named as it names them: a letter down, a number across."""
-
-    __slots__ = ()
-
-    def x_label(self, i: int) -> str:
-        return str(i + 1)
-
-    def y_label(self, j: int) -> str:
-        return _letters(j)
-
-    def tile_name(self, i: int, j: int) -> str:
-        return f"{_letters(j)}{i + 1}"
-
-
 @dataclass(frozen=True)
 class RaisedHall:
     """What ``check_raised`` found. ``floor`` is the floor to lay, with the ``stronger`` panel of
@@ -171,9 +157,9 @@ def _floor(layout: Layout, grid: FloorGrid, want: HallRaisedFloor,
     columns = tuple(bounding_box(k.outline) for k in layout.floor.keepouts
                     if k.on_floor and k.kind in ("column", "shaft"))  # fmt: skip
     try:
-        return RaisedFloor(tuple(layout.floor.outline), _Tiles("Floor tiles", first, grid.tile_mm),
-                           want.height_mm, want.panel, {}, columns, want.understructure,
-                           tuple(holes))  # fmt: skip
+        tiles = RowTiles("Floor tiles", first, grid.tile_mm)
+        return RaisedFloor(tuple(layout.floor.outline), tiles, want.height_mm, want.panel, {},
+                           columns, want.understructure, tuple(holes))  # fmt: skip
     except RaisedFloorError as e:
         raise RuleError(f"raised_floor: {e}") from None
 

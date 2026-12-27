@@ -1,0 +1,107 @@
+# Structural ceiling grids sold as a system, with what their makers say they hold. Read by
+# ictdesign.supports.makers_grids.
+#
+# [[grid]]: a system: its maker, material, `modules_in` between its members, and its own weight
+# in lb/ft2 (`own_lb_per_ft2`) where the maker prints one. `hanger_lb` is the most one hanger's
+# turnbuckle holds. `safety_factor` is what the maker already took off, and `safety_on` what it was
+# taken off: `load`, the maker doesn't say from what; `yield`, the load the grid starts to bend for
+# good at; `none`, the figures are ultimate loads.
+# `span`, for hangers `along_ft` apart on the main runners and `across_ft` from one runner to the
+# next: the most spread load (`uniform_lb_per_ft2`) and the most load at one point in midspan
+# (`point_lb`). `point_sag_lb` is the point load that bends the grid by 1/360 of its span, where the
+# maker prints it: a safety factor doesn't change it.
+#
+# Facts from the makers' own documents, read through a text extractor. A project confirms every
+# rating with the maker and its structural engineer (needs validation, pending).
+
+[[grid]]
+slug = "tate-strut"
+name = "Tate Strut"
+maker = "Tate"
+material = "galvanized steel"
+modules_in = [[48, 48], [48, 72], [72, 72]]
+safety_factor = 2
+safety_on = "load"
+hanger_lb = 3500
+source = "Tate, Tate Strut imperial data sheet, rev. 06/29/2026, table 1, p. 4; hanger load from the Tate Strut specification, 2.3, item c (needs validation, pending)"
+span = [
+    { along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 219, point_lb = 1750 },
+    { along_ft = 5, across_ft = 4, uniform_lb_per_ft2 = 175, point_lb = 1750 },
+    { along_ft = 6, across_ft = 4, uniform_lb_per_ft2 = 145, point_lb = 1667 },
+    { along_ft = 7, across_ft = 4, uniform_lb_per_ft2 = 125, point_lb = 1429 },
+    { along_ft = 8, across_ft = 4, uniform_lb_per_ft2 = 109, point_lb = 1250 },
+    { along_ft = 6, across_ft = 6, uniform_lb_per_ft2 = 97, point_lb = 1667 },
+    { along_ft = 8, across_ft = 6, uniform_lb_per_ft2 = 72, point_lb = 1250 },
+    { along_ft = 8, across_ft = 8, uniform_lb_per_ft2 = 54, point_lb = 1250 },
+]
+
+[[grid]]
+slug = "tate-grid"
+name = "Tate Grid"
+maker = "Tate"
+material = "aluminum"
+modules_in = [[24, 24], [24, 48]]
+own_lb_per_ft2 = 0.9
+safety_factor = 2
+safety_on = "load"
+hanger_lb = 1200
+source = "Tate, Tate Grid imperial data sheet, p. 4; hanger load and own weight (2 x 2 ft) from the Tate Grid specification, rev. 05/05/2025, 2.2.P and 2.4 (needs validation, pending)"
+span = [{ along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 50, point_lb = 380 }]
+
+[[grid]]
+slug = "tate-grid-plus-lec"
+name = "Tate Grid+ LEC"
+maker = "Tate"
+material = "aluminum"
+modules_in = [[24, 24], [24, 48]]
+own_lb_per_ft2 = 0.93
+safety_factor = 2
+safety_on = "load"
+source = "Tate, Tate Grid+ LEC data sheet, rev. 11/11/2026, p. 4 (needs validation, pending)"
+span = [
+    { along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 75, point_lb = 475 },
+    { along_ft = 6, across_ft = 4, uniform_lb_per_ft2 = 63, point_lb = 445 },
+]
+
+[[grid]]
+slug = "gordon-grid-pro"
+name = "Gordon Grid Pro"
+maker = "Gordon"
+material = "aluminum"
+modules_in = [[48, 48]]
+safety_factor = 1
+safety_on = "none"
+hanger_lb = 1200
+source = "Gordon, Grid Pro specification, 1.06.E and 2.02.A: 69 lb/ft2 is an ultimate load with no safety factor; 357 lb at a sag of span/360 (needs validation, pending)"
+span = [{ along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 69, point_sag_lb = 357 }]
+
+[[grid]]
+slug = "armstrong-dynamax"
+name = "Armstrong DynaMax"
+maker = "Armstrong"
+material = "aluminum"
+modules_in = [[24, 24], [24, 48], [48, 48]]
+safety_factor = 1.67
+safety_on = "yield"
+hanger_lb = 1200
+source = "Armstrong, DynaMax technical guide BPCS-6576-1126, load tables pp. 11-14 (needs validation, pending)"
+span = [{ along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 75, point_lb = 630, point_sag_lb = 380 }]
+
+[[grid]]
+slug = "armstrong-dynamax-plus"
+name = "Armstrong DynaMax Plus"
+maker = "Armstrong"
+material = "aluminum"
+modules_in = [[24, 24], [24, 48], [48, 48], [96, 96]]
+safety_factor = 1.67
+safety_on = "yield"
+hanger_lb = 2200
+source = "Armstrong, DynaMax Plus technical guide BPCS-6954-1126, load tables p. 10, with 1/2 in rod; p. 4 prints more spread load for the same spans (113 lb/ft2 at 4 ft), so the lower is used here (needs validation, pending)"
+span = [
+    { along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 97.3, point_lb = 1557, point_sag_lb = 1090 },
+    { along_ft = 6, across_ft = 4, uniform_lb_per_ft2 = 43.1, point_lb = 1036, point_sag_lb = 480 },
+    { along_ft = 8, across_ft = 4, uniform_lb_per_ft2 = 24.3, point_lb = 778, point_sag_lb = 270 },
+    { along_ft = 5, across_ft = 5, uniform_lb_per_ft2 = 49.8, point_lb = 1246, point_sag_lb = 690 },
+    { along_ft = 6, across_ft = 6, uniform_lb_per_ft2 = 28.7, point_lb = 1036, point_sag_lb = 480 },
+    { along_ft = 8, across_ft = 8, uniform_lb_per_ft2 = 12.1, point_lb = 778, point_sag_lb = 270 },
+]

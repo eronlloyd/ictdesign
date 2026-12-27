@@ -130,6 +130,10 @@ A few of these are choices rather than the only reading of the schema:
   cuts each run at its fittings and into stock-length sections, adds a support at most one
   support span apart and a waterfall over each cabinet the run feeds. Each support is an
   `IfcElementAssembly` of rods and a strut, so a coordinator sees what hangs from the slab.
+- **A raised floor is an assembly.** Its panels are `IfcCovering`s (FLOORING), as a floor finish
+  is, and carry their ratings on their type. Its pedestals (POST) and stringers (MEMBER) are
+  `IfcMember`s; STRINGER is not used, since IFC means a stair's. The bonding grid is a second
+  assembly. See [Fit a cage onto an existing raised floor](../howto/raised-floor-retrofit.md).
 - **A keepout is a proxy.** A column or a no-go zone in a layout is only an outline and a
   height; an architect's model has the real column. `IfcBuildingElementProxy` says that
   without claiming to be structure.

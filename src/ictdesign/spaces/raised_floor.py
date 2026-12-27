@@ -50,16 +50,17 @@ from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, clip_to_box
 from ..precision import COINCIDENT_MM, snap, within
 from ..problems import Problem
 from ..units import STANDARD_GRAVITY, cfm_to_m3_per_h, in_to_mm, lbf_to_n, n_to_lbf, psf_to_pa
-from .floor import Grid, Layout, PlacedRack, Structure
+from .floor import Grid, Layout, PlacedRack, Structure, _letters
 
 if TYPE_CHECKING:
     from ..draw import Drawing
 
 __all__ = ["RaisedFloorError", "Panel", "panel", "panels", "panels_for", "Understructure",
-           "understructure", "FloorLoad", "rack_load", "Tile", "Pedestal", "RaisedFloor",
-           "TileLoad", "PedestalLoad", "FloorResult", "check_loads", "check_move",
+           "understructure", "FloorLoad", "rack_load", "RowTiles", "Tile", "Pedestal",
+           "RaisedFloor", "TileLoad", "PedestalLoad", "FloorResult", "check_loads", "check_move",
            "framing_plan", "floor_rule", "load_text"]  # fmt: skip
 
+POST_IN = 0.875  # a pedestal's post, where its maker gives no size
 FEW_PASSES = 10  # up to this many, the higher of a panel's two rolling loads holds
 _SOURCE = "data/raised_floors.toml: the makers' ratings (needs validation, #1140)"
 _FILE = "raised_floors"
@@ -228,6 +229,7 @@ class Understructure:
     stringer_mm: float
     least_height_mm: float
     source: str
+    post_in: float = POST_IN
 
 
 def understructure(slug: str = "bolted-stringer") -> Understructure:
@@ -255,7 +257,8 @@ def understructure(slug: str = "bolted-stringer") -> Understructure:
     return Understructure(slug, r["label"], lbf_to_n(r["pedestal_lb"]) / 1000,
                           lbf_to_n(r["overturning_in_lb"]) * in_to_mm(1) / 1000,
                           lbf_to_n(r["stringer_lb"]) / 1000, in_to_mm(r["stringer_in"]),
-                          in_to_mm(r.get("least_height_in", 0)), r["source"])  # fmt: skip
+                          in_to_mm(r.get("least_height_in", 0)), r["source"],
+                          r.get("post_in", POST_IN))  # fmt: skip
 
 
 # --- the floor -----------------------------------------------------------------------------
@@ -265,6 +268,22 @@ def _cells(grid: Grid, box: Box) -> Iterator[tuple[int, int]]:
     """The columns and rows of a grid's cells that a box touches."""
     (i0, j0), (i1, j1) = grid.cell(*box[:2]), grid.cell(*box[2:])
     yield from ((i, j) for j in range(j0, j1 + 1) for i in range(i0, i1 + 1))
+
+
+class RowTiles(Grid):
+    """A grid of tiles named as a hall's plan names them (``planning.floor.areas.FloorGrid``): a
+    letter for the row and a number across, such as ``C3``."""
+
+    __slots__ = ()
+
+    def x_label(self, i: int) -> str:
+        return str(i + 1)
+
+    def y_label(self, j: int) -> str:
+        return chr(65 + j) if j < 26 else _letters(j - 26)  # A to Z, then AA
+
+    def tile_name(self, i: int, j: int) -> str:
+        return f"{self.y_label(j)}{i + 1}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -735,7 +754,8 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
                                     f"kN/m² over a panel made for {most:.1f} kN/m².",
                                     (t.name, *who), "error", _SOURCE))  # fmt: skip
         if here and t.cut:
-            problems.append(Problem("cut-panel", f"{t.name}: {_names(names)} stands on a cut "
+            stand = "stands" if len(names) == 1 else "stand"
+            problems.append(Problem("cut-panel", f"{t.name}: {_names(names)} {stand} on a cut "
                                     "panel, which has no rating.", (t.name, *names), "warning",
                                     _SOURCE))  # fmt: skip
         if here and any((x, y) not in down for x in t.box[::2] for y in t.box[1::2]):
