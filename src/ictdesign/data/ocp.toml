@@ -40,3 +40,51 @@ source = "OCP Open Rack V3 Power Shelf, Revision 1.0 (24 August 2022), sections 
 slug = "it-gear-connector-a"
 value = 100
 source = "OCP Open Rack V3 Base Specification, Revision 1.0 (22 September 2022), section 12.2: the IT gear input connector's power path carries 100 A continuous"
+
+# [[power_rack]]: a disaggregated power rack ("sidecar") that stands beside the IT racks it
+# feeds: its frame, its DC output, the power it gives and the cables it feeds them by. Read by
+# ictdesign.power.ocp (#936).
+
+[[power_rack]]
+slug = "mt-diablo"
+name = "Mt. Diablo disaggregated power rack"
+height_mm = 2329
+tall_height_mm = 2410
+width_mm = [600, 711]
+depth_mm = [1200, 1219]
+target_load_lb = 6000
+output = "±400 V DC (410 V DC maximum, ±0.5 %) or 800 V DC differential"
+max_kw = 1100
+cable_kw = [50, 100]
+source = "OCP Mt. Diablo Disaggregated Power Rack Specification 1.0.0 (effective 8 October 2026): section 6 and Table 1 for the frame (2329 mm high, 2410 mm option; 600 or 711 mm wide; 1200 or 1219 mm deep, by maker) and its 6000 lb target load; 7.3.1 for the output; Table 5 for up to 1.1 MW average DC load at 480 V AC in; 8.1.3 for cables of 50 kW or 100 kW each to the IT rack"
+
+# [[spot_feed]]: how the facility feeds one rack spot: its feeds, the ones it may lose, the
+# outlets each feed gives the spot, and the load the spot keeps with them lost.
+
+[[spot_feed]]
+slug = "deschutes-4-feed"
+name = "Project Deschutes 4-feed rack spot"
+feeds = 4
+spare_feeds = 1
+outlets_per_feed = 2
+spot_kw = 90
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.8.1: 4 feeds with independent UPS, 3+1 redundancy, two outlets per feed per rack spot, 32 A three-phase tap boxes, 90 kW per rack spot with 3 of 4 feeds"
+
+# [[mv_source]]: a medium-voltage source that feeds the DC tier: its input, output and
+# ratings, for a single-line drawing's source block. Its internals are out of scope.
+
+[[mv_source]]
+slug = "sst-13.8kv"
+name = "Solid state transformer, 13.8 kV to 800 V DC"
+input_kv = 13.8
+output_v = 800
+ratings_mw = [5]
+source = "OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW"
+
+[[mv_source]]
+slug = "sst-34.5kv"
+name = "Solid state transformer, 34.5 kV to 800 V DC"
+input_kv = 34.5
+output_v = 800
+ratings_mw = [5, 10]
+source = "OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW"

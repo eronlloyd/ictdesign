@@ -1,0 +1,1 @@
+The DC tier of an AI hall in `power.ocp`: the Mt. Diablo disaggregated power rack (`power_rack`, `feed` counts each IT rack's 50 or 100 kW cables against its 1.1 MW), the Project Deschutes 4-feed rack spot (`spot_check` keeps 90 kW with one feed lost) and solid state transformer source blocks (`mv_source`), from the OCP specifications.
