@@ -120,3 +120,6 @@ floor's layout: `pathways.components.components(layout)` lists each hook with it
   and [Horizontal cabling at a glance](../resources/reference-sheets.md#horizontal-cabling-at-a-glance-outlets-cps-and-mutoas):
   the reference sheets
 - [Lay out a data hall](floor-plan.md): pathways and cable routes on a floor
+
+[Check J-hooks for count and load](check-j-hooks.md) says how many cables each size holds and whether the
+hook and its fastener can take the weight.

@@ -119,7 +119,7 @@ _TRAY_FILL = {"ladder": "ladder", "ventilated": "ladder", "runway": "ladder", "c
               "basket": "basket", "solid": "solid"}  # fmt: skip  # pathways.tray types
 CONDUIT_SPAN_M = 3.0  # a conduit with no product: as EMT and RMC, NEC 358.30(A) and 344.30(B)
 CONDUIT_WALL_MM = 1.5  # a nominal wall for a conduit with no product, for drawing only
-_THREADED = "-threaded"  # conduit:rmc-threaded-53: straight runs with threaded couplings
+_THREADED = {f"{k}-threaded": k for k in ("rmc", "imc")}  # straight runs, threaded couplings
 SNAP_MM = 1.0  # points this close are the same point, heights this close the same level
 _EPS = SNAP_MM
 BEND_MULTIPLIER = 1.0  # a sweep's centerline radius as a multiple of the tray's width
@@ -313,8 +313,8 @@ def section_length(w: Pathway, carrier: str | None = None,
                    prod: Product | None = None) -> tuple[float | None, str]:  # fmt: skip
     """The stock length in mm a pathway's straight runs are cut into, with its source: the
     pathway's own ``section_mm``, else its product's, else the usual one for its carrier in
-    ``data/tray_sections.toml``; None (one piece between fittings) for J-hooks and for
-    a conduit with no product.
+    ``data/tray_sections.toml``; None (one piece between fittings) for J-hooks, for flexible
+    conduit, which comes in coils, and for a conduit with no product.
 
     >>> from ictdesign.spaces.floor import Pathway
     >>> section_length(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
@@ -328,6 +328,11 @@ def section_length(w: Pathway, carrier: str | None = None,
         return w.section_mm, f"the pathway {w.name}"
     if prod.section_m is not None:
         return prod.section_m * 1000, f"the product {prod.name}"
+    if prod.conduit:
+        from .conduit import FLEXIBLE
+
+        if prod.conduit in FLEXIBLE:
+            return None, ""
     row = _section_rows().get(carrier)
     if row is None:
         return None, ""
@@ -386,7 +391,7 @@ def _conduit(slug: str) -> Product:
     from .conduit import CONDUIT_TYPES
 
     spec, _, size = slug.rpartition("-")
-    kind = spec.removesuffix(_THREADED) if spec == f"rmc{_THREADED}" else spec
+    kind = _THREADED.get(spec, spec)
     ct = CONDUIT_TYPES.get(kind)
     if ct is None or not size.isdigit() or int(size) not in ct.areas_mm2:
         raise ComponentError(f"“conduit:{slug}” is not a conduit type and metric designator "
@@ -404,8 +409,9 @@ def product(name: str) -> Product:
 
     A conduit's bore comes from its type's NEC Table 4 area, and its outside diameter and the
     distance between its supports from ``data/conduit_dimensions.toml``. PVC needs supports
-    closer together than metal. ``conduit:rmc-threaded-53`` is rigid conduit with threaded
-    couplings, whose straight runs may go farther between supports.
+    closer together than metal. ``conduit:rmc-threaded-53`` is rigid conduit (and
+    ``imc-threaded`` intermediate) with threaded couplings, whose straight runs may go farther
+    between supports.
 
     >>> for name in ("conduit:emt-103", "conduit:pvc80-103", "conduit:rmc-threaded-103"):
     ...     p = product(name)
@@ -960,9 +966,9 @@ def _run_name(o: Pathway, r: int, a, b, t: float) -> str:
 
 def support_rules() -> dict[str, dict]:
     """The support placement rules of ``data/support_rules.toml``, by slug: ``span``,
-    ``fitting``, ``free-end``, ``splice`` and ``conduit-end``, each with the carriers it
-    applies to, its distance (``within_in``) or share of a span (``fraction_of_span``) and a
-    ``source``.
+    ``fitting``, ``free-end``, ``splice``, ``conduit-end`` and ``flexible-end``,
+    each with the carriers it applies to, its distance (``within_in``) or share of a span
+    (``fraction_of_span``) and a ``source``.
 
     >>> support_rules()["free-end"]["within_in"]
     24
@@ -975,13 +981,18 @@ def _support_rules() -> dict[str, dict]:
     return data.by_slug("support_rules", "rule")
 
 
-def _end_reach(carrier: str, fitting: bool) -> float:
-    """How far from a run's end, in mm, its end support may be: within 2 ft of a fitting or
-    a free end of tray, within 3 ft of a conduit's ends (``support_rules``)."""
-    rules = _support_rules()
+def _end_rule(carrier: str, prod: Product, fitting: bool) -> dict:
+    """How far from a run's end its end support may be (``within_in``): within 2 ft of a fitting
+    or a free end of tray, 3 ft of a conduit's ends, 1 ft of a flexible metal conduit's."""
+    slug = "fitting" if fitting else "free-end"
     if carrier == "conduit":
-        return in_to_mm(rules["conduit-end"]["within_in"])
-    return in_to_mm(rules["fitting" if fitting else "free-end"]["within_in"])
+        slug = "flexible-end" if prod.conduit == "fmc" else "conduit-end"
+    return _support_rules()[slug]
+
+
+def _end_reach(carrier: str, prod: Product, fitting: bool) -> float:
+    """The distance of ``_end_rule``, in mm."""
+    return in_to_mm(_end_rule(carrier, prod, fitting)["within_in"])
 
 
 def _near_splices(
@@ -1064,7 +1075,7 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
     (x0, y0, z), (x1, y1, _) = seg.points
     length = seg.length_mm
     span = prod.span_m * 1000
-    reach0, reach1 = _end_reach(carrier, ends[0]), _end_reach(carrier, ends[1])
+    reach0, reach1 = (_end_reach(carrier, prod, e) for e in ends)
     lo = min(reach0 / 2, length / 2)
     hi = max(length - reach1 / 2, length / 2)
     if hi - lo <= _EPS or (length / 2 <= min(reach0, reach1) and hi - lo < min(reach0, reach1)):
@@ -2126,13 +2137,13 @@ def _check_runs(parts: Sequence[Component]) -> list:
                 for f in fits
                 if run.pathway in (f.pathways or (f.pathway,))
             )
-            reach = _end_reach(run.carrier, at_fitting)
+            rule = _end_rule(run.carrier, run.product, at_fitting)
+            reach = in_to_mm(rule["within_in"])
             if not at_fitting and gap > reach + _EPS:
-                slug = "conduit-end" if run.carrier == "conduit" else "free-end"
                 out.append(Problem("support-end", f"{run.key}'s free end has no support within "
                                    f"{fmt(reach, 'mm')} ({fmt(gap, 'mm')} to the nearest): add one "
                                    "near the end.", (run.key,), "warning",
-                                   rules[slug]["source"]))  # fmt: skip
+                                   rule["source"]))  # fmt: skip
         if run.carrier not in rules["splice"]["carriers"] or not at:
             continue
         quarter = span * rules["splice"]["fraction_of_span"]

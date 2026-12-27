@@ -9,11 +9,15 @@ box connectors, bushings and straps, and pull boxes. Read by ictdesign.pathways.
 [[bend_rule]]: the least inside radius of a bend in telecom conduit, as a multiple of the
 conduit's inside diameter, for the metric designators in `metric`.
 [[elbow]]: the elbows makers list, by conduit type: a `standard` row gives one radius for each
-designator in `metric`, a `large` row one radius for all of them. Radii (radius_in) are to the
+designator in `metric`, a `large` row one radius for all of them,
+and a `bent` row the least radius a flexible conduit may be bent to by hand. Radii (radius_in) are to the
 conduit's centerline.
 [[part]] and [[line]]: the unsized parts and how many of each go on a joint between two lengths
 (section-joint), an elbow, a joint between two runs (connector), an end at a box, enclosure or
 open sleeve (end) and a support (support).
+[[expansion]]: how much an expansion coupling takes up (travel_in) for the designators in `metric`.
+[[movement]]: how much a type's length changes with temperature, and the change (least_in) from
+which a straight run needs expansion fittings.
 [[box_size]]: stock sizes of square pull boxes. [[box_rule]]: how long a pull box in a straight
 run is, as a multiple of the conduit's trade size or as a table by trade size.
 Confirm every value against the product bought and the code in force (needs validation, pending).
@@ -26,7 +30,7 @@ Confirm every value against the product bought and the code in force (needs vali
 | `slug` | `metric` | `inside_diameters` | Source |
 |---|---|---|---|
 | to-2-in | [16, 21, 27, 35, 41, 53] | 6 | [1] |
-| over-2-in | [63, 78, 91, 103] | 10 | [2] |
+| over-2-in | [63, 78, 91, 103, 129, 155] | 10 | [2] |
 
 **Sources**
 
@@ -35,47 +39,53 @@ Confirm every value against the product bought and the code in force (needs vali
 
 ## `[[elbow]]`
 
-16 rows.
+17 rows.
 
 | `slug` | `kind` | `types` | `metric` | `radii_in` | `radius_in` | Source |
 |---|---|---|---|---|---|---|
-| standard | standard | [emt, rmc, pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [4, 4.5, 5.75, 7.25, 8.25, 9.5, 10.5, 13, 15, 16] |  | [1] |
-| emt-12 | large | [emt] | [27, 35, 41, 53, 63] |  | 12 | [2] |
-| emt-15 | large | [emt] | [27, 35, 41, 53, 63, 78] |  | 15 | [2] |
-| emt-18 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 18 | [2] |
-| emt-24 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 24 | [2] |
-| emt-30 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 30 | [2] |
-| emt-36 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 36 | [2] |
-| emt-42 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 42 | [2] |
-| emt-48 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 48 | [2] |
-| pvc-18 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 18 | [3] |
-| pvc-24 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 24 | [3] |
-| pvc-36 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 36 | [3] |
-| pvc-48 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 48 | [3] |
-| pvc-60 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 60 | [3] |
-| pvc40-30 | large | [pvc40] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 30 | [3] |
-| pvc80-30 | large | [pvc80] | [53, 63, 78, 91, 103] |  | 30 | [3] |
+| standard | standard | [emt, rmc, imc, pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [4, 4.5, 5.75, 7.25, 8.25, 9.5, 10.5, 13, 15, 16, 24, 30] |  | [1] |
+| by-hand | bent | [ent, fmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [4, 5, 6, 8, 10, 12, 15, 18, 21, 24] |  | [2] |
+| emt-12 | large | [emt] | [27, 35, 41, 53, 63] |  | 12 | [3] |
+| emt-15 | large | [emt] | [27, 35, 41, 53, 63, 78] |  | 15 | [3] |
+| emt-18 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 18 | [3] |
+| emt-24 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 24 | [3] |
+| emt-30 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 30 | [3] |
+| emt-36 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 36 | [3] |
+| emt-42 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 42 | [3] |
+| emt-48 | large | [emt] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 48 | [3] |
+| pvc-18 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 18 | [4] |
+| pvc-24 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 24 | [4] |
+| pvc-36 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 36 | [4] |
+| pvc-48 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 48 | [4] |
+| pvc-60 | large | [pvc40, pvc80] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 60 | [4] |
+| pvc40-30 | large | [pvc40] | [27, 35, 41, 53, 63, 78, 91, 103] |  | 30 | [4] |
+| pvc80-30 | large | [pvc80] | [53, 63, 78, 91, 103] |  | 30 | [4] |
 
 **Sources**
 
-1. Wheatland Tube, elbow data sheet WEL-051516: rigid elbow minimum radii under UL 6; Cantex, full line PVC electrical product catalog (2024), pp. 10-34 lists the same standard radii for PVC; taken for EMT too, as NEC Chapter 9 Table 2 sets the same minimum for all three (needs validation, pending)
-2. Wheatland Tube, EMT elbow data sheet: large radius elbows by trade size; the sheet does not say the radius is to the centerline (needs validation, pending)
-3. Cantex, full line PVC electrical product catalog (2024), pp. 10-34: special radius elbows, to the centerline as their arc lengths show (needs validation, pending)
+1. Wheatland Tube, elbow data sheet WEL-051516: rigid elbow minimum radii under UL 6; Cantex, full line PVC electrical product catalog (2024), pp. 10-34 lists the same standard radii for PVC; taken for EMT and IMC too, as NEC Chapter 9 Table 2 sets the same minimum for all of them (needs validation, pending)
+2. NEC Chapter 9, Table 2, other bends, which 348.24 and 362.24 refer to: the least radius to the centerline that flexible metal conduit and ENT may be bent to by hand (needs validation, pending)
+3. Wheatland Tube, EMT elbow data sheet: large radius elbows by trade size; the sheet does not say the radius is to the centerline (needs validation, pending)
+4. Cantex, full line PVC electrical product catalog (2024), pp. 10-34: special radius elbows, to the centerline as their arc lengths show (needs validation, pending)
 
 ## `[[part]]`
 
-8 rows.
+12 rows.
 
 | `slug` | `name` | `kind` | `level` | `types` | Source |
 |---|---|---|---|---|---|
 | coupling-emt | EMT coupling | coupling | accessory | [emt] | [1] |
-| coupling-rmc | Threaded rigid conduit coupling | coupling | accessory | [rmc] | [2] |
+| coupling-rmc | Threaded rigid conduit coupling | coupling | accessory | [rmc, imc] | [2] |
 | coupling-pvc | PVC conduit coupling | coupling | accessory | [pvc40, pvc80] | [3] |
 | connector-emt | EMT box connector | box-connector | accessory | [emt] | [4] |
-| locknut | Conduit locknut | locknut | hardware | [rmc, pvc40, pvc80] | [5] |
-| terminal-adapter-pvc | PVC male terminal adapter | terminal-adapter | accessory | [pvc40, pvc80] | [6] |
-| bushing | Insulating conduit bushing | bushing | accessory | [emt, rmc, pvc40, pvc80] | [7] |
-| strut-clamp | Conduit strut clamp | conduit-clamp | accessory | [emt, rmc, pvc40, pvc80] | [8] |
+| connector-ent | ENT box connector | box-connector | accessory | [ent] | [5] |
+| connector-fmc | Flexible metal conduit box connector | box-connector | accessory | [fmc] | [6] |
+| coupling-ent | ENT coupling | coupling | accessory | [ent] | [7] |
+| coupling-fmc | Flexible metal conduit coupling | coupling | accessory | [fmc] | [8] |
+| locknut | Conduit locknut | locknut | hardware | [rmc, imc, pvc40, pvc80] | [9] |
+| terminal-adapter-pvc | PVC male terminal adapter | terminal-adapter | accessory | [pvc40, pvc80] | [10] |
+| bushing | Insulating conduit bushing | bushing | accessory | [emt, rmc, imc, pvc40, pvc80, ent, fmc] | [11] |
+| strut-clamp | Conduit strut clamp | conduit-clamp | accessory | [emt, rmc, imc, pvc40, pvc80, ent, fmc] | [12] |
 
 **Sources**
 
@@ -83,30 +93,38 @@ Confirm every value against the product bought and the code in force (needs vali
 2. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid conduit is supplied with a coupling on one end of each length; an elbow takes one more (needs validation, pending)
 3. Cantex, full line PVC electrical product catalog (2024): conduit has one belled end; an elbow takes a coupling where it meets a plain end (needs validation, pending)
 4. Typical EMT termination: one connector at each box, enclosure or open end (needs validation, pending)
-5. Typical termination: rigid conduit takes a locknut inside and outside the box, a PVC terminal adapter one inside (needs validation, pending)
-6. Typical PVC termination: a male terminal adapter through the box wall (needs validation, pending)
-7. ANSI/TIA-569 as specifications reproduce it: conduit ends are reamed and bushed to protect the cables (needs validation, pending)
-8. Typical trapeze or stand support: conduit held to strut channel by a clamp of its own size (needs validation, pending)
+5. Typical ENT termination: one connector at each box, enclosure or open end (needs validation, pending)
+6. Typical FMC termination: one connector at each box, enclosure or open end (needs validation, pending)
+7. Typical ENT joint: one coupling (needs validation, pending)
+8. Typical FMC joint: one coupling (needs validation, pending)
+9. Typical termination: rigid conduit takes a locknut inside and outside the box, a PVC terminal adapter one inside (needs validation, pending)
+10. Typical PVC termination: a male terminal adapter through the box wall (needs validation, pending)
+11. ANSI/TIA-569 as specifications reproduce it: conduit ends are reamed and bushed to protect the cables (needs validation, pending)
+12. Typical trapeze or stand support: conduit held to strut channel by a clamp of its own size (needs validation, pending)
 
 ## `[[line]]`
 
-13 rows.
+17 rows.
 
 | `slug` | `on` | `part` | `types` | `quantity` | Source |
 |---|---|---|---|---|---|
 | section-joint-coupling-emt | section-joint | coupling-emt | [emt] | 1 | [1] |
 | elbow-coupling-emt | elbow | coupling-emt | [emt] | 2 | [2] |
-| elbow-coupling-rmc | elbow | coupling-rmc | [rmc] | 1 | [3] |
+| elbow-coupling-rmc | elbow | coupling-rmc | [rmc, imc] | 1 | [3] |
 | elbow-coupling-pvc | elbow | coupling-pvc | [pvc40, pvc80] | 1 | [4] |
 | connector-coupling-emt | connector | coupling-emt | [emt] | 1 | [5] |
-| connector-coupling-rmc | connector | coupling-rmc | [rmc] | 1 | [5] |
+| connector-coupling-rmc | connector | coupling-rmc | [rmc, imc] | 1 | [5] |
 | connector-coupling-pvc | connector | coupling-pvc | [pvc40, pvc80] | 1 | [5] |
 | end-connector-emt | end | connector-emt | [emt] | 1 | [6] |
+| end-connector-ent | end | connector-ent | [ent] | 1 | [6] |
+| connector-coupling-ent | connector | coupling-ent | [ent] | 1 | [5] |
+| end-connector-fmc | end | connector-fmc | [fmc] | 1 | [6] |
+| connector-coupling-fmc | connector | coupling-fmc | [fmc] | 1 | [5] |
 | end-terminal-adapter-pvc | end | terminal-adapter-pvc | [pvc40, pvc80] | 1 | [7] |
-| end-locknut-rmc | end | locknut | [rmc] | 2 | [8] |
+| end-locknut-rmc | end | locknut | [rmc, imc] | 2 | [8] |
 | end-locknut-pvc | end | locknut | [pvc40, pvc80] | 1 | [9] |
-| end-bushing | end | bushing | [emt, rmc, pvc40, pvc80] | 1 | [10] |
-| support-strut-clamp | support | strut-clamp | [emt, rmc, pvc40, pvc80] | 1 | [11] |
+| end-bushing | end | bushing | [emt, rmc, imc, pvc40, pvc80, ent, fmc] | 1 | [10] |
+| support-strut-clamp | support | strut-clamp | [emt, rmc, imc, pvc40, pvc80, ent, fmc] | 1 | [11] |
 
 **Sources**
 
@@ -147,3 +165,41 @@ Confirm every value against the product bought and the code in force (needs vali
 
 1. NEC 314.28(A)(1): a box in a straight pull is at least 8 times the trade size of its largest raceway long; written for power conductors and taken here for telecom conduit too (needs validation, pending)
 2. George Mason University, Design Information Manual, pp. 203-204: telecom pull box lengths by the largest conduit, an example of an owner's longer table (needs validation, pending)
+
+## `[[expansion]]`
+
+2 rows.
+
+| `slug` | `types` | `metric` | `travel_in` | Source |
+|---|---|---|---|---|
+| one-piece | [pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 103] | [4, 4, 5, 5, 5, 6, 6, 6, 7] | [1] |
+| two-piece | [pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8] | [2] |
+
+**Sources**
+
+1. Cantex, full line PVC electrical product catalog (2024), p. 38: one-piece expansion couplings (needs validation, pending)
+2. Cantex, full line PVC electrical product catalog (2024), p. 38: two-piece expansion couplings with an O-ring; 2-1/2, 3-1/2, 5 and 6 in aren't UL listed (needs validation, pending)
+
+## `[[movement]]`
+
+1 row.
+
+| `slug` | `types` | `per_deg_f` | `least_in` | Source |
+|---|---|---|---|---|
+| pvc | [pvc40, pvc80] | 3.38e-05 | 0.25 | [1] |
+
+**Sources**
+
+1. NEC 352.44 and its table, as the Cantex expansion coupling usage guide gives them: 3.38e-5 in/in for each degree F, and expansion fittings where a straight run between fixed ends would change by 1/4 in or more. The Cantex catalog (2024), p. 156, uses 3e-5, which gives less movement (needs validation, pending)
+
+## `[[body_rule]]`
+
+1 row.
+
+| `slug` | `services` | Source |
+|---|---|---|
+| telecom | [telecom] | [1] |
+
+**Sources**
+
+1. University of Michigan, design guideline 27 20 00 (Conduits): conduit bodies such as LB fittings aren't allowed, since cables turn too tightly in them; an owner's rule taken as good practice (needs validation, pending)

@@ -1,0 +1,369 @@
+# J-hooks: how many cables each size holds and the load it is rated for, by maker, and what
+# fastens it to the building. Read by ictdesign.pathways.jhooks.
+#
+# [[hook]]: one maker's hook of a size_in, with the count of each cable type (keys of
+# data/cables.toml) it is listed for and its static load.
+# [[fastener]]: one maker's fastener of a kind, with the load it is rated for
+# (load_lb). Where a maker's catalog gives two ratings, load_lb is the lower and higher_lb the
+# other. largest_hook_in is the largest hook it is made for, where the maker gives one.
+# [[tree]]: hooks stacked on one bracket: the load each hook adds to what the whole tree may
+# carry, the most the tree may carry however many hooks it has, and the kind of
+# fastener it takes the place of.
+#
+# [[open]]: other supports of open cable (loops, U-hooks, double J-hooks, slings and bridle rings),
+# each under the slug of its product in data/pathway_components.toml: its width_in, the counts it is
+# listed for, its area_in2 where the maker gives one, and its load_lb with its own mounting. One
+# with no load_lb has none published.
+#
+# Eaton's and Panduit's pages were read through a text extractor. A project confirms every figure
+# against the product it buys (needs validation, pending).
+
+[[hook]]
+slug = "nvent-1"
+maker = "nvent"
+size_in = 1
+counts = { cat5e = 20, cat6 = 15, cat6a = 10 }
+load_lb = 60
+source = "nVent CADDY, Cat HP J-Hook System, F1185B-NAEN (2018), pp. 8-9, 47: CAT16HP, counts at 70 % fill (needs validation, pending)"
+
+[[hook]]
+slug = "nvent-1-5/16"
+maker = "nvent"
+size_in = 1.3125
+counts = { cat5e = 50, cat6 = 40, cat6a = 25 }
+load_lb = 60
+source = "nVent CADDY, Cat HP J-Hook System, F1185B-NAEN (2018), pp. 8-9, 47: CAT21HP, counts at 70 % fill (needs validation, pending)"
+
+[[hook]]
+slug = "nvent-2"
+maker = "nvent"
+size_in = 2
+counts = { cat5e = 90, cat6 = 60, cat6a = 35 }
+load_lb = 60
+source = "nVent CADDY, Cat HP J-Hook System, F1185B-NAEN (2018), pp. 8-9, 47: CAT32HP, counts at 70 % fill (needs validation, pending)"
+
+[[hook]]
+slug = "nvent-3"
+maker = "nvent"
+size_in = 3
+counts = { cat5e = 200, cat6 = 150, cat6a = 80 }
+load_lb = 60
+source = "nVent CADDY, Cat HP J-Hook System, F1185B-NAEN (2018), pp. 8-9, 47: CAT48HP, counts at 70 % fill; p. 13 gives 220 and 140 for Cat 5e and Cat 6 with one clamp (needs validation, pending)"
+
+[[hook]]
+slug = "nvent-4"
+maker = "nvent"
+size_in = 4
+counts = { cat5e = 330, cat6 = 220, cat6a = 140 }
+load_lb = 60
+source = "nVent CADDY, Cat HP J-Hook System, F1185B-NAEN (2018), pp. 8-9, 47: CAT64HP, counts at 70 % fill (needs validation, pending)"
+
+[[hook]]
+slug = "panduit-3/4"
+maker = "panduit"
+size_in = 0.75
+counts = { cat5e = 10, cat6 = 8, cat6a = 5 }
+load_lb = 15
+source = "Panduit J-Pro, WACB23--SA-ENG (12/2015): JP75 counts; J-Pro FAQ (10/2008): load (needs validation, pending)"
+
+[[hook]]
+slug = "panduit-1-5/16"
+maker = "panduit"
+size_in = 1.3125
+counts = { cat5e = 29, cat6 = 25, cat6a = 15 }
+load_lb = 20
+source = "Panduit J-Pro, WACB23--SA-ENG (12/2015): JP131 counts; J-Pro FAQ (10/2008): load (needs validation, pending)"
+
+[[hook]]
+slug = "panduit-2"
+maker = "panduit"
+size_in = 2
+counts = { cat5e = 55, cat6 = 46, cat6a = 30 }
+load_lb = 30
+source = "Panduit J-Pro, WACB23--SA-ENG (12/2015): JP2 counts; J-Pro FAQ (10/2008): load (needs validation, pending)"
+
+[[hook]]
+slug = "panduit-4"
+maker = "panduit"
+size_in = 4
+counts = { cat5e = 200, cat6 = 180, cat6a = 115 }
+load_lb = 100
+source = "Panduit J-Pro, WACB23--SA-ENG (12/2015): JP4 counts; J-Pro FAQ (10/2008): load, for a single hook only (needs validation, pending)"
+
+[[hook]]
+slug = "eaton-3/4"
+maker = "eaton"
+size_in = 0.75
+counts = { cat5e = 16, cat6 = 10 }
+load_lb = 30
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 155: BCH12, no Cat 6A count listed (needs validation, pending)"
+
+[[hook]]
+slug = "eaton-1-5/16"
+maker = "eaton"
+size_in = 1.3125
+counts = { cat5e = 50, cat6 = 32, cat6a = 18 }
+load_lb = 30
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 155: BCH21 (needs validation, pending)"
+
+[[hook]]
+slug = "eaton-2"
+maker = "eaton"
+size_in = 2
+counts = { cat5e = 80, cat6 = 50, cat6a = 25 }
+load_lb = 30
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 155: BCH32 (needs validation, pending)"
+
+[[hook]]
+slug = "eaton-4"
+maker = "eaton"
+size_in = 4
+counts = { cat5e = 300, cat6 = 185, cat6a = 98 }
+load_lb = 30
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 155: BCH64 (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-beam-clamp"
+kind = "beam-clamp"
+maker = "nvent"
+name = "Beam clamp with a set screw"
+structure = "beam flange"
+load_lb = 60
+higher_lb = 100
+source = "nVent CADDY F1185B-NAEN (2018), pp. 11-14 with a hook, pp. 28 and 30 alone (needs validation, pending)"
+
+[[fastener]]
+slug = "eaton-beam-clamp"
+kind = "beam-clamp"
+maker = "eaton"
+name = "Beam clamp with a set screw"
+structure = "beam flange"
+load_lb = 30
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), pp. 159-161 (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-flange-clip"
+kind = "flange-clip"
+maker = "nvent"
+name = "Hammer-on flange clip"
+structure = "beam flange"
+load_lb = 60
+higher_lb = 200
+source = "nVent CADDY F1185B-NAEN (2018), pp. 15-16 with a hook, p. 29 alone (75 lb if it swivels) (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-purlin-clip"
+kind = "purlin-clip"
+maker = "nvent"
+name = "Purlin clip"
+structure = "purlin"
+load_lb = 60
+higher_lb = 160
+source = "nVent CADDY F1185B-NAEN (2018), pp. 17-18 with a hook, p. 31 alone (100 lb on a Z purlin) (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-rod-clip"
+kind = "rod-clip"
+maker = "nvent"
+name = "Clip for a threaded rod or wire"
+structure = "threaded rod or wire"
+load_lb = 15
+higher_lb = 30
+largest_hook_in = 2
+source = "nVent CADDY F1185B-NAEN (2018), p. 32 alone, p. 19 with a hook (needs validation, pending)"
+
+[[fastener]]
+slug = "eaton-rod-clip"
+kind = "rod-clip"
+maker = "eaton"
+name = "Clip for a threaded rod or wire"
+structure = "threaded rod or wire"
+load_lb = 25
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 165 (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-angle-bracket"
+kind = "angle-bracket"
+maker = "nvent"
+name = "Angle bracket, screwed or pinned"
+structure = "wall, slab or wood"
+load_lb = 60
+higher_lb = 200
+source = "nVent CADDY F1185B-NAEN (2018), pp. 20-21 with a hook, p. 34 alone (needs validation, pending)"
+
+[[fastener]]
+slug = "eaton-angle-bracket"
+kind = "angle-bracket"
+maker = "eaton"
+name = "Angle bracket, screwed or pinned"
+structure = "wall, slab or wood"
+load_lb = 30
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 158 (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-strut-clip"
+kind = "strut-clip"
+maker = "nvent"
+name = "Clip for strut channel"
+structure = "strut"
+load_lb = 60
+higher_lb = 100
+source = "nVent CADDY F1185B-NAEN (2018), p. 21 with a hook, p. 32 alone (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-pedestal-clamp"
+kind = "pedestal-clamp"
+maker = "nvent"
+name = "Clamp for a raised floor's pedestal"
+structure = "floor pedestal"
+load_lb = 15
+higher_lb = 60
+source = "nVent CADDY F1185B-NAEN (2018), p. 33 alone, p. 22 with a hook (needs validation, pending)"
+
+[[fastener]]
+slug = "nvent-grid-clip"
+kind = "grid-clip"
+maker = "nvent"
+name = "Clip for a ceiling grid's tee"
+structure = "ceiling grid"
+load_lb = 60
+largest_hook_in = 1
+extra_wire = true
+source = "nVent CADDY F1185B-NAEN (2018), p. 22: sold with the 1 in hook only, with a support wire of its own (needs validation, pending)"
+
+[[fastener]]
+slug = "eaton-grid-clip"
+kind = "grid-clip"
+maker = "eaton"
+name = "Clip for a ceiling grid's tee"
+structure = "ceiling grid"
+load_lb = 30
+extra_wire = true
+source = "Eaton B-Line, Communication and Low Voltage catalog (undated), p. 166; the support wire of its own as nVent asks (needs validation, pending)"
+
+[[tree]]
+slug = "beam"
+name = "J-hook tree on a beam flange"
+fastener = "beam-clamp"
+sides = 2
+tiers = 4
+load_lb_per_hook = 60
+source = "nVent CADDY F1185B-NAEN (2018), p. 25 (needs validation, pending)"
+
+[[tree]]
+slug = "wall"
+name = "J-hook tree on a wall"
+fastener = "angle-bracket"
+sides = 1
+tiers = 4
+load_lb_per_hook = 60
+source = "nVent CADDY F1185B-NAEN (2018), p. 26 (needs validation, pending)"
+
+[[tree]]
+slug = "ceiling-3/8"
+name = "J-hook tree under a slab, by its 3/8 in hole"
+fastener = "angle-bracket"
+sides = 2
+tiers = 4
+load_lb_per_hook = 60
+source = "nVent CADDY F1185B-NAEN (2018), p. 24, static load 1 (needs validation, pending)"
+
+[[tree]]
+slug = "ceiling-3/16"
+name = "J-hook tree under a slab, by its 3/16 in hole"
+fastener = "angle-bracket"
+sides = 2
+tiers = 4
+load_lb_per_hook = 60
+most_lb = 180
+source = "nVent CADDY F1185B-NAEN (2018), p. 24, static load 2 (needs validation, pending)"
+
+[[open]]
+slug = "u-hook-8"
+name = "U-hook, 8 in"
+maker = "nvent"
+width_in = 8
+counts = { cat5e = 450, cat6 = 315, cat6a = 215 }
+area_in2 = 21
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 39, 47: CAT200CM. Page 39 lists 500 Cat 5e and 315 Cat 6, page 47 lists 450, 350 and 215 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)"
+
+[[open]]
+slug = "u-hook-12"
+name = "U-hook, 12 in"
+maker = "nvent"
+width_in = 12
+counts = { cat5e = 700, cat6 = 470, cat6a = 325 }
+area_in2 = 32
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 39, 47: CAT300CM. Page 39 lists 750 Cat 5e and 470 Cat 6, page 47 lists 700, 525 and 325 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)"
+
+[[open]]
+slug = "double-jhook-7"
+name = "Double J-hook, 7-1/4 in"
+maker = "nvent"
+width_in = 7.25
+counts = { cat5e = 70, cat6 = 50, cat6a = 30 }
+area_in2 = 3.16
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 40, 47: CAT100CM, both sides together. Page 40 lists 80 Cat 5e and 50 Cat 6, page 47 lists 70, 50 and 30 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)"
+
+[[open]]
+slug = "sling-6x4"
+name = "Adjustable cable sling, 6 x 4 in"
+maker = "nvent"
+width_in = 6
+counts = { cat5e = 425, cat6 = 265, cat6a = 210 }
+area_in2 = 20.43
+load_lb = 100
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 43-47: CAT425. Pages 43 to 46 list 425 Cat 5e and 265 Cat 6, page 47 lists 425, 325 and 210 Cat 6A, at 70 % fill: the lower of each is used. 100 lb on every mounting but the floor pedestal's (needs validation, pending)"
+
+[[open]]
+slug = "sling-6x4-pedestal"
+name = "Adjustable cable sling on a floor pedestal, 6 x 4 in"
+maker = "nvent"
+width_in = 6
+counts = { cat5e = 425, cat6 = 265, cat6a = 210 }
+area_in2 = 20.43
+load_lb = 50
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 46-47: CAT425WMCD1B. Counts as for the other slings; 50 lb on a pedestal clamp (needs validation, pending)"
+
+[[open]]
+slug = "loop-2"
+name = "Cable loop, 2 in"
+maker = "arlington"
+width_in = 2
+counts = { cat5e = 60 }
+load_lb = 25
+source = "Arlington Industries, catalog page O-10, The Loop: TL20, 60 Cat 5 cables, load rating 25. The page prints no unit; a distributor lists it as 25 lb (needs validation, pending)"
+
+[[open]]
+slug = "loop-2-1-2"
+name = "Cable loop, 2-1/2 in"
+maker = "arlington"
+width_in = 2.5
+counts = { cat5e = 100 }
+load_lb = 25
+source = "Arlington Industries, catalog page O-10, The Loop: TL25, 100 Cat 5 cables, load rating 25. The page prints no unit; a distributor lists the 2 in size as 25 lb (needs validation, pending)"
+
+[[open]]
+slug = "loop-5"
+name = "Cable loop, 5 in"
+maker = "arlington"
+width_in = 5
+counts = { cat5e = 300 }
+load_lb = 75
+source = "Arlington Industries, catalog page O-10, The Loop: TL50, 300 Cat 5 cables, load rating 75. The page prints no unit; a distributor lists the 2 in size as 25 lb (needs validation, pending)"
+
+[[open]]
+slug = "bridle-ring-1-1-4"
+name = "Bridle ring, 1-1/4 in"
+maker = "eaton"
+width_in = 1.25
+load_lb = 15
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 175: bridle ring assemblies, static load. No cable count is given (needs validation, pending)"
+
+[[open]]
+slug = "bridle-ring-2"
+name = "Bridle ring, 2 in"
+maker = "eaton"
+width_in = 2
+load_lb = 15
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 175: bridle ring assemblies, static load; a distributor lists 50 lb for the 2 in ring by itself. No cable count is given (needs validation, pending)"

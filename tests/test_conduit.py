@@ -16,16 +16,20 @@ from ictdesign.pathways.sizes import BY_TRADE_IN, TRADE_SIZES
 IN2 = 25.4**2
 INSIDE_DIAMETERS = {  # inches
     "emt": [0.622, 0.824, 1.049, 1.380, 1.610, 2.067, 2.731, 3.356, 3.834, 4.334],
-    "rmc": [0.632, 0.836, 1.063, 1.394, 1.624, 2.083, 2.489, 3.090, 3.570, 4.050],
-    "pvc40": [0.602, 0.804, 1.029, 1.360, 1.590, 2.047, 2.445, 3.042, 3.521, 3.998],
-    "pvc80": [0.526, 0.722, 0.936, 1.255, 1.476, 1.913, 2.290, 2.864, 3.326, 3.786],
+    "rmc": [0.632, 0.836, 1.063, 1.394, 1.624, 2.083, 2.489, 3.090, 3.570, 4.050, 5.073, 6.093],
+    "pvc40": [0.602, 0.804, 1.029, 1.360, 1.590, 2.047, 2.445, 3.042, 3.521, 3.998, 5.016, 6.031],
+    "pvc80": [0.526, 0.722, 0.936, 1.255, 1.476, 1.913, 2.290, 2.864, 3.326, 3.786, 4.768, 5.709],
+    "imc": [0.660, 0.864, 1.105, 1.448, 1.683, 2.150, 2.557, 3.176, 3.671, 4.166],
+    "ent": [0.560, 0.760, 1.000, 1.340, 1.570],
+    "fmc": [0.635, 0.824, 1.020, 1.275, 1.538, 2.040, 2.500, 3.000, 3.500, 4.000],
 }
 
 
 @pytest.mark.parametrize("slug", CONDUIT_TYPES)
 def test_table_areas_match_inside_diameters(slug):
     """Catches transcription errors: each area must equal pi/4 * ID^2 (to table rounding)."""
-    for size, diameter in zip(CONDUIT_SIZES, INSIDE_DIAMETERS[slug], strict=True):
+    assert len(INSIDE_DIAMETERS[slug]) == len(CONDUIT_TYPES[slug].areas_mm2)
+    for size, diameter in zip(CONDUIT_SIZES, INSIDE_DIAMETERS[slug], strict=False):
         expected = math.pi / 4 * diameter**2 * IN2
         assert CONDUIT_TYPES[slug].areas_mm2[size] == pytest.approx(expected, abs=0.006 * IN2)
 

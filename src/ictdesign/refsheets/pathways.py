@@ -13,7 +13,9 @@ from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..pathways.components import products
 from ..pathways.conduit import CONDUIT_TYPES, calculate, fill_limit
+from ..pathways.jhooks import hook_count, hook_ratings, size_text, sizes_in
 from ..pathways.sizes import TRADE_SIZES
+from ..units import in_to_mm
 from .data import DataTable, Field, Value
 from .data import Row as DataRow
 from .layout import ReferenceSheet
@@ -26,6 +28,8 @@ COLORS = {"cat5e": "#7f7f7f", "cat6": "#257de0", "cat6a": "#d2691e"}
 FONT_MM = 3.6
 GAP_MM = 14.0
 CHART_W_MM, CHART_H_MM = 190.0, 140.0
+HOOK_CABLES = ("cat5e", "cat6", "cat6a")
+MAKERS = {"nvent": "nVent", "panduit": "Panduit", "eaton": "Eaton"}
 SEARCH = 1000  # more cables than any charted size holds
 
 
@@ -61,16 +65,22 @@ def count_rows() -> list[tuple[str, ...]]:
 
 
 def support_rows() -> list[tuple[str, ...]]:
-    """The open-pathway supports the library has, with their spacing.
+    """The J-hooks the library has: size, spacing, the lowest count of each cable among their
+    makers, the lowest load rating, and those makers.
 
-    >>> support_rows()[0][:2]
-    ('2 in J-hook', '1.22 m (4 ft)')
+    >>> support_rows()[3]
+    ('2 in J-hook', '1.22 m (4 ft)', '55', '46', '25', '13.6 kg', 'nVent, Panduit, Eaton')
     """
     out: list[tuple[str, ...]] = []
     for p in products().values():
-        if p.carrier == "jhook" and p.spacing_m:
-            out.append((f"{p.width_mm / 25.4:g} in J-hook", f"{p.spacing_m:.2f} m "
-                        f"({p.spacing_m / 0.3048:.0f} ft)", p.source.split(";")[0]))  # fmt: skip
+        if p.slug.startswith("jhook-") and p.spacing_m:
+            size = min(sizes_in(), key=lambda s: abs(in_to_mm(s) - p.width_mm))
+            rated = hook_ratings(size)
+            out.append((f"{size_text(size)} J-hook",
+                        f"{p.spacing_m:.2f} m ({p.spacing_m / 0.3048:.0f} ft)",
+                        *(str(hook_count(size, c)) for c in HOOK_CABLES),
+                        f"{min(h.load_kg for h in rated):.1f} kg",
+                        ", ".join(MAKERS[h.maker] for h in rated)))  # fmt: skip
     return out
 
 
@@ -97,8 +107,11 @@ def pathways_drawing() -> Drawing:
                     *(Column(TRADE_SIZES[s].trade, 15, "end") for s in SIZES)],
                    count_rows(), size=sz)  # fmt: skip
     supports = Table("Open supports (J-hooks)",
-                     [Column("Support", 30), Column("Spaced", 32),
-                      Column("Source", counts.width - 62)], support_rows(), size=sz)  # fmt: skip
+                     [Column("Support", 32), Column("Spaced", 28),
+                      *(Column(CABLE_TYPES[c].label.removesuffix(" UTP"), 17, "end")
+                        for c in HOOK_CABLES),
+                      Column("Rated", 18, "end"), Column("Lowest of", counts.width - 129)],
+                     support_rows(), size=sz)  # fmt: skip
     x_r = cw + GAP_MM
     right_h = counts.height() + GAP_MM * 0.8 + supports.height()
     d = Drawing(view=(0, 0, x_r + counts.width, max(ch, right_h)), units="mm", stroke=0.25,
@@ -144,11 +157,12 @@ def horizontal_pathways() -> ReferenceSheet:
         + "; ".join(f"{r[0]} ({r[1]}): " + ", ".join(f"{trade(s)} {n}"
                                                      for s, n in zip(SIZES, r[2:], strict=True))
                     for r in count_rows())
-        + ". Open supports: " + "; ".join(f"{a} every {b}" for a, b, _ in support_rows()) + "."
+        + ". Open supports: " + "; ".join(f"{a} every {b}, {n} Cat 6 cables or {load}"
+                                         for a, b, _, n, _, load, _ in support_rows()) + "."
     )  # fmt: skip
     return ReferenceSheet(
         slug="horizontal-pathways",
-        revision=4,  # r4: IBM Plex and the new logo
+        revision=5,  # r5: every J-hook size, with its count and load
         title="Horizontal pathways: how many cables fit in a conduit",
         lede=(
             f"A conduit takes {fill_limit(1):.0%} of its area for one cable, {fill_limit(2):.0%} "
@@ -167,11 +181,14 @@ def horizontal_pathways() -> ReferenceSheet:
         sources=(
             "NEC Chapter 9, Tables 1 and 4 (NEC Art. 358 for EMT)",
             "Typical cable diameters (cabling.cables)",
-            *dict.fromkeys(r[2] for r in support_rows()),
+            "J-hook counts and loads by maker, the lowest of each (data/jhooks.toml): nVent F1185B "
+            "(2018), Panduit WACB23 (2015) and FAQ (2008), Eaton B-Line catalog",
+            "J-hook spacing: ANSI/TIA-569-E, as the makers cite it",
         ),  # fmt: skip
         verify=(
             "NEC Chapter 9, the edition the AHJ has adopted",
             "ANSI/TIA-569 pathway rules (#571)",
+            "J-hook figures, against the product bought (#1092)",
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
         data=(counts_table(),),

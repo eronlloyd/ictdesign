@@ -1,0 +1,187 @@
+# What holds one conduit up, and the load it is rated for. Read by
+# ictdesign.pathways.conduit_supports.
+#
+# [[support]]: one maker's support of a kind (`support`), for the conduit `types` and metric
+# designators in `metric`, with one load for all of them (load_lb) or one each (loads_lb); or for
+# any conduit with an outside diameter from od_min_in to od_max_in. `ultimate` marks a load at
+# which the part fails, not one to design to, and `extra_wire` a support that must have a wire
+# or rod of its own.
+#
+# The catalog calls most of these static load capacities and gives no safety factor for them.
+# One-hole and two-hole straps aren't here: no page read gives a load for one. A project confirms
+# every figure against the product it buys (needs validation, pending).
+
+[[support]]
+slug = "strut-clamp-emt"
+support = "strut-clamp"
+name = "Strut clamp"
+maker = "eaton"
+types = ["emt"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+loads_lb = [200, 200, 200, 200, 350, 400, 400, 400, 400, 400]
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 53: conduit strut clamps with a saddle, by EMT size (needs validation, pending)"
+
+[[support]]
+slug = "strut-clamp-rigid"
+support = "strut-clamp"
+name = "Strut clamp"
+maker = "eaton"
+types = ["rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+loads_lb = [200, 200, 200, 350, 400, 400, 400, 400, 400, 400]
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 53: conduit strut clamps with a saddle, by rigid size; the catalog lists EMT and rigid, and the other types are taken as rigid, whose outside diameters they come near (needs validation, pending)"
+
+[[support]]
+slug = "cushion-clamp-small"
+support = "cushion-clamp"
+name = "One-piece clamp with a saddle"
+maker = "eaton"
+load_lb = 200
+od_min_in = 0.65
+od_max_in = 2.576
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 52: conduit and cable clamps for strut and tray rungs, by outside diameter; also for flexible conduit (needs validation, pending)"
+
+[[support]]
+slug = "cushion-clamp-large"
+support = "cushion-clamp"
+name = "One-piece clamp with a saddle"
+maker = "eaton"
+load_lb = 350
+od_min_in = 2.576
+od_max_in = 4.626
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 52: conduit and cable clamps for strut and tray rungs, by outside diameter; also for flexible conduit (needs validation, pending)"
+
+[[support]]
+slug = "break-apart-clamp"
+support = "break-apart-clamp"
+name = "Break-apart clamp"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+load_lb = 200
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 51: break-apart clamps with a 5/16 in thread, 1/2 to 4 in EMT, rigid and IMC; PVC and ENT are taken as rigid, by outside diameter (needs validation, pending)"
+
+[[support]]
+slug = "hanger-emt"
+support = "hanger"
+name = "Conduit hanger"
+maker = "eaton"
+types = ["emt"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+loads_lb = [50, 50, 60, 75, 80, 100, 125, 165, 200, 230]
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 54: zinc plated conduit hangers with a bolt, design loads, by EMT size (needs validation, pending)"
+
+[[support]]
+slug = "hanger-rigid"
+support = "hanger"
+name = "Conduit hanger"
+maker = "eaton"
+types = ["rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+loads_lb = [50, 50, 60, 80, 80, 100, 125, 165, 200, 230]
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 54: zinc plated conduit hangers with a bolt, design loads, by rigid size; the catalog lists EMT and rigid, and the other types are taken as rigid, whose outside diameters they come near (needs validation, pending)"
+
+[[support]]
+slug = "stainless-hanger"
+support = "stainless-hanger"
+name = "Stainless steel conduit hanger"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+load_lb = 400
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 54: type 304 stainless steel conduit hangers, one static load for every size; types other than EMT and rigid are taken as rigid (needs validation, pending)"
+
+[[support]]
+slug = "spring-clip"
+support = "spring-clip"
+name = "Spring steel conduit clip"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53]
+load_lb = 100
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 49: spring steel conduit fasteners pulled straight down; types other than EMT and rigid are taken as rigid (needs validation, pending)"
+
+[[support]]
+slug = "spring-clip-side"
+support = "spring-clip-side"
+name = "Spring steel conduit clip on the side of its support"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53]
+load_lb = 25
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 49: spring steel conduit fasteners loaded across the clip; types other than EMT and rigid are taken as rigid (needs validation, pending)"
+
+[[support]]
+slug = "push-clip-emt"
+support = "push-clip"
+name = "Push-in conduit clip"
+maker = "eaton"
+types = ["emt"]
+metric = [16, 21, 27]
+load_lb = 25
+ultimate = true
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 50: push-type conduit fasteners pulled straight down, an ultimate load; 15 lb on their side (needs validation, pending)"
+
+[[support]]
+slug = "push-clip-rigid"
+support = "push-clip"
+name = "Push-in conduit clip"
+maker = "eaton"
+types = ["rmc", "imc"]
+metric = [16, 21]
+load_lb = 25
+ultimate = true
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 50: push-type conduit fasteners pulled straight down, an ultimate load; 15 lb on their side (needs validation, pending)"
+
+[[support]]
+slug = "flange-clip"
+support = "flange-clip"
+name = "Conduit clip under a flange"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27]
+load_lb = 50
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 57: conduit clip on a clip for flanges and rods, under a flange; types other than EMT and rigid are taken as rigid (needs validation, pending)"
+
+[[support]]
+slug = "rod-clip"
+support = "rod-clip"
+name = "Conduit clip on a threaded rod or wire"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27]
+load_lb = 25
+extra_wire = true
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 57: conduit clip on a clip for flanges and rods, on an upright rod; NEC 300.11 asks for a means of support of its own; types other than EMT and rigid are taken as rigid (needs validation, pending)"
+
+[[support]]
+slug = "pedestal-clip"
+support = "pedestal-clip"
+name = "Conduit clip on a floor pedestal"
+maker = "eaton"
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent"]
+metric = [16, 21, 27, 35, 41, 53]
+load_lb = 25
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 55: conduit clips for square floor pedestals; types other than EMT and rigid are taken as rigid (needs validation, pending)"
+
+[[support]]
+slug = "wire-clip-small"
+support = "wire-clip"
+name = "Conduit clip on a hanger wire"
+maker = "eaton"
+load_lb = 20
+extra_wire = true
+od_min_in = 0.375
+od_max_in = 0.706
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 58: cable and conduit to wire fasteners on No. 12 to No. 8 wire, by outside diameter; NEC 300.11 asks for a means of support of its own (needs validation, pending)"
+
+[[support]]
+slug = "wire-clip-large"
+support = "wire-clip"
+name = "Conduit clip on a hanger wire"
+maker = "eaton"
+load_lb = 30
+extra_wire = true
+od_min_in = 0.706
+od_max_in = 1.38
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 58: cable and conduit to wire fasteners on No. 12 to No. 8 wire, by outside diameter; NEC 300.11 asks for a means of support of its own (needs validation, pending)"

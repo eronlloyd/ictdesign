@@ -59,8 +59,10 @@ from dataclasses import dataclass, field
 from .. import data
 from ..geometry.plan import inside
 from ..pathways.components import carrier_of
+from ..pathways.jhooks import check_hook, check_open, holds, holds_open, open_supports, sizes_in
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Keepout, Layout, Point, Space
+from ..units import in_to_mm
 from . import core
 from .graph import RoutingError, digest
 from .rules import _length, rule_rows
@@ -234,8 +236,8 @@ class HorizontalLink:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with the horizontal routes: its ``kind`` (``no-route``,
-    ``link-length``, ``hook-capacity``, ``lighting-clearance``), a ``message`` and what it
-    concerns (``refs``: outlets, runs, zones)."""
+    ``link-length``, ``hook-capacity``, ``hook-load``, ``lighting-clearance``), a ``message``
+    and what it concerns (``refs``: outlets, runs, zones)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -708,8 +710,16 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
         if cap and n > cap:
             problems.append(Problem("hook-capacity",
                                     f"J-hook run {pr.name} carries {n} cables; its hooks hold "
-                                    f"about {cap} at the assumed fill: add a parallel run.",
+                                    f"about {cap}: add a parallel run.",
                                     (pr.name,)))  # fmt: skip
+        gaps = [math.dist((a.x_mm, a.y_mm), (b.x_mm, b.y_mm)) for a, b
+                in itertools.pairwise(pr.hooks)]  # fmt: skip
+        slug, gap_m = _product(pr.product).slug, max(gaps, default=0) / 1000
+        found = (check_open(slug, lines, gap_m, name=pr.name) if slug in open_supports()
+                 else check_hook(_size_in(pr.product), lines, gap_m, name=pr.name))  # fmt: skip
+        problems += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
+                     for p in found.problems
+                     if p.kind in ("hook-load", "load-unknown")]  # fmt: skip
     assumed = tuple(z.assumption(slug) for z in grid.zones if z.name in used_zones
                     for slug in sorted(assumption_rows()))  # fmt: skip
     stamp = digest({
@@ -742,16 +752,19 @@ def _rows_data() -> dict:
 
 
 def _capacity(r: PlacedRun, lines, grid: _Grid) -> int:
-    """About how many of the run's cables (their mix) its hooks hold at the zone's fill."""
-    if not lines:
-        return 0
+    """How many of the run's cables (their mix) its hooks hold: the lowest count of the makers on
+    file (``pathways.jhooks``), or by area where the zone gives its own ``hook-fill``."""
     z = grid.zone_at(*r.points[0])
-    fill = (z.number("hook-fill") if z else 40.0) / 100
-    d = _product(r.product).width_mm
-    area = math.pi * (d / 2) ** 2 * fill
-    n = sum(ln.count for ln in lines)
-    each = sum(math.pi * (ln.od_mm / 2) ** 2 * ln.count for ln in lines) / n
-    return math.floor(area / each)
+    fill = z.number("hook-fill") if z and "hook-fill" in z.values else None
+    slug = _product(r.product).slug
+    if slug in open_supports():
+        return holds_open(slug, lines, fill_pct=fill)
+    return holds(_size_in(r.product), lines, fill_pct=fill)
+
+
+def _size_in(name: str) -> float:
+    width_mm = _product(name).width_mm
+    return min(sizes_in(), key=lambda s: abs(in_to_mm(s) - width_mm))
 
 
 def _link(grid: _Grid, layout: Layout, o, room: str, src, steps, lr, lengths):

@@ -64,9 +64,9 @@ source = "Design default: each run too close to a light fixture costs as much as
 
 [[assumption]]
 slug = "hook-fill"
-name = "Most fill of a J-hook"
+name = "Most fill of a J-hook for cables its makers don't list"
 value_pct = 40
-source = "Design default for the cross section of a J-hook the cables may fill; J-hook makers rate each size by a cable count, which a project should use in its place (needs validation, pending)"
+source = "Design default for the cross section of a J-hook filled by cables that data/jhooks.toml has no count for; a zone that gives its own value uses it for every cable, in place of the makers' counts (needs validation, pending)"
 
 [[assumption]]
 slug = "sag"

@@ -92,6 +92,7 @@ from .components import (
     components,
     fitting_kinds,
 )
+from .jhooks import open_supports
 from .trapezes import trapeze_of, trapezes
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -207,7 +208,8 @@ def _piece(c: Component) -> PartType:
         slug = c.fitted[0] if c.fitted else c.kind
         return _sized(c, slug, accessories()[slug]["label"], "accessory")
     if c.kind in ("jhook", "waterfall"):
-        label = fitting_kinds().get(c.kind, {}).get("label", "J-hook")
+        other = open_supports().get(c.product.slug)
+        label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
         return _sized(c, "" if c.kind == "jhook" else "waterfall", label)
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
     if c.carrier == "conduit" and c.kind == "bend" and c.radius_mm:
@@ -220,6 +222,7 @@ def _piece(c: Component) -> PartType:
 
 def _elbow(c: Component) -> PartType:
     """A conduit's elbow by its angle and its radius to the centerline, in inches."""
+    from .conduit import FLEXIBLE
     from .conduit_parts import elbows
 
     radius_mm = (c.radius_mm or 0.0) + c.product.outer_mm / 2
@@ -227,6 +230,10 @@ def _elbow(c: Component) -> PartType:
     listed = next((e for e in elbows(c.product.conduit, c.product.size)
                    if abs(e.radius_mm - radius_mm) < 0.1), None)  # fmt: skip
     a, prod = _angle(c), c.product
+    if prod.conduit in FLEXIBLE:
+        return PartType(f"{prod.name}-bend-{a}-r{radius_in}in",
+                        f"Bend {a}°, {radius_in} in radius, by hand, {prod.name}", "bend",
+                        source=prod.source)  # fmt: skip
     made = "" if listed else ", bent in the field or made to order"
     return PartType(f"{prod.name}-elbow-{a}-r{radius_in}in",
                     f"Elbow {a}°, {radius_in} in radius{made}, {prod.name}", "elbow",
@@ -342,7 +349,7 @@ def _conduit_lines(c: Component) -> list[Line]:
 def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence]:
     """What ``parts`` do not show of the layout's conduit pathways that they hold: each end that
     meets no other run, and each pull box with an end on either side."""
-    from .conduit_parts import part_lines
+    from .conduit_parts import conduit_bodies, part_lines
     from .drops import PullBox, box_side_mm
 
     drawn = {c.pathway for c in parts if c.carrier == "conduit" and c.kind == "segment"}
@@ -373,6 +380,16 @@ def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence
             piece = PartType(f"generic:pull-box-{side_in}in",
                              f"Pull box, {side_in} x {side_in} in", "pull-box",
                              source=_box_source())  # fmt: skip
+            if box.body:
+                body = PartType(f"{prod.name}-body-{box.body.lower()}",
+                                f"Conduit body {box.body}, {prod.name}", "conduit-body",
+                                source=conduit_bodies()["source"])  # fmt: skip
+                out.append(Occurrence(
+                    f"pull-box:{box.tag}",
+                    AssemblyType(f"{body.slug}-assembly", body.name, "conduit-body",
+                                 (Line(body),)),
+                    Placement(_q(box.x_mm), _q(box.y_mm), _q(w.elevation_mm))))  # fmt: skip
+                continue
             out.append(Occurrence(
                 f"pull-box:{box.tag}",
                 AssemblyType(f"{piece.slug}-{prod.slug}", piece.name, "pull-box",
@@ -428,6 +445,16 @@ def _with_fitted(t: AssemblyType, c: Component) -> AssemblyType:
     return replace(t, slug=f"{t.slug}-{'-'.join(c.fitted)}{size}", lines=(*t.lines, *_along(c)))
 
 
+def _is_body(layout: Layout, c: Component) -> bool:
+    """Whether a conduit body takes the place of this bend, so that no elbow is bought."""
+    from .drops import PullBox
+
+    return c.carrier == "conduit" and c.kind == "bend" and any(
+        isinstance(b, PullBox) and b.body and b.pathway in (c.pathways or (c.pathway,))
+        and math.dist((b.x_mm, b.y_mm), c.points[0][:2]) <= SNAP_MM
+        for b in layout.pathway_items)  # fmt: skip
+
+
 def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
                 field_turns: Sequence[str] = FIELD_TURNS,
                 share: bool = False, bonding: bool = False) -> list[Occurrence]:  # fmt: skip
@@ -440,7 +467,7 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     ``joint:``."""
     parts = components(layout) if parts is None else parts
     out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=not share), c),
-                      _placement(c)) for c in parts]  # fmt: skip
+                      _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
     if share:
         out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
                 for t in trapezes(layout, parts, share=True)]  # fmt: skip
