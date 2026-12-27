@@ -233,3 +233,93 @@ diameter_in = 4
 spacing_ft = 4
 span_ft = 4
 source = "Typical 4 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "u-hook-8"
+carrier = "jhook"
+width_in = 8
+depth_in = 2.6
+spacing_ft = 4
+span_ft = 4
+source = "U-hook, 8 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "u-hook-12"
+carrier = "jhook"
+width_in = 12
+depth_in = 2.7
+spacing_ft = 4
+span_ft = 4
+source = "U-hook, 12 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "double-jhook-7"
+carrier = "jhook"
+width_in = 7.25
+depth_in = 2
+spacing_ft = 4
+span_ft = 4
+source = "Double J-hook, 7-1/4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "sling-6x4"
+carrier = "jhook"
+width_in = 6
+depth_in = 4
+spacing_ft = 4
+span_ft = 4
+source = "Adjustable cable sling, 6 x 4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "sling-6x4-pedestal"
+carrier = "jhook"
+width_in = 6
+depth_in = 4
+spacing_ft = 4
+span_ft = 4
+source = "Adjustable cable sling on a floor pedestal, 6 x 4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "loop-2"
+carrier = "jhook"
+width_in = 2
+depth_in = 2
+spacing_ft = 4
+span_ft = 4
+source = "Cable loop, 2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "loop-2-1-2"
+carrier = "jhook"
+width_in = 2.5
+depth_in = 2.5
+spacing_ft = 4
+span_ft = 4
+source = "Cable loop, 2-1/2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "loop-5"
+carrier = "jhook"
+width_in = 5
+depth_in = 5
+spacing_ft = 4
+span_ft = 4
+source = "Cable loop, 5 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "bridle-ring-1-1-4"
+carrier = "jhook"
+width_in = 1.25
+depth_in = 1.25
+spacing_ft = 4
+span_ft = 4
+source = "Bridle ring, 1-1/4 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "bridle-ring-2"
+carrier = "jhook"
+width_in = 2
+depth_in = 2
+spacing_ft = 4
+span_ft = 4
+source = "Bridle ring, 2 in as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"

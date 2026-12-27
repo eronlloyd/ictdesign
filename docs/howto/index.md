@@ -132,7 +132,8 @@ package covers.
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
   and its fastener are rated for, by maker, checked together at the distance between hooks, for one
-  hook, a stack of them, and every J-hook run in a layout.
+  hook, a stack of them, and every J-hook run in a layout; and the same for loops, U-hooks, slings
+  and bridle rings.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.

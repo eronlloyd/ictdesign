@@ -83,6 +83,7 @@ from ..parts.assembly import bom as _bom
 from ..precision import EPS
 from ..units import in_to_mm
 from .components import SNAP_MM, Component, carrier_of, components, fitting_kinds
+from .jhooks import open_supports
 from .trapezes import trapeze_of, trapezes
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -195,7 +196,8 @@ def _piece(c: Component) -> PartType:
     if c.kind in ("segment", "riser"):
         return _sized(c, "straight", "Straight section")
     if c.kind in ("jhook", "waterfall"):
-        label = fitting_kinds().get(c.kind, {}).get("label", "J-hook")
+        other = open_supports().get(c.product.slug)
+        label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
         return _sized(c, "" if c.kind == "jhook" else "waterfall", label)
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
     if c.carrier == "conduit" and c.kind == "bend" and c.radius_mm:

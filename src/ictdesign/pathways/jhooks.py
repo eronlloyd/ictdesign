@@ -21,13 +21,21 @@ hook's round cross section, a design default well below their counts.
 >>> [p.kind for p in found.problems]
 ['hook-load', 'fastener-load']
 
+Loops, U-hooks, double J-hooks, slings and bridle rings are ``open_supports``. Each is a product
+too, such as ``generic:u-hook-8``, and ``check_open`` checks one. Some have no published load, and
+the check says so:
+
+>>> found = check_open("u-hook-8", [CableLine.of("cat6a", 200)])
+>>> found.holds, found.cable_kg, [p.kind for p in found.problems]
+(215, 14.51, ['load-unknown'])
+
 Every figure needs validation (pending) against the product bought.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise
@@ -37,7 +45,7 @@ from .. import data
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem
-from ..units import in_to_mm, lb_to_kg
+from ..units import in2_to_mm2, in_to_mm, lb_to_kg
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.cables import CableLine
@@ -46,8 +54,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = [
     "MAX_SPACING_M", "OTHER_FILL_PCT", "SPACING_M", "Fastener", "HookCheck", "HookError",
-    "HookRating", "Tree", "TreeCheck", "check_hook", "check_hooks", "check_tree", "fastener",
-    "fasteners", "holds", "hook_count", "hook_ratings", "makers", "size_text", "sizes_in", "trees",
+    "HookRating", "OpenSupport", "Tree", "TreeCheck", "check_hook", "check_hooks", "check_open",
+    "check_tree", "fastener", "fasteners", "holds", "holds_open", "hook_count", "hook_ratings",
+    "makers", "open_supports", "size_text", "sizes_in", "trees",
 ]  # fmt: skip
 
 SPACING_M = 1.2192  # 4 ft: the library's default distance between hooks
@@ -94,6 +103,22 @@ class Fastener:
 
 
 @dataclass(frozen=True, slots=True)
+class OpenSupport:
+    """A loop, U-hook, double J-hook, sling or bridle ring: its ``width_in``, how many cables of
+    each type it is listed for, the area cables may lie in, and its rated load with its own
+    mounting (None where its maker publishes none)."""
+
+    slug: str
+    name: str
+    maker: str
+    width_in: float
+    counts: tuple[tuple[str, int], ...]
+    area_mm2: float
+    load_kg: float | None
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
 class Tree:
     """Hooks stacked on one bracket: how many ``sides`` and ``tiers`` it comes with at most, the
     load each hook adds to what it may carry, and the most it may carry (``most_kg``)."""
@@ -115,7 +140,8 @@ class Tree:
 @dataclass(frozen=True, slots=True)
 class HookCheck:
     """One hook checked: the ``cables`` on it and how many of that mix it ``holds``, the weight of
-    cable on it (``cable_kg``, over ``spacing_m``) with its ratings, and the ``problems``."""
+    cable on it (``cable_kg``, over ``spacing_m``) with its ratings (None where there is none), and
+    the ``problems``."""
 
     name: str
     size_in: float
@@ -123,8 +149,8 @@ class HookCheck:
     holds: int
     spacing_m: float
     cable_kg: float
-    hook_kg: float
-    fastener_kg: float
+    hook_kg: float | None
+    fastener_kg: float | None
     problems: tuple[Problem, ...]
 
 
@@ -155,6 +181,22 @@ def fasteners() -> tuple[Fastener, ...]:
                           round(lb_to_kg(r["higher_lb"]), 2) if "higher_lb" in r else None,
                           r.get("largest_hook_in"), r.get("extra_wire", False))
                  for r in data.rows("jhooks", "fastener"))  # fmt: skip
+
+
+@cache
+def open_supports() -> dict[str, OpenSupport]:
+    """Every other support of open cable, by slug.
+
+    >>> list(open_supports())[:4]
+    ['u-hook-8', 'u-hook-12', 'double-jhook-7', 'sling-6x4']
+    """
+    return {
+        s: OpenSupport(s, r["name"], r["maker"], r["width_in"], tuple(r.get("counts", {}).items()),
+                       in2_to_mm2(r["area_in2"]) if "area_in2" in r
+                       else math.pi / 4 * in_to_mm(r["width_in"]) ** 2,
+                       round(lb_to_kg(r["load_lb"]), 2) if "load_lb" in r else None, r["source"])
+        for s, r in data.by_slug("jhooks", "open").items()
+    }  # fmt: skip
 
 
 @cache
@@ -229,13 +271,36 @@ def fastener(slug: str, maker: str = "") -> Fastener:
     return replace(low, largest_hook_in=largest, extra_wire=any(f.extra_wire for f in found))
 
 
-def _share(size_in: float, line: CableLine, maker: str, fill_pct: float | None) -> float:
-    """The share of a hook one cable of a line takes up."""
-    count = hook_count(size_in, line.cable_type, maker) if line.cable_type else None
+def _share(area_mm2: float, line: CableLine, count: int | None, fill_pct: float | None) -> float:
+    """The share of a support one cable of a line takes up, by its count or else by area."""
     if count and fill_pct is None:
         return 1 / count
     pct = OTHER_FILL_PCT if fill_pct is None else fill_pct
-    return line.area_each_mm2 / (math.pi / 4 * in_to_mm(size_in) ** 2 * pct / 100)
+    return line.area_each_mm2 / (area_mm2 * pct / 100)
+
+
+def _holds(lines: Sequence[CableLine], share: Callable[[CableLine], float]) -> int:
+    n = sum(ln.count for ln in lines)
+    return math.floor(n / sum(share(ln) * ln.count for ln in lines) + EPS) if n else 0
+
+
+def _open(slug: str) -> OpenSupport:
+    if slug not in open_supports():
+        raise HookError(f"No open cable support {slug!r}: use one of {', '.join(open_supports())}.")
+    return open_supports()[slug]
+
+
+def holds_open(slug: str, lines: Sequence[CableLine], *, fill_pct: float | None = None) -> int:
+    """How many cables of the lines' mix one of ``open_supports`` holds.
+
+    >>> from ictdesign.cabling.cables import CableLine
+    >>> [holds_open(s, [CableLine.of("cat6a", 1)]) for s in ("sling-6x4", "loop-5")]
+    [210, 111]
+    """
+    one = _open(slug)
+    counts = dict(one.counts)
+    return _holds(lines, lambda ln: _share(one.area_mm2, ln, counts.get(ln.cable_type or ""),
+                                           fill_pct))  # fmt: skip
 
 
 def holds(size_in: float, lines: Sequence[CableLine], maker: str = "", *,
@@ -266,11 +331,10 @@ def holds(size_in: float, lines: Sequence[CableLine], maker: str = "", *,
     >>> holds(2, mix), holds(2, mix, fill_pct=25)
     (38, 16)
     """
-    n = sum(ln.count for ln in lines)
-    if not n:
-        return 0
-    used = sum(_share(size_in, ln, maker, fill_pct) * ln.count for ln in lines)
-    return math.floor(n / used + EPS)
+    area_mm2 = math.pi / 4 * in_to_mm(size_in) ** 2
+    return _holds(lines, lambda ln: _share(
+        area_mm2, ln, hook_count(size_in, ln.cable_type, maker) if ln.cable_type else None,
+        fill_pct))  # fmt: skip
 
 
 def size_text(size_in: float) -> str:
@@ -334,6 +398,54 @@ def check_hook(size_in: float, lines: Sequence[CableLine], spacing_m: float = SP
                                 "bring the hooks closer or use another fastener.", (name,),
                                 source=held.source))  # fmt: skip
     return replace(found, problems=tuple(problems))
+
+
+def check_open(slug: str, lines: Sequence[CableLine], spacing_m: float = SPACING_M, *,
+               name: str = "", fill_pct: float | None = None) -> HookCheck:  # fmt: skip
+    """Check a loop, U-hook, double J-hook, sling or bridle ring: its count and its load.
+
+    Parameters
+    ----------
+    slug
+        The support, one of ``open_supports``.
+    lines
+        The cables on it.
+    spacing_m
+        The distance between supports as built.
+    name
+        What to call it in the problems; its own name when empty.
+    fill_pct
+        A fill limit in place of the maker's counts.
+
+    Returns
+    -------
+    HookCheck
+        The figures and problems: ``hook-count``, ``hook-load``, ``load-unknown`` (its maker
+        publishes no load), ``hook-spacing`` and ``cable-weight``.
+    """
+    one = _open(slug)
+    label = f"{name} ({one.name})" if name else one.name
+    name = name or one.name
+    n, most = sum(ln.count for ln in lines), holds_open(slug, lines, fill_pct=fill_pct)
+    kg, problems = _weight(name, lines, spacing_m)
+    if n > most:
+        problems.append(Problem("hook-count", f"{label}: {n} cables, and it holds {most}: "
+                                "use a larger one or add a parallel run.", (name,),
+                                source=one.source))  # fmt: skip
+    if one.load_kg is None and n:
+        problems.append(Problem("load-unknown", f"{label}: its maker publishes no load "
+                                f"rating, and it carries {kg:.1f} kg: ask for one.", (name,),
+                                "warning", one.source))  # fmt: skip
+    elif one.load_kg is not None and kg > one.load_kg + EPS:
+        problems.append(Problem("hook-load", f"{label}: {kg:.1f} kg of cable, over its "
+                                f"{one.load_kg:.1f} kg rating: bring the supports closer or add a "
+                                "parallel run.", (name,), source=one.source))  # fmt: skip
+    if spacing_m > MAX_SPACING_M + EPS:
+        problems.append(Problem("hook-spacing", f"{name}: supports {spacing_m:.2f} m apart, more "
+                                f"than {MAX_SPACING_M:g} m.", (name,),
+                                source=SPACING_SOURCE))  # fmt: skip
+    return HookCheck(name, one.width_in, n, most, spacing_m, kg, one.load_kg, one.load_kg,
+                     tuple(problems))  # fmt: skip
 
 
 def _fastener(slug: str, maker: str) -> Fastener:
@@ -438,9 +550,10 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
                 parts: Sequence[Component] | None = None) -> list[HookCheck]:  # fmt: skip
     """Check every J-hook pathway of a layout at the distance between its hooks.
 
-    Hooks of different pathways that line up, one above another or back to back, are taken to
-    share one bracket, which carries them all: a tree's where ``trees`` has one for the
-    fastener, else the fastener itself.
+    Loops, U-hooks, slings and the like are checked with ``check_open``, each on its own
+    mounting. Hooks of different pathways that line up, one above another or back to back, are
+    taken to share one bracket, which carries them all: a tree's where ``trees`` has one for
+    the fastener, else the fastener itself.
 
     Parameters
     ----------
@@ -472,6 +585,11 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
     out = []
     kg_per_m = {n: sum(ln.weight_total_kg_per_m or 0.0 for ln in cables.get(n, ())) for n in hooks}
     reach = {n: _reaches(own) for n, own in hooks.items()}
+    for name in [n for n, own in hooks.items() if own[0].product.slug in open_supports()]:
+        own = hooks.pop(name)  # it has its own mounting, so it shares no bracket
+        gaps = [math.dist(a.points[0], b.points[0]) / 1000 for a, b in pairwise(own)]
+        out.append(check_open(own[0].product.slug, cables.get(name, ()),
+                              round(max(gaps, default=0.0), 3), name=name))  # fmt: skip
     for name, own in sorted(hooks.items()):
         slug = fastener if isinstance(fastener, str) else fastener.get(name, "beam-clamp")
         held = _fastener(slug, maker)
@@ -500,7 +618,7 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
                                     "another fastener.", (name, *sharing),
                                     source=source))  # fmt: skip
         out.append(replace(one, problems=tuple(problems)))
-    return out
+    return sorted(out, key=lambda c: c.name)
 
 
 def _reaches(own: Sequence[Component]) -> list[float]:
