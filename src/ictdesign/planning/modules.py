@@ -38,6 +38,7 @@ plan's register is then the list of what to confirm.
 """
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -45,6 +46,7 @@ from .._compat import keywords
 from ..data import rows as data_rows
 from ..network.rail import fabric_counts, superpod, superpods
 from ..network.topology import fiber_runs
+from ..precision import round_up
 from ..spaces.capacity import (
     SERVING_KINDS,
     Basis,
@@ -54,10 +56,12 @@ from ..spaces.capacity import (
     RackProfile,
     Row,
     Space,
+    known_profile,
+    number,
 )
 from ..spaces.capacity import modules as count_modules
 from ..spaces.clearances import clearance
-from .reference import AvailabilityClass, PlanningError, availability_class, default, system
+from .reference import AvailabilityClass, PlanningError, _kw, availability_class, default, system
 
 __all__ = ["Requirement", "Draft", "Step", "Compute", "Network", "Hall", "Power", "Cooling",
            "Support", "DEFAULT_MODULES", "compose", "compose_draft"]  # fmt: skip
@@ -98,7 +102,7 @@ def _pick(given, slug: str) -> tuple[float, str]:
 
 def _blocks(load: float, block: float) -> float:
     """``load`` rounded up to whole blocks."""
-    return math.ceil(load / block - 1e-9) * block if load > 0 else 0.0
+    return round_up(load / block) * block if load > 0 else 0.0
 
 
 def _row_names(n: int) -> str:
@@ -171,10 +175,10 @@ class Draft:
         """A space's IT load at full build, and the share of it to liquid."""
         it = liquid = 0.0
         for r in space.rows:
-            p = self.plan.profile(r.profile)
-            kw = p.it_kw.value * r.racks.value
+            p = known_profile(self.plan, r.profile)
+            kw = number(p.it_kw) * number(r.racks)
             it += kw
-            liquid += kw * p.liquid_fraction.value
+            liquid += kw * number(p.liquid_fraction)
         return it, liquid
 
 
@@ -443,10 +447,10 @@ class Hall(Step):
         area = 0.0
         longest = 0.0
         for r in space.rows:
-            p = draft.plan.profile(r.profile)
-            pitch = p.depth_mm.value + (c.front_mm + c.rear_mm) / 2
+            p = known_profile(draft.plan, r.profile)
+            pitch = number(p.depth_mm) + (c.front_mm + c.rear_mm) / 2
             area += pitch
-            longest = max(longest, r.racks.value * p.width_mm.value)
+            longest = max(longest, number(r.racks) * number(p.width_mm))
         return area * (longest + 2 * c.front_mm) / 1e6
 
 
@@ -487,11 +491,11 @@ class Power(Step):
             total += it
             if s.kind == "computer-room":
                 s.power_kw = _assumed(_blocks(it, block), "electrical",
-                                      f"Power: {it:,.0f} kW of IT at full build in blocks of "
+                                      f"Power: {_kw(it)} of IT at full build in blocks of "
                                       f"{block:g} kW, {block_src}")  # fmt: skip
             else:
                 s.power_kw = _assumed(_blocks(it, 50), "electrical",
-                                      f"Power: {it:,.0f} kW of IT at full build, to the next "
+                                      f"Power: {_kw(it)} of IT at full build, to the next "
                                       "50 kW")  # fmt: skip
 
         rate, rate_src = _pick(self.room_m2_per_mw, "electrical-room-m2-per-mw")
@@ -612,9 +616,10 @@ class Support(Step):
         gross, gross_src = _pick(self.gross, "gross-fraction")
 
         def floor_area() -> Parameter:
-            if req.floor_area_m2 is not None:
-                return _given(req.floor_area_m2, "architectural", "floor_area_m2")
-            net = sum(s.area_m2.value for s in plan.spaces if s.area_m2 is not None)
+            asked = _given(req.floor_area_m2, "architectural", "floor_area_m2")
+            if asked is not None:
+                return asked
+            net = sum(number(s.area_m2) for s in plan.spaces if s.area_m2 is not None)
             return _assumed(round(net * (1 + gross), 1), "architectural",
                             f"Support: {net:,.0f} m² of spaces grown by {gross:g}, "
                             f"{gross_src}")  # fmt: skip
@@ -625,10 +630,10 @@ class Support(Step):
                         if r["slug"] == "tr-area-m2")  # fmt: skip
         tr, tr_src = _pick(self.telecom_room_m2, "telecom-room-m2")
         for _ in range(2):  # the rooms add area, which can ask for one more
-            rooms = sum(s.area_m2.value for s in plan.spaces
+            rooms = sum(number(s.area_m2) for s in plan.spaces
                         if s.kind == "computer-room" and s.area_m2 is not None)  # fmt: skip
-            served = max(0.0, floor_area().value - rooms)
-            needs = max(1, math.ceil(served / per_room - 1e-9))
+            served = max(0.0, number(floor_area()) - rooms)
+            needs = max(1, round_up(served / per_room))
             has = sum(s.kind in SERVING_KINDS for s in plan.spaces)
             for _ in range(has, needs):
                 n = sum(s.kind == "telecommunications-room" for s in plan.spaces) + 1
@@ -651,7 +656,9 @@ DEFAULT_MODULES = (Compute, Network, Hall, Power, Cooling, Support)
 
 
 @keywords("revision")
-def compose(requirement: Requirement, modules=None, *, revision: str = "") -> CapacityPlan:
+def compose(
+    requirement: Requirement, modules: Iterable[Step] | None = None, *, revision: str = ""
+) -> CapacityPlan:
     """The capacity plan the ``modules`` build for a ``requirement``, run in stage order.
     Without ``modules``, one of each with its defaults; give a module to change its
     settings, such as ``[Hall(racks_per_row=12)]``, and the others are added with theirs.
@@ -673,7 +680,9 @@ def compose(requirement: Requirement, modules=None, *, revision: str = "") -> Ca
     return compose_draft(requirement, modules, revision=revision).plan
 
 
-def compose_draft(requirement: Requirement, modules=None, *, revision: str = "") -> Draft:
+def compose_draft(
+    requirement: Requirement, modules: Iterable[Step] | None = None, *, revision: str = ""
+) -> Draft:
     """``compose``, keeping the draft: the plan with what each module left, such as the
     copies of a module that ``Hall(module=...)`` put in each hall (``Draft.stamps``).
 

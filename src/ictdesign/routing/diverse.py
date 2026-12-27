@@ -45,9 +45,15 @@ import heapq
 import importlib.util
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .graph import Edge, Graph, RoutingError
 from .search import ENDS, Cost, Route, _route, edge_cost, moves, start
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.cables import CableLine
+    from .search import Judge
+
 
 BY = ("edge", "node", "risk")
 _PARTS = ("violations", "cost_mm", "length_mm", "mated_pairs", "penetrations", "hops")
@@ -218,9 +224,20 @@ def _shared(routes: Sequence[Route], of) -> tuple[str, ...]:
     return tuple(sorted(g for g, k in count.items() if k > 1))
 
 
-def diverse(graph: Graph, a: str, b: str, *, n: int = 2, by: str = "edge", slack_mm: int = 0,
-            cable=None, bend_radius_mm: float | None = None, rules=None,
-            exact: bool | None = None, seed: int = 0) -> Diverse:  # fmt: skip
+def diverse(
+    graph: Graph,
+    a: str,
+    b: str,
+    *,
+    n: int = 2,
+    by: str = "edge",
+    slack_mm: int = 0,
+    cable: "CableLine | None" = None,
+    bend_radius_mm: float | None = None,
+    rules: "Judge | None" = None,
+    exact: bool | None = None,
+    seed: int = 0,
+) -> Diverse:
     """``n`` routes from rack ``a`` to rack ``b`` that share as little of kind ``by`` as they
     can, found together.
 
@@ -425,7 +442,9 @@ def _exact(graph: Graph, first: tuple, arcs: list, b: str, n: int, of, rules,
     return paths
 
 
-def fail(graph: Graph, routes: Sequence[Route], risk: str, *, rules=None) -> Failure:
+def fail(
+    graph: Graph, routes: Sequence[Route], risk: str, *, rules: "Judge | None" = None
+) -> Failure:
     """What losing ``risk`` (a shared-risk tag, ``tray:Row A:1``, or a component's key) does to
     ``routes``: every component that carries it is taken out, and each route that used one is
     routed again round it, keeping its bend radius and slack.

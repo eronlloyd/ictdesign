@@ -1,5 +1,6 @@
 ---
 index: 230
+group: "Networks and PON"
 summary: "subnets sized from their hosts, site by site or from a logical network's access ports, a plan from a spreadsheet checked, the block drawn to scale with its address table, and the plan exported to NetBox."
 ---
 

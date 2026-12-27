@@ -124,6 +124,7 @@ def messenger_strand() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="messenger-strand",
+        revision=3,  # r3: IBM Plex and the new logo
         title="Messenger strand: sizes and loaded tension",
         lede=(
             f"Strand is named for its breaking strength in thousands of pounds: {big} breaks "
@@ -150,5 +151,4 @@ def messenger_strand() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(strand_table(),),
         category="Outside plant",
-        revision=2,  # the ictdesign.dev logo in the footer
     )

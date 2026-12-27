@@ -39,10 +39,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..pathways.routing import bend_radius
 from ..problems import Problem as BaseProblem
 from .graph import RoutingError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .assign import Assignment
+
 
 WHERE = ("a", "b", "before-riser")
 STORE_KINDS = ("spools", "slack-bay", "coil-zone")
@@ -132,7 +137,7 @@ def _position(route, store: Store) -> int | None:
     return at[-1] if at else None
 
 
-def place(assignment, stores: Sequence[Store], asks: Sequence[Ask], *,
+def place(assignment: Assignment, stores: Sequence[Store], asks: Sequence[Ask], *,
           droop_mm: int = 0) -> Plan:  # fmt: skip
     """Put each slack loop asked for in a store, cable by cable in the order ``assignment``
     (``routing.assign``) placed them, and a droop of ``droop_mm`` at each waterfall a cable

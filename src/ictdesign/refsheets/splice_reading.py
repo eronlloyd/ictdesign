@@ -2,11 +2,17 @@
 feeder cable, a splitter and two distribution cables) drawn as the library draws every splice
 diagram, a key to what each part of it means, and the first rows of its splice schedule."""
 
+from typing import TYPE_CHECKING
+
 from ..cabling.splices import FiberCable, SplicePlan, Splitter, schedule, splice_diagram
 from ..draw.sheets import Column, Table
 from .blocks import GAP_MM, column, compose, drawing, paragraph, table
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 SOURCE = ("Splice.me proposal for a splice diagram standard (layout), TIA-598-D colors, by "
@@ -83,7 +89,7 @@ def schedule_table() -> DataTable:
                       Field("b_color", "B color"), Field("kind", "Splice")), rows)  # fmt: skip
 
 
-def reading_drawing():
+def reading_drawing() -> "Drawing":
     """The diagram beside its key and the first rows of its schedule."""
     diagram = splice_diagram(_plan())
     k = min(1.0, 230.0 / diagram.view[2], 170.0 / diagram.view[3])
@@ -116,7 +122,7 @@ def reading_a_splice_diagram() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="reading-a-splice-diagram",
-        revision=3,  # the ictdesign.dev logo in the footer
+        revision=4,  # r2: each part names itself on hover in the SVG; r4: IBM Plex and the new logo
         title="Reading a splice diagram",
         lede=(
             "A splice diagram shows every cable that enters a closure, in two columns, with "

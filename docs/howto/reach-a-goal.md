@@ -1,5 +1,6 @@
 ---
 index: 110
+group: "Spaces and data halls"
 summary: "which rule to change when a hall falls short of a goal: each change your rule file allows is tested, with what it gains, who has to agree to it, and proof where a goal is out of reach."
 ---
 

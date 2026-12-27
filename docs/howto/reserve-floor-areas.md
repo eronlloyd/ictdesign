@@ -1,5 +1,6 @@
 ---
 index: 126
+group: "Spaces and data halls"
 summary: "name a hall's floor tiles as a grid and keep areas free for a parked lift, staging or later growth: by tiles, by an exact corner and size, or near a door, checked against cabinets, corridors, walks and floor load."
 ---
 

@@ -1,5 +1,6 @@
 ---
 index: 122
+group: "Spaces and data halls"
 summary: "what a hall's layout yields, in GPUs, megawatts and white space used, what limited its count, and two layouts side by side: tray fill, cable lengths, walks and floor load, on sheets to hand over."
 ---
 

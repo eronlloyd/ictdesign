@@ -1,5 +1,6 @@
 ---
 index: 397
+group: "A/V"
 summary: "the seats each camera frames, windows in the picture, camera tilt and zoom close-ups."
 ---
 

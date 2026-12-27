@@ -20,8 +20,9 @@ Things a sheet shows that are not ours to license stay under their own terms:
 
 - Values a sheet takes from published standards and maker data are facts cited on the sheet's
   sources line; the standards themselves are the property of their publishers.
-- Text in PNG and PDF output is set in DejaVu Sans, whose license
-  (`src/ictdesign/draw/fonts/LICENSE-DejaVu.txt`) allows embedding it in documents.
+- Text is set in IBM Plex Sans and IBM Plex Math, and in DejaVu Sans for characters they lack.
+  Their licenses (`LICENSE-IBM-Plex.txt` and `LICENSE-DejaVu.txt` in `src/ictdesign/draw/fonts`)
+  allow embedding them in documents, as SVG and PDF files do.
 
 A sheet you make with the library from your own `ReferenceSheet` is yours: set its `notice`
 and `license_url` to your own terms.

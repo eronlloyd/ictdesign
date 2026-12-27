@@ -22,10 +22,16 @@ person approves, so the same inputs still give the same routes.
 """
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .explain import Narrative
+
 
 DECISIONS: tuple[str, ...] = ("approve", "reject")
 """What a reviewer can decide about a route."""
@@ -69,7 +75,7 @@ class Review:
             raise ICTDesignError("a review names its reviewer")
 
 
-def review(narrative, decision: str, reason: str, *, reviewer: str, at: str,
+def review(narrative: "Narrative", decision: str, reason: str, *, reviewer: str, at: str,
            note: str = "") -> Review:  # fmt: skip
     """A review of the route a narrative (``routing.explain``) explains."""
     return Review(narrative.route.stamp, decision, reason, reviewer, at, note, narrative.data())
@@ -87,7 +93,7 @@ def read(path: str | Path) -> list[Review]:
     return [Review(**json.loads(line)) for line in text.splitlines() if line.strip()]
 
 
-def summary(reviews) -> dict[str, dict[str, int]]:
+def summary(reviews: Iterable[Review]) -> dict[str, dict[str, int]]:
     """How many reviews gave each decision for each reason, in ``DECISIONS`` and
     ``REASONS`` order, leaving out what none gave."""
     out: dict[str, dict[str, int]] = {}

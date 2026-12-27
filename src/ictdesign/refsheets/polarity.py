@@ -184,5 +184,5 @@ def mpo_polarity() -> ReferenceSheet:
         formats=("portrait", "letter", "a4"),
         data=(method_table(),),
         category="Fiber and optical",
-        revision=2,  # the ictdesign.dev logo in the footer
+        revision=3,  # r3: IBM Plex and the new logo
     )

@@ -36,6 +36,8 @@ library does not include or ship it, and imports it only inside the functions th
 ``import ictdesign.ifc`` works without it.
 """
 
+from types import ModuleType
+
 from .guid import ALPHABET, NAMESPACE, from_uuid, global_id, to_uuid
 
 __all__ = ["ALPHABET", "NAMESPACE", "from_uuid", "global_id", "require_ifcopenshell", "to_uuid",
@@ -44,7 +46,7 @@ __all__ = ["ALPHABET", "NAMESPACE", "from_uuid", "global_id", "require_ifcopensh
            "floors_from_ifc"]  # fmt: skip
 
 
-def require_ifcopenshell():
+def require_ifcopenshell() -> ModuleType:
     """Import and return ``ifcopenshell``, or say which extra installs it.
 
     >>> import importlib.util

@@ -43,9 +43,14 @@ import itertools
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..spaces.floor import Layout
 from .assign import Assignment, Request, _State
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 SIDES = ("left", "right", "end")
 """The ways a cable joins or leaves a tray: across its left or right side, looking along it
@@ -361,7 +366,7 @@ def _crossings(cables: list[dict], order: dict[str, tuple[str, ...]]):
     return tuple(sorted(out))
 
 
-def section_view(tray: Dressed, at_mm: float, *, title: str | None = None):
+def section_view(tray: Dressed, at_mm: float, *, title: str | None = None) -> "Drawing":
     """The tray's cross-section at ``at_mm`` along it, looking along the tray from its first
     point: its outline, each lane, and each cable in its layer, the cables of the left side
     packed from the left wall and those of the right side from the right, colored by the side

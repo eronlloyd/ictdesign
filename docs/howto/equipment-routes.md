@@ -1,5 +1,6 @@
 ---
 index: 119
+group: "Spaces and data halls"
 summary: "find how a crated cabinet or a lift gets from a hall's door to every rack: the longest route, its tightest place, and the racks it can't get to, with the door, column, tray or turn that stops it."
 ---
 

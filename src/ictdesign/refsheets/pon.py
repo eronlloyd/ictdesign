@@ -12,6 +12,7 @@ from ..draw.text import text_width
 from ..network.pon.classes import PathClass, System, path_classes, systems
 from ..network.pon.tree import OntLoss, gpon, ont_losses
 from ..optical.budget import g
+from ..precision import within
 from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
@@ -53,7 +54,7 @@ def _axis(out: list, x0: float, w: float, y: float, lo: float, hi: float, step: 
     """A horizontal scale from ``lo`` to ``hi`` with a tick and label every ``step``."""
     out.append(Line(x0, y, x0 + w, y, stroke=INK, width=0.25))
     v = lo
-    while v <= hi + 1e-9:
+    while within(v, hi):
         x = x0 + (v - lo) / (hi - lo) * w
         out.append(Line(x, y, x, y + sz * 0.5, stroke=INK, width=0.25))
         out.append(Text(x, y + sz * 1.6, f"{v:g}", sz * 0.8, color=MUTED, valign="baseline"))
@@ -300,7 +301,7 @@ def pon_at_a_glance() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("ITU-T G.984.2 and G.9807.1 class tables (#374)",),
         formats=("wide", "letter", "a4"),
-        revision=3,  # the ictdesign.dev logo in the footer
+        revision=4,  # r4: IBM Plex and the new logo
         data=(class_table(),),
         category="PON and FTTx",
     )

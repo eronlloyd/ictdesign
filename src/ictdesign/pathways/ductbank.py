@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from .. import data
 from ..cabling.cables import CableLine, FillError
-from ..precision import at_least, within
+from ..precision import at_least, round_down, within
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m
 from .conduit import fill_limit
 from .sizes import TRADE_SIZES
@@ -360,7 +360,7 @@ class DuctBankResult:
         """Ties in ``length_m`` of duct bank, one at each end."""
         if not self.tie:
             return 0
-        return math.floor(length_m * 1000 / self.inp.rebar.tie_spacing_mm + 1e-9) + 1
+        return round_down(length_m * 1000 / self.inp.rebar.tie_spacing_mm) + 1
 
     @property
     def tie_length_mm(self) -> float:

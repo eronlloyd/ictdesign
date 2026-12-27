@@ -176,7 +176,7 @@ def wavelength_bands() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(band_table(), cwdm_table()),
         category="Fiber and optical",
-        revision=2,  # the ictdesign.dev logo in the footer
+        revision=3,  # r3: IBM Plex and the new logo
     )
 
 
@@ -311,6 +311,7 @@ def dwdm_grids() -> ReferenceSheet:
             "channel passes narrows its passband, so a long chain needs wider slots."
         ),
         body=dwdm_drawing(),
+        revision=4,  # r4: IBM Plex and the new logo
         alt=alt,
         notes=(
             "Channel counts are the channels whose whole spacing fits inside the band. "
@@ -322,5 +323,4 @@ def dwdm_grids() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(grid_table(), passband_table()),
         category="Fiber and optical",
-        revision=2,  # the ictdesign.dev logo in the footer
     )

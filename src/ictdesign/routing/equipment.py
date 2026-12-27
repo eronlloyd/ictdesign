@@ -40,12 +40,17 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..draw import RACK_UNIT_MM
 from ..spaces.floor import Layout
 from ..spaces.keys import rack_key
 from ..spaces.racks import rack_height
 from .graph import Edge, Graph, Node, RoutingError
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..spaces.racks import Device
+
 
 RAIL_SPAN_MM = 450.0  # across the rails, where a 19 in panel's ports are spread (EIA/ECA-310)
 SIDES = ("left", "right")
@@ -74,7 +79,7 @@ class Manager:
         return self.width_mm / 2 if self.finger_radius_mm is None else self.finger_radius_mm
 
 
-def ports(device) -> list[tuple[str, str]]:
+def ports(device: Device) -> list[tuple[str, str]]:
     """A racked device's ports as (face, name), in NetBox's order: front ports, then rear ports,
     then interfaces (on its face)."""
     t = device.ports_type

@@ -1,5 +1,6 @@
 ---
 index: 176
+group: "Wireless"
 summary: "an active DAS remote on campus fiber, the link's gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the link in the DAS tree and block diagram, and a level diagram."
 ---
 
@@ -159,10 +160,10 @@ the RF output, with the mean optical power across the fiber:
 
 ```
 
-The carrier leaves the remote 82.6 dB above the noise in its channel.
-
 <!-- output: chart as rfof-level-diagram.svg -->
 ![A level diagram from the RF input through the head-end amplifier, the laser and photodiode, to the remote amplifier: the carrier rises from −35 dBm to about −3 dBm, the noise floor in 25 kHz from −130 dBm to about −86 dBm, and the optical power falls from 3 dBm at the laser to 1 dBm at the photodiode](images/rfof-level-diagram.svg)
+
+The carrier leaves the remote 82.6 dB above the noise in its channel.
 
 ## The uplink
 

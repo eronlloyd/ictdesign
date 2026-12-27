@@ -68,13 +68,14 @@ and TSB-184-A values. Conductor resistance is from the NBS copper wire tables.
 """
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
 from .._compat import keywords
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
-from ..precision import fmt, within
+from ..precision import fmt, round_up, within
 from .conductors import ConductorError, conductor, resistance_ohm
 
 __all__ = ["conductor_resistance_ohm", "pse_power_w", "allocated_w", "PortResult", "port",
@@ -319,7 +320,7 @@ class BudgetResult:
 
 
 @keywords("method")
-def budget(switch: Switch, ports, *, method: str = "class") -> BudgetResult:
+def budget(switch: Switch, ports: Iterable[Port], *, method: str = "class") -> BudgetResult:
     """A switch's ports against its PoE budget. ``method`` is ``"class"`` (each port reserves
     its class's PSE power, as most switches do without LLDP) or ``"draw"`` (each port takes
     what its device draws over its own cable, as LLDP or measured power allows). When the
@@ -463,7 +464,8 @@ class BundleResult:
 
 
 def _lp(amps: float) -> str:
-    return f"{math.ceil(amps * 10 - 1e-9) / 10:.1f}A"
+    """The rated current in a cable's LP marking, ``LP-0.5A``: a mark, not a quantity to round."""
+    return f"{round_up(amps * 10) / 10:.1f}" + "A"
 
 
 @cache

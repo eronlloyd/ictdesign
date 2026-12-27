@@ -1,5 +1,6 @@
 ---
 index: 314
+group: "Outside plant"
 summary: "a long duct route as a pull section, pulled both ways, where its tension builds and its sidewall pressure, and the hand hole that splits it into two pulls the cable takes."
 ---
 
