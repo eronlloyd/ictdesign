@@ -500,6 +500,16 @@ def test_g12_the_plan_has_the_grid_and_each_area_on_layers_of_their_own():
     assert all(3000 < t.x < 4905 and 2400 < t.y < 3600 for t in names)
 
 
+def test_g12_the_names_of_tiles_stand_clear_of_the_walls():
+    wall = Keepout("West wall", rect(-250, 0, 250, 4800), "wall")
+    for walls, right in (((), 0), ((wall,), -250)):
+        layout = hall(6000, 4800, *walls)
+        d = add_grid(floor_plan(layout), layout, FloorGrid.of(layout))
+        letters = [i for i in d.items if isinstance(i, Text) and i.text == "C"
+                   and i.layer == "grid/floor-tiles"]  # fmt: skip
+        assert [(t.anchor, t.x < right) for t in letters] == [("end", True)]
+
+
 def test_g12_a_small_area_is_named_beside_it():
     layout = with_areas(hall(6000, 4800), at("Cart", 5400, 4200, 500, 500))
     (name,) = (i for i in floor_plan(layout).items

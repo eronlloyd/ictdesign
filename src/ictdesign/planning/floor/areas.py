@@ -751,11 +751,13 @@ def add_grid(d: Drawing, layout: Layout, grid: FloorGrid | None = None, *,
     d.add(*(Line(x0, y, x1, y, **look) for y in ys[1:-1]))
     step = next((n for n in (1, 2, 5, 10, 20, 50) if n * grid.tile_mm >= 2.6 * size), 100)
     text: dict[str, Any] = {"color": "#52514e", "layer": layer}
+    walls = [bounding_box(k.outline) for k in layout.floor.keepouts if k.on_floor]
+    left, top = (min([edge, *(b[n] for b in walls)]) for n, edge in enumerate((x0, y0)))
     for i, (a, b) in enumerate(pairwise(xs)):
         if i % step == 0:
-            d.add(Text((a + b) / 2, y0 - size, str(i + 1), size, **text))
+            d.add(Text((a + b) / 2, top - size, str(i + 1), size, **text))
     for i, (a, b) in enumerate(pairwise(ys)):
         if i % step == 0:
-            d.add(Text(x0 - size * 0.8, (a + b) / 2 + size * 0.35, _letters(i), size,
+            d.add(Text(left - size * 0.8, (a + b) / 2 + size * 0.35, _letters(i), size,
                        anchor="end", **text))  # fmt: skip
     return d.fit(size * 1.5) if d.view else d
