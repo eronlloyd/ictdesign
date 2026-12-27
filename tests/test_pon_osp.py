@@ -357,3 +357,19 @@ def test_a_longer_measured_cable_costs_its_fiber_loss():
     after = budgets(site, pon)["ONT-1"]
     assert after.length_m == pytest.approx(before.length_m + 100)
     assert after.max_loss_db > before.max_loss_db
+
+
+def test_a_run_changes_cables_where_the_next_one_starts():
+    """F-A passes HH-1 on its way to HH-2, where F-B starts and comes back through HH-1 to the
+    cabinet: the fiber is spliced onto F-B at HH-2, not where the two first share a place."""
+    site = _site()
+    site.cables[:] = [Placement("F-A", "loose-tube-144", ("D-1", "D-2")),
+                      Placement("F-B", "loose-tube-72", ("D-2", "D-4"), a="HH-2")]  # fmt: skip
+    pon = SitePon(
+        [Olt("OLT-1", "HQ")],
+        [Splitter("SP-1", "FDH-1", "OLT-1/1", ("F-A", "F-B"), split="1:32")],
+        [],
+    )
+    (run,) = runs(site, pon)
+    assert run.pathways == ("D-1", "D-2", "D-2", "D-4")
+    assert run.length_m == 103 + 100 + 100 + 30

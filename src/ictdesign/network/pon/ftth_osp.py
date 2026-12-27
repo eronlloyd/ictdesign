@@ -23,6 +23,15 @@ assignments, cable schematic, splice diagrams and sheet set.
   fed from its OLT port over its F1 and F2, with its attenuator; each ONT at its FAT, fed from
   its splitter output over the distribution cables from the hub, with its drop.
 
+**On pole lines.** A design routed with ``guide="aerial"`` keeps the site's poles and spans
+(``pathways.pole_lines``) and lashes each F1, F2 and distribution cable to the spans it runs on
+(``network.pon.ftth.lashed``, so ``pathways.aerial`` and ``pathways.pole_loading`` check the
+strand and the poles with them). The central office reaches the pole line by a duct route to
+the first pole its cables climb. Each hub, splice case and FAT stands on a pole: a FAT the
+design hangs mid-span goes to the nearer pole of its span, and the cable that ends there with
+it, so the fiber it no longer runs is coiled as slack. A cable's slack hangs in a snowshoe at
+the middle pole on its way.
+
 The losses are then the site model's own (``network.pon.osp.budgets``): its splices are the
 run's two ends, its cable changes and reel breaks, not the design's count, so a budget can
 differ from ``FtthDesign.budgets`` by a few tenths of a decibel.
@@ -41,6 +50,8 @@ differ from ``FtthDesign.budgets`` by a few tenths of a decibel.
 from __future__ import annotations
 
 import copy
+import dataclasses
+import itertools
 from typing import TYPE_CHECKING
 
 from .classes import PonError
@@ -72,14 +83,16 @@ def _box(x: float, y: float, w: float, h: float):
     return rect(x - w / 2, y - h / 2, w, h)
 
 
-def _cable_type(fibers: int, placement: str) -> str:
+def _cable_type(fibers: int, *placements: str) -> str:
     from ...cabling.osp import osp_cables
 
-    fit = [c for c in osp_cables(placement=placement)
-           if c.fibers >= max(fibers, MIN_DUCT_FIBERS if placement == "duct" else 1)
+    least = MIN_DUCT_FIBERS if placements == ("duct",) else 1
+    fit = [c for c in osp_cables(placement=placements[0])
+           if c.fibers >= max(fibers, least) and set(placements) <= set(c.placements)
            and not c.slug.startswith("drop")]  # fmt: skip
     if not fit:
-        raise PonError(f"No outside plant cable type of {fibers} fibers goes {placement}.")
+        raise PonError(f"No outside plant cable type of {fibers} fibers goes "
+                       f"{' and '.join(placements)}.")  # fmt: skip
     return min(fit, key=lambda c: (c.fibers, c.slug)).slug
 
 
@@ -99,7 +112,8 @@ def to_site_pon(d: FtthDesign) -> tuple[Site, SitePon]:
     Raises
     ------
     PonError
-        A cable whose fibers no cable type holds.
+        A cable whose fibers no cable type holds, or, on pole lines, a part off the line or a
+        cable between two poles no span joins.
     """
     from ...cabling.osp import Closure, Placement, Slack, length_m, marks
     from ...pathways.structures import Structure
@@ -108,10 +122,7 @@ def to_site_pon(d: FtthDesign) -> tuple[Site, SitePon]:
     from .osp import Olt, Ont, SitePon, Splitter
 
     if d.guide == "aerial":
-        raise PonError(
-            "Only a design routed on streets carries over to the site model so far; "
-            "one on pole lines (guide='aerial') is still to come."
-        )
+        return _aerial(d)
     site = copy.deepcopy(d.site)
     g = d.graph
     cables = [c for c in d.cables if c.level != "drop"]
@@ -211,4 +222,110 @@ def to_site_pon(d: FtthDesign) -> tuple[Site, SitePon]:
             chain.append(by_name[chain[-1]].parent)
         onts.append(Ont(o.name, place[fats[o.fat].node], f"{o.splitter.replace('/', '-')}/"
                         f"{o.output}", tuple(chain[::-1]), drop_m=o.drop_m))  # fmt: skip
+    return site, SitePon(olts, splitters, onts)
+
+
+def _aerial(d: FtthDesign) -> tuple[Site, SitePon]:
+    """``to_site_pon`` for a design routed on pole lines: the cables lashed to the spans."""
+    import math
+
+    from ...cabling.osp import Closure, Placement, Slack, length_m, marks
+    from ...pathways.underground import DuctRoute
+    from ...spaces.site import SiteBuilding
+    from .ftth import _seg_gap, lashed
+    from .osp import Olt, Ont, SitePon, Splitter
+
+    site = copy.deepcopy(lashed(d))
+    g = d.graph
+    at_xy = {(round(p.x_mm), round(p.y_mm)): p.tag for p in site.poles}
+    spans = [w for w in site.pathways if getattr(w, "kind", "") == "aerial"]
+    between = {frozenset((w.a, w.b)): w.name for w in spans}
+    co = g.nodes.get("CO")
+
+    def pole(node: str) -> str | None:
+        x, y = _point(g, node)
+        return at_xy.get((round(x), round(y)))
+
+    def nearest(node: str) -> str:
+        """The pole at ``node``, or the nearer end of the span it lies on."""
+        tag = pole(node)
+        if tag is not None:
+            return tag
+        xy = _point(g, node)
+        w = min(spans, key=lambda w: (_seg_gap(xy, *w.points), w.name))
+        if _seg_gap(xy, *w.points) > 1:
+            raise PonError(f"{node} is not on a pole line.")
+        ends = {w.a: w.points[0], w.b: w.points[-1]}
+        return min(ends, key=lambda t: (math.dist(xy, ends[t]), t))
+
+    if co is not None and not any(b.name == "CO" for b in site.buildings):
+        x, y = _point(g, co)
+        site.buildings.append(SiteBuilding("CO", _box(x, y, *CO_SIZE_MM)))
+    risers: dict[str, str] = {}  # pole -> the duct route from the CO to it
+    cables = [c for c in d.cables if c.level != "drop"]
+    where: dict[str, str] = {}  # cable -> the place it starts
+    for c in cables:
+        stops: list[str] = []
+        for i, n in enumerate(c.nodes):
+            tag = pole(n) if 0 < i < len(c.nodes) - 1 else (
+                None if n == co else nearest(n))  # fmt: skip
+            if tag is not None and (not stops or stops[-1] != tag):
+                stops.append(tag)
+        path: list[str] = []
+        if c.nodes[0] == co:
+            first = stops[0]
+            if first not in risers:
+                risers[first] = f"D-{len(risers) + 1}"
+                x, y = _point(g, co)
+                p = next(q for q in site.poles if q.tag == first)
+                site.pathways.append(DuctRoute(risers[first], ((x, y), (p.x_mm, p.y_mm)),
+                                               a="CO", b=first,
+                                               elevation_mm=DUCT_ELEVATION_MM,
+                                               sweep_radius_mm=SWEEP_MM))  # fmt: skip
+            path.append(risers[first])
+            where[c.name] = "CO"
+        else:
+            where[c.name] = stops[0]
+        for a, b in itertools.pairwise(stops):
+            if frozenset((a, b)) not in between:
+                raise PonError(f"{c.name} runs from pole {a} to {b}, which no span joins.")
+            path.append(between[frozenset((a, b))])
+        kinds = ("lashed", "duct") if c.nodes[0] == co else ("lashed",)
+        placed = Placement(c.name, _cable_type(c.fibers, *kinds), tuple(path), a=where[c.name])
+        site.cables.append(placed)
+        extra = c.length_m - length_m(site, placed)
+        tags = [m.at for m in marks(site, placed)]
+        poles_on = [t for t in tags if t != "CO"]
+        if extra > 0.05 and poles_on:
+            here = poles_on[len(poles_on) // 2]
+            site.cables[-1] = dataclasses.replace(
+                placed, slack=(Slack(here, round(extra, 1), kind="snowshoe"),)
+            )
+    for sc in d.splice_cases:
+        site.closures.append(Closure(sc.name, nearest(sc.node)))
+    by_name = {c.name: c for c in cables}
+    for c in cables:
+        if c.level == "distribution" and c.parent:
+            at = where[c.name]
+            if not any(x.at == at for x in site.closures):
+                site.closures.append(Closure(f"BC-{c.name}", at))
+    olts = [Olt(f"OLT-{i}", "CO", ports=d.olt_ports, pon_class=d.pon_class)
+            for i in range(1, d.olts + 1)]  # fmt: skip
+    hubs = {h.name: h for h in d.fdhs}
+    f1 = {c.b: c.name for c in cables if c.level == "F1"}
+    f2 = {c.b: c.name for c in cables if c.level == "F2"}
+    splitters = [Splitter(s.name.replace("/", "-"), nearest(hubs[s.fdh].node), s.olt_port,
+                          (f1[hubs[s.fdh].splice_case], f2[s.fdh]), split=f"1:{d.split}",
+                          attenuator_db=s.attenuator_db)
+                 for s in d.splitters]  # fmt: skip
+    serving = {f: c.name for c in cables if c.level == "distribution" for f in c.fats}
+    fats = {f.name: f for f in d.fats}
+    onts = []
+    for o in d.onts:
+        chain = [serving[o.fat]]
+        while by_name[chain[-1]].parent:
+            chain.append(by_name[chain[-1]].parent)
+        onts.append(Ont(o.name, nearest(fats[o.fat].node),
+                        f"{o.splitter.replace('/', '-')}/{o.output}", tuple(chain[::-1]),
+                        drop_m=o.drop_m))  # fmt: skip
     return site, SitePon(olts, splitters, onts)
