@@ -170,4 +170,5 @@ def duct_banks() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(colors_table(),),
         category="Pathways and spaces",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

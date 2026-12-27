@@ -294,4 +294,5 @@ def room_acoustics() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(target_table(), material_table()),
         category="Physical security and A/V",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

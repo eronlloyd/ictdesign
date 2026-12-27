@@ -288,7 +288,7 @@ with open("rj45-pinouts.pdf", "wb") as f:
 assert s.digest("wide") == sheet("rj45-pinouts").digest("wide")
 ```
 
-Every sheet credits the library as ictdesign.dev with its version, and carries a notice,
+Every sheet credits the library with the ictdesign.dev logo and its version, and carries a notice,
 by default © the release's year ictdesign.dev · CC BY 4.0. Both are in the footer, in the
 SVG's `<metadata>` (Dublin Core and the Creative Commons license, which Inkscape reads) and in
 the PDF's document information:
@@ -301,8 +301,8 @@ the PDF's document information:
 'https://creativecommons.org/licenses/by/4.0/'
 ```
 
-The footer's credit links to [ictdesign.dev](https://www.ictdesign.dev/) in the SVG and the
-PDF ([links in drawings](links.md)). The year is the library release's, not the clock's, so a sheet doesn't change when the year
+The footer's logo links to [ictdesign.dev](https://www.ictdesign.dev/) in the SVG and the PDF
+([links in drawings](links.md)). The year is the library release's, not the clock's, so a sheet doesn't change when the year
 does. Give your own sheet a `notice` and `license_url` for your own terms.
 
 Each sheet has its own revision, which the footer shows after its name (`r1`) and its data
@@ -314,7 +314,7 @@ all. Its Producer and Author are ictdesign.dev.
 
 ```pycon
 >>> s.revision, s.pages
-(1, 1)
+(2, 1)
 ```
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:

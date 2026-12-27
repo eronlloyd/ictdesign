@@ -176,6 +176,7 @@ def wavelength_bands() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(band_table(), cwdm_table()),
         category="Fiber and optical",
+        revision=2,  # the ictdesign.dev logo in the footer
     )
 
 
@@ -321,4 +322,5 @@ def dwdm_grids() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(grid_table(), passband_table()),
         category="Fiber and optical",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

@@ -301,4 +301,5 @@ def rack_anatomy() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(dimension_table(),),
         category="Pathways and spaces",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

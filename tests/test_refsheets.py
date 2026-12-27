@@ -132,8 +132,9 @@ def test_the_same_sheet_gives_the_same_bytes():
 
 def test_the_sheet_credits_ictdesign_dev_and_its_license_in_its_footer_and_files():
     svg = _sheet().svg("wide", version="9.9", year="2031")
-    footer = "Drawn with ictdesign.dev 9.9  ·  © 2031 ictdesign.dev · CC BY 4.0"
+    footer = "9.9  ·  © 2031 ictdesign.dev · CC BY 4.0"
     assert f">{footer}</text>".encode() in svg
+    assert _footer_logo(_sheet().page("wide")) == "https://www.ictdesign.dev/"
     assert b"<dc:creator>Drawn with ictdesign.dev 9.9</dc:creator>" in svg
     assert b"<dc:rights>\xc2\xa9 2031 ictdesign.dev \xc2\xb7 CC BY 4.0</dc:rights>" in svg
     assert b'<cc:license rdf:resource="https://creativecommons.org/licenses/by/4.0/"/>' in svg
@@ -757,8 +758,10 @@ def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor()
 
 
 def _footer_logo(d) -> str:
-    """Where the logo in a card's footer links to."""
-    (logo,) = [it for it in d.items if isinstance(it, Group) and it.title == "ictdesign.dev"]
+    """Where the logo in a sheet's or a card's footer links to."""
+    (logo,) = [
+        it for it in d.items if isinstance(it, Group) and it.title.startswith("ictdesign.dev:")
+    ]
     return logo.meta.href
 
 

@@ -300,7 +300,7 @@ def pon_at_a_glance() -> ReferenceSheet:
         ),  # fmt: skip
         verify=("ITU-T G.984.2 and G.9807.1 class tables (#374)",),
         formats=("wide", "letter", "a4"),
-        revision=2,
+        revision=3,  # the ictdesign.dev logo in the footer
         data=(class_table(),),
         category="PON and FTTx",
     )
