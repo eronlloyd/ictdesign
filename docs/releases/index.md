@@ -43,8 +43,8 @@ release. All versions together are in
 
 ## Related projects
 
-These are built on the library and released on their own. None of the plugins or the shared apps
-has a numbered release yet; when one does, it will be listed here.
+An early look at what is being built on the library. The plugins and the shared apps are works in
+progress with no numbered release yet; when one has its first, it will be listed here.
 
 | Project | What it is | Releases |
 | --- | --- | --- |

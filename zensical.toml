@@ -140,16 +140,16 @@ nav = [
     ] },
     # how-to: end
   ] },
-  { "Standards" = [
-    "standards/index.md",
-    { "Telecom Rack And Cabling Exchange (TRACE) 0.1" = "standards/trace.md" },
-    { "TRACE records" = "standards/trace-format.md" },
-    { "Model records" = "standards/records.md" },
-  ] },
   # reference: start
   { "Reference" = [
     "reference/index.md",
     { "Command line (ictutils)" = "reference/commands.md" },
+    { "Standards" = [
+      "standards/index.md",
+      { "Telecom Rack And Cabling Exchange (TRACE) 0.1" = "standards/trace.md" },
+      { "TRACE records" = "standards/trace-format.md" },
+      { "Model records" = "standards/records.md" },
+    ] },
     { "Pathways" = [
       "reference/pathways/index.md",
       { "pathways.assemblies" = "reference/pathways/assemblies.md" },

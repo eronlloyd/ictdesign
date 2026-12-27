@@ -100,6 +100,8 @@ each time the docs' images are regenerated. Select one to open the area.
 ## Also in the reference
 
 - [Command line (`ictutils`)](commands.md): every command and its options.
+- [Standards](../standards/index.md): the library's own, for rack connections (TRACE) and model
+  records.
 - Modules at the top of the package: [`api`](api.md), [`cli`](cli.md),
   [`design`](design.md), [`errors`](errors.md), [`identifiers`](identifiers.md),
   [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md), [`problems`](problems.md),
