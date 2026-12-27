@@ -169,6 +169,7 @@ A rule can name any of these. `measures()` gives them with their units and argum
 | `racks` | How many racks | `name` |
 | `areas` | How many areas, such as pods | `name` |
 | `walk_m` | The longest walk to a door | `doors`, `way_mm`, `one_blocked` |
+| `check_in_walk_m` | The walk from [the check-in door](hall-doors.md) to a pod: the longest, or the average | `stat`, `name`, `way_mm` |
 | `open_floor_m2` | The largest rectangle of floor nothing needs | `shortest_side_mm`, `work_mm`, `door_mm`, `corridor_mm` |
 
 The first three need cables: a tray study, or the
