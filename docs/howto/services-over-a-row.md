@@ -1,5 +1,6 @@
 ---
 index: 404
+group: "Pathways"
 summary: "power, DC busbars, coolant pipes and telecom tray placed over a row wherever the design wants them, each joined to an opening in every cabinet's roof, and the racking checked under all of it."
 ---
 
