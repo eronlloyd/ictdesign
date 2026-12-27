@@ -27,24 +27,29 @@ validation (pending), and the camera is a made-up one: put your own in.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
-from fnmatch import fnmatchcase
 
 from ...cabling.devices import Device
 from ...draw import Circle, Drawing, Polygon, Rect, Style
 from ...draw.tags import Tag, place
-from ...geometry.plan import Box, Point, bounding_box, grow_box, inside
+from ...geometry.plan import Box, Point, bounding_box, inside
 from ...precision import EPS
 from ...problems import Problem
 from ...security.coverage import GAP, Placement
 from ...security.video import Camera, Mount, target, task, task_range
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
-from ...spaces.hall import top_mm
-from ...spaces.keys import rack_name
-from .hang import STRUT_MM, Body, Overhead, Spot, check_drops
-from .open_floor import _corridors
+from .hang import (
+    Body,
+    Overhead,
+    Spot,
+    cable_problems,
+    check_drops,
+    nearest_rack,
+    open_points,
+    stations,
+)
 from .rules import RuleError
 from .walks import _doorstep, _merged, _whole
 
@@ -53,10 +58,8 @@ __all__ = ["CameraNeeds", "CameraPlan", "HungCamera", "add_cameras", "place_came
 GRID_MM = 500.0  # how far apart the places on the floor are that must be seen
 LOOKS_DEG = tuple(range(0, 360, 45))  # the ways a camera over the floor may face
 STEP_AWAY_MM = 300.0  # two cameras back to back each hang this far off the middle
-ALONG_MM = 9000.0  # how far apart the places tried along a corridor are
 IN_THE_DOORWAY_MM = 300.0  # where a person is identified, inside the wall
 ASKEW_DEG = 30  # the most a door's camera looks from the side: a face turned farther is not known
-BESIDE_MM = 200.0  # a person's middle comes no nearer than this to a cabinet
 LAYER = "security/video"
 
 
@@ -213,7 +216,7 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPla
     sight: dict[float, _Sight] = {}
     problems: list[Problem] = []
     chosen: list[tuple[Placement, Spot, str]] = []
-    floor = list(_open_points(layout))
+    floor = list(open_points(layout, GRID_MM))
 
     def see(z: float) -> _Sight:
         if z not in sight:
@@ -250,16 +253,9 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPla
     for n, (p, s, job) in enumerate(chosen, 1):
         name = f"CAM-{n:02d}"
         p = replace(p, camera=needs.camera(name))
-        rack, long = _nearest(layout, needs.to, s)
+        rack, long = nearest_rack(layout, needs.to, s)
         cameras.append(HungCamera(p, s, job, rack, long))
-        if needs.to and not rack:
-            problems.append(Problem(
-                "camera-cable", f"{name}: no rack is named {' or '.join(needs.to)}.",
-                (name,)))  # fmt: skip
-        elif long > needs.cable_m:
-            problems.append(Problem(
-                "camera-cable", f"{name}: its cable to {rack} is {long:g} m long; the most is "
-                f"{needs.cable_m:g} m.", (name,)))  # fmt: skip
+        problems += cable_problems("camera-cable", name, needs.to, rack, long, needs.cable_m)
     problems += check_drops([(c.name, body, c.spot) for c in cameras], anchor=needs.anchor)
     devices = [Device(c.name, c.spot.at[0], c.spot.at[1], "camera-fixed", height_mm=c.spot.z_mm)
                for c in cameras]  # fmt: skip
@@ -276,29 +272,14 @@ def _bearing(a: Point, b: Point) -> float:
     return math.degrees(math.atan2(a[1] - b[1], b[0] - a[0])) % 360
 
 
-def _open_points(layout: Layout) -> Iterator[Point]:
-    """The middle of each square of floor a person can stand on."""
-    x0, y0, x1, y1 = layout.floor.bounds
-    solid = _merged(_whole(r.box_mm) for r in layout.racks)
-    solid += [bounding_box(k.outline) for k in layout.floor.keepouts
-              if k.on_floor and k.kind not in ("door", "working-space", "reserved")]  # fmt: skip
-    solid = [grow_box(b, BESIDE_MM) for b in solid]
-    for j in range(math.ceil((y1 - y0) / GRID_MM)):
-        for i in range(math.ceil((x1 - x0) / GRID_MM)):
-            q = x0 + (i + 0.5) * GRID_MM, y0 + (j + 0.5) * GRID_MM
-            if inside(q, layout.floor.outline) and not any(
-                    a <= q[0] <= c and b <= q[1] <= d for a, b, c, d in solid):  # fmt: skip
-                yield q
-
-
 def _tilt(needs: CameraNeeds, z_mm: float, far_mm: float) -> float:
     """How far down a camera looks so that the top of its picture meets the floor ``far_mm`` off."""
     half = needs.camera().vfov_deg / 2
     return round(min(90.0, half + math.degrees(math.atan2(z_mm, far_mm))), 1)
 
 
-def _at_door(over: Overhead, needs: CameraNeeds, body: Body, see, door: Keepout
-             ) -> tuple[Placement, Spot] | None:  # fmt: skip
+def _at_door(over: Overhead, needs: CameraNeeds, body: Body, see: Callable[[float], _Sight],
+             door: Keepout) -> tuple[Placement, Spot] | None:  # fmt: skip
     """The camera that looks most squarely at a door."""
     outline = over.layout.floor.outline
     person, wall = _doorstep(bounding_box(door.outline), outline, IN_THE_DOORWAY_MM)
@@ -323,59 +304,20 @@ def _at_door(over: Overhead, needs: CameraNeeds, body: Body, see, door: Keepout
     return None
 
 
-def _places(layout: Layout) -> list[Point]:
-    """Where a camera over the floor may do well: the ends of every aisle, inside and just outside,
-    and along the corridors and the walls."""
-    out: list[Point] = []
-
-    def along(box: Box, ends: Sequence[float]) -> None:
-        x0, y0, x1, y1 = box
-        k = 0 if x1 - x0 >= y1 - y0 else 1
-        lo, hi = box[k], box[k + 2]
-        mid = (box[1 - k] + box[3 - k]) / 2
-        n = max(1, math.ceil((hi - lo) / ALONG_MM))
-        for v in [lo + e for e in ends] + [hi - e for e in ends] + [
-                lo + (hi - lo) * i / n for i in range(1, n)]:  # fmt: skip
-            out.append((v, mid) if k == 0 else (mid, v))
-
-    for *_, box in layout.aisles():
-        along(box, (-600.0, 400.0))
-    room = _whole(layout.floor.bounds, out=False)
-    x0, y0, x1, y1 = room
-    boxes = [r.box_mm for r in layout.racks]
-    if not boxes:
-        return [(x, y) for x in (x0 + 400, (x0 + x1) / 2, x1 - 400)
-                for y in (y0 + 400, (y0 + y1) / 2, y1 - 400)]  # fmt: skip
-    a, b = min(r[0] for r in boxes), min(r[1] for r in boxes)
-    c, d = max(r[2] for r in boxes), max(r[3] for r in boxes)
-    strips = [(x0, y0, a, y1), (c, y0, x1, y1), (x0, y0, x1, b), (x0, d, x1, y1)]
-    for box in [*strips, *_corridors(layout, room, 6000)]:
-        if min(box[2] - box[0], box[3] - box[1]) >= 600:
-            along(box, (400.0,))
-    return list(dict.fromkeys(out))
-
-
-NUDGES = [(0.0, 0.0), *((x * m, y * m) for m in (300.0, 600.0, 900.0)
-                        for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)))]  # fmt: skip
-
-
-def _views(over: Overhead, needs: CameraNeeds, body: Body, see,
+def _views(over: Overhead, needs: CameraNeeds, body: Body, see: Callable[[float], _Sight],
            floor: Sequence[Point]) -> Iterator[_View]:  # fmt: skip
     """Every camera that could hang over the floor, with what it sees."""
     camera = needs.camera()
     reach = camera.distance_m(needs.floor) * 1000
     done = set()
-    for x, y in _places(over.layout):
-        z = min([needs.height_mm, *(r.low_mm - STRUT_MM - body.height_mm for r in over.roofs
-                                    if r.box_mm[0] <= x <= r.box_mm[2]
-                                    and r.box_mm[1] <= y <= r.box_mm[3])])  # fmt: skip
+    for x, y in stations(over.layout):
+        z = over.under_roof(body, (x, y), needs.height_mm)
         if z <= target().face_m * 1000:
             continue
         for look in LOOKS_DEG:
             a = math.radians(look)
-            u, v = x + STEP_AWAY_MM * math.cos(a), y - STEP_AWAY_MM * math.sin(a)
-            tries = (over.place(body, (round(u + i, 1), round(v + j, 1)), z) for i, j in NUDGES)
-            spot = next((s for s in tries if s), None)
+            ahead = x + STEP_AWAY_MM * math.cos(a), y - STEP_AWAY_MM * math.sin(a)
+            spot = over.near(body, ahead, z)
             if spot is None or (spot.at, look) in done:
                 continue
             done.add((spot.at, look))
@@ -430,23 +372,6 @@ def _cover(views: list[_View], have: int, count: int, asked_pct: float, over: Ov
             picked.remove(v)
             have = rest
     return sorted(picked, key=lambda v: (v.spot.at[1], v.spot.at[0], v.placement.facing_deg)), have
-
-
-def _nearest(layout: Layout, names: Iterable[str], spot: Spot) -> tuple[str, float]:
-    """The nearest rack so named, and how long a cable to the foot of it is: up to the highest tray,
-    along the trays square to the walls, and down."""
-    tray = max((w.elevation_mm for w in layout.pathways), default=layout.floor.ceiling_mm)
-    best = "", 0.0
-    for r in layout.racks:
-        name = rack_name(layout, r)
-        if not any(fnmatchcase(name, n) for n in names):
-            continue
-        a, b, c, d = r.box_mm
-        flat = abs((a + c) / 2 - spot.at[0]) + abs((b + d) / 2 - spot.at[1])
-        long = round((flat + abs(tray - spot.z_mm) + max(tray, top_mm(r))) / 1000, 1)
-        if not best[0] or long < best[1]:
-            best = name, long
-    return best
 
 
 def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True) -> Drawing:

@@ -35,8 +35,10 @@ fire protection engineer decides what may stand nearer.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+import math
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
+from fnmatch import fnmatchcase
 
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box, inside
 from ...precision import EPS
@@ -48,13 +50,20 @@ from ...spaces.keys import rack_name
 from ...supports.checks import Load, analyze
 from ...supports.frames import Frame, Tier, trapeze
 from ...supports.racking import tube
+from .open_floor import _corridors
 from .rules import RuleError
+from .walks import _merged, _whole
 
-__all__ = ["Body", "Overhead", "Solid", "Spot", "check_drops", "drop"]
+__all__ = ["Body", "Overhead", "Solid", "Spot", "cable_problems", "check_drops", "drop",
+           "nearest_rack", "open_points", "stations"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least room beside a device and its rods, to reach the nuts
 STRUT_MM = 41.3  # the strut a device is fixed under
 ROOF_MM = 50.0  # how thick a closed aisle's roof is taken to be
+BESIDE_MM = 200.0  # a person's middle comes no nearer than this to a cabinet
+ALONG_MM = 9000.0  # how far apart the places tried along a corridor are
+NUDGES = [(0.0, 0.0), *((x * m, y * m) for m in (300.0, 600.0, 900.0)
+                        for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)))]  # fmt: skip
 ON_THE_FLOOR = ("door", "working-space", "reserved")  # kept clear for people, up to a height
 
 
@@ -177,6 +186,47 @@ class Overhead:
             return Spot(at, z_mm, "roof", under=roof.name)
         return Spot(at, z_mm, rod_mm=round(self._top(at, z_mm) - z_mm - body.height_mm, 1))
 
+    def near(self, body: Body, at: Point, z_mm: float) -> Spot | None:
+        """The nearest clear place to one asked for, up to 900 mm away along either axis.
+
+        Parameters
+        ----------
+        body
+            The device.
+        at
+            Where its middle would be best.
+        z_mm
+            The height of its underside.
+
+        Returns
+        -------
+        Spot | None
+            The place, or None when there is none.
+        """
+        tries = (self.place(body, (round(at[0] + i, 1), round(at[1] + j, 1)), z_mm)
+                 for i, j in NUDGES)  # fmt: skip
+        return next((s for s in tries if s), None)
+
+    def under_roof(self, body: Body, at: Point, z_mm: float) -> float:
+        """The height asked for, or as high as a closed aisle's roof over the place lets it be.
+
+        Parameters
+        ----------
+        body
+            The device.
+        at
+            Its middle in plan.
+        z_mm
+            The height asked for its underside.
+
+        Returns
+        -------
+        float
+            The height of its underside.
+        """
+        return min([z_mm, *(r.low_mm - STRUT_MM - body.height_mm for r in self.roofs
+                            if _over(r, at))])  # fmt: skip
+
     def hang(self, body: Body, spot: Spot) -> None:
         """Take a place, so that nothing else hangs there.
 
@@ -199,6 +249,141 @@ class Overhead:
         """The lowest roof of a closed aisle over a place."""
         over = [r for r in self.roofs if r.low_mm > z_mm and _over(r, at)]
         return min(over, key=lambda r: r.low_mm, default=None)
+
+
+def open_points(layout: Layout, grid_mm: float) -> Iterator[Point]:
+    """The middle of each square of floor a person can stand on.
+
+    Parameters
+    ----------
+    layout
+        The hall.
+    grid_mm
+        The side of a square.
+
+    Yields
+    ------
+    tuple[float, float]
+        The places, west to east and north to south.
+    """
+    x0, y0, x1, y1 = layout.floor.bounds
+    solid = _merged(_whole(r.box_mm) for r in layout.racks)
+    solid += [bounding_box(k.outline) for k in layout.floor.keepouts
+              if k.on_floor and k.kind not in ("door", "working-space", "reserved")]  # fmt: skip
+    solid = [grow_box(b, BESIDE_MM) for b in solid]
+    for j in range(math.ceil((y1 - y0) / grid_mm)):
+        for i in range(math.ceil((x1 - x0) / grid_mm)):
+            q = x0 + (i + 0.5) * grid_mm, y0 + (j + 0.5) * grid_mm
+            if inside(q, layout.floor.outline) and not any(
+                    a <= q[0] <= c and b <= q[1] <= d for a, b, c, d in solid):  # fmt: skip
+                yield q
+
+
+def stations(layout: Layout) -> list[Point]:
+    """Where a device over the floor may do well: the ends of every aisle, inside and just outside,
+    and along the corridors and the walls.
+
+    Parameters
+    ----------
+    layout
+        The hall.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The places, some of which may have something in the way.
+    """
+    out: list[Point] = []
+
+    def along(box: Box, ends: Sequence[float]) -> None:
+        x0, y0, x1, y1 = box
+        k = 0 if x1 - x0 >= y1 - y0 else 1
+        lo, hi = box[k], box[k + 2]
+        mid = (box[1 - k] + box[3 - k]) / 2
+        n = max(1, math.ceil((hi - lo) / ALONG_MM))
+        for v in [lo + e for e in ends] + [hi - e for e in ends] + [
+                lo + (hi - lo) * i / n for i in range(1, n)]:  # fmt: skip
+            out.append((v, mid) if k == 0 else (mid, v))
+
+    for *_, box in layout.aisles():
+        along(box, (-600.0, 400.0))
+    room = _whole(layout.floor.bounds, out=False)
+    x0, y0, x1, y1 = room
+    boxes = [r.box_mm for r in layout.racks]
+    if not boxes:
+        return [(x, y) for x in (x0 + 400, (x0 + x1) / 2, x1 - 400)
+                for y in (y0 + 400, (y0 + y1) / 2, y1 - 400)]  # fmt: skip
+    a, b = min(r[0] for r in boxes), min(r[1] for r in boxes)
+    c, d = max(r[2] for r in boxes), max(r[3] for r in boxes)
+    strips = [(x0, y0, a, y1), (c, y0, x1, y1), (x0, y0, x1, b), (x0, d, x1, y1)]
+    for box in [*strips, *_corridors(layout, room, 6000)]:
+        if min(box[2] - box[0], box[3] - box[1]) >= 600:
+            along(box, (400.0,))
+    return list(dict.fromkeys(out))
+
+
+def nearest_rack(layout: Layout, names: Iterable[str], spot: Spot) -> tuple[str, float]:
+    """The nearest rack so named, and how long a cable to the foot of it is: up to the highest tray,
+    along the trays square to the walls, and down.
+
+    Parameters
+    ----------
+    layout
+        The hall.
+    names
+        The racks it may go to, ``*`` standing for any letters.
+    spot
+        The device's place.
+
+    Returns
+    -------
+    tuple[str, float]
+        The rack's name and the cable's length in meters; an empty name when none is so named.
+    """
+    tray = max((w.elevation_mm for w in layout.pathways), default=layout.floor.ceiling_mm)
+    best = "", 0.0
+    for r in layout.racks:
+        name = rack_name(layout, r)
+        if not any(fnmatchcase(name, n) for n in names):
+            continue
+        a, b, c, d = r.box_mm
+        flat = abs((a + c) / 2 - spot.at[0]) + abs((b + d) / 2 - spot.at[1])
+        long = round((flat + abs(tray - spot.z_mm) + max(tray, top_mm(r))) / 1000, 1)
+        if not best[0] or long < best[1]:
+            best = name, long
+    return best
+
+
+def cable_problems(kind: str, name: str, names: Sequence[str], rack: str, cable_m: float,
+                   most_m: float) -> list[Problem]:  # fmt: skip
+    """What is wrong with a device's cable: no rack to go to, or one too far away.
+
+    Parameters
+    ----------
+    kind
+        The problem's kind.
+    name
+        The device.
+    names
+        The racks it may go to; nothing is asked when there are none.
+    rack, cable_m
+        What ``nearest_rack`` found.
+    most_m
+        The longest the cable may be.
+
+    Returns
+    -------
+    list[Problem]
+        One problem, or none.
+    """
+    if not names:
+        return []
+    if not rack:
+        return [Problem(kind, f"{name}: no rack is named {' or '.join(names)}.", (name,))]
+    if cable_m <= most_m:
+        return []
+    return [Problem(kind, f"{name}: its cable to {rack} is {cable_m:g} m long; the most is "
+                    f"{most_m:g} m.", (name,))]  # fmt: skip
 
 
 def _over(s: Solid, at: Point) -> bool:
