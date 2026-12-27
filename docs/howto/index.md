@@ -215,6 +215,9 @@ package covers.
 - [Cool a room through a raised floor](raised-floor-airflow.md): cool racks through a raised floor:
   the air through a panel at a pressure, enough airflow panels in each cold aisle for the heat of
   its racks, what leaks, and how much of the space under the floor the trays take.
+- [Check a hall's structural loads](structural-loads.md): what a planned hall puts on its floor and
+  roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
+  engineer's ratings or assumed ones.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
