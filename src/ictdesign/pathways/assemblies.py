@@ -249,6 +249,14 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         name = f"Straight section{' and joint' if joint else ''}"
         return AssemblyType(slug, name, "segment", tuple(lines),
                             ifc_class="IfcCableCarrierSegment")  # fmt: skip
+    if kind == "support" and c.mount.startswith("racking:"):
+        # The racking itself is counted once, as an occurrence of its own.
+        lines = _lines("trapeze", c) + sized
+        what = f"{carrier}-{c.product.slug}" if sized else carrier
+        return AssemblyType(f"generic:racking-place-{what}-{_q(c.width_mm)}mm", "Place on racking",
+                            "support", tuple(lines) or (Line(_piece(c)),),
+                            ifc_class="IfcElementAssembly",
+                            ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind == "support":
         on = "stand" if c.mount == "stand" else "trapeze"
         drop_m = abs(c.points[0][2] - c.points[1][2]) / 1000 if len(c.points) > 1 else 0.0
@@ -381,6 +389,7 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     if share:
         out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
                 for t in trapezes(layout, parts, share=True)]  # fmt: skip
+    out += [Occurrence(f"racking:{r.name}", cast("AssemblyType", r)) for r in layout.racking]
     return out + _conduit_ends(layout, parts)
 
 

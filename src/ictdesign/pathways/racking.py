@@ -1,0 +1,296 @@
+"""Floor-supported racking in a layout: what it carries, whether it is strong enough, and what it
+is in the way of (#1110).
+
+``put_up`` stands a ``supports.racking.Racking`` in a layout. Its posts are keepouts on the floor
+from then on, so racks, walks and equipment routes go round them, and its beams hold every overhead
+pathway whose underside is at one of its levels, in place of trapezes:
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.supports.racking import Racking
+>>> lay = Layout(Floor("Hall", rect(0, 0, 8000, 5000), ceiling_mm=4000))
+>>> for name, y, z in (("Data", 1600, 2700), ("Power", 3400, 2700), ("Fiber", 1600, 3100)):
+...     lay.pathways.append(Pathway(name, ((900, y), (7100, y)), product="generic:ladder-12x4",
+...                                 elevation_mm=z))
+>>> lay = put_up(lay, Racking("Pod 1", (1000, 3000, 5000, 7000), (1000, 2200, 4000), (2700, 3100)))
+>>> len(lay.floor.keepouts)
+12
+
+``check_racking`` puts every tray on it at its full rated load, the most anyone may lay in it, with
+the tray itself and the aisle containment the racking frames, and checks beams, posts and what
+the steel is in the way of:
+
+>>> [(r, result)] = check_racking(lay)
+>>> result.problems
+()
+>>> heaviest = max(result.posts, key=lambda p: p.down_kg)
+>>> heaviest.x_mm, heaviest.y_mm, heaviest.down_kg
+(3000, 2200, 339.4)
+
+``pathways.assemblies.bom`` counts it with the trays. ``supports.racking`` says what the checks
+leave to the structural engineer.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
+from functools import partial
+from typing import TYPE_CHECKING
+
+from ..geometry.plan import bounding_box, boxes_overlap, rect
+from ..problems import Problem
+from ..supports.racking import (
+    POST_KIND,
+    Carried,
+    Racking,
+    RackingResult,
+    Resting,
+    analyze_racking,
+    rule,
+    tube,
+)
+from ..supports.strut import SupportError
+from .components import Component, ComponentError, components
+from .trapezes import rated_kg_per_m, tributaries_mm
+
+if TYPE_CHECKING:
+    from ..geometry.plan import Box
+    from ..spaces.floor import Layout
+
+__all__ = ["put_up", "take_down", "loads_on", "check_racking", "in_the_way"]
+
+DOOR_REACH_MM = 300.0  # a containment's doors hang from a beam this near the aisle's end
+
+
+def _posts(racking: Racking) -> list[tuple[str, Box]]:
+    half = tube(racking.post).side_mm / 2
+    return [(racking.label((x, y)), (x - half, y - half, x + half, y + half))
+            for x, y in racking.posts]  # fmt: skip
+
+
+def put_up(layout: Layout, *rackings: Racking) -> Layout:
+    """The layout with these standing in it, each post a keepout from the floor to the top beams.
+
+    Parameters
+    ----------
+    layout
+        The layout. It is left as it is.
+    rackings
+        The racking to put up.
+
+    Returns
+    -------
+    Layout
+        A copy with them.
+
+    Raises
+    ------
+    SupportError
+        The layout already has one of that name.
+    """
+    from ..spaces.floor import Keepout
+
+    names = [r.name for r in (*layout.racking, *rackings)]
+    if twice := sorted({n for n in names if names.count(n) > 1}):
+        raise SupportError(f"The layout would have two rackings named {twice[0]!r}.")
+    posts = [Keepout(name, rect(x0, y0, x1 - x0, y1 - y0), POST_KIND, 0.0, r.levels_mm[-1])
+             for r in rackings for name, (x0, y0, x1, y1) in _posts(r)]  # fmt: skip
+    floor = replace(layout.floor, keepouts=[*layout.floor.keepouts, *posts])
+    return replace(layout, floor=floor, racking=[*layout.racking, *rackings])
+
+
+def take_down(layout: Layout, name: str) -> Layout:
+    """The layout without the racking of this name and its posts."""
+    gone = next((r for r in layout.racking if r.name == name), None)
+    if gone is None:
+        raise SupportError(f"The layout has no racking named {name!r}.")
+    posts = {n for n, _ in _posts(gone)}
+    keep = [k for k in layout.floor.keepouts if k.kind != POST_KIND or k.name not in posts]
+    return replace(layout, floor=replace(layout.floor, keepouts=keep),
+                   racking=[r for r in layout.racking if r is not gone])  # fmt: skip
+
+
+def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None = None, *,
+             kg_per_m: Mapping[str, float] | None = None
+             ) -> tuple[list[Carried | Resting], list[Problem]]:  # fmt: skip
+    """What a racking in the layout carries, and the warnings about loads nobody knows.
+
+    Each beam takes a pathway from halfway to its support before to halfway to the next, at the
+    tray's full rated load. The tray's own weight and the containment's are assumptions of ours,
+    in ``data/racking.toml``.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    racking
+        One of its rackings.
+    parts
+        The layout's pathway components; ``components(layout)`` by default.
+    kg_per_m
+        The weight of a pathway itself, by its name, in place of the assumed one; for a carrier
+        with no rated load, such as conduit, the weight of its cables as well.
+
+    Returns
+    -------
+    tuple[list[Carried | Resting], list[Problem]]
+        The loads for ``supports.racking.analyze_racking``, and the warnings.
+    """
+    parts = components(layout) if parts is None else parts
+    given = kg_per_m or {}
+    if unknown := sorted(set(given) - {w.name for w in layout.pathways}):
+        raise ComponentError(f"No pathway named {', '.join(unknown)}.")
+    length_mm = tributaries_mm(parts)
+    out: list[Carried | Resting] = []
+    unrated = set()
+    for c in parts:
+        if c.kind != "support" or c.mount != f"racking:{racking.name}":
+            continue
+        rated = rated_kg_per_m(c)
+        if rated is None and c.pathway not in given:
+            unrated.add(c.pathway)
+        own = given.get(c.pathway, rule("tray-weight-kg-m2") * c.width_mm / 1000)
+        (x, y, z), (ux, _) = c.points[0], c.arms[0]
+        out.append(Resting(c.key, (x, y), 1 if abs(ux) > 0.5 else 0, z, c.width_mm,
+                           ((rated or 0.0) + own) * length_mm[c.key] / 1000))  # fmt: skip
+    problems = [Problem("load-unknown", f"{name} has no rated load, so {racking.name} is checked "
+                        "without its cables: give its weight in kg_per_m.", (name, racking.name),
+                        "warning") for name in sorted(unrated)]  # fmt: skip
+    found, more = _containment(layout, racking)
+    return out + found, problems + more
+
+
+def _away(a: float, b: float) -> float:
+    return abs(a - b)
+
+
+def _containment(layout: Layout, racking: Racking) -> tuple[list[Carried | Resting], list[Problem]]:
+    """The roof and the doors of each closed aisle under the racking, hung from its beams."""
+    from ..spaces.containment import closures
+
+    out: list[Carried | Resting] = []
+    problems = []
+    for c in closures(layout) if layout.containment else ():
+        x0, y0, x1, y1 = c.box_mm
+        rx0, ry0, rx1, ry1 = racking.box_mm
+        mid = ((x0 + x1) / 2, (y0 + y1) / 2)
+        if not (rx0 <= mid[0] <= rx1 and ry0 <= mid[1] <= ry1):
+            continue
+        top = c.containment.top_mm(layout)
+        wide = (x1 - x0) if c.upright else (y1 - y0)
+        axis = 0 if c.upright else 1  # the beam over a door runs across the aisle
+        lines = racking.ys_mm if c.upright else racking.xs_mm
+        ends, framed = [], []
+        for end in (y0, y1) if c.upright else (x0, x1):
+            # A beam this near the end carries the doors, and the roof reaches it.
+            near = min(lines, key=partial(_away, end))
+            framed.append(_away(end, near) <= DOOR_REACH_MM)
+            at = near if framed[-1] else end
+            ends.append((mid[0], at) if c.upright else (at, mid[1]))
+        if c.containment.roof:
+            out.append(Carried(f"{c.label} roof", ends[0], ends[1], top,
+                               rule("roof-weight-kg-m2") * wide / 1000, wide))  # fmt: skip
+        if not c.containment.doors:
+            continue
+        kg = rule("door-weight-kg-m2") * c.door_mm * top / 1e6
+        for spot, ok in zip(ends, framed, strict=True):
+            if ok:
+                out.append(Resting(f"{c.label} doors", spot, axis, top, c.door_mm, kg))
+            else:
+                problems.append(Problem("containment-door", f"{racking.name} has no beam across "
+                                        f"the end of {c.label} at {spot[1 - axis]:g} to hang its "
+                                        "doors from.", (c.label, racking.name),
+                                        "warning"))  # fmt: skip
+    return out, problems
+
+
+def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
+    """What a racking's steel is in the way of: racks and the room they need to roll under the
+    beams, aisles, pathways it does not hold, the building, sprinklers, lights and the ceiling.
+
+    Parameters
+    ----------
+    layout
+        The layout, with or without the racking put up.
+    racking
+        The racking.
+
+    Returns
+    -------
+    list[Problem]
+        The problems, the racking's name first in their ``refs``.
+    """
+    from ..spaces.hall import top_mm
+    from ..spaces.keys import rack_name
+
+    out = []
+    posts = _posts(racking)
+    own = {name for name, _ in posts}
+    top = racking.levels_mm[-1]
+    side = tube(racking.beam).side_mm
+
+    def say(kind: str, what: str, *refs: str) -> None:
+        out.append(Problem(kind, what, (racking.name, *refs)))
+
+    if top > layout.floor.ceiling_mm:
+        say("racking-ceiling", f"{racking.name} is {top:g} mm high, over the ceiling at "
+            f"{layout.floor.ceiling_mm:g} mm.")  # fmt: skip
+    for p in layout.racks:
+        name = rack_name(layout, p)
+        for post, box in posts:
+            if boxes_overlap(box, p.box_mm):
+                say("racking-cabinet", f"{post} stands in {name}.", post, name)
+        if boxes_overlap(racking.box_mm, p.box_mm) and top_mm(p) > racking.clear_mm:
+            say("racking-low", f"{name} is {top_mm(p):g} mm tall and does not roll in under the "
+                f"beams of {racking.name}, {racking.clear_mm:g} mm clear.", name)  # fmt: skip
+    for *_, kind, _, aisle in layout.aisles():
+        for post, box in posts:
+            if boxes_overlap(box, aisle):
+                say("racking-aisle", f"{post} stands in a {kind} aisle.", post)
+    steel = [(box, 0.0, top, post) for post, box in posts]
+    for (ax, ay), (bx, by), z in racking.beams:
+        h = side / 2
+        steel.append(((ax - h, ay - h, bx + h, by + h), z - side, z, f"a beam of {racking.name}"))
+    for k in layout.floor.keepouts:
+        if k.kind == POST_KIND and k.name in own:
+            continue
+        high = layout.floor.ceiling_mm if k.z_max_mm is None else k.z_max_mm
+        hit = next((s[3] for s in steel if boxes_overlap(s[0], bounding_box(k.outline))
+                    and s[1] < high and k.z_min_mm < s[2]), None)  # fmt: skip
+        if hit:
+            say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {k.name} ({k.kind}).",
+                k.name)  # fmt: skip
+    for w in layout.pathways:
+        lo, high = w.elevation_mm, w.elevation_mm + w.depth_mm
+        hit = next((s[3] for s in steel for b in w.boxes() if s[1] < high - 1 and lo + 1 < s[2]
+                    and boxes_overlap(s[0], b)), None)  # fmt: skip
+        if hit:
+            say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {w.name}.", w.name)
+    return out
+
+
+def check_racking(layout: Layout, parts: Sequence[Component] | None = None, *,
+                  kg_per_m: Mapping[str, float] | None = None
+                  ) -> list[tuple[Racking, RackingResult]]:  # fmt: skip
+    """Every racking in the layout under all it carries, with what its steel is in the way of.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    parts, kg_per_m
+        As for ``loads_on``.
+
+    Returns
+    -------
+    list[tuple[Racking, RackingResult]]
+        Each racking and its result.
+    """
+    parts = components(layout) if parts is None else parts
+    out = []
+    for r in layout.racking:
+        carried, problems = loads_on(layout, r, parts, kg_per_m=kg_per_m)
+        found = analyze_racking(r, carried)
+        out.append((r, replace(found, problems=(*found.problems, *problems,
+                                                *in_the_way(layout, r)))))  # fmt: skip
+    return out

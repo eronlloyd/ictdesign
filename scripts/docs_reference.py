@@ -45,8 +45,8 @@ CARDS = {
     ),
     "supports": (
         "A two-tier strut trapeze on a pair of threaded rods, with the load on each anchor",
-        "strut channel framing for overhead mounting: parts, frames, load checks and the anchor "
-        "load schedule.",
+        "strut frames that hang trays and conduit, and racking that carries them from the floor: "
+        "parts, load checks and the loads for the engineer.",
     ),
     "cabling": (
         "An MPO-8 to eight LC breakout: the MPO plug, the cable, a furcation and eight LC "

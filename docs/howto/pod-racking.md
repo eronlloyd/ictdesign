@@ -1,0 +1,166 @@
+---
+index: 122
+summary: "racking that stands on the floor over a pod, holds every tray at its full rated load and frames the aisle containment: its checks, the load under each post, a drawing, and its parts."
+---
+
+# Carry a pod's trays on racking
+
+Trays most often hang from the building. Where the structure above can't take them, or nobody may drill
+into it, they can stand on the floor instead, on **racking** like a warehouse's: steel posts beside the
+cabinets, joined by beams both ways at each tray tier. The same frame can carry the roof and doors of a
+[contained aisle](close-the-aisles.md).
+
+[`supports.racking`](../reference/supports/racking.md) models the racking and checks its steel.
+[`pathways.racking`](../reference/pathways/racking.md) puts it up in a layout.
+
+## Start with the pod
+
+This one has two rows of eight cabinets that face each other across a cold aisle, each with a tray over it.
+Halfway along each row a gap of 120 mm between cabinets leaves room for a post:
+
+```pycon
+>>> from ictdesign.spaces.containment import close_aisles
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, RackGroup, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> cabinet = rack_type("generic-cabinet-42u-600x1070")
+>>> racks = []
+>>> for name, y, facing in (("Row 1", 2000, "south"), ("Row 2", 4270, "north")):
+...     row = RackGroup(name.lower().replace(" ", "-"), name)
+...     for i in range(8):
+...         x = 2000 + 600 * i + (120 if i > 3 else 0)
+...         rack = Rack(cabinet, name=f"R{name[-1]}-{i + 1:02d}")
+...         racks.append(PlacedRack(rack, x, y, facing, row))
+>>> room = Layout(Floor("Hall", rect(0, 0, 9000, 7500), ceiling_mm=4000), racks=racks)
+>>> room = close_aisles(room, "cold")
+>>> for name, y in (("Row 1 tray", 2535), ("Row 2 tray", 4805)):
+...     room.pathways.append(
+...         Pathway(name, ((1800, y), (7050, y)), product="generic:ladder-24x4", elevation_mm=2600)
+...     )
+```
+
+## Put up the racking
+
+A `Racking` is a grid: posts where the lines `xs_mm` and `ys_mm` cross, and the height of the top of the
+beams at each level. Here a line of posts stands at the front and the back of each row, at its ends and in
+its gap. The trays rest on the first level. The second is for trays to come:
+
+```pycon
+>>> from ictdesign.pathways.racking import check_racking, put_up
+>>> from ictdesign.supports.racking import Racking
+>>> frame = Racking(
+...     "Pod 1",
+...     xs_mm=(1940, 4460, 6980),
+...     ys_mm=(2050.8, 3019.2, 4320.8, 5289.2),
+...     levels_mm=(2600, 3000),
+...     post="hss-4x4x1/4",
+...     beam="hss-3x3x3/16",
+... )
+>>> pod = put_up(room, frame)
+>>> from ictdesign.spaces.floor_plan import floor_plan
+>>> d = floor_plan(pod)
+```
+
+<!-- output: d as pod-racking-plan.svg -->
+![Two rows of cabinets facing a contained cold aisle, with dark square posts at the rows' ends and in the gap halfway along each, and dashed beams between them overhead](images/pod-racking-plan.svg)
+
+Each post is now a keepout on the floor, so [walks](pods-and-trays.md) and
+[equipment routes](equipment-routes.md) go round it, and the trays rest on the beams in place of
+[trapezes](pathway-assemblies.md).
+
+## Check it at the trays' full rated load
+
+`check_racking` loads every tray to its full rating at its support span, whatever cables are planned, and
+adds the trays, the steel, and the containment's roof and doors:
+
+```pycon
+>>> [(steel, result)] = check_racking(pod)
+>>> result.problems
+()
+>>> for c in result.checks:
+...     print(f"{c.kind:<8}{c.value:>7g} of {c.limit:g} {c.unit}")
+bending   379.3 of 6131 N·m
+sag        0.18 of 4.03 mm
+post        1.6 of 100 %
+sway        0.5 of 15 mm
+joint     271.8 of 6131 N·m
+```
+
+There are no diagonal braces, because they would shut the aisles. The frame stands by its rigid joints, so
+it is also checked against swaying under a sideways push of 2 % of its load. That 2 % and the
+sway and sag limits are our own choices, in [`data/racking.toml`](../reference/data/racking.md) with the
+other factors and their sources. They all need validation.
+
+The result has the load under each post, for the slab or the raised floor:
+
+```pycon
+>>> heaviest = max(result.posts, key=lambda p: p.down_kg)
+>>> heaviest.x_mm, heaviest.y_mm, heaviest.down_kg
+(4460, 3019.2, 268.5)
+```
+
+```pycon
+>>> from ictdesign.pathways.racking import loads_on
+>>> from ictdesign.supports.racking_views import drawing
+>>> loads, _ = loads_on(pod, steel)
+>>> d = drawing(steel, result, carried=loads)
+```
+
+<!-- output: d as pod-racking.svg -->
+![The racking in plan with the kilograms under each post, the contained aisle and the trays shaded, and an elevation along each direction with the two beam levels](images/pod-racking.svg)
+
+## See what it is in the way of
+
+The same check says what the steel runs into. Without the gaps in the rows, the posts in the middle would
+stand in cabinets. Beams set too low would stop a cabinet from rolling in:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.pathways.racking import in_the_way
+>>> wrong = replace(frame, xs_mm=(1940, 4200, 6980), levels_mm=(2050, 3000))
+>>> found = in_the_way(room, wrong)
+>>> for kind in dict.fromkeys(p.kind for p in found):
+...     print(next(p.message for p in found if p.kind == kind))
+R1-01 is 2000 mm tall and does not roll in under the beams of Pod 1, 1973.8 mm clear.
+Pod 1 post 2-1 stands in R1-04.
+```
+
+## Find the lightest steel
+
+`lightest` tries every listed tube for the posts and beams and keeps the lightest racking that passes:
+
+```pycon
+>>> from ictdesign.supports.racking import lightest
+>>> best, _ = lightest(frame, loads)
+>>> best.post, best.beam, f"{best.weight_kg:.0f} kg, from {frame.weight_kg:.0f} kg"
+('hss-3x3x3/16', 'hss-3x3x3/16', '952 kg, from 1230 kg')
+```
+
+## Count the parts
+
+[The bill of materials](pathway-assemblies.md) has the racking with the trays, and `cut_list` has the
+lengths to cut:
+
+```pycon
+>>> from ictdesign.pathways.assemblies import bom
+>>> for quantity, unit, part, name, level in bom(pod):
+...     if "acking" in name or "tube" in name:
+...         print(f"{quantity:g} {unit} {name}")
+36 m Square steel tube, 4 x 4 x 1/4 in, post
+56.296 m Square steel tube, 3 x 3 x 3/16 in, beam
+12 each Base plate for a racking post
+>>> for quantity, part, length_mm in frame.cut_list():
+...     print(quantity, part, length_mm)
+12 Square steel tube, 4 x 4 x 1/4 in, post 3000
+16 Square steel tube, 3 x 3 x 3/16 in, beam 2418
+6 Square steel tube, 3 x 3 x 3/16 in, beam 1200
+12 Square steel tube, 3 x 3 x 3/16 in, beam 867
+```
+
+[The IFC file](ifc.md) has it as an assembly of columns and beams.
+
+## What is left to the engineer
+
+This is a design aid. The structural engineer decides which code applies to racking that carries cable
+trays, such as ANSI MH16.1 for storage racks, and designs it for earthquakes, with its joints, base
+plates and anchors. `result.joint_moment_n_m` is the moment each joint has to take. The parts list
+counts four anchors for each base plate, which is typical but not designed.

@@ -881,17 +881,36 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
         at = _near_splices(at, section, length, span, (reach0, reach1))
     mount = "trapeze" if w.kind == "overhead" else "stand"
     out = []
+    held = _on_racking(layout, seg)
+    if held:  # a racking's beams hold it, and trapezes only where they don't reach
+        lo, hi = min(held), max(held)
+        at = sorted([*held, *(t for t in at if lo - t > reach0 or t - hi > reach1)])
     for i, t in enumerate(at):
         f = t / length if length else 0.5
         x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
-        if mount == "trapeze":
+        by = f"racking:{held[t]}" if t in held else mount
+        if t in held:
+            pts = (_pt(x, y, z), _pt(x, y, z))
+        elif mount == "trapeze":
             pts = (_pt(x, y, top_z), _pt(x, y, z))
         else:
             slab = -(layout.floor.structure.raised_floor_mm or abs(z) + seg.depth_mm)
             pts = (_pt(x, y, z), _pt(x, y, min(slab, z)))
         out.append(Component(f"{seg.key}:support:{i + 1}", "support", w.name, carrier, prod,
                              pts, seg.width_mm, seg.depth_mm, w.service,
-                             arms=(_unit((x0, y0), (x1, y1)),), mount=mount))  # fmt: skip
+                             arms=(_unit((x0, y0), (x1, y1)),), mount=by))  # fmt: skip
+    return out
+
+
+def _on_racking(layout: Layout, seg: Component) -> dict[float, str]:
+    """How far along a run each racking beam under it is, with the racking's name."""
+    (x0, y0, z), (x1, y1, _) = seg.points
+    out: dict[float, str] = {}
+    for r in layout.racking:
+        if r.level_under(z) is None:
+            continue
+        for v in r.crossed((x0, y0), (x1, y1), seg.width_mm):
+            out.setdefault(_r(abs(v - (x0 if y0 == y1 else y0))), r.name)
     return out
 
 

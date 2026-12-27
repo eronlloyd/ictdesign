@@ -105,6 +105,11 @@ long as it was:
 True
 ```
 
+## Hang the roof and doors from racking
+
+Where the containment can't hang from the building, [racking that stands on the floor](pod-racking.md)
+carries its roof and doors on the same frame as the trays.
+
 ## Close them in a planned hall
 
 [Plan a hall from one command](plan-a-hall.md) closes the aisles of every layout it finds when the

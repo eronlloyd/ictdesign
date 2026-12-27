@@ -102,6 +102,9 @@ package covers.
 - [Put power and cooling on a hall plan](power-and-cooling.md): coolant distribution units, power
   racks and busways on a hall's layout, each row and pod checked against its feed, and the heat
   density of each pod.
+- [Carry a pod's trays on racking](pod-racking.md): racking that stands on the floor over a pod,
+  holds every tray at its full rated load and frames the aisle containment: its checks, the load
+  under each post, a drawing, and its parts.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against

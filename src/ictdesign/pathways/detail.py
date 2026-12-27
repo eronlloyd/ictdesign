@@ -409,6 +409,8 @@ def _support(c: Component) -> list:
     from ..supports.strut import profile
     from .trapezes import TrapezeParts
 
+    if c.mount.startswith("racking:"):
+        return []  # add_pathways draws the racking itself
     p = c.points[0][:2]
     u = c.arms[0] if c.arms else (1.0, 0.0)
     n = (u[1], -u[0])

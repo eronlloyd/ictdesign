@@ -864,6 +864,8 @@ def _support(c: Component, schema: str) -> list[Element]:
     from ..pathways.trapezes import trapeze_of
     from ..supports.strut import rod
 
+    if c.mount.startswith("racking:"):
+        return []  # its beam is an element of the racking, ``_racking_elements``
     (x, y, top), (_, _, bottom) = c.points
     seg = c.key.rsplit(":support:", 1)[0]
     ax = _dir(*c.arms[0])
@@ -1424,6 +1426,7 @@ def _segments_used(path, segments: list[Element]) -> tuple[str, ...]:
 def _space_elements(layout: Layout, schema: str) -> list[Element]:
     from ..spaces.floor import SPACE_KINDS, polygon_area
     from ..spaces.keys import keepout_key, space_key
+    from ..supports.racking import POST_KIND
 
     fl = layout.floor
     out = []
@@ -1452,11 +1455,58 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
     kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE",
                      object_type="KEEPOUT")  # fmt: skip
     for k in fl.keepouts:
+        if k.kind == POST_KIND and layout.racking:
+            continue  # a post of a racking, written as a column by ``_racking_elements``
         top = k.z_max_mm if k.z_max_mm is not None else fl.ceiling_mm
         out.append(Element(keepout_key(k), "IfcBuildingElementProxy", kp, ko or "KEEPOUT",
                            k.name, (0.0, 0.0, 0.0), description=f"Keepout: {k.kind}",
                            geometry=(prism(k.outline, k.z_min_mm, top),), style="keepout",
                            psets=(_pset("ICT_Keepout", ("Kind", _label(k.kind))),)))  # fmt: skip
+    return out
+
+
+def _racking_elements(layout: Layout, schema: str) -> list[Element]:
+    """Each racking (``supports.racking``) as an assembly of its posts, as columns, and beams, with
+    what rebuilds it in ``ICT_Racking``."""
+    from ..supports.racking import tube
+
+    out = []
+    ap, ao = resolve(schema, "IfcElementAssembly", "RIGID_FRAME", object_type="")
+    cp, co = resolve(schema, "IfcColumn", "COLUMN", object_type="")
+    bp, bo = resolve(schema, "IfcBeam", "BEAM", object_type="")
+
+    def told(values) -> tuple:
+        return _label(" ".join(f"{v:g}" for v in values))
+
+    for r in layout.racking:
+        key = f"racking:{r.name}"
+        post, beam = tube(r.post), tube(r.beam)
+        x0, y0 = r.xs_mm[0], r.ys_mm[0]
+        out.append(Element(key, "IfcElementAssembly", ap, ao, r.name, _xyz(x0, y0, 0.0),
+                           description="Floor-supported racking", style="support",
+                           psets=(_pset("ICT_Racking", ("Xs", told(r.xs_mm)), ("Ys", told(r.ys_mm)),
+                                        ("Levels", told(r.levels_mm)), ("Post", _label(r.post)),
+                                        ("Beam", _label(r.beam)),
+                                        ("Without", told(v for p in r.without for v in p))),
+                                  )))  # fmt: skip
+        half = post.side_mm / 2
+        for x, y in r.posts:
+            name = r.label((x, y))
+            out.append(Element(f"{key}/post:{name.rsplit(' ', 1)[1]}", "IfcColumn", cp, co, name,
+                               _xyz(x, y, 0.0), description=post.name, style="support", parent=key,
+                               geometry=(Geometry("box", (_r(-half), _r(-half), 0.0, post.side_mm,
+                                                          post.side_mm,
+                                                          _r(r.levels_mm[-1]))),)))  # fmt: skip
+        for n, ((ax, ay), (bx, by), z) in enumerate(r.beams, 1):
+            wide = beam.side_mm
+            along = ay == by
+            long = (bx - ax if along else by - ay) - post.side_mm
+            size = (_r(long), wide) if along else (wide, _r(long))
+            out.append(Element(f"{key}/beam:{n}", "IfcBeam", bp, bo, f"{r.name} beam {n}",
+                               _xyz((ax + bx) / 2, (ay + by) / 2, z - wide), description=beam.name,
+                               style="support", parent=key,
+                               geometry=(Geometry("box", (_r(-size[0] / 2), _r(-size[1] / 2), 0.0,
+                                                          *size, wide)),)))  # fmt: skip
     return out
 
 
@@ -1576,7 +1626,7 @@ def ifc_model(
     m.elements = pelems + [e for e in m.spaces if e.ifc_class != "IfcSpace"] + relems
     m.spaces = [e for e in m.spaces if e.ifc_class == "IfcSpace"]
     contained, m.zones = _zone_elements(layout, schema)
-    m.elements += contained
+    m.elements += contained + _racking_elements(layout, schema)
     if plant is not None:
         ports = {p.key: (e, p) for e in relems for p in e.ports}
         celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)
