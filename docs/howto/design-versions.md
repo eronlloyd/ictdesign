@@ -67,6 +67,31 @@ Cable PP-A 1-12 > PP-B 1-12 is added.
 `versions.at` opens a version as a package of its own, so anything that draws or checks a design
 works on an old one too.
 
+A [floor layout](../reference/spaces/floor.md) is compared the same way: racks and what is in them,
+trays, outlets, devices, and the rooms and walls around them. `compare` in
+[`spaces.layout_changes`](../reference/spaces/layout_changes.md) also does it for two layouts on
+their own:
+
+```pycon
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, PlacedRack, rect
+>>> from ictdesign.spaces.layout_changes import compare
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> def hall(names, tray_mm):
+...     cabinet = rack_type("generic-cabinet-42u-600x1070")
+...     racks = [PlacedRack(Rack(cabinet, name=n), x, 1500) for n, x in names.items()]
+...     tray = Pathway("Tray 1", ((900, 900), (6000, 900)), width_mm=tray_mm)
+...     return Layout(Floor("Hall 1", rect(0, 0, 9000, 6000)), racks=racks, pathways=[tray])
+>>> before = hall({"A1": 1200, "A2": 1800, "A3": 2400}, 300)
+>>> after = hall({"A1": 1200, "A3": 3000, "A4": 3600}, 450)
+>>> for change in compare(before, after):
+...     print(change.message)
+Rack A2 is removed.
+Rack A4 is added.
+Rack A3 moves 600 mm east.
+Pathway Tray 1: width changes from 300 mm to 450 mm.
+
+```
+
 ## Save a round of markups
 
 A review goes in rounds: markups are left, dealt with and closed, and the result goes out again. Each
