@@ -3,7 +3,8 @@
 (``ductbank_views``), the APWA colors buried utilities are marked in (``marking``), microtrenches
 (``microtrench``), the installed pieces of a layout's pathways and J-hooks (``components``),
 how many cables a J-hook holds and the load on it, its fastener or its tree (``jhooks``), what
-holds a conduit up and how far it moves (``conduit_supports``),
+holds a conduit up and how far it moves (``conduit_supports``), arrays of conduits that turn
+together (``arrays``),
 cables routed through them with the fill of every segment (``routing``), one cable's route in
 elevation (``elevation``), a breakout's fan-out and legs in the trays (``breakouts``), the
 pathways drawn as installed (``detail``), every piece as an assembly of its parts for a bill of

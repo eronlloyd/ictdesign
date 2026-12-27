@@ -97,8 +97,99 @@ Here are two 2 in and two 4 in conduits that turn a corner side by side, on thei
 <!-- output: view as rack.svg -->
 ![Four conduits side by side that turn a corner together on shared trapezes](images/rack.svg)
 
-Conduits that turn together look best, and take least room, with elbows of growing radius about one center. That takes
-bends made to order. Stock elbows all have one radius, so leave more room between the conduits at the corner.
+Conduits that turn together look best, and take least room, with elbows of growing radius about one center. The next
+section draws them that way.
+
+## An array of conduits
+
+A bank of conduits is one conduit, copied. Draw the first one, then say how many columns stand beside it and how many
+rows above it. [`pathways.arrays`](https://www.ictdesign.dev/reference/pathways/arrays/) gives every copy the same turns, as
+Revit's *Parallel Conduits* tool does:
+
+```pycon
+>>> from ictdesign.pathways.arrays import conduit_array
+>>> from ictdesign.pathways.detail import pathway_plan
+>>> route = ((400, 600), (4200, 600), (6000, 2400), (6000, 5600))
+>>> first = conduit("C", route, "emt-103", z=2600)
+>>> bank = Layout(Floor("Corridor", rect(0, 0, 7200, 6000), ceiling_mm=3500))
+>>> bank.pathways += conduit_array(first, columns=4, rows=2, spacing_mm=160, row_spacing_mm=200)
+>>> print([w.name for w in bank.pathways])
+['C-A1', 'C-A2', 'C-A3', 'C-A4', 'C-B1', 'C-B2', 'C-B3', 'C-B4']
+>>> model = ifc_model(bank, detail="fine", share=True)
+>>> model.spaces = []
+>>> array = model_view(model, azimuth_deg=215, elevation_deg=30, labels=False)
+```
+
+<!-- output: array as array.svg -->
+![Two rows of four conduits that turn 45 degrees twice about shared centers, on trapezes with a strut for each row](images/array.svg)
+
+The bends are concentric unless you say otherwise: the innermost conduit turns at the radius of its elbow, and each one
+outside it at that radius plus its distance. The gaps stay even, and every conduit starts and ends its turn on the same line:
+
+```pycon
+>>> plan = pathway_plan(bank, share=True)
+```
+
+<!-- output: plan as array-plan.svg -->
+![Plan of the array, with the radius of each bend and a trapeze straight across all the conduits](images/array-plan.svg)
+
+`bends="same"` turns them all at one radius, for elbows from stock. Their turns then start at different places, so their
+supports don't line up. The array needs more than twice the trapezes, and some rods meet the conduit beside them:
+
+```pycon
+>>> from ictdesign.pathways.components import check_supports
+>>> from ictdesign.pathways.trapezes import trapezes
+>>> stock = Layout(bank.floor)
+>>> stock.pathways += conduit_array(
+...     first, columns=4, rows=2, spacing_mm=160, row_spacing_mm=200, bends="same"
+... )
+>>> for name, one in (("concentric", bank), ("same", stock)):
+...     clashes = [p for p in check_supports(one, share=True) if p.kind == "support-clash"]
+...     print(f"{name}: {len(trapezes(one, share=True))} trapezes, {len(clashes)} clashes")
+concentric: 5 trapezes, 0 clashes
+same: 11 trapezes, 12 clashes
+```
+
+### One trapeze, a strut for each row
+
+The rows don't need trapezes of their own. Each row rests on its own strut, and all the struts hang from one pair of rods:
+
+```pycon
+>>> straight = Layout(Floor("Corridor", rect(0, 0, 3000, 3000), ceiling_mm=3500))
+>>> run = conduit("C", ((200, 600), (2800, 600)), "emt-103", z=2600)
+>>> straight.pathways += conduit_array(run, columns=4, rows=2, spacing_mm=160, row_spacing_mm=200)
+>>> model = ifc_model(straight, detail="fine", share=True)
+>>> model.spaces = []
+>>> section = model_view(model, azimuth_deg=90, elevation_deg=0, labels=False)
+```
+
+<!-- output: section as array-section.svg -->
+![Section through the array: two struts on one pair of rods, each under a row of four conduits](images/array-section.svg)
+
+The rods and what holds them carry every row, so they set how many rows one trapeze can take. Fill each conduit with 90
+Cat 6A cables and check it:
+
+```pycon
+>>> from ictdesign.pathways.trapezes import check_trapezes
+>>> kg_per_m = CableLine.of("cat6a", 90).weight_total_kg_per_m
+>>> for rows in (1, 2, 3, 4):
+...     tall = Layout(Floor("Corridor", rect(0, 0, 7200, 6000), ceiling_mm=4500))
+...     tall.pathways += conduit_array(first, columns=4, rows=rows, spacing_mm=160, row_spacing_mm=200)
+...     found = check_trapezes(tall, share=True, kg_per_m={w.name: kg_per_m for w in tall.pathways})
+...     strut = max(c.used_pct for _, r in found for c in r.checks if c.kind != "rod-load")
+...     rod = max(c.used_pct for _, r in found for c in r.checks if c.kind == "rod-load")
+...     clamp = max(a.load_kg / a.rated_kg for _, r in found for a in r.anchors)
+...     print(f"rows {rows}: strut {strut:.0f}%, rods {rod:.0f}%, beam clamps {clamp:.0%}")
+rows 1: strut 26%, rods 17%, beam clamps 38%
+rows 2: strut 26%, rods 34%, beam clamps 74%
+rows 3: strut 26%, rods 50%, beam clamps 111%
+rows 4: strut 26%, rods 67%, beam clamps 148%
+```
+
+The strut never changes, since each one carries a single row. The beam clamps give out first, at the third row. Hang
+the trapezes closer together, use heavier rods and clamps, or split the bank in two.
+
+A bank in the ground or in concrete has no trapezes: spacers hold its rows apart.
 
 ## Pull boxes
 

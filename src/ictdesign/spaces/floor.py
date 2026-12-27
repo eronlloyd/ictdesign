@@ -478,6 +478,8 @@ class Pathway:
     climb_deg: float | None = None  # the slope to a level in line with it; None for 90
     finish: str = ""  # a key of pathways.components.MATERIALS; "" for the usual one
     fitted: tuple[str, ...] = ()  # what runs along it, of data/tray_accessories.toml: a cover...
+    corner_radii_mm: tuple[float, ...] = ()  # one inside radius for each turn, in order, where
+    # they differ (pathways.arrays); () for bend_radius_mm at them all
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2

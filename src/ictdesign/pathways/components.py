@@ -230,14 +230,15 @@ def fitting_radius(carrier: str, prod: Product | None = None) -> tuple[float | N
     return (None if radius is None else _r(radius)), row["source"]
 
 
-def sweep_radius(w: Pathway, carrier: str | None = None,
-                 prod: Product | None = None) -> tuple[float, str]:  # fmt: skip
+def sweep_radius(w: Pathway, carrier: str | None = None, prod: Product | None = None,
+                 at: tuple[float, float] | None = None) -> tuple[float, str]:  # fmt: skip
     """The inside radius in mm that a pathway's bends, tees and crosses sweep round, with its
     source: the pathway's own ``bend_radius_mm`` (set it from the cables' bend rules with
     ``pathways.routing.fit_bends``), else ``fitting_radius`` for its product or carrier, else
     a centerline radius of ``BEND_MULTIPLIER`` times its width, as Revit draws a cable tray.
     A conduit bends at the radius of its elbow (``conduit_parts.elbow``), wide enough for telecom
-    cables; one with no product, and J-hooks, have no swept fittings: 0.
+    cables; one with no product, and J-hooks, have no swept fittings: 0. A pathway with
+    ``corner_radii_mm`` has one for each turn: the one ``at`` that point, or the tightest.
 
     >>> from ictdesign.spaces.floor import Pathway
     >>> sweep_radius(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
@@ -253,6 +254,10 @@ def sweep_radius(w: Pathway, carrier: str | None = None,
         carrier, prod = carrier_of(w)
     if carrier == "jhook" or (carrier == "conduit" and not prod.conduit):
         return 0.0, ""
+    if w.corner_radii_mm:
+        turns = zip(w.points[1:-1], w.corner_radii_mm, strict=True)
+        here = [r for p, r in turns if at is not None and math.dist(p, at) <= SNAP_MM]
+        return min(here or w.corner_radii_mm), f"the pathway {w.name}"
     if w.bend_radius_mm is not None:
         return w.bend_radius_mm, f"the pathway {w.name}"
     if carrier == "conduit":
@@ -1313,7 +1318,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     fit: dict[int, tuple[float, float]] = {}  # id(node) -> (inside radius, reach)
     for n in nodes.values():
         kind, angle = n.kind()
-        radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
+        radius = max(sweep_radius(ways[name], *carriers[name], n.point)[0] for name in n.pathways)
         if kind != "bend" and all(carriers[name][0] == "conduit" for name in n.pathways):
             radius = 0.0  # conduits meet three or four ways in a box, not in a sweep
         if _hinged(n, ways):

@@ -213,6 +213,7 @@ nav = [
     { "Pathways" = [
       "reference/pathways/index.md",
       { "pathways.aerial" = "reference/pathways/aerial.md" },
+      { "pathways.arrays" = "reference/pathways/arrays.md" },
       { "pathways.assemblies" = "reference/pathways/assemblies.md" },
       { "pathways.breakouts" = "reference/pathways/breakouts.md" },
       { "pathways.bridge_kits" = "reference/pathways/bridge_kits.md" },

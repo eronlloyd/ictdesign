@@ -59,11 +59,12 @@ from .components import (
     runs,
 )
 
-if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from ..draw import Drawing, Polygon
     from ..spaces.floor import Layout
+    from .trapezes import Trapeze  # pragma: no cover - for the type checker only
 
 __all__ = ["add_pathways", "counts", "pathway_plan"]
 
@@ -494,6 +495,21 @@ def _support(c: Component) -> list:
     return out
 
 
+def _shared_trapeze(t: Trapeze) -> list:
+    """One trapeze under every pathway it holds: its strut, and the rods they share."""
+    from ..draw import Circle, Polygon
+
+    bar = t.frame.members[0]
+    w = bar.section.width_mm / 2
+    names = ", ".join(sorted({h.pathway for h in t.holds}))
+    corners = ((bar.start[0], -w), (bar.end[0], -w), (bar.end[0], w), (bar.start[0], w))
+    out: list = [Polygon(tuple(t.at.point(x, y) for x, y in corners), style="trapeze",
+                         title=f"{t.frame.name}: holds {names}",
+                         meta=_kind("support"))]  # fmt: skip
+    return out + [Circle(x, y, ROD_MM / 2 * 2.5, style="rod", title=f"{t.frame.name}: hanger rod")
+                  for x, y in t.rods]  # fmt: skip
+
+
 def _jhook(c: Component, mat: str) -> list[Polygon]:
     """A J-hook from above: its back plate, and the seat its cables lie in."""
     from ..draw import Polygon
@@ -550,17 +566,18 @@ def counts(d: Drawing) -> Counter:
     return out
 
 
-def _clashing(layout: Layout, c: Component, name: str) -> list[tuple[float, float]]:
-    """The hanger rods of support ``c`` that run through the keepout or pathway ``name``."""
+def _clashing(layout: Layout, places: list[tuple[float, float]],
+              name: str) -> list[tuple[float, float]]:  # fmt: skip
+    """The hanger rods, of those at ``places``, that run through the keepout or pathway ``name``."""
     out = []
-    for q in rods(c):
+    for q in places:
         hit = any(k.name == name and inside(q, k.outline) for k in layout.floor.keepouts) or any(
             w.name == name and any(b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3] for b in w.boxes())
             for w in layout.pathways
         )
         if hit:
             out.append(q)
-    return out or rods(c)
+    return out or places
 
 
 _KINDS = (
@@ -590,12 +607,14 @@ _KINDS = (
     "look",
     "radii",
     "centerlines",
+    "share",
 )
 def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = None,
                  supports: bool = True, waterfalls: bool = True, legend: bool = True,
                  radius_kits: Mapping[str, float] | None = None,
                  problems: bool = True, look: str = "material",
-                 radii: bool = True, centerlines: bool = True) -> Drawing:  # fmt: skip
+                 radii: bool = True, centerlines: bool = True,
+                 share: bool = False) -> Drawing:  # fmt: skip
     """Add every piece of the layout's pathways (``parts``, by default
     ``components(layout)``) to drawing ``d``, drawn by carrier and material, with its supports
     and waterfalls unless they are turned off, and a legend of the materials in an open corner.
@@ -611,11 +630,13 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     ``material`` (each finish in its color) or ``revit``: thin black lines on white, as
     Revit's default cable tray types draw at fine detail (``LOOKS``): a ladder's rails as
     double lines with its rungs, a solid bottom's sides with no rungs, a wire basket's mesh.
+    With ``share``, pathways that line up hang from one trapeze (``pathways.trapezes``).
     Returns ``d``."""
     from ..draw import Circle, Polygon, Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from .components import MATERIALS
+    from .trapezes import trapezes
 
     parts = components(layout) if parts is None else parts
     kits = radius_kits or {}
@@ -705,21 +726,25 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             d.add(*_riser(c, key_of[material_of(c.product)]))
         elif c.kind == "blind-end":
             d.add(_blind_end(c, key_of[material_of(c.product)]))
+    hung = [t for t in trapezes(layout, parts, share=True) if len(t.holds) > 1] if share else []
+    rods_of = {h.key: t.rods for t in hung for h in t.holds}
     if supports:
         for c in parts:
-            if c.kind == "support":
+            if c.kind == "support" and c.key not in rods_of:
                 d.add(*_support(c))
+        for t in hung:
+            d.add(*_shared_trapeze(t))
     if waterfalls:
         for c in parts:
             if c.kind == "waterfall":
                 d.add(*_waterfall(c, key_of[material_of(c.product)]))
-    flagged = check_supports(layout, parts) if problems and supports else []
+    flagged = check_supports(layout, parts, share=share) if problems and supports else []
     by_key = {c.key: c for c in parts}
     by_key |= {c.key: c for c in runs(parts) if c.key not in by_key}  # run-level problems
     for prob in flagged:
         c = by_key[str(prob.refs[0])]
         marks: list[tuple[float, float]] = (
-            _clashing(layout, c, str(prob.refs[1]))
+            _clashing(layout, rods_of.get(c.key) or rods(c), str(prob.refs[1]))
             if prob.kind == "support-clash"
             else [c.points[0][:2]]
         )
@@ -760,19 +785,29 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
 
 
 @keywords(
-    "supports", "waterfalls", "title", "radius_kits", "problems", "look", "radii", "centerlines"
+    "supports",
+    "waterfalls",
+    "title",
+    "radius_kits",
+    "problems",
+    "look",
+    "radii",
+    "centerlines",
+    "share",
 )
 def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = True,
                  title: str | None = None, radius_kits: Mapping[str, float] | None = None,
                  problems: bool = True, look: str = "material",
-                 radii: bool = True, centerlines: bool = True) -> Drawing:  # fmt: skip
+                 radii: bool = True, centerlines: bool = True,
+                 share: bool = False) -> Drawing:  # fmt: skip
     """The floor plan with the layout's pathways drawn as installed: carriers by type and
     material, fittings, supports and waterfalls (``add_pathways``), in the ``look`` given,
     each swept fitting tagged with its inside radius unless ``radii`` is False, and its
-    centerlines drawn through it unless ``centerlines`` is False."""
+    centerlines drawn through it unless ``centerlines`` is False. With ``share``, pathways
+    that line up hang from one trapeze."""
     from ..spaces.floor import floor_plan
 
     d = floor_plan(layout, title=title or f"{layout.name or layout.floor.name}: pathways")
     return add_pathways(d, layout, supports=supports, waterfalls=waterfalls,
                         radius_kits=radius_kits, problems=problems, look=look,
-                        radii=radii, centerlines=centerlines)  # fmt: skip
+                        radii=radii, centerlines=centerlines, share=share)  # fmt: skip
