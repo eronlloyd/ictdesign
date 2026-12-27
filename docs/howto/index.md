@@ -116,6 +116,9 @@ package covers.
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
   the design, event by event, with bends told from splices and both directions averaged, in Python
   or with `ictutils otdr`.
+- [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
+  grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
+  panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
 - [Size an IDF UPS from the closet's PoE budget](idf-ups.md): each switch's PoE budget by class,
   what it draws from the wall, a rack UPS sized from the budgets with its runtime and heat, and its
   one-line.

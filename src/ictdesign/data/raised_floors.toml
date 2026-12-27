@@ -1,0 +1,171 @@
+# Raised floors (access floors): panels, the pedestals and stringers under them, and the numbers their
+# checks use. Read by ictdesign.spaces.raised_floor.
+#
+# [[panel]]: a panel and what its maker says it carries. design_lb is the load on one square inch
+# anywhere on the panel (its concentrated load), ultimate_lb the least it takes before it fails,
+# rolling_10_lb and rolling_10000_lb the load on one wheel for that many passes, uniform_psf the load
+# spread over the whole panel, impact_lb a dropped weight, open_percent its open area. A figure the
+# maker's document doesn't give is left out, and the checks then say it is unknown. Ratings are for
+# whole panels on their own understructure: makers say they don't hold for cut ones.
+# [[understructure]]: what one pedestal and one stringer carry.
+# [[rule]]: other numbers, their `basis` "published" or "ours" (our own choice, open to change).
+#
+# Panels carry generic names, with the maker's product in the source. Every value was read from the
+# maker's document by a text extractor and has to be checked against the document itself (#1140).
+
+[[panel]]
+slug = "concrete-1250"
+label = "Steel panel filled with concrete, 1,250 lb"
+kind = "solid"
+design_lb = 1250
+ultimate_lb = 2500
+rolling_10_lb = 1000
+rolling_10000_lb = 800
+impact_lb = 150
+weight_psf = 8.0
+source = "Tate, ConCore 1250 HPL bolted stringer specification, 24 in, Section 1.7; panel weight: ConCore 1250 data sheet, ECN 16502: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "concrete-1500"
+label = "Steel panel filled with concrete, 1,500 lb"
+kind = "solid"
+design_lb = 1500
+ultimate_lb = 3000
+rolling_10_lb = 1250
+rolling_10000_lb = 900
+impact_lb = 150
+source = "Tate, ConCore 1500 bare bolted stringer specification, 24 in, Section 1.8: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "concrete-2000"
+label = "Steel panel filled with concrete, 2,000 lb"
+kind = "solid"
+design_lb = 2000
+ultimate_lb = 4000
+rolling_10_lb = 1500
+rolling_10000_lb = 1100
+impact_lb = 200
+source = "Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 1.7: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "composite-1250"
+label = "Reinforced concrete panel in a steel pan, 1,250 lb"
+kind = "solid"
+design_lb = 1250
+ultimate_lb = 1800
+rolling_10_lb = 1300
+rolling_10000_lb = 900
+uniform_psf = 600
+source = "Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/8 in panel, cornerlock: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "composite-1500"
+label = "Reinforced concrete panel in a steel pan, 1,500 lb"
+kind = "solid"
+design_lb = 1500
+ultimate_lb = 2500
+rolling_10_lb = 1500
+rolling_10000_lb = 1250
+uniform_psf = 700
+source = "Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/8 in panel, stringer: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "composite-2000"
+label = "Reinforced concrete panel in a steel pan, 2,000 lb"
+kind = "solid"
+design_lb = 2000
+ultimate_lb = 2800
+rolling_10_lb = 1750
+rolling_10000_lb = 2000
+uniform_psf = 800
+source = "Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/2 in panel, stringer; its rolling load for 10 passes is printed lower than for 10,000, which looks like a mistake in the table or its reading: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "composite-2500"
+label = "Reinforced concrete panel in a steel pan, 2,500 lb"
+kind = "solid"
+design_lb = 2500
+ultimate_lb = 3100
+rolling_10_lb = 2000
+rolling_10000_lb = 2000
+uniform_psf = 900
+source = "Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/2 in panel, heavy-duty stringer: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "perforated-1250"
+label = "Perforated steel panel, 25% open, 1,250 lb"
+kind = "airflow"
+design_lb = 1250
+ultimate_lb = 2500
+impact_lb = 150
+weight_psf = 6.85
+open_percent = 25
+source = "Tate, DirectPerf 25% bolted stringer cut sheet; it gives no rolling load: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "grate-1000"
+label = "Steel grate, 56% open, 1,000 lb"
+kind = "airflow"
+design_lb = 1000
+ultimate_lb = 2000
+rolling_10_lb = 1000
+rolling_10000_lb = 800
+impact_lb = 100
+weight_psf = 6.25
+open_percent = 56
+source = "Tate, GrateAire bolted stringer brochure, load chart: read through a text extractor (needs validation, #1140)"
+
+[[panel]]
+slug = "directional-grate-2500"
+label = "Directional steel grate, 2,500 lb"
+kind = "airflow"
+design_lb = 2500
+ultimate_lb = 4000
+rolling_10_lb = 1500
+rolling_10000_lb = 1500
+impact_lb = 200
+source = "Tate, ConCore 1250 HPL bolted stringer specification, 24 in, Section 2.3, DirectAire; its open area is not given there: read through a text extractor (needs validation, #1140)"
+
+[[understructure]]
+slug = "bolted-stringer"
+label = "Pedestals with bolted 4 ft stringers"
+pedestal_lb = 6000
+overturning_in_lb = 1000
+stringer_lb = 450
+stringer_in = 48
+post_in = 0.875
+least_height_in = 6
+source = "Tate, ConCore 1250, 1500 and 2000 bolted stringer specifications, 24 in, performance Sections 1.7 and 1.8 (pedestal axial load, overturning moment, stringer load at midspan) and Section 2.2 (4 ft stringers in a basketweave, 7/8 in square tube, heights from 6 in): read through a text extractor (needs validation, #1140)"
+
+[[understructure]]
+slug = "va-least"
+label = "Pedestals and stringers, VA least values"
+pedestal_lb = 5000
+overturning_in_lb = 1000
+stringer_lb = 200
+stringer_in = 48
+source = "US Department of Veterans Affairs, Master Specification 09 69 00, Access Flooring, 1.3.B and 1.3.C: the least a floor has to have, for floors whose maker is not known; the stringer length is the usual one: read through a text extractor (needs validation, #1140)"
+
+[[rule]]
+slug = "wheel-share"
+value = 0.5
+basis = "published"
+source = "IBM, Power Systems site preparation, Floor construction and floor loading: while a rack is moved, one caster may carry up to half its weight (needs validation, #1140)"
+
+[[rule]]
+slug = "uneven-foot-share"
+value = 0.3333
+basis = "published"
+source = "IBM, Power Systems site preparation, Floor construction and floor loading: one panel may carry up to a third of a rack that stands on it, or a third of two racks side by side (needs validation, #1140)"
+
+[[rule]]
+slug = "dead-load-psf"
+value = 10
+basis = "published"
+source = "IBM, Power Systems site preparation, Floor construction and floor loading: 10 lb/ft² for a raised floor and its cables, used for a panel whose maker gives no weight (needs validation, #1140)"
+
+[[rule]]
+slug = "foot-inset-mm"
+value = 75
+basis = "ours"
+source = "Our own: a cabinet stands on four feet, 75 mm in from each side. Give the feet of the real cabinet when they are known"

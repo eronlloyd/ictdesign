@@ -266,7 +266,7 @@ VALIDATION = {
     "rf_passives": (373,), "av_displays": (411,), "av_devices": (411,), "av_speakers": (411,),
     "av_acoustics": (411,), "av_amplifiers": (411,), "av_microphones": (411,),
     "av_cameras": (411,), "av_equipment": (411,), "av_scheduling": (411,), "av_verify": (411,),
-    "av_transport": (411,),
+    "av_transport": (411,), "raised_floors": (1140,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
     "erces": (373,), "transport": (548,), "modules": (548,),
     "osp_structures": (670,), "underground": (670,), "strand": (670,),
