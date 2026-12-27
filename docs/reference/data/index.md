@@ -45,7 +45,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 45 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 50 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -142,19 +142,21 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
-| [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 38 |  |
+| [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 43 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 6 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 7 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`tenant_drops.toml`](tenant_drops.md) | drop | 3 |  |
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 35 |  |
+| [`tray_accessories.toml`](tray_accessories.md) | accessory | 8 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 42 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
+| [`tray_joints.toml`](tray_joints.md) | growth, joint | 8 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 6 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |

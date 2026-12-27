@@ -43,7 +43,6 @@ from .strut import (
     anchor,
     hole_factor,
     lateral_factor,
-    modulus_mpa,
     nut,
     rod,
     sag_ratio_default,
@@ -274,7 +273,7 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
         s = m.section
         own = (0.0, m.length_mm, s.weight_kg_per_m / 1000 * G_N_PER_KG)
         while True:
-            beam = _beam(m.length_mm, modulus_mpa() * s.inertia_mm4, at, points[m.name],
+            beam = _beam(m.length_mm, s.modulus_mpa * s.inertia_mm4, at, points[m.name],
                          [own, *spreads[m.name]])  # fmt: skip
             up = [(n, i) for i, n in enumerate(beam.reactions_n)
                   if not at_least(n / G_N_PER_KG, 0)]  # fmt: skip

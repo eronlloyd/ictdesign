@@ -346,7 +346,7 @@ tray's own weight is not in the product data, so add it from the maker's. For th
 >>> loads, over = support_loads(lay, plan)
 >>> worst = max(loads, key=lambda r: r.cable_kg)
 >>> worst.key, worst.tributary_m, worst.cable_kg, worst.rated_kg, round(worst.load_pct)
-('pathway:Row A:1:support:3', 2.133, 54.85, 272.2, 20)
+('pathway:Row A:1:support:3', 2.071, 53.24, 272.2, 20)
 >>> over
 []
 ```

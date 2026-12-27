@@ -808,10 +808,20 @@ def _apart(a: "Riser", b: "Riser") -> float:
     return hypot(a.x_mm - b.x_mm, a.y_mm - b.y_mm)
 
 
+def _band(a: Point, b: Point, half: float) -> tuple[Point, ...]:
+    """The outline of a run from ``a`` to ``b``, ``half`` wide on each side."""
+    size = dist(a, b)
+    nx, ny = -(b[1] - a[1]) / size * half, (b[0] - a[0]) / size * half
+    return ((a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny),
+            (a[0] - nx, a[1] - ny))  # fmt: skip
+
+
 def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
+                                            dict[tuple[str, int], tuple[Point, Point, float]],
                                             list[tuple[str, str, tuple[Point, ...]]]]:  # fmt: skip
     """The plan outlines of the layout's overhead trays as installed: each straight run's box
-    trimmed to the fittings at its ends, by pathway name and run (counted from 1), and each
+    trimmed to the fittings at its ends, by pathway name and run (counted from 1), the ends and
+    half width of each run at an angle to the walls, and each
     bend, tee and cross as its outline swept round its inside radius
     (``pathways.components.fitting_outline``), with its key and its pathway's name. A run
     with no straight segment (conduit, J-hooks) keeps its plain box."""
@@ -821,8 +831,9 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
     try:
         parts = components(layout)
     except ICTDesignError:  # a layout the pieces can't be worked out for: plain boxes
-        return {}, []
+        return {}, {}, []
     runs: dict[tuple[str, int], Box] = {}
+    slants: dict[tuple[str, int], tuple[Point, Point, float]] = {}
     # an imported pathway's one run has a key with no number of its own
     keys: dict[str, tuple[str, int]] = {}
     for w in layout.pathways:
@@ -837,6 +848,10 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
             name, n = keys[run]
             (x0, y0), (x1, y1) = plan[0], plan[-1]
             h = c.width_mm / 2
+            if abs(y1 - y0) > 1 and abs(x1 - x0) > 1:
+                first = slants.get((name, n), (plan[0],))[0]
+                slants[(name, n)] = (first, plan[-1], h)
+                continue
             if abs(y1 - y0) <= abs(x1 - x0):
                 box = (min(x0, x1), min(y0, y1) - h, max(x0, x1), max(y0, y1) + h)
             else:
@@ -856,7 +871,7 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
             outline, _edges = fitting_outline(c)
             if len(outline) >= 3:
                 fittings.append((c.key, c.pathway, tuple(outline)))
-    return runs, fittings
+    return runs, slants, fittings
 
 
 _DOOR_NUMBER = 8  # the longest name taken for a door's number, such as 1-104A
@@ -1354,7 +1369,7 @@ def floor_plan(
         racked[rack_key(layout, p)] = its
         if p.group:
             rows.setdefault(p.group.name, []).extend(its)
-    runs, fittings = _swept_outlines(layout)
+    runs, slants, fittings = _swept_outlines(layout)
     drawn: set[str] = set()
     groups: dict[str, list[PlacedRack]] = {}
     for p in racks:
@@ -1371,9 +1386,13 @@ def floor_plan(
         if w.kind == "overhead":
             style = "power" if w.service == "power" else "overhead"
             for n, plain in enumerate(w.boxes(), 1):
+                meta = ids.meta(run_key(w, n), "pathway")
+                if (w.name, n) in slants:  # a run at an angle to the walls
+                    d.add(Polygon(_band(*slants[w.name, n]), style=style, title=w.name, meta=meta))
+                    continue
                 pb = runs.get((w.name, n), plain)  # trimmed to the fittings at its ends
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
-                           meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
+                           meta=meta))  # fmt: skip
             for key, name, outline in fittings:  # swept round their inside radius
                 if name == w.name and key not in drawn:
                     drawn.add(key)
