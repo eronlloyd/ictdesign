@@ -441,6 +441,14 @@ uv run zensical serve
   shows drafts and future posts. A merged draft is public in the repository, so keep anything
   private out of it.
 
+### Package icons
+
+Each package has an icon, an SVG in
+[`overrides/.icons/ict`](https://github.com/eronlloyd/ictdesign/tree/main/overrides/.icons/ict).
+Write `:ict-spaces:` in a page to show one. Use them where a reader picks between areas of the
+library, such as an index or an area's title, and always beside the area's name. An icon is drawn
+on a 64-unit grid in the text's color, with one part in the accent.
+
 ### What goes on this site
 
 This site is for a reader who wants to look something up or get a task done: reference sheets,

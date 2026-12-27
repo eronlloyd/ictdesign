@@ -40,19 +40,20 @@ START = re.compile(r"<!-- how-to list: start[^>]*-->\n")
 END = "<!-- how-to list: end -->"
 CONFIG = ROOT / "zensical.toml"
 NAV_START, NAV_END = "    # how-to: start\n", "    # how-to: end\n"
-# The disciplines the guides are listed under, in order. A guide's ``group`` names one.
-GROUPS = (
-    "Cabling and fiber",
-    "Pathways",
-    "Spaces and data halls",
-    "Power and bonding",
-    "Networks and PON",
-    "Wireless",
-    "Security",
-    "A/V",
-    "Drawings and sheets",
-    "Automation and agents",
-)
+# The disciplines the guides are listed under, in order, each with its icon in
+# overrides/.icons/ict. A guide's ``group`` names one.
+GROUPS = {
+    "Cabling and fiber": "cabling",
+    "Pathways": "pathways",
+    "Spaces and data halls": "spaces",
+    "Power and bonding": "power",
+    "Networks and PON": "network",
+    "Wireless": "wireless",
+    "Security": "security",
+    "A/V": "av",
+    "Drawings and sheets": "draw",
+    "Automation and agents": "terminal",
+}
 
 
 TAGS = ROOT / "docs/blog/tags.md"
@@ -142,7 +143,7 @@ def block(found: list[Guide]) -> str:
     """The list as Markdown, a heading for each group, wrapped at 100 columns."""
     parts = []
     for name, guides in grouped(found):
-        lines = [f"## {name}", ""]
+        lines = [f"## :ict-{GROUPS[name]}: {name}", ""]
         for g in guides:
             lines += textwrap.wrap(f"- [{g.title}]({g.file}): {g.summary}", 100,
                                    subsequent_indent="  ", break_long_words=False,

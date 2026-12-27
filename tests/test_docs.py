@@ -541,8 +541,10 @@ def test_howto_guides_have_the_same_groups_on_the_index_and_in_the_navigation():
     index = (ROOT / "docs/howto/index.md").read_text(encoding="utf-8")
     listed = index.split("<!-- how-to list: start")[1].split("<!-- how-to list: end")[0]
     on_index = [
-        (part.split("\n", 1)[0], re.findall(r"^- \[.*?\]\((\S+\.md)\):", part, re.M))
+        # The heading's name comes after its icon.
+        (name.split(": ")[-1], re.findall(r"^- \[.*?\]\((\S+\.md)\):", part, re.M))
         for part in listed.split("\n## ")[1:]
+        for name in [part.split("\n", 1)[0]]
     ]
     config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
     [tab] = [item["Guides"] for item in config["project"]["nav"]
