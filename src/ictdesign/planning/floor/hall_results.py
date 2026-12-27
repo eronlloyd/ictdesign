@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from ...spaces.floor import Layout
     from .hall_file import HallFile
     from .pod_cables import PodCabling
+    from .pods import PodPlan
     from .racking import RackingFit
     from .rules import RuleSet
     from .search import Design, Found
@@ -135,12 +136,15 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
     notes = []
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
+    if found.crowded and found.designs:
+        notes.append(found.crowded + " The layouts listed keep the limit.")
     if found.designs:
         best = made[0].design
         closed = made[0].layout
         notes += _too_short(best.cabling)
         notes += _closed(hall, rules, closed)
         notes += _racked(made)
+        notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
         notes += _moved(hall, closed)
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
@@ -205,6 +209,25 @@ def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
              f"with {_count(blanks, 'blanking panel')}; "
              f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
     return notes + _first(hall.check_closed(closed, rules))
+
+
+def _distribution(plan: PodPlan) -> list[str]:
+    """Where each area with a rule stands, and which kinds of rack have the usual area."""
+    racks, areas = plan.racks, plan.racks.areas
+    if areas is None:
+        return []
+    rows: dict[str, set[int]] = {}
+    for c in plan.cabinets():
+        rows.setdefault(racks.area(c.kind), set()).add(plan.rows.row_number(c.line, c.row))
+    notes = [f"{a} racks stand in rows {', '.join(map(str, sorted(rows[a])))} "
+             f"(asked for: {' and '.join(r.name for r in areas.of(a))})."
+             for a in dict.fromkeys(r.area for r in areas.rule)]  # fmt: skip
+    given = {k for k, _ in areas.racks}
+    kinds = [k for k in (*racks.su, *(k for k, _ in racks.network)) if k not in given]
+    if kinds:
+        said = ", ".join(f"{k} {racks.area(k)}" for k in kinds)
+        notes.append(f"no area is given for some racks, so they have the usual one: {said}.")
+    return notes
 
 
 def _areas(hall: HallFile, closed: Layout, wrong: Iterable[Problem]) -> list[str]:
