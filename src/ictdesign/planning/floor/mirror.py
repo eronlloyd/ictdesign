@@ -68,7 +68,7 @@ def _back(span: Span, size: int) -> Span:
 
 
 def mirror_room(room: Room, axis: str = "x") -> Room:
-    """A room with its columns and doors reversed along one of the building's axes.
+    """A room with its columns, doors and areas reversed along one of the building's axes.
 
     Parameters
     ----------
@@ -98,7 +98,8 @@ def mirror_room(room: Room, axis: str = "x") -> Room:
     doors = [d if d.at_row_ends == along else replace(d, span_mm=_back(d.span_mm, size))
              for d in room.doors]  # fmt: skip
     doors.sort(key=lambda d: (d.at_row_ends, d.span_mm, d.name))
-    return replace(room, columns=tuple(sorted(box(c) for c in room.columns)), doors=tuple(doors))
+    return replace(room, columns=tuple(sorted(box(c) for c in room.columns)), doors=tuple(doors),
+                   areas=tuple(sorted(box(c) for c in room.areas)))  # fmt: skip
 
 
 def _alike(one: Room, two: Room) -> None:
@@ -288,6 +289,7 @@ def row_plans_for_both(one: Room, two: Room, spacing: Spacing, axis: str = "x", 
     both = replace(one, length_mm=min(one.length_mm, two.length_mm),
                    width_mm=min(one.width_mm, two.width_mm),
                    columns=tuple(sorted({*one.columns, *other.columns})),
+                   areas=tuple(sorted({*one.areas, *other.areas})),
                    doors=tuple(doors.values()))  # fmt: skip
     out = []
     for plan in row_plans(both, spacing, pairs=pairs, worth=worth):

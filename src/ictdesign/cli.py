@@ -669,7 +669,7 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
             found = advice.now
     except (ICTDesignError, OSError) as e:
         raise InputError(str(e)) from None
-    files = _hall_files(hall, found.designs, args) if args.out else []
+    files = _hall_files(hall, how["rules"], found.designs, args) if args.out else []
     data, text = _hall_data(hall, how["rules"], found, advice)
     data["files"] = files
     if files:
@@ -682,7 +682,7 @@ def _goals(rules, got) -> str:
     return ", ".join(f"{g.name.lower()} {got[g.id]:g}" for g in rules.goals)
 
 
-def _hall_files(hall, designs, args) -> list[str]:
+def _hall_files(hall, rules, designs, args) -> list[str]:
     """Each layout as a record, and a plan of the best with how full its trays are."""
     from .draw import svg_file
     from .planning.floor.hall_results import plan
@@ -695,13 +695,13 @@ def _hall_files(hall, designs, args) -> list[str]:
         raise InputError(f"cannot write {folder}: {e.strerror}") from None
     for n, d in enumerate(designs, 1):
         files.append(str(folder / f"layout-{n}.json"))
-        _write(files[-1], (dumps(hall.close(d.layout)) + "\n").encode())
+        _write(files[-1], (dumps(hall.finish(d.layout, rules)[0]) + "\n").encode())
     n = len(designs)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
     if designs:
         files.append(str(folder / "layout-1.svg"))
-        _write(files[-1], svg_file(plan(hall, designs[0])))
+        _write(files[-1], svg_file(plan(hall, designs[0], rules)))
     return files
 
 

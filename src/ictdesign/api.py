@@ -871,6 +871,7 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                            "Use ictutils hall-plan for a larger one.")  # fmt: skip
         _items([*room.column, *room.door], "The columns and doors")
         _items(list(file.cable), "cable")
+        _items(list(file.area), "area")
         by = rules_from(rules)
         until = monotonic() + SEARCH_SECONDS
         found = search(**file.request(by), stop=lambda: monotonic() > until)
@@ -898,7 +899,7 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
         else:
             from .draw.svg import to_svg
 
-            said["svg"] = to_svg(plan(file, found.designs[0]), standalone=True)
+            said["svg"] = to_svg(plan(file, found.designs[0], by), standalone=True)
             if len(said["svg"]) > MAX_SVG_CHARS:
                 raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
                                f"{MAX_SVG_CHARS:,}: leave svg out.")  # fmt: skip
