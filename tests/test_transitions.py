@@ -243,3 +243,15 @@ def test_conduits_branch_in_a_box(boxed):
         ["Pull box, 16 x 16 in"] if boxed else ["Junction box for 3 conduits, conduit:emt-53"]
     )
     assert rows["EMT box connector, conduit:emt-53"] == 6  # three free ends and three at the box
+
+
+def test_a_riser_is_fixed_to_a_wall_as_tall_as_it():
+    for top, kind in ((6500, "riser-support"), (4000, "support")):
+        wall = Keepout("Wall", rect(4300, 0, 150, 7000), "wall", 0, top)
+        lay = _layout(
+            Pathway("C-1", ((500, 3500), (4000, 3500)), 60, 2700, product="conduit:emt-53"),
+            Pathway("C-2", ((4000, 3500), (7500, 3500)), 60, 6800, product="conduit:emt-53"),
+            keepouts=[wall],
+        )
+        found = [c for c in components(lay) if ":support:" in c.key and "riser" in c.key]
+        assert {c.kind for c in found} == {kind}

@@ -1138,12 +1138,16 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
 
 def wall_by(layout: Layout, c: Component) -> tuple[tuple[float, float], float] | None:
     """The wall a riser stands by: the way to it in plan and how far it is from the riser's
-    center, when an edge of the floor or of a room is within reach of it behind or beside the
+    center, when an edge of the floor or of a room, or a wall drawn as a ``wall`` keepout as
+    tall as the riser, is within reach of it behind or beside the
     tray (``support_rules``' ``riser-wall``); None for a riser that stands free."""
     reach = in_to_mm(_support_rules()["riser-wall"]["within_in"])
     p, (ux, uy) = c.points[0][:2], c.arms[0]
     best = None
-    for outline in (layout.floor.outline, *(s.outline for s in layout.spaces)):
+    low, high = sorted((c.points[0][2], c.points[1][2]))
+    walls = [k.outline for k in layout.floor.keepouts if k.kind == "wall"
+             and k.z_min_mm <= low and (k.z_max_mm is None or k.z_max_mm >= high)]  # fmt: skip
+    for outline in (layout.floor.outline, *(s.outline for s in layout.spaces), *walls):
         for a, b in pairwise((*outline, outline[0])):
             if a == b:
                 continue

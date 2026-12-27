@@ -44,7 +44,11 @@ Three rules hold for all of them:
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> def three(length_mm=9000, z=2700):
 ...     ways = []
-...     kinds = ("Tray", "generic:ladder-12x4"), ("Conduit", "conduit:emt-53"), ("Hooks", "generic:jhook-4")
+...     kinds = (
+...         ("Tray", "generic:ladder-12x4"),
+...         ("Conduit", "conduit:emt-53"),
+...         ("Hooks", "generic:jhook-4"),
+...     )
 ...     for n, (name, kind) in enumerate(kinds):
 ...         y = 1000 + 1300 * n
 ...         points = ((400, y), (length_mm - 400, y))
@@ -162,7 +166,10 @@ the structural engineer's decision, and in a post-tensioned slab or beam it can 
 ## A column
 
 ```pycon
->>> columns = [Keepout(f"Column {n + 1}", rect(4200, 800 + 1300 * n, 400, 400), "column", 0, 3900) for n in range(3)]
+>>> columns = [
+...     Keepout(f"Column {n + 1}", rect(4200, 800 + 1300 * n, 400, 400), "column", 0, 3900)
+...     for n in range(3)
+... ]
 >>> hall = room(*columns)
 >>> for way, column in zip(three(), columns):
 ...     hall.pathways.append(go_around(way, column))
@@ -235,7 +242,9 @@ So the hooks hand over to a conduit or a riser tray:
 ...         one = replace(low, product=kind, width_mm=product(kind).outer_mm)
 ...         both.pathways += [
 ...             replace(one, name=f"{low.name} up", points=((start, y), (4500, y))),
-...             replace(one, name=f"{low.name} above", points=((4500, y), (8600, y)), elevation_mm=6800),
+...             replace(
+...                 one, name=f"{low.name} above", points=((4500, y), (8600, y)), elevation_mm=6800
+...             ),
 ...         ]
 ...     return both
 >>> from dataclasses import replace

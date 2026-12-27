@@ -1,0 +1,48 @@
+# Designing cable pathways
+
+Every cable needs something to lie in, run through or hang from. Above a ceiling that is one of three things: a **tray**, a
+**conduit** or a line of **J-hooks**. This guide teaches all three the same way, with the same questions, the same obstacles
+and the same route, so that you can set them side by side. Then it joins them, because most real routes use more than one.
+
+Everything is drawn and checked by code on the page, that you can run and change.
+
+![A ladder and a line of J-hooks change to conduits over a closed ceiling and back again, beside a conduit that runs straight through](images/closed-ceiling.svg)
+
+## Start here
+
+1. [Choosing between tray, conduit and J-hooks](choosing.md): six questions, and the same cables three ways.
+2. [Common obstacles, worked through](obstacles.md): closed ceilings, ducts, beams, columns, walls, floors and more, each
+   solved in all three.
+3. [Transitions](transitions.md): how many conduits carry a tray's cables across a closed ceiling, and back.
+
+## The three parts, topic by topic
+
+Each part stands alone. Read down a column to learn one, or across a row to compare:
+
+| | Tray | Conduit | J-hooks |
+| --- | --- | --- | --- |
+| **Use cases, and which kind** | [Overview](tray/index.md), [choosing a tray](tray/choosing.md) | [Overview and types](conduit/index.md) | [Overview](j-hooks/index.md) |
+| **The basics** | [Fundamentals](tray/fundamentals.md) | [Overview](conduit/index.md) | [Overview](j-hooks/index.md) |
+| **Parts gallery** | [Every fitting](tray/fittings.md), [accessories](tray/accessories.md) | [Every part](conduit/parts.md) | [Every hook](j-hooks/parts.md) |
+| **Count, fill and load** | [Fill and load](tray/sizing.md) | [Fill and size](conduit/sizing.md) | [Count, load and distance](j-hooks/sizing.md) |
+| **Turns, and around a column** | [Turns](tray/turns.md) | [Turns and arrays](conduit/turns.md) | [Turns](j-hooks/turns.md) |
+| **Over, under and up a wall** | [Elevation](tray/elevations.md), [risers](tray/risers.md) | [Elevation and risers](conduit/elevations.md) | [Elevation and risers](j-hooks/elevations.md) |
+| **Branches, sizes and crossings** | [Widths](tray/widths.md), [waterfalls](tray/waterfalls.md) | [Boxes and branches](conduit/branches.md) | [Branches and tiers](j-hooks/branches.md) |
+| **Supports and strength** | [Supports](tray/details.md), [weight limits](tray/strength.md) | [Supports and movement](conduit/supports.md) | [Supports and fasteners](j-hooks/supports.md) |
+| **Walls, floors and firestop** | [Penetrations](tray/penetrations.md) | [Ends, walls and floors](conduit/penetrations.md) | [Walls and floors](j-hooks/penetrations.md) |
+| **Joints and bonding** | [Splicing and bonding](tray/splicing.md) | [Bonding](conduit/penetrations.md#bonding) | [Bonding](j-hooks/penetrations.md#bonding) |
+| **The same full route** | [In tray](tray/full-route.md) | [In conduit](conduit/full-route.md) | [In J-hooks](j-hooks/full-route.md) |
+
+[Planning the route](tray/planning.md) is in the tray's part, and holds for all three.
+
+## Who it is for
+
+Designers who place pathways on a plan and answer for them later, and reviewers of their drawings. No other guide is needed
+first. To run the code, [install ictdesign](../../../intro/install.md).
+
+---
+
+The figures cited here come from makers' published documents and are still to be validated: check them against
+the product you buy and the code your project follows.
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide.

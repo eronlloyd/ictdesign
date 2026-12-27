@@ -122,7 +122,7 @@ A sold jumper can be as short as 16 in (400 mm), so measure the gap before you o
 - **The tray is an equipment grounding conductor** only if it is marked as one, with enough metal for the circuit. A
   steel tray can't serve above 600 A, whatever its size.
 
-The [telecommunications room guide](../telecom-room/index.md) has the busbars and the conductors that lead to them.
+The [telecommunications room guide](../../telecom-room/index.md) has the busbars and the conductors that lead to them.
 
 ---
 

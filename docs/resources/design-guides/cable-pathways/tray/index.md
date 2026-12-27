@@ -6,6 +6,9 @@ what each one is for, how to choose, how to size and hang it, and what goes wron
 uses all three, and with one route that makes every move a tray can make, both drawn and checked by code you can
 run.
 
+This part of [Designing cable pathways](../index.md) follows the same steps as the ones on
+[conduit](../conduit/index.md) and [J-hooks](../j-hooks/index.md), and ends on the same route.
+
 ![A ladder with rungs between two rails, a basket of welded wire, a ventilated trough with slots across its bottom and a solid trough, side by side](images/four-trays.svg)
 
 ## The short answer
