@@ -234,7 +234,7 @@ def _swings(layout: Layout) -> dict[tuple[str, str], float]:
     return {(c.containment.a, c.containment.b): c.leaf_mm for c in closures(layout)}
 
 
-def _swung(d: Drawing, c: Closure, jamb: Point, mid: Point, out: int) -> None:
+def _swung(d: Drawing, c: "Closure", jamb: Point, mid: Point, out: int) -> None:
     """A leaf open into the corridor, and the arc it swings through."""
     ux, uy = (0, out) if c.upright else (out, 0)
     long = c.leaf_mm
