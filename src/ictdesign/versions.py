@@ -582,9 +582,9 @@ def _list(numbers: list[int]) -> str:
 
 
 def diff(old: Package, new: Package) -> list[Change]:
-    """What is different in ``new``, in words: what moved in the room, which devices and cables
-    came and went, which markups were left or closed. Records of other kinds, and other files,
-    are only said to be different. Versions are left out.
+    """What is different in ``new``, in words: what moved in the room or on the floor, which
+    devices and cables came and went, which markups were left or closed. Records of other kinds,
+    and other files, are only said to be different. Versions are left out.
 
     Parameters
     ----------
@@ -639,6 +639,12 @@ def _room(a: Any, b: Any) -> list[tuple[str, str, str]]:
     return named + [(c.kind, c.item, c.message) for c in compare(a, b).changes]
 
 
+def _floor(a: Any, b: Any) -> list[tuple[str, str, str]]:
+    from .spaces.layout_changes import compare
+
+    return [(c.kind, c.name, c.message) for c in compare(a, b)]
+
+
 def _racks(a: Any, b: Any) -> list[tuple[str, str, str]]:
     from .design import compare
 
@@ -670,4 +676,4 @@ def _markups(a: Any, b: Any) -> list[tuple[str, str, str]]:
     return out
 
 
-_TELL = {"room-plan": _room, "design": _racks, "markups": _markups}
+_TELL = {"room-plan": _room, "layout": _floor, "design": _racks, "markups": _markups}
