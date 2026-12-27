@@ -678,7 +678,7 @@
     "Containment": {
       "type": "object",
       "title": "Containment",
-      "description": "Hot or cold aisle containment over the aisle between rack groups ``a`` and ``b`` (as ``Layout.aisles()`` names them, north or west one first): doors at its ends and a roof at ``height_mm`` above the floor (the tallest rack's top when None). Its doors slide, or ``swing`` out into the corridor in two leaves. ``spaces.containment`` closes every aisle of a kind and checks the floor around them.",
+      "description": "Hot or cold aisle containment over the aisle between rack groups ``a`` and ``b`` (as ``Layout.aisles()`` names them, north or west one first): doors at its ends and a roof at ``height_mm`` above the floor (the tallest rack's top when None). Its doors slide, or ``swing`` out into the corridor in two leaves, and leave ``door_mm`` clear: the aisle's whole width when None. ``spaces.containment`` closes every aisle of a kind and checks the floor around them.",
       "properties": {
         "a": {
           "type": "string"
@@ -710,6 +710,16 @@
         },
         "swing": {
           "type": "boolean"
+        },
+        "door_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

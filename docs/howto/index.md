@@ -96,6 +96,9 @@ package covers.
 - [Close the cold or hot aisles](close-the-aisles.md): contain a floor plan's cold or hot aisles:
   the doors at each end, the blanking panels every open position needs, and checks against the
   corridors, room doors, trays, ceiling, sprinklers and columns.
+- [Check equipment routes](equipment-routes.md): find how a crated cabinet or a lift gets from a
+  hall's door to every rack: the longest route, its tightest place, and the racks it can't get to,
+  with the door, column, tray or turn that stops it.
 - [Put power and cooling on a hall plan](power-and-cooling.md): coolant distribution units, power
   racks and busways on a hall's layout, each row and pod checked against its feed, and the heat
   density of each pod.

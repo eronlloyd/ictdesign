@@ -11,6 +11,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[[cable]]``: which cabinets send how many of them to which;
 * ``[containment]``: whether the hot or the cold aisles are closed, and how
   (``spaces.containment``); leave it out and none are;
+* ``[equipment]``: what has to get from which doors to every cabinet
+  (``planning.floor.equipment``);
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -41,16 +43,18 @@ from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
 from ...serialize import SerializationError, decode
 from ...spaces.containment import check_containment, close_aisles
-from ...spaces.floor import Floor, Keepout, Layout, rect
+from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
+from .equipment import EquipmentRoutes, Load, equipment_routes
 from .pod_cables import PodCable
 from .pods import PodRacks, PodTrays
 from .rows import Spacing
 from .rules import RuleError, RuleSet
 from .rules import load as load_rules
 
-__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallFile", "HallPods", "HallRoom",
+__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallEquipment", "HallFile",
+           "HallPods", "HallRoom",
            "HallSearch", "HallThing", "example", "load", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
@@ -61,19 +65,22 @@ EXAMPLES = ("hall.toml", "rules.toml")
 @dataclass(frozen=True, slots=True)
 class HallThing:
     """A column or a door of a made-up room: its ``name`` and its box, from the room's north-west
-    corner. A door's box is the opening in its wall."""
+    corner. A door's box is the opening in its wall, and ``height_mm`` how high it is, if known."""
 
     name: str
     x_mm: float
     y_mm: float
     width_mm: float
     depth_mm: float
+    height_mm: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class HallRoom:
     """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or,
-    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s."""
+    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. The
+    floor's rolling load for one wheel, ``rolling_kn``, is the structural engineer's to give: a
+    model doesn't have it."""
 
     ifc: str = ""
     space: str = ""
@@ -83,6 +90,7 @@ class HallRoom:
     ceiling_mm: float = 4000
     column: tuple[HallThing, ...] = ()
     door: tuple[HallThing, ...] = ()
+    rolling_kn: float | None = None
 
     def __post_init__(self):
         sized = self.length_mm is not None and self.width_mm is not None
@@ -130,14 +138,24 @@ class HallCable:
 @dataclass(frozen=True, slots=True)
 class HallContainment:
     """Which aisles to close, as ``spaces.containment.close_aisles`` has it: ``aisle`` is the
-    ``cold`` or the ``hot`` one, and ``height_mm`` the roof's height, each aisle's tallest cabinet
-    when left out."""
+    ``cold`` or the ``hot`` one, ``height_mm`` the roof's height, each aisle's tallest cabinet when
+    left out, and ``door_mm`` how wide its doors are, the whole aisle when left out."""
 
     aisle: Literal["cold", "hot"]
     height_mm: float | None = None
     roof: bool = True
     doors: bool = True
     swing: bool = False
+    door_mm: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HallEquipment:
+    """What has to get to every cabinet, each a ``planning.floor.equipment.Load``, and the
+    ``doors`` it may use, by name; ``*`` stands for any letters."""
+
+    doors: tuple[str, ...]
+    load: tuple[Load, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,6 +183,7 @@ class HallFile:
     cabinet: str = "generic-cabinet-42u-600x1070"
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
+    equipment: HallEquipment | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -194,18 +213,23 @@ class HallFile:
             if not path.is_file():
                 raise RuleError(f"room.ifc: there is no file {path}.")
             try:
-                return site_from_ifc(path, story=r.story or None, space=r.space or None)
+                read = site_from_ifc(path, story=r.story or None, space=r.space or None)
             except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
                 raise RuleError(f"room.ifc: {path} can't be used: {e}") from None
+            read.floor.structure = replace(read.floor.structure, rolling_kn=r.rolling_kn)
+            return read
         assert r.length_mm is not None
         assert r.width_mm is not None
         things = [
-            Keepout(t.name, rect(t.x_mm, t.y_mm, t.width_mm, t.depth_mm), kind)
+            Keepout(
+                t.name, rect(t.x_mm, t.y_mm, t.width_mm, t.depth_mm), kind, z_max_mm=t.height_mm
+            )  # fmt: skip
             for kind, every in (("column", r.column), ("door", r.door))
             for t in every
         ]
         floor = rect(0, 0, r.length_mm, r.width_mm)
-        return Layout(Floor(self.name, floor, things, ceiling_mm=r.ceiling_mm))
+        return Layout(Floor(self.name, floor, things, Structure(rolling_kn=r.rolling_kn),
+                            ceiling_mm=r.ceiling_mm))  # fmt: skip
 
     def close(self, layout: Layout) -> Layout:
         """A layout with the aisles closed that ``[containment]`` asks for.
@@ -224,7 +248,7 @@ class HallFile:
         if c is None:
             return layout
         return close_aisles(layout, c.aisle, height_mm=c.height_mm, roof=c.roof, doors=c.doors,
-                            swing=c.swing)  # fmt: skip
+                            swing=c.swing, door_mm=c.door_mm)  # fmt: skip
 
     def check_closed(self, layout: Layout, rules: RuleSet | None = None) -> list[Problem]:
         """What a closed layout's containments get in the way of, against the rules' narrowest
@@ -249,6 +273,27 @@ class HallFile:
                                   beside_column_mm=spacing.beside_column_mm)  # fmt: skip
         open_ = check_heights(replace(layout, containment=[]))
         return found + [p for p in check_heights(layout) if p not in open_]
+
+    def equipment_routes(self, layout: Layout) -> list[EquipmentRoutes]:
+        """The routes of each load ``[equipment]`` names through a layout.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, closed or not.
+
+        Returns
+        -------
+        list[EquipmentRoutes]
+            One for each load, or none when the file names no equipment.
+
+        Raises
+        ------
+        RuleError
+            The room has no such door.
+        """
+        e = self.equipment
+        return [equipment_routes(layout, load, e.doors) for load in e.load] if e else []
 
     def cables(self) -> list[PodCable]:
         """The cables, each with its assembly.

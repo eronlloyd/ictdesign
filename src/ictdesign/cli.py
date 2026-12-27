@@ -682,9 +682,13 @@ def _goals(rules, got) -> str:
     return ", ".join(f"{g.name.lower()} {got[g.id]:g}" for g in rules.goals)
 
 
+ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
+
+
 def _hall_files(hall, designs, args) -> list[str]:
     """Each layout as a record, and a plan of the best with how full its trays are."""
     from .draw import svg_file
+    from .planning.floor.equipment import add_route
     from .planning.floor.pod_cables import add_fills
     from .serialize import dumps
     from .spaces.floor import floor_plan
@@ -702,9 +706,13 @@ def _hall_files(hall, designs, args) -> list[str]:
         old.unlink()
     if designs:
         best = designs[0]
-        plan = floor_plan(hall.close(best.layout), clearances=False, problems=False)
+        closed = hall.close(best.layout)
+        plan = add_fills(floor_plan(closed, clearances=False, problems=False), best.cabling)
+        for n, routes in enumerate(hall.equipment_routes(closed)):
+            if routes.longest:
+                add_route(plan, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
         files.append(str(folder / "layout-1.svg"))
-        _write(files[-1], svg_file(add_fills(plan, best.cabling)))
+        _write(files[-1], svg_file(plan))
     return files
 
 
@@ -727,6 +735,7 @@ def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
     if found.designs:
         notes += _too_short(found.designs[0].cabling)
         notes += _closed(hall, rules, found.designs[0].layout)
+        notes += _moved(hall, found.designs[0].layout)
     data = {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most, "layouts": layouts,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
@@ -778,11 +787,27 @@ def _closed(hall, rules, layout) -> list[str]:
     notes = [f"{_count(len(aisles), f'{kind} aisle')} closed, "
              f"with {_count(blanks, 'blanking panel')}; "
              f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
+    return notes + _first(hall.check_closed(closed, rules))
+
+
+def _first(problems) -> list[str]:
+    """The first problem of each kind, and how many more there are."""
     kinds: dict[str, list[str]] = {}
-    for p in hall.check_closed(closed, rules):
+    for p in problems:
         kinds.setdefault(p.kind, []).append(p.message)
-    return notes + [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "")
-                    for m in kinds.values()]  # fmt: skip
+    return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
+
+
+def _moved(hall, layout) -> list[str]:
+    """How far each load of equipment goes in the best layout, and what is in its way."""
+    notes = []
+    for routes in hall.equipment_routes(hall.close(layout)):
+        if far := routes.longest:
+            notes.append(f"{routes.load.name}: the longest route is {far.length_m:.1f} m, from "
+                         f"{far.door} to {far.rack}; its tightest place is "
+                         f"{far.pinch.width_mm:g} mm wide.")  # fmt: skip
+        notes += _first(routes.problems)
+    return notes
 
 
 # --- packages -----------------------------------------------------------------------------------

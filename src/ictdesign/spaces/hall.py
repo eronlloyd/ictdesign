@@ -151,7 +151,8 @@ class Containment:
     """Hot or cold aisle containment over the aisle between rack groups ``a`` and ``b`` (as
     ``Layout.aisles()`` names them, north or west one first): doors at its ends and a roof at
     ``height_mm`` above the floor (the tallest rack's top when None). Its doors slide, or ``swing``
-    out into the corridor in two leaves. ``spaces.containment`` closes every aisle of a kind and
+    out into the corridor in two leaves, and leave ``door_mm`` clear: the aisle's whole width when
+    None. ``spaces.containment`` closes every aisle of a kind and
     checks the floor around them."""
 
     a: str
@@ -162,6 +163,7 @@ class Containment:
     doors: bool = True
     name: str = ""
     swing: bool = False
+    door_mm: float | None = None
 
     @property
     def label(self) -> str:
