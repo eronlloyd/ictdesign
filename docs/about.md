@@ -9,7 +9,7 @@ I'm Eron Lloyd. I started the project and I maintain it. This page is why, and w
 becomes.
 
 <div class="profile" markdown>
-![Photo of Eron Lloyd to come](images/about/portrait-placeholder.svg)
+![Eron Lloyd, smiling, in glasses and a dark blue polo shirt](images/about/eron-lloyd.webp)
 <div markdown>
 **Eron Lloyd**
 
