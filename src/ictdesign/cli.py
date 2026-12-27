@@ -692,9 +692,11 @@ def _goals(rules, got) -> str:
 
 
 def _hall_files(hall, made, args) -> list[str]:
-    """Each layout as a record, and a plan of the best with how full its trays are."""
+    """Each layout as a record, a plan of the best with how full its trays are and, when the hall
+    has fabrics, a list of its cables."""
     from .draw import svg_file
-    from .planning.floor.hall_results import plan
+    from .planning.floor.fabrics import cable_list
+    from .planning.floor.hall_results import every_cable, plan
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -708,9 +710,16 @@ def _hall_files(hall, made, args) -> list[str]:
     n = len(made)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
+    (folder / "layout-1-cables.csv").unlink(missing_ok=True)  # an earlier search's
     if made:
         files.append(str(folder / "layout-1.svg"))
         _write(files[-1], svg_file(plan(hall, made[0].design, made[0])))
+        if hall.fabrics():
+            files.append(str(folder / "layout-1-cables.csv"))
+            text = io.StringIO()
+            csv.writer(text, lineterminator="\n").writerows(
+                cable_list(every_cable(hall, made[0].design)))  # fmt: skip
+            _write(files[-1], text.getvalue().encode())
     return files
 
 
@@ -745,6 +754,13 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     if found.broken:
         by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())
         text += f"\nPlans ruled out by a limit: {by}."
+    if every := data.get("scenarios"):
+        lines = [(x["scenario"], x["cables"], x["tray"], x["tray_tier"], f"{x['fill_pct']:.4g}",
+                  "" if x["limit_pct"] is None else f"{x['limit_pct']:g}",
+                  "yes" if x["keeps"] else "no", x["adds_most"]) for x in every]  # fmt: skip
+        text += f"\n\nFabrics in layout 1, planned for {data['planned_for']}:\n"
+        text += _table(lines, ("Scenario", "Cables", "Tray nearest its limit", "Tray tier",
+                               "Fill (%)", "Limit (%)", "Keeps it", "Adds most"))  # fmt: skip
     if advice is not None:
         text += f"\n\n{advice}"
         data["advice"] = {

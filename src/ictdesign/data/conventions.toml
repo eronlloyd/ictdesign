@@ -271,6 +271,22 @@ captured = "2026-12-27"
 source = "ictdesign design convention"
 
 [[convention]]
+slug = "model-view-true-size"
+area = "drawings"
+rule = "In a 3D view, every part is drawn the size it is: a line that closes a gap between two parts of a face stays on the face, however thin it is."
+basis = "convention"
+severity = "error"
+kinds = []
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "tests/test_visible.py::test_a_cut_face_is_drawn_no_bigger_than_it_is",
+]
+data = []
+captured = "2026-12-27"
+source = "ictdesign design convention"
+
+[[convention]]
 slug = "trapeze-width"
 area = "pathways"
 rule = "A trapeze's strut runs 5 in past each side of what it carries, with room for a hold-down clamp between the tray and the rod, and its rods pass through it inside its ends."

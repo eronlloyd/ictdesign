@@ -146,7 +146,7 @@ def _flows(cabling: PodCabling, tier: int, at: tuple[float, float], along: Seque
         ends = ends[::-1]
     for names, p, (low, high) in ((along, at[0], ends[0]), ((across,), at[1], ends[1])):
         for tray in names:
-            for a, b, assembly, n, route in cabling._runs.get((tray, tier), ()):
+            for a, b, assembly, n, route, _ in cabling._runs.get((tray, tier), ()):
                 if a <= p + TOUCH_MM and b >= p - TOUCH_MM:
                     if a < p - TOUCH_MM:
                         arms[route, assembly][low] += n

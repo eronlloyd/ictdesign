@@ -181,6 +181,9 @@ package covers.
 - [Say which rows each area may use](area-rules.md): keep the MDA to the first rows of a pod, or any
   distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs
   a least distance apart.
+- [Lay several fabrics over one hall](fabric-maps.md): lay the cables of several networks over one
+  hall, keep each in a file that halls share, turn them on and off in scenarios, and see which one
+  fills a tray.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.

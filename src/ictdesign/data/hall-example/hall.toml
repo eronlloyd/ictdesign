@@ -76,6 +76,14 @@ within = "hall"
 in_turn = true
 tray_tier = 2
 
+# Several fabrics: give each cable above a fabric = "Production", name the files that hold the others
+# (put fabric_maps at the top of this file), and name the scenarios to compare.
+# fabric_maps = ["oobm.toml"]               # format = "ictdesign.fabric-map": a name, assemblies, cables
+#
+# [[scenario]]
+# name = "Day one"
+# fabrics = ["Production"]                  # [search] scenario = "Day one" plans for it; all are on if not
+
 # To close the hot or the cold aisles, take the marks off these lines. The search is the same.
 # [containment]
 # aisle = "cold"                            # or "hot"
