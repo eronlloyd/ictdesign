@@ -59,8 +59,15 @@ Layout  Pods  Fullest tray (%)  Longest walk to a door (m)  Pods left out
 5       7     22.3              37.693                      0
 
 No layout under these rules can hold more than 9 pods.
+
+Cables to buy for layout 1:
+Assembly   Listed by  Stock (m)  Longest run (m)  Quantity
+---------  ---------  ---------  ---------------  --------
+MPO cord   routed                18.09            55296
+MPO trunk  routed                37.39            768
 Note: the room is made up: give a building model (ifc) before relying on it.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg
+Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv
 ```
 
 Without `--quiet`, it says how far it is on standard error. `--workers 4` shares a large hall between four
@@ -69,6 +76,7 @@ processors and finds the same layouts. The folder then holds:
 - `layout-1.json` and so on: each layout as [a record](../standards/records.md), best first, to open in
   Python with `ictdesign.serialize.load`, check, change or [export to IFC](ifc.md);
 - `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
+- `layout-1-bom.csv`: [the cables to buy](cable-bom.md) for the best, by assembly and length;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
@@ -93,13 +101,20 @@ Layout  Pods  Fullest tray (%)  Longest walk to a door (m)  Pods left out
 
 No layout under these rules can hold more than 9 pods.
 
+Cables to buy for layout 1:
+Assembly   Listed by  Stock (m)  Longest run (m)  Quantity
+---------  ---------  ---------  ---------------  --------
+MPO cord   routed                18.09            55296
+MPO trunk  routed                37.39            768
+
 Pods: 8 under the rules as they are; 9 asked for.
 - Narrowest aisle from 1829 to 1676 mm: reaches 9. Ask: owner.
 - Narrowest corridor from 1830 to 1524 mm: no layout found reaches it, and none can pass 9.
 - Widest corridor from 3050 to 3660 mm: no layout found reaches it, and none can pass 9.
 - Widest aisle from 2440 to 3050 mm: no layout found reaches it, and none can pass 9.
 Note: the room is made up: give a building model (ifc) before relying on it.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg
+Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv
 ```
 
 Only the changes that `rules.toml` lists under `try` are tested, and `ask` says who has to agree.
