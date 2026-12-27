@@ -269,7 +269,7 @@ def _pathway_penetrant(layout: Layout, w) -> str:
     return "cable-tray"
 
 
-def _takes_tray(s: Sleeve, w: Pathway) -> bool:
+def _takes_tray(s: "Sleeve", w: Pathway) -> bool:
     """Whether a wall opening is a slot large enough for the tray itself to go through."""
     from .components import carrier_of
 
