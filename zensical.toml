@@ -366,6 +366,7 @@ nav = [
       { "planning.floor.circulation" = "reference/planning/floor/circulation.md" },
       { "planning.floor.equipment" = "reference/planning/floor/equipment.md" },
       { "planning.floor.hall_file" = "reference/planning/floor/hall_file.md" },
+      { "planning.floor.hall_results" = "reference/planning/floor/hall_results.md" },
       { "planning.floor.mirror" = "reference/planning/floor/mirror.md" },
       { "planning.floor.open_floor" = "reference/planning/floor/open_floor.md" },
       { "planning.floor.pod_bridges" = "reference/planning/floor/pod_bridges.md" },

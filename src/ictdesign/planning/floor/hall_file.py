@@ -55,7 +55,8 @@ from .rules import load as load_rules
 
 __all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallEquipment", "HallFile",
            "HallPods", "HallRoom",
-           "HallSearch", "HallThing", "example", "load", "write_example"]  # fmt: skip
+           "HallSearch", "HallThing", "example", "example_texts", "load", "loads",
+           "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
 SCHEMA = 1
@@ -331,8 +332,13 @@ class HallFile:
             raise RuleError("\n".join(wrong))
         return out
 
-    def request(self) -> dict[str, Any]:
+    def request(self, rules: RuleSet | None = None) -> dict[str, Any]:
         """The arguments of ``search`` and ``advise``, by name.
+
+        Parameters
+        ----------
+        rules
+            The rules to use in place of those in its rule file, which then isn't read.
 
         Returns
         -------
@@ -349,7 +355,7 @@ class HallFile:
             rack = Rack(rack_type(self.cabinet))
         except (KeyError, ValueError) as e:
             raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
-        return {"room": self.layout(), "rules": self.ruleset(),
+        return {"room": self.layout(), "rules": rules or self.ruleset(),
                 "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas),
                 "cables": self.cables(), "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
@@ -383,6 +389,27 @@ def load(path: str | Path) -> HallFile:
     return _read(text, str(path), str(path.parent))
 
 
+def loads(text: str) -> HallFile:
+    """Read a hall from the text of its file.
+
+    Parameters
+    ----------
+    text
+        The TOML. A building model or a rule file it names is looked for in the current folder.
+
+    Returns
+    -------
+    HallFile
+        What it says.
+
+    Raises
+    ------
+    RuleError
+        As ``load``.
+    """
+    return _read(text, "The hall", ".")
+
+
 def _read(text: str, what: str, folder: str) -> HallFile:
     try:
         d = tomllib.loads(text)
@@ -410,6 +437,13 @@ def example() -> HallFile:
                  str(folder))  # fmt: skip
 
 
+def example_texts() -> tuple[str, str]:
+    """The text of the example's two files, the hall and its rules."""
+    hall, rules = (_example_folder().joinpath(name).read_text(encoding="utf-8")
+                   for name in EXAMPLES)  # fmt: skip
+    return hall, rules
+
+
 def write_example(folder: str | Path) -> list[Path]:
     """Write the example's two files, the hall and its rules, to start from.
 
@@ -433,7 +467,6 @@ def write_example(folder: str | Path) -> list[Path]:
         if path.exists():
             raise RuleError(f"{path} is there already: nothing was written.")
     Path(folder).mkdir(parents=True, exist_ok=True)
-    for path in out:
-        text = _example_folder().joinpath(path.name).read_text(encoding="utf-8")
+    for path, text in zip(out, example_texts(), strict=True):
         path.write_text(text, encoding="utf-8")
     return out
