@@ -35,6 +35,7 @@ and what makes one better. `hall.toml` says the rest:
 | Which rows each area may use | `[distribution]` | [The MDA in the first rows of a pod](area-rules.md), and the like. Any row, when it is left out |
 | What to keep free | `[grid]`, `[[area]]` | The floor's tiles, and [areas reserved](reserve-floor-areas.md) for a lift, staging or later growth. None are when it is left out |
 | Racking on the floor | `[racking]` | [Posts and beams that carry the trays](hall-racking.md). They hang from the building when it is left out |
+| Ceiling grids | `[ceiling]` | The [makers' ceiling grids](ceiling-grid.md#compare-the-makers-ceilings) that hold the hung trays at their full rated load, the fewest hangers first |
 | A raised floor | `[raised_floor]` | [Its height and panel, and what each cabinet weighs full](raised-floor-hall.md). The cabinets stand on the slab when it is left out |
 | Cameras, Wi-Fi and lights | `[cameras]`, `[wireless]`, `[lights]` | [What each must do](hall-devices.md); the best layout then gets them. None are placed when they are left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
