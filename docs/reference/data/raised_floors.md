@@ -17,6 +17,8 @@ spread over the whole panel, impact_lb a dropped weight, open_percent its open a
 maker's document doesn't give is left out, and the checks then say it is unknown. Ratings are for
 whole panels on their own understructure: makers say they don't hold for cut ones.
 [[understructure]]: what one pedestal and one stringer carry.
+[[bracket]]: what holds a tray to the pedestals, and what one of them carries.
+[[cutout]]: the opening a cable grommet needs in a panel, in its middle or at its edge.
 [[rule]]: other numbers, their `basis` "published" or "ours" (our own choice, open to change).
 
 Panels carry generic names, with the maker's product in the source. Where two of a maker's documents
@@ -74,7 +76,7 @@ check it against the document it names (#1140).
 
 ## `[[rule]]`
 
-9 rows.
+14 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
@@ -87,6 +89,11 @@ check it against the document it names (#1140).
 | ramp-rise-mm | 760 | published | [7] |
 | ramp-rail-mm | 50 | ours | [8] |
 | least-cut-mm | 150 | ours | [9] |
+| framing-depth-mm | 75 | ours | [10] |
+| tray-clear-mm | 50 | ours | [11] |
+| post-clear-mm | 10 | ours | [12] |
+| base-mm | 102 | published | [13] |
+| cutout-edge-mm | 103.5 | published | [14] |
 
 **Sources**
 
@@ -99,3 +106,34 @@ check it against the document it names (#1140).
 7. 2010 ADA Standards for Accessible Design, 405.6: the most a ramp rises before a level landing (needs validation, #1140)
 8. Our own: the room for a curb or rail along each side of a ramp
 9. Our own: a strip of panel narrower than this along a wall is hard to cut and to hold, so the tile grid is moved to avoid it
+10. Our own: from the top of the floor to the underside of its stringers, for a panel about 35 mm deep at its edge (Tate, ConCore data sheets, 1 3/8 in at corners) on a stringer about 32 mm deep, rounded up. Give the real floor's when it is known
+11. Our own: from the top of a tray to the underside of the stringers, for hands and for cables on their way out
+12. Our own: between the side of a tray and a pedestal's post
+13. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.2.E: at least 16 in² of bearing, here as a plate 4 in square (needs validation, #1140)
+14. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.4.A, option A: where it puts a cutout inside a panel, 4.075 in from the edge; used here as the least (needs validation, #1140)
+
+## `[[bracket]]`
+
+1 row.
+
+| `slug` | `label` | `load_lb` | Source |
+|---|---|---|---|
+| basket-bracket | Bracket under a wire basket tray | 337 | [1] |
+
+**Sources**
+
+1. Legrand Cablofil, UFS under floor support bracket, product sheet, fixed level under a raised floor: read from the maker's web page (needs validation, #1140)
+
+## `[[cutout]]`
+
+2 rows.
+
+| `slug` | `label` | `long_mm` | `short_mm` | Source |
+|---|---|---|---|---|
+| grommet-middle | Brush grommet inside a panel | 235 | 171 | [1] |
+| grommet-edge | Brush grommet at a panel's edge, its long side along it | 235 | 190 | [2] |
+
+**Sources**
+
+1. Upsite, KoldLok 1010 and 3030 installation guide, tile interior: 9 1/4 by 6 3/4 in (needs validation, #1140)
+2. Upsite, KoldLok 1010 and 3030 installation guide, tile edge, long edge: 9 1/4 by 7 1/2 in (needs validation, #1140)

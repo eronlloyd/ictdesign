@@ -286,6 +286,9 @@ class RaisedFloor:
         Boxes that go through the floor, such as building columns.
     under_slug
         Its pedestals and stringers.
+    cutouts
+        Openings cut in its panels for cables (``pathways.underfloor``). A panel with one counts
+        as cut.
     """
 
     outline: tuple[Point, ...]
@@ -295,6 +298,7 @@ class RaisedFloor:
     changed: Mapping[str, str] = field(default_factory=dict)
     columns: tuple[Box, ...] = ()
     under_slug: str = "bolted-stringer"
+    cutouts: tuple[Box, ...] = ()
 
     def __post_init__(self) -> None:
         least = self.under.least_height_mm
@@ -387,7 +391,9 @@ class RaisedFloor:
                        for c in self.columns):  # fmt: skip
                     continue
                 name = f"{g.x_label(i)}{g.y_label(j)}"
-                cut = area < whole - 1 or any(boxes_overlap(box, c) for c in self.columns)
+                cut = area < whole - 1 or any(
+                    boxes_overlap(box, c) for c in (*self.columns, *self.cutouts)
+                )
                 slug = self.changed.get(name, self.panel_slug)
                 out.append(Tile(name, box, panel(slug), cut))
         return tuple(out)
@@ -815,6 +821,9 @@ def framing_plan(floor: RaisedFloor, loads: Iterable[FloorLoad] = (), *,
     for col in floor.columns:
         d.add(Rect(col[0], col[1], col[2] - col[0], col[3] - col[1], fill="#718096", stroke=ink,
                    width=line, layer="underfloor/columns"))  # fmt: skip
+    for a, b, c, e in floor.cutouts:
+        d.add(Rect(a, b, c - a, e - b, fill="#ffffff", stroke=ink, width=line,
+                   layer="grid/cutouts", title="Cable cutout"))  # fmt: skip
     for f in found:
         a, b, c, e = f.box
         d.add(Rect(a, b, c - a, e - b, fill="none", stroke="#2b6cb0", width=3 * line,
@@ -822,7 +831,10 @@ def framing_plan(floor: RaisedFloor, loads: Iterable[FloorLoad] = (), *,
         for x, y in f.feet:
             d.add(Rect(x - em / 4, y - em / 4, em / 2, em / 2, fill="#2b6cb0", stroke="none",
                        layer="equipment"))  # fmt: skip
-        d.add(Text((a + c) / 2, b + (e - b) / 4, f.name, em, color="#2b6cb0", layer="equipment"))
+        x, y = (a + c) / 2, b + (e - b) / 4
+        if any(boxes_overlap((a, y - em / 2, c, y + em / 2), hole) for hole in floor.cutouts):
+            y = e - (e - b) / 4  # the name goes to the other half
+        d.add(Text(x, y, f.name, em, color="#2b6cb0", layer="equipment"))
     for p in result.pedestals:
         d.add(Circle(p.x_mm, p.y_mm, em / 4, fill=red if p.name in bad else ink, stroke="#ffffff",
                      width=line / 2, layer="underfloor/pedestals",
