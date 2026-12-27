@@ -93,6 +93,9 @@ package covers.
 - [Keep crossing cables apart with a cable bridge](cable-bridges.md): an optional plate over a cross
   fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a
   drawing to scale, and where in a hall one is worth a look.
+- [Close the cold or hot aisles](close-the-aisles.md): contain a floor plan's cold or hot aisles:
+  the doors at each end, the blanking panels every open position needs, and checks against the
+  corridors, room doors, trays, ceiling, sprinklers and columns.
 - [Put power and cooling on a hall plan](power-and-cooling.md): coolant distribution units, power
   racks and busways on a hall's layout, each row and pod checked against its feed, and the heat
   density of each pod.

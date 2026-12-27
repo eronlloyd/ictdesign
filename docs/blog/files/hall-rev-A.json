@@ -13590,6 +13590,12 @@
     "type": "Style",
     "width": 24
    },
+   "containment-blank": {
+    "layer": "equipment/containment",
+    "stroke": "#7a4a00",
+    "type": "Style",
+    "width": 60
+   },
    "containment-door": {
     "fill": "#ffffff",
     "layer": "equipment/containment",
@@ -13604,6 +13610,18 @@
     "stroke": "#b42318",
     "type": "Style",
     "width": 24
+   },
+   "containment-leaf": {
+    "layer": "equipment/containment",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 40
+   },
+   "containment-swing": {
+    "layer": "equipment/containment",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 8
    },
    "device": {
     "fill": "#ffffff",
@@ -14062,7 +14080,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:18132707c86bdf8a82bbcba2c145d6c486ef6874c7be13d2ebefa42c7d75152c",
+ "hash": "sha256:fe806417d19aaf4d8fb470fbcd5b96864e75e78020f3e73a1dfbb5f40024af1e",
  "library": "0.6.0",
  "revision": {
   "by": "EL",

@@ -139,6 +139,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
+| [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 38 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |
