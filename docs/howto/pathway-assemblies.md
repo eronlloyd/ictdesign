@@ -156,7 +156,8 @@ error (anchor-load): rod-1: the beam clamp holds 185.1 kg, over its 149.7 kg rat
 weight is not in the library: add it with `kg_per_m`. The ratings need validation, and the
 building's structure and any seismic bracing stay with the structural engineer.
 
-When nothing may hang from the building, [racking that stands on the floor](pod-racking.md) holds the
+[A ceiling grid](ceiling-grid.md) carries trays, lights and equipment together, and a bridge between two
+beams holds a trapeze where there is no structure overhead. When nothing may hang from the building, [racking that stands on the floor](pod-racking.md) holds the
 trays instead.
 
 ## A conduit run
