@@ -728,7 +728,6 @@ def _plan(s: Score) -> Drawing:
     from ..draw import Dim, Drawing, Group, Layer, Rect, Text, text_width
     from ..spaces.floor import floor_plan
     from .floor.pod_cables import add_fills
-    from .floor.pods import MDA_ROLE, NETWORK_ROLE, SU_ROLE
 
     plan, layout = s.cabling.plan, s.cabling.layout
     d = floor_plan(layout, clearances=False, problems=False, title="")
@@ -782,7 +781,7 @@ def _plan(s: Score) -> Drawing:
     bounds = d.bounds()
     assert bounds is not None
     x, y = bounds[0], bounds[3] + size
-    for role in (SU_ROLE, NETWORK_ROLE, MDA_ROLE):
+    for role in plan.racks.roles():
         d.add(
             Rect(x, y, size * 1.5, size, fill=role.color, layer="names"),
             Text(x + size * 2, y + size / 2, role.name, size, anchor="start", layer="names"),

@@ -16,6 +16,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
   its tiles, by a corner and a size, or by a size and the door it is near
   (``planning.floor.areas``);
+* ``[distribution]``: which distribution area (MDA, IDA, HDA, ZDA or EDA) each kind of rack is in,
+  and which rows each area may stand in (``planning.floor.distribution``);
 * ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
   (``planning.floor.racking``); leave it out and they hang from the building;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
@@ -52,6 +54,7 @@ from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
 from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
+from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .pod_cables import PodCable
 from .pods import PodPlan, PodRacks, PodTrays
@@ -61,8 +64,8 @@ from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT
 
-__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallEquipment", "HallFile",
-           "HallGrid", "HallPods", "HallRoom",
+__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallDistribution",
+           "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
            "HallSearch", "HallThing", "example", "example_texts", "load", "loads",
            "write_example"]  # fmt: skip
 
@@ -180,6 +183,15 @@ class HallGrid:
 
 
 @dataclass(frozen=True, slots=True)
+class HallDistribution:
+    """The distribution area each kind of rack is in (``racks``), and each ``rule`` for the rows an
+    area may stand in, as ``planning.floor.distribution`` has them."""
+
+    racks: dict[str, str] = field(default_factory=dict)
+    rule: tuple[AreaRule, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HallSearch:
     """How to search, as ``planning.floor.search.search`` takes it."""
 
@@ -207,6 +219,7 @@ class HallFile:
     equipment: HallEquipment | None = None
     grid: HallGrid | None = None
     area: tuple[ReservedArea, ...] = ()
+    distribution: HallDistribution | None = None
     racking: HallRacking | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
@@ -487,9 +500,11 @@ class HallFile:
         except (KeyError, ValueError) as e:
             raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
         r = self.racking
+        d = self.distribution
+        areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
         gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         return {"room": self.layout(), "rules": rules or self.ruleset(),
-                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas),
+                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas),
                 "cables": self.cables(), "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps}  # fmt: skip

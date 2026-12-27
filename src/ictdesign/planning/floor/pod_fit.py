@@ -157,11 +157,13 @@ class _Most:
 
     def __init__(self, racks: PodRacks, mda_lines: Sequence[int], clean: int, touched: int):
         self.racks, self.mda_lines, self.clean, self.touched = racks, mda_lines, clean, touched
+        # area rules may put more than one MDA beside a corridor
+        self.ruled = bool(racks.areas and racks.areas.of("MDA"))
         self.pods = cache(self._pods)
 
-    def _pods(self, whole: Side, less: Side) -> tuple[int, int | None]:
-        """The most pods, and the most beside an MDA (None where it doesn't fit), when a line no
-        column touches holds ``whole`` and one that a column does ``less``."""
+    def _pods(self, whole: Side, less: Side) -> tuple[int | None, ...]:
+        """The most pods, and the most beside each number of MDAs (None where they don't fit), when
+        a line no column touches holds ``whole`` and one that a column does ``less``."""
         r, clean, touched = self.racks, self.clean, self.touched
         takes: list[tuple[int, int]] = []  # the fewest lines of each kind for one pod
         for b in range(touched + 1):
@@ -176,6 +178,11 @@ class _Most:
             for b in range(touched + 1):
                 most[a][b] = max((1 + most[a - x][b - y] for x, y in takes if x <= a and y <= b),
                                  default=0)  # fmt: skip
+        if self.ruled:
+            return tuple(max((most[clean - a][touched - b] for a in range(clean + 1)
+                              for b in range(touched + 1) if a + b >= m
+                              and a * whole[1] + b * less[1] >= m * r.mda), default=None)
+                         for m in range(r.mdas + 1))  # fmt: skip
         beside = max((most[clean - n + b][touched - b] for n in self.mda_lines
                       for b in range(max(0, n - clean), min(n, touched) + 1)
                       if (n - b) * whole[1] + b * less[1] >= r.mda), default=None)  # fmt: skip
@@ -200,11 +207,10 @@ def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
                     k1, k2 = one.cabinets, two.cabinets
                     whole = (k1 // size + k2 // size, k1 + k2)
                     less = ((k1 - l1) // size + (k2 - l2) // size, k1 + k2 - l1 - l2)
-                    plain, beside = most.pods(whole, less)
                     rows, losses = (*way.rows, one, two), (*way.losses, l1, l2)
                     end = two.x_mm + along.s.long_mm(k2)
                     start = along.past(end)
-                    for more, m in ((plain, mdas), (beside, mdas + 1)):
+                    for m, more in enumerate(most.pods(whole, less), mdas):
                         if more is None or m > racks.mdas:
                             continue
                         n = pods + more
