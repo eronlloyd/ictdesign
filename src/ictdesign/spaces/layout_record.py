@@ -156,10 +156,12 @@ def _options(hint: Any) -> list:
 
 
 def _subclasses(cls: type) -> list[type]:
+    """A model and those made from it. A subclass that is no dataclass of its own only behaves
+    differently, so it is not another kind of entry."""
     out = [cls]
     sub: type
     for sub in cls.__subclasses__():
-        if is_dataclass(sub):
+        if "__dataclass_fields__" in vars(sub):
             out += [s for s in _subclasses(sub) if s not in out]
     return out
 

@@ -154,3 +154,6 @@ A cabinet keeps 1200 mm before and behind it free of an area; the setting `besid
 [the rule file](layout-rules.md) changes that. An area may stand in a corridor only where the corridor
 keeps its least width beside it. The plan never holds more pods than it would without the areas, and
 usually fewer: the search removes the cabinets that would stand there.
+
+[Put a hall plan on a raised floor](raised-floor-hall.md) lays panels on the same tiles, and checks them under each area's
+weight.

@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 from ...geometry.plan import bounding_box
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
+from ...spaces.raised_floor import load_text
 from ...supports.racking import tube
 from .areas import RESERVED, add_grid
 from .cable_bom import CableBill, cable_bill
@@ -35,6 +36,7 @@ from .hall_wifi import add_access_points
 from .lights import add_lights
 from .open_floor import floor_left_m2
 from .pod_cables import add_fills, cabling
+from .raised import add_raised
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -44,12 +46,14 @@ if TYPE_CHECKING:
     from ...problems import Problem
     from ...spaces.floor import Layout
     from .cameras import CameraPlan
+    from .equipment import EquipmentRoutes
     from .hall_file import HallFile
     from .hall_wifi import WirelessPlan
     from .lights import LightPlan
     from .pod_cables import PodCabling
     from .pods import PodPlan
     from .racking import RackingFit
+    from .raised import RaisedHall
     from .rules import RuleSet
     from .search import Design, Found
 
@@ -172,11 +176,15 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
         and the fabric that ``adds_most`` to that tray. When it has cables, ``bill`` is the best
         layout's bill of materials for every fabric (``bill``), with one line for all the cables of
-        an assembly that have no stock length.
+        an assembly that have no stock length. When it has a raised floor, ``raised_floor`` says of
+        the best layout: how many tiles take each of its ``panels``, the ``stronger`` panel of each
+        tile that needs one, the tiles that need ``support``, the ``pedestals`` and what the
+        heaviest puts on the slab, and whether it is ``ok``.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
     billed = None
+    floor: dict[str, Any] = {}
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
     if found.crowded and found.designs:
@@ -191,7 +199,11 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _racked(made)
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
-        notes += _moved(hall, closed)
+        routes = hall.equipment_routes(closed)
+        notes += _moved(hall, routes)
+        if up := hall.check_floor(best.plan, closed, routes):
+            notes += _raised(up)
+            floor = {"raised_floor": _floor(up)}
         notes += _hung(made[0])
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
@@ -202,15 +214,15 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                          **({"wireless": _wireless(m.wireless)} if m.wireless else {}),
                          **({"lights": _lights(m.lights)} if m.lights else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
-            **_scenarios(hall, rules, made),
+            **_scenarios(hall, rules, made), **floor,
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
 def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
     """A layout as a floor plan, with how full its trays are, the fabrics in them, its closed
-    aisles, its racking, its reserved areas and floor grid, and the longest route of each load of
-    equipment.
+    aisles, its racking, its reserved areas, floor grid and raised floor, and the longest route of
+    each load of equipment.
 
     Parameters
     ----------
@@ -231,8 +243,10 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     d = add_fills(_bare(made), design.cabling)
     if planned := hall.planned():
         add_fabrics(d, design.cabling, planned.name, order=hall.fabrics())
-    if hall.grid or hall.area:
-        add_grid(d, closed, hall.floor_grid(closed) if hall.grid else None)
+    if up := hall.check_floor(design.plan, closed):
+        add_raised(d, up)
+    if hall.grid or hall.area or up:
+        add_grid(d, closed, hall.floor_grid(closed) if hall.grid or up else None)
     for n, routes in enumerate(hall.equipment_routes(closed)):
         if routes.longest:
             add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
@@ -382,7 +396,7 @@ def _scenarios(hall: HallFile, rules: RuleSet, made: Sequence[Finished]) -> dict
 
 
 def _count(n: int, one: str) -> str:
-    return f"{n} {one if n == 1 else one + 's'}"
+    return f"{n:,} {one if n == 1 else one + 's'}"
 
 
 def _too_short(cabling: PodCabling, stock: Mapping[str, object]) -> list[str]:
@@ -483,13 +497,60 @@ def _first(problems: Iterable[Problem]) -> list[str]:
     return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
 
 
-def _moved(hall: HallFile, closed: Layout) -> list[str]:
+def _tiles(names: Sequence[str]) -> str:
+    """How many tiles, and the first few."""
+    more = len(names) - 4
+    return (f"{_count(len(names), 'tile')} ({', '.join(names[:4])}"
+            f"{f' and {more:,} more' if more > 0 else ''})")  # fmt: skip
+
+
+def _floor(up: RaisedHall) -> dict[str, Any]:
+    """A hall's raised floor in numbers."""
+    return {"height_mm": up.floor.height_mm, "panels": dict(up.panels()),
+            "pedestals": len(up.floor.pedestals), "stronger": dict(up.stronger),
+            "support": list(up.support), "heaviest_pedestal_kn": up.result.heaviest.load_kn,
+            "ok": up.ok}  # fmt: skip
+
+
+def _raised(up: RaisedHall) -> list[str]:
+    """What the raised floor under the best layout takes."""
+    laid = ", ".join(f"{n:,} of “{label}”" for label, n in up.panels())
+    top = up.result.heaviest
+    notes = [f"raised floor, {up.floor.height_mm:g} mm: {_count(len(up.floor.tiles), 'tile')}, "
+             f"{laid}. The heaviest pedestal puts {load_text(top.load_kn)} on the slab, at "
+             f"{up.floor.grid.location(top.x_mm, top.y_mm)}, for the structural engineer "
+             "to check."]  # fmt: skip
+    if up.stronger:
+        notes.append(f"A stronger panel is laid at {_tiles(tuple(up.stronger))}.")
+    if up.support:
+        notes.append(f"More pedestals are needed under {_tiles(up.support)}: a cabinet stands on a "
+                     "cut panel, or a corner has no pedestal.")  # fmt: skip
+    for posts, what in (
+        (up.posts_by_base, "a pedestal's base"),
+        (up.posts_by_stringer, "a stringer"),
+    ):
+        if posts:
+            stand = "stands" if len(posts) == 1 else "stand"
+            notes.append(f"{_count(len(posts), 'racking post')} {stand} where {what} is "
+                         f"({posts[0]} first): the floor's maker has to frame around "
+                         f"{'it' if len(posts) == 1 else 'them'}.")  # fmt: skip
+    if up.unweighed:
+        notes.append(
+            f"No weight is given for {_count(len(up.unweighed), 'cabinet')} "
+            f"({up.unweighed[0]} first), so each counts empty: give raised_floor.weight_kg."
+        )
+    return notes + _first(up.problems)
+
+
+def _moved(hall: HallFile, every: Iterable[EquipmentRoutes]) -> list[str]:
     """How far each load of equipment goes in the best layout, and what is in its way."""
     notes = []
-    for routes in hall.equipment_routes(closed):
+    for routes in every:
         if far := routes.longest:
             notes.append(f"{routes.load.name}: the longest route is {far.length_m:.1f} m, from "
                          f"{far.door} to {far.rack}; its tightest place is "
                          f"{far.pinch.width_mm:g} mm wide.")  # fmt: skip
-        notes += _first(routes.problems)
+        # A raised floor is checked panel by panel, not by one rating for all of it.
+        skip = "floor" if hall.raised_floor else ""
+        notes += _first(p for p in routes.problems if p.kind != skip)
     return notes

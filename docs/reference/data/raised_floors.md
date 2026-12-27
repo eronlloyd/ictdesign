@@ -13,7 +13,8 @@ checks use. Read by ictdesign.spaces.raised_floor.
 [[panel]]: a panel and what its maker says it carries. design_lb is the load on one square inch
 anywhere on the panel (its concentrated load), ultimate_lb the least it takes before it fails,
 rolling_10_lb and rolling_10000_lb the load on one wheel for that many passes, uniform_psf the load
-spread over the whole panel, impact_lb a dropped weight, open_percent its open area. A figure the
+spread over the whole panel, impact_lb a dropped weight, open_percent its open area, needs what has
+to be under it for those figures, when that is not the usual understructure. A figure the
 maker's document doesn't give is left out, and the checks then say it is unknown. Ratings are for
 whole panels on their own understructure: makers say they don't hold for cut ones.
 [[understructure]]: what one pedestal and one stringer carry.
@@ -31,20 +32,20 @@ check it against the document it names (#1140).
 
 12 rows.
 
-| `slug` | `label` | `kind` | `design_lb` | `ultimate_lb` | `rolling_10_lb` | `rolling_10000_lb` | `impact_lb` | `weight_psf` | `uniform_psf` | `open_percent` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| concrete-1250 | Steel panel filled with concrete, 1,250 lb | solid | 1250 | 2500 | 1000 | 800 | 150 | 8 |  |  | [1] |
-| concrete-1500 | Steel panel filled with concrete, 1,500 lb | solid | 1500 | 3000 | 1250 | 900 | 150 | 9 |  |  | [2] |
-| concrete-2000 | Steel panel filled with concrete, 2,000 lb | solid | 2000 | 4000 | 1500 | 1100 | 200 |  |  |  | [3] |
-| concrete-2500 | Steel panel filled with concrete, 2,500 lb | solid | 2500 | 5000 | 2000 | 2000 | 200 |  |  |  | [4] |
-| concrete-3000 | Steel panel filled with concrete, 3,000 lb | solid | 3000 | 6000 | 2700 | 2400 | 300 |  |  |  | [5] |
-| composite-1250 | Reinforced concrete panel in a steel pan, 1,250 lb | solid | 1250 | 1800 | 1200 | 800 | 150 |  | 600 |  | [6] |
-| composite-1500 | Reinforced concrete panel in a steel pan, 1,500 lb | solid | 1500 | 2500 | 1500 | 1250 | 150 |  | 700 |  | [7] |
-| composite-2500 | Reinforced concrete panel in a steel pan, 2,500 lb | solid | 2500 | 3100 | 2000 | 1750 | 150 |  | 900 |  | [8] |
-| perforated-1250 | Perforated steel panel, 25% open, 1,250 lb | airflow | 1250 | 2500 |  |  | 150 | 6.85 |  | 25 | [9] |
-| grate-1000 | Aluminum grate, 56% open, 1,000 lb | airflow | 1000 | 2000 | 1000 | 800 | 100 | 6.25 |  | 56 | [10] |
-| directional-grate-1500 | Directional aluminum grate, 60% open, 1,500 lb | airflow | 1500 | 2500 | 1250 | 1000 | 150 |  |  | 60 | [11] |
-| directional-grate-2500 | Directional steel grate, 68% open, 2,500 lb | airflow | 2500 | 4000 | 1500 | 1500 | 200 |  |  | 68 | [12] |
+| `slug` | `label` | `kind` | `design_lb` | `ultimate_lb` | `rolling_10_lb` | `rolling_10000_lb` | `impact_lb` | `weight_psf` | `needs` | `uniform_psf` | `open_percent` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| concrete-1250 | Steel panel filled with concrete, 1,250 lb | solid | 1250 | 2500 | 1000 | 800 | 150 | 8 |  |  |  | [1] |
+| concrete-1500 | Steel panel filled with concrete, 1,500 lb | solid | 1500 | 3000 | 1250 | 900 | 150 | 9 |  |  |  | [2] |
+| concrete-2000 | Steel panel filled with concrete, 2,000 lb | solid | 2000 | 4000 | 1500 | 1100 | 200 |  |  |  |  | [3] |
+| concrete-2500 | Steel panel filled with concrete, 2,500 lb | solid | 2500 | 5000 | 2000 | 2000 | 200 |  |  |  |  | [4] |
+| concrete-3000 | Steel panel filled with concrete, 3,000 lb | solid | 3000 | 6000 | 2700 | 2400 | 300 |  | 2 in deep stringers |  |  | [5] |
+| composite-1250 | Reinforced concrete panel in a steel pan, 1,250 lb | solid | 1250 | 1800 | 1200 | 800 | 150 |  |  | 600 |  | [6] |
+| composite-1500 | Reinforced concrete panel in a steel pan, 1,500 lb | solid | 1500 | 2500 | 1500 | 1250 | 150 |  |  | 700 |  | [7] |
+| composite-2500 | Reinforced concrete panel in a steel pan, 2,500 lb | solid | 2500 | 3100 | 2000 | 1750 | 150 |  |  | 900 |  | [8] |
+| perforated-1250 | Perforated steel panel, 25% open, 1,250 lb | airflow | 1250 | 2500 |  |  | 150 | 6.85 |  |  | 25 | [9] |
+| grate-1000 | Aluminum grate, 56% open, 1,000 lb | airflow | 1000 | 2000 | 1000 | 800 | 100 | 6.25 |  |  | 56 | [10] |
+| directional-grate-1500 | Directional aluminum grate, 60% open, 1,500 lb | airflow | 1500 | 2500 | 1250 | 1000 | 150 |  |  |  | 60 | [11] |
+| directional-grate-2500 | Directional steel grate, 68% open, 2,500 lb | airflow | 2500 | 4000 | 1500 | 1500 | 200 |  |  |  | 68 | [12] |
 
 **Sources**
 
