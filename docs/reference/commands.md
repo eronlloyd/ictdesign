@@ -177,6 +177,24 @@ Find the best layouts of a data hall, from one TOML file.
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 
+## `ictutils hall score`
+
+Say what a hall's layout yields, or compare two layouts.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `halls` | the hall's file, as hall-plan reads it, or two to compare |
+| `--layout` *LAYOUT* | which layout, by hall-plan's number (default: 1); give it twice to compare two layouts |
+| `-o`, `--out` *OUT* | write the scores as sheets, PDF |
+| `--searched` *SEARCHED* | where hall-plan kept its search (its folder's searched), to read it again instead of searching |
+| `--ra` *RA* | an SU is this reference architecture's, such as dgx-gb200 |
+| `--su-gpus` *SU_GPUS* | the GPUs in an SU |
+| `--su-kw` *SU_KW* | what an SU's compute racks draw |
+| `--rack-kg` *RACK_KG* | what a kind of cabinet weighs loaded, such as 'GPU*=1472' (default `[]`) |
+| `--floor-rating` *FLOOR_RATING* | the load the floor may carry, from the structural engineer |
+| `--workers` *WORKERS* | how many processes to search with (default: 1) (default `1`) |
+
 ## `ictutils pack`
 
 Make one *.ict file from the folder of a design.
