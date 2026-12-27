@@ -72,6 +72,7 @@ nav = [
         { "Report on cable trays from one JSON file" = "howto/tray-study-file.md" },
         { "Work with a pathway system" = "howto/pathway-systems.md" },
         { "Count what a room's trays are made of" = "howto/pathway-assemblies.md" },
+        { "Take cables through a wall" = "howto/cable-sleeves.md" },
         { "Keep crossing cables apart with a cable bridge" = "howto/cable-bridges.md" },
         { "Carry a pod's trays on racking" = "howto/pod-racking.md" },
         { "Stand a whole hall's trays on racking" = "howto/hall-racking.md" },

@@ -447,7 +447,18 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     out += [Occurrence(f"racking:{r.name}", cast("AssemblyType", r)) for r in layout.racking]
     if bonding:
         out = _bonding(layout, out)
-    return out + _conduit_ends(layout, parts)
+    return out + _conduit_ends(layout, parts) + _sleeves(layout)
+
+
+def _sleeves(layout: Layout) -> list[Occurrence]:
+    """The sleeves and firestop devices that name their product (``pathways.sleeves``)."""
+    from .drops import Sleeve
+    from .sleeves import assembly
+
+    return [Occurrence(f"sleeve:{s.tag}", assembly(s),
+                       Placement(_q(s.x_mm), _q(s.y_mm), _q(s.elevation_mm or 0.0),
+                                 _q(s.facing_deg) % 360))
+            for s in layout.pathway_items if isinstance(s, Sleeve) and s.product]  # fmt: skip
 
 
 def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
