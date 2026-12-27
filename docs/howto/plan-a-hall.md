@@ -35,6 +35,7 @@ and what makes one better. `hall.toml` says the rest:
 | Which rows each area may use | `[distribution]` | [The MDA in the first rows of a pod](area-rules.md), and the like. Any row, when it is left out |
 | What to keep free | `[grid]`, `[[area]]` | The floor's tiles, and [areas reserved](reserve-floor-areas.md) for a lift, staging or later growth. None are when it is left out |
 | Racking on the floor | `[racking]` | [Posts and beams that carry the trays](hall-racking.md). They hang from the building when it is left out |
+| A raised floor | `[raised_floor]` | [Its height and panel, and what each cabinet weighs full](raised-floor-hall.md). The cabinets stand on the slab when it is left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
 
 Every number in the example is made up. Replace them with your project's, and give the building model

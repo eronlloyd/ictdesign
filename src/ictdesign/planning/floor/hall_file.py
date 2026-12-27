@@ -25,6 +25,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   and which rows each area may stand in (``planning.floor.distribution``);
 * ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
   (``planning.floor.racking``); leave it out and they hang from the building;
+* ``[raised_floor]``: the raised floor the cabinets stand on, its panel and what each kind of
+  cabinet weighs when full (``planning.floor.raised``); its tiles are those of ``[grid]``. Leave it
+  out and they stand on the slab. Every height in the file is over the raised floor;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -61,13 +64,14 @@ from ...spaces.containment import check_containment, close_aisles
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
-from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
+from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
 from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .fabrics import ALL, Scenario
 from .pod_cables import PodCable, _known
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
+from .raised import HallRaisedFloor, RaisedHall, check_raised
 from .rows import Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
@@ -246,6 +250,7 @@ class HallFile:
     area: tuple[ReservedArea, ...] = ()
     distribution: HallDistribution | None = None
     racking: HallRacking | None = None
+    raised_floor: HallRaisedFloor | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -303,6 +308,9 @@ class HallFile:
         r = self.room
         if r.distributed_kn_m2 is not None:
             floor = replace(floor, distributed_kn_m2=r.distributed_kn_m2)
+        if up := self.raised_floor:
+            tile = _mm((self.grid or HallGrid()).tile, "grid: tile")
+            floor = replace(floor, raised_floor_mm=up.height_mm, tile_mm=tile)
         return replace(floor, rolling_kn=r.rolling_kn)
 
     def floor_grid(self, layout: Layout) -> FloorGrid:
@@ -463,6 +471,37 @@ class HallFile:
         """
         want = self.racking
         return best_racking([plan], lambda _: layout, want)[0] if want else None
+
+    def check_floor(self, plan: PodPlan, layout: Layout,
+                    routes: Sequence[EquipmentRoutes] | None = None
+                    ) -> RaisedHall | None:  # fmt: skip
+        """The raised floor of ``[raised_floor]`` under a layout (``raised.check_raised``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, with its racking up and its areas in place.
+        routes
+            Its ``equipment_routes``, when they were found already.
+
+        Returns
+        -------
+        RaisedHall | None
+            The floor to lay and what is wrong with it, or None when the file has none.
+
+        Raises
+        ------
+        RuleError
+            The floor can't be laid.
+        """
+        if self.raised_floor is None:
+            return None
+        return check_raised(layout, self.floor_grid(layout), self.raised_floor,
+                            kinds={c.name: c.kind for c in plan.cabinets()}, areas=self.area,
+                            routes=self.equipment_routes(layout) if routes is None else routes
+                            )  # fmt: skip
 
     def cables(self) -> list[PodCable]:
         """The cables, its own and its fabric maps', each with its assembly and its fabric.

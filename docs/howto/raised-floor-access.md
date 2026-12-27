@@ -155,3 +155,4 @@ floor's maker which ones to use.
   and pedestals once they stand.
 - [Check equipment routes](equipment-routes.md): doors, heights and turns on the way.
 - [Fit rows of cabinets around a room's columns](rows-around-columns.md).
+- [Put a hall plan on a raised floor](raised-floor-hall.md): these checks on a planned hall.

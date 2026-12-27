@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cache, cached_property
 from typing import TYPE_CHECKING, Any
@@ -92,7 +92,8 @@ class Panel:
     """A floor panel and its maker's ratings, None where the maker gives none: the ``design_kn``
     on one small spot, the ``ultimate_kn`` it takes before it fails, the load on one wheel for
     ten passes and for ten thousand, the ``uniform_kn_m2`` spread over it, and the share of it
-    that is open. ``kind`` is ``solid`` or ``airflow``."""
+    that is open. ``kind`` is ``solid`` or ``airflow``. ``needs`` is what has to be under it for
+    those ratings, when that is not the usual understructure."""
 
     slug: str
     label: str
@@ -105,6 +106,7 @@ class Panel:
     weight_kn_m2: float | None
     open_percent: float
     source: str
+    needs: str = ""
 
     def rolling_kn(self, passes: int = FEW_PASSES) -> float | None:
         """The load one wheel may bring over it.
@@ -130,7 +132,7 @@ def _panels() -> dict[str, Panel]:
         out[slug] = Panel(slug, r["label"], r["kind"], lbf_to_n(r["design_lb"]) / 1000,
                           lbf_to_n(r["ultimate_lb"]) / 1000, _kn(r, "rolling_10_lb"),
                           _kn(r, "rolling_10000_lb"), psf["uniform_psf"], psf["weight_psf"],
-                          r.get("open_percent", 0), r["source"])  # fmt: skip
+                          r.get("open_percent", 0), r["source"], r.get("needs", ""))  # fmt: skip
     return out
 
 
@@ -244,6 +246,12 @@ def understructure(slug: str = "bolted-stringer") -> Understructure:
 
 
 # --- the floor -----------------------------------------------------------------------------
+
+
+def _cells(grid: Grid, box: Box) -> Iterator[tuple[int, int]]:
+    """The columns and rows of a grid's cells that a box touches."""
+    (i0, j0), (i1, j1) = grid.cell(*box[:2]), grid.cell(*box[2:])
+    yield from ((i, j) for j in range(j0, j1 + 1) for i in range(i0, i1 + 1))
 
 
 @dataclass(frozen=True, slots=True)
@@ -378,6 +386,10 @@ class RaisedFloor:
         whole = g.pitch_mm * g.py
         cols = math.ceil((x1 - g.origin_mm[0] - COINCIDENT_MM) / g.pitch_mm)
         rows = math.ceil((y1 - g.origin_mm[1] - COINCIDENT_MM) / g.py)
+        holes: dict[tuple[int, int], list[Box]] = {}
+        for c in (*self.columns, *self.cutouts):
+            for cell in _cells(g, c):
+                holes.setdefault(cell, []).append(c)
         out = []
         for j in range(rows):
             for i in range(cols):
@@ -389,12 +401,10 @@ class RaisedFloor:
                     continue
                 box = bounding_box(part)
                 if any(c[0] <= box[0] and c[1] <= box[1] and box[2] <= c[2] and box[3] <= c[3]
-                       for c in self.columns):  # fmt: skip
+                       for c in holes.get((i, j), ()) if c in self.columns):  # fmt: skip
                     continue
-                name = f"{g.x_label(i)}{g.y_label(j)}"
-                cut = area < whole - 1 or any(
-                    boxes_overlap(box, c) for c in (*self.columns, *self.cutouts)
-                )
+                name = g.tile_name(i, j)
+                cut = area < whole - 1 or any(boxes_overlap(box, c) for c in holes.get((i, j), ()))
                 slug = self.changed.get(name, self.panel_slug)
                 out.append(Tile(name, box, panel(slug), cut))
         return tuple(out)
@@ -419,7 +429,7 @@ class RaisedFloor:
         i, j = self.grid.cell(*place)
         if i < 0 or j < 0:
             return None
-        t = self._by_name.get(f"{self.grid.x_label(i)}{self.grid.y_label(j)}")
+        t = self._by_name.get(self.grid.tile_name(i, j))
         e = COINCIDENT_MM
         if t and t.box[0] - e <= place[0] <= t.box[2] + e and t.box[1] - e <= place[1] <= (
                 t.box[3] + e):  # fmt: skip
@@ -623,7 +633,8 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     foot is over the design load, but the feet on the tile add up to more), ``cut-panel`` (a
     foot on a cut panel, which has no rating) and ``corner`` (a loaded tile has a corner in a
     column or past a wall, where the floor's maker has to frame it: its share of the load is in
-    no pedestal here).
+    no pedestal here) and ``understructure`` (a panel has its ratings only on something else than
+    the usual pedestals and stringers).
 
     Parameters
     ----------
@@ -638,7 +649,9 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
         The loads and the problems.
     """
     found = list(loads)
-    problems: list[Problem] = []
+    problems = [Problem("understructure", f"{p.label}: it has this rating only on {p.needs}.",
+                        (p.slug,), "warning", _SOURCE)
+                for p in dict.fromkeys(t.panel for t in floor.tiles) if p.needs]  # fmt: skip
     on: dict[str, list[tuple[FloorLoad, Point]]] = {}
     for f in found:
         off = 0
@@ -651,6 +664,10 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
         if off:
             what = "1 foot is" if off == 1 else f"{off} feet are"
             problems.append(Problem("off-floor", f"{f.name}: {what} on no tile.", (f.name,)))
+    near: dict[tuple[int, int], list[FloorLoad]] = {}
+    for f in found:
+        for cell in _cells(floor.grid, f.box):
+            near.setdefault(cell, []).append(f)
     down = {(p.x_mm, p.y_mm): 0.0 for p in floor.pedestals}
     out = []
     for t in floor.tiles:
@@ -663,7 +680,8 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
         for corner, kn in carried:
             if corner in down:
                 down[corner] += kn
-        over = [f for f in found if _overlap_mm2(f.box, t.box) > 1]
+        middle = floor.grid.cell((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2)
+        over = [f for f in near.get(middle, ()) if _overlap_mm2(f.box, t.box) > 1]
         if not (here or over):
             continue
         names = tuple(dict.fromkeys(f.name for f, _ in here))
@@ -844,9 +862,10 @@ def framing_plan(floor: RaisedFloor, loads: Iterable[FloorLoad] = (), *,
     d.add(Polygon(tuple(floor.outline), fill="none", stroke=ink, width=4 * line, layer="grid/room"))
     seen: set[str] = set()
     for t in floor.tiles:
-        name = t.name
-        for label, at in ((name[:2], ((t.box[0] + t.box[2]) / 2, y0 - em)),
-                          (name[2:], (x0 - 1.1 * em, (t.box[1] + t.box[3]) / 2))):  # fmt: skip
+        x, y = (t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2
+        i, j = g.cell(x, y)
+        for label, at in ((g.x_label(i), (x, y0 - em)),
+                          (g.y_label(j), (x0 - 1.1 * em, y))):  # fmt: skip
             if label not in seen:
                 seen.add(label)
                 d.add(Text(*at, label, em * 0.7, color=steel, layer="dimensions"))

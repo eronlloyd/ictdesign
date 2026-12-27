@@ -197,6 +197,9 @@ package covers.
 - [Bond a raised floor](raised-floor-bonding.md): bond a raised floor: a grid of conductors clamped
   to the pedestals, tied to the room's busbar, with a bond of its own for each rack and tray,
   checked, drawn and listed.
+- [Put a hall plan on a raised floor](raised-floor-hall.md): stand a planned hall on a raised floor:
+  the panels under every cabinet and along the way in, the tiles that need a stronger panel or more
+  pedestals, and racking posts that go through to the slab.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
