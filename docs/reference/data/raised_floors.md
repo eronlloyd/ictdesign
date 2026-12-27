@@ -14,7 +14,9 @@ checks use. Read by ictdesign.spaces.raised_floor.
 anywhere on the panel (its concentrated load), ultimate_lb the least it takes before it fails,
 rolling_10_lb and rolling_10000_lb the load on one wheel for that many passes, uniform_psf the load
 spread over the whole panel, impact_lb a dropped weight, open_percent its open area, needs what has
-to be under it for those figures, when that is not the usual understructure. A figure the
+to be under it for those figures, when that is not the usual understructure. An airflow panel has
+airflow_cfm, what comes through at 0.1 in of water under it, damper_cfm, the same with its damper
+wide open, and capture_percent, the share of its air that the cabinet beside it takes in. A figure the
 maker's document doesn't give is left out, and the checks then say it is unknown. Ratings are for
 whole panels on their own understructure: makers say they don't hold for cut ones.
 [[understructure]]: what one pedestal and one stringer carry.
@@ -32,20 +34,20 @@ check it against the document it names (#1140).
 
 12 rows.
 
-| `slug` | `label` | `kind` | `design_lb` | `ultimate_lb` | `rolling_10_lb` | `rolling_10000_lb` | `impact_lb` | `weight_psf` | `needs` | `uniform_psf` | `open_percent` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| concrete-1250 | Steel panel filled with concrete, 1,250 lb | solid | 1250 | 2500 | 1000 | 800 | 150 | 8 |  |  |  | [1] |
-| concrete-1500 | Steel panel filled with concrete, 1,500 lb | solid | 1500 | 3000 | 1250 | 900 | 150 | 9 |  |  |  | [2] |
-| concrete-2000 | Steel panel filled with concrete, 2,000 lb | solid | 2000 | 4000 | 1500 | 1100 | 200 |  |  |  |  | [3] |
-| concrete-2500 | Steel panel filled with concrete, 2,500 lb | solid | 2500 | 5000 | 2000 | 2000 | 200 |  |  |  |  | [4] |
-| concrete-3000 | Steel panel filled with concrete, 3,000 lb | solid | 3000 | 6000 | 2700 | 2400 | 300 |  | 2 in deep stringers |  |  | [5] |
-| composite-1250 | Reinforced concrete panel in a steel pan, 1,250 lb | solid | 1250 | 1800 | 1200 | 800 | 150 |  |  | 600 |  | [6] |
-| composite-1500 | Reinforced concrete panel in a steel pan, 1,500 lb | solid | 1500 | 2500 | 1500 | 1250 | 150 |  |  | 700 |  | [7] |
-| composite-2500 | Reinforced concrete panel in a steel pan, 2,500 lb | solid | 2500 | 3100 | 2000 | 1750 | 150 |  |  | 900 |  | [8] |
-| perforated-1250 | Perforated steel panel, 25% open, 1,250 lb | airflow | 1250 | 2500 |  |  | 150 | 6.85 |  |  | 25 | [9] |
-| grate-1000 | Aluminum grate, 56% open, 1,000 lb | airflow | 1000 | 2000 | 1000 | 800 | 100 | 6.25 |  |  | 56 | [10] |
-| directional-grate-1500 | Directional aluminum grate, 60% open, 1,500 lb | airflow | 1500 | 2500 | 1250 | 1000 | 150 |  |  |  | 60 | [11] |
-| directional-grate-2500 | Directional steel grate, 68% open, 2,500 lb | airflow | 2500 | 4000 | 1500 | 1500 | 200 |  |  |  | 68 | [12] |
+| `slug` | `label` | `kind` | `design_lb` | `ultimate_lb` | `rolling_10_lb` | `rolling_10000_lb` | `impact_lb` | `weight_psf` | `needs` | `uniform_psf` | `open_percent` | `airflow_cfm` | `damper_cfm` | `capture_percent` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| concrete-1250 | Steel panel filled with concrete, 1,250 lb | solid | 1250 | 2500 | 1000 | 800 | 150 | 8 |  |  |  |  |  |  | [1] |
+| concrete-1500 | Steel panel filled with concrete, 1,500 lb | solid | 1500 | 3000 | 1250 | 900 | 150 | 9 |  |  |  |  |  |  | [2] |
+| concrete-2000 | Steel panel filled with concrete, 2,000 lb | solid | 2000 | 4000 | 1500 | 1100 | 200 |  |  |  |  |  |  |  | [3] |
+| concrete-2500 | Steel panel filled with concrete, 2,500 lb | solid | 2500 | 5000 | 2000 | 2000 | 200 |  |  |  |  |  |  |  | [4] |
+| concrete-3000 | Steel panel filled with concrete, 3,000 lb | solid | 3000 | 6000 | 2700 | 2400 | 300 |  | 2 in deep stringers |  |  |  |  |  | [5] |
+| composite-1250 | Reinforced concrete panel in a steel pan, 1,250 lb | solid | 1250 | 1800 | 1200 | 800 | 150 |  |  | 600 |  |  |  |  | [6] |
+| composite-1500 | Reinforced concrete panel in a steel pan, 1,500 lb | solid | 1500 | 2500 | 1500 | 1250 | 150 |  |  | 700 |  |  |  |  | [7] |
+| composite-2500 | Reinforced concrete panel in a steel pan, 2,500 lb | solid | 2500 | 3100 | 2000 | 1750 | 150 |  |  | 900 |  |  |  |  | [8] |
+| perforated-1250 | Perforated steel panel, 25% open, 1,250 lb | airflow | 1250 | 2500 |  |  | 150 | 6.85 |  |  | 25 | 765 | 574 | 93 | [9] |
+| grate-1000 | Aluminum grate, 56% open, 1,000 lb | airflow | 1000 | 2000 | 1000 | 800 | 100 | 6.25 |  |  | 56 | 2100 |  | 50 | [10] |
+| directional-grate-1500 | Directional aluminum grate, 60% open, 1,500 lb | airflow | 1500 | 2500 | 1250 | 1000 | 150 |  |  |  | 60 | 2775 |  | 93 | [11] |
+| directional-grate-2500 | Directional steel grate, 68% open, 2,500 lb | airflow | 2500 | 4000 | 1500 | 1500 | 200 |  |  |  | 68 | 2850 |  | 93 | [12] |
 
 **Sources**
 
@@ -57,8 +59,8 @@ check it against the document it names (#1140).
 6. Haworth, TecCrete Application Guide, 2010, pp. 14 and 75, 1 1/8 in panel without stringers; its later maker, Camino Modular Systems, lists 1,300 and 900 lb rolling (needs validation, #1140)
 7. Haworth, TecCrete Application Guide, 2010, pp. 14 and 75, 1 1/8 in panel on stringers (needs validation, #1140)
 8. Haworth, TecCrete Application Guide, 2010, pp. 14 and 76, 1 1/2 in panel on stringers; the uniform load is from its later maker, Camino Modular Systems, whose 900 lb/ft² is below the guide's 1,100 (needs validation, #1140)
-9. Tate, DirectPerf 25% cut sheet, 02/2020, on bolted stringers; it gives no rolling load (needs validation, #1140)
-10. Tate, GrateAire brochure, load chart, on bolted stringers (needs validation, #1140)
+9. Tate, DirectPerf 25% cut sheet, 02/2020, on bolted stringers, its airflow from the table at 0.10 in of water; the capture index is from the same maker's ConCore 2000 HPL specification, Section 2.3.E; the cut sheet gives no rolling load (needs validation, #1140)
+10. Tate, GrateAire brochure, load chart, on bolted stringers; its ConCore 2000 HPL specification, Section 2.3.F, gives 2,340 cfm (needs validation, #1140)
 11. Tate, ConCore 2000 HPL specification, 24 in, Section 2.3.H, DirectAire Al; its safety factor is 1.66 (needs validation, #1140)
 12. Tate, ConCore 2000 HPL specification, 24 in, Section 2.3.G, DirectAire; its safety factor is 1.6 (needs validation, #1140)
 
@@ -78,7 +80,7 @@ check it against the document it names (#1140).
 
 ## `[[rule]]`
 
-17 rows.
+21 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
@@ -96,9 +98,13 @@ check it against the document it names (#1140).
 | post-clear-mm | 10 | ours | [12] |
 | base-mm | 102 | published | [13] |
 | cutout-edge-mm | 103.5 | published | [14] |
-| grid-spacing-mm | 2438.4 | published | [15] |
-| grid-most-mm | 3657.6 | published | [16] |
-| grid-ties | 2 | published | [17] |
+| plenum-pressure-pa | 12.5 | ours | [15] |
+| plenum-clear-mm | 609.6 | published | [16] |
+| joint-open-share | 0.004 | published | [17] |
+| sealed-open-share | 0.1 | published | [18] |
+| grid-spacing-mm | 2438.4 | published | [19] |
+| grid-most-mm | 3657.6 | published | [20] |
+| grid-ties | 2 | published | [21] |
 
 **Sources**
 
@@ -116,9 +122,13 @@ check it against the document it names (#1140).
 12. Our own: between the side of a tray and a pedestal's post
 13. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.2.E: at least 16 in² of bearing, here as a plate 4 in square (needs validation, #1140)
 14. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.4.A, option A: where it puts a cutout inside a panel, 4.075 in from the edge; used here as the least (needs validation, #1140)
-15. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: every 8 ft, about 4 pedestals, in each direction, given there as what ANSI/TIA-607 recommends; to be checked against the standard (needs validation, #1140)
-16. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: no further apart than 12 ft, about 6 pedestals, in each direction (needs validation, #1140)
-17. UFGS 27 05 26 (November 2025), Section 3.2.4.1.b: the room's busbar bonded to two or more of the grid's conductors (needs validation, #1140)
+15. Our own: the pressure under a floor when none is given, about 0.05 in of water, in the middle of the 5 to 25 Pa of Tate's DirectPerf 25% cut sheet
+16. US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design (July 2024), Section 4.1: an effective clear height of at least 24 in under a raised floor (needs validation, #1140)
+17. US patent 10,102,313, Raised floor plenum tool: about 0.4 % open area through the joints of a typical floor, 0.02 % when bolted and gasketed and 0.5 % for a poor one (needs validation, #1140)
+18. US patent 10,102,313, Raised floor plenum tool: a well-sealed cable cutout leaks as if a tenth of it were open (needs validation, #1140)
+19. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: every 8 ft, about 4 pedestals, in each direction, given there as what ANSI/TIA-607 recommends; to be checked against the standard (needs validation, #1140)
+20. UFGS 27 05 26 (November 2025), Section 2.3.4.1, note: no further apart than 12 ft, about 6 pedestals, in each direction (needs validation, #1140)
+21. UFGS 27 05 26 (November 2025), Section 3.2.4.1.b: the room's busbar bonded to two or more of the grid's conductors (needs validation, #1140)
 
 ## `[[bracket]]`
 
