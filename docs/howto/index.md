@@ -221,6 +221,9 @@ package covers.
 - [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): fit a colocation cage onto a
   raised floor that is already there: measure the floor, find the panels to change for the cabinets
   and their way in, add trays, airflow panels and bonding, and hand it over as an IFC model.
+- [Plan a room that isn't a rectangle, or whose columns aren't known](room-shapes.md): plan a data
+  hall in an L-shaped or stepped room, and estimate its columns from a longest span while there is
+  no building model.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

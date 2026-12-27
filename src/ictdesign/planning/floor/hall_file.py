@@ -5,7 +5,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 
 * ``rules``: the rule file beside it (``planning.floor.rules``);
 * ``[room]``: a building model to read (``ifc``, and the ``space`` of a building with several
-  rooms), or a made-up rectangle with its columns and doors while there is no model;
+  rooms), or a made-up room with its doors while there is no model: its size, or its corners
+  (``outline``) when it isn't a rectangle, and its columns, or the longest span to estimate them
+  from (``column_grid``, ``planning.floor.columns``);
 * ``[pods]``: what an SU, a pod and an MDA are made of;
 * ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``), and the
   stock lengths it comes in, for the bill of materials (``planning.floor.cable_bom``);
