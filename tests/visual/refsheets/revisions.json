@@ -148,8 +148,8 @@
     "digest": "11105fa58010694f1cfd9ad0b5ed0487602e71d5ee5ff48a267e3b2c9facf273"
   },
   "horizontal-pathways": {
-    "revision": 2,
-    "digest": "d9bdae639f29421b5fd2dc68d9ffd69d5ce40a6f27e90f34f4a8166d4ac9b0d0"
+    "revision": 3,
+    "digest": "cdca02ad9927352c63d27a7f369f97e095446702bccdf0d39a119897a5973a48"
   },
   "ipv4-subnetting": {
     "revision": 1,

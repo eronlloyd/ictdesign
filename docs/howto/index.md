@@ -130,6 +130,9 @@ package covers.
   with it option by option.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
+- [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
+  and its fastener are rated for, by maker, checked together at the distance between hooks, for one
+  hook, a stack of them, and every J-hook run in a layout.
 - [Place outlets and link them to the telecom room](horizontal-cabling.md): faceplates and outlets
   with TIA-606 IDs, links to their patch panel ports, access points on their outlets, drops, sleeves
   and firestop, the entrance and bonding, and the schedules for each.
