@@ -531,10 +531,10 @@ def check_plenum(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Proble
             continue
         why = (f": {_first(c.pathways)} take up {fmt(c.blocked_percent, "blocked_pct")} of it at "
                f"{c.flow} = {fmt(c.at_mm, "at_mm", places=0)}") if c.pathways else ""  # fmt: skip
-        out.append(Problem("plenum", f"Air along {c.flow} has the room of a clear height of "
-                           f"{fmt(c.clear_mm, "clear_mm", places=0)} under the floor{why}. "
-                           f"The advice is {fmt(least, "least_mm", places=0)}.",
-                           c.pathways, "warning", "data/raised_floors.toml: plenum-clear-mm"))  # fmt: skip
+        room, advised = (fmt(mm, "clear_mm", places=0) for mm in (c.clear_mm, least))
+        out.append(Problem("plenum", f"Air along {c.flow} has the room of a clear height of {room} "
+                           f"under the floor{why}. The advice is {advised}.", c.pathways,
+                           "warning", "data/raised_floors.toml: plenum-clear-mm"))  # fmt: skip
     return out
 
 
