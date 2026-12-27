@@ -73,7 +73,7 @@ def to_obj(model: IfcModel, *, materials: str = "model.mtl") -> tuple[str, str]:
         for g in geometry:
             seen: dict[tuple[float, float, float], int] = {}
             lines = []
-            for face in _faces(g):
+            for face, _ in _faces(g):
                 corners = []
                 for p in face:
                     if p not in seen:

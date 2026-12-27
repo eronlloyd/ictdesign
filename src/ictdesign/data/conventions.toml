@@ -183,6 +183,59 @@ captured = "2026-12-14"
 source = "ictdesign design convention"
 
 [[convention]]
+slug = "power-tray"
+area = "pathways"
+rule = "A row's power tray runs below its telecom tray and over the rear of the cabinets, unless the design says where else it goes, and has no waterfalls."
+basis = "convention"
+severity = "warning"
+kinds = ["power-tray-tier", "power-tray-side"]
+applies_to = ["data-hall"]
+exceptions = "Its place varies by design: give check_power_trays the tier and the side yours uses. Busways are not trays; the hall planner stacks them above the telecom trays."
+enforced_by = [
+  "ictdesign.pathways.components.check_power_trays",
+  "tests/test_power_trays.py::test_power_runs_below_telecom_at_the_rear",
+  "tests/test_power_trays.py::test_the_design_says_where_power_runs",
+  "tests/test_power_trays.py::test_a_power_tray_has_no_waterfalls",
+]
+data = []
+captured = "2026-12-27"
+source = "ictdesign design convention"
+
+[[convention]]
+slug = "model-view-order"
+area = "drawings"
+rule = "In a 3D view, every part hides exactly what is behind it: faces are ordered where they cover each other, never by their middles."
+basis = "convention"
+severity = "error"
+kinds = []
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "ictdesign.geometry.visible.paint_order",
+  "tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it",
+]
+data = []
+captured = "2026-12-27"
+source = "ictdesign design convention"
+
+[[convention]]
+slug = "trapeze-width"
+area = "pathways"
+rule = "A trapeze's strut runs 5 in past each side of what it carries, with room for a hold-down clamp between the tray and the rod, and its rods pass through it inside its ends."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "ictdesign.supports.frames.trapeze",
+  "tests/test_supports.py::test_a_trapeze_is_as_long_as_a_makers_kit",
+]
+data = []
+captured = "2026-12-27"
+source = "ictdesign convention, set in design review on 2026-12-27; as long as one maker's trapeze kits by tray width (Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-13; needs validation, pending)"
+
+[[convention]]
 slug = "junction-fittings"
 area = "pathways"
 rule = "Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each opening as wide as the tray that joins it; never trays that overlap."

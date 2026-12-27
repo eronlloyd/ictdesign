@@ -77,7 +77,7 @@ import math
 from dataclasses import dataclass, field, replace
 from functools import cache
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from .._compat import keywords
@@ -98,8 +98,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
            "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
-           "check_supports", "check_fittings", "check_waterfalls", "check_widths", "runs",
-           "fitting_outline",
+           "check_supports", "check_fittings", "check_power_trays", "check_waterfalls",
+           "check_widths", "runs", "fitting_outline",
            "SupportLoad", "support_loads",
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
@@ -1975,6 +1975,104 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
                                f"{fmt(abs(move), 'mm')} {way}, so the waterfall's lip meets the "
                                "cabinet face.", (c.key, c.mount),
                                "warning", FRONT_SOURCE))  # fmt: skip
+    return out
+
+
+POWER_TRAY_SOURCE = (
+    "Design practice: a row's power tray runs below its telecom tray and over the rear of the "
+    "cabinets, where their power inlets are (needs validation, pending)"
+)
+
+
+def check_power_trays(layout: Layout, *, tier: Literal["below", "above", "any"] = "below",
+                      side: Literal["rear", "front", "any"] = "rear") -> list:  # fmt: skip
+    """Power trays in the wrong place over a row, as ``ictdesign.problems.Problem`` warnings.
+
+    Where power runs is the design's choice: say it in ``tier`` and ``side``. Unless you do, a
+    row's power tray runs below its telecom tray (``power-tray-tier``) and over the rear half of
+    its cabinets (``power-tray-side``), so that the power cables drop straight to the rear, clear
+    of the telecom cables that fall at the front. Power cables need no waterfall, and
+    ``components`` puts none on a power tray: they leave it at their own bend radius.
+
+    Only overhead pathways of service ``power`` with an open tray for a ``carrier`` or a
+    ``product`` are checked, not a busway. A tray that crosses a row is left alone.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    tier
+        Where a row's power tray runs from its telecom trays: ``below`` or ``above`` them, or
+        ``any`` for either.
+    side
+        The half of the cabinets it runs over: the ``rear``, the ``front``, or ``any``.
+
+    Returns
+    -------
+    list[Problem]
+        One warning for each tray and kind, with how far to move the tray.
+
+    Raises
+    ------
+    ComponentError
+        ``tier`` or ``side`` is none of these.
+    """
+    from ..geometry.plan import boxes_overlap
+    from ..problems import Problem
+    from ..spaces.floor import FACINGS
+    from ..spaces.keys import rack_key
+
+    for name, value, known in (("tier", tier, ("below", "above", "any")),
+                               ("side", side, ("rear", "front", "any"))):  # fmt: skip
+        if value not in known:
+            raise ComponentError(f"{name} is one of {', '.join(known)}, not “{value}”.")
+    up, rear = 1 if tier == "above" else -1, 1 if side == "rear" else -1
+    out = []
+    overhead = [w for w in layout.pathways if w.kind == "overhead"]
+    for w in overhead:
+        if w.service != "power" or not (w.carrier or w.product):
+            continue
+        if carrier_of(w)[0] not in OPEN_TRAYS:
+            continue
+        amiss: dict[str, float] = {}  # the telecom trays on its wrong side, by their height
+        short: dict[str, float] = {}  # how far the tray is from the right half of each rack
+        for p in layout.racks:
+            fx, fy = FACINGS[p.facing]
+            x0, y0, x1, y1 = p.box_mm
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            for a, b in pairwise(w.points):
+                ux, uy = _unit(a, b)
+                foot = _foot((cx, cy), a, b)
+                ahead = (foot[0] - cx) * fx + (foot[1] - cy) * fy  # toward the front: +
+                deep = (x1 - x0) * abs(fx) + (y1 - y0) * abs(fy)
+                if (abs(ux * fx + uy * fy) > PARALLEL  # the tray crosses the row
+                        or abs(ahead) > (deep + w.width_mm) / 2
+                        or abs((foot[0] - cx) * ux + (foot[1] - cy) * uy) > _EPS):  # fmt: skip
+                    continue
+                if side != "any" and ahead * rear > _EPS:
+                    short[rack_key(layout, p)] = ahead * rear
+                for o in overhead:
+                    if (
+                        tier == "any"
+                        or o.service == "power"
+                        or (w.elevation_mm - o.elevation_mm) * up > _EPS
+                    ):
+                        continue  # fmt: skip
+                    if any(boxes_overlap(p.box_mm, box) for box in o.boxes()):
+                        amiss[o.name] = o.elevation_mm
+        for name, elevation in amiss.items():
+            out.append(Problem("power-tray-tier", f"{w.name} runs at "
+                               f"{fmt(w.elevation_mm, 'mm', places=0)} and the telecom tray {name} "
+                               f"at {fmt(elevation, 'mm', places=0)}: put the power tray {tier} "
+                               "the telecom tray.",
+                               (w.name, name), "warning", POWER_TRAY_SOURCE))  # fmt: skip
+        if short:
+            names = ", ".join(k.removeprefix("rack:") for k in short)
+            wrong = "front" if side == "rear" else "rear"
+            out.append(Problem("power-tray-side", f"{w.name} runs over the {wrong} half of "
+                               f"{names}: move it at least "
+                               f"{fmt(max(short.values()), 'mm', places=0)} toward the {side}.",
+                               (w.name, *short), "warning", POWER_TRAY_SOURCE))  # fmt: skip
     return out
 
 

@@ -60,6 +60,14 @@ A legend sits in an open corner (bottom right preferred) with whitespace round i
 - **Data:** `data/legibility.toml`
 - **Source:** ictdesign design convention
 
+### model-view-order
+
+In a 3D view, every part hides exactly what is behind it: faces are ordered where they cover each other, never by their middles.
+
+- **Basis:** convention, reported as error by default
+- **Enforced by:** `ictdesign.geometry.visible.paint_order`, `tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it`
+- **Source:** ictdesign design convention
+
 ### hall-template
 
 A hall study's room, rows, corridor, aisles, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint.
@@ -139,6 +147,25 @@ A row tray sits over its cabinets with the waterfall on its front (patching) edg
 - **Problem kinds:** `waterfall-front`
 - **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`
 - **Source:** ictdesign design convention
+
+### power-tray
+
+A row's power tray runs below its telecom tray and over the rear of the cabinets, unless the design says where else it goes, and has no waterfalls.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** Its place varies by design: give check_power_trays the tier and the side yours uses. Busways are not trays; the hall planner stacks them above the telecom trays.
+- **Problem kinds:** `power-tray-tier`, `power-tray-side`
+- **Enforced by:** `ictdesign.pathways.components.check_power_trays`, `tests/test_power_trays.py::test_power_runs_below_telecom_at_the_rear`, `tests/test_power_trays.py::test_the_design_says_where_power_runs`, `tests/test_power_trays.py::test_a_power_tray_has_no_waterfalls`
+- **Source:** ictdesign design convention
+
+### trapeze-width
+
+A trapeze's strut runs 5 in past each side of what it carries, with room for a hold-down clamp between the tray and the rod, and its rods pass through it inside its ends.
+
+- **Basis:** convention, reported as warning by default
+- **Enforced by:** `ictdesign.supports.frames.trapeze`, `tests/test_supports.py::test_a_trapeze_is_as_long_as_a_makers_kit`
+- **Source:** ictdesign convention, set in design review on 2026-12-27; as long as one maker's trapeze kits by tray width (Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-13; needs validation, pending)
 
 ### junction-fittings
 
