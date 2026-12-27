@@ -116,7 +116,7 @@ def reading_a_splice_diagram() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="reading-a-splice-diagram",
-        revision=2,  # r2: each part names itself on hover in the SVG; it prints the same
+        revision=3,  # the ictdesign.dev logo in the footer
         title="Reading a splice diagram",
         lede=(
             "A splice diagram shows every cable that enters a closure, in two columns, with "

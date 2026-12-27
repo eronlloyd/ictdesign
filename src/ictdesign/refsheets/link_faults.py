@@ -154,4 +154,5 @@ def link_fault_guide() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(causes_table(),),
         category="Testing and OTDR",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

@@ -284,4 +284,5 @@ def connector_field_guide() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(plug_table(),),
         category="Connectors and pluggables",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

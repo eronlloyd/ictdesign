@@ -249,4 +249,5 @@ def erces_at_a_glance() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(band_table(), profile_table()),
         category="Wireless and DAS",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

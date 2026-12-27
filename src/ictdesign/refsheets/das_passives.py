@@ -176,7 +176,7 @@ def das_passives() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="das-passives",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # the ictdesign.dev logo in the footer
         title="DAS passives: coax, splitters and couplers",
         lede=(
             f"Coax loses more as frequency rises: 100 m of 1/2 in loses "

@@ -1,7 +1,7 @@
 {
   "sheet": "otdr-event-signatures",
   "title": "OTDR event signatures: reflective, non-reflective, gainer, ghost",
-  "revision": 1,
+  "revision": 2,
   "pages": 1,
   "version": "0.6.0",
   "year": "2026",

@@ -30,7 +30,7 @@ in light and dark feeds alike.
 ((0.0, 0.0, 300.0, 157.5), '0.6: Boxes, drawn blue')
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ..draw import (
     INK,
@@ -39,7 +39,6 @@ from ..draw import (
     Drawing,
     Group,
     Line,
-    Meta,
     Rect,
     Style,
     Text,
@@ -58,6 +57,7 @@ from .layout import (
     LICENSE_URL,
     YEAR,
     ReferenceSheetError,
+    place_logo,
 )
 from .layout import notice as default_notice
 
@@ -94,21 +94,6 @@ def _fit(d: Drawing, body: Drawing, box: tuple[float, float, float, float],
 
 
 LOGO_MM = 30.0  # the footer logo's width: 120 px of the card's 1200
-
-
-def _logo(d: Drawing, right: float, middle: float, styles: dict[str, Style], *,
-          dark: bool = False) -> None:  # fmt: skip
-    """The ictdesign.dev logo in a card's footer, its right edge at ``right`` and centered on
-    ``middle``, linking to the site."""
-    from ..draw.logos import ictdesign_logo
-    from ..draw.sheets import fold
-
-    logo = ictdesign_logo(dark=dark)
-    vx, vy, vw, vh = logo.view
-    k = LOGO_MM / vw
-    place = translate(right - LOGO_MM, middle - vh * k / 2) @ scale(k) @ translate(-vx, -vy)
-    shapes = tuple(replace(it, layer="frame") for it in fold(logo, place, styles))
-    d.add(Group(shapes, title=CREDIT, meta=Meta(href=CREDIT_URL)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,7 +169,7 @@ class LinkCard:
         d.add(Line(m, rule, w - m, rule, stroke=EDGE, width=0.3, layer="frame"))
         d.add(Text(m, foot, self.notice_text(), 4.0, color=MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
-        _logo(d, w - m, (rule + h) / 2, styles)
+        place_logo(d, w - m - LOGO_MM, (rule + h) / 2, LOGO_MM, styles)
         top = m + 1.0
         text_w = w - 2 * m if self.body is None else 0.4 * (w - 2 * m)
         y = top
@@ -343,7 +328,7 @@ class ReleaseCard:
         foot = h - 6.0
         d.add(Text(m, foot, self.notice_text(), 3.6, color=GROUND_MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
-        _logo(d, w - m, h - 6.3, styles, dark=True)
+        place_logo(d, w - m - LOGO_MM, h - 6.3, LOGO_MM, styles, dark=True)
         return d, styles, foot - 7.0
 
     def _masthead(self, d: Drawing, x: float, y: float, width: float, *,

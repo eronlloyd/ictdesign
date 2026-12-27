@@ -142,4 +142,5 @@ def osp_cables_compared() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(cable_table(),),
         category="Outside plant",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

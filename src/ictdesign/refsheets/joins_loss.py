@@ -187,4 +187,5 @@ def connector_splice_loss() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(allowance_table(), grade_table()),
         category="Fiber and optical",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

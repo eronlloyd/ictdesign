@@ -93,4 +93,5 @@ def rj45_pinouts() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(pin_table(),),
         category="Copper",
+        revision=2,  # the ictdesign.dev logo in the footer
     )
