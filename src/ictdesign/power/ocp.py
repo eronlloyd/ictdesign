@@ -28,8 +28,36 @@ GPU-7 draws 108.7 A at 46 V; an ORv3 IT gear connector carries 100 A.
 
 The busbar's own rating comes from its maker: give it as ``busbar_a`` to have it checked.
 Battery backup units, and the AC circuits that feed the shelves, are not modeled here yet.
+
+**The DC tier of an AI hall** (#936). A disaggregated power rack stands beside the IT racks
+it feeds and sends them ±400 V or 800 V DC by cables of a fixed power. ``feed()`` counts the
+cables each IT rack needs and checks the total against the power rack:
+
+>>> pr = power_rack()
+>>> pr.max_kw, pr.cable_kw
+(1100, (50, 100))
+>>> f = feed(pr, {"IT-1": 240, "IT-2": 240, "IT-3": 240, "IT-4": 240})
+>>> f.load_kw, f.cables, f.passes
+(960, {'IT-1': 3, 'IT-2': 3, 'IT-3': 3, 'IT-4': 3}, True)
+>>> feed(pr, {"IT-1": 600, "IT-2": 600}).failures
+('mt-diablo carries 1200 kW; it gives up to 1100 kW.',)
+
+A rack spot fed by several feeds must keep its load with the spare ones lost. In the
+Deschutes 4-feed spot, 3 feeds carry 90 kW, so each must carry 30 kW:
+
+>>> s = spot_check(80)
+>>> s.per_feed_kw, s.passes
+(26.67, True)
+>>> spot_check(95).failures
+('95 kW is more than the 90 kW a deschutes-4-feed rack spot keeps with 1 feed lost.',)
+
+A medium-voltage solid state transformer is the source block on a single-line drawing:
+
+>>> mv_source("sst-34.5kv").ratings_mw
+(5, 10)
 """
 
+import math
 from dataclasses import dataclass
 from functools import cache
 
@@ -39,7 +67,8 @@ from ..precision import fmt
 from .circuits import Load
 
 __all__ = ["OcpError", "BusWindow", "Shelf", "bus_window", "shelf", "Rack48", "RackResult",
-           "check", "Load"]  # fmt: skip
+           "check", "Load", "PowerRack", "power_rack", "FeedResult", "feed", "SpotFeed",
+           "spot_feed", "SpotResult", "spot_check", "MvSource", "mv_source"]  # fmt: skip
 
 
 class OcpError(ICTDesignError):
@@ -219,3 +248,187 @@ def check(rack: Rack48, loads: list[Load]) -> RackResult:
             problems.append(f"{ld.name} needs {ld.min_v:g} V; the {w.name} busbar may fall to "
                             f"{w.min_v:g} V.")  # fmt: skip
     return RackResult(rack, load, bus_a, node_a, tuple(problems))
+
+
+@dataclass(frozen=True, slots=True)
+class PowerRack:
+    """A disaggregated power rack: its frame (``width_mm`` and ``depth_mm`` are the makers'
+    options), its DC output, the most it gives and the power of each output cable."""
+
+    slug: str
+    name: str
+    height_mm: float
+    tall_height_mm: float
+    width_mm: tuple[float, ...]
+    depth_mm: tuple[float, ...]
+    target_load_lb: float
+    output: str
+    max_kw: float
+    cable_kw: tuple[float, ...]
+    source: str
+
+    @property
+    def target_load_kg(self) -> float:
+        """The target load in kilograms."""
+        return round(self.target_load_lb * 0.45359237, 1)
+
+
+def _row(table: str, slug: str, what: str) -> dict:
+    found = _table(table).get(slug)
+    if found is None:
+        raise OcpError(f"“{slug}” is not a {what} (use {', '.join(_table(table))}).")
+    return {k: tuple(v) if isinstance(v, list) else v for k, v in found.items()}
+
+
+def power_rack(slug: str = "mt-diablo") -> PowerRack:
+    """A disaggregated power rack by its slug: ``"mt-diablo"``.
+
+    Raises
+    ------
+    OcpError
+        No power rack has that slug.
+    """
+    return PowerRack(**_row("power_rack", slug, "power rack"))
+
+
+@dataclass(frozen=True, slots=True)
+class FeedResult:
+    """A power rack against the IT racks it feeds: the total and each rack's cables."""
+
+    rack: PowerRack
+    load_kw: float
+    cable_kw: float
+    cables: dict[str, int]
+    problems: tuple[str, ...]
+
+    @property
+    def failures(self) -> tuple[str, ...]:
+        return self.problems
+
+    @property
+    def passes(self) -> bool:
+        return not self.problems
+
+
+def feed(rack: PowerRack, loads_kw: dict[str, float], *, cable_kw: float = 100) -> FeedResult:
+    """The IT racks ``rack`` feeds, by name and load, against its output, and the cables of
+    ``cable_kw`` each IT rack needs.
+
+    Parameters
+    ----------
+    rack
+        The power rack.
+    loads_kw
+        Each IT rack's load.
+    cable_kw
+        One of the rack's cable options.
+
+    Returns
+    -------
+    FeedResult
+        The total, the cables per IT rack and what fails.
+
+    Raises
+    ------
+    OcpError
+        The cable size is not one of the rack's, or a load is negative.
+    """
+    if cable_kw not in rack.cable_kw:
+        raise OcpError(f"{rack.slug} feeds by cables of "
+                       f"{' or '.join(f'{c:g}' for c in rack.cable_kw)} kW.")  # fmt: skip
+    if any(kw < 0 for kw in loads_kw.values()):
+        raise OcpError("An IT rack's load is 0 kW or more.")
+    load = round(sum(loads_kw.values()), 2)
+    cables = {name: math.ceil(round(kw / cable_kw, 9)) for name, kw in loads_kw.items()}
+    problems = []
+    if load > rack.max_kw:
+        problems.append(f"{rack.slug} carries {fmt(load, 'load_kw')}; it gives up to "
+                        f"{fmt(rack.max_kw, 'load_kw')}.")  # fmt: skip
+    return FeedResult(rack, load, cable_kw, cables, tuple(problems))
+
+
+@dataclass(frozen=True, slots=True)
+class SpotFeed:
+    """How the facility feeds one rack spot."""
+
+    slug: str
+    name: str
+    feeds: int
+    spare_feeds: int
+    outlets_per_feed: int
+    spot_kw: float
+    source: str
+
+
+def spot_feed(slug: str = "deschutes-4-feed") -> SpotFeed:
+    """A rack-spot feed arrangement by its slug: ``"deschutes-4-feed"``.
+
+    Raises
+    ------
+    OcpError
+        No arrangement has that slug.
+    """
+    return SpotFeed(**_row("spot_feed", slug, "rack-spot feed"))
+
+
+@dataclass(frozen=True, slots=True)
+class SpotResult:
+    """A rack spot's load against its feeds, with the spare feeds lost."""
+
+    spot: SpotFeed
+    load_kw: float
+    per_feed_kw: float
+    problems: tuple[str, ...]
+
+    @property
+    def failures(self) -> tuple[str, ...]:
+        return self.problems
+
+    @property
+    def passes(self) -> bool:
+        return not self.problems
+
+
+def spot_check(load_kw: float, spot: SpotFeed | None = None) -> SpotResult:
+    """A rack spot's ``load_kw`` with its spare feeds lost: what each live feed carries, and
+    whether the spot keeps the load.
+
+    Raises
+    ------
+    OcpError
+        The load is negative.
+    """
+    spot = spot or spot_feed()
+    if load_kw < 0:
+        raise OcpError("A rack spot's load is 0 kW or more.")
+    live = spot.feeds - spot.spare_feeds
+    problems = []
+    if load_kw > spot.spot_kw:
+        lost = spot.spare_feeds
+        problems.append(f"{fmt(load_kw, 'load_kw')} is more than the "
+                        f"{fmt(spot.spot_kw, 'load_kw')} a {spot.slug} rack spot keeps with "
+                        f"{lost} feed{'s' if lost > 1 else ''} lost.")  # fmt: skip
+    return SpotResult(spot, load_kw, round(load_kw / live, 2), tuple(problems))
+
+
+@dataclass(frozen=True, slots=True)
+class MvSource:
+    """A medium-voltage source of the DC tier, for a single-line drawing's source block."""
+
+    slug: str
+    name: str
+    input_kv: float
+    output_v: float
+    ratings_mw: tuple[float, ...]
+    source: str
+
+
+def mv_source(slug: str = "sst-13.8kv") -> MvSource:
+    """A medium-voltage source by its slug: ``"sst-13.8kv"`` or ``"sst-34.5kv"``.
+
+    Raises
+    ------
+    OcpError
+        No source has that slug.
+    """
+    return MvSource(**_row("mv_source", slug, "medium-voltage source"))

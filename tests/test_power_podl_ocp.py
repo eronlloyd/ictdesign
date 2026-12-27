@@ -108,3 +108,48 @@ def test_a_node_drawing_exactly_the_connector_rating_passes(draw_w, fails):
 def test_gear_needing_exactly_the_busbar_floor_passes(min_v, fails):
     r = check(Rack48("A1"), [Load("N1", 1000, min_v)])
     assert any("may fall to 46 V" in p for p in r.problems) is fails
+
+
+def test_mt_diablo_power_rack_frame_and_output():
+    from ictdesign.power.ocp import power_rack
+
+    r = power_rack()
+    assert (r.height_mm, r.tall_height_mm, r.width_mm, r.depth_mm) == (
+        2329, 2410, (600, 711), (1200, 1219))  # fmt: skip
+    assert r.target_load_kg == 2721.6  # 6000 lb
+    with pytest.raises(OcpError):
+        power_rack("diablo-9000")
+
+
+def test_power_rack_feeds_it_racks_by_whole_cables():
+    from ictdesign.power.ocp import feed as feed_it
+    from ictdesign.power.ocp import power_rack
+
+    r = power_rack()
+    f = feed_it(r, {"A": 100, "B": 101, "C": 0}, cable_kw=50)
+    assert f.cables == {"A": 2, "B": 3, "C": 0} and f.passes  # hand: 100/50 = 2, 101/50 -> 3
+    assert feed_it(r, {"A": 1100}).passes  # exactly the rating
+    assert not feed_it(r, {"A": 1100.5}).passes
+    with pytest.raises(OcpError):
+        feed_it(r, {"A": 10}, cable_kw=75)
+    with pytest.raises(OcpError):
+        feed_it(r, {"A": -1})
+
+
+@pytest.mark.parametrize(("load_kw", "fails"), [(90, False), (90.01, True)])
+def test_a_rack_spot_keeps_its_load_with_one_feed_lost(load_kw, fails):
+    from ictdesign.power.ocp import spot_check, spot_feed
+
+    s = spot_feed()
+    assert (s.feeds, s.spare_feeds, s.outlets_per_feed) == (4, 1, 2)
+    result = spot_check(load_kw)
+    assert result.per_feed_kw == round(load_kw / 3, 2) and (not result.passes) == fails
+
+
+def test_sst_source_blocks():
+    from ictdesign.power.ocp import mv_source
+
+    assert mv_source().input_kv == 13.8 and mv_source().ratings_mw == (5,)
+    assert mv_source("sst-34.5kv").output_v == 800
+    with pytest.raises(OcpError):
+        mv_source("sst-69kv")

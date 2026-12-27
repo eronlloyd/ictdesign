@@ -46,7 +46,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 39 |  |
-| [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold | 13 |  |
+| [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -94,7 +94,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`modules.toml`](modules.md) | module | 6 | provisional |
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |
 | [`network.toml`](network.md) | tier | 7 |  |
-| [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
+| [`ocp.toml`](ocp.md) | bus_window, shelf, rule, power_rack, spot_feed, mv_source | 8 |  |
 | [`ocp_documents.toml`](ocp_documents.md) | document | 65 |  |
 | [`osp_bonding.toml`](osp_bonding.md) | bond | 3 | provisional |
 | [`osp_cables.toml`](osp_cables.md) | cable | 12 | provisional |
