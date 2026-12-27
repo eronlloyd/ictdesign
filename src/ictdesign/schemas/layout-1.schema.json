@@ -2431,6 +2431,9 @@
         },
         "source": {
           "type": "string"
+        },
+        "unit_mm": {
+          "type": "number"
         }
       },
       "required": [

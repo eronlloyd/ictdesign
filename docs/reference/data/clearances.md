@@ -71,17 +71,23 @@ the equipment's installation manual govern.
 
 ## `[[aisle_profile]]`
 
-2 rows.
+5 rows.
 
-| `slug` | `name` | `cold_aisle_mm` | `hot_aisle_mm` | `cold_aisle_in` | `hot_aisle_in` | `transit_aisle_in` | `aisle_pitch_in` | `ceiling_in` | `ceiling_busways` | `blended_kw_per_ft` | `peak_kw_per_ft` | `rack` | `also` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| generic | Generic data center rows | 1200 | 900 |  |  |  |  |  |  |  |  |  |  | [1] |
-| ocp-ml | OCP Open Data Center ML hall |  |  | 82 | 54 | 144 | 288 | 216 | 2 | 25 | 350 | ocp-ml-rack | [generic] | [2] |
+| `slug` | `name` | `cold_aisle_mm` | `hot_aisle_mm` | `cold_aisle_in` | `hot_aisle_in` | `transit_aisle_in` | `aisle_pitch_in` | `ceiling_in` | `ceiling_busways` | `blended_kw_per_ft` | `peak_kw_per_ft` | `rack` | `also` | `ceiling_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| generic | Generic data center rows | 1200 | 900 |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| ocp-ml | OCP Open Data Center ML hall |  |  | 82 | 54 | 144 | 288 | 216 | 2 | 25 | 350 | ocp-ml-rack | [generic] |  | [2] |
+| ocp-colo-acceptable | OCP Ready colocation, acceptable | 1200 | 900 |  |  |  |  |  |  |  |  |  |  | 3100 | [3] |
+| ocp-colo-optimum | OCP Ready colocation, optimum | 1500 | 1200 |  |  |  |  |  |  |  |  |  | [ocp-colo-acceptable] | 4500 | [4] |
+| deschutes-redmond-hac | Project Deschutes Redmond hot aisle containment |  |  | 54 | 68.4 | 72 |  | 168 |  |  |  |  |  |  | [5] |
 
 **Sources**
 
 1. Generic: a cold aisle two 600 mm floor tiles wide and 0.9 m behind the racks, as the generic-cold-aisle clearance above; check TIA-942 and the equipment's service clearances
 2. OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.2 and Table 1 (hot aisle 54 in, cold aisle 82 in face to face, 12 ft transit aisle, 24 ft aisle pitch, 18 ft ceiling for two busways) and section 5 (25 kW/ft blended, 350 kW/ft peak)
+3. OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.1 (12 July 2021), attributes matrix, acceptable parameter: 6.04 cold aisle at least 1200 mm, 6.06 hot aisle at least 900 mm, 4.04 floor to ceiling at least 3.1 m (6.05, the free cold aisle inside a cage, is 900 mm)
+4. OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.1 (12 July 2021), attributes matrix, optimum parameter: 6.04 cold aisle at least 1500 mm, 6.06 hot aisle at least 1200 mm, 4.04 floor to ceiling at least 4.5 m (6.05, the free cold aisle inside a cage, is 1200 mm)
+5. OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1: cold aisle 54 in minimum, hot aisle 68.4 in minimum between rear heat exchanger faces (102 in maximum between rack faces without them), 121 in minimum bay, 46 ft minimum row, transport aisles of 6 ft in one transport row and 10 ft in the other, 14 ft minimum ceiling
 
 ## `[[rack_envelope]]`
 

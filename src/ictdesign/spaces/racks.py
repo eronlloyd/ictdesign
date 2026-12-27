@@ -68,6 +68,10 @@ class RackError(ICTDesignError):
 FormFactor = Literal["2-post-frame", "4-post-frame", "4-post-cabinet", "wall-frame",
                      "wall-cabinet"]  # fmt: skip
 RailWidthIn = Literal[10, 19, 21, 23]
+# One unit of rack height: an EIA/ECA-310 rack unit, or an Open Rack OpenU. An Open Rack V3 frame
+# may carry either (OCP Open Rack V3 Base Specification, Revision 1.0, 6.1.2 and 6.1.3).
+OPEN_U_MM = 48.0
+UNIT_PITCHES_MM = (RACK_UNIT_MM, OPEN_U_MM)
 Face = Literal["front", "rear"]
 Airflow = Literal[
     "front-to-rear", "rear-to-front", "left-to-right", "right-to-left", "side-to-rear",
@@ -111,10 +115,14 @@ class RackType:
     max_weight_kg: float | None = None  # what it may carry
     slug: str = ""
     source: str = ""
+    unit_mm: float = RACK_UNIT_MM  # its unit pitch: 44.45 (EIA/ECA-310) or 48 (OpenU)
 
     def __post_init__(self):
         if self.u_height < 1:
             raise RackError(f"{self.model}: a rack is at least 1U high.")
+        if self.unit_mm not in UNIT_PITCHES_MM:
+            raise RackError(f"{self.model}: a unit is {RACK_UNIT_MM} mm (EIA/ECA-310) or "
+                            f"{OPEN_U_MM:g} mm (OpenU).")  # fmt: skip
         if self.form_factor not in FORM_FACTORS:
             raise RackError(f"{self.model}: unknown form factor “{self.form_factor}”.")
         if self.width not in WIDTHS_IN:
@@ -939,7 +947,7 @@ def rack_types() -> dict[str, RackType]:
             mounting_depth_mm=_length(r, "mounting_depth"),
             weight_kg=value(r, "weight", WEIGHT_KG),
             max_weight_kg=value(r, "max_weight", WEIGHT_KG),
-            slug=r["slug"], source=r["source"],
+            slug=r["slug"], source=r["source"], unit_mm=r.get("unit_mm", RACK_UNIT_MM),
         )  # fmt: skip
     return out
 
@@ -970,9 +978,10 @@ def rack_height(rt: RackType) -> RackHeight:
     """
     if rt.outer_height_mm:
         return RackHeight(float(rt.outer_height_mm), "published", rt.source)
-    units = rt.u_height * RACK_UNIT_MM
+    units = rt.u_height * rt.unit_mm
+    pitch = "OpenU" if rt.unit_mm == OPEN_U_MM else "EIA/ECA-310"
     return RackHeight(snap(units + FRAME_ALLOWANCE_MM), "derived",
-                      f"{rt.u_height} U of {RACK_UNIT_MM} mm (EIA/ECA-310) and "
+                      f"{rt.u_height} U of {rt.unit_mm:g} mm ({pitch}) and "
                       f"{FRAME_ALLOWANCE_MM:g} mm for the base and top (ictdesign's "
                       "allowance)")  # fmt: skip
 
@@ -1332,7 +1341,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
         raise RackError(f"{len(ids)} ids for {len(rack.devices)} devices: give one for each.")
     report = report or check(rack)
     flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}
-    height = rt.u_height * RACK_UNIT_MM
+    height = rt.u_height * rt.unit_mm
     title_h = 24.0
     pitch = RACK_WIDTH_MM + GAP_MM
     left = 30.0  # unit numbers
@@ -1372,7 +1381,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     def unit_top(u: float, h: float) -> float:
         """y of the top edge of something ``h`` units high whose lowest unit is ``u``."""
         k = (u - rt.starting_unit) if rt.desc_units else (rt.top_unit + 1 - (u + h))
-        return k * RACK_UNIT_MM
+        return k * rt.unit_mm
 
     for n, face in enumerate(faces):
         x0 = n * pitch
@@ -1383,9 +1392,9 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
             u = rt.starting_unit + k
             y = unit_top(u, 1)
             if k:
-                edge = y + RACK_UNIT_MM if not rt.desc_units else y
+                edge = y + rt.unit_mm if not rt.desc_units else y
                 d.add(Line(x0 + RAIL_MM, edge, x0 + RACK_WIDTH_MM - RAIL_MM, edge, style="unit"))
-            d.add(Text(x0 - 3, y + RACK_UNIT_MM / 2, str(u), UNIT_LABEL_MM * 0.8, anchor="end",
+            d.add(Text(x0 - 3, y + rt.unit_mm / 2, str(u), UNIT_LABEL_MM * 0.8, anchor="end",
                        style="unit-label"))  # fmt: skip
 
         for i, dev in enumerate(rack.devices):
@@ -1396,7 +1405,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
                 continue
             if dev.position < rt.starting_unit or dev.top > rt.top_unit + 1:
                 continue
-            y, h = unit_top(dev.position, dt.u_height), dt.u_height * RACK_UNIT_MM
+            y, h = unit_top(dev.position, dt.u_height), dt.u_height * rt.unit_mm
             seen_from_behind = face != dev.face
             role = f"role-{_key(dt.role.slug)}" if dt.role else "device"
             style = "see-through" if through else "behind" if seen_from_behind else role
@@ -1435,7 +1444,7 @@ __all__ = ["RackError",
     "PortMapping", "PortTemplate", "PowerPortTemplate", "PowerOutletTemplate", "FEED_LEGS",
     "Problem",
     "InstalledModule", "ModuleBayTemplate", "ModuleType", "Rack", "RackReport",
-    "RackHeight", "FRAME_ALLOWANCE_MM", "rack_height",
+    "RackHeight", "FRAME_ALLOWANCE_MM", "OPEN_U_MM", "UNIT_PITCHES_MM", "rack_height",
     "RackType", "Role", "check", "device_type", "device_types", "elevation",
     "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",

@@ -110,7 +110,7 @@ hand-written record can start with just the fields:
 ```pycon
 >>> from ictdesign.spaces.racks import RackType
 >>> RackType.from_dict({"model": "Open frame, 45U", "u_height": 45, "form_factor": "2-post-frame"})
-RackType(model='Open frame, 45U', u_height=45, form_factor='2-post-frame', width=19, starting_unit=1, desc_units=False, outer_width_mm=None, outer_height_mm=None, outer_depth_mm=None, mounting_depth_mm=None, weight_kg=None, max_weight_kg=None, slug='', source='')
+RackType(model='Open frame, 45U', u_height=45, form_factor='2-post-frame', width=19, starting_unit=1, desc_units=False, outer_width_mm=None, outer_height_mm=None, outer_depth_mm=None, mounting_depth_mm=None, weight_kg=None, max_weight_kg=None, slug='', source='', unit_mm=44.45)
 
 ```
 
