@@ -148,6 +148,40 @@ A row tray sits over its cabinets with the waterfall on its front (patching) edg
 - **Enforced by:** `ictdesign.pathways.components.check_waterfalls`, `tests/test_pathways_detail.py::test_waterfalls_drop_at_the_cabinet_front`
 - **Source:** ictdesign design convention
 
+### service-openings
+
+Every service over a cabinet ends at an opening in its roof that takes it, bends no tighter than its hose or cable allows, stays over its own cabinet, and shares an opening with another kind of service only when there is no other.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** data-hall
+- **Exceptions:** Where services go over a row is the design's to say (pathways.services). Cabinets fed from below need no roof openings.
+- **Problem kinds:** `no-opening`, `no-connection`, `connection-moved`, `opening-shared`
+- **Enforced by:** `ictdesign.pathways.connections.check_connections`, `tests/test_row_services.py::test_connections_bend_no_tighter_and_go_round_what_is_there`, `tests/test_row_services.py::test_openings_are_shared_only_when_they_run_out`
+- **Data:** `data/racks.toml`, `data/row_services.toml`
+- **Source:** ictdesign convention, set in design review on 2026-12-27
+
+### telecom-cable-entry
+
+Telecom goes to a cabinet's vertical cable managers, inside or outside, shared evenly between them; a cabinet with none takes it over the front, one bundle to each horizontal manager.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** data-hall, telecom-room
+- **Exceptions:** Expect two vertical managers a cabinet. The Open Rack V3 has a cable zone at each side of its front.
+- **Problem kinds:** `manager-clash`
+- **Enforced by:** `ictdesign.pathways.connections.check_connections`, `tests/test_row_services.py::test_cables_go_to_both_vertical_managers_of_an_open_rack`, `tests/test_row_services.py::test_with_no_vertical_manager_cables_flow_over_the_front`
+- **Data:** `data/racks.toml`, `data/row_services.toml`
+- **Source:** ictdesign convention, set in design review on 2026-12-27; OCP Meta Open Rack Frame V3 Specification, Revision 1.3, sections 7.7 and 12.4
+
+### pipe-drip-pan
+
+A coolant pipe that runs over power or telecom has a drip pan.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Problem kinds:** `pipe-above`
+- **Enforced by:** `ictdesign.pathways.services.check_services`, `tests/test_row_services.py::test_services_that_clash_or_drip_are_found`
+- **Source:** ictdesign convention; Vertiv CoolChip fluid network data sheet SL-80583 offers drip pans for overhead headers
+
 ### power-tray
 
 A row's power tray runs below its telecom tray and over the rear of the cabinets, unless the design says where else it goes, and has no waterfalls.

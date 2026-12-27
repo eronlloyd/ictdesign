@@ -263,6 +263,45 @@ def _racking(d: Drawing, layout: Layout) -> None:
             d.add(Line(*a, *b, style="racking-beam", title=f"{r.name}: beams overhead"))
 
 
+_SERVICE_LOOKS = {"ac-busway": ("#b02a37", "AC busway"), "dc-busbar": ("#b02a37", "DC busbar"),
+                  "coolant-supply": ("#1c7ed6", "Coolant supply"),
+                  "coolant-return": ("#15aabf", "Coolant return")}  # fmt: skip
+
+
+def _services(d: Drawing, layout: Layout) -> None:
+    """Busways, busbars and pipes over the rows, and the openings they are connected to."""
+    from .keys import rack_name
+
+    for kind in dict.fromkeys(r.kind for r in layout.service_runs):
+        color = _SERVICE_LOOKS[kind][0]
+        d.styles[f"service-{kind}"] = Style(fill=color, stroke=color, width=8.0, opacity=0.45,
+                                            layer="pathways/services")  # fmt: skip
+    for r in layout.service_runs:
+        x0, y0, x1, y1 = r.box_mm
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=f"service-{r.kind}",
+                   title=f"{r.name} · {r.elevation_mm:g} AFF"))  # fmt: skip
+    used = {(c.rack, c.opening) for c in layout.connections}
+    if not used:
+        return
+    d.styles["rack-opening"] = Style(fill="#212529", stroke=INK, width=4.0,
+                                     layer="pathways/services")  # fmt: skip
+    for p in layout.racks:
+        name = rack_name(layout, p)
+        for o in p.rack.rack_type.openings:
+            if (name, o.name) in used:
+                w, h = o.width_mm / 2, o.depth_mm / 2
+                d.add(
+                    Polygon(
+                        tuple(
+                            p.local(o.left_mm + u * w, o.back_mm + v * h)
+                            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                        ),
+                        style="rack-opening",
+                        title=f"{name}: {o.name} opening",
+                    )
+                )
+
+
 def _swings(layout: Layout) -> dict[tuple[str, str], float]:
     """How far the doors of each aisle's containment swing out."""
     if not layout.containment:
@@ -301,6 +340,8 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
         _containment(d, layout)
     if layout.racking:
         _racking(d, layout)
+    if layout.service_runs or layout.connections:
+        _services(d, layout)
     for sl in sections:
         (ax, ay), (bx_, by_) = sl.start, sl.end
         ux, uy = sl.direction
@@ -1520,6 +1561,10 @@ def floor_plan(
         keys.append(("keepout-reserved", "Reserved area"))
     if layout.racking:
         keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
+    keys += [(f"service-{k}", _SERVICE_LOOKS[k][1])
+             for k in dict.fromkeys(r.kind for r in layout.service_runs)]  # fmt: skip
+    if layout.connections:
+        keys.append(("rack-opening", "Opening in a cabinet's roof"))
     if any(not k.on_floor for k in fl.keepouts):
         keys.append(("keepout-overhead", "Overhead keepout"))
     for kind in dict.fromkeys(z.kind for z in layout.zones):

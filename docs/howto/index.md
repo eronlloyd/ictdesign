@@ -84,6 +84,9 @@ package covers.
 - [Follow a fabric's cable weight to the hanger](cable-weight.md): a GPU cluster fabric's cables as
   weight: counted from the design, laid in a tray, and followed to the load on each hanger, in fiber
   and in copper.
+- [Bring power, coolant and data to every cabinet](services-over-a-row.md): power, DC busbars,
+  coolant pipes and telecom tray placed over a row wherever the design wants them, each joined to an
+  opening in every cabinet's roof, and the racking checked under all of it.
 
 ## :ict-osp: Outside plant
 

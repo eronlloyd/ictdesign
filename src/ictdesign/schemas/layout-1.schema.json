@@ -207,6 +207,18 @@
         "$ref": "#/$defs/Racking"
       }
     },
+    "service_runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ServiceRun"
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Connection"
+      }
+    },
     "types": {
       "type": "object",
       "description": "the rack, device and module types and the modules it uses that the catalog doesn't have, by slug",
@@ -641,6 +653,66 @@
         }
       },
       "required": [],
+      "additionalProperties": false
+    },
+    "Connection": {
+      "type": "object",
+      "title": "Connection",
+      "description": "One whip, hose or bundle from a service to a cabinet: the ``run`` it leaves (a tray's or a ``ServiceRun``'s name), the ``rack`` and the ``opening`` it goes in by (a vertical manager's name where there is no roof over it, or ``OVER_FRONT``), and the line of its middle in plan and height, bends and all. ``bundle`` is its number among the ``bundles`` of one run into one cabinet.",
+      "properties": {
+        "run": {
+          "type": "string"
+        },
+        "rack": {
+          "type": "string"
+        },
+        "opening": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "od_mm": {
+          "type": "number"
+        },
+        "bend_radius_mm": {
+          "type": "number"
+        },
+        "bundle": {
+          "type": "integer"
+        },
+        "bundles": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run",
+        "rack",
+        "opening",
+        "service",
+        "points",
+        "od_mm",
+        "bend_radius_mm"
+      ],
       "additionalProperties": false
     },
     "ConsolidationPoint": {
@@ -1793,6 +1865,45 @@
       ],
       "additionalProperties": false
     },
+    "Opening": {
+      "type": "object",
+      "title": "Opening",
+      "description": "An opening in a cabinet's roof or floor where cables and hoses pass: the middle of it from the cabinet's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), its size across the cabinet and from front to rear, and what it ``takes``: telecom, power, coolant.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "face": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "left_mm",
+        "back_mm",
+        "width_mm",
+        "depth_mm"
+      ],
+      "additionalProperties": false
+    },
     "Outlet": {
       "type": "object",
       "title": "Outlet",
@@ -2491,6 +2602,18 @@
         },
         "unit_mm": {
           "type": "number"
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Opening"
+          }
+        },
+        "managers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VerticalManager"
+          }
         }
       },
       "required": [
@@ -2714,6 +2837,83 @@
       "required": [
         "slug",
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "ServiceRun": {
+      "type": "object",
+      "title": "ServiceRun",
+      "description": "A busway, busbar or pipe overhead: its centerline in plan, along x or y, the height of its underside, and its size across, up and per meter, full of coolant for a pipe.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "kg_per_m": {
+          "type": "number"
+        },
+        "size": {
+          "type": "string"
+        },
+        "wall_mm": {
+          "type": "number"
+        },
+        "drip_pan": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "points",
+        "elevation_mm",
+        "width_mm",
+        "height_mm",
+        "kg_per_m"
       ],
       "additionalProperties": false
     },
@@ -2996,6 +3196,42 @@
       "required": [
         "tag",
         "points"
+      ],
+      "additionalProperties": false
+    },
+    "VerticalManager": {
+      "type": "object",
+      "title": "VerticalManager",
+      "description": "A vertical cable manager (VCM) as tall as its rack: the middle of it from the rack's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size across the rack and from front to rear. One inside the rack is reached through an opening in the roof over it, or straight from above in an open frame. One bolted to the outside has its middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "left_mm",
+        "back_mm",
+        "width_mm",
+        "depth_mm"
       ],
       "additionalProperties": false
     },
