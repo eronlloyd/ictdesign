@@ -21,6 +21,7 @@ the rooms with a capacity plan:
   (power when it is in an electrical system). Trays stacked over each other stay apart, each at
   its elevation. Sections run on to the center of the ``IfcCableCarrierFitting`` between them, so
   the trays join as they do in the model, and sections in one line become one pathway;
+* sleeves and firestop devices that this library wrote (``pathways.sleeves``) as the same sleeves;
 * with ``racks``, each cabinet or rack as a ``PlacedRack`` with its own size.
 
 A tray, cabinet or door with a ``Mark`` property (Revit's label for an instance, such as a door's
@@ -54,13 +55,14 @@ import re
 from dataclasses import replace
 from itertools import combinations
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..precision import PARALLEL
 from .model import Element, Geometry, IfcModel
 from .read import IfcReadError
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..pathways.drops import Sleeve
     from ..spaces.floor import Layout, Pathway, PlacedRack
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
@@ -269,7 +271,9 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
                                 source_id=e.key))  # fmt: skip
     slabs = []
     pathways: list[tuple[str, Pathway]] = []  # each with its mark
-    segments = [e for e in model.elements if e.ifc_class == "IfcCableCarrierSegment"]
+    sleeves: list[Sleeve] = []
+    segments = [e for e in model.elements if e.ifc_class == "IfcCableCarrierSegment"
+                and _sleeve_of(e) is None]  # fmt: skip
     sizes = [_extents(e, shape(e)) for e in segments]
     widths = {min(a, c) for a, c in sizes if max(a, c) >= _LONG_MM}
     fittings: list[_Shape] = []
@@ -286,6 +290,9 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
             s = shape(e)
             if s:
                 keepouts.append(Keepout(e.name or "Shaft", s.outline, "shaft", source_id=e.key))
+            continue
+        if cls == "IfcCableCarrierSegment" and (said_of := _sleeve_of(e)) is not None:
+            sleeves.append(_sleeve(e, shape(e), said_of))
             continue
         if cls == "IfcCableCarrierSegment":
             w = _pathway(e, shape(e), model, widths)
@@ -327,10 +334,31 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     floor = Floor(model.story or "Floor", outline, keepouts=keepouts, ceiling_mm=ceiling,
                   elevation_mm=model.elevation_mm)  # fmt: skip
     lay = Layout(floor, spaces, pathways=_joined(pathways, fittings), name=name or model.project)
+    lay.pathway_items += sleeves
     names = _unlike([r.rack.name for r in placed])
     for n, r in zip(names, placed, strict=True):
         lay.racks.append(replace(r, rack=replace(r.rack, name=n), facility_id=n))
     return lay
+
+
+def _sleeve_of(e: Element) -> dict[str, Any] | None:
+    """What a sleeve or firestop device that this library wrote says of itself."""
+    return next(({k: v[1] for k, v in props} for name, props in e.psets if name == "ICT_Sleeve"),
+                None)  # fmt: skip
+
+
+def _sleeve(e: Element, s: _Shape, said: dict[str, Any]) -> Sleeve:
+    from ..pathways.drops import Sleeve
+
+    xs, ys = [p[0] for p in s.outline], [p[1] for p in s.outline]
+    floor, thick = said["Barrier"] == "floor", float(said.get("BarrierThickness") or 0.0)
+    middle = (s.bottom + s.top) / 2 + (thick / 2 if floor else 0.0)
+    return Sleeve(
+        e.tag or e.name, round((min(xs) + max(xs)) / 2, 1), round((min(ys) + max(ys)) / 2, 1),
+        "sleeve" if str(said["Product"]).startswith("conduit:") else "device",
+        "floor" if floor else "wall", rated=bool(said["Rated"]), product=str(said["Product"]),
+        ways=int(said["Ways"]), barrier_mm=thick, elevation_mm=round(middle, 1),
+        facing_deg=round(math.degrees(math.atan2(e.x_axis[1], e.x_axis[0])), 3))  # fmt: skip
 
 
 def _area(ring) -> float:

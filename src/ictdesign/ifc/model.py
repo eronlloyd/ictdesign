@@ -1374,6 +1374,7 @@ def _sleeves(layout: Layout, schema: str) -> list[Element]:
                          ("Ways", ("IfcInteger", s.ways)), ("Barrier", _label(s.barrier)),
                          ("Rated", ("IfcBoolean", s.rated)),
                          ("Length", ("IfcPositiveLengthMeasure", _r(long))),
+                         ("BarrierThickness", ("IfcLengthMeasure", _r(s.barrier_mm))),
                          ("OpeningWidth", ("IfcPositiveLengthMeasure", _r(opening[0]))),
                          ("OpeningHeight", ("IfcPositiveLengthMeasure", _r(opening[1])))),),
             systems=("system:communication",)))  # fmt: skip

@@ -6,7 +6,7 @@ import math
 import pytest
 
 from ictdesign.cabling.cables import CableLine
-from ictdesign.ifc import ifc_model
+from ictdesign.ifc import ifc_model, site_from_ifc, write_ifc
 from ictdesign.pathways.assemblies import bom
 from ictdesign.pathways.drops import DropError, Sleeve, check, schedule
 from ictdesign.pathways.sleeves import (
@@ -194,3 +194,21 @@ def test_every_device_has_a_plate_and_a_way_through():
         assert plates(d.slug, "wall")
         assert d.inner_mm[0] < d.outer_mm[0]
         assert all(n > 0 for _, n in d.counts)
+
+
+def test_a_building_model_gives_its_sleeves_back(tmp_path):
+    pytest.importorskip("ifcopenshell")
+    layout = room(*through("conduit:emt-103"), *through(EZ44, rated=True))
+    floor = Sleeve("F-1", 1000, 1000, barrier="floor", product="conduit:emt-53", barrier_mm=200)
+    layout.pathway_items.append(floor)
+    write_ifc(layout, tmp_path / "room.ifc")
+    read = site_from_ifc(tmp_path / "room.ifc")
+    assert not read.pathways  # a sleeve isn't a run of conduit
+    assert len(read.pathway_items) == 6
+    for was, now in zip(layout.pathway_items, read.pathway_items, strict=True):
+        assert (now.tag, now.kind, now.barrier, now.product, now.ways, now.rated) == (
+            was.tag, was.kind, was.barrier, was.product, was.ways, was.rated)  # fmt: skip
+        assert (now.x_mm, now.y_mm, now.elevation_mm) == pytest.approx(
+            (was.x_mm, was.y_mm, was.elevation_mm or 0), abs=0.2
+        )
+        assert (now.facing_deg, now.barrier_mm) == pytest.approx((was.facing_deg, was.barrier_mm))

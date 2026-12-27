@@ -2958,7 +2958,7 @@
     "Sleeve": {
       "type": "object",
       "title": "Sleeve",
-      "description": "An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by ``depth_mm``, or a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``). ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables through it beyond those of its ``outlets`` (backbone, other systems).",
+      "description": "An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by ``depth_mm``, a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``) or a firestop ``device`` that is opened to add a cable. ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables through it beyond those of its ``outlets`` (backbone, other systems).",
       "properties": {
         "is": {
           "const": "sleeve"
@@ -3001,6 +3001,28 @@
           "items": {
             "$ref": "#/$defs/CableLine"
           }
+        },
+        "product": {
+          "type": "string"
+        },
+        "ways": {
+          "type": "integer"
+        },
+        "barrier_mm": {
+          "type": "number"
+        },
+        "facing_deg": {
+          "type": "number"
+        },
+        "elevation_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
