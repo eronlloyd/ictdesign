@@ -508,6 +508,10 @@ def test_g12_the_names_of_tiles_stand_clear_of_the_walls():
         letters = [i for i in d.items if isinstance(i, Text) and i.text == "C"
                    and i.layer == "grid/floor-tiles"]  # fmt: skip
         assert [(t.anchor, t.x < right) for t in letters] == [("end", True)]
+        title = next(i for i in d.items if isinstance(i, Text) and i.text == "Hall")
+        number = next(i for i in d.items if isinstance(i, Text) and i.text == "1"
+                      and i.layer == "grid/floor-tiles")  # fmt: skip
+        assert title.y + title.size / 2 < number.y - number.size / 2
 
 
 def test_g12_a_small_area_is_named_beside_it():
