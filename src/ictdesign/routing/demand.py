@@ -33,12 +33,16 @@ import functools
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..errors import ICTDesignError
 from ..spaces.floor import Layout
 from .assign import Assignment, Request, assign
 from .graph import Graph
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..network.topology import Topology
 
 
 @functools.cache
@@ -98,7 +102,7 @@ class Demand:
     local: tuple[tuple[str, int], ...]
 
 
-def demand(topology, *, racks: Mapping[str, str] | None = None,
+def demand(topology: "Topology", *, racks: Mapping[str, str] | None = None,
            part: Callable | None = None) -> Demand:  # fmt: skip
     """The bundles ``topology``'s links need between racks.
 
@@ -201,7 +205,7 @@ def _request(bundle: Bundle, name: str, count: int, slack_mm: int) -> Request:
 
 
 def plan(graph: Graph, layout: Layout, need: Demand, *, slack_mm: int = 0, splits: int = 6,
-         **kw) -> Plan:  # fmt: skip
+         **kw: Any) -> Plan:  # fmt: skip
     """Route ``need``'s bundles through ``layout``, cut them to stock lengths and count the
     parts.
 

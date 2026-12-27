@@ -76,7 +76,9 @@ stretch where it serves each task (``coverage.bands``). It is drawn as far as th
 ['1.2-4.9 m', '4.9-10.1 m', '10.1-20.4 m', '20.4-51.2 m, past the edge']
 """
 
+from collections.abc import Iterable
 from math import hypot, radians, tan
+from typing import TYPE_CHECKING
 
 from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
 from ..draw.drawing import INK, MUTED, standard_layers
@@ -86,6 +88,11 @@ from ..spaces.walls import Wall, WallOpening, plan_shapes
 from .doors import category, finish, lock_function
 from .schedule import Schedule
 from .video import DORI, Camera, Mount, Target, target, view
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .coverage import Placement
+    from .recording import Stream
+
 
 __all__ = ["camera_elevation", "camera_schedule", "door_plan", "door_schedule", "hardware_schedule"]
 
@@ -270,7 +277,11 @@ def door_plan(
 
 
 def camera_schedule(
-    placements, *, streams=(), title: str = "Camera schedule", size: float = 2.0
+    placements: "Iterable[Placement]",
+    *,
+    streams: "Iterable[Stream]" = (),
+    title: str = "Camera schedule",
+    size: float = 2.0,
 ) -> Table:
     """The camera schedule: one row per ``coverage.Placement``, in order, with the stretch of
     floor (m) it serves each DORI task at, and the bit rate and storage of its stream from

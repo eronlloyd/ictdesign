@@ -1,5 +1,6 @@
 ---
 index: 20
+group: "Automation and agents"
 summary: "the `ictdesign-mcp` server connected to a client, a design built and checked step by step, the evaluation set and the security notes."
 ---
 

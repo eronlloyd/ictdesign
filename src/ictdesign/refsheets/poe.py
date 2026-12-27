@@ -133,7 +133,7 @@ def poe_at_a_glance() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="poe-at-a-glance",
-        revision=2,  # labels stack over the shapes in the SVG and PDF
+        revision=3,  # r3: set in IBM Plex
         title="PoE at a glance: PSE types and power classes",
         lede=(
             "The switch (PSE) allocates more than the device (PD) may draw: the difference is "

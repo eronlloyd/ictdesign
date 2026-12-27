@@ -1,5 +1,6 @@
 ---
 index: 107
+group: "Spaces and data halls"
 summary: "whole pods and the MDAs dealt onto the rows fitted to a room, with the row, backbone and cross trays laid over them clear of the columns, the most pods the hall can hold, how full its cables make each tray, the walk out and the open floor, and all of it as a layout to draw, check and route cables in."
 ---
 

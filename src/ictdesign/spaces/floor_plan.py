@@ -38,6 +38,7 @@ from ..geometry.plan import (
     grow_box,
     line_spans,
 )
+from ..precision import fmt
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
@@ -993,7 +994,7 @@ def floor_plan(
     title: str | None = None,
     sections: list | None = None,
     elevations: list | None = None,
-    coverage=None,
+    coverage: Group | None = None,
     outlets: bool = True,
     links: bool = False,
     devices: bool = True,
@@ -1366,7 +1367,7 @@ def floor_plan(
                        title=f"{layout.label(layout.racks[r.a])} to "
                              f"{layout.label(layout.racks[r.b])}: {r.length_m:g} m"))  # fmt: skip
         b = layout.racks[r.a].box_mm
-        text = f"{r.length_m:.1f} m"
+        text = fmt(r.length_m, "length_m", places=1)
         tw = text_width(text, 130) + 80
         cx, ty = (b[0] + b[2]) / 2, b[1] - 170  # a tag just north of the rack
         d.add(Rect(cx - tw / 2, ty - 110, tw, 220, rx=40, style=f"{key}-tag"))

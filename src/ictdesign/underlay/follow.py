@@ -31,6 +31,7 @@ from __future__ import annotations
 import itertools
 import math
 from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
 from ..geometry.plan import line_length, line_substring, offset_curve, point_along
@@ -38,6 +39,10 @@ from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from .ductbank import TRADE_MM, _least_sweep_mm
 from .features import Civil
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..spaces.site import Site
+
 
 __all__ = ["FollowError", "Followed", "Problem", "follow", "inside_row"]
 
@@ -207,7 +212,7 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
            turn_deg: float = 30.0, structure: str = "mh-4x6x7-h20", prefix: str = "MH",
            name: str = "D", ducts: int = 4, size_in: int = 4, formation: str = "duct-bank",
            cover_mm: float = 914.4, placement: str = "behind-curb", a: str = "", b: str = "",
-           site=None) -> Followed:  # fmt: skip
+           site: Site | None = None) -> Followed:  # fmt: skip
     """A duct bank laid along a civil line, ``offset_mm`` from it, from the point on the line
     nearest ``start`` to the one nearest ``end``.
 

@@ -54,7 +54,7 @@ import json
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from .. import identifiers as ids
 from .._compat import alias, keywords
@@ -65,6 +65,7 @@ from ..optical.media import cabling_attenuation_db_per_km
 from ..power.circuits import Feed
 from ..power.netbox import PowerConnection, PowerPlan
 from ..power.netbox import end as power_end
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from ..spaces.racks import (
     FACES,
@@ -253,7 +254,9 @@ class Trace:
         cables = []
         for c in self._data():
             asm = resolve(c.assembly) if c.assembly else None
-            length = {"length": c.length_m, "length_unit": "m"} if c.length_m else {}
+            length: dict[str, Any] = (
+                {"length": c.length_m, "length_unit": "m"} if c.length_m else {}
+            )
             cables.append(Cable(tuple(port(t) for t in c.a), tuple(port(t) for t in c.b), asm,
                                 type=c.type, status=c.status, label=c.label, **length))  # fmt: skip
         return Plant(devices, cables)
@@ -417,8 +420,8 @@ class Trace:
                     out.append(Problem("R-3", f"{p.name}: face is front or rear."))
         if out:
             return out
-        for rack in self.rack_list():
-            out += [Problem("R-3", f"Rack {rack.name}: {p.message}") for p in check(rack).problems
+        for built in self.rack_list():
+            out += [Problem("R-3", f"Rack {built.name}: {p.message}") for p in check(built).problems
                     if p.kind in ("range", "overlap", "depth")]  # fmt: skip
         return out
 
@@ -626,7 +629,7 @@ class Trace:
                     if n
                 ]
                 if hop.loss_db is not None:
-                    bits.append(f"{hop.loss_db:.2f} dB")
+                    bits.append(fmt(hop.loss_db, "loss_db"))
                 items.append(Text(box_w + 8, y + 1.1, ", ".join(bits), 2.6, color,
                                   anchor="start", layer="cabling/labels"))  # fmt: skip
         first, last = hops[0], hops[-1]
@@ -635,7 +638,7 @@ class Trace:
         height = (len(hops) - 1) * pitch
         d = Drawing(view=(-48, -22, 196, height + 34), units="mm", title=title,
                     desc=f"{len(hops)} hops, {last.mated} mated pairs, {last.splices} splices"
-                    + (f", {last.loss_db:.2f} dB at most." if last.loss_db is not None
+                    + (f", {fmt(last.loss_db, 'loss_db')} at most." if last.loss_db is not None
                        else "."),
                     layers=standard_layers())  # fmt: skip
         d.add(*items)

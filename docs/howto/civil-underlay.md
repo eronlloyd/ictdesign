@@ -1,5 +1,6 @@
 ---
 index: 321
+group: "Outside plant"
 summary: "read a Civil 3D vector PDF onto the site grid, check its duct bank against an owner's requirements, mark up the issues and changes, route the cables and write the plan back as a layer."
 ---
 

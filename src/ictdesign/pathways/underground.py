@@ -67,6 +67,7 @@ import csv
 import io
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from typing import TYPE_CHECKING
@@ -79,6 +80,7 @@ from . import ductbank
 from . import pull as pulling
 
 if TYPE_CHECKING:
+    from ..cabling.cables import CableLine
     from ..spaces.site import Site
 
 __all__ = ["UndergroundError", "Formation", "formations", "formation", "Rule", "rule",
@@ -479,7 +481,7 @@ def pull_run(route: DuctRoute, *, friction: float = pulling.DEFAULT_FRICTION) ->
     return pulling.Run(tuple(out), friction)
 
 
-def pull_cables(route: DuctRoute, pulls, *,
+def pull_cables(route: DuctRoute, pulls: Iterable[tuple[str, Iterable[CableLine]]], *,
                 friction: float = pulling.DEFAULT_FRICTION) -> pulling.PullSummary:  # fmt: skip
     """Pull cables through the route's ducts, from ``a`` to ``b`` and back: one pull for each
     ``(label, cables)`` of ``pulls``, the cables of one pull going through one duct together.

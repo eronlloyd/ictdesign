@@ -1,5 +1,6 @@
 ---
 index: 210
+group: "Cabling and fiber"
 summary: "backbone cables from the main cross-connect to each telecommunications room, their lengths, riser fill and diverse paths checked, and drawn as a riser."
 ---
 

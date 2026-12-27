@@ -15,6 +15,7 @@ from ictdesign.av.acoustics import (
     rt60_table,
     sti,
     sti_band,
+    summary_sheet,
     target,
 )
 from ictdesign.av.rooms import Opening, Room
@@ -83,3 +84,24 @@ def test_the_summary_table():
     assert rows[-2][0] == "RT60, Sabine"
     assert rows[-1][0] == "RT60, Eyring"
     assert any(r[0] == "People" for r in rows)
+
+
+def _texts(d):
+    return [shape.text for shape, _, _ in d.walk() if hasattr(shape, "text")]
+
+
+def test_the_summary_sheet_says_what_meets_its_target():
+    # Gypsum ceiling: 1.18 s at mid frequencies by hand (module doctest), over 0.6 s by 0.58 s.
+    bare = room(ceiling="gypsum-ceiling")
+    texts = _texts(summary_sheet(bare, nc_value=35, gain_db=(8.2, 10.5)))
+    assert f"{mid_rt60_s(bare):g} s (Sabine)" in texts
+    assert f"Over by {mid_rt60_s(bare) - target('conference').max_rt60_s:.2f} s" in texts
+    assert "Over by 5" in texts  # NC 35 against NC 30
+    assert "Short by 2.3 dB" in texts  # 10.5 - 8.2
+    assert f"{sti(rt60_s(bare)):.2f}, {sti_band(sti(rt60_s(bare)))}" in texts
+    treated = _texts(summary_sheet(room(), people=12, nc_value=25, gain_db=(20.0, 15.0)))
+    assert treated.count("Meets") == 3
+    upper = [t.upper() for t in treated]  # table titles are set in capitals
+    assert "ROOM: RESULTS, 12 SEATED" in upper
+    # The working out is the same table rt60_table gives.
+    assert rt60_table(room(), people=12).title.upper() in upper

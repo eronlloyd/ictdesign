@@ -1,6 +1,7 @@
 ---
 index: 55
-summary: "a long cable channel or assembly drawn at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with matching continuation marks and a numbered key."
+group: "Cabling and fiber"
+summary: "a long cable channel or assembly drawn at a set scale and spread over letter, tabloid or A3 pages, cut only along plain cable, with matching continuation marks and a numbered key, then placed in a sheet set."
 ---
 
 # Spread a long cable drawing over pages
@@ -109,23 +110,46 @@ A match line between two rows on the same page says "continues below":
 
 ## A long assembly on its own
 
-An assembly in a channel of its own gets the same treatment. Here it is a 40 m MPO-8 to LC
-breakout, whose fanned legs and eight plugs stay together on the last page. Its fan is taller
-than a letter page is in landscape, so it goes in portrait:
+[`assembly_pages`](../reference/cabling/assemblies.md) does the same for one assembly, and keeps
+what `assembly_drawing` puts under it: the end faces, the bend radius note and the lane map. Here
+it is a 40 m MPO-8 to LC breakout at 1:50. Its fanned legs and eight plugs stay together on the
+last page:
 
 ```pycon
+>>> from ictdesign.cabling.assemblies import assembly_pages
 >>> breakout = replace(
 ...     assembly("mpo8-lc-breakout-os2-5m"), name="MPO-8 to 8 × LC, OS2, 40 m", length=40
 ... )
->>> pages = channel_pages(
-...     Channel((breakout,), name=breakout.name), "letter", orientation="portrait", scale=10
-... )
+>>> pages = assembly_pages(breakout, "tabloid", orientation="portrait", scale=20)
 >>> len(pages)
-2
+3
 ```
 
 <!-- output: pages[1] as long-breakout-2.svg -->
-![Page 2 of 2: the end of the 40 m breakout at 1:100, its furcation and eight LC plugs fanned on legs, after match line A, which says the drawing continues from page 1](images/long-breakout-2.svg)
+![Page 2 of 3: the middle of the 40 m breakout at 1:50 with its slack coil whole between match lines A and B, each with its distance from end A](images/long-breakout-2.svg)
+
+```pycon
+>>> page = pages[2]
+```
+
+<!-- output: page as long-breakout-3.svg -->
+![Page 3 of 3: the furcation and eight LC plugs fanned on legs, after match line B, with end B's face under them](images/long-breakout-3.svg)
+
+A slack coil is never cut, and its loops keep their least bend radius at 1:1 on every page.
+
+A hybrid cable, fiber and DC power in one jacket ([written as text](text.md)), goes through the same function. Its jacket is drawn to scale,
+and each end keeps its fiber and power legs on one page:
+
+```pycon
+>>> from ictdesign.cabling.build import parse
+>>> hybrid = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B")
+>>> pages = assembly_pages(hybrid, "tabloid", orientation="portrait", scale=20)
+>>> len(pages)
+3
+```
+
+<!-- output: pages[0] as long-hybrid-1.svg -->
+![Page 1 of 3 of a 30 m hybrid cable: two LC plugs and a red and black power pair gather into one jacket, which goes on past match line A](images/long-hybrid-1.svg)
 
 A drawing too tall for the page, or a part with its plugs too wide for one, raises a
 `PaginateError` that says what to change: a smaller scale, larger paper or the other
@@ -172,6 +196,50 @@ cable it cuts, so a page of plain cable still says which cable it is:
 
 <!-- output: pages[1] as long-pon-2.svg -->
 ![Page 2 of 3 of a PON channel at 1:200: the feeder's end in a fusion splice inside a dashed outline of hub closure HC-2, tray 3, a 2 m blue pigtail into port 3 of a 1:8 PLC splitter whose other seven ports, drawn at 1:1, are labeled as other channels, and the distribution cable, between match lines A and B that name the page, the distance and the cable they cut](images/long-pon-2.svg)
+
+## Will one page do?
+
+Sometimes shrinking the drawing to one page is fine.
+[`fit_problems`](../reference/draw/paginate.md) says when it isn't, because the smallest text would
+print under 1.8 mm:
+
+```pycon
+>>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> from ictdesign.draw.paginate import fit_problems
+>>> whole = assembly_drawing(hybrid)
+>>> print(fit_problems(whole, "letter")[0].message)
+On one landscape ANSI A page the drawing prints at 46% and its smallest text at 1.1 mm, under 1.8 mm: use ANSI C, or spread it over pages with paginate.
+>>> fit_problems(whole, "ANSI C")
+[]
+```
+
+<!-- output: whole as long-hybrid-whole.svg -->
+![The whole 30 m hybrid cable in one drawing, its length not to scale: both ends, the slack coil, the end faces, the lane map and the power pairs](images/long-hybrid-whole.svg)
+
+## Onto a sheet set
+
+To put the pages in a [sheet set](drawing-sets.md) with title blocks, draw them for the room a
+sheet has, and give the sheets' numbers in `sheets`. The match lines then name the sheets and link
+to them in the PDF:
+
+```pycon
+>>> from ictdesign.draw.sheets import Paper, Project, Sheet, SheetSet, View
+>>> sheet_set = SheetSet(Project("Campus backbone"), [], paper="ANSI C", cover=False)
+>>> x, y, w, h = sheet_set.area
+>>> room = Paper("sheet area", w, h, (0, 0, 0, 0))
+>>> trunk = replace(cord, name="Riser trunk, OS2, 60 m", length=60)
+>>> pages = assembly_pages(trunk, room, scale=25, sheets=["T-601", "T-602"])
+>>> for page in pages:
+...     view = View(page, (x, y, w, h), scale="1:1")
+...     sheet_set.sheets.append(Sheet(page.anchor, trunk.name, views=[view]))
+>>> [sheet.number for sheet in sheet_set.ordered()], sheet_set.check()
+(['T-001', 'T-601', 'T-602'], [])
+>>> pdf = sheet_set.pdf()
+>>> sheet = sheet_set.pages()[1]
+```
+
+<!-- output: sheet as long-sheet-set.svg -->
+![Sheet T-601 of the set: the first part of the riser trunk beside the title block, ending at match line A, which says it continues on T-602](images/long-sheet-set.svg)
 
 ## Any drawing, at any scale
 

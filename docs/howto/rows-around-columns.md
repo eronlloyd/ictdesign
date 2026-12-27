@@ -1,5 +1,6 @@
 ---
 index: 105
+group: "Spaces and data halls"
 summary: "a room's columns and doors from its IFC file or a column grid, the aisles, corridors and row lengths to keep, and the lines and rows that hold the most cabinets around them, drawn as a floor plan."
 ---
 

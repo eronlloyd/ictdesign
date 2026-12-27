@@ -264,5 +264,6 @@ def reading_an_otdr_trace() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(event_table(),),
         category="Testing and OTDR",
-        revision=2,  # r2: the event tables leave an unstated reflectance blank, not 0.0
+        # r2: the event tables leave an unstated reflectance blank, not 0.0
+        revision=4,  # r4: set in IBM Plex
     )

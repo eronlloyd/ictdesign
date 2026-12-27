@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from .._compat import renamed as _renamed
 from ..errors import ICTDesignError
@@ -398,7 +398,8 @@ class Line:
 
 @dataclass(frozen=True, slots=True)
 class Text:
-    """Text set in DejaVu Sans (``draw.text``). A newline starts a new line, ``line_spacing``
+    """Text set in IBM Plex Sans, or IBM Plex Math with a ``face`` of ``"math"``, as equations
+    are (``draw.text``). A newline starts a new line, ``line_spacing``
     times ``size`` below. ``anchor`` places the lines across from ``x``; ``valign`` places
     them up and down from ``y``: by the top of the capitals on the first line (``top``), the
     middle of the text from there to the last baseline (``middle``), the last baseline
@@ -421,6 +422,7 @@ class Text:
     title: str = ""
     halo: str | None = None  # a color round the letters, e.g. "#ffffff"
     halo_width: float = 0.0  # drawing units past the letters; 0 for an eighth of size
+    face: str = ""  # the font: "" for text, "math" for an equation
 
 
 @dataclass(frozen=True, slots=True)
@@ -559,7 +561,7 @@ MARKS = (Anchor, Slot)  # parts of a drawing that are data for a page, drawn by 
 STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 
 
-def own_style(it) -> Style:
+def own_style(it: Any) -> Style:
     """The look set on the shape itself.
 
     Parameters

@@ -27,6 +27,7 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -411,7 +412,9 @@ def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:
 
 
 @keywords("name")
-def group(topology: Topology, key=None, *, name: str = "") -> Topology:
+def group(
+    topology: Topology, key: Callable[[Device], str] | None = None, *, name: str = ""
+) -> Topology:
     """The topology with like devices gathered into one: ``key(device)`` names the group a
     device goes in (by default its tier and location). Each group is a ``Device`` with the
     ``quantity`` it holds; the links between two groups become one ``NetLink`` with their
@@ -482,7 +485,7 @@ class FiberRun:
         return -(-self.strands // fibers)
 
 
-def fiber_runs(topology: Topology, by=None) -> list[FiberRun]:
+def fiber_runs(topology: Topology, by: Callable[[Device], str] | None = None) -> list[FiberRun]:
     """The fiber the links light between places, ``by(device)`` naming a device's place (its
     ``location`` by default; its ``tier`` for the fiber between tiers). Links without an
     ``optic`` are left out. Runs come largest first.

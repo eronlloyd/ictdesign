@@ -244,4 +244,5 @@ def seating_and_access() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(layout_table(), access_table()),
         category="Physical security and A/V",
+        revision=2,  # r2: set in IBM Plex
     )

@@ -1,5 +1,6 @@
 ---
 index: 111
+group: "Spaces and data halls"
 summary: "from one TOML file and a building model to ranked data hall layouts, a plan of the best and advice on what would fit more, with one command."
 ---
 

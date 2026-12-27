@@ -1,5 +1,6 @@
 ---
 index: 291
+group: "Pathways"
 summary: "the tray each route class of a fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up with a module's power and cooling."
 ---
 

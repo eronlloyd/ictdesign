@@ -55,7 +55,7 @@ def test_a_legend_over_a_label_is_flagged_and_one_in_an_open_corner_is_not():
 def test_limits_come_from_the_data_and_can_be_set():
     assert 0 < clearance("text-overlap") < 1 and clearance("legend") > 0
     d = Drawing(view=(0, 0, 100, 40))
-    d.add(Text(20, 10, "Row A", 3)).add(Text(29, 10, "Row B", 3))  # boxes share a sliver
+    d.add(Text(20, 10, "Row A", 3)).add(Text(28, 10, "Row B", 3))  # boxes share a sliver
     assert _kinds(d) == []
     assert [p.kind for p in check(d, text_overlap=0.0)] == ["text-overlap"]
 

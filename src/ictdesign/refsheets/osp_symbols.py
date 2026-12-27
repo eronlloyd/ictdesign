@@ -132,7 +132,7 @@ def outside_plant_symbols() -> ReferenceSheet:
     return ReferenceSheet(
         slug="outside-plant-symbols",
         title="Outside plant symbols and the maintenance hole butterfly",
-        revision=3,  # r3: ducts named by wall and number (W1)
+        revision=4,  # r3: ducts named by wall and number (W1); r4: set in IBM Plex
         lede=(
             "Underground plant is drawn in orange, the communication locate color; aerial strand "
             "dashed between its poles; other utilities dashed in their uniform locate colors. A "

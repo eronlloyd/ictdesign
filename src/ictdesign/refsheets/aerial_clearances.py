@@ -139,6 +139,7 @@ def aerial_clearances() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="aerial-clearances",
+        revision=2,  # r2: set in IBM Plex
         title="Aerial clearances: where they are measured and which rule sets them",
         lede=(
             "Communication plant rides in the communication space, below supply on a joint "
