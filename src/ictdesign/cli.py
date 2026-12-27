@@ -32,9 +32,10 @@ import tempfile
 import time
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from . import __version__
+from .precision import fmt
 
 PASS, FAIL, USAGE = 0, 1, 2
 
@@ -117,7 +118,7 @@ def _write_atomic(cat, out: Path, page: str, pdf: bool | None) -> list[Path]:
     return final
 
 
-def cmd_catalog(args, out, err, stdin) -> int:
+def cmd_catalog(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling import catalog
 
     fmt = args.format or ("csv" if args.skus.lower().endswith(".csv") else "toml")
@@ -191,18 +192,24 @@ def _power_text(r, wavelength_nm: int | None = None) -> str:
     at = f" at {wavelength_nm} nm" if wavelength_nm else ""
     rows = [
         ("Equipment", r.preset.label),
-        ("Path attenuation", f"{r.inp.attenuation_max_db:.2f} dB{at}"),
-        ("Supported attenuation", f"{r.min_attenuation_db:.2f} to {r.max_attenuation_db:.2f} dB"),
-        ("Received power", f"{r.rx_power_min_dbm:.2f} to {r.rx_power_max_dbm:.2f} dBm"),
-        ("Sensitivity margin", f"{r.sensitivity_margin_db:.2f} dB"),
-        ("Budget used", f"{r.used_pct:.0f} %"),
+        ("Path attenuation", f"{fmt(r.inp.attenuation_max_db, 'db')}{at}"),
+        (
+            "Supported attenuation",
+            f"{fmt(r.min_attenuation_db, 'db', unit=False)} to {fmt(r.max_attenuation_db, 'db')}",
+        ),
+        (
+            "Received power",
+            f"{fmt(r.rx_power_min_dbm, 'dbm', unit=False)} to {fmt(r.rx_power_max_dbm, 'dbm')}",
+        ),
+        ("Sensitivity margin", fmt(r.sensitivity_margin_db, "db")),
+        ("Budget used", fmt(r.used_pct, "pct")),
         ("Result", "pass" if r.passes else f"FAIL: {r.problem}"),
     ]
     w = max(len(k) for k, _ in rows)
     return "\n".join(f"{k.ljust(w)}  {v}" for k, v in rows)
 
 
-def cmd_budget(args, out, err, stdin) -> int:
+def cmd_budget(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical.budget import POWER_PRESETS
 
     if args.list:
@@ -234,7 +241,7 @@ def _budget_loss(ch, preset: str, waves) -> tuple[int, float]:
     return max(((int(nm), ch.total_loss(int(nm))) for nm in waves), key=lambda w: w[1])
 
 
-def cmd_channel(args, out, err, stdin) -> int:
+def cmd_channel(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel, wavelengths_for
 
     spec = _toml(_read(args.file, stdin), args.file)
@@ -259,8 +266,8 @@ def cmd_channel(args, out, err, stdin) -> int:
             }
         )
         lines += ["", f"Loss at {nm} nm (TIA-568.3 maxima)"]
-        lines += [f"  {r.what}: {r.db:.2f} dB" for r in rows]
-        lines.append(f"  Total: {total:.2f} dB")
+        lines += [f"  {r.what}: {fmt(r.db, 'db')}" for r in rows]
+        lines.append(f"  Total: {fmt(total, 'db')}")
     ok = not problems
     preset = args.preset or spec.get("preset")
     if preset and not problems:
@@ -300,7 +307,7 @@ def _traces(paths, what: str, analyze: bool = False, splitters: bool = False) ->
     return out
 
 
-def cmd_otdr(args, out, err, stdin) -> int:
+def cmd_otdr(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .cabling.catalog import channel
     from .optical import otdr
 
@@ -342,7 +349,7 @@ def cmd_otdr(args, out, err, stdin) -> int:
 # --- grid --------------------------------------------------------------------------------------
 
 
-def cmd_grid(args, out, err, stdin) -> int:
+def cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .optical import grid
 
     if args.kind == "cwdm":
@@ -366,12 +373,12 @@ def cmd_grid(args, out, err, stdin) -> int:
 # --- markups -----------------------------------------------------------------------------------
 
 
-def cmd_markups_scan(args, out, err, stdin) -> int:
+def cmd_markups_scan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, scan
 
     shown = [0.0]
 
-    def progress(done: int, total: int, result) -> None:
+    def progress(done: int, total: int, result: Any) -> None:
         now = time.monotonic()
         if args.quiet or (done < total and now - shown[0] < 1.0):
             return
@@ -400,7 +407,7 @@ def cmd_markups_scan(args, out, err, stdin) -> int:
     return FAIL if args.fail_on_error and run.failed else PASS
 
 
-def cmd_markups_export(args, out, err, stdin) -> int:
+def cmd_markups_export(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, Store
 
     if not Path(args.db).is_file():
@@ -433,7 +440,7 @@ def cmd_markups_export(args, out, err, stdin) -> int:
     return PASS
 
 
-def cmd_markups(args, out, err, stdin) -> int:
+def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import replace
 
     from .markups import (
@@ -504,7 +511,7 @@ def cmd_markups(args, out, err, stdin) -> int:
 # --- plan --------------------------------------------------------------------------------------
 
 
-def cmd_plan(args, out, err, stdin) -> int:
+def cmd_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .planning import case as cases
     from .planning.reference import PlanningError
 
@@ -553,7 +560,7 @@ def cmd_plan(args, out, err, stdin) -> int:
 # --- tray-study --------------------------------------------------------------------------------
 
 
-def cmd_tray_study(args, out, err, stdin) -> int:
+def cmd_tray_study(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .routing.density_report import density_pdf
     from .routing.graph import RoutingError
     from .routing.tray_records import TrayRecords, example_text, layout_of, run
@@ -631,7 +638,7 @@ def _hall(path: str):
 # --- hall-plan ----------------------------------------------------------------------------------
 
 
-def cmd_hall_plan(args, out, err, stdin) -> int:
+def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.advice import advise
     from .planning.floor.hall_file import load, write_example
@@ -755,7 +762,7 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
 # --- hall-score ---------------------------------------------------------------------------------
 
 
-def cmd_hall_score(args, out, err, stdin) -> int:
+def cmd_hall_score(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .errors import ICTDesignError
     from .planning.floor.hall_file import load
     from .planning.floor.search import search
@@ -860,7 +867,7 @@ def _said(p, where: str, args, out, err) -> int:
     return FAIL if found else PASS
 
 
-def cmd_pack(args, out, err, stdin) -> int:
+def cmd_pack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import package
 
     p = _open_package(args.folder)
@@ -869,7 +876,7 @@ def cmd_pack(args, out, err, stdin) -> int:
     return _said(p, where, args, out, err)
 
 
-def cmd_unpack(args, out, err, stdin) -> int:
+def cmd_unpack(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import package
 
     p = _open_package(args.file)
@@ -905,7 +912,7 @@ def _line(v) -> str:
     return "  ".join(x for x in said if x)
 
 
-def cmd_version(args, out, err, stdin) -> int:
+def cmd_version(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -926,7 +933,7 @@ def _record_data(v) -> dict:
     return serialize.to_dict(v)
 
 
-def cmd_versions(args, out, err, stdin) -> int:
+def cmd_versions(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -942,7 +949,7 @@ def cmd_versions(args, out, err, stdin) -> int:
     return FAIL if wrong else PASS
 
 
-def cmd_diff(args, out, err, stdin) -> int:
+def cmd_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import asdict
 
     from . import versions
@@ -965,7 +972,7 @@ def cmd_diff(args, out, err, stdin) -> int:
     return PASS
 
 
-def cmd_restore(args, out, err, stdin) -> int:
+def cmd_restore(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from . import versions
 
     p = _open_package(args.file)
@@ -1061,7 +1068,7 @@ def _recovery(args, out, data: bytes) -> int:
     return PASS if r.designs or r.source else FAIL
 
 
-def cmd_design(args, out, err, stdin) -> int:
+def cmd_design(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .draw import embed
     from .serialize import model_name
 
@@ -1183,7 +1190,7 @@ def _quantities_csv(quantities) -> str:
     return text.getvalue()
 
 
-def cmd_takeoff(args, out, err, stdin) -> int:
+def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .takeoff import markup, recreate
 
     if args.csv == "-" and args.json:
@@ -1568,7 +1575,12 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-def main(argv: list[str] | None = None, out=None, err=None, stdin=None) -> int:
+def main(
+    argv: list[str] | None = None,
+    out: TextIO | None = None,
+    err: TextIO | None = None,
+    stdin: TextIO | None = None,
+) -> int:
     """Run ``ictutils`` with ``argv``; returns the exit code.
 
     Parameters

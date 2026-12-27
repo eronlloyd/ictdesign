@@ -1,5 +1,6 @@
 ---
 index: 340
+group: "Drawings and sheets"
 summary: "one ICT topic on one page, drawn from the library's models with its sources, the same every time, sized for the docs, social posts and print."
 ---
 
@@ -29,7 +30,7 @@ sheet in the library is on the [Reference sheets](../resources/reference-sheets.
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['25-pair-color-code', 'aerial-clearances', 'ai-interconnects', 'av-transports', 'bend-radius', 'bonding-riser', 'breakouts', 'busbar-and-liquid-loop', 'cable-categories', 'cable-listings', 'cable-tray-sizes', 'common-equations', 'conduit-pulling', 'connector-field-guide', 'connector-splice-loss', 'connector-types', 'connector-variants', 'copper-certification', 'copper-channel', 'das-link-budget', 'das-passives', 'dc-plants', 'dispersion-limits', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'duct-banks', 'dwdm-grids', 'end-face-zones', 'erces-at-a-glance', 'fault-managed-power', 'fiber-cables', 'fiber-color-code', 'fiber-per-gpu', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing', 'leaf-spine-fabrics', 'link-fault-guide', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'otdr-event-signatures', 'outside-plant-symbols', 'plug-id-card', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'rack-anatomy', 'radio-bands', 'rail-optimized-fabrics', 'reading-a-splice-diagram', 'reading-an-otdr-trace', 'rf-basics', 'rf-connectors', 'rj45-pinouts', 'room-acoustics', 'seating-and-access', 'spe-and-podl', 'speaker-lines', 'split-plans', 'telco-console', 'tia-606-identifiers', 'tier1-testing', 'transceiver-names', 'tray-fill-and-spans', 'units-for-ict', 'ups-topologies', 'wavelength-bands', 'which-standard', 'wifi-bands-and-walls', 'working-clearances']
+['25-pair-color-code', 'a-door-wired', 'aerial-clearances', 'ai-interconnects', 'av-transports', 'bend-radius', 'bonding-riser', 'breakouts', 'busbar-and-liquid-loop', 'cable-categories', 'cable-listings', 'cable-tray-sizes', 'common-equations', 'conduit-pulling', 'connector-field-guide', 'connector-splice-loss', 'connector-types', 'connector-variants', 'copper-certification', 'copper-channel', 'das-link-budget', 'das-passives', 'dc-plants', 'dispersion-limits', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'duct-banks', 'dwdm-grids', 'end-face-zones', 'erces-at-a-glance', 'fault-managed-power', 'fiber-cables', 'fiber-color-code', 'fiber-per-gpu', 'fiber-reach', 'hand-holes-and-vaults', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing', 'leaf-spine-fabrics', 'link-fault-guide', 'messenger-strand', 'mpo-polarity', 'optical-loss-budget', 'osp-cables', 'otdr-event-signatures', 'outside-plant-symbols', 'plug-id-card', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'rack-anatomy', 'radio-bands', 'rail-optimized-fabrics', 'reading-a-splice-diagram', 'reading-an-otdr-trace', 'rf-basics', 'rf-connectors', 'rj45-pinouts', 'room-acoustics', 'seating-and-access', 'spe-and-podl', 'speaker-lines', 'split-plans', 'telco-console', 'tia-606-identifiers', 'tier1-testing', 'transceiver-names', 'tray-fill-and-spans', 'units-for-ict', 'ups-topologies', 'vehicle-barrier-ratings', 'wavelength-bands', 'which-standard', 'wifi-bands-and-walls', 'working-clearances']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -267,7 +268,7 @@ read on one, which is why the RJ45 sheet, with its wide pin table, isn't offered
 >>> s.check("wide")
 []
 >>> s.check("square")[0].message
-"93 text item(s) under 11 px, the smallest 5.6 px ('1')."
+"93 text item(s) under 11 px, the smallest 5.8 px ('1')."
 ```
 
 ## Write it out
@@ -314,7 +315,7 @@ all. Its Producer and Author are ictdesign.dev.
 
 ```pycon
 >>> s.revision, s.pages
-(2, 1)
+(3, 1)
 ```
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:

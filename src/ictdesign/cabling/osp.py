@@ -83,6 +83,7 @@ from ..problems import Problem as BaseProblem
 from .cables import CableLine
 
 if TYPE_CHECKING:
+    from ..spaces.site import Site
     from .splices import SplicePlan
 
 __all__ = ["CONSTRUCTIONS", "PLACEMENTS", "OspCableError", "OspCable", "osp_cables",
@@ -426,7 +427,7 @@ def _mode(w, c: OspCable) -> str:
     return "microduct" if c.construction == "micro" else "duct"
 
 
-def segments(site, placement: Placement) -> list[Segment]:
+def segments(site: Site, placement: Placement) -> list[Segment]:
     """The placement's pathways in order, each from the structure it enters to the one it
     leaves.
 
@@ -476,7 +477,7 @@ def segments(site, placement: Placement) -> list[Segment]:
     return out
 
 
-def marks(site, placement: Placement) -> list[Mark]:
+def marks(site: Site, placement: Placement) -> list[Mark]:
     """The placement's sequential length markings at each structure on its way, from
     ``start_m`` at its start; slack stored at a structure lies between its two marks.
 
@@ -506,7 +507,7 @@ def marks(site, placement: Placement) -> list[Mark]:
     return out
 
 
-def length_m(site, placement: Placement) -> float:
+def length_m(site: Site, placement: Placement) -> float:
     """The placement's whole cable length: its pathways and the slack stored on it.
 
     Parameters
@@ -540,7 +541,7 @@ def _closures_at(site, tag: str) -> list[Closure]:
     return [c for c in getattr(site, "closures", ()) if c.at == tag]
 
 
-def reels(site, placement: Placement) -> list[Reel]:
+def reels(site: Site, placement: Placement) -> list[Reel]:
     """The placement cut into reels no longer than ``reel_m``: each reel runs on until the
     next structure would take it past ``reel_m``, and breaks at the last structure before
     that with a splice closure. Slack stored at a break goes with the reel that ends there.
@@ -577,7 +578,7 @@ def reels(site, placement: Placement) -> list[Reel]:
     return out
 
 
-def splices(site, closure: Closure) -> int:
+def splices(site: Site, closure: Closure) -> int:
     """The splices in a closure: every fiber of each placed cable whose reels break there,
     and the closure's own ``splices``.
 
@@ -600,7 +601,7 @@ def splices(site, closure: Closure) -> int:
     return n
 
 
-def splice_plan(site, closure: Closure) -> SplicePlan:
+def splice_plan(site: Site, closure: Closure) -> SplicePlan:
     """The closure's splice plan as the site gives it: each placed fiber cable whose reels
     break at the closure, the reel arriving on the A side and the next reel on the B side,
     spliced straight through fiber for fiber; and each fiber cable that starts or ends there,
@@ -737,7 +738,7 @@ def _check_stations(site, p: Placement) -> list[Problem]:
     return out + _reel_problems(site, p)
 
 
-def check(site) -> list[Problem]:
+def check(site: Site) -> list[Problem]:
     """What is wrong with the site's placed cables (``Site.cables``) and splice closures
     (``Site.closures``): a path that does not join up, a cable through a pathway it can't
     take, slack off its way or coiled too tight or too large for its structure, a reel too long
@@ -793,7 +794,7 @@ SCHEDULE_HEADER = ("Cable", "Type", "Count", "From", "To", "Route", "Length (m)"
                    "Reels", "Marks (m)")  # fmt: skip
 
 
-def schedule(site) -> list[tuple]:
+def schedule(site: Site) -> list[tuple]:
     """The outside plant cable schedule: a row for each placed cable, with the columns of
     ``SCHEDULE_HEADER``; ``Reels`` lists each reel's length, ``Marks`` the sequential marking
     at its two ends.

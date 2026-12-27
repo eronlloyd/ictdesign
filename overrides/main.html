@@ -15,6 +15,7 @@
   {% endif %}
   {% set title = page.title if page and page.title else config.site_name %}
   {% set description = meta.description if meta.description else config.site_description %}
+  <link rel="apple-touch-icon" href="{{ 'images/brand/apple-touch-icon.png' | url }}">
   <meta property="og:type" content="{{ 'article' if post else 'website' }}">
   <meta property="og:site_name" content="{{ config.site_name | e }}">
   <meta property="og:title" content="{{ title | striptags | e }}">

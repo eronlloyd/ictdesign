@@ -449,7 +449,7 @@ def cable_tray_sizes() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="cable-tray-sizes",
-        revision=4,  # the ictdesign.dev logo in the footer
+        revision=5,  # r3: wire basket to 36 in, NEMA BI 50015; r5: IBM Plex and the new logo
         title="Cable tray sizes: widths, depths, cross-section and volume",
         lede=(
             f"Tray is sold by inside width and loading depth: {tray.widths_in[0]:g} to "

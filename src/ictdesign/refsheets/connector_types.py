@@ -429,5 +429,5 @@ def connector_types() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(type_table(), polish_table()),
         category="Connectors and pluggables",
-        revision=2,  # the ictdesign.dev logo in the footer
+        revision=3,  # r3: IBM Plex and the new logo
     )

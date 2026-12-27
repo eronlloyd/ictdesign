@@ -1,5 +1,6 @@
 ---
 index: 180
+group: "Drawings and sheets"
 summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; and a design's own markups sent out on a PDF and read back."
 ---
 
@@ -325,7 +326,7 @@ the same sheet:
 >>> [(m.number, m.kind, m.comment, m.by) for m in found.new]
 [(2, 'arrow', 'Move R1 this way', 'Lee')]
 >>> [[round(v) for v in p] for p in found.new[0].points_mm]
-[[1171, 861], [1891, 861]]
+[[1174, 862], [1894, 862]]
 ```
 
 It also says which of yours were reworded, moved or deleted. Nothing is applied to the design: keep the new

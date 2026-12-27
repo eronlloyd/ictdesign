@@ -1,5 +1,6 @@
 ---
 index: 134
+group: "Spaces and data halls"
 summary: "frame a raised floor from its tile grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel."
 ---
 

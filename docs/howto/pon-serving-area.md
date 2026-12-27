@@ -1,5 +1,6 @@
 ---
 index: 175
+group: "Networks and PON"
 summary: "the split ratio from homes, take rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with G-PON and video."
 ---
 
@@ -40,7 +41,7 @@ planner tries each ratio at the farthest home's distance:
 >>> c.splitters, c.olt_ports, round(c.fill_pct, 1)
 (5, (3, 5), 50.0)
 >>> plan.options[-1].why
-'Over the power budget: the path can lose 29.1 dB, over the class maximum of 29 dB.'
+'Over the power budget: the path can lose 29.12 dB, over the class maximum of 29 dB.'
 
 ```
 
@@ -206,6 +207,8 @@ to the budget as `other_loss_db`, or move the cabinet closer.
 
 - [Designing a PON for a neighborhood](../resources/design-guides/pon-neighborhood/index.md): the
   design guide, from what a PON is to what to order.
+- [Draw an FDH and schedule a PON](pon-schedules.md) and [Test an installed PON](pon-testing.md):
+  the same port built and accepted.
 - [`network.pon`](../reference/network/pon.md): every module used here.
 - [PON at a glance](../resources/reference-sheets.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked): the wavelengths and class
   windows on one page.

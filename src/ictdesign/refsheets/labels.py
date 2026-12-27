@@ -179,5 +179,5 @@ def tia_606_identifiers() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(forms_table(),),
         category="Standards and units",
-        revision=2,  # the ictdesign.dev logo in the footer
+        revision=3,  # r3: IBM Plex and the new logo
     )

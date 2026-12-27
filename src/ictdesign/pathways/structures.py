@@ -50,6 +50,7 @@ from ..units import m_to_ft
 
 if TYPE_CHECKING:
     from ..spaces.site import Site
+    from .underground import DuctRoute
 
 __all__ = ["KINDS", "ALIASES", "StructureError", "StructureType", "structure_types",
            "structure_type", "Rating", "ratings", "rating", "Setting", "settings", "setting",
@@ -536,7 +537,7 @@ class Structure:
         """Its center on the site plan."""
         return (self.x_mm, self.y_mm)
 
-    def wall_of(self, route) -> str:
+    def wall_of(self, route: DuctRoute) -> str:
         """The wall a duct route comes in through: ``east`` or ``west`` (the ends of its
         length) or ``north`` or ``south`` (its sides), as the structure faces unturned.
 

@@ -1,5 +1,6 @@
 ---
 index: 50
+group: "Cabling and fiber"
 summary: "a cable's least radius installed and while pulling, drawn to scale beside a credit card, and a gauge printed at full size to check a bend in the field."
 ---
 

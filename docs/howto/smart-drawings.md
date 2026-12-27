@@ -1,5 +1,6 @@
 ---
 index: 186
+group: "Drawings and sheets"
 summary: "a design or a floor layout embedded in the sheet drawn from it, as a PDF, SVG, DXF or PNG, read back, edited and redrawn, checked against the drawing, tied to the issue it shows, stamped with a QR link for printing, and stripped or masked before the file is shared."
 ---
 

@@ -1,5 +1,6 @@
 ---
 index: 360
+group: "Drawings and sheets"
 summary: "web, email and sheet-to-sheet links in SVG and PDF, a sheet index that jumps to its sheets, and bubbles that jump to their views."
 ---
 

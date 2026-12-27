@@ -25,19 +25,19 @@ and hands it to NetBox.
 
 <!-- more -->
 
-!!! info "Update, December 25, 2026"
+!!! info "Update, December 26, 2026"
 
     Two things have changed since this post. The MCP server and the single `Problem` type,
     listed under [What's next](#whats-next), shipped in 0.5.3: see
     [the MCP server post](2026-12-17-mcp-server.md) and the
-    [how-to guide](../../howto/mcp-server.md). Version 0.6.0 still needs Python 3.14; support for
-    Python 3.12 and 3.13 is planned for 0.6.1 ([roadmap](../../roadmap.md)).
+    [how-to guide](../../howto/mcp-server.md). Since
+    [0.6.1](2026-12-26-0-6-1-python-3-12-ai-racks.md) the library runs on Python 3.12 and later.
 
 !!! note "About the examples"
 
     Every code block in this post runs as a test each time the documentation is built, and
     every drawing under a block is the drawing that block makes. Install the library with
-    `pip install ictdesign`; it needs Python 3.14.
+    `pip install ictdesign`; it needs Python 3.12 or later.
 
 ## Why it exists
 

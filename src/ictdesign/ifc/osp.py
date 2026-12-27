@@ -59,7 +59,7 @@ from __future__ import annotations
 import itertools
 import math
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..geometry.plan import offset_curve, point_along
 from .mapping import SCHEMAS, resolve
@@ -372,8 +372,8 @@ def osp_model(site: Site, *, schema: str = "IFC4X3_ADD2", project: str = "") -> 
     return m
 
 
-def osp_to_ifc(site: Site, *, schema: str = "IFC4X3_ADD2", project: str = "", issued=None,
-               author: str = "", organization: str = "", notice: str = ""):  # fmt: skip
+def osp_to_ifc(site: Site, *, schema: str = "IFC4X3_ADD2", project: str = "", issued: Any = None,
+               author: str = "", organization: str = "", notice: str = "") -> Any:  # fmt: skip
     """The IFC model of a site's outside plant, as an ``ifcopenshell.file``.
 
     Parameters
@@ -404,7 +404,7 @@ def osp_to_ifc(site: Site, *, schema: str = "IFC4X3_ADD2", project: str = "", is
                         author=author, organization=organization, notice=notice)  # fmt: skip
 
 
-def write_osp_ifc(site: Site, path: str | Path, **kw) -> None:
+def write_osp_ifc(site: Site, path: str | Path, **kw: Any) -> None:
     """Write the IFC model of a site's outside plant to ``path`` (an ``.ifc`` file); the
     keywords are ``osp_to_ifc``'s.
 

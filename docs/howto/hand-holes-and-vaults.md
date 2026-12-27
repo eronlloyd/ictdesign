@@ -1,5 +1,6 @@
 ---
 index: 313
+group: "Outside plant"
 summary: "the typical hand holes, pull boxes and maintenance holes (precast vaults), their covers and ratings, each drawn to scale in plan and section, dimensioned in inches and millimeters, and set side by side as a gallery."
 ---
 

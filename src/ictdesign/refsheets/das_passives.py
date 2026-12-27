@@ -176,7 +176,7 @@ def das_passives() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="das-passives",
-        revision=3,  # the ictdesign.dev logo in the footer
+        revision=4,  # r4: IBM Plex and the new logo
         title="DAS passives: coax, splitters and couplers",
         lede=(
             f"Coax loses more as frequency rises: 100 m of 1/2 in loses "

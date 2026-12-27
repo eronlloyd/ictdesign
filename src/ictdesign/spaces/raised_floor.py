@@ -42,7 +42,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cache, cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..errors import ICTDesignError
@@ -73,7 +73,7 @@ def _rule(slug: str) -> float:
     return float(by_slug(_FILE, "rule")[slug]["value"])
 
 
-def _kn(row: Mapping, key: str) -> float | None:
+def _kn(row: Mapping[str, Any], key: str) -> float | None:
     """A rating in pounds as kN; None when the row doesn't give it."""
     return None if key not in row else lbf_to_n(row[key]) / 1000
 

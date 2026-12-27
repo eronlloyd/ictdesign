@@ -25,6 +25,9 @@ from __future__ import annotations
 
 import functools
 import math
+import re
+from pathlib import Path
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -44,7 +47,7 @@ from .lower import (
     lower,
 )
 from .shapes import Style
-from .text import FONT_FILE
+from .text import plain, runs, text_width
 from .transform import Transform
 
 CREDIT = "ictdesign.dev"  # how a PDF's Creator and Producer credit the library
@@ -57,18 +60,50 @@ def _reportlab():
         raise ImportError("PDF output needs reportlab: pip install ictdesign[pdf]") from e
 
 
-# The name the bundled font is registered under in reportlab; PDFs embed the glyphs they use.
-PDF_FONT = "DejaVuSans"
-
-
-def _font() -> str:
-    """Register the bundled font with reportlab, once, and give its name."""
+def _font(file: str) -> str:
+    """Register a bundled font with reportlab, once, and give the name it has there. PDFs embed
+    the glyphs they use."""
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
 
-    if PDF_FONT not in pdfmetrics.getRegisteredFontNames():
-        pdfmetrics.registerFont(TTFont(PDF_FONT, FONT_FILE))
-    return PDF_FONT
+    class Bundled(TTFont):
+        def addObjects(self, doc):  # noqa: N802 (reportlab's name)
+            super().addObjects(doc)
+            for key, obj in doc.idToObject.items():
+                if str(key).startswith("toUnicodeCMap:"):
+                    obj.content = _LONG_CODE.sub(_letter, obj.content)
+
+    name = Path(file).stem
+    if name not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(Bundled(name, file))
+    return name
+
+
+# A character past U+FFFF in a PDF's map of glyphs to text: reportlab writes its code in a form
+# readers take for another character. The ones drawn are an equation's italic letters, so the
+# map gives the letter, and a formula copies and is found as it reads: "P", not "𝑃".
+_LONG_CODE = re.compile(r"<([0-9A-F]{5,6})>")
+
+
+def _letter(code: re.Match) -> str:
+    return f"<{plain(chr(int(code[1], 16))).encode('utf-16-be').hex().upper()}>"
+
+
+def _strings(op: TextOp) -> list[tuple[str, str, float, float, str]]:
+    """Each piece of a label that one font draws: the font's name, the text, how far across and
+    below the label's point it goes, and which way it runs from there."""
+    out = []
+    for row, below in op.rows:
+        pieces = runs(row, op.face)
+        if len(pieces) == 1:
+            out.append((_font(pieces[0][0]), row, 0.0, below, op.anchor))
+            continue
+        width = text_width(row, op.size, face=op.face)
+        x = {"start": 0.0, "middle": -width / 2, "end": -width}[op.anchor]
+        for file, piece in pieces:
+            out.append((_font(file), piece, x, below, "start"))
+            x += text_width(piece, op.size, face=op.face)
+    return out
 
 
 @functools.cache
@@ -91,9 +126,15 @@ def _t(t: Transform) -> tuple[float, ...]:
 
 
 @keywords("theme", "layers", "anchors")
-def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
-                 *, theme: dict[str, Style] | None = None, layers: bool = True,
-                 anchors: frozenset[str] | set[str] = frozenset()):  # fmt: skip
+def to_reportlab(
+    drawing: Drawing,
+    max_width: float,
+    max_height: float,
+    *,
+    theme: dict[str, Style] | None = None,
+    layers: bool = True,
+    anchors: frozenset[str] | set[str] = frozenset(),
+) -> Any:
     """A reportlab ``Drawing`` of ``drawing``, scaled to fit ``max_width`` × ``max_height``
     points. ``layers`` writes the drawing's layers as optional content when it is drawn on a
     PDF canvas; ``False`` draws everything, in drawing order, without them.
@@ -145,8 +186,6 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
             c = colors.Color(c.red, c.green, c.blue, alpha=op.opacity)
         return c
 
-    face = _font()
-
     def path(op: PathOp):
         """reportlab's own rectangle, circle or line where the path is one, which it draws
         faster than a general path, else a path, its arcs as Bézier curves."""
@@ -197,13 +236,15 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
     def text(op: TextOp):
         place = Transform.translate(op.x, op.y) @ Transform.rotate(op.rotate)
         rows = [(0.0, 0.0, op.color)]
+        strings = _strings(op)
         if op.halo:  # the text in the halo color, ringed round under the letters
             r = op.halo_width
             rows = [(r * math.cos(a), r * math.sin(a), op.halo)
                     for a in (i * math.pi / 8 for i in range(16))] + rows  # fmt: skip
-        g = RGroup(*(String(dx, dy - below, row, fontName=face, fontSize=op.size,
-                            fillColor=col(color), textAnchor=op.anchor)
-                     for dx, dy, color in rows for row, below in op.rows))  # fmt: skip
+        g = RGroup(*(String(dx + x, dy - below, piece, fontName=face, fontSize=op.size,
+                            fillColor=col(color), textAnchor=anchor)
+                     for dx, dy, color in rows
+                     for face, piece, x, below, anchor in strings))  # fmt: skip
         g.transform = _t(place @ Transform.scale(1, -1))
         return g
 
@@ -434,7 +475,7 @@ class _OptionalContent:
 @keywords("margin", "theme", "layers")
 def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, margin: float = 36.0,
              theme: dict[str, Style] | None = None, layers: bool = True,
-             design=None, compress: bool = True) -> bytes:  # fmt: skip
+             design: Any = None, compress: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
     fitted inside the margins, its layers as optional content unless ``layers`` is False.
 
@@ -500,7 +541,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
               invariant: bool = False, creator: str = CREDIT, author: str = "",
               producer: str = CREDIT, subject: str = "", keywords: tuple[str, ...] = (),
-              outline: bool = False, part_map=False, seal: bool = True, design=None,
+              outline: bool = False, part_map: Any = False, seal: bool = True, design: Any = None,
               compress: bool = True) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on

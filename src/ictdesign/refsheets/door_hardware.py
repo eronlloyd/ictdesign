@@ -145,7 +145,7 @@ def door_hardware_at_a_glance() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="door-hardware-at-a-glance",
-        revision=3,  # the ictdesign.dev logo in the footer
+        revision=4,  # r4: IBM Plex and the new logo
         title="Door hardware at a glance: hands and lock functions",
         lede=(
             "Name a door's hand from its outside, the side it is locked against: the hinges "

@@ -1,5 +1,6 @@
 ---
 index: 280
+group: "Cabling and fiber"
 summary: "port-patch maps of dense panels, breakouts with their lit and dark positions, splice-to-patch cassettes, and the loss so far on a path trace."
 ---
 

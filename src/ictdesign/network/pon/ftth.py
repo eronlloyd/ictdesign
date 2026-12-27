@@ -95,13 +95,14 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ...precision import EPS
 from ...problems import Problem as BaseProblem
 from .classes import PonError, path_class
 
 if TYPE_CHECKING:
+    from ...draw.sheets import Table
     from ...routing.graph import Edge
     from ...routing.streets import StreetGraph
     from ...spaces.site import Site
@@ -329,7 +330,7 @@ class FtthDesign:
             out[s.name] = odn
         return out
 
-    def budgets(self, **kw) -> dict[str, OntBudget]:
+    def budgets(self, **kw: Any) -> dict[str, OntBudget]:
         """Every ONT's power budget in both directions (``ont_budgets`` on each splitter's
         tree), by ONT name.
 
@@ -352,7 +353,7 @@ class FtthDesign:
             out |= {str(k): v for k, v in got.items()}
         return out
 
-    def check(self, **kw) -> list[Problem]:
+    def check(self, **kw: Any) -> list[Problem]:
         """The design's problems and every ONT's budget problems.
 
         Parameters
@@ -1099,7 +1100,9 @@ def bom(d: FtthDesign, *, connector: str = "SC/APC") -> list[tuple[str, str, flo
     return rows
 
 
-def bom_table(d: FtthDesign, *, title: str = "FTTH bill of materials", size_mm: float = 2.0):
+def bom_table(
+    d: FtthDesign, *, title: str = "FTTH bill of materials", size_mm: float = 2.0
+) -> Table:
     """The bill of materials as a schedule (``draw.sheets.Table``).
 
     Parameters
@@ -1153,7 +1156,7 @@ def address_schedule(d: FtthDesign) -> list[tuple]:
 
 
 def address_table(d: FtthDesign, *, title: str = "ONT address assignments",
-                  size_mm: float = 2.0, rows: int | None = None):  # fmt: skip
+                  size_mm: float = 2.0, rows: int | None = None) -> Table:  # fmt: skip
     """The address assignments as a schedule (``draw.sheets.Table``), every ONT or the first
     ``rows`` of them; ``draw.sheets.flow`` sets a long one on as many sheets as it takes.
 

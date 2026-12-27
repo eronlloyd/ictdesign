@@ -1,5 +1,6 @@
 ---
 index: 145
+group: "Power and bonding"
 summary: "the servers of a rack spread over a three-phase PDU's legs, each line's current against the breaker, and what each PDU carries when the other fails."
 ---
 

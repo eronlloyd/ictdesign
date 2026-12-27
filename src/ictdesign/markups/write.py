@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from math import atan2, cos, pi, sin
 from pathlib import Path
+from typing import Any
 
 from ..draw.drawing import hex6
 from .read import MarkupError, Reply, _Frame, _pypdf
@@ -288,7 +289,7 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     return out.getvalue()
 
 
-def add_to(writer, page: int = 0, *, kind: str = "cloud",
+def add_to(writer: Any, page: int = 0, *, kind: str = "cloud",
            box_mm: tuple[float, float, float, float] | None = None, text: str = "",
            author: str = "", subject: str = "", status: str = "", status_by: str = "",
            color: str = "red", columns: tuple[str, ...] = (), id: str = "",

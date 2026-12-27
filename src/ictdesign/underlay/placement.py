@@ -18,6 +18,7 @@ True
 
 from dataclasses import dataclass
 from functools import cache
+from typing import Any
 
 from .. import data
 from ..errors import ICTDesignError
@@ -42,7 +43,7 @@ class Placement:
     roadway_rating: str
     source: str
 
-    def allows(self, structure, *, in_roadway: bool) -> tuple[bool, str]:
+    def allows(self, structure: Any, *, in_roadway: bool) -> tuple[bool, str]:
         """Whether a structure may stand where it is, and why.
 
         Parameters
@@ -128,7 +129,7 @@ def placement(slug: str) -> Placement:
                              f"{', '.join(_placements())}.") from None  # fmt: skip
 
 
-def rated_type(structure, p: Placement):
+def rated_type(structure: Any, p: Placement) -> Any:
     """The structure type to swap in so a structure may stand in the roadway: of the same
     kind, at least as large inside and rated for the roadway, the smallest such; None when
     nothing may stand there or no type fits. Where no type of its own kind is rated for the

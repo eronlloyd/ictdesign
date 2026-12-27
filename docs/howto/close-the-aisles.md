@@ -1,5 +1,6 @@
 ---
 index: 118
+group: "Spaces and data halls"
 summary: "contain a floor plan's cold or hot aisles: the doors at each end, the blanking panels every open position needs, and checks against the corridors, room doors, trays, ceiling, sprinklers and columns."
 ---
 

@@ -20,6 +20,9 @@ puts its gain back.
 'BDA: DAS block diagram at 860 MHz'
 """
 
+from collections.abc import Iterable
+from typing import Any
+
 from ..network.wireless.das import (
     Amp,
     Ant,
@@ -170,9 +173,15 @@ class _Builder:
         self.marks.add((link.center[0], link.center[1] + 6.0), found, align="middle")
 
 
-def block_diagram(tree: Tree, *, mhz: float, uplink_mhz: float | None = None,
-                  problems: list[Problem] | None = None, optical=(),
-                  **check_kw) -> Schematic:  # fmt: skip
+def block_diagram(
+    tree: Tree,
+    *,
+    mhz: float,
+    uplink_mhz: float | None = None,
+    problems: list[Problem] | None = None,
+    optical: Iterable[str] = (),
+    **check_kw: Any,
+) -> Schematic:
     """A DAS tree's block diagram at ``mhz`` (its highest downlink frequency, where coax loses
     most): every block with the composite power at its input and every antenna with its EIRP
     per channel. ``problems`` are drawn in red where they are; by default they are what

@@ -1,5 +1,6 @@
 ---
 index: 398
+group: "A/V"
 summary: "the rooms and the cables between them, the head-end rack elevation, and the cable and device schedules."
 ---
 

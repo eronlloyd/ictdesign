@@ -64,6 +64,7 @@ from ...problems import Problem
 from ..reference import PlanningError
 
 if TYPE_CHECKING:
+    from ...draw import Drawing
     from ...network.rail import Topology
     from ...spaces.floor import Layout
 
@@ -410,7 +411,7 @@ def pod_box(hall: DealtHall) -> tuple[float, float, float, float]:
             max(b[2] for b in boxes), max(b[3] for b in boxes))  # fmt: skip
 
 
-def annotate(d, hall: DealtHall, *, mw: float | None = None):
+def annotate(d: Drawing, hall: DealtHall, *, mw: float | None = None) -> Drawing:
     """Draw on ``d`` (a plan of ``hall.layout``) each SU's outline, number and length, the
     pod's width and depth (with its kW/m² when ``mw`` is given), the spine zone, the row
     pitch and the corridor. Returns ``d``."""
