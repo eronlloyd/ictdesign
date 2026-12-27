@@ -27,8 +27,8 @@ pandas, Jupyter, QGIS, PostGIS, NetBox, LibreOffice, OpenStreetMap, GeoPackage a
 and I often outperformed the larger organizations we dealt with, most of which managed all their
 infrastructure in spreadsheets, Visio and Google Earth.
 
-Then I moved into consulting in architecture, engineering and construction (AEC), and to tools
-like Autodesk Revit, Navisworks and Bluebeam Revu. I spent all my time on hyperscale data centers,
+Then I moved into consulting in the architecture, engineering and construction (AEC) industry, and
+to tools like Autodesk Revit, Navisworks and Bluebeam Revu. I spent all my time on hyperscale data centers,
 and none of those tools took ICT design past static geometry on drawings. Revit was the most
 frustrating. It didn't treat telecom infrastructure as true systems, the way it does mechanical,
 electrical and plumbing, so I couldn't track pathways, cabling and IT equipment the way an
