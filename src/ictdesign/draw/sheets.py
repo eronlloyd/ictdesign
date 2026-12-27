@@ -1609,11 +1609,11 @@ class Project:
     notice: str = ""
     url: str = ""  # the designer's web page: the firm's name in the title block links to it
     # Over the firm's name in the title block: yours, from ``draw.logos.read_logo``. None shows
-    # the ictdesign logo as an example until there is a firm; False shows none.
+    # the ictdesign.dev logo as an example until there is a firm; False shows none.
     logo: Drawing | Literal[False] | None = None
 
     def title_logo(self) -> Drawing | None:
-        """The logo the title block shows: the project's own; the ictdesign logo, as an
+        """The logo the title block shows: the project's own; the ictdesign.dev logo, as an
         example, when the project names no firm; otherwise none."""
         if self.logo is None:
             return None if self.firm else ictdesign_logo()

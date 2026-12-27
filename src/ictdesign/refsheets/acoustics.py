@@ -294,5 +294,5 @@ def room_acoustics() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(target_table(), material_table()),
         category="Physical security and A/V",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

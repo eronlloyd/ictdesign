@@ -236,5 +236,5 @@ def ipv6_addressing() -> ReferenceSheet:
         formats=("letter-portrait", "a4-portrait"),
         data=(prefix_table(), ranges_data()),
         category="Networking",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

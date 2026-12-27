@@ -83,7 +83,7 @@ def handholes_and_vaults() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="hand-holes-and-vaults",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
         title="Hand holes and vaults: typical sizes, to scale",
         lede=(
             "A hand hole is worked from grade; a maintenance hole (a precast vault) is big "

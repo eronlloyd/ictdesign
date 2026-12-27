@@ -157,5 +157,5 @@ def working_clearances() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(preset_table(),),
         category="Pathways and spaces",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

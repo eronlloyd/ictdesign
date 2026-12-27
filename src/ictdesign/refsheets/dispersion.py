@@ -184,5 +184,5 @@ def dispersion_limits() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(reach_table(),),
         category="Fiber and optical",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

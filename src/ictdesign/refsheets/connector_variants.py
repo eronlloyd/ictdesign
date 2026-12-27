@@ -171,5 +171,5 @@ def connector_variants() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(table,),
         category="Connectors and pluggables",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

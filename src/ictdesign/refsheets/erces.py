@@ -249,5 +249,5 @@ def erces_at_a_glance() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(band_table(), profile_table()),
         category="Wireless and DAS",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

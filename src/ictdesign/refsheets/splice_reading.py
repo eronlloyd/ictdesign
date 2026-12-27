@@ -122,7 +122,7 @@ def reading_a_splice_diagram() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="reading-a-splice-diagram",
-        revision=3,  # r2: each part names itself on hover in the SVG; r3: set in IBM Plex
+        revision=4,  # r2: each part names itself on hover in the SVG; r4: IBM Plex and the new logo
         title="Reading a splice diagram",
         lede=(
             "A splice diagram shows every cable that enters a closure, in two columns, with "

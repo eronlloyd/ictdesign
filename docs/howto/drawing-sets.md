@@ -120,7 +120,7 @@ and length columns are shown in feet and inches, whatever its drawings were made
 
 ## Your logo in the title block
 
-The title block shows a logo above the firm's name. The examples on this site show the ictdesign
+The title block shows a logo above the firm's name. The examples on this site show the ictdesign.dev
 logo there, and so does any set whose project names no firm yet. To put your own in its place,
 read it from an SVG file with [`draw.logos`](../reference/draw/logos.md) and give it to the
 project:

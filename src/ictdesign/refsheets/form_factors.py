@@ -206,7 +206,7 @@ def pluggable_form_factors() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="pluggable-form-factors",
-        revision=4,  # r3: faces have their openings, and pull tabs are gray; r4: IBM Plex
+        revision=5,  # r3: faces have their openings, gray pull tabs; r5: IBM Plex and the new logo
         title="Pluggable form factors: SFP, QSFP and OSFP families",
         lede=(
             "Every module to one scale, front (the cable end) to the left. Sizes from the MSA "

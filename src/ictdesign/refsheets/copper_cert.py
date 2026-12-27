@@ -166,5 +166,5 @@ def copper_certification() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(spot_table(),),
         category="Testing and OTDR",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

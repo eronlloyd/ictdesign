@@ -144,7 +144,7 @@ def bonding_and_grounding_riser() -> ReferenceSheet:
            + "; ".join(f"{a} {n}" for a, n, _, _ in PARTS) + ".")  # fmt: skip
     return ReferenceSheet(
         slug="bonding-riser",
-        revision=3,  # r2: each part names itself on hover in the SVG; r3: set in IBM Plex
+        revision=4,  # r2: each part names itself on hover in the SVG; r4: IBM Plex and the new logo
         title="Bonding and grounding riser: TIA-607 from rack to earth",
         lede=(
             "Every telecommunications space bonds to one busbar, the PBB, which bonds to the "

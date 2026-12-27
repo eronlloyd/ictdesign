@@ -123,7 +123,7 @@ def osp_cables_compared() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="osp-cables",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
         title="Outside plant cables: constructions compared",
         lede=(
             f"Armor costs size and weight: a 144-fiber loose tube cable grows from "

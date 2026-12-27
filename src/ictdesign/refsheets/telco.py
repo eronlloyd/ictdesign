@@ -126,7 +126,7 @@ def telco_console() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(console_table(),),
         category="Connectors and pluggables",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )
 
 
@@ -242,5 +242,5 @@ def pair_25_color_code() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(pair_table(),),
         category="Copper",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )

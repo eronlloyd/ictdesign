@@ -114,7 +114,7 @@ def leaf_spine_fabrics() -> ReferenceSheet:
            + ".")  # fmt: skip
     return ReferenceSheet(
         slug="leaf-spine-fabrics",
-        revision=3,  # r3: set in IBM Plex
+        revision=4,  # r4: IBM Plex and the new logo
         title="Leaf-spine fabrics: two tiers, every leaf to every spine",
         lede=(
             "A two-tier Clos fabric links every leaf to every spine, so servers on any two "
@@ -270,7 +270,7 @@ def rail_optimized_fabrics() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(generation_table(),),
         category="Networking",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )
 
 
@@ -367,5 +367,5 @@ def fiber_per_gpu() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(fiber_table(),),
         category="Networking",
-        revision=2,  # r2: set in IBM Plex
+        revision=3,  # r3: IBM Plex and the new logo
     )
