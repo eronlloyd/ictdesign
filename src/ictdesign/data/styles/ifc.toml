@@ -120,6 +120,16 @@ material = { color = [0.45, 0.46, 0.48] }
 [styles.bonding]
 material = { color = [0.13, 0.55, 0.28] }
 
+# A raised floor's panels, those that let air through, and what holds them up.
+[styles.floor-panel]
+material = { color = [0.82, 0.84, 0.86] }
+
+[styles.airflow-panel]
+material = { color = [0.62, 0.79, 0.90] }
+
+[styles.floor-framing]
+material = { color = [0.56, 0.58, 0.61] }
+
 [styles.manager]
 material = { color = [0.55, 0.57, 0.60] }
 
