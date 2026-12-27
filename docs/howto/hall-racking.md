@@ -49,8 +49,10 @@ frames the closed aisles too, so close them first:
 >>> found = best_racking(plans, place)
 >>> for f in found:
 ...     steel = f.layout.racking[0]
-...     print(f"{f.frame:<9}{len(f.posts)} posts, {f.steel_kg / 1000:.1f} t, "
-...           f"{f.heaviest_kg:.0f} kg on a post, {f.hung} hung, {steel.post}")
+...     print(
+...         f"{f.frame:<9}{len(f.posts)} posts, {f.steel_kg / 1000:.1f} t, "
+...         f"{f.heaviest_kg:.0f} kg on a post, {f.hung} hung, {steel.post}"
+...     )
 corridor 200 posts, 21.9 t, 610 kg on a post, 2 hung, hss-4x4x3/16
 corridor 294 posts, 19.8 t, 310 kg on a post, 2 hung, hss-3x3x3/16
 pod      294 posts, 17.5 t, 306 kg on a post, 37 hung, hss-3x3x3/16
