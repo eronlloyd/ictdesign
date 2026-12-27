@@ -1070,6 +1070,40 @@ def coil_radius(d: Drawing, x0_mm: float, x1_mm: float, y_mm: float, loops: int,
                style="quiet"))  # fmt: skip
 
 
+def spare_width_mm(least_mm: float, width_mm: float | None) -> float:
+    """How much straight cable to add for a drawing ``least_mm`` wide to be ``width_mm`` wide.
+
+    Parameters
+    ----------
+    least_mm
+        The width the drawing takes by itself.
+    width_mm
+        The width asked for; None for its own.
+
+    Returns
+    -------
+    float
+        The length to add, 0 for none.
+
+    Raises
+    ------
+    AssemblyError
+        The width asked for is less than the drawing takes.
+
+    Examples
+    --------
+    >>> spare_width_mm(180.0, 200.0), spare_width_mm(180.0, None)
+    (20.0, 0.0)
+    """
+    if width_mm is None:
+        return 0.0
+    spare_mm = round(width_mm - least_mm, 6)  # its own width leaves nothing over
+    if not spare_mm >= 0:
+        raise AssemblyError(f"This drawing takes at least {ceil(least_mm * 10) / 10:g} mm; "
+                            f"width_mm is {width_mm:g}.")  # fmt: skip
+    return spare_mm
+
+
 RADIUS_STYLES = {
     "radius": Style(stroke=INK, width=0.25),
     "radius-leader": Style(stroke=INK, width=0.25),
@@ -1279,7 +1313,8 @@ def bend_note(asm: Assembly, cable: BendRadii, cords: BendRadii | None = None) -
 
 
 def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
-                     slack_over_m: float | None = SLACK_OVER_M) -> Drawing:  # fmt: skip
+                     slack_over_m: float | None = SLACK_OVER_M,
+                     width_mm: float | None = None) -> Drawing:  # fmt: skip
     """The assembly from the side, cable length not to scale: end A's connectors on the left,
     the cable, and end B's connectors (on legs from the breakout for a breakout) on the right,
     the length dimensioned, and the lane map under it. An assembly with ``power`` (a hybrid
@@ -1296,6 +1331,14 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     more loops the longer it is (``slack_loops``), so a long run reads as long although its
     length is not to scale.
 
+    ``width_mm`` lines drawings up in a table: the drawing is made that wide by lengthening
+    only its straight cable, so plugs, legs, breakouts and the coil keep their size and shape:
+
+    >>> from ictdesign.cabling.build import parse
+    >>> cords = [parse("LC/UPC → LC/UPC, OS2, 30 m"), parse("8P8C → 8P8C, Cat6, 2 m")]
+    >>> [round(assembly_drawing(c, width_mm=400).view[2], 3) for c in cords]
+    [400.0, 400.0]
+
     Parameters
     ----------
     asm
@@ -1304,19 +1347,27 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         ``detailed`` or ``simple``.
     slack_over_m
         The length past which the cable is drawn coiled, 3 m by default; None for no coil.
+    width_mm
+        The drawing's width (its ``view``'s), no less than it takes by itself; None for that.
 
     Returns
     -------
     Drawing
         The assembly drawing.
+
+    Raises
+    ------
+    AssemblyError
+        ``detail`` is neither of the two, or ``width_mm`` is less than the drawing needs.
     """
     if detail not in ("detailed", "simple"):
         raise AssemblyError("detail is detailed or simple.")
     if asm.power:
         from ._hybrid import from_assembly, hybrid_drawing
 
-        return hybrid_drawing(from_assembly(asm), detail, slack_over_m=slack_over_m)
-    return _assembly_drawing(asm, detail, slack_over_m)
+        return hybrid_drawing(from_assembly(asm), detail, slack_over_m=slack_over_m,
+                              width_mm=width_mm)  # fmt: skip
+    return _assembly_drawing(asm, detail, slack_over_m, width_mm=width_mm)
 
 
 @dataclass
@@ -1351,8 +1402,10 @@ class _ToScale:
 
 
 def _assembly_drawing(asm: Assembly, detail: str, slack_over_m: float | None,
-                      to_scale: _ToScale | None = None) -> Drawing:  # fmt: skip
-    """``assembly_drawing`` of an assembly with no power, its cable drawn ``to_scale``."""
+                      to_scale: _ToScale | None = None,
+                      width_mm: float | None = None) -> Drawing:  # fmt: skip
+    """``assembly_drawing`` of an assembly with no power, its cable drawn ``to_scale``
+    or widened to ``width_mm``."""
     loops = slack_loops(asm.length_m, slack_over_m)
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
 
@@ -1424,6 +1477,8 @@ def _assembly_drawing(asm: Assembly, detail: str, slack_over_m: float | None,
     cable_mm = max(CABLE_MM, split_a + split_b + coil_mm)
     if to_scale:
         cable_mm = max(cable_mm, to_scale.cable_mm(asm.length_m))
+    spare_mm = spare_width_mm(2 * 22 + len_a + len_b + cable_mm + leg_mm + 8, width_mm)
+    cable_mm += spare_mm
     width = 2 * 22 + len_a + len_b + cable_mm + leg_mm
     coil_x = 22 + len_a + (cable_mm - coil_mm) / 2
     text_w = min(width, to_scale.text_width(coil_x)) if to_scale else width
@@ -1522,7 +1577,9 @@ def _assembly_drawing(asm: Assembly, detail: str, slack_over_m: float | None,
         runs.append((((ea, y),) + tuple(s_bend((join_a - bend_a, y), (join_a, mid), rc_cord)),
                      "cable", r_cord, cord_a))  # fmt: skip
     trunk = len(runs)  # the cable itself, which carries the assembly's line and part number
-    coiled = slack_coil(join_a, join_b, mid, loops, cord_a, rc)
+    coil_a, coil_b = join_a + spare_mm / 2, join_b - spare_mm / 2  # the coil keeps its shape
+    coil = slack_coil(coil_a, coil_b, mid, loops, cord_a, rc)
+    coiled = ((join_a, mid), *coil[1:-1], (join_b, mid))
     if to_scale:
         to_scale.drew(ea, ea + cable_mm, coiled, mid)
     runs.append((coiled, "cable",
@@ -1551,7 +1608,7 @@ def _assembly_drawing(asm: Assembly, detail: str, slack_over_m: float | None,
         d.add(Text((join_b + xb) / 2, mid - height / 2 - 3, legs, 2.6, style="quiet"))
     d.add(Dim(xa, height + 6, xb + len_b, height + 6,
               f"{asm.length:g} {asm.length_unit}", -4))  # fmt: skip
-    coil_radius(d, join_a, join_b, mid, loops, cord_a, rc, bend.installed.radius_mm)
+    coil_radius(d, coil_a, coil_b, mid, loops, cord_a, rc, bend.installed.radius_mm)
     y = height + 18
     if detailed:
         y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
@@ -1754,7 +1811,7 @@ __all__ = ["AssemblyError",
     "Polish", "Profile", "PullingHead", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
     "assembly_drawing", "assembly_pages", "bom", "breakout_rows", "draw_faces", "draw_lane_map",
     "power_row",
-    "slack_coil", "slack_loops", "slack_radius_mm", "RADIUS_STYLES", "assembly_bend",
-    "bend_meta", "bend_note", "bend_problems", "bend_rule_for", "coil_radius", "spec",
-    "zoom_label",
+    "slack_coil", "slack_loops", "slack_radius_mm", "spare_width_mm", "RADIUS_STYLES",
+    "assembly_bend", "bend_meta", "bend_note", "bend_problems", "bend_rule_for", "coil_radius",
+    "spec", "zoom_label",
 ]  # fmt: skip

@@ -1,8 +1,9 @@
 """What a hall plan's search found, as plain data and as a drawing (#994).
 
 ``results`` gives each layout with what its rules measure, the most pods the room could hold, and
-notes on the best layout: cables too short for their run, what closing its aisles takes, and how
-far each load of equipment goes. ``plan`` draws a layout with how full its trays are.
+notes on the best layout: cables too short for their run, what closing its aisles takes, where its
+reserved areas are, and how far each load of equipment goes. ``plan`` draws a layout with how full
+its trays are.
 ``ictutils hall-plan`` and the MCP server's ``hall_plan`` tool say the same, from here.
 
 >>> from ictdesign.planning.floor.hall_file import example
@@ -21,10 +22,13 @@ from dataclasses import dataclass
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
+from ...geometry.plan import bounding_box
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...supports.racking import tube
+from .areas import RESERVED, add_grid
 from .equipment import add_route
+from .open_floor import floor_left_m2
 from .pod_cables import add_fills
 from .rules import RuleError
 
@@ -48,19 +52,23 @@ ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
 @dataclass(frozen=True, slots=True)
 class Finished:
     """A ``design`` as it is to be built: its ``layout`` with the aisles closed and the racking up,
-    as the hall's file asks. ``racking`` is None when it asks for none or, with the reason in
-    ``why``, when none works."""
+    and the areas near a door in place, as the hall's file asks. ``racking`` is None when it asks
+    for none or, with the reason in ``why``, when none works. ``problems`` are what is wrong with
+    its reserved areas."""
 
     design: Design
     layout: Layout
     racking: RackingFit | None = None
     why: str = ""
+    problems: tuple[Problem, ...] = ()
 
 
-def finish(hall: HallFile, designs: Iterable[Design]) -> list[Finished]:
-    """Each layout with its aisles closed and its racking up. ``results`` and ``plan`` take them, so
-    that the steel is sized once. Layouts that the rules can't tell apart are put in the order of
-    their racking (``RackingFit.order``): the fewest posts first, then the least steel.
+def finish(hall: HallFile, designs: Iterable[Design],
+           rules: RuleSet | None = None) -> list[Finished]:  # fmt: skip
+    """Each layout with its aisles closed, its racking up and every reserved area in its place.
+    ``results`` and ``plan`` take them, so that the steel is sized once. Layouts that the rules
+    can't tell apart are put in the order of their racking (``RackingFit.order``): the fewest posts
+    first, then the least steel.
 
     Parameters
     ----------
@@ -68,6 +76,8 @@ def finish(hall: HallFile, designs: Iterable[Design]) -> list[Finished]:
         The hall they were found for.
     designs
         The search's ``designs``.
+    rules
+        The rules, when they were read already.
 
     Returns
     -------
@@ -78,15 +88,18 @@ def finish(hall: HallFile, designs: Iterable[Design]) -> list[Finished]:
     def by_racking(m: Finished) -> tuple[float, ...]:
         return (0, *m.racking.order()) if m.racking else (1,)
 
+    if hall.area and rules is None:
+        rules = hall.ruleset()
     out = []
     for d in designs:
-        closed = hall.close(d.layout)
+        layout, fit, why = hall.close(d.layout), None, ""
         try:
-            fit = hall.rack_up(d.plan, closed)
+            fit = hall.rack_up(d.plan, layout)
         except RuleError as e:
-            out.append(Finished(d, closed, None, str(e)))
-        else:
-            out.append(Finished(d, fit.layout if fit else closed, fit))
+            why = str(e)
+        # The areas go in last, so that none takes the place of a post.
+        layout, wrong = hall.place_areas(fit.layout if fit else layout, rules)
+        out.append(Finished(d, layout, fit, why, tuple(wrong)))
     if not hall.racking:
         return out
     alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
@@ -118,7 +131,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         the number of ``posts``, the ``steel_kg``, the ``heaviest_post_kg`` and the supports still
         ``hung``.
     """
-    made = finish(hall, found.designs) if finished is None else finished
+    made = finish(hall, found.designs, rules) if finished is None else finished
     notes = []
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
@@ -128,6 +141,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _too_short(best.cabling)
         notes += _closed(hall, rules, closed)
         notes += _racked(made)
+        notes += _areas(hall, closed, made[0].problems)
         notes += _moved(hall, closed)
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
@@ -139,8 +153,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
 
 
 def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
-    """A layout as a floor plan, with how full its trays are, its closed aisles, its racking, and
-    the longest route of each load of equipment.
+    """A layout as a floor plan, with how full its trays are, its closed aisles, its racking, its
+    reserved areas and floor grid, and the longest route of each load of equipment.
 
     Parameters
     ----------
@@ -158,6 +172,8 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     """
     closed = (finished or finish(hall, [design])[0]).layout
     d = add_fills(floor_plan(closed, clearances=False, problems=False), design.cabling)
+    if hall.grid or hall.area:
+        add_grid(d, closed, hall.floor_grid(closed) if hall.grid else None)
     for n, routes in enumerate(hall.equipment_routes(closed)):
         if routes.longest:
             add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
@@ -189,6 +205,24 @@ def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
              f"with {_count(blanks, 'blanking panel')}; "
              f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
     return notes + _first(hall.check_closed(closed, rules))
+
+
+def _areas(hall: HallFile, closed: Layout, wrong: Iterable[Problem]) -> list[str]:
+    """Where each reserved area is, the open floor left, and what is wrong with the areas."""
+    if not hall.area:
+        return []
+    grid = hall.floor_grid(closed)
+    where = {k.name: bounding_box(k.outline) for k in closed.floor.keepouts
+             if k.kind == RESERVED}  # fmt: skip
+    notes = []
+    for a in hall.area:
+        if a.name in where:
+            x0, y0, x1, y1 = where[a.name]
+            near = f", near {a.near}" if a.near else ""
+            notes.append(f"{a.name}: {x1 - x0:g} by {y1 - y0:g} mm at "
+                         f"{grid.around(where[a.name])}{near}.")  # fmt: skip
+    notes.append(f"Open floor left: {floor_left_m2(closed):.1f} m².")
+    return notes + [p.message for p in wrong]
 
 
 def _racking(made: Finished) -> dict[str, Any] | None:

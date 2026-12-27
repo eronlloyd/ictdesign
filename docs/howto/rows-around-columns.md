@@ -152,4 +152,5 @@ row-max: missing; the search for rows needs it
 row-min: missing; the search for rows needs it
 ```
 
-`beside-column`, `wall`, `door-swing`, `column-gap` and `tray-gap` may be set too.
+`beside-column`, `wall`, `door-swing`, `column-gap` and `tray-gap` may be set too, and so may
+`beside-area`, the floor kept clear between a cabinet and [a reserved area](reserve-floor-areas.md).
