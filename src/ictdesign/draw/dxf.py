@@ -368,7 +368,11 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             entity = space.add_hatch(color=h.color if h.color is not None else 256,
                                      dxfattribs=attrs(it))  # fmt: skip
             if h.pattern.upper() == "SOLID":
-                entity.set_solid_fill(color=h.color if h.color is not None else 256)
+                true = hex6(s.fill) if s.cad_color and s.fill and h.color is None else None
+                entity.set_solid_fill(
+                    color=h.color if h.color is not None else 256,
+                    rgb=tuple(int(true[i : i + 2], 16) for i in (1, 3, 5)) if true else None,
+                )
             else:
                 entity.set_pattern_fill(h.pattern, scale=h.scale, angle=h.angle,
                                         color=h.color if h.color is not None else 256)  # fmt: skip

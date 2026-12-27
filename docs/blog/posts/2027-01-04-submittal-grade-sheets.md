@@ -33,6 +33,7 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 ```pycon
 >>> from ictdesign.draw import Drawing, Meta, Rect, Text
 >>> from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
+>>> from ictdesign.draw.logos import ictdesign_logo
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 >>> notes = (
 ...     KeynoteRegister()
@@ -56,7 +57,7 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 ...     Rect(19200, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="east")),
 ... )
 >>> ss = SheetSet(
-...     Project("Example data center", "P-001", firm="Example Design Group"),
+...     Project("Example data center", "P-001", firm="Example Design Group", logo=ictdesign_logo()),
 ...     [],
 ...     cover=False,
 ...     index_number="",
