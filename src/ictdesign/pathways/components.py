@@ -2063,7 +2063,8 @@ def check_power_trays(layout: Layout, *, tier: Literal["below", "above", "any"] 
         for name, elevation in amiss.items():
             out.append(Problem("power-tray-tier", f"{w.name} runs at "
                                f"{fmt(w.elevation_mm, 'mm', places=0)} and the telecom tray {name} "
-                               f"at {fmt(elevation, 'mm', places=0)}: put the power tray {tier} the telecom tray.",
+                               f"at {fmt(elevation, 'mm', places=0)}: put the power tray {tier} "
+                               "the telecom tray.",
                                (w.name, name), "warning", POWER_TRAY_SOURCE))  # fmt: skip
         if short:
             names = ", ".join(k.removeprefix("rack:") for k in short)
