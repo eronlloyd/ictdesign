@@ -10,7 +10,7 @@ with a post on the [blog](../blog/index.md); patch versions carry the work in be
 1.0, any minor version may change the API.
 
 <!-- releases: start (written by scripts/changelog.py) -->
-- [0.6.2](0.6.2.md) (2026-12-27): Version 0.6.2 finishes what 0.6.1 started.
+- [0.6.2](0.6.2.md) (2027-01-01): Version 0.6.2 finishes what 0.6.1 started.
 - [0.6.1](0.6.1.md) (2026-12-26): Version 0.6.1 runs on Python 3.12 and 3.13 as well as 3.14, so it
   installs beside NetBox and in current QGIS.
 - [0.6.0](0.6.0.md) (2026-12-20): Version 0.6 takes the design into the building model.

@@ -13,7 +13,7 @@ release. Work for a later milestone that is already in the package, such as the 
 and power work in 0.5.2, waits in that version's folder (`changelog.d/0.6/`) and is provisional
 until that version.
 
-## 0.6.2 (2026-12-27)
+## 0.6.2 (2027-01-01)
 
 <!-- --8<-- [start:v0-6-2] -->
 Version 0.6.2 finishes what 0.6.1 started. A long assembly or hybrid cable spreads over pages and

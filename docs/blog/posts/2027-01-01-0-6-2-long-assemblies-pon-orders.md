@@ -1,5 +1,5 @@
 ---
-date: 2026-12-27T00:00:00
+date: 2027-01-01T00:00:00
 authors:
   - eronlloyd
 categories:
@@ -142,4 +142,4 @@ The work now goes to 0.7: the routing engine in 3D, outside plant, and security 
 - [*Calibrate a Wi-Fi prediction with a survey*](../../howto/wifi-survey.md)
 - [0.6.1: Python 3.12, AI racks and design guides](2026-12-26-0-6-1-python-3-12-ai-racks.md)
 
-*Text and drawings © 2026 ictdesign.dev · CC BY 4.0*
+*Text and drawings © 2027 ictdesign.dev · CC BY 4.0*
