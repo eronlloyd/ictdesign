@@ -16,7 +16,8 @@ slug such as ``smf-os2``) and the length (``3 m``, ``10 ft``), then options in a
 ``A-to-A`` type A), ``legs`` and ``stagger`` for a breakout, ``breakout`` for a hybrid
 cable's fiber and power legs (``cabling._hybrid``), ``color`` (a TIA-598 color name
 such as ``Blue`` or ``Aqua``, or hex), ``label``, ``name``, ``cable`` (a key of
-``cables.CABLE_TYPES``), ``od`` (the jacket's diameter, ``od 10.7 mm``) and ``head`` for a
+``cables.CABLE_TYPES``), ``od`` (the jacket's diameter, ``od 10.7 mm``), ``fibers`` (how many
+the cable has when they don't fill its MPO or MMC plugs, ``fibers 8``) and ``head`` for a
 pulling head: its end and the maker's diameter (``head A 50.8 mm``), or its end alone to have
 it estimated, with the stations its plugs are staggered in (``head A in 6 stations``).
 Without a ``type``, a two-fiber cord is type B and anything else type
@@ -78,7 +79,7 @@ from .splices import colors, jacket
 ARROWS = ("→", "->")
 TIMES = ("×", "x", "X", "*")
 OPTIONS = ("type", "legs", "stagger", "breakout", "color", "label", "name", "cable", "od",
-           "head")  # fmt: skip
+           "head", "fibers")  # fmt: skip
 _POLISHES = {"pc": "pc", "upc": "upc", "apc": "apc"}
 _PINS = {"pinned": "pinned", "unpinned": "unpinned", "male": "pinned", "female": "unpinned"}
 _PLUG = re.compile(r"^([A-Za-z0-9]+?)(?:-(\d+))?$")
@@ -428,12 +429,22 @@ def _read(text: str) -> _Parsed:
                              (e.word.start, e.word.end),
                              f"Write {name}-8, {name}-12, {name}-16 or {name}-24.")  # fmt: skip
     lanes_a, lanes_b = ea.count * ea.positions, eb.count * eb.positions
-    if lanes_a != lanes_b:
+    part_filled = None
+    if "fibers" in opts:
+        if not re.fullmatch(r"\d+", opts["fibers"]):
+            raise BuildError(f"“{opts['fibers']}” is not a fiber count.", line, where("fibers"),
+                             "Give a whole number: fibers 8.")  # fmt: skip
+        part_filled = int(opts["fibers"])
+    elif lanes_a != lanes_b:
         what = "fibers" if cable_type.startswith(("smf", "mmf")) else "lanes"
         raise BuildError(f"End A has {lanes_a} {what} and end B {lanes_b}.", line,
                          (ea.word.start, eb.word.end),
-                         "Make the counts meet: MPO-8 → 8 × LC.")  # fmt: skip
-    profile = Profile(ea.count, ea.positions, eb.count, eb.positions)
+                         "Make the counts meet: MPO-8 → 8 × LC. Or, for multi-fiber plugs that "
+                         "are not full, say how many fibers there are: fibers 8.")  # fmt: skip
+    try:
+        profile = Profile(ea.count, ea.positions, eb.count, eb.positions, fibers=part_filled)
+    except ValueError as e:
+        raise BuildError(str(e), line, where("fibers")) from None
     polarity = opts.get("type", "").upper() or ("B" if profile.lanes == 2 else "A")
     if polarity not in POLARITIES:
         raise BuildError(f"“{opts['type']}” is not a polarity type.", line, where("type"),
@@ -626,6 +637,8 @@ def describe(asm: Assembly) -> str:
         out.append(f"legs {_m(asm.legs.leg_length_m)}")
         if asm.legs.stagger_m:
             out.append(f"stagger {_m(asm.legs.stagger_m)}")
+    if p.fibers:
+        out.append(f"fibers {p.fibers}")
     if asm.breakouts:
         at_a, at_b = asm.breakouts
         out += ([f"breakout {at_a.text}"] if at_a == at_b else
@@ -735,8 +748,8 @@ class Plug:
 
 class Cable:
     """The cable between the ends: its type (``OS2``, ``Cat6A`` or a NetBox slug), and chained
-    on, its ``length``, ``polarity``, ``color``, ``label`` and ``cable`` (a
-    ``cables.CABLE_TYPES`` key)."""
+    on, its ``length``, ``polarity``, ``color``, ``label``, ``cable`` (a ``cables.CABLE_TYPES``
+    key) and ``fibers``, how many it has when they don't fill its multi-fiber plugs."""
 
     def __init__(self, type: str):
         found = _media().get(type.upper())
@@ -749,6 +762,7 @@ class Cable:
         self.length_unit = "m"
         self.polarity_type = ""
         self.color_hex = self.label_text = self.cable_key = ""
+        self.fiber_count = 0
 
     def length(self, value: float, unit: str = "m") -> Cable:
         self.length_value, self.length_unit = value, unit
@@ -769,6 +783,10 @@ class Cable:
 
     def cable(self, key: str) -> Cable:
         self.cable_key = key
+        return self
+
+    def fibers(self, count: int) -> Cable:
+        self.fiber_count = count
         return self
 
 
@@ -860,6 +878,8 @@ class Build:
             out.append(f"legs {_m(fan.leg_m)}")
         if fan and fan.stagger_m:
             out.append(f"stagger {_m(fan.stagger_m)}")
+        if c.fiber_count:
+            out.append(f"fibers {c.fiber_count}")
         if c.color_hex:
             out.append(f"color {c.color_hex}")
         for key, v in (("label", c.label_text), ("name", self.name), ("cable", c.cable_key)):
