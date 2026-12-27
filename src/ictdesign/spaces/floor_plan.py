@@ -4,7 +4,7 @@ marks. The names are re-exported from ``spaces.floor``.
 
 from collections.abc import Iterable
 from itertools import combinations, pairwise
-from math import hypot
+from math import cos, dist, hypot, radians, sin
 from typing import TYPE_CHECKING
 
 from .._compat import keywords
@@ -43,6 +43,7 @@ from .floor_capacity import Candidate
 
 if TYPE_CHECKING:
     from .backbone import Riser
+    from .containment import Closure
 
 PLAN_STYLES = {
     "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
@@ -123,6 +124,9 @@ PLAN_STYLES = {
     "containment-door": Style(
         layer="equipment/containment", fill="#ffffff", stroke="#1c5aa3", width=12.0
     ),
+    "containment-leaf": Style(layer="equipment/containment", stroke="#1c5aa3", width=40.0),
+    "containment-swing": Style(layer="equipment/containment", stroke="#1c5aa3", width=8.0),
+    "containment-blank": Style(layer="equipment/containment", stroke="#7a4a00", width=60.0),
     "zone-label": Style(layer="spaces/zones/labels", color="#3d3c39"),
     "drop": Style(layer="pathways", fill="#ffffff", stroke="#c27c00", width=12.0),
     "outlet": Style(layer="cabling/outlets", fill="#ffffff", stroke=INK, width=14.0),
@@ -193,6 +197,55 @@ def _zone_label(kind: str) -> str:
     return ZONE_KINDS[kind].label
 
 
+def _containment(d: Drawing, layout: Layout) -> None:
+    """Each closed aisle, the doors across its ends in two leaves, and its blanking."""
+    from .containment import closures
+
+    for c in closures(layout):
+        x0, y0, x1, y1 = c.box_mm
+        kind = "containment-hot" if c.containment.kind == "hot" else "containment"
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, style=kind, title=c.label))
+        for b in c.blanks:
+            d.add(Line(*b.start, *b.end, style="containment-blank",
+                       title=f"{c.label}: blanking, {b.width_mm:g} mm"))  # fmt: skip
+        if not c.containment.doors:
+            continue
+        for (ax, ay), (bx, by), out in c.ends():
+            mid = (ax + bx) / 2, (ay + by) / 2
+            for hx, hy in ((ax, ay), (bx, by)):  # each leaf from its jamb to the middle
+                if c.leaf_mm:
+                    _swung(d, c, (hx, hy), mid, out)
+                    continue
+                # a sliding leaf, 80 mm thick, 20 mm short of the other
+                k = 1 - 20 / dist((hx, hy), mid)
+                ex, ey = hx + (mid[0] - hx) * k, hy + (mid[1] - hy) * k
+                px, py = (0, 40) if c.upright else (40, 0)
+                d.add(Rect(min(hx, ex) - px, min(hy, ey) - py, abs(ex - hx) + 2 * px,
+                           abs(ey - hy) + 2 * py, style="containment-door",
+                           title=f"{c.label}: door"))  # fmt: skip
+
+
+def _swings(layout: Layout) -> dict[tuple[str, str], float]:
+    """How far the doors of each aisle's containment swing out."""
+    if not layout.containment:
+        return {}
+    from .containment import closures
+
+    return {(c.containment.a, c.containment.b): c.leaf_mm for c in closures(layout)}
+
+
+def _swung(d: Drawing, c: Closure, jamb: Point, mid: Point, out: int) -> None:
+    """A leaf open into the corridor, and the arc it swings through."""
+    ux, uy = (0, out) if c.upright else (out, 0)
+    long = c.leaf_mm
+    vx, vy = (mid[0] - jamb[0]) / long, (mid[1] - jamb[1]) / long
+    arc = [(jamb[0] + long * (ux * sin(t) + vx * cos(t)),
+            jamb[1] + long * (uy * sin(t) + vy * cos(t)))
+           for t in (radians(a) for a in range(0, 91, 6))]  # fmt: skip
+    d.add(Polyline(tuple(arc), style="containment-swing", title=f"{c.label}: door swing"))
+    d.add(Line(*jamb, *arc[-1], style="containment-leaf", title=f"{c.label}: door"))
+
+
 def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
     """Coordination zones tinted, aisle containment outlined and section lines marked."""
     if layout.zones:
@@ -206,17 +259,8 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
         bx = bounding_box(z.shape)
         d.add(Text(bx[0] + 80, bx[1] + 110, f"{z.name} · {band}", 110, anchor="start",
                    style="zone-label"))  # fmt: skip
-    for c in layout.containment:
-        b = c.box(layout)
-        if b:
-            style = "containment-hot" if c.kind == "hot" else "containment"
-            d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=style, title=c.label))
-            if c.doors:  # sliding doors across each end of the aisle, in two leaves
-                for x in (b[0], b[2]):
-                    mid = (b[1] + b[3]) / 2
-                    for y0, y1 in ((b[1], mid - 20), (mid + 20, b[3])):
-                        d.add(Rect(x - 40, y0, 80, y1 - y0, style="containment-door",
-                                   title=f"{c.label}: door"))  # fmt: skip
+    if layout.containment:
+        _containment(d, layout)
     for sl in sections:
         (ax, ay), (bx_, by_) = sl.start, sl.end
         ux, uy = sl.direction
@@ -1353,12 +1397,14 @@ def floor_plan(
                     layer="equipment/dimensions",
                 )
             )
-    for _, _, kind, width, box in layout.aisles():
+    swung = _swings(layout)
+    for one, two, kind, width, box in layout.aisles():
+        off = box[2] + max(400, swung.get((one, two), 0) + 200)  # past the containment's open doors
         d.add(
             Dim(
-                box[2] + 400,
+                off,
                 box[1],
-                box[2] + 400,
+                off,
                 box[3],
                 f"{width:g}",
                 0,
@@ -1414,7 +1460,16 @@ def floor_plan(
     for kind in dict.fromkeys(z.kind for z in layout.zones):
         keys.append((f"zone-{kind}", f"{_zone_label(kind)} zone"))
     if layout.containment:
-        keys.append(("containment", "Aisle containment"))
+        from .containment import closures
+
+        closed = closures(layout)
+        for kind, look in (("cold", "containment"), ("hot", "containment-hot")):
+            if any(c.containment.kind == kind for c in closed):
+                keys.append((look, f"Contained {kind} aisle"))
+        if any(c.containment.doors for c in closed):
+            keys.append(("containment-door", "Containment door"))
+        if any(c.blanks for c in closed):
+            keys.append(("containment-blank", "Blanking panel"))
     if candidates:
         keys.append(("candidate", "Possible rack position"))
     if layout.perforated:

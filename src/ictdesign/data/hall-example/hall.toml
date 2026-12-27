@@ -76,5 +76,11 @@ within = "hall"
 in_turn = true
 tray_tier = 2
 
+# To close the hot or the cold aisles, take the marks off these lines. The search is the same.
+# [containment]
+# aisle = "cold"                            # or "hot"
+# height_mm = 2400                          # the roof; the tallest cabinet's height when left out
+# swing = true                              # doors that swing into the corridor; they slide if not
+
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

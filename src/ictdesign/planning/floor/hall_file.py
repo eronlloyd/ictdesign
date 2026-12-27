@@ -9,6 +9,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[pods]``: what an SU, a pod and an MDA are made of;
 * ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``);
 * ``[[cable]]``: which cabinets send how many of them to which;
+* ``[containment]``: whether the hot or the cold aisles are closed, and how
+  (``spaces.containment``); leave it out and none are;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -34,18 +36,22 @@ from typing import Any, Literal
 
 from ...cabling.build import parse
 from ...errors import ICTDesignError
+from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
 from ...serialize import SerializationError, decode
+from ...spaces.containment import check_containment, close_aisles
 from ...spaces.floor import Floor, Keepout, Layout, rect
+from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
 from .pod_cables import PodCable
 from .pods import PodRacks, PodTrays
+from .rows import Spacing
 from .rules import RuleError, RuleSet
 from .rules import load as load_rules
 
-__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallFile", "HallPods", "HallRoom", "HallSearch",
-           "HallThing", "example", "load", "write_example"]  # fmt: skip
+__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallFile", "HallPods", "HallRoom",
+           "HallSearch", "HallThing", "example", "load", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
 SCHEMA = 1
@@ -122,6 +128,19 @@ class HallCable:
 
 
 @dataclass(frozen=True, slots=True)
+class HallContainment:
+    """Which aisles to close, as ``spaces.containment.close_aisles`` has it: ``aisle`` is the
+    ``cold`` or the ``hot`` one, and ``height_mm`` the roof's height, each aisle's tallest cabinet
+    when left out."""
+
+    aisle: Literal["cold", "hot"]
+    height_mm: float | None = None
+    roof: bool = True
+    doors: bool = True
+    swing: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class HallSearch:
     """How to search, as ``planning.floor.search.search`` takes it."""
 
@@ -145,6 +164,7 @@ class HallFile:
     cable: tuple[HallCable, ...] = ()
     cabinet: str = "generic-cabinet-42u-600x1070"
     trays: PodTrays = field(default_factory=PodTrays)
+    containment: HallContainment | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -186,6 +206,49 @@ class HallFile:
         ]
         floor = rect(0, 0, r.length_mm, r.width_mm)
         return Layout(Floor(self.name, floor, things, ceiling_mm=r.ceiling_mm))
+
+    def close(self, layout: Layout) -> Layout:
+        """A layout with the aisles closed that ``[containment]`` asks for.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall.
+
+        Returns
+        -------
+        Layout
+            It with its containments, or as it is when the file asks for none.
+        """
+        c = self.containment
+        if c is None:
+            return layout
+        return close_aisles(layout, c.aisle, height_mm=c.height_mm, roof=c.roof, doors=c.doors,
+                            swing=c.swing)  # fmt: skip
+
+    def check_closed(self, layout: Layout, rules: RuleSet | None = None) -> list[Problem]:
+        """What a closed layout's containments get in the way of, against the rules' narrowest
+        corridor and way beside a column, the trays, the ceiling, sprinklers and lights.
+
+        Parameters
+        ----------
+        layout
+            A layout from ``close``.
+        rules
+            The rules, when they were read already.
+
+        Returns
+        -------
+        list[Problem]
+            The problems.
+        """
+        if not layout.containment:
+            return []
+        spacing = Spacing.of(rules or self.ruleset())
+        found = check_containment(layout, corridor_mm=spacing.corridor_mm[0],
+                                  beside_column_mm=spacing.beside_column_mm)  # fmt: skip
+        open_ = check_heights(replace(layout, containment=[]))
+        return found + [p for p in check_heights(layout) if p not in open_]
 
     def cables(self) -> list[PodCable]:
         """The cables, each with its assembly.

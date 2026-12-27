@@ -93,6 +93,9 @@ package covers.
 - [Keep crossing cables apart with a cable bridge](cable-bridges.md): an optional plate over a cross
   fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a
   drawing to scale, and where in a hall one is worth a look.
+- [Close the cold or hot aisles](close-the-aisles.md): contain a floor plan's cold or hot aisles:
+  the doors at each end, the blanking panels every open position needs, and checks against the
+  corridors, room doors, trays, ceiling, sprinklers and columns.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
