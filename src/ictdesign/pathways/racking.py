@@ -58,6 +58,7 @@ from .trapezes import rated_kg_per_m, tributaries_mm
 if TYPE_CHECKING:
     from ..geometry.plan import Box
     from ..spaces.floor import Layout
+    from .services import ServiceRun
 
 __all__ = ["put_up", "take_down", "load_kg_per_m", "loads_on", "check_racking", "in_the_way"]
 
@@ -136,6 +137,9 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
              ) -> tuple[list[Carried | Resting], list[Problem]]:  # fmt: skip
     """What a racking in the layout carries, and the warnings about loads nobody knows.
 
+    Busways, busbars and pipes (``pathways.services``) lie on the level at their underside, or
+    hang from the next one above, at their own weight, a pipe full.
+
     Each beam takes a pathway from halfway to its support before to halfway to the next, at the
     tray's full rated load. The tray's own weight and the containment's are assumptions of ours,
     in ``data/racking.toml``.
@@ -173,11 +177,19 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
         (x, y, z), (ux, _) = c.points[0], c.arms[0]
         kg = load_kg_per_m(c, given.get(c.pathway)) * length_mm[c.key] / 1000
         out.append(Resting(c.key, (x, y), 1 if abs(ux) > 0.5 else 0, z, c.width_mm, kg))
+    out += [Carried(r.name, *r.points, r.elevation_mm, r.kg_per_m, r.width_mm)
+            for r in layout.service_runs if _on(racking, r)]  # fmt: skip
     problems = [Problem("load-unknown", f"{name} has no rated load, so {racking.name} is checked "
                         "without its cables: give its weight in kg_per_m.", (name, racking.name),
                         "warning") for name in sorted(unrated)]  # fmt: skip
     found, more = _containment(layout, racking)
     return out + found, problems + more
+
+
+def _on(racking: Racking, run: ServiceRun) -> bool:
+    """Whether a busway, busbar or pipe lies over a racking and not above its top."""
+    return (boxes_overlap(racking.box_mm, run.box_mm)
+            and run.elevation_mm <= racking.levels_mm[-1] + 1.0)  # fmt: skip
 
 
 def _away(a: float, b: float) -> float:
@@ -285,6 +297,10 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
     for w in layout.pathways:
         for hit in touching((Solid(s[3], *s[:3]) for s in steel), solids(w), slack_mm=1)[:1]:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {w.name}.", w.name)
+    for r in layout.service_runs:
+        run = Solid(r.name, r.box_mm, r.elevation_mm, r.elevation_mm + r.height_mm)
+        for hit in touching((Solid(x[3], *x[:3]) for x in steel), [run], slack_mm=1)[:1]:
+            say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {r.name}.", r.name)
     return out
 
 

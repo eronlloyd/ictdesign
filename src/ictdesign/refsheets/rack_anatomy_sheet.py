@@ -229,7 +229,7 @@ def rack_rows() -> list[tuple[str, ...]]:
     ('Cabinet', '42', '600 × 1,070', '750', '2,000')
     """
     out: list[tuple[str, ...]] = []
-    for rt in rack_types().values():
+    for rt in (r for r in rack_types().values() if r.width == 19):  # EIA/ECA-310 racks
         f = frame(rt)
         out.append((FORMS.get(rt.form_factor, rt.form_factor), f"{rt.u_height}",
                     f"{f.width_mm:,.0f} × {f.depth_mm:,.0f}",

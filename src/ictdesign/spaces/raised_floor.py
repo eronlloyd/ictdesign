@@ -684,8 +684,8 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
         if not within(one_kn, design):
             worst = next(f.name for f, _ in here if f.foot_kn == one_kn)
             problems.append(Problem("panel", f"{t.name}: one foot of {worst} puts "
-                                    f"{load_text(one_kn)} on a panel made for {load_text(design)}.", (t.name, worst),
-                                    "error", _SOURCE))  # fmt: skip
+                                    f"{load_text(one_kn)} on a panel made for {load_text(design)}.",
+                                    (t.name, worst), "error", _SOURCE))  # fmt: skip
         elif not within(load, ultimate):
             problems.append(Problem("panel", f"{t.name}: the feet of {_names(names)} put "
                                     f"{load_text(load)} on a panel that may fail at "
@@ -693,8 +693,9 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
                                     _SOURCE))  # fmt: skip
         elif not within(load, design):
             problems.append(Problem("shared-panel", f"{t.name}: the feet of {_names(names)} add up "
-                                    f"to {load_text(load)}; the panel is rated for {load_text(design)} "
-                                    "on one spot. Ask its maker, or lay a stronger one.",
+                                    f"to {load_text(load)}; the panel is rated for "
+                                    f"{load_text(design)} on one spot. "
+                                    "Ask its maker, or lay a stronger one.",
                                     (t.name, *names), "warning", _SOURCE))  # fmt: skip
         most = t.panel.uniform_kn_m2
         if most is not None and not within(spread, most):
@@ -760,8 +761,8 @@ def check_move(floor: RaisedFloor, name: str, weight_kg: float, *, passes: int =
         elif not within(wheel, most):
             for_passes = f"{passes:,} pass{'' if passes == 1 else 'es'}"
             out.append(Problem("rolling", f"{name}: one wheel may carry {load_text(wheel)}, over "
-                               f"the {load_text(most)} {where} takes for {for_passes}.", (name, p.slug),
-                               "error", _SOURCE))  # fmt: skip
+                               f"the {load_text(most)} {where} takes for {for_passes}.",
+                               (name, p.slug), "error", _SOURCE))  # fmt: skip
     return out
 
 

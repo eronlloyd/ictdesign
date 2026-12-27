@@ -93,8 +93,10 @@ _WHERE = {
     "modules.rollup": ("Supply",),
     "modules.stamps": ("Module",),
     "network.wireless.wifi": ("AccessPoint",),  # a Device: imported, it is one to read
+    "pathways.connections": ("Connection",),
     "pathways.drops": ("Drop", "PullBox", "Sleeve", "SurfaceRaceway"),
     "pathways.firestop": ("RatedBarrier",),
+    "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
     "routing.rules": ("Plenum",),
     "spaces.backbone": ("Riser",),

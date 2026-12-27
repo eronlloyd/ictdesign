@@ -45,7 +45,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 42 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 45 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -115,7 +115,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 18 |  |
-| [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
+| [`racks.toml`](racks.md) | role, openings, managers, rack_type, device_type, module_type | 52 |  |
 | [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout | 31 | provisional |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band, wifi_channels | 27 | provisional |
@@ -129,6 +129,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`room_uses.toml`](room_uses.md) | group, use | 35 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 10 |  |
+| [`row_services.toml`](row_services.md) | pipe, busbar, link, rule | 10 |  |
 | [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |
 | [`security_intrusion.toml`](security_intrusion.md) | sensor, delay | 7 |  |
