@@ -294,7 +294,7 @@ package covers.
 - [Read a mixed-use building floor by floor](mixed-use-building.md): every floor of an architect's
   IFC model read at once, with what each room is for and whose it is: floor plans colored by use or
   tenant, an area schedule, each room served from a telecom room within reach, a first set of
-  outlets for each room, and a connection for each tenant.
+  outlets for each room, a connection for each tenant, the riser and a drawing set.
 <!-- how-to list: end -->
 
 More recipes are on the way:

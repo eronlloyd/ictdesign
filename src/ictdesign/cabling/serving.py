@@ -97,9 +97,10 @@ class _Plan:
     """The ways across a floor, square to the building: the lines through every corner of its
     outline, its rooms and what cables go around, in whole millimeters. The shortest square way
     always follows them; of the ways that are as short, the one that is most in corridors, then the
-    one with the fewest turns."""
+    one with the fewest turns. ``through`` adds lines through other points, to measure to them."""
 
-    def __init__(self, layout: Layout, closed: Iterable[tuple[Point, ...]] = ()):
+    def __init__(self, layout: Layout, closed: Iterable[tuple[Point, ...]] = (),
+                 through: Iterable[Point] = ()):  # fmt: skip
         floor = layout.floor
         self.outline = floor.outline
         self.around = [s.outline for s in layout.spaces if _is(s, "stair")]
@@ -108,6 +109,7 @@ class _Plan:
         outlines = [self.outline, *self.around, *(s.outline for s in layout.spaces)]
         self.corridors = [s.outline for s in layout.spaces if _is(s, "corridor")]
         points = [p for o in outlines for p in o] + [_middle(s) for s in layout.spaces]
+        points += through
         xs, ys = {round(p[0]) for p in points}, {round(p[1]) for p in points}
         if not all(_square(o) for o in outlines):
             x0, y0, x1, y1 = bounding_box(self.outline)

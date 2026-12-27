@@ -5,6 +5,7 @@ marks. The names are re-exported from ``spaces.floor``.
 from collections.abc import Iterable
 from itertools import combinations, pairwise
 from math import hypot
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..draw import (
@@ -39,6 +40,9 @@ from ..geometry.plan import (
 )
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
+
+if TYPE_CHECKING:
+    from .backbone import Riser
 
 PLAN_STYLES = {
     "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
@@ -630,18 +634,41 @@ def _sizing(d: Drawing, layout: Layout) -> None:
         d.add(Text((x0 + x1) / 2, y1 - 250, text, 130, style="sizing-label"))
 
 
+_RISER_MM = 300.0  # the ring a riser is drawn as, where no other stands beside it
+
+
 def _risers(d: Drawing, layout: Layout) -> None:
     """Draw ``layout.risers``: each riser as a ring with a cross through it, tagged with its
-    tag, pathway and size."""
+    tag, pathway and size. Risers that stand side by side are drawn as small as they need to be
+    to stay apart, and share one tag for each size."""
+    groups: list[list[Riser]] = []
     for r in layout.risers:
-        x, y, w = r.x_mm, r.y_mm, 300.0
-        d.add(Circle(x, y, w, style="riser", title=f"{r.tag} · riser {r.pathway}"))
-        d.add(Line(x - w * 0.7, y, x + w * 0.7, y, style="riser"))
-        d.add(Line(x, y - w * 0.7, x, y + w * 0.7, style="riser"))
-        d.add(Text(x + w * 1.2, y - 90, f"{r.tag} · {r.pathway}", 120, anchor="start",
-                   style="riser-label"))  # fmt: skip
-        d.add(Text(x + w * 1.2, y + 90, f"{r.size} {r.conduit}", 100, anchor="start",
-                   style="riser-label"))  # fmt: skip
+        near = [g for g in groups if any(_apart(r, o) < 2 * _RISER_MM for o in g)]
+        groups = [g for g in groups if g not in near] + [[*(o for g in near for o in g), r]]
+    for group in groups:
+        gaps = [_apart(a, b) for a, b in combinations(group, 2)]
+        w = min([_RISER_MM, *(max(g / 2 - 10, 40.0) for g in gaps)])
+        for r in group:
+            x, y = r.x_mm, r.y_mm
+            d.add(Circle(x, y, w, style="riser", title=f"{r.tag} · riser {r.pathway}"))
+            d.add(Line(x - w * 0.7, y, x + w * 0.7, y, style="riser"))
+            d.add(Line(x, y - w * 0.7, x, y + w * 0.7, style="riser"))
+        said: list[tuple[str, int]] = []
+        if len(group) == 1:
+            r = group[0]
+            said = [(f"{r.tag} · {r.pathway}", 120), (f"{r.size} {r.conduit}", 100)]
+        else:
+            for size in dict.fromkeys((r.size, r.conduit) for r in group):
+                tags = [r.tag for r in group if (r.size, r.conduit) == size]
+                said += [(", ".join(tags), 120), (f"{size[0]} {size[1]}", 100)]
+        x = max(r.x_mm for r in group) + w + 60
+        y = sum(r.y_mm for r in group) / len(group) - 90 * (len(said) - 1)
+        for i, (text, size_mm) in enumerate(said):
+            d.add(Text(x, y + 180 * i, text, size_mm, anchor="start", style="riser-label"))
+
+
+def _apart(a: "Riser", b: "Riser") -> float:
+    return hypot(a.x_mm - b.x_mm, a.y_mm - b.y_mm)
 
 
 def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
