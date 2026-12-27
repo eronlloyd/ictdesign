@@ -514,6 +514,9 @@ def _read_hybrid(text: str) -> _Parsed:
         if key in ("od", "head"):
             raise LineError("A hybrid cable's diameter and pulling head are not modeled yet.",
                             line, (f.start, f.end), "Leave it out.")  # fmt: skip
+        if key == "fibers":
+            raise LineError("A hybrid cable with part-filled plugs is not modeled yet.",
+                            line, (f.start, f.end), "Leave it out.")  # fmt: skip
         if key not in OPTIONS:
             raise LineError(
                 f"“{f.text}” is not an option.",

@@ -5,7 +5,8 @@
 # its web page last changed), the nodes in an SU and what a node is, whether it names cables and
 # optics (names_parts), and its fabric's row in superpods.toml (superpod).
 # [[part]]: a cord or an optic: media (mmf, smf or copper), connectors, an optic's ports and
-# reach, NVIDIA's part number and model, and a cord's assembly string for cabling.build.
+# reach, NVIDIA's part number and model, and a cord's assembly string for cabling.build, at an
+# example length.
 # [[length]]: the part number of a cord at each length NVIDIA lists.
 # [[count]]: how many of one item an SU takes. A cord is counted once, in the SU that holds its
 # lower end; spine and core optics are the SU's share. status says how the quantity is known
@@ -158,7 +159,8 @@ name = "MPO-12 multimode splitter cord, one 400G port to two 200G ports"
 media = "mmf"
 connectors = "MPO-12/APC to 2 × MPO-12/APC"
 model = "MFP7E20"
-source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables"
+assembly = "MPO-12/APC/unpinned → 2 × MPO-12/APC/unpinned, OM4, 30 m, type B, legs 0.5 m, fibers 8, od 3 mm"
+source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables; NVIDIA MFP7E20-Nxxx product specifications: 8 fibers, crossed (type B), 3 mm, and the pin map. The 0.5 m legs are assumed: the text gives no leg length"
 
 [[part]]
 slug = "cat6-cord"
