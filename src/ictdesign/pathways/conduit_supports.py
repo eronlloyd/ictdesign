@@ -36,7 +36,7 @@ from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, fmt
 from ..problems import Problem
 from ..units import in_to_mm, lb_to_kg, mm_to_in
 from .components import Component, Product, carrier_of, components, product
@@ -183,13 +183,13 @@ def _check(prod: Product, slug: str, lines: Sequence[CableLine], spacing_m: floa
                                 "the load is too low: give weight_kg_per_m.", (name,),
                                 "warning"))  # fmt: skip
     if kg > held.load_kg + EPS:
-        problems.append(Problem("support-load", f"{name}: {kg:.1f} kg of conduit and cable on the "
-                                f"{what}, over its {held.load_kg:.1f} kg rating: bring the "
+        problems.append(Problem("support-load", f"{name}: {_kg(kg)} of conduit and cable on the "
+                                f"{what}, over its {_kg(held.load_kg)} rating: bring the "
                                 "supports closer or use a stronger one.", (name,),
                                 source=held.source))  # fmt: skip
     if spacing_m > prod.span_m + EPS:
-        problems.append(Problem("support-span", f"{name}: supports {spacing_m:.2f} m apart, more "
-                                f"than the {prod.span_m:.2f} m allowed.", (name,),
+        problems.append(Problem("support-span", f"{name}: supports {_m(spacing_m)} apart, more "
+                                f"than the {_m(prod.span_m)} allowed.", (name,),
                                 source=prod.source))  # fmt: skip
     if held.ultimate:
         problems.append(Problem("support-ultimate", f"{name}: the {what}'s rating is the load at "
@@ -354,7 +354,15 @@ def check_expansion(layout: Layout, *, low_c: float, high_c: float,
             if e.fittings:
                 n = f"{e.fittings} expansion fitting{'s' if e.fittings > 1 else ''}"
                 out.append(Problem("expansion", f"{w.name}, straight run {i}: "
-                                   f"{length_mm / 1000:.1f} m of PVC changes by "
-                                   f"{e.change_mm:.0f} mm from {low_c:g} to {high_c:g} °C: "
-                                   f"put in {n}.", (w.name,), "warning", e.source))  # fmt: skip
+                                   f"{fmt(length_mm / 1000, 'm', places=1)} of PVC changes by "
+                                   f"{fmt(e.change_mm, 'mm', places=0)} from {low_c:g} to "
+                                   f"{high_c:g} °C: put in {n}.", (w.name,), "warning", e.source))  # fmt: skip
     return out
+
+
+def _kg(kg: float) -> str:
+    return fmt(kg, "kg", places=1)
+
+
+def _m(m: float) -> str:
+    return fmt(m, "m", places=2)

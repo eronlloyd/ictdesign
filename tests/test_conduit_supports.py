@@ -161,7 +161,7 @@ def test_no_expansion_fitting_for_steel_or_a_short_run():
 def test_expansion_in_a_layout_stops_at_a_pull_box():
     lay = _layout("conduit:pvc40-53")
     (p,) = check_expansion(lay, low_c=10, high_c=35)
-    assert p.warning and "30.0 m of PVC" in p.message
+    assert p.warning and "30 m of PVC" in p.message
     lay.pathway_items.append(PullBox("PB-1", 15500, 500, "C-1"))
     (p,) = check_expansion(lay, low_c=10, high_c=35)
     assert "15.0 m of PVC" in p.message

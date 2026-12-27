@@ -43,7 +43,7 @@ from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
-from ..precision import EPS
+from ..precision import EPS, fmt
 from ..problems import Problem
 from ..units import in2_to_mm2, in_to_mm, lb_to_kg
 
@@ -393,8 +393,8 @@ def check_hook(size_in: float, lines: Sequence[CableLine], spacing_m: float = SP
     held = _fastener(fastener, maker)
     found, problems = _check_one(size_in, lines, spacing_m, held, maker, name, fill_pct)
     if found.cable_kg > held.load_kg + EPS:
-        problems.append(Problem("fastener-load", f"{name}: {found.cable_kg:.1f} kg of cable on its "
-                                f"{_lower(held.name)}, over the {held.load_kg:.1f} kg rating: "
+        problems.append(Problem("fastener-load", f"{name}: {_kg(found.cable_kg)} of cable on its "
+                                f"{_lower(held.name)}, over the {_kg(held.load_kg)} rating: "
                                 "bring the hooks closer or use another fastener.", (name,),
                                 source=held.source))  # fmt: skip
     return replace(found, problems=tuple(problems))
@@ -434,14 +434,14 @@ def check_open(slug: str, lines: Sequence[CableLine], spacing_m: float = SPACING
                                 source=one.source))  # fmt: skip
     if one.load_kg is None and n:
         problems.append(Problem("load-unknown", f"{label}: its maker publishes no load "
-                                f"rating, and it carries {kg:.1f} kg: ask for one.", (name,),
+                                f"rating, and it carries {_kg(kg)}: ask for one.", (name,),
                                 "warning", one.source))  # fmt: skip
     elif one.load_kg is not None and kg > one.load_kg + EPS:
-        problems.append(Problem("hook-load", f"{label}: {kg:.1f} kg of cable, over its "
-                                f"{one.load_kg:.1f} kg rating: bring the supports closer or add a "
+        problems.append(Problem("hook-load", f"{label}: {_kg(kg)} of cable, over its "
+                                f"{_kg(one.load_kg)} rating: bring the supports closer or add a "
                                 "parallel run.", (name,), source=one.source))  # fmt: skip
     if spacing_m > MAX_SPACING_M + EPS:
-        problems.append(Problem("hook-spacing", f"{name}: supports {spacing_m:.2f} m apart, more "
+        problems.append(Problem("hook-spacing", f"{name}: supports {_m(spacing_m)} apart, more "
                                 f"than {MAX_SPACING_M:g} m.", (name,),
                                 source=SPACING_SOURCE))  # fmt: skip
     return HookCheck(name, one.width_in, n, most, spacing_m, kg, one.load_kg, one.load_kg,
@@ -469,12 +469,12 @@ def _check_one(size_in: float, lines: Sequence[CableLine], spacing_m: float, hel
                                 f"holds {most}: use a larger hook or add a parallel run.",
                                 (name,), source=rated.source))  # fmt: skip
     if kg > rated.load_kg + EPS:
-        problems.append(Problem("hook-load", f"{name}: {kg:.1f} kg of cable on the "
-                                f"{size} hook, over its {rated.load_kg:.1f} kg rating: "
+        problems.append(Problem("hook-load", f"{name}: {_kg(kg)} of cable on the "
+                                f"{size} hook, over its {_kg(rated.load_kg)} rating: "
                                 "bring the hooks closer or add a parallel run.", (name,),
                                 source=rated.source))  # fmt: skip
     if spacing_m > MAX_SPACING_M + EPS:
-        problems.append(Problem("hook-spacing", f"{name}: hooks {spacing_m:.2f} m apart, more "
+        problems.append(Problem("hook-spacing", f"{name}: hooks {_m(spacing_m)} apart, more "
                                 f"than {MAX_SPACING_M:g} m.", (name,),
                                 source=SPACING_SOURCE))  # fmt: skip
     if held.largest_hook_in and size_in > held.largest_hook_in + EPS:
@@ -539,8 +539,8 @@ def check_tree(tree: str, tiers: Sequence[Sequence[tuple[float, Sequence[CableLi
                                 source=kind.source))  # fmt: skip
     kg, most = round(sum(h.cable_kg for h in found), 2), kind.load_kg(len(found))
     if kg > most + EPS:
-        problems.append(Problem("tree-load", f"{name}: {kg:.1f} kg of cable, over the "
-                                f"{most:.1f} kg the whole tree may carry.", (name,),
+        problems.append(Problem("tree-load", f"{name}: {_kg(kg)} of cable, over the "
+                                f"{_kg(most)} the whole tree may carry.", (name,),
                                 source=kind.source))  # fmt: skip
     return TreeCheck(name, tuple(found), kg, round(most, 2), tuple(problems))
 
@@ -613,8 +613,8 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
         if worst > most + EPS:
             others = f" with {', '.join(sharing)}" if sharing else ""
             problems.append(Problem("tree-load" if shared else "fastener-load",
-                                    f"{name}{others}: {worst:.1f} kg of cable on one {on}, over "
-                                    f"the {most:.1f} kg rating: bring the hooks closer or use "
+                                    f"{name}{others}: {_kg(worst)} of cable on one {on}, over "
+                                    f"the {_kg(most)} rating: bring the hooks closer or use "
                                     "another fastener.", (name, *sharing),
                                     source=source))  # fmt: skip
         out.append(replace(one, problems=tuple(problems)))
@@ -635,3 +635,11 @@ def _stacked(a: Component, b: Component) -> bool:
     along, across = (bx - ax) * ux + (by - ay) * uy, (bx - ax) * uy - (by - ay) * ux
     return (abs(ux * vy - uy * vx) <= EPS and abs(along) <= STACK_ALONG_MM
             and abs(across) <= STACK_ACROSS_MM)  # fmt: skip
+
+
+def _kg(kg: float) -> str:
+    return fmt(kg, "kg", places=1)
+
+
+def _m(m: float) -> str:
+    return fmt(m, "m", places=2)

@@ -924,6 +924,8 @@ nav = [
         { "One floor, three trays" = "resources/design-guides/cable-tray/worked-design.md" },
         { "A full route, with every move" = "resources/design-guides/cable-tray/full-route.md" },
       ] },
+      { "Conduit" = "resources/design-guides/conduit/index.md" },
+      { "J-hooks" = "resources/design-guides/j-hooks/index.md" },
     ] },
     { "Reference sheets" = "resources/reference-sheets.md" },
   ] },

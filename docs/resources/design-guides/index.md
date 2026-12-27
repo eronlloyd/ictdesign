@@ -100,6 +100,20 @@ side](cable-tray/images/four-trays.svg)](cable-tray/index.md)
 - Two designs: [one floor, three trays](cable-tray/worked-design.md), and [a full route with every
   move](cable-tray/full-route.md).
 
+## Conduit
+
+[Designing with conduit](conduit/index.md): when to use it, which type and size, bends and pull boxes, getting past
+obstacles, supports, movement, and a review of the whole route.
+
+[![Two small and two large conduits that turn a corner side by side](conduit/images/rack.svg)](conduit/index.md)
+
+## J-hooks
+
+[Designing with J-hooks](j-hooks/index.md): counts and loads, distance, corners and obstacles, what each hook hangs from,
+trees, and a review of the whole route.
+
+[![Three tiers of J-hooks on one line of rods](j-hooks/images/tree.svg)](j-hooks/index.md)
+
 ## Which page do you need?
 
 | You want to | Read |

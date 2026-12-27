@@ -73,6 +73,7 @@ RUNG_PITCH_MM = {"ladder": 304.8, "runway": 228.6, "ventilated": 101.6}  # typic
 MESH_MM = (50.8, 101.6)  # a wire basket's mesh, across and along: 2 by 4 in, typical
 ROD_MM = 12.7  # a hanger rod's diameter (1/2 in), typical
 SPLICE_MM = 60.0  # a splice plate's length along the rail, for drawing
+HOOK_MM = 40.0  # how long a J-hook is along the cables, for drawing
 WATERFALL_MM = WATERFALL_LIP_MM  # how far a waterfall reaches out from the tray's edge, in plan
 INK = "#3d3d3a"
 
@@ -493,6 +494,18 @@ def _support(c: Component) -> list:
     return out
 
 
+def _jhook(c: Component, mat: str) -> list[Polygon]:
+    """A J-hook from above: its back plate, and the seat its cables lie in."""
+    from ..draw import Polygon
+
+    (x, y), (ux, uy), h = c.points[0][:2], c.arms[0], c.width_mm / 2
+    a, b = (x + uy * h, y - ux * h), (x - uy * h, y + ux * h)
+    seat = _quad(a, b, (ux, uy), -HOOK_MM / 2, HOOK_MM / 2)
+    back = _quad(a, (a[0] + uy * RAIL_MM, a[1] - ux * RAIL_MM), (ux, uy), -HOOK_MM, HOOK_MM)
+    return [Polygon(q, style=f"rail-{mat}", title=f"{c.key}: J-hook", layer="pathways/supports",
+                    meta=_kind("jhook")) for q in (seat, back)]  # fmt: skip
+
+
 def _blind_end(c: Component, mat: str) -> Polygon:
     """The plate that closes the end of a tray, drawn as deep as a rail."""
     from ..draw import Polygon
@@ -599,7 +612,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     Revit's default cable tray types draw at fine detail (``LOOKS``): a ladder's rails as
     double lines with its rungs, a solid bottom's sides with no rungs, a wire basket's mesh.
     Returns ``d``."""
-    from ..draw import Circle, Rect, Style, Text
+    from ..draw import Circle, Polygon, Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from .components import MATERIALS
@@ -611,7 +624,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     key_of = {m: k for k, m in MATERIALS.items()}
     for c in parts:
         if c.kind in ("segment", "bend", "tee", "cross", "connector", "reducer", "waterfall",
-                      "riser", *VERTICAL_KINDS):  # fmt: skip
+                      "riser", "jhook", *VERTICAL_KINDS):  # fmt: skip
             m = material_of(c.product)
             used[key_of[m]] = m.label
     for k, m in MATERIALS.items():
@@ -661,6 +674,11 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         mat = key_of[material_of(c.product)]
         if c.kind == "segment":
             d.add(*_segment(c, mat))
+        elif c.kind == "jhook":
+            d.add(*_jhook(c, mat))
+        elif c.kind == "bend" and c.carrier == "conduit":
+            d.add(Polygon(fitting_outline(c)[0], style=f"carrier-{mat}", title=f"{c.key}: elbow",
+                          layer="pathways/carriers", meta=_kind("bend")))  # fmt: skip
         elif c.kind in ("bend", "tee", "cross", "connector", "reducer") and c.carrier not in (
             "conduit",
             "jhook",

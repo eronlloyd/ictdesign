@@ -187,6 +187,7 @@ MATERIALS = {
     "fiberglass": Material("Fiberglass (FRP)", "#d8a83a"),
     "painted-steel": Material("Painted steel", "#5d6670"),
     "black-steel": Material("Black powder-coated steel", "#3a3f45"),
+    "pvc": Material("PVC", "#8d949b"),
 }
 # The finish a carrier is usually bought in, when neither the pathway nor its product names one:
 # aluminum, or black for basket and runway (the design convention ``tray-finish``).
@@ -203,6 +204,8 @@ def material_of(prod: Product) -> Material:
 
 def material_key(prod: Product) -> str:
     """The key in ``MATERIALS`` of what a product is made of."""
+    if prod.conduit.startswith("pvc") or prod.conduit == "ent":
+        return "pvc"
     return prod.material or USUAL_MATERIAL.get(prod.carrier, "pregalvanized-steel")
 
 

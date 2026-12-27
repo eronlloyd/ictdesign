@@ -872,6 +872,10 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
             outline, _edges = fitting_outline(c)
             if len(outline) >= 3:
                 fittings.append((c.key, c.pathway, tuple(outline)))
+    for w in layout.pathways:  # J-hooks have no segment: their run is the one drawn
+        for n, (a, b) in enumerate(pairwise(w.points), 1):
+            if (w.name, n) not in runs and abs(b[1] - a[1]) > 1 and abs(b[0] - a[0]) > 1:
+                slants.setdefault((w.name, n), (a, b, w.width_mm / 2))
     return runs, slants, fittings
 
 

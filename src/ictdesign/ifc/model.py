@@ -521,6 +521,25 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
 
 
+def _hook_shape(r: float, rise: float) -> tuple[Geometry, ...]:
+    """A J-hook in its frame (x along the cables): its back plate, the round seat the cables lie in,
+    the lip that keeps them there, and the rod it hangs from, ``rise`` up from the seat."""
+    from ..pathways.detail import HOOK_MM
+
+    t, n = SHEET_MM * 1.5, 16
+    round_ = [math.pi * i / n for i in range(n + 1)]  # from the back, under, and up the front
+    inner = [(r * math.cos(a), r + t - r * math.sin(a)) for a in round_]
+    outer = [((r + t) * math.cos(a), r + t - (r + t) * math.sin(a)) for a in reversed(round_)]
+    back, lip = min(rise, 2 * r + t + 50.0), r * 1.35 + t
+    ring = [(r + t, back), (r, back), *inner, (-r, lip), (-r - 8.0, lip + 6.0),
+            (-r - 8.0 - t, lip + 4.0), (-r - t, lip - 2.0), *outer]  # fmt: skip
+    j = _across(ring, -HOOK_MM / 2, HOOK_MM / 2)
+    turned = replace(j, points=tuple((_r(-y), _r(x), z) for x, y, z in j.points))
+    rod = r + t + 5.0
+    return (turned, Geometry("disk", radius=4.8, path=((0.0, _r(rod), _r(back - 40.0)),
+                                                       (0.0, _r(rod), _r(rise)))))  # fmt: skip
+
+
 def _drop_out_shape(c: Component) -> tuple[Geometry, ...]:
     """A drop-out through a tray's bottom: a sheet that curves down each way from its middle."""
     lift = RUNG_LIFT_MM.get(c.carrier, SHEET_MM * 2) + SHEET_MM * 3
@@ -1158,7 +1177,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
             pre, obj = _SEGMENT["jhook"]
             p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
             r = c.product.width_mm / 2
-            shape = (Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, _r(2 * r + 8), 4.0)),
+            shape = _hook_shape(r, top - z) if detail == "fine" else (
+                     Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, _r(2 * r + 8), 4.0)),
                      Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, 4.0, _r(2 * r))),
                      Geometry("box", (-3.0, _r(r), 0.0, 6.0, 6.0, _r(top - z))))  # fmt: skip
             out.append(Element(c.key, "IfcCableCarrierSegment", p, o,

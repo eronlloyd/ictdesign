@@ -47,6 +47,7 @@ from ..cabling.cables import CableLine
 from ..data import by_slug, rows
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Layout
 from ..units import in_to_mm
@@ -618,7 +619,7 @@ def _box_problems(layout: Layout, box: PullBox, points, rule: str) -> list[Probl
     size = _conduit_size(layout, box)
     if size and box.size_mm is not None and box.size_mm < (need := box_length_mm(size, rule)) - 1:
         out.append(Problem("pull-box", f"Pull box {box.tag} is {box.size_mm:g} mm long; a "
-                           f"straight pull through conduit {size} needs at least {need:.0f} mm.",
+                           f"straight pull through conduit {size} needs at least {fmt(need, 'mm', places=0)}.",
                            (box.tag,), "warning", box_rules()[rule]["source"]))  # fmt: skip
     for a, b, c in zip(points, points[1:], points[2:], strict=False):
         if math.dist(b, (box.x_mm, box.y_mm)) <= 1.0 and _turn_deg(a, b, c) > 1.0:
@@ -671,7 +672,7 @@ def schedule(layout: Layout) -> list[tuple]:
         elif isinstance(i, PullBox):
             what = f"{i.body} conduit body" if i.body else "pull box"
             out.append((i.tag, f"{what} on {i.pathway}", "",
-                        f"{box_side_mm(layout, i):.0f} mm", "", "", "", "", ""))  # fmt: skip
+                        fmt(box_side_mm(layout, i), "mm", places=0), "", "", "", "", ""))  # fmt: skip
     return out
 
 
