@@ -99,8 +99,8 @@ def test_w1_a_hall_that_says_nothing_of_its_doors_is_as_it_was():
 
 def test_w1_what_a_door_is_for_changes_no_route():
     def stamp(**said):
-        return inputs(Layout(Floor("Hall", rect(0, 0, 9000, 9000),
-                                   [Keepout("D1", rect(0, 0, 900, 100), "door", **said)])))  # fmt: skip
+        door = Keepout("D1", rect(0, 0, 900, 100), "door", **said)
+        return inputs(Layout(Floor("Hall", rect(0, 0, 9000, 9000), [door])))
 
     assert stamp(uses=("emergency",), access="restricted") == stamp()
 
