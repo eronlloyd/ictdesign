@@ -3,16 +3,40 @@
 `ictdesign` is an open source Python library for designing information and communications
 technology (ICT) infrastructure as code: the pathways, cabling, optical links, racks, rooms,
 power and networks of a building or a data center, and the physical security and A/V systems
-that share it. This page is about the project itself: why it exists, what it holds to and where
-it is going.
+that share it.
 
-## Why it exists
+I'm Eron Lloyd. I started the project and I maintain it. This page is why, and what I hope it
+becomes.
 
-Servers and networks have been described as code for more than a decade. The physical layer under
-them is still mostly designed as drawings and spreadsheets that people keep in step by hand, with
-every document holding its own copy of the same facts. When the design changes, someone has to
-find every copy, and the ones they miss are how a cable schedule ends up disagreeing with the
-elevation it was drawn from.
+## How it started
+
+When I worked in telecom utility operations, I did ICT engineering with open source tools: Python,
+pandas, Jupyter, QGIS, PostGIS, NetBox, LibreOffice, OpenStreetMap, GeoPackage and nmap. My team
+and I ran circles around the larger organizations we dealt with, most of which managed all their
+infrastructure in spreadsheets and Visio.
+
+Then I moved into consulting in architecture, engineering and construction (AEC), and to tools
+like Autodesk Revit, Navisworks and Bluebeam Revu. I spent all my time on hyperscale data centers,
+and none of those tools took ICT design past static geometry on drawings. Revit was the most
+frustrating. It didn't treat telecom infrastructure as true systems, the way it does mechanical,
+electrical and plumbing, so I couldn't track pathways, cabling and IT equipment the way an
+electrical designer tracks equipment and circuits. I built some early tools with pyRevit, but they
+were only workarounds, and I soon tired of them.
+
+I knew ICT deserved better. I had plenty of ideas from a decade of experience, but they hadn't
+come together until now.
+
+What drives `ictdesign` is both halves of that: how much I enjoyed building my own tools as a field
+engineer, and how frustrated I was by the rigid limits of the tools and processes of design
+engineering. I wanted to build not just a new tool, but an entire framework for building any tool
+you can imagine to improve ICT design.
+
+## What it changes
+
+Most ICT design is still drawings and spreadsheets that people keep in step by hand, with every
+document holding its own copy of the same facts. When the design changes, someone has to find every
+copy, and the ones they miss are how a cable schedule ends up disagreeing with the elevation it was
+drawn from.
 
 `ictdesign` makes the design a model instead, and every drawing, schedule, calculation and
 export a function of that model. The full argument is in
@@ -43,9 +67,25 @@ export a function of that model. The full argument is in
 - **The engineer is still responsible.** The library checks a design against what it knows. It
   doesn't replace the judgment of the person who signs the drawings.
 
+## My vision
+
+I think design engineering is entering the same disruption that software engineering has been
+through, and that our work will begin to shift quickly, even within the next year. Coding by hand
+in an IDE is giving way to AI-assisted development. In the same way, AEC work will move on from
+manual input in spreadsheets and legacy CAD and BIM applications, and ICT design will become
+agentic first, directed by human judgment.
+
+In a nutshell, modeling, clash coordination and sheet markup collapse into one constant stream of
+incremental interactions, informed more and more by data from reality capture.
+
+ICT design has many layers that are absent from traditional AEC design, or invisible in it. My hope
+is that these advances bring our role to the surface, as the nervous system of every project.
+
 ## Where it is going
 
-Each milestone has a theme. The [roadmap](roadmap.md) has the details and is open for discussion.
+The first pieces are in place: agents can [design with the library](howto/mcp-server.md), and a
+marked-up PDF can be read back as a [punch list](howto/markups.md). Each milestone from here has a
+theme. The [roadmap](roadmap.md) has the details and is open for discussion.
 
 | Version | Theme |
 | --- | --- |
@@ -55,7 +95,15 @@ Each milestone has a theme. The [roadmap](roadmap.md) has the details and is ope
 
 ## Take part
 
-- Ask a question or share an idea in
+I made this an open source project very consciously, to give back to the community and to encourage
+you to get involved, even if only to tell me what tools you need.
+
+I'm especially looking for people who value better tools, open source and open data formats,
+computational and agentic design, and infrastructure as code. We're going through the same
+transformation as software development, so we need people who have learned from that shift and can
+help lead ours.
+
+- Say what tools you need, ask a question or share an idea in
   [Discussions](https://github.com/eronlloyd/ictdesign/discussions).
 - Report something wrong or missing in an
   [issue](https://github.com/eronlloyd/ictdesign/issues).
@@ -63,7 +111,7 @@ Each milestone has a theme. The [roadmap](roadmap.md) has the details and is ope
 
 Who does what, and how decisions are made, is in
 [governance](https://github.com/eronlloyd/ictdesign/blob/main/GOVERNANCE.md). Much of the code is
-written by coding agents that the lead maintainer directs and reviews.
+written by coding agents that I direct and review.
 
 ## Credits and license
 
