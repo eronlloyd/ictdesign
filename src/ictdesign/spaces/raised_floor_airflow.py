@@ -28,7 +28,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, clip_to_box, polygon_area
-from ..precision import COINCIDENT_MM, within
+from ..precision import COINCIDENT_MM, fmt, within
 from ..problems import Problem
 from .cooling import airflow_m3_per_h, fluid
 from .keys import rack_name
@@ -394,7 +394,7 @@ def check_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, floa
                             len(a.tiles)))  # fmt: skip
         if air < need:
             problems.append(Problem("aisle-air", f"The cold aisle of {a.name} gets {air:,} m³/h of "
-                                    f"the {need:,} its racks need for {a.heat_kw:g} kW.",
+                                    f"the {need:,} its racks need for {fmt(a.heat_kw, "heat_kw")}.",
                                     (a.name,), "error", _SOURCE))  # fmt: skip
     if lost:
         faces, them = ("faces", "it") if len(lost) == 1 else ("face", "them")
@@ -529,11 +529,11 @@ def check_plenum(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Proble
     for c in plenum_cuts(floor, pathways):
         if within(least, c.clear_mm):
             continue
-        why = (f": {_first(c.pathways)} take up {c.blocked_percent:g} % of it at "
-               f"{c.flow} = {c.at_mm:.0f} mm") if c.pathways else ""  # fmt: skip
+        why = (f": {_first(c.pathways)} take up {fmt(c.blocked_percent, "blocked_pct")} of it at "
+               f"{c.flow} = {fmt(c.at_mm, "at_mm", places=0)}") if c.pathways else ""  # fmt: skip
         out.append(Problem("plenum", f"Air along {c.flow} has the room of a clear height of "
-                           f"{c.clear_mm:.0f} mm under the floor{why}. The advice is "
-                           f"{least:.0f} mm.", c.pathways, "warning",
+                           f"{fmt(c.clear_mm, "clear_mm", places=0)} under the floor{why}. "
+                           f"The advice is {fmt(least, "least_mm", places=0)}.", c.pathways, "warning",
                            "data/raised_floors.toml: plenum-clear-mm"))  # fmt: skip
     return out
 
@@ -580,7 +580,7 @@ def airflow_plan(floor: RaisedFloor, found: Airflow, loads: Iterable[FloorLoad] 
         d.add(Rect(bx0, by0, bx1 - bx0, by1 - by0, fill="none", stroke=ink, width=em / 6,
                    layer="notes", title=f"Cold aisle of {aisle.name}"))  # fmt: skip
         turn = 90 if by1 - by0 > bx1 - bx0 else 0
-        said = (f"{aisle.heat_kw:g} kW: {aisle.air_m3_per_h:,} of "
+        said = (f"{fmt(aisle.heat_kw, "heat_kw")}: {aisle.air_m3_per_h:,} of "
                 f"{aisle.need_m3_per_h:,} m³/h")  # fmt: skip
         x, y, half = (bx0 + bx1) / 2, (by0 + by1) / 2, (0.29 * len(said) * em, 0.8 * em)
         w, h = half[::-1] if turn else half
