@@ -179,15 +179,20 @@ class Keepout:
     z_max_mm: float | None = None  # None: up to the ceiling
     source_id: str = ""  # its id in the model it came from (spaces.keys)
     openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
+    uses: tuple[str, ...] = ()  # what a door is for, such as "check-in" (planning.floor.doors)
+    access: str = ""  # who may use a door, such as "restricted"
 
     @property
     def leads_out(self) -> bool:
-        """Whether it is a door people only leave by: its name has the word exit or egress in it.
-        A plan's arrow points out of it.
+        """Whether it is a door people only leave by, which a plan's arrow points out of: its use
+        is ``"emergency"``, or, when its ``uses`` aren't given, its name has the word exit or egress
+        in it.
 
         >>> [Keepout(n, (), "door").leads_out for n in ("Exit", "Fire exit 2", "Way in")]
         [True, True, False]
         """
+        if self.uses:
+            return self.kind == "door" and self.uses == ("emergency",)
         words = self.name.lower().replace("-", " ").split()
         return self.kind == "door" and ("exit" in words or "egress" in words)
 

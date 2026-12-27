@@ -122,6 +122,17 @@ On a plan, the arrow at a door that people only leave by points out of the room;
 - **Enforced by:** `ictdesign.spaces.floor.floor_plan`, `tests/test_floor_doors.py::test_an_exits_arrow_points_out`
 - **Source:** ictdesign design convention
 
+## Spaces
+
+### hall-doors-on-corridors
+
+A data hall has one check-in door for people; its other doors are emergency exits or for equipment. Each door opens onto a corridor, in line with its middle, and access is restricted.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** The check-in door may bring equipment in too. How far off the middle a door may stand is a rule of the hall.
+- **Enforced by:** `tests/test_planning_floor_doors.py::test_w4_one_way_in`, `tests/test_planning_floor_doors.py::test_w5_a_door_in_line_with_its_corridor`, `tests/test_planning_floor_doors.py::test_w6_a_door_that_opens_onto_an_aisle`
+- **Source:** ictdesign design convention
+
 ## Trays and pathways
 
 ### swept-fittings

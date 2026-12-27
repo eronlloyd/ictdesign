@@ -2,7 +2,7 @@
 marks. The names are re-exported from ``spaces.floor``.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from itertools import combinations, pairwise
 from math import cos, dist, hypot, radians, sin
 from typing import TYPE_CHECKING
@@ -875,13 +875,15 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
 
 
 _DOOR_NUMBER = 8  # the longest name taken for a door's number, such as 1-104A
+_DOOR_COLORS = {"check-in": "#1c5aa3", "emergency": "#15803d", "equipment": "#b45309"}
 
 
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
     it also gets a mark pointing in, or out of an exit, and a tag with its name or number;
     between two rooms, a tag alone, when its name is as short as a door number. Which way it
-    swings is not known."""
+    swings is not known. The tag of a door with ``uses`` says them too, with its access, and the
+    mark has their color."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -899,7 +901,7 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
         d.add(Line(*at(near, v), *at(far, v), style="door-jamb"))
     mid = (a + b) / 2
     d.add(Line(*at((near + far) / 2, a), *at((near + far) / 2, b), style="door-line"))
-    if wall is None and len(k.name) > _DOOR_NUMBER:
+    if wall is None and len(k.name) > _DOOR_NUMBER and not k.uses:
         return
     way = 1 if wall in (None, walls[0]) else -1
     tip = far if way > 0 else near
@@ -907,14 +909,38 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
         tip += way * 420
         point, back = (tip - way * 300, tip) if k.leads_out else (tip, tip - way * 300)
         d.add(Polygon((at(point, mid), at(back, mid - 200), at(back, mid + 200)),
-                      style="door-mark"))  # fmt: skip
-    half, deep = text_width(k.name, 200) / 2 + 80, 320
+                      style=_door_mark(d, k)))  # fmt: skip
+    said = f"{' and '.join(k.uses)}, {k.access}" if k.uses else ""
+    half, deep = max(text_width(k.name, 200), text_width(said, 150)) / 2 + 80, 320
+    deep += 220 if said else 0
     lo = min(tip + way * 80, tip + way * (80 + deep))
     x, y = at(lo, mid - half)
     w, h = at(deep, 2 * half)
     d.add(Rect(x, y, w, h, rx=80, style="door-tag"))
-    d.add(Text(*at(lo + deep / 2, mid), k.name, 200, rotate=90.0 if upright else 0.0,
-               style="door-label"))  # fmt: skip
+    turn = 90.0 if upright else 0.0
+    # its name first, as it is read: from the west when it is turned
+    middle = lo + deep / 2 if not said else lo + 160
+    d.add(Text(*at(middle, mid), k.name, 200, rotate=turn, style="door-label"))
+    if said:
+        d.add(Text(*at(lo + 385, mid), said, 150, rotate=turn, style="door-label"))
+
+
+def _door_mark(d: Drawing, k: Keepout) -> str:
+    """The style of a door's mark: the color of its first use."""
+    if not k.uses:
+        return "door-mark"
+    style = f"door-mark-{k.uses[0]}"
+    d.styles.setdefault(style, Style(layer="spaces/keepouts", fill=_DOOR_COLORS.get(
+        k.uses[0], "#1c5aa3")))  # fmt: skip
+    return style
+
+
+def _door_keys(doors: Sequence[Keepout]) -> list[tuple[str, str]]:
+    """The legend of the doors: one line for each use."""
+    said = {"check-in": "Check-in door", "emergency": "Emergency exit",
+            "equipment": "Equipment door"}  # fmt: skip
+    return [("door-mark", "Doorway") if not k.uses else
+            (f"door-mark-{k.uses[0]}", said.get(k.uses[0], k.uses[0])) for k in doors]  # fmt: skip
 
 
 @keywords(
@@ -1575,7 +1601,8 @@ def floor_plan(
     if any(k.kind == "working-space" for k in fl.keepouts):
         keys.append(("keepout-working-space", "Electrical working space"))
     if any(k.on_floor and k.kind == "door" for k in fl.keepouts):
-        keys.append(("door-mark", "Doorway"))
+        keys += dict.fromkeys(_door_keys([k for k in fl.keepouts
+                                          if k.on_floor and k.kind == "door"]))  # fmt: skip
     if any(k.on_floor and k.kind not in ("door", "racking-post", "reserved") for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
     if reserved:

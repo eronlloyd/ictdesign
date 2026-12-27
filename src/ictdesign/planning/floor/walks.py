@@ -137,6 +137,24 @@ class Walks:
             raise RuleError(f"No walk reaches the front of {rack_name(self.layout, rack)}.")
         return self.walk(*near)
 
+    def nearest(self, racks: Iterable[PlacedRack]) -> Walk | None:
+        """The shortest of the walks from the fronts of some racks to the nearest door.
+
+        Parameters
+        ----------
+        racks
+            The racks, such as those of a pod.
+
+        Returns
+        -------
+        Walk | None
+            The walk, or None when no walk reaches any of them.
+        """
+        far = self._found.labels
+        fronts = [at for r in racks if (at := self._floor.front(r, far)) is not None]
+        at = min(fronts, key=lambda p: (self._floor.length(p, far), p), default=None)
+        return None if at is None else self.walk(*at)
+
     def without(self, door: str) -> Walks:
         """The walks with a door blocked.
 
@@ -205,7 +223,8 @@ def _made(layout: Layout, doors: tuple[str, ...], way_mm: float, floor: _Open) -
     return out
 
 
-def add_walk(d: Drawing, walk: Walk, *, color: str = "#c2410c", layer: str = "walks") -> Drawing:
+def add_walk(d: Drawing, walk: Walk, *, color: str = "#c2410c", layer: str = "walks",
+             label: str = "Walks", said: str = "", visible: bool = True) -> Drawing:  # fmt: skip
     """Draw a walk on a floor plan: its path, a ring where it starts, and its length there.
 
     Parameters
@@ -218,14 +237,20 @@ def add_walk(d: Drawing, walk: Walk, *, color: str = "#c2410c", layer: str = "wa
         The color.
     layer
         The layer to draw on, over the plan's own, so that a reader can hide it.
+    label
+        The name a viewer shows for a layer the plan doesn't have yet.
+    said
+        What to write where the walk starts, in place of its length and its door.
+    visible
+        Whether such a new layer shows when the file is opened.
 
     Returns
     -------
     Drawing
         The plan, with the walk added.
     """
-    d.layers.setdefault(layer, Layer(label="Walks"))
-    said = f"{walk.length_m:.1f} m to {walk.door}"
+    d.layers.setdefault(layer, Layer(label=label, visible=visible))
+    said = said or f"{walk.length_m:.1f} m to {walk.door}"
     x, y = walk.points[0]
     d.add(Polyline(walk.points, stroke=color, width=60, dash=True, layer=layer, title=said))
     d.add(Circle(x, y, 220, fill="#ffffff", stroke=color, width=60, layer=layer, title=said))
@@ -341,6 +366,16 @@ class _Open(Grid):
                 px, py = (min(max(m, u), v) for m, u, v in zip(middle, lo, hi, strict=True))
                 near.append((_apart((px, py), middle), (px, py)))
         return min(near)[1] if near else None
+
+    def length(self, at: Point, far: dict[Spot, float]) -> float:
+        """How long the walk is from a place that a walk reaches."""
+        x, y = at
+        best = math.inf
+        for corners in self._pieces(far, (x, y, x, y)):
+            (x0, y0), (x1, y1) = self.at(corners[0]), self.at(corners[-1])
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                best = min(best, *(far[q] + _apart(at, self.at(q)) for q in (*corners, corners[0])))
+        return best
 
     def walk(self, at: Point, far: dict[Spot, float], doors: Sequence[str]) -> Walk:
         """The walk from a place, or from the nearest one a walk reaches."""

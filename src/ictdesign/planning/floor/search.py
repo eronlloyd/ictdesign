@@ -76,7 +76,7 @@ __all__ = ["Design", "Found", "Progress", "search", "starts"]
 
 VERSION = 1  # a change that finds other layouts for the same request takes the next number
 # the measures that read only where things stand
-OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "open_floor_m2")
+OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2")
 Start = tuple[str, str, Spacing]  # its name, the axis its rows run along, and its sizes
 FILLS = ("tray_fill_pct", "limit_used_pct")
 
@@ -738,6 +738,7 @@ class _Kept:
     def __init__(self, folder: Path | None, ask: _Ask):
         asked = replace(ask, rules=RuleSet(ask.rules.digest))
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
+        text = text.replace(", uses=(), access=''", "")  # doors with no use, as before they had any
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None
 
