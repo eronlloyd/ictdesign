@@ -640,7 +640,9 @@ def underfloor_plan(floor: RaisedFloor, layout: Layout, loads: Iterable[FloorLoa
             d.add(Polygon(outline, fill=_FILL[part.service], stroke=_LINE[part.service],
                           width=line, layer="underfloor", title=part.pathway))  # fmt: skip
     add_pathways(d, under, parts=own, legend=False, problems=False, radii=False, centerlines=False)
-    d.add(*(replace(i, layer="notes") for i in over))  # the cabinets stand over the trays
+    for i in over:  # the cabinets stand over the trays, their names clear of them
+        halo = {"halo": "#ffffff"} if isinstance(i, Text) else {}
+        d.add(replace(i, layer="notes", **halo))
     taken = [*(ld.box for ld in placed), *floor.cutouts]
     for w in ways:
         (ax, ay), (bx, by) = max(pairwise(w.points), key=lambda p: dist(*p))

@@ -819,6 +819,8 @@ def _release_tiles(n=4):
 
 @pytest.mark.parametrize("layout", ["grid", "hero", "strip"])
 def test_release_card_shows_the_version_headline_and_every_highlight(layout):
+    from dataclasses import replace
+
     from PIL import Image
 
     from ictdesign.draw import Group, Text
@@ -830,7 +832,13 @@ def test_release_card_shows_the_version_headline_and_every_highlight(layout):
     d = card.page()
     assert d.view == (0.0, 0.0, 300.0, 157.5)
     texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
-    assert {"0.6", "ictdesign", "© 2026 ictdesign.dev · CC BY 4.0"} <= set(texts)
+    assert {"0.6", "www.ictdesign.dev", "© 2026 ictdesign.dev · CC BY 4.0"} <= set(texts)
+    # the logo is over the version, once; a kicker takes its place and moves it to the footer
+    (logo,) = [it for it in d.items if isinstance(it, Group) and "library that drew" in it.title]
+    assert logo.meta.href
+    named = replace(card, kicker="Preview").page()
+    texts_named = [it.text for it, _, _ in named.walk() if isinstance(it, Text)]
+    assert "Preview" in texts_named and "www.ictdesign.dev" not in texts_named
     assert "IFC, pathways in 3D, security and A/V" in " ".join(texts)
     for tile in tiles:
         assert tile.label in " ".join(texts)
