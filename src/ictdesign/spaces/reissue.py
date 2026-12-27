@@ -24,8 +24,9 @@ an issue exported with new ids can still be compared.
 architect moved the model's origin and not the building. ``compare`` says so once, first, and
 compares the rest as if it had not.
 
-Everything here is about the building. ``versions.diff`` compares two versions of your own design,
-and ``draw.diff`` any two drawings.
+Everything here is about the building. ``layout_changes`` compares two layouts of your own
+design, racks and trays included, ``versions.diff`` two versions of it, and ``draw.diff`` any two
+drawings.
 """
 
 from __future__ import annotations
