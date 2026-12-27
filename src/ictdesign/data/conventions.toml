@@ -606,6 +606,22 @@ data = []
 captured = "2026-12-26"
 source = "ictdesign design convention"
 
+[[convention]]
+slug = "cable-climb-s-curve"
+area = "pathways"
+rule = "Cables that change height in a tray are drawn in a sweeping S-curve, bent up and bent back no tighter than they allow and never steeper than 45 degrees, not in a square step."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "Cables that drop off a waterfall follow its edge straight down."
+enforced_by = [
+  "tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_curve",
+]
+data = []
+captured = "2026-12-26"
+source = "ictdesign design convention"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

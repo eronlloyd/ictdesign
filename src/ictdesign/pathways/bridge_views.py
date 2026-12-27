@@ -3,7 +3,9 @@
 ``drawing`` takes a ``bridges.Bridge``. The plan shows the plate in its cross fitting, the
 routing spools and every flow, dashed where it runs under the plate. Section A-A is cut along the
 tray that runs west to east and B-B along the other, through the middle of the fitting, so cables
-that turn at a corner show in the plan alone. A table gives each side's fill against its limit.
+that turn at a corner show in the plan alone. The cables on top climb in an S-curve: they bend up
+off the tray's floor as gently as they bend over the plate's edge. A table gives each side's fill
+against its limit.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.bridges import Cross, Flow, propose
@@ -30,6 +32,7 @@ __all__ = ["drawing"]
 
 PLATE, TRAY, POST = "#8d99a6", "#f1f3f5", "#1b1b1b"
 MOST_LINES = 5  # a flow in plan is this many lines at most: the key says how many cables it is
+CLIMB = math.radians(45)  # the steepest that cables run up to the plate
 MOST_CIRCLES = 300  # past this, cables cut in section are drawn as the room they take
 Way = tuple[str, str]
 Points = list[tuple[float, float]]
@@ -55,7 +58,8 @@ def drawing(bridge: Bridge, *, title: str = "", text_mm: float = 42.0) -> Drawin
     title = title or f"Cable bridge in {bridge.cross.name}"
     d = Drawing(title=title, units="mm", stroke=text_mm * 0.05, font=text_mm * 0.8)
     colors = {f: PALETTE[i % len(PALETTE)] for i, f in enumerate(bridge.flows)}
-    far_x, far_y = (r + text_mm * 7 for r in bridge.cross.reach_mm)  # a length of each tray
+    past = max(text_mm * 7, _landing(bridge) + text_mm * 3)  # a length of each tray
+    far_x, far_y = (r + past for r in bridge.cross.reach_mm)
     _plan(d, bridge, colors, far_x, far_y, text_mm)
     d.add(Text(-far_x, -far_y - text_mm * 6.8, title, text_mm * 1.4, anchor="start"))
     high = bridge.under_mm + bridge.thickness_mm + bridge.over_mm
@@ -177,21 +181,59 @@ def _run_out(bridge: Bridge) -> float:
     return r if r <= top else math.sqrt(r * r - (r - top) ** 2)
 
 
-def _profile(bridge: Bridge, reach: float, far: float, up: float) -> Points:
-    """The plate's top, or a line ``up`` above it, from one end of the section to the other, with
-    heights above the tray's floor."""
+def _plate(bridge: Bridge, reach: float) -> Points:
+    """The plate's top, from one end of the section to the other, in heights above the tray's
+    floor."""
     r, top = bridge.edge_radius_mm, bridge.under_mm + bridge.thickness_mm
     turn = math.acos(max(0.0, 1 - top / r))
     start = reach - _run_out(bridge)
-    half = []
-    for i in range(11):
-        t = turn * i / 10
-        half.append((start + (r + up) * math.sin(t), max(up, top - r + (r + up) * math.cos(t))))
-    if up:  # cables settle to the tray's floor past the plate
-        half.append((min(far, half[-1][0] + 2 * top), up))
-        half.append((far, up))
-    elif r < top:
+    half = [(start + r * math.sin(turn * i / 10), top - r + r * math.cos(turn * i / 10))
+            for i in range(11)]  # fmt: skip
+    if r < top:
         half.append((reach, 0.0))
+    return [(-x, z) for x, z in half[::-1]] + half
+
+
+def _layers(bridge: Bridge, f: Flow) -> int:
+    """How many layers a flow lies in, side by side across its tray."""
+    per = max(1, int(bridge.cross.width_mm(f.a) / f.cable.od_mm))
+    return math.ceil(f.cable.count / per)
+
+
+def _foot_radius(bridge: Bridge) -> float:
+    """How gently the lowest cable bends up off the tray's floor. The cables stacked on it bend
+    tighter, the top one as the plate's edge does."""
+    deep = sum(_layers(bridge, f) * f.cable.od_mm for f in bridge.on("over") if f.straight)
+    return bridge.edge_radius_mm + deep
+
+
+def _climb(bridge: Bridge) -> tuple[float, float]:
+    """The slope of the climb where it is steepest, and the length that runs straight at that slope
+    between the bend at the floor and the bend at the plate."""
+    top, both = bridge.under_mm + bridge.thickness_mm, bridge.edge_radius_mm + _foot_radius(bridge)
+    slope = min(CLIMB, math.acos(max(0.0, 1 - top / both)))
+    return slope, max(0.0, top - both * (1 - math.cos(slope))) / math.sin(slope)
+
+
+def _landing(bridge: Bridge) -> float:
+    """How far past the end of the plate the cables on top reach the tray's floor."""
+    slope, run = _climb(bridge)
+    both = bridge.edge_radius_mm + _foot_radius(bridge)
+    return both * math.sin(slope) + run * math.cos(slope) - _run_out(bridge)
+
+
+def _over(bridge: Bridge, reach: float, far: float, up: float) -> Points:
+    """A cable ``up`` above the plate, from one end of the section to the other: an S-curve up from
+    the tray's floor, over the plate, and down again."""
+    r, foot = bridge.edge_radius_mm, _foot_radius(bridge)
+    top, start = bridge.under_mm + bridge.thickness_mm, reach - _run_out(bridge)
+    slope, _ = _climb(bridge)
+    down = reach + _landing(bridge)
+    turns = [slope * i / 12 for i in range(13)]
+    half = [(start + (r + up) * math.sin(t), top - r + (r + up) * math.cos(t)) for t in turns]
+    half += [(down - (foot - up) * math.sin(t), foot - (foot - up) * math.cos(t))
+             for t in turns[::-1]]  # fmt: skip
+    half.append((far, up))
     return [(-x, z) for x, z in half[::-1]] + half
 
 
@@ -205,22 +247,25 @@ def _section(d: Drawing, bridge: Bridge, colors: dict[Flow, str], way: Way, name
         return tuple((x0 + x, foot - z) for x, z in pts)
 
     d.add(Rect(x0 - far, foot - cross.depth_mm, 2 * far, cross.depth_mm, fill=TRAY, stroke=None))
+    top = bridge.under_mm + bridge.thickness_mm
+    mid = [(x, max(0.0, z - bridge.thickness_mm / 2)) for x, z in _plate(bridge, reach)]
+    d.add(Polyline(at(mid), stroke=INK, width=bridge.thickness_mm, title="Plate"))
     for side in ("under", "over"):
-        z = 0.0 if side == "under" else bridge.under_mm + bridge.thickness_mm
+        z = 0.0 if side == "under" else top
         base = z
         here = [f for f in bridge.on(side) if f.straight]
         for f in sorted(here, key=lambda f: f.a in way):  # cut cables lie below those along it
             od, n = f.cable.od_mm, f.cable.count
             per = max(1, int(cross.width_mm(f.a) / od))
-            rows = math.ceil(n / per)
+            rows = _layers(bridge, f)
             says = f"{f.name}, {side} the plate"
             color = colors[f]
             if f.a in way or f.b in way:
                 for i in range(rows):
                     up = z - base + od * (i + 0.5)
                     pts = ([(-far, up), (far, up)] if side == "under"
-                           else _profile(bridge, reach, far, up))  # fmt: skip
-                    d.add(Polyline(at(pts), stroke=color, width=od * 0.8, title=says))
+                           else _over(bridge, reach, far, up))  # fmt: skip
+                    d.add(Polyline(at(pts), stroke=color, width=od * 0.9, title=says))
             elif n <= MOST_CIRCLES:
                 pitch = 2 * half / min(n, per)
                 for i in range(n):
@@ -231,12 +276,13 @@ def _section(d: Drawing, bridge: Bridge, colors: dict[Flow, str], way: Way, name
                 d.add(Rect(x0 - half, foot - z - rows * od, 2 * half, rows * od, fill=color,
                            title=says))  # fmt: skip
             z += rows * od
-    mid = [(x, max(0.0, z - bridge.thickness_mm / 2)) for x, z in _profile(bridge, reach, far, 0.0)]
-    d.add(Polyline(at(mid), stroke=INK, width=max(bridge.thickness_mm, text * 0.1), title="Plate"))
+        room = base + bridge.height_mm(side) - z
+        if here and room > text * 1.4:
+            says = f"{sum(f.cable.count for f in here):,} cables, {z - base:.0f} mm deep"
+            d.add(Text(x0, foot - z - min(room / 2, text), says, text * 0.8))
     d.add(Line(x0 - far, foot, x0 + far, foot, stroke=INK, width=text * 0.12, title="Tray floor"))
     d.add(Line(x0 - far, foot - cross.depth_mm, x0 + far, foot - cross.depth_mm, stroke=INK,
                title="Top of rail"))  # fmt: skip
-    top = bridge.under_mm + bridge.thickness_mm
     for s in bridge.spools:
         c = x0 + (s.x_mm if flat else s.y_mm)
         high = bridge.over_mm

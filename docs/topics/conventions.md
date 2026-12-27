@@ -253,6 +253,15 @@ A cable bridge's plate sits at the top of the tray's sides, so the cables under 
 - **Enforced by:** `tests/test_pathways_bridges.py::test_the_plate_sits_at_the_top_of_the_trays_sides`
 - **Source:** ictdesign design convention
 
+### cable-climb-s-curve
+
+Cables that change height in a tray are drawn in a sweeping S-curve, bent up and bent back no tighter than they allow and never steeper than 45 degrees, not in a square step.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Cables that drop off a waterfall follow its edge straight down.
+- **Enforced by:** `tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_curve`
+- **Source:** ictdesign design convention
+
 ## Routing
 
 ### no-square-turns

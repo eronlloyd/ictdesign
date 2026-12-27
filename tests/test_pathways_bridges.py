@@ -1,12 +1,13 @@
 """Cable bridges, by the rows B1 to B10 of the test catalog of #994, approved on 2026-12-26."""
 
 import dataclasses
+import itertools
 import math
 
 import pytest
 
 from ictdesign.cabling.cables import CableLine
-from ictdesign.draw import Circle, Polygon, Polyline, Text
+from ictdesign.draw import Circle, Line, Polygon, Polyline, Text
 from ictdesign.pathways.bridge_views import drawing
 from ictdesign.pathways.bridges import Bridge, BridgeError, Cross, Flow, Spool, propose
 
@@ -290,6 +291,36 @@ def test_b10_the_cables_take_their_height_in_section():
     blocks = [i for i in d.items if getattr(i, "title", "").startswith(("Row", "Backbone"))
               and hasattr(i, "h")]  # fmt: skip
     assert [(b.w, b.h) for b in blocks] == [(762, 24)] * 2  # 254 a layer: 8 layers of 3 mm
+
+
+@pytest.mark.parametrize(("under_mm", "bend", "count"), [
+    (None, 30, 288), (None, 200, 3000), (MIDWAY, 30, 1000), (20, 150, 500)])  # fmt: skip
+def test_the_cables_climb_to_the_plate_in_an_s_curve(under_mm, bend, count):
+    """Eron, 2026-12-26: no sharp 90 up onto the bridge, but a sweeping S-curve."""
+    b = Bridge(CROSS, [row(count=count, bend=bend)], under_mm)
+    b = dataclasses.replace(b, edge_radius_mm=max(b.edge_radius_mm, bend))
+    d = drawing(b)
+    lines = [i.points for i in d.items if isinstance(i, Polyline) and i.title.startswith("Row, ")]
+    foot = max(y for i in d.items if isinstance(i, Line) and i.title == "Tray floor"
+               for y in (i.y1, i.y2))  # fmt: skip
+    section = [[(x, foot - y) for x, y in p] for p in lines if len(p) > 2]
+    assert len(section) == math.ceil(count / 254)  # 254 cords of 3 mm side by side in 762 mm
+    top = b.under_mm + b.thickness_mm
+    for pts in section:
+        up = pts[0][1]
+        assert pts[-1][1] == pytest.approx(up)  # down on the tray's floor at both ends
+        assert max(z for _, z in pts) == pytest.approx(top + up)
+        turned = []
+        steps = [(math.dist(p, q), math.atan2(q[1] - p[1], q[0] - p[0]))
+                 for p, q in itertools.pairwise(pts) if math.dist(p, q) > 1e-6]  # fmt: skip
+        assert max(abs(a) for _, a in steps) <= math.radians(45) + 1e-6
+        for (l1, a1), (l2, a2) in itertools.pairwise(steps):
+            if abs(a2 - a1) > 1e-9:
+                turned.append(math.copysign(1, a2 - a1))
+                # a polyline round an arc: its corners turn no faster than the arc does
+                assert min(l1, l2) / abs(a2 - a1) >= bend * 0.98
+        ways = [k for k, _ in itertools.groupby(turned)]
+        assert ways == [1, -1, 1]  # up off the floor, over the plate, and back
 
 
 # --- what can't be built ---

@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-34 rows.
+35 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -70,6 +70,7 @@ design it checks, matched against applies_to.
 | column-grid-starts-a-1 | drawings | A column grid's first lines are A and 1: letters and numbers start at the fir… | convention | warning | [] | [] | A grid read from a room model keeps the model's own names. | [tests/test_structural.py::test_the_first_column_lines_are_a_and_1] | [] | 2026-12-25 | [1] |
 | cable-bridge-optional | pathways | A cable bridge is an optional tray accessory, suggested only at an intersecti… | convention | warning | [] | [] | A designer can place one anywhere, or lower the fill from which one is sugges… | [tests/test_planning_floor_pod_bridges.py::test_a_bridge_is_optional, tests/t… | [] | 2026-12-26 | [1] |
 | cable-bridge-height | pathways | A cable bridge's plate sits at the top of the tray's sides, so the cables und… | convention | warning | [] | [] | A product whose plate sits lower gives its height. | [tests/test_pathways_bridges.py::test_the_plate_sits_at_the_top_of_the_trays_s…] | [] | 2026-12-26 | [1] |
+| cable-climb-s-curve | pathways | Cables that change height in a tray are drawn in a sweeping S-curve, bent up … | convention | warning | [] | [] | Cables that drop off a waterfall follow its edge straight down. | [tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_c… | [] | 2026-12-26 | [1] |
 
 **Sources**
 

@@ -55,7 +55,10 @@ in a section along each tray:
 ```
 
 <!-- output: d as cable-bridge.svg -->
-![A plate across a cross fitting in plan, the backbone's cords dashed under it, the row's over it, and turning cords round a black spool at the corner; two sections show the plate at the top of the tray's sides, and a table each side's fill](images/cable-bridge.svg)
+![A plate across a cross fitting in plan, the backbone's cords dashed under it, the row's over it, and turning cords round a black spool at the corner; two sections show the plate at the top of the tray's sides and the cables that sweep up to it, and a table each side's fill](images/cable-bridge.svg)
+
+The cables on top climb in an S-curve: they bend up off the tray's floor before the plate, as gently
+as they bend over its edge.
 
 ## See what it changes
 
