@@ -21,7 +21,8 @@ the layout and plant they were made from.
 
 What a file does not carry comes back at its default: rack group and role colors, rack tags
 and clearances, a space's ``served_by``, floor grids and structure, and the ``Plant``'s
-devices that are not racked.
+devices that are not racked. A raised floor gives the structure its height and tile size, and
+``ifc.raised.read_raised_floor`` gives the floor itself.
 
 >>> import importlib.util
 >>> if importlib.util.find_spec("ifcopenshell"):
@@ -567,9 +568,11 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
         RackGroup,
         RackRole,
         Space,
+        Structure,
     )
     from ..spaces.netbox import slugify
     from ..spaces.racks import Device, Rack, device_type, rack_type
+    from .raised import read_raised_floor
 
     fp = {name: {k: v[1] for k, v in values} for name, values in model.story_psets}
     floor_props = fp.get("ICT_Floor", {})
@@ -613,6 +616,9 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
     floor = Floor(model.story, outline, keepouts=keepouts, ceiling_mm=float(ceiling),
                   code=floor_props.get("Code", ""), elevation_mm=model.elevation_mm,
                   level=floor_props.get("Level"))  # fmt: skip
+    raised = read_raised_floor(model)
+    if raised is not None:  # its ratings are the panels', for ``RaisedFloor.structure``
+        floor.structure = Structure(raised_floor_mm=raised.height_mm, tile_mm=raised.grid.pitch_mm)
     layout = Layout(floor, list(spaces.values()),
                     name=model.project if model.project != model.story else "")  # fmt: skip
 

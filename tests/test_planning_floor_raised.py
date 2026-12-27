@@ -27,6 +27,7 @@ from ictdesign.spaces.floor import (
     rect,
 )
 from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.spaces.raised_floor import RowTiles
 from ictdesign.supports.racking import Racking, tube
 
 CABINET = rack_type("generic-cabinet-42u-600x1070")
@@ -258,4 +259,4 @@ def test_the_example_shows_a_raised_floor_to_switch_on(tmp_path):
 
 def test_the_named_tiles_are_no_kind_of_layout_entry():
     """They only name tiles in another way, so a saved layout has nothing new in it."""
-    assert raised._Tiles not in layout_record._subclasses(Grid)
+    assert RowTiles not in layout_record._subclasses(Grid)

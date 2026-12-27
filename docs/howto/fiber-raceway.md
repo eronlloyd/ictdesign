@@ -1,5 +1,5 @@
 ---
-index: 143
+index: 146
 group: "Pathways"
 summary: "the closed plastic duct that carries patch cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what it takes, the parts list and the 3D model."
 ---
