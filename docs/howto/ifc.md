@@ -86,7 +86,7 @@ waterfall where cables drop out of the runway into each cabinet.
 >>> from collections import Counter
 >>> from ictdesign.pathways.components import components
 >>> sorted(Counter(c.kind for c in components(lay)).items())
-[('segment', 3), ('support', 6), ('waterfall', 2)]
+[('segment', 4), ('support', 6), ('waterfall', 2)]
 ```
 
 ## The IFC model
@@ -101,12 +101,12 @@ every run.
 >>> from ictdesign.ifc.model import ifc_model
 >>> m = ifc_model(lay, plant)
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
-[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcDiscreteAccessory', 2), ('IfcElementAssembly', 6), ('IfcFurniture', 2), ('IfcMember', 18)]
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 5), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcDiscreteAccessory', 9), ('IfcElementAssembly', 6), ('IfcFurniture', 2), ('IfcMember', 18)]
 >>> seg = m.elements[0]
 >>> seg.name, seg.predefined, seg.object_type, seg.global_id
 ('Runway A, run 1, section 1', 'CABLELADDERSEGMENT', 'RUNWAY', '0EHzRrEe5NUgWKdOkBs7oc')
 >>> [s.name for s in m.systems], len(m.connections)
-(['Telecommunications', 'Electrical'], 9)
+(['Telecommunications', 'Electrical'], 10)
 ```
 
 The cabinets are `IfcFurniture` (TECHNICALCABINET) with their panels as parts, and patch panels
@@ -168,7 +168,7 @@ the same name:
 
 ```pycon
 >>> [(g.name, g.object_type, len(g.members)) for g in m.groups]
-[('Runway A', 'PATHWAY', 8), ('Feed', 'PATHWAY', 3)]
+[('Runway A', 'PATHWAY', 8), ('Feed', 'PATHWAY', 4)]
 ```
 
 A rack with no facility ID or name is keyed by its grid location, so it gets a new GlobalId
@@ -239,7 +239,7 @@ the file just written, as another tool would see it:
 ```pycon
 >>> r = from_ifc(f)
 >>> r.story, r.elevation_mm, len(r.elements)
-('TR 1.01', 0.0, 41)
+('TR 1.01', 0.0, 49)
 >>> runway = next(e for e in r.elements if e.name == "Runway A, run 1, section 1")
 >>> runway.key, runway.origin
 ('ifc:0EHzRrEe5NUgWKdOkBs7oc', (800.0, -2035.0, 2450.0))

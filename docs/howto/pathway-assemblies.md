@@ -1,6 +1,6 @@
 ---
 index: 113
-summary: "every straight section, fitting and support as an assembly of its parts, field-made or prefabricated turns, and one bill of materials drawn as a schedule."
+summary: "every straight section, fitting and support as an assembly of its parts, conduit runs and pull boxes too, field-made or prefabricated turns, and one bill of materials drawn as a schedule."
 ---
 
 # Count what a room's trays are made of
@@ -110,3 +110,56 @@ it for a spreadsheet:
 
 <!-- output: d as pathway-bom.svg -->
 ![The pathway bill of materials for TR 1: pieces, accessories and hardware](images/pathway-bom.svg)
+
+## A conduit run
+
+A conduit is counted the same way: 10 ft lengths, an elbow at each turn, a coupling at each
+joint, a strap at each support, and a connector and bushing at each end. Its elbow is picked by
+[`pathways.conduit_parts`](../reference/pathways/conduit_parts.md): telecom conduit over 2 in
+bends at 10 times its inside diameter or more, so 4 in EMT takes a 48 in elbow, not the
+standard 16 in one. A [`PullBox`](../reference/pathways/drops.md) with no size of its own is 8 times
+the conduit's trade size, rounded up to a stock box:
+
+```pycon
+>>> from ictdesign.pathways.drops import PullBox, check
+>>> feed = Layout(Floor("Corridor", rect(0, 0, 16000, 9000), ceiling_mm=3000))
+>>> feed.pathways.append(
+...     Pathway(
+...         "C-1",
+...         ((1000, 1500), (14500, 1500), (14500, 8000)),
+...         product="conduit:emt-103",
+...         elevation_mm=2500,
+...     )
+... )
+>>> feed.pathway_items.append(PullBox("PB-1", 7000, 1500, "C-1"))
+>>> check(feed)
+[]
+>>> for q, unit, slug, name, level in bom(feed):
+...     print(f"{q:>5g} {unit:<4} {slug}")
+    7 each conduit:emt-103-straight
+    1 each conduit:emt-103-elbow-90-r48in
+    1 each generic:pull-box-36in
+    7 each conduit:emt-103-coupling
+    8 each generic:strut-41
+    8 m    generic:threaded-rod-m10
+    8 each conduit:emt-103-conduit-clamp
+    4 each conduit:emt-103-box-connector
+    4 each conduit:emt-103-bushing
+   16 each generic:beam-clamp
+   32 each generic:rod-nut-washer
+```
+
+The same run on the plan, its elbow drawn at its radius:
+
+```pycon
+>>> from ictdesign.spaces.floor_plan import floor_plan
+>>> plan = floor_plan(feed, title="Corridor conduit")
+```
+
+<!-- output: plan as conduit-run.svg -->
+![The corridor plan: 4 in conduit C-1 with a wide elbow at the corner and pull box PB-1 on the straight run](images/conduit-run.svg)
+
+Power conduit (`service="power"`) takes the standard elbow, and `check` holds it only to the NEC's
+360° of bends between pull points. `Pathway.bend_radius_mm` sets any other radius. The radii,
+counts and box sizes are in
+[`conduit_fittings.toml`](../reference/data/conduit_fittings.md) and need validation.
