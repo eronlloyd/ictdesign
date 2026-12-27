@@ -74,7 +74,7 @@ check it against the document it names (#1140).
 
 ## `[[rule]]`
 
-4 rows.
+9 rows.
 
 | `slug` | `value` | `basis` | Source |
 |---|---|---|---|
@@ -82,6 +82,11 @@ check it against the document it names (#1140).
 | uneven-foot-share | 0.3333 | published | [2] |
 | dead-load-psf | 10 | published | [3] |
 | foot-inset-mm | 75 | ours | [4] |
+| ramp-slope | 12 | published | [5] |
+| ramp-landing-mm | 1525 | published | [6] |
+| ramp-rise-mm | 760 | published | [7] |
+| ramp-rail-mm | 50 | ours | [8] |
+| least-cut-mm | 150 | ours | [9] |
 
 **Sources**
 
@@ -89,3 +94,8 @@ check it against the document it names (#1140).
 2. IBM, Power Systems site preparation, Floor construction and floor loading: one panel may carry up to a third of a rack that stands on it, or a third of two racks side by side (needs validation, #1140)
 3. IBM, Power Systems site preparation, Floor construction and floor loading: 10 lb/ft² for a raised floor and its cables, used for a panel whose maker gives no weight (needs validation, #1140)
 4. Our own: a cabinet stands on four feet, 75 mm in from each side. Give the feet of the real cabinet when they are known
+5. 2010 ADA Standards for Accessible Design, 405.2: at least 12 long for each 1 of rise; IBM, Power Systems site preparation, Access, gives the same for ramps to a computer room's floor (needs validation, #1140)
+6. 2010 ADA Standards for Accessible Design, 405.7.3: the least length of the level floor at each end of a ramp (needs validation, #1140)
+7. 2010 ADA Standards for Accessible Design, 405.6: the most a ramp rises before a level landing (needs validation, #1140)
+8. Our own: the room for a curb or rail along each side of a ramp
+9. Our own: a strip of panel narrower than this along a wall is hard to cut and to hold, so the tile grid is moved to avoid it
