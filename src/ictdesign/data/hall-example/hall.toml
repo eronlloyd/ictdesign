@@ -100,6 +100,18 @@ tray_tier = 2
 # gap_mm = 120                              # in the row, for each post
 # bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
 
+# To place security cameras, take the marks off these lines. The camera is a made-up one, so put your
+# own picture size and lens angle in.
+# [cameras]
+# doors = "identify"                        # who came in; or recognize, observe, detect
+# floor = "observe"                         # what they do in the aisles and corridors
+# covered_pct = 95                          # of the open floor
+# height_mm = 2600                          # the lens, under the trays
+# h_px = 2560
+# v_px = 1440
+# hfov_deg = 90
+# to = ["MDA-*"]                            # the racks their cables go to
+
 # Which distribution area each kind of rack is in, and which rows an area may stand in. This gives the
 # MDA the first four rows where pod 1 would start; the pod takes the rows that follow.
 # [distribution]

@@ -44,7 +44,8 @@ the doors to every row, and what stops it. ``planning.floor.search`` tries hundr
 against a rule file and returns the best, and ``planning.floor.advice`` says which rule to change
 when that falls short of a goal (#994). ``planning.floor.hall_file`` reads all of that from one
 TOML file, for ``ictutils hall-plan``, and ``planning.floor.hall_results`` says and draws what a
-search found.
+search found. ``planning.floor.hang`` finds where a device can hang over a hall, and
+``planning.floor.cameras`` places security cameras there (#1155).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

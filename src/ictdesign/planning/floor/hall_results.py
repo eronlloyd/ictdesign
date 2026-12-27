@@ -27,6 +27,7 @@ from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...supports.racking import tube
 from .areas import RESERVED, add_grid
+from .cameras import add_cameras
 from .equipment import add_route
 from .open_floor import floor_left_m2
 from .pod_cables import add_fills
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
     from ...draw import Drawing
     from ...problems import Problem
     from ...spaces.floor import Layout
+    from .cameras import CameraPlan
     from .hall_file import HallFile
     from .pod_cables import PodCabling
     from .pods import PodPlan
@@ -55,13 +57,14 @@ class Finished:
     """A ``design`` as it is to be built: its ``layout`` with the aisles closed and the racking up,
     and the areas near a door in place, as the hall's file asks. ``racking`` is None when it asks
     for none or, with the reason in ``why``, when none works. ``problems`` are what is wrong with
-    its reserved areas."""
+    its reserved areas. ``cameras`` are None when it asks for none."""
 
     design: Design
     layout: Layout
     racking: RackingFit | None = None
     why: str = ""
     problems: tuple[Problem, ...] = ()
+    cameras: CameraPlan | None = None
 
 
 def finish(hall: HallFile, designs: Iterable[Design],
@@ -100,7 +103,8 @@ def finish(hall: HallFile, designs: Iterable[Design],
             why = str(e)
         # The areas go in last, so that none takes the place of a post.
         layout, wrong = hall.place_areas(fit.layout if fit else layout, rules)
-        out.append(Finished(d, layout, fit, why, tuple(wrong)))
+        seen = hall.watch(layout)
+        out.append(Finished(d, seen.layout if seen else layout, fit, why, tuple(wrong), seen))
     if not hall.racking:
         return out
     alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
@@ -130,7 +134,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         many plans broke each limit) and ``notes`` on the best layout. When the hall's file asks for
         racking, each layout has its ``racking``: the ``frame``, the ``post`` and ``beam`` tubes,
         the number of ``posts``, the ``steel_kg``, the ``heaviest_post_kg`` and the supports still
-        ``hung``.
+        ``hung``. When it asks for cameras, each has its ``cameras``: how many are at ``doors`` and
+        over the ``floor``, the share of the open floor they cover (``covered_pct``), and where each
+        one hangs and looks (``places``).
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes = []
@@ -147,11 +153,13 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
         notes += _moved(hall, closed)
+        notes += _watched(made[0].cameras)
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
                          "left_out": d.left_out, "start": d.start,
-                         **({"racking": _racking(m)} if hall.racking else {})}
+                         **({"racking": _racking(m)} if hall.racking else {}),
+                         **({"cameras": _cameras(m.cameras)} if m.cameras else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
@@ -174,14 +182,38 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     Drawing
         The plan.
     """
-    closed = (finished or finish(hall, [design])[0]).layout
+    made = finished or finish(hall, [design])[0]
+    closed = made.layout
     d = add_fills(floor_plan(closed, clearances=False, problems=False), design.cabling)
     if hall.grid or hall.area:
         add_grid(d, closed, hall.floor_grid(closed) if hall.grid else None)
     for n, routes in enumerate(hall.equipment_routes(closed)):
         if routes.longest:
             add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
-    return d
+    return add_cameras(d, made.cameras) if made.cameras else d
+
+
+def _cameras(plan: CameraPlan) -> dict[str, Any]:
+    at_doors = sum(c.job != "floor" for c in plan.cameras)
+    return {"doors": at_doors, "floor": len(plan.cameras) - at_doors,
+            "covered_pct": plan.covered_pct,
+            "places": [{"name": c.name, "for": c.job, "x_mm": c.spot.at[0], "y_mm": c.spot.at[1],
+                        "height_mm": c.spot.z_mm, "facing_deg": c.placement.facing_deg,
+                        "tilt_deg": c.placement.mount.tilt_deg,
+                        **({"rack": c.rack, "cable_m": c.cable_m} if c.rack else {})}
+                       for c in plan.cameras]}  # fmt: skip
+
+
+def _watched(plan: CameraPlan | None) -> list[str]:
+    """The cameras, and what they can't do."""
+    if plan is None:
+        return []
+    said = _cameras(plan)
+    return [
+        f"{len(plan.cameras)} cameras: {said['doors']} at doors and {said['floor']} over the "
+        f"floor, which cover {plan.covered_pct:g} % of it.",
+        *(str(p.message) for p in plan.problems),
+    ]
 
 
 def _count(n: int, one: str) -> str:
