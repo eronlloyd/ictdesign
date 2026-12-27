@@ -72,18 +72,19 @@ And what holds them up and joins them:
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
 >>> for q, unit, slug, name, level in bom(lay, levels=("accessory", "hardware")):
-...     print(f"{q:>5g} {unit:<4} {name}")
+...     print(f"{q:>5.4g} {unit:<4} {name}")
    23 each Splice plate kit (two plates)
-   24 each Strut channel, 41 mm (1 5/8 in), trapeze bar
- 43.2 m    Threaded rod, M10 (3/8 in)
+12.74 m    Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
+47.58 m    Threaded rod, 3/8 in
    48 each Hold-down clip (tray to support)
   184 each Splice bolt, nut and washer
-   48 each Beam clamp or ceiling anchor for a hanger rod
-   96 each Hex nut and washer for a hanger rod
+   48 each Beam clamp, 3/8 in rod
+   96 each Hex nut, 3/8 in
+   96 each Square washer, 3/8 in
    48 each Waterfall mounting bolt, nut and washer
 ```
 
-Each trapeze has two rods, so the rod length follows the drop from the ceiling: raise the trays and it shrinks. Each count is a typical value from [`tray_assemblies.toml`](../../reference/data/tray_assemblies.md), with its source, and needs checking against the product a project buys.
+Each trapeze has two rods, so the rod length follows the drop from the ceiling: raise the trays and it shrinks. Each count is a typical value from [`tray_assemblies.toml`](../../reference/data/tray_assemblies.md) or, for the strut, rods and clamps, [`pathways.trapezes`](../../reference/pathways/trapezes.md), with its source, and needs checking against the product a project buys.
 
 ## Not counted yet
 

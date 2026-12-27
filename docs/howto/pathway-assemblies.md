@@ -14,8 +14,9 @@ assembly of parts ([`parts.assembly`](../reference/parts/assembly.md)), and give
 materials. It builds on [Lay out a data hall](floor-plan.md) for the layout.
 
 This is phase 2 of the [assembly framework plan](https://github.com/eronlloyd/ictdesign/issues/519).
-Every count comes from [`tray_assemblies.toml`](../reference/data/tray_assemblies.md) and is a
-typical value that needs validation against the product a project buys.
+Every count comes from [`tray_assemblies.toml`](../reference/data/tray_assemblies.md), or for a
+trapeze's strut, rods and anchors from its frame, and is a typical value that needs validation
+against the product a project buys.
 
 ## The room
 
@@ -72,19 +73,21 @@ fitting:Basket:r1+Branch:v0/splice-kit:12 1
 ## The bill of materials
 
 `bom` totals every part of every piece: the pieces first, then the accessories, then the
-hardware. A trapeze's rods are counted by length, the drop from the ceiling to the tray:
+hardware. A trapeze's strut and rods are counted by length: the strut reaches past the tray on each
+side, and each rod runs from the ceiling to just under the strut:
 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
 >>> for q, unit, slug, name, level in bom(lay):
-...     print(f"{q:>5g} {unit:<4} {slug}")
+...     print(f"{q:>5.4g} {unit:<4} {slug}")
     9 each generic:basket-12x4-straight
-   14 each generic:strut-41
- 16.8 m    generic:threaded-rod-m10
+6.367 m    generic:strut-41x41-12ga-slotted
+19.36 m    generic:rod-3-8
    28 each generic:hold-down-clip
    32 each generic:basket-splice-kit
-   28 each generic:beam-clamp
-   56 each generic:rod-nut-washer
+   28 each generic:beam-clamp-3-8
+   56 each generic:hex-nut-3-8
+   56 each generic:square-washer-3-8
    10 each generic:basket-field-bend-kit
 ```
 
@@ -93,7 +96,7 @@ Bought as prefabricated radius kits instead, the turns no longer use up straight
 ```pycon
 >>> for q, unit, slug, name, level in bom(lay, field_turns=()):
 ...     if slug.startswith(("generic:basket-12x4", "generic:basket-r")):
-...         print(f"{q:>5g} {unit:<4} {slug}")
+...         print(f"{q:>5.4g} {unit:<4} {slug}")
     7 each generic:basket-12x4-straight
     2 each generic:basket-radius-kit
 ```
@@ -110,6 +113,48 @@ it for a spreadsheet:
 
 <!-- output: d as pathway-bom.svg -->
 ![The pathway bill of materials for TR 1: pieces, accessories and hardware](images/pathway-bom.svg)
+
+## Trays that share a trapeze
+
+Trays side by side, or one above another, can hang from one trapeze.
+[`pathways.trapezes`](../reference/pathways/trapezes.md) finds the supports that line up, and
+`share=True` counts them that way. Two ladder trays, one over the other, need half the beam clamps:
+
+```pycon
+>>> from ictdesign.pathways.trapezes import TrapezeParts, check_trapezes, trapezes
+>>> hall = Layout(Floor("Hall", rect(0, 0, 10000, 6000), ceiling_mm=4000))
+>>> for name, elevation_mm in (("Data", 3400), ("Power", 3000)):
+...     hall.pathways.append(
+...         Pathway(
+...             name,
+...             ((500, 2000), (8500, 2000)),
+...             product="generic:ladder-12x4",
+...             elevation_mm=elevation_mm,
+...         )
+...     )
+>>> for share in (False, True):
+...     clamps = next(q for q, _, slug, *_ in bom(hall, share=share) if "clamp" in slug)
+...     print(len(trapezes(hall, share=share)), "trapezes,", clamps, "beam clamps")
+8 trapezes, 16 beam clamps
+4 trapezes, 8 beam clamps
+```
+
+Fewer anchors each hold more. `check_trapezes` loads every tray to its full rating, the most
+anyone may put in it, and checks each strut, rod and anchor
+([`supports.checks`](../reference/supports/checks.md)). The clamps here are too light, and a 1/2 in
+rod in a channel cast into the slab holds:
+
+```pycon
+>>> print(check_trapezes(hall, share=True)[1][1].problems[0])
+error (anchor-load): rod-1: the beam clamp holds 185.1 kg, over its 149.7 kg rating.
+>>> stronger = TrapezeParts(size="1/2", anchor="channel-insert")
+>>> [p for _, r in check_trapezes(hall, share=True, made_of=stronger) for p in r.problems]
+[]
+```
+
+`plan=` takes a cable plan and loads the trapezes with the cables it routes instead. The trays' own
+weight is not in the library: add it with `kg_per_m`. The ratings need validation, and the
+building's structure and any seismic bracing stay with the structural engineer.
 
 ## A conduit run
 
@@ -135,18 +180,19 @@ the conduit's trade size, rounded up to a stock box:
 >>> check(feed)
 []
 >>> for q, unit, slug, name, level in bom(feed):
-...     print(f"{q:>5g} {unit:<4} {slug}")
+...     print(f"{q:>5.4g} {unit:<4} {slug}")
     7 each conduit:emt-103-straight
     1 each conduit:emt-103-elbow-90-r48in
     1 each generic:pull-box-36in
     7 each conduit:emt-103-coupling
-    8 each generic:strut-41
-    8 m    generic:threaded-rod-m10
+2.114 m    generic:strut-41x41-12ga-slotted
+9.461 m    generic:rod-3-8
     8 each conduit:emt-103-conduit-clamp
     4 each conduit:emt-103-box-connector
     4 each conduit:emt-103-bushing
-   16 each generic:beam-clamp
-   32 each generic:rod-nut-washer
+   16 each generic:beam-clamp-3-8
+   32 each generic:hex-nut-3-8
+   32 each generic:square-washer-3-8
 ```
 
 The same run on the plan, its elbow drawn at its radius:

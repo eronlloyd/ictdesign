@@ -30,6 +30,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 15 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
+| [`busway.toml`](busway.md) | busway | 5 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
@@ -37,7 +38,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
 | [`channel_loads.toml`](channel_loads.md) | rating | 6 |  |
 | [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 9 | provisional |
-| [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 13 |  |
+| [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 16 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
@@ -45,7 +46,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 39 |  |
-| [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold | 13 |  |
+| [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -93,7 +94,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`modules.toml`](modules.md) | module | 6 | provisional |
 | [`nema_ve1.toml`](nema_ve1.md) | spans_ft | 4 | provisional |
 | [`network.toml`](network.md) | tier | 7 |  |
-| [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
+| [`ocp.toml`](ocp.md) | bus_window, shelf, rule, power_rack, spot_feed, mv_source | 8 |  |
 | [`ocp_documents.toml`](ocp_documents.md) | document | 65 |  |
 | [`osp_bonding.toml`](osp_bonding.md) | bond | 3 | provisional |
 | [`osp_cables.toml`](osp_cables.md) | cable | 12 | provisional |
@@ -101,7 +102,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
-| [`planning.toml`](planning.md) | availability_class, system, default | 34 |  |
+| [`planning.toml`](planning.md) | availability_class, system, default | 43 |  |
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
@@ -147,7 +148,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 43 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 35 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 6 |  |

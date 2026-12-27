@@ -1,0 +1,1 @@
+Liquid to the rack in `spaces.cooling`: the Project Deschutes 2 MW CDU (`cdu`, with its footprint and wet weight), its rear-door heat exchanger (`rear_door`, with the depth it adds behind a rack) and TCS branch line sizing (`branch_line_for` picks DN25 or DN50 by a rack's heat), from the OCP specifications.

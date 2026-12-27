@@ -72,18 +72,19 @@ cord:A1-B1/cable:1 3
 >>> from ictdesign.parts.assembly import bom
 >>> cords = [Occurrence(f"cord:{n}", cord) for n in ("A1-B1", "A2-B2")]
 >>> for q, unit, slug, name, level in bom(cords + trays):
-...     print(f"{q:>4g} {unit:<4} {slug:<32} {level}")
-   6 m    generic:cable-smf-os2            element
-   3 each generic:ladder-12x4-straight     element
-   1 each generic:ladder-12x4-bend-90      element
-   4 each generic:plug-lc-upc              accessory
-   3 each generic:splice-plate-kit         accessory
-   5 each generic:strut-41                 accessory
-   6 m    generic:threaded-rod-m10         accessory
-  10 each generic:hold-down-clip           accessory
-  24 each generic:splice-bolt              hardware
-  10 each generic:beam-clamp               hardware
-  20 each generic:rod-nut-washer           hardware
+...     print(f"{q:>5.4g} {unit:<4} {slug:<32} {level}")
+    6 m    generic:cable-smf-os2            element
+    3 each generic:ladder-12x4-straight     element
+    1 each generic:ladder-12x4-bend-90      element
+    4 each generic:plug-lc-upc              accessory
+    3 each generic:splice-plate-kit         accessory
+2.274 m    generic:strut-41x41-12ga-slotted accessory
+6.913 m    generic:rod-3-8                  accessory
+   10 each generic:hold-down-clip           accessory
+   24 each generic:splice-bolt              hardware
+   10 each generic:beam-clamp-3-8           hardware
+   20 each generic:hex-nut-3-8              hardware
+   20 each generic:square-washer-3-8        hardware
 ```
 
 The two cords add 6 m of cable and four plugs to the tray parts. Each tray count is a typical value from [`tray_assemblies.toml`](../../reference/data/tray_assemblies.md) that needs checking against the product a project buys.

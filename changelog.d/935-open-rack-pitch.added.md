@@ -1,0 +1,1 @@
+Open Rack frames: a rack type's `unit_mm` is 44.45 mm (EIA/ECA-310) or 48 mm (OpenU, `spaces.racks.OPEN_U_MM`), and its height and elevations use it. New hall profiles `ocp-colo-acceptable`, `ocp-colo-optimum` (OCP colocation guidelines 4.1) and `deschutes-redmond-hac` (Project Deschutes) for `spaces.hall.check_profile`.

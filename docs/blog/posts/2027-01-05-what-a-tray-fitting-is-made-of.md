@@ -95,14 +95,14 @@ The fittings' parts join the run's in one list. Only the pieces and accessories 
 ```pycon
 >>> from ictdesign.pathways.assemblies import bom
 >>> for q, unit, slug, name, level in bom(lay, levels=("element", "accessory")):
-...     print(f"{q:>4g} {unit:<4} {slug}")
-   5 each generic:ladder-18x4-straight
-   1 each generic:ladder-18x4-tee
-   1 each generic:ladder-18x4-bend-90
-   8 each generic:strut-41
- 9.6 m    generic:threaded-rod-m10
-  16 each generic:hold-down-clip
-   6 each generic:splice-plate-kit
+...     print(f"{q:>5.4g} {unit:<4} {slug}")
+    5 each generic:ladder-18x4-straight
+    1 each generic:ladder-18x4-tee
+    1 each generic:ladder-18x4-bend-90
+4.858 m    generic:strut-41x41-12ga-slotted
+11.06 m    generic:rod-3-8
+   16 each generic:hold-down-clip
+    6 each generic:splice-plate-kit
 ```
 
 ## Learn more

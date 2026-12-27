@@ -27,7 +27,6 @@ from .._compat import keywords, renamed
 from ..draw import (
     INK,
     MUTED,
-    RACK_UNIT_MM,
     RACK_WIDTH_MM,
     Arc,
     Dim,
@@ -118,7 +117,7 @@ def frame(rt: RackType) -> Frame:
     Frame
         The size as drawn.
     """
-    units = rt.u_height * RACK_UNIT_MM
+    units = rt.u_height * rt.unit_mm
     two = rt.form_factor in ("2-post-frame", "wall-frame")
     width = rt.outer_width_mm or (520.0 if two else 600.0)
     mount = rt.mounting_depth_mm
@@ -345,9 +344,9 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
         out += [Rect(min(x(0), x(SHELL_MM)), 0, SHELL_MM, f.height_mm, style="shell"),
                 Rect(min(x(f.depth_mm), x(f.depth_mm - SHELL_MM)), 0, SHELL_MM, f.height_mm,
                      style="shell")]  # fmt: skip
-    top_of_units = f.height_mm - f.base_mm - rt.u_height * RACK_UNIT_MM
+    top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
     for r in sorted({f.front_rail_mm, f.rear_rail_mm}):
-        out.append(Rect(x(r) - 10, top_of_units, 20, rt.u_height * RACK_UNIT_MM, style="rail"))
+        out.append(Rect(x(r) - 10, top_of_units, 20, rt.u_height * rt.unit_mm, style="rail"))
     for dev in rack.devices:
         dt = dev.device_type
         if dev.position is None or not dt.u_height:
@@ -358,9 +357,9 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
             if rt.desc_units
             else (rt.top_unit + 1 - (dev.position + dt.u_height))
         )
-        y = top_of_units + k * RACK_UNIT_MM
+        y = top_of_units + k * rt.unit_mm
         x0, x1 = sorted((x(a), x(b)))
-        out.append(Rect(x0, y + 1, x1 - x0, dt.u_height * RACK_UNIT_MM - 2, style="device-side",
+        out.append(Rect(x0, y + 1, x1 - x0, dt.u_height * rt.unit_mm - 2, style="device-side",
                         title=dev.label))  # fmt: skip
     front_x = x(0)
     out.append(Text(front_x, -60, "FRONT", LABEL * 0.6, style="view-title"))
@@ -418,7 +417,7 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
         out.append(Rect(f.width_mm - inner, 0, POST_MM, f.height_mm, style="post"))
     if f.posts == 2:
         out.append(Rect(0, f.height_mm - 40, f.width_mm, 40, style="post", title="base"))
-    top_of_units = f.height_mm - f.base_mm - rt.u_height * RACK_UNIT_MM
+    top_of_units = f.height_mm - f.base_mm - rt.u_height * rt.unit_mm
     kept = tuple(it for it in el.items if getattr(it, "style", "") != "face-title")
     out.append(Group(kept, translate((f.width_mm - RACK_WIDTH_MM) / 2, top_of_units)))
     out.append(Line(-200, f.height_mm, f.width_mm + 200, f.height_mm, style="hidden"))  # floor

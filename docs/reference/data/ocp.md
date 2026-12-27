@@ -54,3 +54,41 @@ The OCP specifications are free to read at opencompute.org.
 **Sources**
 
 1. OCP Open Rack V3 Base Specification, Revision 1.0 (22 September 2022), section 12.2: the IT gear input connector's power path carries 100 A continuous
+
+## `[[power_rack]]`
+
+1 row.
+
+| `slug` | `name` | `height_mm` | `tall_height_mm` | `width_mm` | `depth_mm` | `target_load_lb` | `output` | `max_kw` | `cable_kw` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mt-diablo | Mt. Diablo disaggregated power rack | 2329 | 2410 | [600, 711] | [1200, 1219] | 6000 | ±400 V DC (410 V DC maximum, ±0.5 %) or 800 V DC differential | 1100 | [50, 100] | [1] |
+
+**Sources**
+
+1. OCP Mt. Diablo Disaggregated Power Rack Specification 1.0.0 (effective 8 October 2026): section 6 and Table 1 for the frame (2329 mm high, 2410 mm option; 600 or 711 mm wide; 1200 or 1219 mm deep, by maker) and its 6000 lb target load; 7.3.1 for the output; Table 5 for up to 1.1 MW average DC load at 480 V AC in; 8.1.3 for cables of 50 kW or 100 kW each to the IT rack
+
+## `[[spot_feed]]`
+
+1 row.
+
+| `slug` | `name` | `feeds` | `spare_feeds` | `outlets_per_feed` | `spot_kw` | Source |
+|---|---|---|---|---|---|---|
+| deschutes-4-feed | Project Deschutes 4-feed rack spot | 4 | 1 | 2 | 90 | [1] |
+
+**Sources**
+
+1. OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.8.1: 4 feeds with independent UPS, 3+1 redundancy, two outlets per feed per rack spot, 32 A three-phase tap boxes, 90 kW per rack spot with 3 of 4 feeds
+
+## `[[mv_source]]`
+
+2 rows.
+
+| `slug` | `name` | `input_kv` | `output_v` | `ratings_mw` | Source |
+|---|---|---|---|---|---|
+| sst-13.8kv | Solid state transformer, 13.8 kV to 800 V DC | 13.8 | 800 | [5] | [1] |
+| sst-34.5kv | Solid state transformer, 34.5 kV to 800 V DC | 34.5 | 800 | [5, 10] | [2] |
+
+**Sources**
+
+1. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU A: 13.8 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 MW
+2. OCP Solid State Transformer (SST) Specification, revision 0.3.0, section 4.2, SKU B: 34.5 kV AC ±10 % three-phase in, 800 V DC unipolar out, 5 or 10 MW
