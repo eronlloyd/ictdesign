@@ -98,8 +98,8 @@ T-2 east crosses the 1 h TR-3 east wall at (22200, 11700) with no sleeve or open
 []
 >>> for p in penetrations(level):
 ...     print(p.tag, p.via, p.category, f"{p.f_rating_h:g} h")
-FS-1 T-1 west W-L-3xxx 1 h
-FS-2 T-2 east W-L-3xxx 1 h
+FS-1 T-1 west W-L-4xxx 1 h
+FS-2 T-2 east W-L-4xxx 1 h
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
 >>> door = WallOpening(3, 900, 2100, name="Door", hinge="end", swing="out", offset_mm=300)
 >>> shell = plan_shapes(walls(room.outline), [door], wall_width=50)
