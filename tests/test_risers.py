@@ -12,7 +12,8 @@ from ictdesign.draw.svg import to_svg
 from ictdesign.schematic.models import from_backbone
 from ictdesign.spaces.backbone import BackboneCable, BackboneSpace, BuildingBackbone, plan_check
 from ictdesign.spaces.backbone import check as check_backbone
-from ictdesign.spaces.floor import Floor, Keepout, Layout, Space, floor_plan, rect
+from ictdesign.spaces.floor import Floor, Keepout, Layout, PlacedRack, Space, floor_plan, rect
+from ictdesign.spaces.racks import Rack, rack_type
 
 TR = "telecommunications-room"
 
@@ -223,3 +224,15 @@ def test_a_set_with_no_backbone_yet_is_the_plans_and_what_is_known():
     out = sheet_set([level(1, closet("1T1"))])
     assert [s.number for s in out.sheets] == ["T-101"]
     assert out.sheets[0].legend is None
+
+
+@pytest.mark.filterwarnings("error::DeprecationWarning")
+def test_sleeves_stay_clear_of_a_rack():
+    floors = tower()
+    before = propose(floors).risers[1]
+    x, y = before[1].x_mm, before[1].y_mm
+    floors[1].racks.append(PlacedRack(Rack(rack_type("generic-4-post-42u"), "R1"), x, y))
+    x0, y0, x1, y1 = floors[1].racks[0].box_mm
+    after = propose(floors).risers[1]
+    assert after != before
+    assert not any(x0 < r.x_mm < x1 and y0 < r.y_mm < y1 for r in after)

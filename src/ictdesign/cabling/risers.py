@@ -301,7 +301,7 @@ def _spots(rooms: Sequence[tuple[Layout, Space]], count: int, ru: Rule) -> list[
                 closed.append(grow_box(b, max(b[2] - b[0], b[3] - b[1])))  # room for its swing
             elif k.on_floor:
                 closed.append(b)
-        closed += [r.box for r in lay.racks]
+        closed += [r.box_mm for r in lay.racks]
 
     def fits(p: Point) -> bool:
         ring = (p[0] - half, p[1] - half, p[0] + half, p[1] + half)
