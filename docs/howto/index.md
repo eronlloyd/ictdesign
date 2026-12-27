@@ -108,12 +108,12 @@ package covers.
 - [Carry a pod's trays on racking](pod-racking.md): racking that stands on the floor over a pod,
   holds every tray at its full rated load and frames the aisle containment: its checks, the load
   under each post, a drawing, and its parts.
-- [Hang a ceiling grid of strut](ceiling-grid.md): a grid of channel laid out around a room's columns
-  and beams, what hangs from it, the load on every anchor for the structural engineer, and a bridge
-  between beams where there is nothing to hang from.
 - [Stand a whole hall's trays on racking](hall-racking.md): racking laid out for every pod of a hall
   plan, clear of its aisles, cabinets and columns, the choices compared by posts and steel, and the
   same from `ictutils hall-plan`.
+- [Hang a ceiling grid of strut](ceiling-grid.md): a grid of channel laid out around a room's
+  columns and beams, what hangs from it, the load on every anchor for the structural engineer, and a
+  bridge between beams where there is nothing to hang from.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
