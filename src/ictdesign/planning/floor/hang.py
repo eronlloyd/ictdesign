@@ -48,7 +48,7 @@ from ...spaces.floor import Keepout, Layout
 from ...spaces.hall import Heights, top_mm
 from ...spaces.keys import rack_name
 from ...supports.checks import Load, analyze
-from ...supports.frames import Frame, Tier, trapeze
+from ...supports.frames import OVERHANG_MM, Frame, Tier, trapeze
 from ...supports.racking import tube
 from .open_floor import _corridors
 from .rules import RuleError
@@ -82,11 +82,23 @@ class Body:
         if min(self.width_mm, self.depth_mm, self.height_mm) <= 0 or self.weight_kg < 0:
             raise RuleError(f"{self.name}: give its size, and a weight of 0 or more.")
 
+    @property
+    def long_mm(self) -> float:
+        """Its longer side, which its strut runs along."""
+        return max(self.width_mm, self.depth_mm)
+
     def box(self, at: Point) -> Box:
         """The box it covers in plan when its middle is ``at``."""
         x, y = at
         w, d = self.width_mm / 2, self.depth_mm / 2
         return x - w, y - d, x + w, y + d
+
+    def held_box(self, at: Point) -> Box:
+        """The box it covers with its strut, which reaches past both ends of its longer side."""
+        x0, y0, x1, y1 = self.box(at)
+        if self.width_mm >= self.depth_mm:
+            return x0 - OVERHANG_MM, y0, x1 + OVERHANG_MM, y1
+        return x0, y0 - OVERHANG_MM, x1, y1 + OVERHANG_MM
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,11 +162,11 @@ class Overhead:
         str
             The name of the first thing in the way; empty when nothing is.
         """
-        box = grow_box(body.box(at), self.clear_mm)
+        roof = self._roof(at, z_mm)
+        box = grow_box(body.box(at) if roof else body.held_box(at), self.clear_mm)
         corners = [(box[i], box[j]) for i in (0, 2) for j in (1, 3)]
         if not all(inside(c, self.layout.floor.outline) for c in corners):
             return "the wall"
-        roof = self._roof(at, z_mm)
         # Under a roof only the device takes room; if not, its rods take the way up as well.
         high = roof.low_mm if roof else self._top(at, z_mm)
         if z_mm + body.height_mm + STRUT_MM > high + EPS:
@@ -238,8 +250,11 @@ class Overhead:
         spot
             Its place, from ``place``.
         """
-        high = self.ceiling_mm if spot.on == "structure" else spot.z_mm + body.height_mm
-        self.taken.append(Solid(body.name, body.box(spot.at), spot.z_mm, high))
+        if spot.on == "structure":
+            taken = Solid(body.name, body.held_box(spot.at), spot.z_mm, self.ceiling_mm)
+        else:
+            taken = Solid(body.name, body.box(spot.at), spot.z_mm, spot.z_mm + body.height_mm)
+        self.taken.append(taken)
 
     def keep_clear_of_devices(self) -> None:
         """Take the places of the devices the layout has at a height already."""
@@ -458,12 +473,13 @@ def drop(name: str, body: Body, spot: Spot, *, anchor: str = "beam-clamp",
     Returns
     -------
     Frame | None
-        The frame, centered on the device; None for one on a closed aisle's roof.
+        The frame, centered on the device and along its longer side; None for one on a closed
+        aisle's roof.
     """
     if spot.on != "structure":
         return None
     top = spot.z_mm + body.height_mm
-    return trapeze(name, [Tier(top + STRUT_MM, body.width_mm)], top + spot.rod_mm, size=size,
+    return trapeze(name, [Tier(top + STRUT_MM, body.long_mm)], top + spot.rod_mm, size=size,
                    anchor=anchor)  # fmt: skip
 
 
@@ -492,8 +508,8 @@ def check_drops(hung: Iterable[tuple[str, Body, Spot]], *,
         key = body, spot.rod_mm
         if key not in seen:
             m = frame.members[0]
-            a = (m.length_mm - body.width_mm) / 2
-            load = Load(m.name, body.weight_kg, a, a + body.width_mm)
+            a = (m.length_mm - body.long_mm) / 2
+            load = Load(m.name, body.weight_kg, a, a + body.long_mm)
             seen[key] = analyze(frame, [load]).problems
         out += [Problem(p.kind, f"{name}: {p.message}", (name,), p.severity) for p in seen[key]]
     return out

@@ -56,8 +56,8 @@ few as reach the level. Places on the open floor that are still too dark then ge
 (174, 7830.0)
 >>> for lane in best.lights.lanes[:3]:
 ...     print(lane.name, lane.count, lane.lux, lane.face_lux)
-aisle row-13 to row-17 2 847.5 317.2
-aisle row-14 to row-18 1 683.4 268.9
+aisle row-13 to row-17 2 848.7 317.8
+aisle row-14 to row-18 1 716.2 272.3
 aisle row-15 to row-19 1 811.2 325.4
 >>> d = plans["lights"]
 ```
@@ -77,9 +77,9 @@ that sees most of what is still uncovered:
 
 ```pycon
 >>> [(c.name, c.job, c.rack, c.cable_m) for c in best.cameras.cameras[:3]]
-[('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-A-07', 18.6)]
+[('CAM-01', 'Way in', 'MDA-A-07', 14.9), ('CAM-02', 'Exit', 'MDA-B-08', 28.7), ('CAM-03', 'floor', 'MDA-B-08', 30.1)]
 >>> len(best.cameras.cameras), best.cameras.covered_pct
-(25, 95.7)
+(23, 95.0)
 >>> d = plans["cameras"]
 ```
 
@@ -93,9 +93,9 @@ cameras](camera-coverage.md) explains how many pixels it takes to identify or ob
 
 ```pycon
 >>> [(p.name, p.channel, p.rack, p.cable_m) for p in best.wireless.points]
-[('AP-01', 36, 'MDA-A-08', 17.0), ('AP-02', 40, 'MDA-B-02', 8.4)]
+[('AP-01', 36, 'MDA-A-08', 16.7), ('AP-02', 40, 'MDA-B-02', 8.4)]
 >>> best.wireless.covered_pct
-95.9
+96.0
 >>> d = plans["wireless"]
 ```
 
@@ -130,3 +130,41 @@ the plan's `problems`:
 
 [`planning.floor.hang`](../reference/planning/floor/hang.md) says what keeps a device from hanging at any
 other place.
+
+## Put them in the model and the parts list
+
+`ictutils hall-plan --model`, with `--out`, also writes `layout-1.ifc`, a building model to open in Revit or
+any IFC viewer, and `layout-1-parts.csv`, what to buy. Both have the trays, their supports and the devices
+with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_parts.md) makes them:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_parts import hung, materials, model
+>>> for quantity, unit, part, name, _ in materials(best):
+...     if part.startswith(("generic:camera", "generic:access", "generic:light", "generic:cat6a")):
+...         print(quantity, unit, name)
+23 each Camera
+2 each Access point
+174 each Light
+365.3 m Category 6A cable, from a device to its rack
+>>> devices = {f"hung:{d.name}" for d in hung(best)}
+>>> built = model(best)
+>>> sorted({e.ifc_class for e in built.elements if e.key in devices})
+['IfcAudioVisualAppliance', 'IfcCommunicationsAppliance', 'IfcLightFixture']
+```
+
+```pycon
+>>> from ictdesign.ifc.view import model_view
+>>> corner = [
+...     e
+...     for e in built.elements
+...     if e.origin[0] < 13500 and e.origin[1] > -9500 and not e.key.startswith("keepout:")
+... ]
+>>> part = replace(built, elements=corner, spaces=[], zones=[])
+>>> view = model_view(part, azimuth_deg=35, elevation_deg=30, labels=False)
+```
+
+<!-- output: view as hall-devices-model.svg -->
+![A corner of the example hall in 3D: rows of black cabinets under yellow basket trays, with lights along the aisles and the corridor and blue cameras, each on its strut and rods](images/hall-devices-model.svg)
+
+The camera and access point cables are counted as Category 6A. Cameras, access points and lights carry no
+product name: put in the ones you buy.

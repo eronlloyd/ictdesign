@@ -79,7 +79,8 @@ def test_walls_the_ceiling_and_other_devices():
     assert over.why_not(DOME, (3000, 3000), 3900) == "the ceiling"
     over.hang(DOME, over.place(DOME, (3000, 3000), 2600))
     assert over.why_not(DOME, (3200, 3000), 2600) == "camera"
-    assert over.place(DOME, (3300, 3000), 2600)
+    assert over.why_not(DOME, (3450, 3000), 2600) == "camera"  # their struts are end to end
+    assert over.place(DOME, (3520, 3000), 2600) and over.place(DOME, (3000, 3260), 2600)
 
 
 def test_rods_hang_from_the_beam_over_them():

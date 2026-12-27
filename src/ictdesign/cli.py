@@ -654,6 +654,10 @@ def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
             return PASS
         if not args.hall:
             raise InputError("give the hall's file, or --example FOLDER to write one to start from")
+        if args.model:
+            if not args.out:
+                raise InputError("--model needs --out FOLDER to write to")
+            _needs_ifc()
         hall = load(args.hall)
         how: dict[str, Any] = hall.request() | {"workers": args.workers}
         if args.out:
@@ -723,7 +727,33 @@ def _hall_files(hall, made, args) -> list[str]:
             csv.writer(text, lineterminator="\n").writerows(
                 cable_list(every_cable(hall, made[0].design)))  # fmt: skip
             _write(files[-1], text.getvalue().encode())
+        if args.model:
+            files += _hall_model(folder, made[0])
     return files
+
+
+def _needs_ifc() -> None:
+    """Stop before a long search when the building model it ends in can't be written."""
+    from .ifc import require_ifcopenshell
+
+    try:
+        require_ifcopenshell()
+    except ImportError as e:
+        raise InputError(str(e)) from None
+
+
+def _hall_model(folder: Path, best) -> list[str]:
+    """The best layout's parts list and its building model."""
+    from .ifc.write import model_to_ifc
+    from .parts.assembly import BOM_HEADER
+    from .planning.floor.hall_parts import materials, model
+
+    listed, built = folder / "layout-1-parts.csv", folder / "layout-1.ifc"
+    text = io.StringIO()
+    csv.writer(text, lineterminator="\n").writerows([BOM_HEADER, *materials(best)])
+    _write(str(listed), text.getvalue().encode())
+    _write(str(built), model_to_ifc(model(best)).to_string().encode())
+    return [str(listed), str(built)]
 
 
 def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
@@ -1460,6 +1490,9 @@ def parser() -> argparse.ArgumentParser:
                    help="with --target, the most rules to change at once (default: 1)")  # fmt: skip
     p.add_argument("--workers", type=int, default=1, metavar="N",
                    help="how many processes to run (default: 1)")  # fmt: skip
+    p.add_argument("--model", action="store_true",
+                   help="with --out, also write the best layout's parts list (CSV) and building "
+                   "model (IFC), with the cameras, access points and lights")  # fmt: skip
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
