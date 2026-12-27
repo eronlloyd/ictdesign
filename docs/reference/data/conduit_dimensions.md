@@ -9,39 +9,77 @@ inside areas (fill) are in ictdesign.pathways.conduit, from NEC Chapter 9 Table 
 [[outside]] rows give the outside diameters (od_in) of the conduit types in `types`, and
 [[support]] rows the most distance between supports (spans_ft, or spans_m where the metric
 value is used), each for the metric designators in `metric`, in the same order.
+[[weight]] rows give what the empty conduit weighs (lb_per_100_ft), couplings included where the
+source says so.
 Confirm spacing against the code edition a project is built to (needs validation, pending).
 ```
 
 ## `[[outside]]`
 
-3 rows.
+6 rows.
 
 | `slug` | `types` | `metric` | `od_in` | Source |
 |---|---|---|---|---|
 | emt | [emt] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [0.706, 0.922, 1.163, 1.51, 1.74, 2.197, 2.875, 3.5, 4, 4.5] | [1] |
-| rmc | [rmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [0.84, 1.05, 1.315, 1.66, 1.9, 2.375, 2.875, 3.5, 4, 4.5] | [2] |
-| pvc | [pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [0.84, 1.05, 1.315, 1.66, 1.9, 2.375, 2.875, 3.5, 4, 4.5] | [3] |
+| rmc | [rmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [0.84, 1.05, 1.315, 1.66, 1.9, 2.375, 2.875, 3.5, 4, 4.5, 5.563, 6.625] | [2] |
+| pvc | [pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [0.84, 1.05, 1.315, 1.66, 1.9, 2.375, 2.875, 3.5, 4, 4.5, 5.563, 6.625] | [3] |
+| imc | [imc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [0.815, 1.029, 1.29, 1.638, 1.883, 2.36, 2.857, 3.476, 3.971, 4.466] | [4] |
+| ent | [ent] | [16, 21, 27, 35, 41] | [0.84, 1.05, 1.315, 1.66, 1.9] | [5] |
+| fmc | [fmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [0.89, 1.075, 1.34, 1.59, 1.9, 2.4, 2.96, 3.46, 3.96, 4.46] | [6] |
 
 **Sources**
 
 1. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): EMT outside diameters (needs validation, pending)
 2. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid metal conduit outside diameters (needs validation, pending)
 3. Cantex, full line PVC electrical product catalog (2024), pp. 4-5: Schedule 40 and Schedule 80 conduit outside diameters, the same for both (needs validation, pending)
+4. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): nominal IMC outside diameters, the mean of the least and most UL 1242 gives (needs validation, pending)
+5. Cantex, full line PVC electrical product catalog (2024), p. 94: the middle of the ENT outside diameters listed; no larger size is listed (needs validation, pending)
+6. Southwire, Galflex Type RWS reduced wall steel flexible metal conduit, SPEC 60502, Table 2: the middle of the outside diameters listed (needs validation, pending)
 
 ## `[[support]]`
 
-4 rows.
+7 rows.
 
 | `slug` | `types` | `metric` | `spans_m` | `spans_ft` | Source |
 |---|---|---|---|---|---|
 | emt | [emt] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] |  | [1] |
-| rmc | [rmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] |  | [2] |
-| rmc-threaded | [rmc-threaded] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] |  | [10, 10, 12, 14, 14, 16, 16, 20, 20, 20] | [3] |
-| pvc | [pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] |  | [3, 3, 3, 5, 5, 5, 6, 6, 7, 7] | [4] |
+| rmc | [rmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3] |  | [2] |
+| rmc-threaded | [rmc-threaded, imc-threaded] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] |  | [10, 10, 12, 14, 14, 16, 16, 20, 20, 20, 20, 20] | [3] |
+| pvc | [pvc40, pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] |  | [3, 3, 3, 5, 5, 5, 6, 6, 7, 7, 7, 8] | [4] |
+| imc | [imc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [3, 3, 3, 3, 3, 3, 3, 3, 3, 3] |  | [5] |
+| ent | [ent] | [16, 21, 27, 35, 41] |  | [3, 3, 3, 3, 3] | [6] |
+| fmc | [fmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] |  | [4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5] | [7] |
 
 **Sources**
 
 1. NEC 358.30(A): EMT supported at least every 3 m (10 ft) (needs validation, pending)
 2. NEC 344.30(B): RMC supported at least every 3 m (10 ft) (needs validation, pending)
-3. NEC 344.30(B)(2), straight runs of RMC with threaded couplings, as California Title 8, section 2761 lists the distances (needs validation, pending)
+3. NEC 344.30(B)(2), straight runs of RMC with threaded couplings, as California Title 8, section 2761 lists the distances; 342.30(B)(2) refers IMC to the same table (needs validation, pending)
 4. NEC Table 352.30, as Cantex, full line PVC electrical product catalog (2024), p. 157 lists it (needs validation, pending)
+5. NEC 342.30(B): IMC supported at least every 3 m (10 ft) (needs validation, pending)
+6. NEC 362.30(A): ENT fastened at least every 900 mm (3 ft) (needs validation, pending)
+7. NEC 348.30(A): FMC fastened at least every 1.4 m (4-1/2 ft) (needs validation, pending)
+
+## `[[weight]]`
+
+7 rows.
+
+| `slug` | `types` | `metric` | `lb_per_100_ft` | Source |
+|---|---|---|---|---|
+| emt | [emt] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [30, 46, 67, 101, 116, 148, 216, 263, 349, 393] | [1] |
+| rmc | [rmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [82, 109, 161, 218, 263, 350, 559, 727, 880, 1030, 1400, 1840] | [2] |
+| imc | [imc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [62, 84, 119, 158, 194, 256, 441, 543, 629, 700] | [3] |
+| pvc40 | [pvc40] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [16, 22, 32, 44, 52, 77, 122, 159, 191, 227, 307, 400] | [4] |
+| pvc80 | [pvc80] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155] | [21, 28, 41, 57, 69, 105, 160, 215, 255, 311, 437, 600] | [5] |
+| ent | [ent] | [16, 21, 27, 35, 41] | [10, 13.7, 17.8, 20, 20] | [6] |
+| fmc | [fmc] | [16, 21, 27, 35, 41, 53, 63, 78, 91, 103] | [27, 35, 57, 65, 78, 133, 150, 190, 220, 270] | [7] |
+
+**Sources**
+
+1. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): EMT weights (needs validation, pending)
+2. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid metal conduit weights (needs validation, pending)
+3. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): IMC, the weight of ten 10 ft lengths with couplings (needs validation, pending)
+4. Cantex, full line PVC electrical product catalog (2024), p. 160: Schedule 40 weights. The table's title says pounds per 10 ft, but the pack weights on p. 164 show they are per 100 ft (needs validation, pending)
+5. Cantex, full line PVC electrical product catalog (2024), p. 160: Schedule 80 weights, per 100 ft as the pack weights on p. 164 show; 3-1/2 in, left out there, from its pack weight on p. 164 (needs validation, pending)
+6. Cantex, full line PVC electrical product catalog (2024), p. 94: approximate ENT weights. The 1-1/2 in weight is the same as the 1-1/4 in one there, which looks low (needs validation, pending)
+7. Southwire, Galflex Type RWS reduced wall steel flexible metal conduit, SPEC 60502, Table 2: weights (needs validation, pending)

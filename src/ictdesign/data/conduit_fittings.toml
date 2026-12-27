@@ -4,11 +4,15 @@
 # [[bend_rule]]: the least inside radius of a bend in telecom conduit, as a multiple of the
 # conduit's inside diameter, for the metric designators in `metric`.
 # [[elbow]]: the elbows makers list, by conduit type: a `standard` row gives one radius for each
-# designator in `metric`, a `large` row one radius for all of them. Radii (radius_in) are to the
+# designator in `metric`, a `large` row one radius for all of them,
+# and a `bent` row the least radius a flexible conduit may be bent to by hand. Radii (radius_in) are to the
 # conduit's centerline.
 # [[part]] and [[line]]: the unsized parts and how many of each go on a joint between two lengths
 # (section-joint), an elbow, a joint between two runs (connector), an end at a box, enclosure or
 # open sleeve (end) and a support (support).
+# [[expansion]]: how much an expansion coupling takes up (travel_in) for the designators in `metric`.
+# [[movement]]: how much a type's length changes with temperature, and the change (least_in) from
+# which a straight run needs expansion fittings.
 # [[box_size]]: stock sizes of square pull boxes. [[box_rule]]: how long a pull box in a straight
 # run is, as a multiple of the conduit's trade size or as a table by trade size.
 # Confirm every value against the product bought and the code in force (needs validation, pending).
@@ -21,17 +25,25 @@ source = "ANSI/TIA-569 as specifications reproduce it: conduit of 2 in or less b
 
 [[bend_rule]]
 slug = "over-2-in"
-metric = [63, 78, 91, 103]
+metric = [63, 78, 91, 103, 129, 155]
 inside_diameters = 10
 source = "ANSI/TIA-569 as specifications reproduce it: conduit over 2 in bends at 10 times its inside diameter or more, measured inside the bend (needs validation, pending)"
 
 [[elbow]]
 slug = "standard"
 kind = "standard"
-types = ["emt", "rmc", "pvc40", "pvc80"]
+types = ["emt", "rmc", "imc", "pvc40", "pvc80"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+radii_in = [4, 4.5, 5.75, 7.25, 8.25, 9.5, 10.5, 13, 15, 16, 24, 30]
+source = "Wheatland Tube, elbow data sheet WEL-051516: rigid elbow minimum radii under UL 6; Cantex, full line PVC electrical product catalog (2024), pp. 10-34 lists the same standard radii for PVC; taken for EMT and IMC too, as NEC Chapter 9 Table 2 sets the same minimum for all of them (needs validation, pending)"
+
+[[elbow]]
+slug = "by-hand"
+kind = "bent"
+types = ["ent", "fmc"]
 metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
-radii_in = [4, 4.5, 5.75, 7.25, 8.25, 9.5, 10.5, 13, 15, 16]
-source = "Wheatland Tube, elbow data sheet WEL-051516: rigid elbow minimum radii under UL 6; Cantex, full line PVC electrical product catalog (2024), pp. 10-34 lists the same standard radii for PVC; taken for EMT too, as NEC Chapter 9 Table 2 sets the same minimum for all three (needs validation, pending)"
+radii_in = [4, 5, 6, 8, 10, 12, 15, 18, 21, 24]
+source = "NEC Chapter 9, Table 2, other bends, which 348.24 and 362.24 refer to: the least radius to the centerline that flexible metal conduit and ENT may be bent to by hand (needs validation, pending)"
 
 [[elbow]]
 slug = "emt-12"
@@ -166,7 +178,7 @@ slug = "coupling-rmc"
 name = "Threaded rigid conduit coupling"
 kind = "coupling"
 level = "accessory"
-types = ["rmc"]
+types = ["rmc", "imc"]
 source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid conduit is supplied with a coupling on one end of each length; an elbow takes one more (needs validation, pending)"
 
 [[part]]
@@ -186,11 +198,43 @@ types = ["emt"]
 source = "Typical EMT termination: one connector at each box, enclosure or open end (needs validation, pending)"
 
 [[part]]
+slug = "connector-ent"
+name = "ENT box connector"
+kind = "box-connector"
+level = "accessory"
+types = ["ent"]
+source = "Typical ENT termination: one connector at each box, enclosure or open end (needs validation, pending)"
+
+[[part]]
+slug = "connector-fmc"
+name = "Flexible metal conduit box connector"
+kind = "box-connector"
+level = "accessory"
+types = ["fmc"]
+source = "Typical FMC termination: one connector at each box, enclosure or open end (needs validation, pending)"
+
+[[part]]
+slug = "coupling-ent"
+name = "ENT coupling"
+kind = "coupling"
+level = "accessory"
+types = ["ent"]
+source = "Typical ENT joint: one coupling (needs validation, pending)"
+
+[[part]]
+slug = "coupling-fmc"
+name = "Flexible metal conduit coupling"
+kind = "coupling"
+level = "accessory"
+types = ["fmc"]
+source = "Typical FMC joint: one coupling (needs validation, pending)"
+
+[[part]]
 slug = "locknut"
 name = "Conduit locknut"
 kind = "locknut"
 level = "hardware"
-types = ["rmc", "pvc40", "pvc80"]
+types = ["rmc", "imc", "pvc40", "pvc80"]
 source = "Typical termination: rigid conduit takes a locknut inside and outside the box, a PVC terminal adapter one inside (needs validation, pending)"
 
 [[part]]
@@ -206,7 +250,7 @@ slug = "bushing"
 name = "Insulating conduit bushing"
 kind = "bushing"
 level = "accessory"
-types = ["emt", "rmc", "pvc40", "pvc80"]
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent", "fmc"]
 source = "ANSI/TIA-569 as specifications reproduce it: conduit ends are reamed and bushed to protect the cables (needs validation, pending)"
 
 [[part]]
@@ -214,7 +258,7 @@ slug = "strut-clamp"
 name = "Conduit strut clamp"
 kind = "conduit-clamp"
 level = "accessory"
-types = ["emt", "rmc", "pvc40", "pvc80"]
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent", "fmc"]
 source = "Typical trapeze or stand support: conduit held to strut channel by a clamp of its own size (needs validation, pending)"
 
 [[line]]
@@ -237,7 +281,7 @@ source = "An EMT elbow has plain ends: one coupling at each (needs validation, p
 slug = "elbow-coupling-rmc"
 on = "elbow"
 part = "coupling-rmc"
-types = ["rmc"]
+types = ["rmc", "imc"]
 quantity = 1
 source = "A rigid elbow is threaded at both ends: one end goes into the coupling supplied on the length before it, the other takes a coupling (needs validation, pending)"
 
@@ -261,7 +305,7 @@ source = "Two runs in line joined by one coupling (needs validation, pending)"
 slug = "connector-coupling-rmc"
 on = "connector"
 part = "coupling-rmc"
-types = ["rmc"]
+types = ["rmc", "imc"]
 quantity = 1
 source = "Two runs in line joined by one coupling (needs validation, pending)"
 
@@ -282,6 +326,38 @@ quantity = 1
 source = "One connector an end (needs validation, pending)"
 
 [[line]]
+slug = "end-connector-ent"
+on = "end"
+part = "connector-ent"
+types = ["ent"]
+quantity = 1
+source = "One connector an end (needs validation, pending)"
+
+[[line]]
+slug = "connector-coupling-ent"
+on = "connector"
+part = "coupling-ent"
+types = ["ent"]
+quantity = 1
+source = "Two runs in line joined by one coupling (needs validation, pending)"
+
+[[line]]
+slug = "end-connector-fmc"
+on = "end"
+part = "connector-fmc"
+types = ["fmc"]
+quantity = 1
+source = "One connector an end (needs validation, pending)"
+
+[[line]]
+slug = "connector-coupling-fmc"
+on = "connector"
+part = "coupling-fmc"
+types = ["fmc"]
+quantity = 1
+source = "Two runs in line joined by one coupling (needs validation, pending)"
+
+[[line]]
 slug = "end-terminal-adapter-pvc"
 on = "end"
 part = "terminal-adapter-pvc"
@@ -293,7 +369,7 @@ source = "One terminal adapter an end (needs validation, pending)"
 slug = "end-locknut-rmc"
 on = "end"
 part = "locknut"
-types = ["rmc"]
+types = ["rmc", "imc"]
 quantity = 2
 source = "Rigid conduit: a locknut each side of the box wall (needs validation, pending)"
 
@@ -309,7 +385,7 @@ source = "PVC: one locknut on the adapter inside the box (needs validation, pend
 slug = "end-bushing"
 on = "end"
 part = "bushing"
-types = ["emt", "rmc", "pvc40", "pvc80"]
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent", "fmc"]
 quantity = 1
 source = "One bushing an end (needs validation, pending)"
 
@@ -317,7 +393,7 @@ source = "One bushing an end (needs validation, pending)"
 slug = "support-strut-clamp"
 on = "support"
 part = "strut-clamp"
-types = ["emt", "rmc", "pvc40", "pvc80"]
+types = ["emt", "rmc", "imc", "pvc40", "pvc80", "ent", "fmc"]
 quantity = 1
 source = "One clamp a support (needs validation, pending)"
 
@@ -336,3 +412,29 @@ slug = "campus-telecom"
 metric = [27, 35, 41, 53, 63, 78, 91, 103]
 lengths_in = [12, 12, 12, 24, 24, 36, 48, 60]
 source = "George Mason University, Design Information Manual, pp. 203-204: telecom pull box lengths by the largest conduit, an example of an owner's longer table (needs validation, pending)"
+
+[[expansion]]
+slug = "one-piece"
+types = ["pvc40", "pvc80"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 103]
+travel_in = [4, 4, 5, 5, 5, 6, 6, 6, 7]
+source = "Cantex, full line PVC electrical product catalog (2024), p. 38: one-piece expansion couplings (needs validation, pending)"
+
+[[expansion]]
+slug = "two-piece"
+types = ["pvc40", "pvc80"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+travel_in = [4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8]
+source = "Cantex, full line PVC electrical product catalog (2024), p. 38: two-piece expansion couplings with an O-ring; 2-1/2, 3-1/2, 5 and 6 in aren't UL listed (needs validation, pending)"
+
+[[movement]]
+slug = "pvc"
+types = ["pvc40", "pvc80"]
+per_deg_f = 3.38e-5
+least_in = 0.25
+source = "NEC 352.44 and its table, as the Cantex expansion coupling usage guide gives them: 3.38e-5 in/in for each degree F, and expansion fittings where a straight run between fixed ends would change by 1/4 in or more. The Cantex catalog (2024), p. 156, uses 3e-5, which gives less movement (needs validation, pending)"
+
+[[body_rule]]
+slug = "telecom"
+services = ["telecom"]
+source = "University of Michigan, design guideline 27 20 00 (Conduits): conduit bodies such as LB fittings aren't allowed, since cables turn too tightly in them; an owner's rule taken as good practice (needs validation, pending)"

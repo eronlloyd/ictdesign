@@ -2,7 +2,8 @@
 (``sizes``), cable pulling tensions (``pull``), duct banks (``ductbank``), drawn in section
 (``ductbank_views``), the APWA colors buried utilities are marked in (``marking``), microtrenches
 (``microtrench``), the installed pieces of a layout's pathways and J-hooks (``components``),
-how many cables a J-hook holds and the load on it, its fastener or its tree (``jhooks``),
+how many cables a J-hook holds and the load on it, its fastener or its tree (``jhooks``), what
+holds a conduit up and how far it moves (``conduit_supports``),
 cables routed through them with the fill of every segment (``routing``), the pathways drawn as
 installed (``detail``), every piece as an assembly of its parts for a bill of materials
 (``assemblies``), the horizontal pathway's drops, sleeves, surface raceway and pull boxes

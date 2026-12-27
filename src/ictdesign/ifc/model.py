@@ -766,6 +766,7 @@ def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
     out = []
     for box in layout.pathway_items:
         key = f"pull-box:{box.tag}"
+        what = "Conduit body" if getattr(box, "body", "") else "Pull box"
         if not isinstance(box, PullBox) or key not in occ:
             continue
         w = ways[box.pathway]
@@ -773,7 +774,7 @@ def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
         pre, obj = resolve(schema, "IfcJunctionBox", "POWER" if power else "DATA")
         side, deep = box_side_mm(layout, box), carrier_of(w)[1].outer_mm + 2 * BOX_MARGIN_MM
         out.append(Element(
-            key, "IfcJunctionBox", pre, obj, f"Pull box {box.tag}",
+            key, "IfcJunctionBox", pre, obj, f"{what} {box.tag}",
             _xyz(box.x_mm, box.y_mm, w.elevation_mm - BOX_MARGIN_MM), tag=box.tag,
             geometry=(Geometry("box", (_r(-side / 2), _r(-side / 2), 0.0, _r(side), _r(side),
                                        _r(deep))),),

@@ -13,7 +13,7 @@ confirm against the code it is built to and the product it buys (needs validatio
 
 ## `[[rule]]`
 
-5 rows.
+6 rows.
 
 | `slug` | `carriers` | `fraction_of_span` | `within_in` | Source |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ confirm against the code it is built to and the product it buys (needs validatio
 | free-end | [ladder, ventilated, solid, basket, channel, runway, wireway] |  | 24 | [3] |
 | splice | [ladder, ventilated, solid, channel, runway] | 0.25 |  | [4] |
 | conduit-end | [conduit] |  | 36 | [5] |
+| flexible-end | [conduit] |  | 12 | [6] |
 
 **Sources**
 
@@ -29,4 +30,5 @@ confirm against the code it is built to and the product it buys (needs validatio
 2. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: a support within 2 ft of each side of a fitting (needs validation, pending)
 3. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: a run's free end is not left cantilevered; a support within 2 ft of it, as at a fitting (design default, needs validation, pending)
 4. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: splices between a support and the quarter point of the span, not at mid-span (needs validation, pending)
-5. NEC 358.30(A) and 344.30(A): EMT and RMC fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)
+5. NEC 358.30(A), 344.30(A), 342.30(A), 352.30(A) and 362.30(A): EMT, RMC, IMC, PVC and ENT fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)
+6. NEC 348.30(A): flexible metal conduit fastened within 300 mm (12 in) of each box, cabinet, conduit body or other termination (needs validation, pending)

@@ -33,4 +33,10 @@ source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: spl
 slug = "conduit-end"
 carriers = ["conduit"]
 within_in = 36
-source = "NEC 358.30(A) and 344.30(A): EMT and RMC fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)"
+source = "NEC 358.30(A), 344.30(A), 342.30(A), 352.30(A) and 362.30(A): EMT, RMC, IMC, PVC and ENT fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)"
+
+[[rule]]
+slug = "flexible-end"
+carriers = ["conduit"]
+within_in = 12
+source = "NEC 348.30(A): flexible metal conduit fastened within 300 mm (12 in) of each box, cabinet, conduit body or other termination (needs validation, pending)"

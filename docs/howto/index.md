@@ -133,6 +133,9 @@ package covers.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
   and its fastener are rated for, by maker, checked together at the distance between hooks, for one
   hook, a stack of them, and every J-hook run in a layout.
+- [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
+  load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
+  run needs.
 - [Place outlets and link them to the telecom room](horizontal-cabling.md): faceplates and outlets
   with TIA-606 IDs, links to their patch panel ports, access points on their outlets, drops, sleeves
   and firestop, the entrance and bonding, and the schedules for each.

@@ -50,6 +50,7 @@ from .components import (
     support_loads,
     tray_load,
 )
+from .conduit_parts import empty_kg_per_m
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
@@ -276,16 +277,16 @@ def check_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, 
     share, made_of
         As for ``trapezes``.
     kg_per_m
-        More weight on a pathway, by its name: the tray itself, or a conduit and its cables. The
-        library has no weight for either.
+        More weight on a pathway, by its name: the tray itself, which the library has no weight
+        for, or the cables in a conduit. A conduit's own weight is always counted.
     sag_ratio, anchor_kg
         As for ``supports.checks.analyze``.
 
     Returns
     -------
     list[tuple[Trapeze, FrameResult]]
-        Each trapeze and its result. A pathway with no load at all, such as a conduit with no
-        rating and no ``kg_per_m``, is a ``load-unknown`` warning in it.
+        Each trapeze and its result. A pathway whose load isn't known, such as a conduit with no
+        ``plan`` and no ``kg_per_m`` for its cables, is a ``load-unknown`` warning in it.
     """
     parts = components(layout) if parts is None else list(parts)
     more = kg_per_m or {}
@@ -304,8 +305,16 @@ def check_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, 
     for t in trapezes(layout, parts, share=share, made_of=made_of):
         loads, problems = [], []
         for h in t.holds:
+            own, kg_m = by_key[h.key].product, 0.0
+            if own.conduit:
+                kg_m = empty_kg_per_m(own)
             base = planned.get(h.key, 0.0) if plan is not None else rated_kg_per_m(by_key[h.key])
-            if base is None and h.pathway not in more:
+            if base is None and h.pathway not in more and own.conduit:
+                problems.append(Problem(
+                    "load-unknown", f"What {h.pathway} holds isn't known, so {h.key} is checked "
+                    "with the empty conduit: give the cables' weight in kg_per_m.",
+                    (h.key, h.pathway), "warning"))  # fmt: skip
+            elif base is None and h.pathway not in more:
                 problems.append(Problem(
                     "load-unknown", f"{h.pathway} has no rated load, so {h.key} is checked "
                     "without it: give its weight in kg_per_m.", (h.key, h.pathway),
@@ -314,7 +323,7 @@ def check_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, 
                 problems.append(Problem(
                     "load-unknown", f"{light[h.key]} cables in {h.pathway} at {h.key} have no "
                     "known weight and are left out.", (h.key, h.pathway), "warning"))  # fmt: skip
-            kg = ((base or 0.0) + more.get(h.pathway, 0.0)) * length_mm[h.key] / 1000
+            kg = ((base or 0.0) + kg_m + more.get(h.pathway, 0.0)) * length_mm[h.key] / 1000
             loads.append(Load(h.member, kg, h.start_mm, h.end_mm, h.pathway))
         r = analyze(t.frame, loads, sag_ratio=sag_ratio, anchor_kg=anchor_kg)
         out.append((t, replace(r, problems=(*r.problems, *problems))))

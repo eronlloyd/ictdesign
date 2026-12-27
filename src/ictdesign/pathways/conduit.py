@@ -19,7 +19,8 @@ from ..units import in2_to_mm2, in_to_mm
 from . import pull as pulling
 from .sizes import TRADE_SIZES
 
-CONDUIT_SIZES = (16, 21, 27, 35, 41, 53, 63, 78, 91, 103)  # metric designators
+CONDUIT_SIZES = (16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155)  # metric designators
+FLEXIBLE = ("ent", "fmc")  # bent by hand from the conduit itself, with no elbows
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,10 +34,12 @@ class ConduitType:
 
 
 def _areas(*sq_in: float) -> dict[int, float]:
-    """NEC Table 4 total areas (100%), published in square inches."""
-    return {size: in2_to_mm2(a) for size, a in zip(CONDUIT_SIZES, sq_in, strict=True)}
+    """NEC Table 4 total areas (100%), published in square inches, from the smallest size up."""
+    return {size: in2_to_mm2(a) for size, a in zip(CONDUIT_SIZES, sq_in, strict=False)}
 
 
+# ENT comes in sizes 16 to 41 here: no larger one has an outside diameter on file. The FMC and
+# IMC areas agree with the bores Southwire and Wheatland list (needs validation, pending).
 CONDUIT_TYPES = {
     "emt": ConduitType(
         "EMT",
@@ -46,17 +49,38 @@ CONDUIT_TYPES = {
     "rmc": ConduitType(
         "Rigid metal conduit (RMC)",
         "NEC Art. 344",
-        _areas(0.314, 0.549, 0.887, 1.526, 2.071, 3.408, 4.866, 7.499, 10.010, 12.882),
+        _areas(
+            0.314, 0.549, 0.887, 1.526, 2.071, 3.408, 4.866, 7.499, 10.010, 12.882, 20.212, 29.158
+        ),
     ),
     "pvc40": ConduitType(
         "PVC Schedule 40",
         "NEC Art. 352",
-        _areas(0.285, 0.508, 0.832, 1.453, 1.986, 3.291, 4.695, 7.268, 9.737, 12.554),
+        _areas(
+            0.285, 0.508, 0.832, 1.453, 1.986, 3.291, 4.695, 7.268, 9.737, 12.554, 19.761, 28.567
+        ),
     ),
     "pvc80": ConduitType(
         "PVC Schedule 80",
         "NEC Art. 352",
-        _areas(0.217, 0.409, 0.688, 1.237, 1.711, 2.874, 4.119, 6.442, 8.688, 11.258),
+        _areas(
+            0.217, 0.409, 0.688, 1.237, 1.711, 2.874, 4.119, 6.442, 8.688, 11.258, 17.855, 25.598
+        ),
+    ),
+    "imc": ConduitType(
+        "Intermediate metal conduit (IMC)",
+        "NEC Art. 342",
+        _areas(0.342, 0.586, 0.959, 1.647, 2.225, 3.630, 5.135, 7.922, 10.584, 13.631),
+    ),
+    "ent": ConduitType(
+        "Electrical nonmetallic tubing (ENT)",
+        "NEC Art. 362",
+        _areas(0.246, 0.454, 0.785, 1.410, 1.936),
+    ),
+    "fmc": ConduitType(
+        "Flexible metal conduit (FMC)",
+        "NEC Art. 348",
+        _areas(0.317, 0.533, 0.817, 1.277, 1.858, 3.269, 4.909, 7.069, 9.621, 12.566),
     ),
 }
 

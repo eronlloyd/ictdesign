@@ -48,10 +48,13 @@ from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Layout
-from .conduit_parts import BOX_RULE, box_length_mm, box_rules, box_size_mm
+from ..units import in_to_mm
+from .conduit_parts import BOX_RULE, box_length_mm, box_rules, box_size_mm, conduit_bodies
 from .pull import NEC_MAX_BENDS_DEG
+from .sizes import TRADE_SIZES
 
-__all__ = ["DROP_KINDS", "SLEEVE_KINDS", "BARRIERS", "DropError", "PathwayRules", "rules",
+__all__ = ["CONDUIT_BODIES", "DROP_KINDS", "SLEEVE_KINDS", "BARRIERS", "DropError",
+           "PathwayRules", "rules",
            "Drop", "Sleeve", "SurfaceRaceway", "PullBox", "box_side_mm", "cables_of",
            "pull_sections", "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
            "schedule_table"]  # fmt: skip
@@ -348,20 +351,28 @@ class SurfaceRaceway:
         return round(100 * area / (self.width_mm * self.depth_mm), 1)
 
 
+CONDUIT_BODIES = ("C", "LB", "LL", "LR", "T")  # by the way they turn and where they open
+
+
 @dataclass
 class PullBox:
     """A pull box at (``x_mm``, ``y_mm``) on the conduit ``Pathway`` named ``pathway``,
-    ``size_mm`` on a side; None (the default) sizes it from the conduit (``box_side_mm``)."""
+    ``size_mm`` on a side; None (the default) sizes it from the conduit (``box_side_mm``).
+    With a ``body``, one of ``CONDUIT_BODIES``, it is a conduit body such as an LB, not a box."""
 
     tag: str
     x_mm: float
     y_mm: float
     pathway: str
     size_mm: float | None = None
+    body: str = ""
 
     def __post_init__(self):
         if not self.tag or not self.pathway:
             raise DropError("A pull box needs a tag and the pathway it is on.")
+        if self.body and self.body not in CONDUIT_BODIES:
+            raise DropError(f"{self.body!r} isn't a conduit body: use one of "
+                            f"{', '.join(CONDUIT_BODIES)}.")  # fmt: skip
         if self.size_mm is not None and self.size_mm <= 0:
             raise DropError("A pull box's size must be more than 0.")
 
@@ -397,6 +408,8 @@ def box_side_mm(layout: Layout, box: PullBox, rule: str = BOX_RULE) -> float:
     if box.size_mm is not None:
         return box.size_mm
     size = _conduit_size(layout, box)
+    if box.body:  # drawn twice as wide as its conduit: makers' sizes differ
+        return in_to_mm(2 * TRADE_SIZES[size].trade_in) if size else PRODUCTLESS_BOX_MM / 3
     return box_size_mm(size, rule) if size else PRODUCTLESS_BOX_MM
 
 
@@ -501,7 +514,8 @@ def check(layout: Layout, *, rules_slug: str = "tia-569",
     past the limit, J-hook pathways whose hooks are further apart than an open pathway's
     supports may be, conduit pathways longer or with more bends than allowed between pull points,
     and pull boxes that aren't on their pathway. A pull box shorter than its conduit needs, and
-    one that takes the place of a bend, are warnings. Power conduit is held only to the NEC's
+    one that takes the place of a bend, are warnings, and so is a conduit body on a telecom
+    conduit. Power conduit is held only to the NEC's
     360° of bends between pull points.
 
     Parameters
@@ -590,7 +604,16 @@ def check(layout: Layout, *, rules_slug: str = "tia-569",
 
 def _box_problems(layout: Layout, box: PullBox, points, rule: str) -> list[Problem]:
     """What to look at on a pull box that is on its pathway: its size, and a bend at it."""
-    out = []
+    out: list[Problem] = []
+    if box.body:
+        rule_row = conduit_bodies()
+        w = next(w for w in layout.pathways if w.name == box.pathway)
+        if w.service in rule_row["services"]:
+            out.append(Problem("conduit-body", f"{box.tag} on {box.pathway} is a conduit body "
+                               f"({box.body}): cables turn too tightly in it, so use a sweep and "
+                               "a pull box.", (box.tag,), "warning",
+                               rule_row["source"]))  # fmt: skip
+        return out
     size = _conduit_size(layout, box)
     if size and box.size_mm is not None and box.size_mm < (need := box_length_mm(size, rule)) - 1:
         out.append(Problem("pull-box", f"Pull box {box.tag} is {box.size_mm:g} mm long; a "
@@ -645,7 +668,8 @@ def schedule(layout: Layout) -> list[tuple]:
             out.append((i.tag, "surface raceway", "", f"{i.width_mm:g} x {i.depth_mm:g} mm",
                         outlets, n, i.length_m, i.fill_pct(layout), ""))  # fmt: skip
         elif isinstance(i, PullBox):
-            out.append((i.tag, f"pull box on {i.pathway}", "",
+            what = f"{i.body} conduit body" if i.body else "pull box"
+            out.append((i.tag, f"{what} on {i.pathway}", "",
                         f"{box_side_mm(layout, i):.0f} mm", "", "", "", "", ""))  # fmt: skip
     return out
 

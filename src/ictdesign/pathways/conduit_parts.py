@@ -40,14 +40,15 @@ from typing import TYPE_CHECKING
 from .. import data
 from ..parts.assembly import PartType
 from ..precision import EPS
-from ..units import in_to_mm
+from ..units import in_to_mm, lb_per_ft_to_kg_per_m
 from .sizes import TRADE_SIZES
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .components import Product
 
-__all__ = ["BOX_RULE", "Elbow", "box_length_mm", "box_rules", "box_size_mm", "elbow", "elbows",
-           "least_radius_mm", "part_lines"]  # fmt: skip
+__all__ = ["BOX_RULE", "Elbow", "box_length_mm", "box_rules", "box_size_mm",
+           "conduit_bodies", "elbow", "elbows",
+           "empty_kg_per_m", "least_radius_mm", "part_lines"]  # fmt: skip
 
 BOX_RULE = "nec-314-28"  # how pull boxes are sized unless told otherwise
 
@@ -55,7 +56,8 @@ BOX_RULE = "nec-314-28"  # how pull boxes are sized unless told otherwise
 @dataclass(frozen=True, slots=True)
 class Elbow:
     """An elbow for a conduit: its ``radius_mm`` to the centerline, its ``kind`` (``standard``,
-    ``large``, or ``made`` in the field or to order) and its source."""
+    ``large``, ``made`` in the field or to order, or ``bent`` by hand from flexible conduit) and
+    its source."""
 
     radius_mm: float
     kind: str
@@ -76,6 +78,29 @@ def least_radius_mm(prod: Product) -> float:
         The radius, measured inside the bend.
     """
     return _bend_rule(prod.size)["inside_diameters"] * prod.width_mm
+
+
+def empty_kg_per_m(prod: Product) -> float:
+    """What an empty conduit weighs for each meter, from ``data/conduit_dimensions.toml``.
+
+    >>> from ictdesign.pathways.components import product
+    >>> [round(empty_kg_per_m(product(f"conduit:{c}-103")), 2) for c in ("emt", "rmc", "pvc40")]
+    [5.85, 15.33, 3.38]
+
+    Parameters
+    ----------
+    prod
+        The conduit product.
+
+    Returns
+    -------
+    float
+        Its weight in kg/m.
+    """
+    for r in data.rows("conduit_dimensions", "weight"):
+        if prod.conduit in r["types"] and prod.size in r["metric"]:
+            return lb_per_ft_to_kg_per_m(r["lb_per_100_ft"][r["metric"].index(prod.size)] / 100)
+    raise data.DataError(f"conduit_dimensions.toml: no [[weight]] row for {prod.name}.")
 
 
 def _bend_rule(size: int) -> dict:
@@ -129,8 +154,11 @@ def elbow(prod: Product, service: str = "telecom") -> Elbow:
     """
     listed = elbows(prod.conduit, prod.size)
     if service == "power":
-        return next(e for e in listed if e.kind == "standard")
+        return next(e for e in listed if e.kind in ("standard", "bent"))
     need_mm = least_radius_mm(prod) + prod.outer_mm / 2
+    if listed and listed[0].kind == "bent":  # bent by hand, as wide as it needs to be
+        inches = math.ceil(max(need_mm, listed[0].radius_mm) / in_to_mm(1.0) - EPS)
+        return Elbow(round(in_to_mm(inches), 3), "bent", listed[0].source)
     for e in listed:
         if e.radius_mm >= need_mm - EPS:
             return e
@@ -168,6 +196,12 @@ def part_lines(on: str, prod: Product) -> list[tuple[PartType, float]]:
         out.append((PartType(f"{name}-{p['kind']}", f"{p['name']}, {name}", p["kind"], p["level"],
                              source=p["source"]), r["quantity"]))  # fmt: skip
     return out
+
+
+def conduit_bodies() -> dict:
+    """What to know of conduit bodies such as an LB: the ``services`` they aren't used for, and
+    the ``source``."""
+    return data.by_slug("conduit_fittings", "body_rule")["telecom"]
 
 
 def box_rules() -> dict[str, dict]:

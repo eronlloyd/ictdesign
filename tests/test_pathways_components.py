@@ -113,7 +113,9 @@ def test_every_conduit_size_has_a_wall_and_a_spacing():
         for size in ct.areas_mm2:
             p = product(f"conduit:{kind}-{size}")
             assert p.outer_mm > p.width_mm and p.span_m > 0
-            if kind != "emt" and size in OUTSIDE_DIAMETERS_MM:  # as a duct bank draws it
+            if (
+                kind in ("rmc", "pvc40", "pvc80") and size in OUTSIDE_DIAMETERS_MM
+            ):  # as a duct bank draws it
                 assert p.outer_mm == pytest.approx(OUTSIDE_DIAMETERS_MM[size], abs=0.1)
     with pytest.raises(ComponentError):
         product("conduit:emt-threaded-27")
