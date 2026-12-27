@@ -669,6 +669,9 @@ nav = [
 [project.theme]
 custom_dir = "overrides"
 language = "en"
+favicon = "images/brand/favicon.ico"
+# overrides/.icons/brand/logo.svg: inline, so stylesheets/extra.css colors it for each theme.
+icon.logo = "brand/logo"
 features = [
   "content.action.edit",
   "content.code.copy",

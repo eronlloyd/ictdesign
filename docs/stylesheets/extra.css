@@ -13,16 +13,21 @@
     gap: 0.5rem;
   }
 }
-.hero-wordmark {
+.md-typeset .hero-logo {
   margin: 0;
-  font-size: 3.4rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--md-default-fg-color);
+  color: var(--ict-brand-ink);
 }
-.hero-wordmark span {
-  color: var(--md-accent-fg-color);
+.md-typeset .hero-logo .twemoji {
+  display: block;
+  width: 100%;
+  max-width: 17rem;
+  height: auto;
+}
+.md-typeset .hero-logo .twemoji svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
 }
 .md-typeset .hero-brand h1 {
   margin: 0.8rem 0 0.6rem;
@@ -128,13 +133,42 @@
   border-color: var(--md-accent-fg-color);
 }
 
+/* The logo (overrides/.icons/brand/logo.svg): the selected box and "ict" in the brand's accent,
+   the rest in its ink. */
+:root {
+  --ict-brand-ink: #0e2a47;
+  --ict-brand-accent: #1b64be;
+}
+[data-md-color-scheme="slate"] {
+  --ict-brand-ink: #ffffff;
+  --ict-brand-accent: #6aaef5;
+}
+.brand-accent {
+  fill: var(--ict-brand-accent);
+}
+/* In the header and the phone menu the logo says the name, so the text beside it is hidden. */
+.md-header__button.md-logo,
+.md-nav--primary .md-nav__title[for="__drawer"] .md-logo {
+  color: var(--ict-brand-ink);
+}
+.md-header__button.md-logo svg,
+.md-nav--primary .md-nav__title[for="__drawer"] .md-logo svg {
+  width: auto;
+  height: 1.8rem;
+}
+.md-nav--primary .md-nav__title[for="__drawer"] {
+  font-size: 0;
+}
+@media screen and (min-width: 76.25em) {
+  .md-header__title:not(.md-header__title--active) .md-header__topic:first-child {
+    visibility: hidden;
+  }
+}
+
 /* The package icons (overrides/.icons/ict), written as :ict-spaces: in a page. Each takes the
    text's color, with one part in the accent, so it follows the light and dark themes. */
 :root {
-  --ict-icon-accent: #1b64be;
-}
-[data-md-color-scheme="slate"] {
-  --ict-icon-accent: #6aaef5;
+  --ict-icon-accent: var(--ict-brand-accent);
 }
 .ict-accent {
   fill: var(--ict-icon-accent);
