@@ -16,6 +16,7 @@ import docs_indexes  # noqa: E402 (needs the scripts folder on the path)
 import docs_reference  # noqa: E402 (needs the scripts folder on the path)
 
 NAMES = {p.stem for p in ICONS.glob("*.svg")}
+UPCOMING = {"modules", "osp", "supports"}  # for 0.7's areas and guides; no page needs them yet
 
 
 def test_every_area_has_an_icon():
@@ -32,7 +33,8 @@ def test_pages_name_icons_that_exist():
         for page in (ROOT / "docs").rglob("*.md")
         for name in re.findall(r":ict-([a-z]+):", page.read_text(encoding="utf-8"))
     }
-    assert used == NAMES
+    assert used <= NAMES
+    assert NAMES - used <= UPCOMING
 
 
 @pytest.mark.parametrize("name", sorted(NAMES))
