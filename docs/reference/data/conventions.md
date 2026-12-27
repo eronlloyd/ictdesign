@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-41 rows.
+47 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -50,6 +50,7 @@ design it checks, matched against applies_to.
 | pipe-drip-pan | pathways | A coolant pipe that runs over power or telecom has a drip pan. | convention | warning | [pipe-above] | [data-hall] |  | [ictdesign.pathways.services.check_services, tests/test_row_services.py::test… | [] | 2026-12-27 | [4] |
 | power-tray | pathways | A row's power tray runs below its telecom tray and over the rear of the cabin… | convention | warning | [power-tray-tier, power-tray-side] | [data-hall] | Its place varies by design: give check_power_trays the tier and the side your… | [ictdesign.pathways.components.check_power_trays, tests/test_power_trays.py::… | [] | 2026-12-27 | [1] |
 | model-view-order | drawings | In a 3D view, every part hides exactly what is behind it: faces are ordered w… | convention | error | [] | [] |  | [ictdesign.geometry.visible.paint_order, tests/test_visible.py::test_a_pod_on… | [] | 2026-12-27 | [1] |
+| model-view-true-size | drawings | In a 3D view, every part is drawn the size it is: a line that closes a gap be… | convention | error | [] | [] |  | [tests/test_visible.py::test_a_cut_face_is_drawn_no_bigger_than_it_is] | [] | 2026-12-27 | [1] |
 | trapeze-width | pathways | A trapeze's strut runs 5 in past each side of what it carries, with room for … | convention | warning | [] | [] |  | [ictdesign.supports.frames.trapeze, tests/test_supports.py::test_a_trapeze_is… | [] | 2026-12-27 | [5] |
 | junction-fittings | pathways | Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each… | convention | warning | [] | [] |  | [ictdesign.pathways.components.fitting_outline, tests/test_routing_branches.p… | [tray_fittings] | 2026-12-23 | [1] |
 | one-tray-width | pathways | A tray keeps one width through its whole run and round its bends; it changes … | convention | warning | [tray-reducer] | [] | Where a reducer is specified, override the convention with the reason. | [ictdesign.pathways.components.check_widths, tests/test_pathways_detail.py::t… | [] | 2026-12-26 | [1] |
@@ -77,6 +78,11 @@ design it checks, matched against applies_to.
 | cable-bridge-optional | pathways | A cable bridge is an optional tray accessory, suggested only at an intersecti… | convention | warning | [] | [] | A designer can place one anywhere, or lower the fill from which one is sugges… | [tests/test_planning_floor_pod_bridges.py::test_a_bridge_is_optional, tests/t… | [] | 2026-12-26 | [1] |
 | cable-bridge-height | pathways | A cable bridge's plate sits at the top of the tray's sides, so the cables und… | convention | warning | [] | [] | A product whose plate sits lower gives its height. | [tests/test_pathways_bridges.py::test_the_plate_sits_at_the_top_of_the_trays_s…] | [] | 2026-12-26 | [1] |
 | cable-climb-s-curve | pathways | Cables that change height in a tray are drawn in a sweeping S-curve, bent up … | convention | warning | [] | [] | Cables that drop off a waterfall follow its edge straight down. | [tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_c… | [] | 2026-12-26 | [1] |
+| tray-finish | pathways | Cable tray is aluminum, or black for basket and runway, unless the design nam… | convention | warning | [] | [] | A pathway's finish or its product's material says otherwise. | [ictdesign.pathways.components.material_of, tests/test_tray_moves.py::test_tr… | [pathway_components] | 2026-12-27 | [1] |
+| tray-made-angles | pathways | A tray turns and climbs at the angles makers offer: 30, 45, 60 or 90 degrees. | convention | warning | [tray-angle, tray-slope, tray-short] | [] | A basket is cut and bent on site, at any angle. | [ictdesign.pathways.moves.check_moves, tests/test_tray_moves.py::test_an_odd_… | [tray_fittings] | 2026-12-27 | [1] |
+| tray-riser-straight | pathways | A riser does not twist: the trays above and below it leave along one line, an… | convention | warning | [tray-twist] | [] |  | [ictdesign.pathways.moves.check_moves, tests/test_tray_moves.py::test_a_riser… | [] | 2026-12-27 | [1] |
+| tray-joint-bonding | pathways | Every splice, expansion joint, site-made turn and gap in a metal tray is foun… | convention | warning | [tray-gap, tray-expansion] | [] | Fiberglass tray has nothing to bond. | [ictdesign.pathways.joints.check_joints, tests/test_tray_joints.py::test_a_ga… | [tray_joints] | 2026-12-27 | [1] |
+| route-review | pathways | A pathway's whole route is reviewed at once, and each issue is marked where i… | convention | warning | [tray-obstructed, tray-width, tray-load] | [] |  | [ictdesign.pathways.review.route, tests/test_route_review.py::test_every_issu… | [] | 2026-12-27 | [1] |
 
 **Sources**
 

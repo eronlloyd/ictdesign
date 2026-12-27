@@ -68,6 +68,14 @@ In a 3D view, every part hides exactly what is behind it: faces are ordered wher
 - **Enforced by:** `ictdesign.geometry.visible.paint_order`, `tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it`
 - **Source:** ictdesign design convention
 
+### model-view-true-size
+
+In a 3D view, every part is drawn the size it is: a line that closes a gap between two parts of a face stays on the face, however thin it is.
+
+- **Basis:** convention, reported as error by default
+- **Enforced by:** `tests/test_visible.py::test_a_cut_face_is_drawn_no_bigger_than_it_is`
+- **Source:** ictdesign design convention
+
 ### hall-template
 
 A hall study's room, rows, corridor, aisles, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint.
@@ -321,6 +329,56 @@ Cables that change height in a tray are drawn in a sweeping S-curve, bent up and
 - **Basis:** convention, reported as warning by default
 - **Exceptions:** Cables that drop off a waterfall follow its edge straight down.
 - **Enforced by:** `tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_curve`
+- **Source:** ictdesign design convention
+
+### tray-finish
+
+Cable tray is aluminum, or black for basket and runway, unless the design names another finish; power trays stay red in the views that show services.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A pathway's finish or its product's material says otherwise.
+- **Enforced by:** `ictdesign.pathways.components.material_of`, `tests/test_tray_moves.py::test_trays_are_aluminum_or_black`
+- **Data:** `data/pathway_components.toml`
+- **Source:** ictdesign design convention
+
+### tray-made-angles
+
+A tray turns and climbs at the angles makers offer: 30, 45, 60 or 90 degrees.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A basket is cut and bent on site, at any angle.
+- **Problem kinds:** `tray-angle`, `tray-slope`, `tray-short`
+- **Enforced by:** `ictdesign.pathways.moves.check_moves`, `tests/test_tray_moves.py::test_an_odd_angle_is_told_but_not_on_a_basket`
+- **Data:** `data/tray_fittings.toml`
+- **Source:** ictdesign design convention
+
+### tray-riser-straight
+
+A riser does not twist: the trays above and below it leave along one line, and turn on the level.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `tray-twist`
+- **Enforced by:** `ictdesign.pathways.moves.check_moves`, `tests/test_tray_moves.py::test_a_riser_cannot_twist`
+- **Source:** ictdesign design convention
+
+### tray-joint-bonding
+
+Every splice, expansion joint, site-made turn and gap in a metal tray is found, and those that can't be counted on to conduct take a bonding jumper.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Fiberglass tray has nothing to bond.
+- **Problem kinds:** `tray-gap`, `tray-expansion`
+- **Enforced by:** `ictdesign.pathways.joints.check_joints`, `tests/test_tray_joints.py::test_a_gap_is_between_two_trays_that_face_each_other`, `tests/test_tray_joints.py::test_a_hotter_place_takes_more_expansion_splices`
+- **Data:** `data/tray_joints.toml`
+- **Source:** ictdesign design convention
+
+### route-review
+
+A pathway's whole route is reviewed at once, and each issue is marked where it is: a point, a line or an area.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `tray-obstructed`, `tray-width`, `tray-load`
+- **Enforced by:** `ictdesign.pathways.review.route`, `tests/test_route_review.py::test_every_issue_is_in_its_place`
 - **Source:** ictdesign design convention
 
 ## Routing

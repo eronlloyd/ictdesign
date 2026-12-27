@@ -64,6 +64,15 @@ class Problem:
         return f"{self.severity} ({self.kind}): {self.message}"
 
 
+@dataclass(frozen=True, slots=True)
+class Placed(Problem):
+    """A problem that knows its own place in a layout, in mm: a point (``at_mm``) or an area
+    (``area_mm``)."""
+
+    at_mm: tuple[float, float, float] | None = None
+    area_mm: tuple[tuple[float, float, float], ...] = ()
+
+
 def errors(problems: Iterable[Problem]) -> list[Problem]:
     """The problems that are errors.
 

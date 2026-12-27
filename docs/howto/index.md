@@ -181,6 +181,9 @@ package covers.
 - [Say which rows each area may use](area-rules.md): keep the MDA to the first rows of a pod, or any
   distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs
   a least distance apart.
+- [Lay several fabrics over one hall](fabric-maps.md): lay the cables of several networks over one
+  hall, keep each in a file that halls share, turn them on and off in scenarios, and see which one
+  fills a tray.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
@@ -188,6 +191,9 @@ package covers.
   their place over a raised floor: which panels they cross and how often, which of those have to be
   stronger, a ramp where the door opens at the slab, and a tile grid that starts where walls,
   columns and doors cut the fewest panels.
+- [Run trays under a raised floor](underfloor-pathways.md): run trays under a raised floor: the
+  space between the slab and the stringers, trays moved clear of the pedestals, crossings at
+  separate heights, power kept apart from telecom, and cable cutouts in the panels.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
