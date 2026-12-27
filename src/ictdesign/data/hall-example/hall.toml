@@ -94,5 +94,11 @@ tray_tier = 2
 # weight_kg = 1200
 # side_mm = 100                             # the room to keep on each side of it
 
+# To carry the trays on racking that stands on the floor, take the marks off these lines. Every row
+# then keeps a gap for each post, and the racking holds up the closed aisles too.
+# [racking]
+# gap_mm = 120                              # in the row, for each post
+# bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
+
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

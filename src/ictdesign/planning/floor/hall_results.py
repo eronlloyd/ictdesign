@@ -17,30 +17,84 @@ far each load of equipment goes. ``plan`` draws a layout with how full its trays
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
+from ...supports.racking import tube
 from .equipment import add_route
 from .pod_cables import add_fills
+from .rules import RuleError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
     from ...draw import Drawing
     from ...problems import Problem
     from ...spaces.floor import Layout
     from .hall_file import HallFile
     from .pod_cables import PodCabling
+    from .racking import RackingFit
     from .rules import RuleSet
     from .search import Design, Found
 
-__all__ = ["plan", "results"]
+__all__ = ["Finished", "finish", "plan", "results"]
 
 ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
 
 
-def results(hall: HallFile, rules: RuleSet, found: Found) -> dict[str, Any]:
+@dataclass(frozen=True, slots=True)
+class Finished:
+    """A ``design`` as it is to be built: its ``layout`` with the aisles closed and the racking up,
+    as the hall's file asks. ``racking`` is None when it asks for none or, with the reason in
+    ``why``, when none works."""
+
+    design: Design
+    layout: Layout
+    racking: RackingFit | None = None
+    why: str = ""
+
+
+def finish(hall: HallFile, designs: Iterable[Design]) -> list[Finished]:
+    """Each layout with its aisles closed and its racking up. ``results`` and ``plan`` take them, so
+    that the steel is sized once. Layouts that the rules can't tell apart are put in the order of
+    their racking (``RackingFit.order``): the fewest posts first, then the least steel.
+
+    Parameters
+    ----------
+    hall
+        The hall they were found for.
+    designs
+        The search's ``designs``.
+
+    Returns
+    -------
+    list[Finished]
+        One for each design, best first.
+    """
+
+    def by_racking(m: Finished) -> tuple[float, ...]:
+        return (0, *m.racking.order()) if m.racking else (1,)
+
+    out = []
+    for d in designs:
+        closed = hall.close(d.layout)
+        try:
+            fit = hall.rack_up(d.plan, closed)
+        except RuleError as e:
+            out.append(Finished(d, closed, None, str(e)))
+        else:
+            out.append(Finished(d, fit.layout if fit else closed, fit))
+    if not hall.racking:
+        return out
+    alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
+    return [m for _, tied in alike for m in sorted(tied, key=by_racking)]
+
+
+def results(hall: HallFile, rules: RuleSet, found: Found,
+            finished: Sequence[Finished] | None = None) -> dict[str, Any]:  # fmt: skip
     """What a search found, as plain data.
 
     Parameters
@@ -51,34 +105,42 @@ def results(hall: HallFile, rules: RuleSet, found: Found) -> dict[str, Any]:
         The rules it was judged by.
     found
         What ``planning.floor.search`` returned.
+    finished
+        What ``finish`` made of its designs, when it was called already.
 
     Returns
     -------
     dict
         ``hall``, the fingerprints of its ``rules`` and ``search``, ``most_pods_possible``, the
         ``layouts`` best first (what each goal and limit measures, by its id), ``plans_broken`` (how
-        many plans broke each limit) and ``notes`` on the best layout.
+        many plans broke each limit) and ``notes`` on the best layout. When the hall's file asks for
+        racking, each layout has its ``racking``: the ``frame``, the ``post`` and ``beam`` tubes,
+        the number of ``posts``, the ``steel_kg``, the ``heaviest_post_kg`` and the supports still
+        ``hung``.
     """
+    made = finish(hall, found.designs) if finished is None else finished
     notes = []
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
     if found.designs:
-        best = found.designs[0]
-        closed = hall.close(best.layout)
+        best = made[0].design
+        closed = made[0].layout
         notes += _too_short(best.cabling)
         notes += _closed(hall, rules, closed)
+        notes += _racked(made)
         notes += _moved(hall, closed)
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
-                         "left_out": d.left_out, "start": d.start}
-                        for n, d in enumerate(found.designs, 1)],
+                         "left_out": d.left_out, "start": d.start,
+                         **({"racking": _racking(m)} if hall.racking else {})}
+                        for n, m in enumerate(made, 1) for d in [m.design]],
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
-def plan(hall: HallFile, design: Design) -> Drawing:
-    """A layout as a floor plan, with how full its trays are, its closed aisles, and the longest
-    route of each load of equipment.
+def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
+    """A layout as a floor plan, with how full its trays are, its closed aisles, its racking, and
+    the longest route of each load of equipment.
 
     Parameters
     ----------
@@ -86,13 +148,15 @@ def plan(hall: HallFile, design: Design) -> Drawing:
         The hall it was found for.
     design
         One of the search's ``designs``.
+    finished
+        What ``finish`` made of it, when it was called already.
 
     Returns
     -------
     Drawing
         The plan.
     """
-    closed = hall.close(design.layout)
+    closed = (finished or finish(hall, [design])[0]).layout
     d = add_fills(floor_plan(closed, clearances=False, problems=False), design.cabling)
     for n, routes in enumerate(hall.equipment_routes(closed)):
         if routes.longest:
@@ -125,6 +189,35 @@ def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
              f"with {_count(blanks, 'blanking panel')}; "
              f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
     return notes + _first(hall.check_closed(closed, rules))
+
+
+def _racking(made: Finished) -> dict[str, Any] | None:
+    """A layout's racking in numbers, or None when none works."""
+    fit = made.racking
+    if fit is None:
+        return None
+    steel = fit.layout.racking[0]
+    return {"frame": fit.frame, "post": steel.post, "beam": steel.beam, "posts": len(fit.posts),
+            "steel_kg": fit.steel_kg, "heaviest_post_kg": fit.heaviest_kg,
+            "hung": fit.hung}  # fmt: skip
+
+
+def _racked(made: Sequence[Finished]) -> list[str]:
+    """What holds the best layout's trays up, and which layouts no racking works for."""
+    notes = []
+    if fit := made[0].racking:
+        steel = fit.layout.racking[0]
+        post, beam = (tube(t).name.partition(", ")[2] for t in (steel.post, steel.beam))
+        n = len(fit.layout.racking)
+        notes.append(f"racking in {_count(n, 'frame')} on {_count(len(fit.posts), 'post')} carries "
+                     f"every tray at its full rated load: {post} posts and {beam} "
+                     f"beams, square steel tube; {fit.steel_kg:,.0f} kg of steel, "
+                     f"{fit.heaviest_kg:,.0f} kg under the heaviest post. "
+                     "A structural engineer has to approve it.")  # fmt: skip
+        if fit.hung:
+            notes.append(f"{_count(fit.hung, 'tray support')} still to hang from the building, "
+                         "where no beam reaches.")  # fmt: skip
+    return notes + [f"layout {n}: {m.why}" for n, m in enumerate(made, 1) if m.why]
 
 
 def _first(problems: Iterable[Problem]) -> list[str]:

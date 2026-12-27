@@ -116,9 +116,9 @@ def test_the_best_comes_first(big):
     assert [f.frame for f in fits] == ["corridor", "pod"]
     assert [f.order() for f in fits] == sorted(f.order() for f in fits)
     assert fits[1].hung > fits[0].hung
-    weak = HallRacking(posts=("hss-3x3x3/16",), beams=("hss-3x3x3/16",))
+    weak = HallRacking(frames=("corridor",), posts=("hss-3x3x3/16",), beams=("hss-3x3x3/16",))
     with pytest.raises(RuleError, match="No racking works"):
-        best_racking([plan], lambda _: lay, weak, ["corridor"])
+        best_racking([plan], lambda _: lay, weak)
 
 
 def test_a_turned_hall_has_the_same_racking():
@@ -151,6 +151,6 @@ def test_what_makes_no_sense():
     plan, lay = one(hall(), replace(SIZES, post_gap_mm=0))
     with pytest.raises(RuleError, match="post_gap_mm"):
         rackings(plan, lay)
-    for kw in ({"bay_cabinets": ()}, {"gap_mm": 20}, {"frame": "row"}, {"posts": ("hss-9x9",)}):
+    for kw in ({"bay_cabinets": ()}, {"gap_mm": 20}, {"frames": ("row",)}, {"posts": ("hss-9x9",)}):
         with pytest.raises(RuleError):
             HallRacking(**kw)

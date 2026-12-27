@@ -59,31 +59,28 @@ __all__ = ["HallRacking", "RackingFit", "rackings", "fit_racking", "best_racking
 
 CLEAR_MM = 10.0  # what steel keeps from a column of the building
 _OFF_MM = (0, 50, -50, 100, -100, 150, -150, 200, -200, 250, -250, 300, -300)  # a header's shifts
-    0.0,
-    *(way * n * 50.0 for n in range(1, int(DOOR_REACH_MM // 50) + 1) for way in (1, -1)),
-]
 ROUNDS = 3  # joists change where a tray's other supports go: this often is enough to settle
 
 
 @dataclass(frozen=True, slots=True)
 class HallRacking:
     """What racking to lay out: the ``gap_mm`` a row keeps for each post, how many cabinets stand
-    between two gaps (each of ``bay_cabinets`` is tried) and the ``frame``: one for each ``pod``, or
-    one for all the lines along a main ``corridor``, which also has beams over the aisles between
-    pods. ``posts`` and ``beams`` are the tubes to choose from (``supports.racking.tubes``), all
-    that fit the gap when left out."""
+    between two gaps (``bay_cabinets``) and the ``frames``: one racking for each ``pod``, or one for
+    all the lines along a main ``corridor``, which also has beams over the aisles between pods. Each
+    bay and each frame is tried. ``posts`` and ``beams`` are the tubes to choose from
+    (``supports.racking.tubes``), all that fit the gap when left out."""
 
     gap_mm: int = 120
     bay_cabinets: tuple[int, ...] = (4, 6)
-    frame: Literal["pod", "corridor"] = "corridor"
+    frames: tuple[Literal["corridor", "pod"], ...] = ("corridor", "pod")
     posts: tuple[str, ...] = ()
     beams: tuple[str, ...] = ()
 
     def __post_init__(self):
         if not self.bay_cabinets or min(self.bay_cabinets) < 1:
             raise RuleError("bay_cabinets: a bay has a cabinet or more.")
-        if self.frame not in ("pod", "corridor"):
-            raise RuleError('frame: racking is framed by "pod" or by "corridor".')
+        if not self.frames or set(self.frames) - {"corridor", "pod"}:
+            raise RuleError('frames: racking is framed by "corridor", by "pod" or either.')
         if not self.pairs():
             raise RuleError(f"gap_mm: no post and beam to choose from fit a gap of "
                             f"{self.gap_mm} mm.")  # fmt: skip
@@ -240,8 +237,11 @@ def _groups(plan: PodPlan, frame: str) -> list[_Group]:
         areas += [(f"MDA {m.letter}", m.corridor, m.lines) for m in plan.mdas]
         return [_Group(plan, f"{name} racking", m, lines) for name, m, lines in areas]
     lines: dict[int, set[int]] = {}
-    for area in (*plan.pods, *plan.mdas):
-        lines.setdefault(area.corridor, set()).update(area.lines)
+    used_by = [(p.corridor, p.lines) for p in plan.pods] + [
+        (m.corridor, m.lines) for m in plan.mdas
+    ]
+    for corridor, over in used_by:
+        lines.setdefault(corridor, set()).update(over)
     return [_Group(plan, f"Corridor {m + 1} racking", m, sorted(used))
             for m, used in sorted(lines.items())]  # fmt: skip
 
@@ -356,6 +356,7 @@ def _around(j: Joist, half: float) -> Box:
 
 
 def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, *,
+                frame: Literal["pod", "corridor"] = "corridor",
                 prefix: str = "") -> RackingFit:  # fmt: skip
     """The racking for a plan with the lightest posts and beams that carry every tray's full rated
     load.
@@ -368,7 +369,9 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
         The layout it was placed in, with its aisles closed if they are to be: the racking carries
         their roofs and doors.
     want
-        What to lay out; ``HallRacking()`` by default.
+        The tubes to choose from; ``HallRacking()`` by default.
+    frame
+        As for ``rackings``.
     prefix
         What goes before every name.
 
@@ -381,7 +384,7 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
     want = want or HallRacking()
     pairs = want.pairs()
     post, beam = pairs[0]
-    frames = rackings(plan, layout, frame=want.frame, post=post, beam=beam, prefix=prefix)
+    frames = rackings(plan, layout, frame=frame, post=post, beam=beam, prefix=prefix)
     parts = components(put_up(layout, *frames))
     up = put_up(layout, *frames)
     loads = [loads_on(up, r, parts) for r in frames]
@@ -401,15 +404,11 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
     problems += [p for r in frames for p in in_the_way(layout, r)]
     hung = sum(c.kind == "support" and c.mount == "trapeze" for c in parts)
     problems.sort(key=lambda p: p.severity != "error")
-    return RackingFit(
-        plan, want.frame, put_up(layout, *frames), tuple(results), hung, tuple(problems)
-    )
+    return RackingFit(plan, frame, put_up(layout, *frames), tuple(results), hung, tuple(problems))
 
 
 def best_racking(plans: Iterable[PodPlan], place: Callable[[PodPlan], Layout],
-                 want: HallRacking | None = None,
-                 frames: Sequence[Literal["pod", "corridor"]] = ("corridor", "pod"),
-                 ) -> list[RackingFit]:  # fmt: skip
+                 want: HallRacking | None = None) -> list[RackingFit]:  # fmt: skip
     """The racking that works for some plans, best first: those that hang the fewest supports from
     the building, then with the fewest posts, the least steel, the lowest load on a post and the
     fewest different pieces.
@@ -421,9 +420,7 @@ def best_racking(plans: Iterable[PodPlan], place: Callable[[PodPlan], Layout],
     place
         Puts a plan in its room, and closes its aisles if they are to be.
     want
-        The tubes to choose from.
-    frames
-        The ways to frame each plan.
+        The tubes to choose from and the ways to frame each plan.
 
     Returns
     -------
@@ -436,8 +433,8 @@ def best_racking(plans: Iterable[PodPlan], place: Callable[[PodPlan], Layout],
         None does; it says what is wrong with the nearest.
     """
     want = want or HallRacking()
-    fits = [fit_racking(plan, layout, replace(want, frame=frame))
-            for plan in plans for layout in [place(plan)] for frame in frames]  # fmt: skip
+    fits = [fit_racking(plan, layout, want, frame=frame)
+            for plan in plans for layout in [place(plan)] for frame in want.frames]  # fmt: skip
     good = sorted((f for f in fits if f.works), key=RackingFit.order)
     if fits and not good:
         near = min(fits, key=lambda f: sum(p.severity == "error" for p in f.problems))
