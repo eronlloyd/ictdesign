@@ -78,6 +78,20 @@ hubs](pon-neighborhood/images/network-levels.svg)](pon-neighborhood/index.md)
 - [Cables, cords and their catalog](pon-neighborhood/cabling.md), with a PDF to download.
 - [From one neighborhood to a town](pon-neighborhood/scaling.md).
 
+### [Designing with cable tray](cable-tray/index.md)
+
+Ladder, basket and solid tray: what each is for, how to choose, size and hang it, and one floor that uses
+all three.
+
+[![A ladder, a basket, a ventilated trough and a solid tray side by
+side](cable-tray/images/four-trays.svg)](cable-tray/index.md)
+
+- [Cable tray fundamentals](cable-tray/fundamentals.md), then [ladder](cable-tray/ladder.md),
+  [basket](cable-tray/basket.md), and [solid and ventilated trough](cable-tray/solid.md).
+- [Choosing a tray](cable-tray/choosing.md), [fill and load](cable-tray/sizing.md), and [supports,
+  turns and details](cable-tray/details.md).
+- [One floor, three trays](cable-tray/worked-design.md).
+
 ## Which page do you need?
 
 | You want to | Read |
