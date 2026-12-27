@@ -14,9 +14,7 @@ cables leave without a fitting. Over a cabinet, the lip has to meet the cabinet'
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
-...     return model_view(
-...         model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False
-...     )
+...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.components import check_waterfalls, components
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
@@ -26,7 +24,12 @@ cables leave without a fitting. Over a cabinet, the lip has to meet the cabinet'
 ...     _ = room.place(Rack(cabinet, name=f"A{n + 1}"), 1100 + n * 600, 1200)
 >>> def tray(y):
 ...     return Pathway(
-...         "Row A", ((300, y), (4300, y)), 304.8, 2350, product="generic:basket-12x4", finish="aluminum"
+...         "Row A",
+...         ((300, y), (4300, y)),
+...         304.8,
+...         2350,
+...         product="generic:basket-12x4",
+...         finish="aluminum",
 ...     )
 >>> for y in (1500, 2018):
 ...     room.pathways = [tray(y)]

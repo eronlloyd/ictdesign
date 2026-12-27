@@ -31,9 +31,7 @@ Trays that meet at one level join by themselves. Two in line of different width 
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
-...     return model_view(
-...         model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False
-...     )
+...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> wide, narrow = in_to_mm(24), in_to_mm(12)

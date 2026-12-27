@@ -19,9 +19,7 @@ two 90° bends. The slope is kinder to the cables. The 90s take the least floor.
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
-...     return model_view(
-...         model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False
-...     )
+...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> ladder = "generic:ladder-12x4"

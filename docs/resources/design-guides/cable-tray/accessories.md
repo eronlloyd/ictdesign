@@ -14,9 +14,7 @@ the bill of materials:
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
-...     return model_view(
-...         model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False
-...     )
+...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.components import accessories
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> for slug, row in accessories().items():
@@ -39,9 +37,7 @@ divider: Divider, on ladder, ventilated, solid, basket, channel
 ...     y = 700 + n * 1150
 ...     points = ((400, y), (2600, y), (3500, y + 520))
 ...     product = f"generic:{carrier}-12x4"
-...     room.pathways.append(
-...         Pathway(f"T-{n + 1}", points, 304.8, 2600, product=product, fitted=fitted)
-...     )
+...     room.pathways.append(Pathway(f"T-{n + 1}", points, 304.8, 2600, product=product, fitted=fitted))
 >>> view = look(room, 25, 40)
 ```
 

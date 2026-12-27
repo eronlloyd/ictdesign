@@ -5,7 +5,7 @@ ties them to it and what ties it to the building.
 
 ## Up a wall
 
-Run the tray level to the wall, turn up on a 90° inside bend, climb, and turn away again on a 90° outside bend. The
+Run the tray flat to the wall, turn up on a 90° inside bend, climb, and turn away again on a 90° outside bend. The
 library finds the wall and fixes the riser to it with struts:
 
 ```pycon
@@ -14,9 +14,7 @@ library finds the wall and fixes the riser to it with struts:
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
-...     return model_view(
-...         model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False
-...     )
+...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.pathways.moves import check_moves
 >>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
@@ -68,9 +66,7 @@ slab up, and the riser is fixed at each floor:
 
 ```pycon
 >>> opening = rect(3700, 150, 600, 500)
->>> slab = Keepout(
-...     "Level 2 slab", rect(0, 0, 8000, 3000), "slab", 4000, 4200, openings=(opening,)
-... )
+>>> slab = Keepout("Level 2 slab", rect(0, 0, 8000, 3000), "slab", 4000, 4200, openings=(opening,))
 >>> floors = Layout(Floor("Two levels", rect(0, 0, 8000, 3000), ceiling_mm=4000, keepouts=[slab]))
 >>> floors.pathways += [
 ...     Pathway("Level 1", ((500, 400), (4000, 400)), 304.8, 2700, product=ladder),

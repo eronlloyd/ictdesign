@@ -126,7 +126,7 @@ class Issue:
         x, y, z = (sum(p[i] for p in self.points) / n for i in range(3))
         return x, y, z
 
-    def record(self) -> dict:
+    def record(self) -> dict[str, Any]:
         """The issue as plain data, with its geometry as GeoJSON gives it."""
         pts = [[round(v, 1) for v in p] for p in self.points]
         geometry = {"point": {"type": "Point", "coordinates": pts[0]},
@@ -185,7 +185,7 @@ class Route:
             The issues, numbered from 1.
         """
         carried = carried or Carried()
-        found: dict[tuple, Problem] = {}
+        found: dict[tuple[Any, ...], Problem] = {}
         for check in self.checks:
             for p in check(self, carried):
                 if self._mine(p):
@@ -257,7 +257,9 @@ def part_shape(c: Component) -> tuple[Shape, tuple[Point3, ...]]:
     return "point", ((x, y, z),)
 
 
-def _whole(check: Callable[..., Sequence[Problem]]) -> Callable[[Route, Carried], Sequence]:
+def _whole(
+    check: Callable[..., Sequence[Problem]],
+) -> Callable[[Route, Carried], Sequence[Problem]]:
     """A check of a whole layout, as a check of a route."""
 
     def run(r: Route, _: Carried) -> Sequence[Problem]:
@@ -392,7 +394,7 @@ class TrayRoute(Route):
     carriers: ClassVar[frozenset[str]] = frozenset(
         ("ladder", "basket", "solid", "ventilated", "channel", "runway")
     )
-    checks: ClassVar[tuple] = (
+    checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
         _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _whole(check_widths),
         _supports, _whole(check_waterfalls), _whole(check_joints), _firestop, _plan, _overloaded,
         _trapezes,

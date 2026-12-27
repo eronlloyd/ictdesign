@@ -43,6 +43,7 @@ from ..spaces.floor import Keepout, Layout, Pathway
 from .assemblies import FIELD_TURNS
 from .components import (
     SNAP_MM,
+    Component,
     carrier_of,
     fitting_kinds,
     support_rules,
@@ -66,7 +67,9 @@ class MoveError(ICTDesignError):
     """A move that the route or the ceiling has no room for."""
 
 
-def _crossed(way: Pathway, k: Keepout, clear_mm: float) -> tuple[int, Point, Point, list, list]:
+def _crossed(
+    way: Pathway, k: Keepout, clear_mm: float
+) -> tuple[int, Point, Point, list[float], list[float]]:
     """The straight run of ``way`` that the obstacle blocks (its number and direction), and how far
     along it and to its left the obstacle's corners are."""
     reach = carrier_of(way)[1].outer_mm / 2 + clear_mm
@@ -412,7 +415,7 @@ def check_moves(layout: Layout, *, field_turns: Sequence[str] = FIELD_TURNS) -> 
     return out
 
 
-def _corners(c) -> list[Point]:
+def _corners(c: Component) -> list[Point]:
     """A riser's corners in plan."""
     (x, y, _), (ux, uy) = c.points[0], c.arms[0]
     h, d = c.width_mm / 2, c.depth_mm / 2

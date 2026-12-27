@@ -21,6 +21,7 @@ connector      a splice connector fitting (two runs in line)
 field-turn     a turn cut and bent in the field from a straight section (wire basket)
 prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
 trapeze        a trapeze support, besides its strut, rods and anchors (strut.toml)
+riser-support  a riser's fixing to a wall
 stand          a floor stand under a raised floor
 jhook          a J-hook
 waterfall      a waterfall (drop-out)
@@ -34,7 +35,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-12 rows.
+13 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -47,9 +48,10 @@ and installation guides and a project should confirm them against the product it
 | basket-radius-kit | Wire basket radius kit (prefabricated turn) | radius-kit | accessory | each | [basket] | [7] |
 | hold-down-clip | Hold-down clip (tray to support) | hold-down | accessory | each | [ladder, ventilated, solid, basket, channel, wireway] | [8] |
 | floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [9] |
-| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [10] |
-| jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [11] |
-| waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [12] |
+| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway] | [10] |
+| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [11] |
+| jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [12] |
+| waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [13] |
 
 **Sources**
 
@@ -62,13 +64,14 @@ and installation guides and a project should confirm them against the product it
 7. Wire mesh (basket) tray turns, tees and crosses also sold as prefabricated radius kits: typical of makers' catalogs (needs validation, pending)
 8. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)
 9. Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)
-10. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
-11. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
-12. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
+10. Ours: a riser fixed to a wall by a strut across its back at each support, cut to suit (needs validation)
+11. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
+12. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
+13. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
 
 ## `[[line]]`
 
-23 rows.
+25 rows.
 
 | `slug` | `on` | `part` | `quantity` | `widths_in` | `quantities` | `turns` | Source |
 |---|---|---|---|---|---|---|---|
@@ -90,11 +93,13 @@ and installation guides and a project should confirm them against the product it
 | prefab-turn-basket-radius-kit | prefab-turn | basket-radius-kit | 1 |  |  | [bend, tee] | [16] |
 | prefab-cross-basket-radius-kit | prefab-turn | basket-radius-kit | 2 |  |  | [cross] | [17] |
 | trapeze-hold-down-clip | trapeze | hold-down-clip | 2 |  |  |  | [18] |
-| stand-floor-stand | stand | floor-stand | 1 |  |  |  | [19] |
-| stand-slab-anchor | stand | slab-anchor | 2 |  |  |  | [20] |
+| riser-support-wall-strut | riser-support | wall-strut | 1 |  |  |  | [19] |
+| riser-support-hold-down-clip | riser-support | hold-down-clip | 2 |  |  |  | [20] |
+| stand-floor-stand | stand | floor-stand | 1 |  |  |  | [21] |
+| stand-slab-anchor | stand | slab-anchor | 2 |  |  |  | [22] |
 | stand-hold-down-clip | stand | hold-down-clip | 2 |  |  |  | [18] |
-| jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [21] |
-| waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [22] |
+| jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [23] |
+| waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [24] |
 
 **Sources**
 
@@ -116,7 +121,9 @@ and installation guides and a project should confirm them against the product it
 16. One radius kit a bend or tee: Legrand, Cablofil installation instructions p. 9; some kits hold the parts for two bends (needs validation, pending)
 17. Two radius kits a cross: Legrand, Cablofil catalog 2025-2026, 90 degree and tee radius kits (needs validation, pending)
 18. NEMA BI 50016 (formerly VE 2): a hold-down clamp each side of the tray at each support (needs validation, pending)
-19. One stand a support (needs validation, pending)
-20. Two anchors a base plate (needs validation, pending)
-21. One fastener a J-hook (needs validation, pending)
-22. Two bolts a waterfall (needs validation, pending)
+19. One strut a support (needs validation, pending)
+20. As at a trapeze: a clamp each side of the tray at each support (needs validation, pending)
+21. One stand a support (needs validation, pending)
+22. Two anchors a base plate (needs validation, pending)
+23. One fastener a J-hook (needs validation, pending)
+24. Two bolts a waterfall (needs validation, pending)

@@ -11,9 +11,7 @@ round a column, narrows, turns twice, passes a two hour wall and rises through t
 >>> def look(layout, azimuth_deg=30, elevation_deg=35):
 ...     model = ifc_model(layout, detail="fine")
 ...     model.spaces = []
-...     return model_view(
-...         model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False
-...     )
+...     return model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> from ictdesign.pathways.drops import Sleeve
 >>> from ictdesign.pathways.firestop import RatedBarrier
@@ -42,9 +40,7 @@ round a column, narrows, turns twice, passes a two hour wall and rises through t
 ```pycon
 >>> def lay(riser_y):
 ...     level = building(riser_y)
-...     main = Pathway(
-...         "Main", ((500, 2000), (11000, 2000)), wide, 2700, product="generic:ladder-24x4"
-...     )
+...     main = Pathway("Main", ((500, 2000), (11000, 2000)), wide, 2700, product="generic:ladder-24x4")
 ...     before, over, after = go_over(main, duct, climb_deg=45, ceiling_mm=4400)
 ...     row = ((1500, 2000), (1500, 6500))
 ...     east = ((11000, 2000), (13000, 2000), (13000, riser_y), (16000, riser_y))

@@ -14,5 +14,6 @@ strand between poles with the cables lashed to them, sagged under ice and wind a
 of the ground and of power (``aerial``), what the poles and their guys carry
 (``pole_loading``), how buried plant keeps clear of other utilities and is found again
 (``locates``), a plate that keeps two flows apart in a cross fitting (``bridges``, drawn in plan
-and section by ``bridge_views``), and where the outside plant is bonded and grounded
+and section by ``bridge_views``), moves that take a tray past what is in its way (``moves``), its
+joints and their bonding (``joints``), a whole route reviewed at once (``review``), and where the outside plant is bonded and grounded
 (``osp_bonding``)."""

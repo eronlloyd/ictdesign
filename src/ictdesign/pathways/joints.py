@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..errors import ICTDesignError
@@ -76,7 +76,7 @@ class Joint:
     jumpers: int
 
 
-def joint_kinds() -> dict[str, dict]:
+def joint_kinds() -> dict[str, dict[str, Any]]:
     """The kinds of joint in ``data/tray_joints.toml``, by slug: each one's ``label``, the
     ``jumpers`` it takes, ``why``, and a ``source``."""
     return by_slug("tray_joints", "joint")
