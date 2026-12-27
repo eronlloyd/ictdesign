@@ -2525,7 +2525,7 @@ as well as people (#289).
 ## 0.4.0 (2026-12-11)
 
 <!-- --8<-- [start:v0-4-0] -->
-The *Connections* milestone: see the [release post](https://docs.ictdesign.tools/blog/2026/12/11/0-4-connections/).
+The *Connections* milestone: see the [release post](https://www.ictdesign.dev/blog/2026/12/11/0-4-connections/).
 
 ### Added
 - GPU clusters built in NetBox, down to every port (#194). `network.netbox.superpod_build`
@@ -2559,7 +2559,7 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   layout; fields keep their NetBox names and defaults are left out. Bad data raises
   `SerializationError`, naming the field by its path (`devices[1].device_type.u_height`).
   Each model's JSON Schema (`json_schema`, `schema_file`) ships in the package and on the docs
-  site. See [model records](https://docs.ictdesign.tools/standards/records/).
+  site. See [model records](https://www.ictdesign.dev/standards/records/).
 - NetBox payloads (#41). `DeviceType.to_netbox()` gives the manufacturer, device type and its
   rear and front port templates with NetBox 4.5 port mappings; `PortTemplate.to_netbox()` and
   `Cable.to_netbox()` give port templates and a cable with its terminations and profile.
