@@ -73,7 +73,7 @@ class AreaRule:
     alone: bool | None = None
     apart_mm: float = 0
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.area not in AREAS:
             raise RuleError(f"{self.area!r} is no distribution area: use one of "
                             f"{', '.join(AREAS)}.")  # fmt: skip
@@ -115,7 +115,7 @@ class AreaRules:
     rule: tuple[AreaRule, ...] = ()
     racks: tuple[tuple[str, str], ...] = ()
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         for kind, area in self.racks:
             if area not in AREAS:
                 raise RuleError(f"{kind}: {area!r} is no distribution area: use one of "

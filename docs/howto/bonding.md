@@ -1,5 +1,6 @@
 ---
 index: 200
+group: "Power and bonding"
 summary: "TIA-607 busbars, backbones and bonds floor by floor, sized and checked, and drawn as a riser."
 ---
 

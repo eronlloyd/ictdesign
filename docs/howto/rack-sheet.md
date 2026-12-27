@@ -1,5 +1,6 @@
 ---
 index: 270
+group: "Cabling and fiber"
 summary: "racks front and rear from a TRACE record, every connection routed through gutters and a bus on tracks of its own, net flags, the patching schedule, and the rules it checks."
 ---
 

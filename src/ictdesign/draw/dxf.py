@@ -14,8 +14,10 @@ names the part it draws, which ``read_parts`` gives back, also from a drawing it
 """
 
 import io
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from ..data import rows
 from ..errors import ICTDesignError
@@ -51,7 +53,7 @@ from .shapes import (
     Use,
 )
 from .symbols import Pieces, layer_style, shape_points, symbol_parts
-from .text import CAP_HEIGHT, FONT_FILE, baselines, text_width
+from .text import CAP_HEIGHT, FONT_FILE, MATH_FILE, baselines, plain, text_width
 from .transform import Transform
 
 SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
@@ -63,12 +65,12 @@ _LONGEST = 255  # bytes in one string of extended data
 _ATTACH = {"start": 1, "middle": 2, "end": 3}  # MTEXT top left, center and right
 
 
-def complex_pattern(pattern, text: str, size: float) -> str:
+def complex_pattern(pattern: Sequence[float], text: str, size: float) -> str:
     """A complex line type's pattern, in AutoCAD's form: ``text`` ``size`` high centered in
     the first gap of ``pattern`` (lengths in the line's widths), kept upright (``U=0``).
 
     >>> complex_pattern((24, -8), "X", 4)
-    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.37,Y=-1.458],-4'
+    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.226,Y=-1.396],-4'
     """
     first = next(i for i, v in enumerate(pattern) if v < 0)
     half = abs(pattern[first]) / 2
@@ -174,7 +176,7 @@ def read_parts(source: bytes | str | Path) -> list[PartTag]:
     return part_tags(load_dxf(_source(source)))
 
 
-def part_tags(doc) -> list[PartTag]:
+def part_tags(doc: Any) -> list[PartTag]:
     """The parts an open ezdxf document's entities name, as ``read_parts`` gives them.
 
     Parameters
@@ -204,8 +206,13 @@ def part_tags(doc) -> list[PartTag]:
     return out
 
 
-def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-           layer_names=None, design=None) -> bytes:  # fmt: skip
+def to_dxf(
+    drawing: Drawing,
+    theme: dict[str, Style] | None = None,
+    *,
+    layer_names: Mapping[str, str] | Callable[[str], str | None] | None = None,
+    design: Any = None,
+) -> bytes:
     """The drawing as DXF text, encoded UTF-8. ``layer_names`` maps a layer to the name it
     takes in CAD (a dict, or a function returning ``None`` to keep the usual name), for a
     project's layer standard.
@@ -239,6 +246,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     doc = ezdxf.new("R2018", setup=True)
     doc.units = units.MM if drawing.units == "mm" else units.IN
     doc.styles.get("Standard").dxf.font = Path(FONT_FILE).name  # the outputs' face, if installed
+    doc.styles.add("Math", font=Path(MATH_FILE).name)  # an equation's
     doc.header["$MEASUREMENT"] = 1 if drawing.units == "mm" else 0
 
     def rename(name: str) -> str | None:
@@ -425,7 +433,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             own hatch."""
             closed = isinstance(it, (Rect, Circle, Polygon))
             points = shape_points(it)
-            for sym, moved in symbol_parts(s.symbol, points, closed, type(it).__name__):
+            for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
                 look = layer_style(sym)
                 if isinstance(moved, Pieces):
                     for run, shut in moved.runs:
@@ -435,7 +443,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                           closed)  # fmt: skip
             if isinstance(it, Line) and it.arrow:
                 width = s.width if s.width is not None else drawing.stroke
-                tip = next((lay.stroke for lay in reversed(s.symbol) if lay.stroke), s.stroke)
+                tip = next((lay.stroke for lay in reversed(s.symbol or ()) if lay.stroke), s.stroke)
                 for head in arrowheads(it, max(width * 6, font * 0.6)):
                     e = space.add_hatch(dxfattribs=attrs(it, None, tip))
                     e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)
@@ -540,13 +548,16 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 below = rows[0][1] - (it.size * CAP_HEIGHT if len(rows) > 1 else 0.0)
                 ox, oy = spin.vector(0.0, below)
                 at = P(it.x + ox, it.y + oy)
+                a = attrs(it) | {"rotation": rotation}
+                if it.face == "math":
+                    a["style"] = "Math"
                 if len(rows) == 1:
-                    e = space.add_text(it.text, height=it.size * CAP_HEIGHT * k,
-                                       dxfattribs=attrs(it) | {"rotation": rotation})  # fmt: skip
+                    e = space.add_text(plain(it.text), height=it.size * CAP_HEIGHT * k,
+                                       dxfattribs=a)  # fmt: skip
                     e.set_placement(at, align=TextEntityAlignment[_ALIGN[it.anchor]])
                 else:
-                    e = space.add_mtext(it.text, dxfattribs=attrs(it) | {
-                        "char_height": it.size * CAP_HEIGHT * k, "rotation": rotation,
+                    e = space.add_mtext(plain(it.text), dxfattribs=a | {
+                        "char_height": it.size * CAP_HEIGHT * k,
                         "insert": at, "attachment_point": _ATTACH[it.anchor],
                         # MTEXT's single spacing is 5/3 of the capitals' height.
                         "line_spacing_factor": it.line_spacing / (CAP_HEIGHT * 5 / 3),

@@ -58,13 +58,22 @@ import itertools
 import math
 import operator
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..geometry.plan import line_length, line_substring, point_along
 from ..precision import EPS
 from ..provisions import Assessment, Document, assess
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..provisions import Deviation
+    from ..routing.site import DuctAssignment
+    from ..spaces.site import Site
+    from .calibrate import Calibration
+    from .features import Civil
+
 
 __all__ = ["ReviewError", "DuctbankTest", "MEASURES", "TESTS", "parse_test", "Cable",
            "Finding", "Review", "review", "Change", "Revision", "revise", "markup",
@@ -189,7 +198,7 @@ class Review:
     findings: list[Finding]
     assessment: Assessment
     cables: tuple[Cable, ...] = ()
-    assignment: object = None
+    assignment: "DuctAssignment | None" = None
     civil: object = None
 
     @property
@@ -347,8 +356,15 @@ def _measure(test: DuctbankTest, site, civil, assignment) -> list[tuple[Any, ...
     return out
 
 
-def review(site, owner: Document, *, civil=None, cables=(), deviations=(),
-           not_applicable=()) -> Review:  # fmt: skip
+def review(
+    site: "Site",
+    owner: Document,
+    *,
+    civil: "Civil | None" = None,
+    cables: Iterable[Cable] = (),
+    deviations: "Iterable[Deviation]" = (),
+    not_applicable: Any = (),
+) -> Review:
     """Check a duct bank against an owner's requirements, with the planned cables routed
     through it.
 
@@ -612,8 +628,15 @@ def _notes_box(rv: Review, calibration, h: float, n: int):
     return (round(x, 2), round(max(top - 60, 20) + 18 * n, 2))
 
 
-def markup(pdf: bytes, rv: Review, calibration, page: int = 0, *, changes=(),
-           author: str = "ictdesign.dev review") -> bytes:  # fmt: skip
+def markup(
+    pdf: bytes,
+    rv: Review,
+    calibration: "Calibration",
+    page: int = 0,
+    *,
+    changes: Iterable[Change] = (),
+    author: str = "ictdesign.dev review",
+) -> bytes:
     """The sheet with the review's findings that aren't met marked up (red: an issue; blue:
     something to verify) and each ``Change`` written beside what it changes, in green.
 

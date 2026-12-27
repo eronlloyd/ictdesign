@@ -1,4 +1,4 @@
-"""Logos for title blocks: the ictdesign logo, which the library's own examples show, and a
+"""Logos for title blocks: the ictdesign.dev logo, which the library's own examples show, and a
 reader that makes a drawing of yours from an SVG file.
 
 A sheet set's title block shows ``Project.logo`` above the designer's name. A project that names
@@ -11,7 +11,7 @@ no firm shows ``ictdesign_logo()`` there as an example; a firm puts its own in i
 >>> project.logo.view
 (0.0, 0.0, 30.0, 10.0)
 >>> [round(v, 1) for v in ictdesign_logo().view[2:]]
-[175.8, 70.8]
+[248.6, 70.8]
 
 ``read_logo`` reads filled and stroked ``path``, ``rect``, ``circle``, ``ellipse``, ``polygon``
 and ``polyline`` elements, in groups with transforms, in plain colors. That is what a logo
@@ -45,7 +45,8 @@ __all__ = ["LogoError", "ictdesign_logo", "read_logo"]
 Point = tuple[float, float]
 Ring = list[Point]
 
-ENDINGS = ("", "tools", "training")  # ictdesign, ictdesign.tools and ictdesign.training
+ENDINGS = ("dev", "tools", "training", "")  # the three sites' logos, and the name alone
+ON_DARK = {"#0e2a47": "#ffffff", "#1b64be": "#6aaef5"}  # the logo's colors on a dark ground
 FLATNESS = 0.0003  # how far a curve's chords may stray, as a share of the logo's longer side
 
 NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -76,13 +77,15 @@ def _packaged(ending: str) -> str:
     return files(__package__).joinpath(name).read_text(encoding="utf-8")
 
 
-def ictdesign_logo(ending: str = "") -> Drawing:
-    """The ictdesign logo, in navy and blue for white paper.
+def ictdesign_logo(ending: str = "dev", *, dark: bool = False) -> Drawing:
+    """The ictdesign.dev logo, in navy and blue for white paper, or in white and light blue.
 
     Parameters
     ----------
     ending
-        ``"tools"`` or ``"training"`` for those sites' logos; empty for ictdesign's own.
+        ``"tools"`` or ``"training"`` for those sites' logos; empty for the name with no ending.
+    dark
+        The logo's version for a navy or other dark ground.
 
     Raises
     ------
@@ -92,7 +95,11 @@ def ictdesign_logo(ending: str = "") -> Drawing:
     if ending not in ENDINGS:
         raise LogoError(f"no ictdesign logo ends in {ending!r}: use one of "
                         f"{', '.join(repr(e) for e in ENDINGS)}")  # fmt: skip
-    return read_logo(_packaged(ending))
+    svg = _packaged(ending)
+    if dark:
+        for ink, light in ON_DARK.items():
+            svg = svg.replace(ink, light)
+    return read_logo(svg)
 
 
 def read_logo(source: str | Path) -> Drawing:

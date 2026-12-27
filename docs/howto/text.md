@@ -1,5 +1,6 @@
 ---
 index: 40
+group: "Automation and agents"
 summary: "assemblies, channels and racks as lines of text that read back into models, with errors that say how to fix them."
 ---
 

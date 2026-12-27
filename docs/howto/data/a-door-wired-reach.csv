@@ -1,0 +1,5 @@
+id,wire,at_24_v_m,at_12_v_m,source
+18awg,18 AWG Cu,57,14,"security.lock_power.check, with the generic electrified lock load"
+16awg,16 AWG Cu,91,23,"security.lock_power.check, with the generic electrified lock load"
+14awg,14 AWG Cu,146,36,"security.lock_power.check, with the generic electrified lock load"
+12awg,12 AWG Cu,232,58,"security.lock_power.check, with the generic electrified lock load"

@@ -1,5 +1,6 @@
 ---
 index: 127
+group: "Spaces and data halls"
 summary: "keep the MDA to the first rows of a pod, or any distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs a least distance apart."
 ---
 

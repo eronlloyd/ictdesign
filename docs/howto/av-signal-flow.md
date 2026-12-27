@@ -1,5 +1,6 @@
 ---
 index: 395
+group: "A/V"
 summary: "ports by signal, links checked for direction, transport and length, and labels for both cable ends."
 ---
 

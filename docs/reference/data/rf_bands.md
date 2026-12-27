@@ -25,6 +25,9 @@ radar detection is required, standard_power = true where AFC-controlled standard
 allowed (6 GHz). A band with segments contains only the frequencies in them.
 * needs_validation = true marks a row taken from a public summary of the rule, still to be
 checked against the rule's text (47 CFR or the 3GPP specification): tracked in #373.
+* [[wifi_channels]] rows give the 20 MHz channels of a Wi-Fi band as blocks: channel n is
+centered base_mhz + 5 * n; a block runs from channel first, step apart, count of them. Wider
+channels bond 2, 4, 8 or 16 neighbors from the block's start, up to max_width_mhz.
 
 The rules are cited by part and section; nothing is quoted from them.
 ```
@@ -82,3 +85,20 @@ The rules are cited by part and section; nothing is quoted from them.
 20. 47 CFR 15.247 (2400-2483.5 MHz); IEEE 802.11-2020, clause 17 and annex E
 21. 47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4
 22. 47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8
+
+## `[[wifi_channels]]`
+
+5 rows.
+
+| `slug` | `band` | `base_mhz` | `first` | `step` | `count` | `max_width_mhz` | `needs_validation` | Source |
+|---|---|---|---|---|---|---|---|---|
+| wifi-2g4 | wifi-2g4 | 2407 | 1 | 5 | 3 | 20 | true | [1] |
+| wifi-5g-low | wifi-5g | 5000 | 36 | 4 | 8 | 160 | true | [1] |
+| wifi-5g-mid | wifi-5g | 5000 | 100 | 4 | 12 | 160 | true | [1] |
+| wifi-5g-high | wifi-5g | 5000 | 149 | 4 | 8 | 160 | true | [1] |
+| wifi-6g | wifi-6g | 5950 | 1 | 4 | 59 | 320 | true | [2] |
+
+**Sources**
+
+1. IEEE 802.11-2020, clause 17.3.8.4 and annex E, table E-1 (operating classes in the United States)
+2. IEEE 802.11ax-2021, clause 27.3.23, and IEEE 802.11be (320 MHz); 47 CFR 15.407

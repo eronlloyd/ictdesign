@@ -269,4 +269,5 @@ def ipv4_subnetting() -> ReferenceSheet:
         formats=("letter-portrait", "a4-portrait"),
         data=(prefix_table(), special_data()),
         category="Networking",
+        revision=3,  # r3: IBM Plex and the new logo
     )

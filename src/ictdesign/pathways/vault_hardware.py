@@ -50,7 +50,7 @@ import math
 import re
 from dataclasses import dataclass, field
 from functools import cache
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..draw import INK, MUTED, Circle, Dim, Drawing, Line, Rect, Text
@@ -59,6 +59,12 @@ from ..lines import LineError, suggest
 from ..precision import EPS, at_least
 from ..problems import Problem as BaseProblem
 from .structures import WALLS, Window, structure_type
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..parts.assembly import AssemblyType
+    from ..parts.assembly import Level as PartLevel
+    from ..spaces.site import Site
+
 
 __all__ = [
     "IN_MM",
@@ -132,7 +138,7 @@ class VaultPart:
     slug: str
     label: str
     kind: str
-    level: str
+    level: PartLevel
     length_mm: float
     width_mm: float
     thickness_mm: float
@@ -649,7 +655,7 @@ class Racking:
                              t.source))  # fmt: skip
         return [(k, p) for k, p in out.values()]
 
-    def assembly_type(self):
+    def assembly_type(self) -> AssemblyType:
         """The racking as a ``parts.assembly.AssemblyType``, for a bill of materials: its
         hardware, without the closures, which a site counts on their own."""
         from ..parts.assembly import AssemblyType, PartType
@@ -844,7 +850,7 @@ def _free_wall(site, s) -> str:
 
 
 def rack_wall(
-    site,
+    site: Site,
     structure: str,
     wall: str | None = None,
     *,
@@ -940,7 +946,7 @@ def rack_wall(
     return r
 
 
-def rackings(site) -> list[Racking]:
+def rackings(site: Site) -> list[Racking]:
     """A racked wall for every maintenance hole of a site that a placed cable passes
     through, by ``rack_wall``.
 

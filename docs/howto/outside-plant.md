@@ -1,5 +1,6 @@
 ---
 index: 312
+group: "Outside plant"
 summary: "structures and poles on a site, duct routes with a profile, a pull, strand sag and clearance, pole loading, a cable routed between buildings and kept in its duct, locating and bonding, the OSP prints and an IFC model."
 ---
 

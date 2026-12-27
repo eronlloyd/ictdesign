@@ -233,7 +233,7 @@ _ROW_LABELS = ("row-label", "cold-aisle-label", "hot-aisle-label")
 
 
 def _text_box(t: Text) -> tuple[float, float, float, float]:
-    w = text_width(t.text, t.size)
+    w = text_width(t.text, t.size, face=t.face)
     x0 = {"start": t.x, "middle": t.x - w / 2, "end": t.x - w}[t.anchor]
     return (x0, t.y - t.size * 0.6, x0 + w, t.y + t.size * 0.6)
 

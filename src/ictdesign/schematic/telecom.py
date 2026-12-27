@@ -39,6 +39,8 @@ True
 """
 
 import math
+from collections.abc import Iterable
+from typing import Any
 
 from ..cabling.splices import jacket
 from ..draw.drawing import annotation
@@ -65,7 +67,7 @@ MEDIA = {
 }  # fmt: skip
 
 
-def media_shapes(points, media: str = "") -> list:
+def media_shapes(points: Iterable[Point], media: str = "") -> list:
     """The shapes of a cable along ``points`` by its NetBox cable type ``media``: fiber in its
     TIA-598 jacket color around a dark core, coax dashed, copper and anything else plain.
 
@@ -150,7 +152,7 @@ class Room(Box):
     moves = False
     obstacle = False  # routes run through rooms
 
-    def __init__(self, text: str, w_mm: float, h_mm: float, *, kind: str = "", **kw):
+    def __init__(self, text: str, w_mm: float, h_mm: float, *, kind: str = "", **kw: Any):
         if kind and kind not in SPACE_KINDS:
             raise SchematicError(f"No space kind {kind!r}; use one of {', '.join(SPACE_KINDS)}.")
         super().__init__(text, w_mm, h_mm, **kw)
@@ -222,7 +224,7 @@ class PatchPanel(Box):
     ident_type = Panel
     default_layer = "equipment"
 
-    def __init__(self, text: str = "", *, ports: int = 24, media: str = "copper", **kw):
+    def __init__(self, text: str = "", *, ports: int = 24, media: str = "copper", **kw: Any):
         if media not in PANEL_MEDIA:
             raise SchematicError(f"media is one of {', '.join(PANEL_MEDIA)}, not {media!r}.")
         if ports < 1:
@@ -283,8 +285,9 @@ class Switch(Box):
     legend_text = "Network switch"
     default_layer = "equipment"
 
-    def __init__(self, text: str = "", *, ports: int | None = None,
-                 uplinks: int | None = None, **kw):  # fmt: skip
+    def __init__(
+        self, text: str = "", *, ports: int | None = None, uplinks: int | None = None, **kw: Any
+    ):
         super().__init__(text, **kw)
         for key, value in (("ports", ports), ("uplinks", uplinks)):
             if value is not None:
@@ -357,7 +360,7 @@ class Outlet(Box):
     legend_text = "Telecommunications outlet"
     default_layer = "equipment"
 
-    def __init__(self, label: str = "", *, size_mm: float = 4.0, **kw):
+    def __init__(self, label: str = "", *, size_mm: float = 4.0, **kw: Any):
         super().__init__("", w_mm=size_mm, h_mm=size_mm * 0.866, label=label, **kw)
 
     def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
@@ -376,7 +379,7 @@ class Demarc(Box):
     legend_text = "Demarcation point"
     default_layer = "equipment"
 
-    def __init__(self, text: str = "DEMARC", **kw):
+    def __init__(self, text: str = "DEMARC", **kw: Any):
         super().__init__(text, **kw)
 
     def legend(self) -> tuple[str, Element] | None:
@@ -416,8 +419,9 @@ class Busbar(Box):
     kind = "busbar"
     default_layer = "power/bonding"
 
-    def __init__(self, label: str = "", *, role: str = "SBB", taps: int = 3, w_mm: float = 24.0,
-                 **kw):  # fmt: skip
+    def __init__(
+        self, label: str = "", *, role: str = "SBB", taps: int = 3, w_mm: float = 24.0, **kw: Any
+    ):
         if role not in BUSBARS:
             raise SchematicError(f"role is one of {', '.join(BUSBARS)}, not {role!r}.")
         if taps < 1:
@@ -452,7 +456,7 @@ class Bond(Element2Term):
     kind = "bond"
     default_layer = "power/bonding"
 
-    def __init__(self, conductor: str = "TBB", *, size: str = "", rated: bool = True, **kw):
+    def __init__(self, conductor: str = "TBB", *, size: str = "", rated: bool = True, **kw: Any):
         if conductor not in BONDS:
             raise SchematicError(f"conductor is one of {', '.join(c for c in BONDS if c)} or "
                                  f"empty, not {conductor!r}.")  # fmt: skip
@@ -503,7 +507,7 @@ class BondingGrid(Box):
     legend_text = "Mesh bonding network or SBG"
     default_layer = "power/bonding"
 
-    def __init__(self, text: str = "SBG", w_mm: float = 14.0, h_mm: float = 7.0, **kw):
+    def __init__(self, text: str = "SBG", w_mm: float = 14.0, h_mm: float = 7.0, **kw: Any):
         super().__init__(text, w_mm, h_mm, **kw)
 
     def legend(self) -> tuple[str, Element] | None:
@@ -531,7 +535,7 @@ class Link(Element2Term):
     ident_type = Cable
     default_layer = "cabling"
 
-    def __init__(self, media: str = "", *, count: int = 1, label: str = "", **kw):
+    def __init__(self, media: str = "", *, count: int = 1, label: str = "", **kw: Any):
         if count < 1:
             raise SchematicError("count is the number of cables, at least 1.")
         super().__init__(label, **kw)
@@ -573,7 +577,7 @@ class Route(Element):
     rotates = False
     ends = ("start", "end")
 
-    def __init__(self, points, media: str = "", *, label: str = "", **kw):
+    def __init__(self, points: Iterable[Point], media: str = "", *, label: str = "", **kw: Any):
         pts = [(float(x), float(y)) for x, y in points]
         if len(pts) < 2:
             raise SchematicError("A route needs at least two points.")

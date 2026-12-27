@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..geometry.plan import Box, area_and_centroid, boxes_overlap, clip_to_box
 from ..parts.assembly import Occurrence
@@ -44,6 +45,10 @@ from ..problems import Problem as BaseProblem
 from ..spaces.capacity import Basis
 from .rollup import rollup
 from .stamps import FACINGS, Module, ModuleError, ModuleRack, SubModule, footprint, grid, name_of
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..spaces.floor import Layout
+
 
 __all__ = ["KINDS", "Problem", "ModuleFit", "check_module", "check", "fit"]
 
@@ -187,7 +192,7 @@ def _airflow(copies: Sequence[Occurrence], reach_mm: float) -> list[Problem]:
     return out
 
 
-def check(copies: Iterable[Occurrence], *, layout=None, basis: Basis | None = None,
+def check(copies: Iterable[Occurrence], *, layout: Layout | None = None, basis: Basis | None = None,
           airflow_reach_mm: float = 2400.0, links: Sequence | None = None,
           ) -> list[BaseProblem]:  # fmt: skip
     """Copies placed together: each module type's own problems (``check_module``), two copies
@@ -273,7 +278,7 @@ def _on_floor(layout, names: list[str], boxes: list[Box]) -> list[Problem]:
     return out
 
 
-def fit(module: Module, layout, *, start: tuple[float, float] | None = None,
+def fit(module: Module, layout: Layout, *, start: tuple[float, float] | None = None,
         basis: Basis | None = None, names: str = "{slug}-{n}", mirror_rows: bool = True,
         rotation_deg: float = 0.0, max_copies: int = 1000) -> ModuleFit:  # fmt: skip
     """How many copies of ``module`` fit on ``layout``'s floor: places on a grid from

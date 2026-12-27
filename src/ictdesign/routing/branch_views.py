@@ -25,7 +25,7 @@ cable lies on is ``routing.dressing``'s work. A conduit is drawn as a closed box
 import dataclasses
 import itertools
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from ..draw import Circle, Drawing, Line, Polygon, Rect, Style, Text
 from ..draw._clear import Box, hits, leader, obstacles, spot
@@ -754,10 +754,17 @@ def _key_box(d: Drawing, tree: Branches, colors, u: float, notes, place) -> None
         ty += 1.6 * u
 
 
-def branch_plan(layout: Layout, tree: Branches, *, flows=None, sections: bool = True,
-                densities: bool = False,
-                width_factor: float | None = None, max_circles: int = MAX_CIRCLES,
-                title: str | None = None) -> Drawing:  # fmt: skip
+def branch_plan(
+    layout: Layout,
+    tree: Branches,
+    *,
+    flows: str | Iterable[str] | None = None,
+    sections: bool = True,
+    densities: bool = False,
+    width_factor: float | None = None,
+    max_circles: int = MAX_CIRCLES,
+    title: str | None = None,
+) -> Drawing:
     """The floor plan with every flow drawn along the trays it takes from the start rack, and
     the tray's cross-section laid over it where each branch begins.
 
@@ -1053,9 +1060,15 @@ def _link(x0: float, a: Span, x1: float, b: Span, whole: tuple[Span, Span]):
     return tuple(_ribbon(line, (a[1] - ma, a[0] - ma), (b[1] - mb, b[0] - mb)))
 
 
-def branch_diagram(tree: Branches, *, flows=None, sections: bool = True, width_mm: float = 420.0,
-                   max_circles: int = MAX_CIRCLES,
-                   title: str | None = None) -> Drawing:  # fmt: skip
+def branch_diagram(
+    tree: Branches,
+    *,
+    flows: str | Iterable[str] | None = None,
+    sections: bool = True,
+    width_mm: float = 420.0,
+    max_circles: int = MAX_CIRCLES,
+    title: str | None = None,
+) -> Drawing:
     """The branches unrolled by distance from the start rack, as a Sankey diagram: every
     branch a channel as tall as its tray's fill limit, the cables in it to the same scale, so
     the space over them is the room left and the dashed line the target.

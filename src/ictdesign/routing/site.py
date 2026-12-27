@@ -70,8 +70,9 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
@@ -177,7 +178,7 @@ def node_id(site: Site, name: str) -> str:
     return ends[name][0]
 
 
-def route(site: Site, a: str, b: str, *, graph: Graph | None = None, **kw) -> Route:
+def route(site: Site, a: str, b: str, *, graph: Graph | None = None, **kw: Any) -> Route:
     """The shortest route between two places on the site, by name.
 
     Parameters
@@ -210,7 +211,7 @@ def route(site: Site, a: str, b: str, *, graph: Graph | None = None, **kw) -> Ro
 
 
 def diverse_routes(site: Site, a: str, b: str, *, n: int = 2, by: str = "risk",
-                   graph: Graph | None = None, **kw) -> Diverse:  # fmt: skip
+                   graph: Graph | None = None, **kw: Any) -> Diverse:  # fmt: skip
     """Two or more routes between two places on the site that share as little as they can:
     no pathway (``by="edge"``), no structure on the way (``"node"``) or no pathway and no
     named system, a duct bank or a pole line (``"risk"``).
@@ -259,7 +260,7 @@ def path(r: Route) -> tuple[str, ...]:
     return tuple(e.pathway for e in r.edges)
 
 
-def placement(site: Site, name: str, cable: str, a: str, b: str, **kw) -> Placement:
+def placement(site: Site, name: str, cable: str, a: str, b: str, **kw: Any) -> Placement:
     """A ``cabling.osp.Placement`` of ``cable`` along the shortest route from ``a`` to ``b``.
 
     Parameters
@@ -361,7 +362,7 @@ def _fits(w, pos: Position, inside: list, line) -> bool:
     return area / w.inside_mm**2 <= fill_limit(len(lines)) + EPS
 
 
-def assign_ducts(site: Site, placements=None) -> DuctAssignment:
+def assign_ducts(site: Site, placements: Iterable[Placement] | None = None) -> DuctAssignment:
     """Assign each placed cable a position in every duct route on its way: in the order the
     cables were placed, each keeps the position it had in the route before (its duct and
     innerduct through a run of maintenance holes, as tray dressing keeps a cable's lane), and
@@ -506,7 +507,7 @@ def _entrance(building, tag: str | None):
 
 def campus_route(site: Site, a: str, b: str, *, a_conduit: str | None = None,
                  b_conduit: str | None = None, cable: str | None = None,
-                 rules_slug: str = "tia-569", **kw) -> CampusRoute:  # fmt: skip
+                 rules_slug: str = "tia-569", **kw: Any) -> CampusRoute:  # fmt: skip
     """The route of a campus cable from building ``a``'s entrance room to building ``b``'s:
     in through each building's entrance conduit (``spaces.entrance.EntranceConduit`` in its
     floor layouts: ``a_conduit``/``b_conduit`` by tag, else its first campus conduit that is

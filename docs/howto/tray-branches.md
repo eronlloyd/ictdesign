@@ -1,5 +1,6 @@
 ---
 index: 101
+group: "Pathways"
 summary: "how full each tray is as cable assemblies branch out from one rack on the routes you give them, over the plan and as a Sankey diagram, and what another tray tier or a moved quantity does to the congestion."
 ---
 

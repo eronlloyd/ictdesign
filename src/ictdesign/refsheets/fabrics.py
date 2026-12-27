@@ -67,7 +67,7 @@ def split_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def leaf_spine_drawing():
+def leaf_spine_drawing() -> Drawing:
     """The fabric drawn, the splits and the sizing rules."""
     g = leaf_spine(spines=4, leaves=6, uplink_gbps=400, downlinks=48, downlink_gbps=100)
     d = topology(g, title="Leaf-spine fabric: 4 spines, 6 leaves", legend=False)  # fmt: skip
@@ -114,7 +114,7 @@ def leaf_spine_fabrics() -> ReferenceSheet:
            + ".")  # fmt: skip
     return ReferenceSheet(
         slug="leaf-spine-fabrics",
-        revision=2,  # r2: the link speed said once below the fabric, not on every line
+        revision=4,  # r4: IBM Plex and the new logo
         title="Leaf-spine fabrics: two tiers, every leaf to every spine",
         lede=(
             "A two-tier Clos fabric links every leaf to every spine, so servers on any two "
@@ -200,7 +200,7 @@ def generation_rows() -> list[tuple[str, ...]]:
     return out
 
 
-def rail_drawing():
+def rail_drawing() -> Drawing:
     """The SU drawing, the generations and how to read them."""
     t = Table("Generations (switches: leaves / spines / cores)",
               [Column("Generation", 48), Column("Nodes per SU", 24, "end"),
@@ -270,6 +270,7 @@ def rail_optimized_fabrics() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(generation_table(),),
         category="Networking",
+        revision=3,  # r3: IBM Plex and the new logo
     )
 
 
@@ -305,7 +306,7 @@ def fiber_chart() -> BarChart:
                     across=True)  # fmt: skip
 
 
-def fiber_drawing():
+def fiber_drawing() -> Drawing:
     """The chart, the table and how to read them."""
     t = Table(f"Compute fabric at {SUS} SUs",
               [Column("Generation", 46), Column("GPUs", 18, "end"), Column("Cables", 22, "end"),
@@ -366,4 +367,5 @@ def fiber_per_gpu() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(fiber_table(),),
         category="Networking",
+        revision=3,  # r3: IBM Plex and the new logo
     )

@@ -38,7 +38,7 @@ from bisect import bisect_left
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..draw import Drawing, Polyline, Style, Text, text_width
 from ..draw.sheets import Column, Table
@@ -410,7 +410,7 @@ def suggest(layout: Layout, *, rules: str = "commercial") -> tuple[Suggestion, .
     return tuple(sorted(found, key=lambda f: (-len(f.brings), f.longest_m, f.room)))
 
 
-def plan(layout: Layout, *, rules: str = "commercial", **options) -> Drawing:
+def plan(layout: Layout, *, rules: str = "commercial", **options: Any) -> Drawing:
     """The floor plan with the longest cable each work area could need, in red where it is past
     the longest permanent link.
 

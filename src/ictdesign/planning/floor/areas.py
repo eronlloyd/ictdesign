@@ -36,7 +36,7 @@ from typing import Any
 
 from ...draw import Drawing, Line, Text
 from ...geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap
-from ...precision import COINCIDENT_MM, snap
+from ...precision import COINCIDENT_MM, fmt, snap
 from ...problems import Problem
 from ...spaces.floor import G, Keepout, Layout, PlacedRack, rect
 from ...spaces.keys import rack_name
@@ -591,7 +591,8 @@ def _load(name: str, kg: float, box: Box, rating: float | None) -> list[Problem]
     if load <= rating * (1 + COINCIDENT_MM):
         return []
     return [Problem("area", f"{name} brings {load:.2f} kN/m², more than the floor's "
-                    f"{rating:g} kN/m²: it may weigh {rating * m2 * 1000 / G:,.0f} kg.",
+                    f"{rating:g} kN/m²: it may weigh "
+                    f"{fmt(rating * m2 * 1000 / G, 'mass_kg', commas=True, places=0)}.",
                     (name,))]  # fmt: skip
 
 

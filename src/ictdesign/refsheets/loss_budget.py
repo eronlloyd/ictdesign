@@ -285,4 +285,5 @@ def optical_loss_budget() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(link_table(),),
         category="Fiber and optical",
+        revision=3,  # r3: IBM Plex and the new logo
     )

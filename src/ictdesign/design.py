@@ -52,12 +52,16 @@ never changes what an older design has to meet; ``check`` warns about a pin that
 import re
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .errors import ICTDesignError
 from .lines import LineError
 from .problems import Problem as BaseProblem
 from .references import Basis
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .cabling.patching import CrossConnect
+
 
 __all__ = [
     "Basis", "Change", "Design", "DesignError", "DeviceRef", "Problem", "RackRef", "Space",
@@ -599,7 +603,7 @@ def from_text(text: str, *, name: str = "") -> Design:
     return Design(name or xc.name, 1, (), racks, cables)
 
 
-def cross_connect(design: Design):
+def cross_connect(design: Design) -> "CrossConnect":
     """The design's ``cabling.patching.CrossConnect``, to draw (``.drawing()``) or to export.
     Raises ``LineError`` for its first problem.
 
