@@ -8,6 +8,17 @@ that share it.
 I'm Eron Lloyd. I started the project and I maintain it. This page is why, and what I hope it
 becomes.
 
+<div class="profile" markdown>
+![Photo of Eron Lloyd to come](images/about/portrait-placeholder.svg)
+<div markdown>
+**Eron Lloyd**
+
+Creator and maintainer of ictdesign
+
+Credentials to come
+</div>
+</div>
+
 ## How it started
 
 When I worked in telecom utility operations, I did ICT engineering with open source tools: Python,
