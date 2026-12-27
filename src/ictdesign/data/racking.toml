@@ -113,10 +113,16 @@ basis = "standard"
 source = "ANSI/AISC 360 Chapters E and F: safety factor for compression and for bending, allowable strength design (needs validation, pending)"
 
 [[rule]]
-slug = "sway-length-factor"
-value = 2.0
+slug = "load-factor"
+value = 1.6
 basis = "standard"
-source = "ANSI/AISC 360 Commentary to Appendix 7, effective length factors: a column free to sway, its base pinned and its top held against turning (needs validation, pending)"
+source = "ANSI/AISC 360 Section C2.1: for allowable strength design, second-order analysis is under 1.6 times the load, and its results are divided by 1.6 (needs validation, pending)"
+
+[[rule]]
+slug = "stiffness-left"
+value = 0.8
+basis = "standard"
+source = "ANSI/AISC 360 Section C2.3: the direct analysis method takes 0.8 of every stiffness, and less for members past half their yield load (needs validation, pending)"
 
 [[rule]]
 slug = "slenderness-limit"
