@@ -645,7 +645,28 @@ hundredths of a decibel of the design's:
 <!-- output: d as osp-ftth-schematic.svg -->
 ![The neighborhood's pathway schematic with its PON layer: the central office, hand holes, the hub FDH-1 with its two splitters, and pedestals at each FAT listing the ONTs it serves, with the two OLT ports' fibers traced along the duct routes](images/osp-ftth-schematic.svg)
 
-A design on pole lines (`guide="aerial"`) doesn't carry over yet.
+A design routed on pole lines (`guide="aerial"`) carries over too, on the site's own poles and
+spans. Each cable is lashed to the spans it runs on, and the central office reaches the line by
+a duct to its first pole. Each hub, splice case and FAT stands on a pole, and a FAT the design
+hangs mid-span moves to the nearer pole of its span:
+
+```pycon
+>>> from ictdesign.pathways import aerial, pole_loading
+>>> from ictdesign.pathways.pole_lines import pole_lines
+>>> d = design(pole_lines(neighborhood(parcels=40, seed=3)), guide="aerial")
+>>> town, town_pon = to_site_pon(d)
+>>> check(town, town_pon), town.check(), aerial.check(town), pole_loading.check(town)
+([], [], [], [])
+>>> sorted({w.kind for w in town.pathways}), len(town.cables)
+(['aerial', 'underground'], 7)
+>>> mine, theirs = budgets(town, town_pon), d.budgets()
+>>> round(max(abs(mine[n].max_loss_db - theirs[n].max_loss_db) for n in mine), 2)
+0.01
+>>> d = pathway_schematic(town, pon=town_pon, layers=("pon",), root="CO")
+```
+
+<!-- output: d as osp-ftth-aerial.svg -->
+![The 40-parcel neighborhood carried over on its pole lines: the CO's duct lead to pole P-014, the spans pole to pole with their strand and lengths, the hub's two splitters and splice case SC-1 on poles, and the ONTs listed under the poles their FATs moved to, with the two OLT ports' fibers traced along the spans](images/osp-ftth-aerial.svg)
 
 ## Use the lengths measured in the field
 

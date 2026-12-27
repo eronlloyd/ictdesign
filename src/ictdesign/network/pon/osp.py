@@ -249,14 +249,21 @@ def _leg(site: Site, cable: str, a: str, b: str) -> tuple[float, tuple[str, ...]
 
 def _junction(site: Site, here: str, cable: str, after: str) -> str:
     """Where the run leaves ``cable`` for ``after``: the first place past ``here`` on
-    ``cable`` that ``after`` also passes."""
+    ``cable`` where ``after`` starts or ends, since a cable is spliced on at its end; failing
+    that, the first place past ``here`` that ``after`` also passes."""
     from ...cabling.osp import marks
 
     on = [m.at for m in marks(site, _placement(site, cable))]
-    nxt = {m.at for m in marks(site, _placement(site, after))}
+    theirs = [m.at for m in marks(site, _placement(site, after))]
     if here not in on:
         raise PonError(f"Cable {cable} doesn't pass {here}.")
     i = on.index(here)
+    ends = {theirs[0], theirs[-1]}
+    nxt = set(theirs)
+    for order in (on[i + 1 :], on[:i][::-1]):
+        for place in order:
+            if place in ends:
+                return place
     for order in (on[i + 1 :], on[:i][::-1]):
         for place in order:
             if place in nxt:
