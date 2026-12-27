@@ -36,6 +36,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
+| [`ceiling_grids.toml`](ceiling_grids.md) | grid | 6 |  |
 | [`channel_loads.toml`](channel_loads.md) | rating | 6 |  |
 | [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 9 | provisional |
 | [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 16 |  |

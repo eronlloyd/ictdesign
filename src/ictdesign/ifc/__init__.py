@@ -15,6 +15,8 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
 * ``ifc.read``: ``read_ifc`` and ``from_ifc``, any IFC4 or IFC4X3 file back as that plain model,
   and ``layout_from_ifc`` and ``to_layout``, the layout and plant a file of the library's own
   came from, which write again to the same bytes.
+* ``ifc.raised``: a raised floor's panels, pedestals and stringers, and its bonding grid, in that
+  model and back.
 * ``ifc.site``: ``site_layout`` and ``site_from_ifc``, an architect's or MEP model (rooms,
   columns, walls, shafts, ducts and the cable trays already there) as the site ``Layout`` a
   design is planned on, and ``building_from_ifc``, every floor of a building at once.

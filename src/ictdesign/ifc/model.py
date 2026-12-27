@@ -45,7 +45,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
-from ..precision import IFC_DIGITS
+from ..precision import COINCIDENT_MM, IFC_DIGITS
 from ..units import in_to_mm
 from .guid import global_id
 from .mapping import resolve
@@ -56,6 +56,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw.styles import StyleSheet
     from ..pathways.components import Component
     from ..spaces.floor import Keepout, Layout, PlacedRack
+    from ..spaces.raised_floor import RaisedFloor
+    from ..spaces.raised_floor_bonding import BondingGrid
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
            "IfcModelError",
@@ -2145,9 +2147,10 @@ def _holed(k: Keepout, top: float) -> Geometry:
                                 for o, hs in faces))  # fmt: skip
 
 
-def _racking_elements(layout: Layout, schema: str) -> list[Element]:
+def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]:
     """Each racking (``supports.racking``) as an assembly of its posts, as columns, and beams, with
-    what rebuilds it in ``ICT_Racking``."""
+    what rebuilds it in ``ICT_Racking``. Its posts start ``down`` mm under the finished
+    floor, on the slab."""
     from ..supports.racking import tube
 
     out = []
@@ -2178,9 +2181,9 @@ def _racking_elements(layout: Layout, schema: str) -> list[Element]:
             name = r.label((x, y))
             out.append(Element(f"{key}/post:{name.rsplit(' ', 1)[1]}", "IfcColumn", cp, co, name,
                                _xyz(x, y, 0.0), description=post.name, style="support", parent=key,
-                               geometry=(Geometry("box", (_r(-half), _r(-half), 0.0, post.side_mm,
-                                                          post.side_mm,
-                                                          _r(r.levels_mm[-1]))),)))  # fmt: skip
+                               geometry=(Geometry("box", (
+                                   _r(-half), _r(-half), 0.0 - down, post.side_mm, post.side_mm,
+                                   _r(r.levels_mm[-1] + down))),)))  # fmt: skip
         beams = len(r.beams)
         for n, ((ax, ay), (bx, by), z) in enumerate(r.pieces, 1):
             what, no = ("beam", n) if n <= beams else ("joist", n - beams)
@@ -2353,6 +2356,8 @@ def ifc_model(
     building: str = "",
     detail: str = "usual",
     bonding: bool = False,
+    raised_floor: RaisedFloor | None = None,
+    bonding_grid: BondingGrid | None = None,
 ) -> IfcModel:
     """The IFC model of a layout and, when given, the plant of its devices and cables.
 
@@ -2377,6 +2382,11 @@ def ifc_model(
         of their service, which keeps a hall's file small.
     bonding
         Whether to draw the trays' bonding jumpers (``pathways.joints``).
+    raised_floor
+        The raised floor under it (``spaces.raised_floor``), as its panels, pedestals and stringers
+        (``ifc.raised``); that of ``bonding_grid`` when left out.
+    bonding_grid
+        The bonding grid under that floor (``spaces.raised_floor_bonding``).
 
     Returns
     -------
@@ -2395,6 +2405,14 @@ def ifc_model(
     if clash:
         raise IfcModelError(clash[0].message)
     fl = layout.floor
+    down = fl.structure.raised_floor_mm
+    if raised_floor is None and bonding_grid is not None:
+        raised_floor = bonding_grid.floor
+    if raised_floor is not None:
+        if down is not None and abs(down - raised_floor.height_mm) > COINCIDENT_MM:
+            raise IfcModelError(f"The raised floor is {raised_floor.height_mm:g} mm high, and the "
+                                f"layout's structure says {down:g} mm.")  # fmt: skip
+        down = raised_floor.height_mm
     m = IfcModel(schema, project or layout.name or fl.name, site or "Site",
                  building or "Building", fl.name, f"story:{fl.name}", fl.elevation_mm)  # fmt: skip
     m.story_psets = (_pset("ICT_Floor", ("Code", _label(fl.code)),
@@ -2409,10 +2427,18 @@ def ifc_model(
     m.elements = pelems + [e for e in m.spaces if e.ifc_class != "IfcSpace"] + relems
     m.spaces = [e for e in m.spaces if e.ifc_class == "IfcSpace"]
     contained, m.zones = _zone_elements(layout, schema)
-    m.elements += contained + _racking_elements(layout, schema)
+    m.elements += contained + _racking_elements(layout, schema, _r(down or 0.0))
     m.elements += _service_elements(layout, schema)
     if bonding:
         m.elements += _jumpers(layout, schema)
+    if raised_floor is not None:
+        from .raised import bonding_elements, raised_elements
+
+        ftypes, felems = raised_elements(raised_floor, schema)
+        m.types += ftypes
+        m.elements += felems
+        if bonding_grid is not None:
+            m.elements += bonding_elements(bonding_grid, schema)
     if plant is not None:
         ports = {p.key: (e, p) for e in relems for p in e.ports}
         celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)

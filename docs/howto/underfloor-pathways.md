@@ -192,3 +192,5 @@ as the cabinets is a question for the floor's maker.
   they are.
 - [Cool a room through a raised floor](raised-floor-airflow.md): how much of the space for air the trays
   take.
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): all of these checks on one job, in the
+  order of the work.

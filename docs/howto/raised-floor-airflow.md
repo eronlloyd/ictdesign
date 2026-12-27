@@ -164,3 +164,5 @@ panels.
 - [Run trays under a raised floor](underfloor-pathways.md).
 - [Bond a raised floor](raised-floor-bonding.md).
 - [Put a hall plan on a raised floor](raised-floor-hall.md).
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): all of these checks on one job, in the
+  order of the work.

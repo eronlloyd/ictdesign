@@ -122,6 +122,11 @@ tray_tier = 2
 # gap_mm = 120                              # in the row, for each post
 # bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
 
+# When the trays hang from the building, the makers' ceiling grids that would hold them.
+# [ceiling]
+# systems = ["tate-strut", "tate-grid"]     # leave it out to try every one
+# safety_factor = 2                         # every maker's rating is brought to this
+
 # To place security cameras, take the marks off these lines. The camera is a made-up one, so put your
 # own picture size and lens angle in.
 # [cameras]

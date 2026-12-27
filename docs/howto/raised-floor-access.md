@@ -156,3 +156,5 @@ floor's maker which ones to use.
 - [Check equipment routes](equipment-routes.md): doors, heights and turns on the way.
 - [Fit rows of cabinets around a room's columns](rows-around-columns.md).
 - [Put a hall plan on a raised floor](raised-floor-hall.md): these checks on a planned hall.
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): all of these checks on one job, in the
+  order of the work.
