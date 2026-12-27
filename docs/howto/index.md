@@ -188,6 +188,9 @@ package covers.
   their place over a raised floor: which panels they cross and how often, which of those have to be
   stronger, a ramp where the door opens at the slab, and a tile grid that starts where walls,
   columns and doors cut the fewest panels.
+- [Run trays under a raised floor](underfloor-pathways.md): run trays under a raised floor: the
+  space between the slab and the stringers, trays moved clear of the pedestals, crossings at
+  separate heights, power kept apart from telecom, and cable cutouts in the panels.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 __all__ = ["RaisedFloorError", "Panel", "panel", "panels", "panels_for", "Understructure",
            "understructure", "FloorLoad", "rack_load", "Tile", "Pedestal", "RaisedFloor",
            "TileLoad", "PedestalLoad", "FloorResult", "check_loads", "check_move",
-           "framing_plan"]  # fmt: skip
+           "framing_plan", "floor_rule", "load_text"]  # fmt: skip
 
 FEW_PASSES = 10  # up to this many, the higher of a panel's two rolling loads holds
 _SOURCE = "data/raised_floors.toml: the makers' ratings (needs validation, #1140)"
@@ -69,7 +69,8 @@ class RaisedFloorError(ICTDesignError):
     """A floor, panel or load the raised floor can't use."""
 
 
-def _rule(slug: str) -> float:
+def floor_rule(slug: str) -> float:
+    """The value of a rule for raised floors, from ``data/raised_floors.toml``."""
     return float(by_slug(_FILE, "rule")[slug]["value"])
 
 
@@ -78,7 +79,7 @@ def _kn(row: Mapping[str, Any], key: str) -> float | None:
     return None if key not in row else lbf_to_n(row[key]) / 1000
 
 
-def _both(kn: float) -> str:
+def load_text(kn: float) -> str:
     """A load in kN and, as panels are rated, in pounds."""
     return f"{kn:.2f} kN ({n_to_lbf(kn * 1000):,.0f} lb)"
 
@@ -286,6 +287,9 @@ class RaisedFloor:
         Boxes that go through the floor, such as building columns.
     under_slug
         Its pedestals and stringers.
+    cutouts
+        Openings cut in its panels for cables (``pathways.underfloor``). A panel with one counts
+        as cut.
     """
 
     outline: tuple[Point, ...]
@@ -295,6 +299,7 @@ class RaisedFloor:
     changed: Mapping[str, str] = field(default_factory=dict)
     columns: tuple[Box, ...] = ()
     under_slug: str = "bolted-stringer"
+    cutouts: tuple[Box, ...] = ()
 
     def __post_init__(self) -> None:
         least = self.under.least_height_mm
@@ -387,7 +392,9 @@ class RaisedFloor:
                        for c in self.columns):  # fmt: skip
                     continue
                 name = f"{g.x_label(i)}{g.y_label(j)}"
-                cut = area < whole - 1 or any(boxes_overlap(box, c) for c in self.columns)
+                cut = area < whole - 1 or any(
+                    boxes_overlap(box, c) for c in (*self.columns, *self.cutouts)
+                )
                 slug = self.changed.get(name, self.panel_slug)
                 out.append(Tile(name, box, panel(slug), cut))
         return tuple(out)
@@ -507,7 +514,7 @@ class FloorLoad:
             raise RaisedFloorError(f"{self.name}: {self.weight_kg} kg is not a weight.")
         if not self.feet:
             x0, y0, x1, y1 = self.box
-            d = min(_rule("foot-inset-mm"), (x1 - x0) / 2, (y1 - y0) / 2)
+            d = min(floor_rule("foot-inset-mm"), (x1 - x0) / 2, (y1 - y0) / 2)
             feet = ((x0 + d, y0 + d), (x1 - d, y0 + d), (x1 - d, y1 - d), (x0 + d, y1 - d))
             object.__setattr__(self, "feet", feet)
 
@@ -648,7 +655,7 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     out = []
     for t in floor.tiles:
         area_m2 = (t.box[2] - t.box[0]) * (t.box[3] - t.box[1]) / 1e6
-        dead = t.panel.weight_kn_m2 or psf_to_pa(_rule("dead-load-psf")) / 1000
+        dead = t.panel.weight_kn_m2 or psf_to_pa(floor_rule("dead-load-psf")) / 1000
         carried = [((x, y), dead * area_m2 / 4) for x in t.box[::2] for y in t.box[1::2]]
         here = on.get(t.name, [])
         for f, foot in here:
@@ -676,18 +683,19 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
         design, ultimate = t.panel.design_kn, t.panel.ultimate_kn
         if not within(one_kn, design):
             worst = next(f.name for f, _ in here if f.foot_kn == one_kn)
-            problems.append(Problem("panel", f"{t.name}: one foot of {worst} puts {_both(one_kn)} "
-                                    f"on a panel made for {_both(design)}.", (t.name, worst),
-                                    "error", _SOURCE))  # fmt: skip
+            problems.append(Problem("panel", f"{t.name}: one foot of {worst} puts "
+                                    f"{load_text(one_kn)} on a panel made for {load_text(design)}.",
+                                    (t.name, worst), "error", _SOURCE))  # fmt: skip
         elif not within(load, ultimate):
             problems.append(Problem("panel", f"{t.name}: the feet of {_names(names)} put "
-                                    f"{_both(load)} on a panel that may fail at "
-                                    f"{_both(ultimate)}.", (t.name, *names), "error",
+                                    f"{load_text(load)} on a panel that may fail at "
+                                    f"{load_text(ultimate)}.", (t.name, *names), "error",
                                     _SOURCE))  # fmt: skip
         elif not within(load, design):
             problems.append(Problem("shared-panel", f"{t.name}: the feet of {_names(names)} add up "
-                                    f"to {_both(load)}; the panel is rated for {_both(design)} on "
-                                    "one spot. Ask its maker, or lay a stronger one.",
+                                    f"to {load_text(load)}; the panel is rated for "
+                                    f"{load_text(design)} on one spot. "
+                                    "Ask its maker, or lay a stronger one.",
                                     (t.name, *names), "warning", _SOURCE))  # fmt: skip
         most = t.panel.uniform_kn_m2
         if most is not None and not within(spread, most):
@@ -706,8 +714,8 @@ def check_loads(floor: RaisedFloor, loads: Iterable[FloorLoad]) -> FloorResult:
     stands = tuple(PedestalLoad(p.name, p.x_mm, p.y_mm, round(down[p.x_mm, p.y_mm], 2))
                    for p in floor.pedestals)  # fmt: skip
     most = floor.under.pedestal_kn
-    problems += [Problem("pedestal", f"{p.name}: {_both(p.load_kn)} on a pedestal made for "
-                         f"{_both(most)}.", (p.name,), "error", _SOURCE)
+    problems += [Problem("pedestal", f"{p.name}: {load_text(p.load_kn)} on a pedestal made for "
+                         f"{load_text(most)}.", (p.name,), "error", _SOURCE)
                  for p in stands if not within(p.load_kn, most)]  # fmt: skip
     return FloorResult(tuple(out), stands, tuple(problems))
 
@@ -737,7 +745,7 @@ def check_move(floor: RaisedFloor, name: str, weight_kg: float, *, passes: int =
         ``rolling`` where the wheel is over a panel's rolling load, and ``rolling-unknown``, a
         warning, where the maker gives none.
     """
-    share = _rule("wheel-share") if wheel_share is None else wheel_share
+    share = floor_rule("wheel-share") if wheel_share is None else wheel_share
     if not 0 < share <= 1 or not 0 <= weight_kg < math.inf or passes < 1:
         raise RaisedFloorError(f"{name}: a move needs a weight, a wheel's share of it from 0 to 1 "
                                "and at least one pass.")  # fmt: skip
@@ -748,13 +756,13 @@ def check_move(floor: RaisedFloor, name: str, weight_kg: float, *, passes: int =
         most = p.rolling_kn(passes)
         if most is None:
             out.append(Problem("rolling-unknown", f"{name}: {where} has no published rolling "
-                               f"load; keep wheels off it. One wheel may carry {_both(wheel)}.",
+                               f"load; keep wheels off it. One wheel may carry {load_text(wheel)}.",
                                (name, p.slug), "warning", _SOURCE))  # fmt: skip
         elif not within(wheel, most):
             for_passes = f"{passes:,} pass{'' if passes == 1 else 'es'}"
-            out.append(Problem("rolling", f"{name}: one wheel may carry {_both(wheel)}, over the "
-                               f"{_both(most)} {where} takes for {for_passes}.", (name, p.slug),
-                               "error", _SOURCE))  # fmt: skip
+            out.append(Problem("rolling", f"{name}: one wheel may carry {load_text(wheel)}, over "
+                               f"the {load_text(most)} {where} takes for {for_passes}.",
+                               (name, p.slug), "error", _SOURCE))  # fmt: skip
     return out
 
 
@@ -815,6 +823,9 @@ def framing_plan(floor: RaisedFloor, loads: Iterable[FloorLoad] = (), *,
     for col in floor.columns:
         d.add(Rect(col[0], col[1], col[2] - col[0], col[3] - col[1], fill="#718096", stroke=ink,
                    width=line, layer="underfloor/columns"))  # fmt: skip
+    for a, b, c, e in floor.cutouts:
+        d.add(Rect(a, b, c - a, e - b, fill="#ffffff", stroke=ink, width=line,
+                   layer="grid/cutouts", title="Cable cutout"))  # fmt: skip
     for f in found:
         a, b, c, e = f.box
         d.add(Rect(a, b, c - a, e - b, fill="none", stroke="#2b6cb0", width=3 * line,
@@ -822,7 +833,10 @@ def framing_plan(floor: RaisedFloor, loads: Iterable[FloorLoad] = (), *,
         for x, y in f.feet:
             d.add(Rect(x - em / 4, y - em / 4, em / 2, em / 2, fill="#2b6cb0", stroke="none",
                        layer="equipment"))  # fmt: skip
-        d.add(Text((a + c) / 2, b + (e - b) / 4, f.name, em, color="#2b6cb0", layer="equipment"))
+        x, y = (a + c) / 2, b + (e - b) / 4
+        if any(boxes_overlap((a, y - em / 2, c, y + em / 2), hole) for hole in floor.cutouts):
+            y = e - (e - b) / 4  # the name goes to the other half
+        d.add(Text(x, y, f.name, em, color="#2b6cb0", layer="equipment"))
     for p in result.pedestals:
         d.add(Circle(p.x_mm, p.y_mm, em / 4, fill=red if p.name in bad else ink, stroke="#ffffff",
                      width=line / 2, layer="underfloor/pedestals",

@@ -51,6 +51,7 @@ from ..supports.racking import (
     tube,
 )
 from ..supports.strut import SupportError
+from .clashes import Solid, solids, touching
 from .components import Component, ComponentError, components
 from .trapezes import rated_kg_per_m, tributaries_mm
 
@@ -59,7 +60,7 @@ if TYPE_CHECKING:
     from ..spaces.floor import Layout
     from .services import ServiceRun
 
-__all__ = ["put_up", "take_down", "loads_on", "check_racking", "in_the_way"]
+__all__ = ["put_up", "take_down", "load_kg_per_m", "loads_on", "check_racking", "in_the_way"]
 
 DOOR_REACH_MM = 300.0  # a containment's doors hang from a beam this near the aisle's end
 
@@ -112,6 +113,25 @@ def take_down(layout: Layout, name: str) -> Layout:
                    racking=[r for r in layout.racking if r is not gone])  # fmt: skip
 
 
+def load_kg_per_m(c: Component, own_kg_per_m: float | None = None) -> float:
+    """What a meter of a pathway puts on its supports: its full rated load and its own weight.
+
+    Parameters
+    ----------
+    c
+        One of its pieces.
+    own_kg_per_m
+        Its own weight; None for the ``tray-weight-kg-m2`` rule's, by its width.
+
+    Returns
+    -------
+    float
+        The load, in kg. A carrier with no rated load counts with its own weight only.
+    """
+    own = rule("tray-weight-kg-m2") * c.width_mm / 1000 if own_kg_per_m is None else own_kg_per_m
+    return (rated_kg_per_m(c) or 0.0) + own
+
+
 def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None = None, *,
              kg_per_m: Mapping[str, float] | None = None
              ) -> tuple[list[Carried | Resting], list[Problem]]:  # fmt: skip
@@ -154,10 +174,9 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
         rated = rated_kg_per_m(c)
         if rated is None and c.pathway not in given:
             unrated.add(c.pathway)
-        own = given.get(c.pathway, rule("tray-weight-kg-m2") * c.width_mm / 1000)
         (x, y, z), (ux, _) = c.points[0], c.arms[0]
-        out.append(Resting(c.key, (x, y), 1 if abs(ux) > 0.5 else 0, z, c.width_mm,
-                           ((rated or 0.0) + own) * length_mm[c.key] / 1000))  # fmt: skip
+        kg = load_kg_per_m(c, given.get(c.pathway)) * length_mm[c.key] / 1000
+        out.append(Resting(c.key, (x, y), 1 if abs(ux) > 0.5 else 0, z, c.width_mm, kg))
     out += [Carried(r.name, *r.points, r.elevation_mm, r.kg_per_m, r.width_mm)
             for r in layout.service_runs if _on(racking, r)]  # fmt: skip
     problems = [Problem("load-unknown", f"{name} has no rated load, so {racking.name} is checked "
@@ -276,16 +295,11 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {k.name} ({k.kind}).",
                 k.name)  # fmt: skip
     for w in layout.pathways:
-        lo, high = w.elevation_mm, w.elevation_mm + w.depth_mm
-        hit = next((s[3] for s in steel for b in w.boxes() if s[1] < high - 1 and lo + 1 < s[2]
-                    and boxes_overlap(s[0], b)), None)  # fmt: skip
-        if hit:
+        for hit in touching((Solid(s[3], *s[:3]) for s in steel), solids(w), slack_mm=1)[:1]:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {w.name}.", w.name)
     for r in layout.service_runs:
-        lo, high = r.elevation_mm, r.elevation_mm + r.height_mm
-        hit = next((s[3] for s in steel if s[1] < high - 1 and lo + 1 < s[2]
-                    and boxes_overlap(s[0], r.box_mm)), None)  # fmt: skip
-        if hit:
+        run = Solid(r.name, r.box_mm, r.elevation_mm, r.elevation_mm + r.height_mm)
+        for hit in touching((Solid(x[3], *x[:3]) for x in steel), [run], slack_mm=1)[:1]:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {r.name}.", r.name)
     return out
 
