@@ -446,7 +446,7 @@
     "Bond": {
       "type": "object",
       "title": "Bond",
-      "description": "A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``) for the rest. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar, ending at its target when the layout has it; ``rise_m`` adds its vertical run.",
+      "description": "A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``) for the rest. A rack or pathway bonded to the grid under a raised floor names a ``grid`` bond's tag as its ``busbar`` and starts at its first point. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar, ending at its target when the layout has it; ``rise_m`` adds its vertical run.",
       "properties": {
         "is": {
           "const": "bond"
