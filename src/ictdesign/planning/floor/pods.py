@@ -39,7 +39,7 @@ from math import hypot
 from string import ascii_uppercase
 
 from ...pathways.components import sweep_radius
-from ...precision import COINCIDENT_MM
+from ...precision import COINCIDENT_MM, fmt
 from ...spaces.floor import Layout, Pathway, PlacedRack, RackGroup, RackRole, Space
 from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
@@ -722,8 +722,9 @@ class _ByRule:
             gaps = [self._gap_mm(s) for s in fits]
             fits = [s for s, g in zip(fits, gaps, strict=True) if g >= apart - COINCIDENT_MM]
             if not fits:
-                raise RuleError(f"{self._named()}: two MDAs stand {max(gaps):,.0f} mm apart at "
-                                f"most, and the rule needs {apart:,.0f} mm.")  # fmt: skip
+                most, least = (fmt(v, "gap_mm", commas=True, places=0) for v in (max(gaps), apart))
+                raise RuleError(f"{self._named()}: two MDAs stand {most} apart at most, "
+                                f"and the rule needs {least}.")  # fmt: skip
         out, left = [], None
         for s in fits:
             dealt = self.deal(mine | {(m, n) for m, x in s for n in x})
