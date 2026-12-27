@@ -144,6 +144,41 @@ The OLT port's ODN is an ordinary [`Odn`](../reference/network/pon/odn.md), so
 <!-- output: d as pol-split-plan.svg -->
 ![The split plan of the floor's one OLT port: a 1:32 splitter with its 1 dB pad in TR-4, then 23 ONTs, each with its fiber length and loss, the one that loses most in red](images/pol-split-plan.svg)
 
+## Draw its PON tree and loss ladders
+
+[`to_site_pon`](../reference/network/pon/pol.md) carries the plan over to the site model as
+a building holding the floor, with a PON on it. The OLT and splitter stand in the room, the
+splitter patched to its OLT port with that port's pad. Each ONT stands in its work area, fed
+over its own fiber of the plan's length, and each corridor camera's ONT gets a small space
+of its own. The budgets come out the same as the plan's, and the PON's drawings from
+[outside plant](outside-plant.md#draw-the-pons-tree-loss-ladders-and-fibers) work on it:
+
+```pycon
+>>> from ictdesign.network.pon.osp import budgets, check
+>>> from ictdesign.network.pon.osp_views import loss_ladder, pon_tree
+>>> site, pon = pol.to_site_pon(lay, p)
+>>> check(site, pon)
+[]
+>>> budgets(site, pon)["ONT-02"].max_loss_db == p.onts[1].optical.max_loss_db
+True
+>>> d = pon_tree(site, pon)
+
+```
+
+<!-- output: d as pol-pon-tree.svg -->
+![The floor's PON tree: OLT-1 port 1 in TR-4, its 1:32 splitter with the 1 dB pad, and the 23 ONTs under it, each with its fiber length and margin](images/pol-pon-tree.svg)
+
+The loss ladder of one ONT shows the pad as its own step, between the OLT port and the
+splitter:
+
+```pycon
+>>> d = loss_ladder(site, pon, "ONT-02")
+
+```
+
+<!-- output: d as pol-loss-ladder.svg -->
+![The loss ladder of ONT-02: the OLT port's connector, the 1 dB attenuator, the splices and connectors at the splitter, the 1:32 split, 30.4 m of fiber to Office 401 and the cable margin, each step with its running total](images/pol-loss-ladder.svg)
+
 ## Too little PoE
 
 A desktop ONT has four ports and gives PoE on two of them, with 30 W in all. Put one on
@@ -229,5 +264,7 @@ weighs them for you.
   and the comparison.
 - [`network.pon.draw`](../reference/network/pon/draw.md): the split plan and the budget
   charts of any ODN.
+- [`network.pon.osp_views`](../reference/network/pon/osp_views.md): the PON tree, loss
+  ladders and fiber assignments of a PON on the site model.
 - [Size pathways for horizontal cables](horizontal-pathways.md): the conduit and J-hooks
   the copper from each ONT or switch takes.

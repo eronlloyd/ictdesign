@@ -202,6 +202,25 @@ class Site:
         """
         return (self.origin_m[0] + point[0] / 1000, self.origin_m[1] - point[1] / 1000)
 
+    def rooms(self) -> dict[str, str]:
+        """The spaces of every building's floor layouts, by name, each to its building's name:
+        the rooms inside, where a passive optical LAN's OLT, splitters and ONTs stand
+        (``network.pon.pol.to_site_pon``). A name a building already has keeps the building.
+
+        Returns
+        -------
+        dict[str, str]
+            Space name to its building's name, in building and layout order.
+        """
+        taken = {b.name for b in self.buildings}
+        out: dict[str, str] = {}
+        for b in self.buildings:
+            for lay in b.layouts:
+                for s in getattr(lay, "spaces", ()):
+                    if s.name not in taken:
+                        out.setdefault(s.name, b.name)
+        return out
+
     def named(self) -> list[tuple[str, str]]:
         """Every named item of the site, as ``(what, name)``: buildings, site spaces,
         structures, poles, pathways, cables, closures and utilities, in that order.
