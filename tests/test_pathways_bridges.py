@@ -8,6 +8,7 @@ import pytest
 
 from ictdesign.cabling.cables import CableLine
 from ictdesign.draw import Circle, Line, Polygon, Polyline, Text
+from ictdesign.pathways.bridge_kits import kits, kits_for
 from ictdesign.pathways.bridge_views import drawing
 from ictdesign.pathways.bridges import Bridge, BridgeError, Cross, Flow, Spool, propose
 
@@ -299,6 +300,16 @@ def test_the_cables_climb_to_the_plate_in_an_s_curve(under_mm, bend, count):
     """Eron, 2026-12-26: no sharp 90 up onto the bridge, but a sweeping S-curve."""
     b = Bridge(CROSS, [row(count=count, bend=bend)], under_mm)
     b = dataclasses.replace(b, edge_radius_mm=max(b.edge_radius_mm, bend))
+    s_curves(b, bend, count)
+
+
+@pytest.mark.parametrize("bend", [30, 200])
+def test_the_cables_climb_to_a_kits_plate_in_an_s_curve_too(bend):
+    b = Bridge(CROSS, [row(count=1000, bend=bend)]).with_kit(kits_for(762, 762)[0])
+    s_curves(b, max(bend, 154), 1000)  # free of the kit's 45 mm edge
+
+
+def s_curves(b, bend, count):
     d = drawing(b)
     lines = [i.points for i in d.items if isinstance(i, Polyline) and i.title.startswith("Row, ")]
     foot = max(y for i in d.items if isinstance(i, Line) and i.title == "Tray floor"
@@ -321,6 +332,71 @@ def test_the_cables_climb_to_the_plate_in_an_s_curve(under_mm, bend, count):
                 assert min(l1, l2) / abs(a2 - a1) >= bend * 0.98
         ways = [k for k, _ in itertools.groupby(turned)]
         assert ways == [1, -1, 1]  # up off the floor, over the plate, and back
+
+
+# --- a maker's kit ---
+
+SMALL = Cross("Row 3", 457.2, 609.6, 152.4, 304.8)  # 18 in and 24 in trays
+KIT_FLOWS = [row(count=1200), backbone(count=3000), turn(count=300)]
+
+
+def test_a_kit_is_found_by_its_nominal_widths_either_way_round():
+    assert len(kits()) == 15
+    assert [k.part for k in kits_for(457.2, 609.6)] == ["RHXB600-450KIT"]
+    assert kits_for(609.6, 457.2) == kits_for(450, 600) == kits_for(457.2, 609.6)
+    assert [k.part for k in kits_for(762, 762)] == ["HXB750KIT"]
+    assert kits_for(762, 609.6) == []  # no reducing kit is listed for 30 in by 24 in
+    assert kits_for(600 * 1.021, 600) == []
+    assert all(k.source and k.estimated for k in kits())
+
+
+def test_a_kits_sizes_go_on_the_bridge():
+    b = Bridge(SMALL, KIT_FLOWS).with_kit(kits_for(457.2, 609.6)[0])
+    assert (b.under_mm, b.thickness_mm, b.over_mm, b.edge_radius_mm) == (152.4, 1.6, 75, 45)
+    # 1,500 cables of 9 mm2 over 457.2 x 75 mm: half the height there was, so twice the fill
+    west = next(f for f in b.fills() if (f.side, f.place) == ("over", "west"))
+    assert west.fill_pct == pytest.approx(100 * 1500 * math.pi * 1.5**2 / (457.2 * 75), abs=0.01)
+    assert b.past_tray_mm == 140
+    assert Bridge(SMALL, []).past_tray_mm == 304.8  # with no kit, to the ends of the fitting
+    with pytest.raises(BridgeError, match="made for trays 600 and 450 mm wide, not 762"):
+        Bridge(CROSS, []).with_kit(b.kit)
+
+
+def test_a_kits_posts_stand_in_its_outermost_holes_inside_the_cables_curve():
+    b = Bridge(SMALL, KIT_FLOWS).with_kit(kits_for(457.2, 609.6)[0])
+    assert b.posts == [pytest.approx((-304.8, 228.6))]  # 4 and 3 holes of 76.2 mm out
+    (x, y), s = b.posts[0], b.spools[0]
+    assert s.radius_mm == 30
+    # the post touches the inside of the curve, and the cables run on inside both trays
+    assert math.dist((x, y), (s.x_mm, s.y_mm)) + 19 / 2 == pytest.approx(30)
+    assert abs(s.x_mm) - 30 < 304.8
+    assert abs(s.y_mm) - 30 < 228.6
+
+
+def test_a_kits_tight_edge_and_posts_are_a_warning():
+    stiff = turn(b="north", count=12, od_mm=10.7, bend=107, name="Trunks")
+    b = Bridge(SMALL, [*KIT_FLOWS, stiff]).with_kit(kits_for(457.2, 609.6)[0])
+    assert {(p.kind, p.severity, p.refs) for p in b.check()} == {
+        ("guide", "warning", ("Turn", "post")),
+        ("guide", "warning", ("Trunks", "post")),
+        ("guide", "warning", ("Trunks", "edge")),
+    }
+
+
+def test_a_kit_is_drawn_with_its_rolled_edge_and_posts():
+    b = Bridge(SMALL, KIT_FLOWS).with_kit(kits_for(457.2, 609.6)[0])
+    d = drawing(b)
+    plate = next(i for i in d.items if isinstance(i, Polygon) and i.title == "Plate")
+    assert max(x for x, _ in plate.points) == pytest.approx(304.8 + 140)
+    assert max(y for _, y in plate.points) == pytest.approx(228.6 + 140)
+    for s in (i for i in d.items if isinstance(i, Polyline) and i.title == "Plate"):
+        zs = [y for _, y in s.points]
+        assert max(zs) - min(zs) == pytest.approx(40)  # it rolls down 40 mm and stops
+    post = next(i for i in d.items if isinstance(i, Circle) and i.title == "Post 1")
+    assert (post.cx, post.cy, post.r) == pytest.approx((-304.8, 228.6, 9.5))
+    says = " ".join(i.text for i in d.items if isinstance(i, Text))
+    assert "RHXB600-450KIT" in says
+    assert "estimated" in says
 
 
 # --- what can't be built ---

@@ -77,7 +77,7 @@ has to be within its limit with or without a bridge.
 
 The cables on top have no tray sides to hold them. They are given as much height as the tray is deep,
 which is an assumption, and the plate is 3 mm thick, which is a placeholder. Take both from your
-product's sheet. With less height on top, the same crossing may not fit:
+product, as [below](#put-a-makers-kit-on-it). With less height on top, the same crossing may not fit:
 
 ```pycon
 >>> low = propose(cross, flows, over_mm=60)
@@ -86,6 +86,43 @@ False
 >>> print(low.problems[0])
 error (fill): Row 3: over the plate, at the west arm, 3,000 cables fill 57.9% against a limit of 50.0%.
 ```
+
+## Put a maker's kit on it
+
+[`pathways.bridge_kits`](../reference/pathways/bridge_kits.md) lists the kits one maker sells, from
+[`tray_bridges.toml`](../reference/data/tray_bridges.md). They come in set pairs of tray widths, and
+there is none for this crossing's 610 and 762 mm. One fits where a 457 mm row tray crosses a 610 mm
+backbone tray:
+
+```pycon
+>>> from ictdesign.pathways.bridge_kits import kits_for
+>>> kits_for(610, 762)
+[]
+>>> kit = kits_for(457, 610)[0]
+>>> kit.part, kit.post_height_mm, kit.hole_pitch_mm
+('RHXB600-450KIT', 75.0, 76.2)
+>>> small = Cross("Row 4", row_width_mm=457, backbone_width_mm=610, depth_mm=152.4, radius_mm=305)
+>>> fewer = [
+...     Flow("Row cords", cords(1200), "west", "east"),
+...     Flow("Backbone cords", cords(3000), "north", "south"),
+...     Flow("Turning cords", cords(300), "west", "south"),
+... ]
+>>> fitted = propose(small, fewer).bridge.with_kit(kit)
+>>> max(f.fill_pct for f in fitted.fills())
+30.93
+>>> for problem in fitted.check():
+...     print(problem)
+warning (guide): Turning cords needs a bend of 30.0 mm radius and a post has 9.5 mm: lay it in a wider curve and don't pull it tight.
+>>> d = drawing(fitted)
+```
+
+<!-- output: d as cable-bridge-kit.svg -->
+![The kit's plate over a smaller cross fitting: its edges roll down a little way and stop, a thin post stands inside the curve of the turning cords, and the row's cords sweep over it in an S-curve below the tops of the posts](images/cable-bridge-kit.svg)
+
+The cables on top may rise as high as the kit's posts. A post is thin, so it guides the cables round
+the corner but doesn't protect their bend. The sheets give only the widths and the spacing of the
+holes: `kit.estimated` says how the other sizes were worked out, so check them against the maker's
+drawing before you order.
 
 ## Check a bridge of your own
 
@@ -148,4 +185,4 @@ Corridor 1 at Rows 11 and 12 28.82 True
 <!-- output: d as cable-bridges-in-a-hall.svg -->
 ![A small hall of rows either side of one corridor, with numbered marks where three rows cross the backbone tray](images/cable-bridges-in-a-hall.svg)
 
-Each `proposal.bridge` can be drawn as above.
+Each `proposal.bridge` can be drawn as above, and `kits` lists the kits made for its two trays.
