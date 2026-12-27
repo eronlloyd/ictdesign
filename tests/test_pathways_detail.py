@@ -32,11 +32,11 @@ def test_doctests():
 
 
 def test_materials():
-    assert material_of(product("generic:ladder-12x4")) == MATERIALS["pregalvanized-steel"]
-    assert material_of(product("generic:basket-12x4")).label == "Electro-zinc plated steel wire"
-    assert material_of(replace(product("generic:ladder-12x4"), material="aluminum")).label == (
-        "Aluminum"
-    )
+    assert material_of(product("generic:ladder-12x4")) == MATERIALS["aluminum"]
+    assert material_of(product("generic:basket-12x4")) == MATERIALS["black-steel"]
+    assert material_of(
+        replace(product("generic:ladder-12x4"), material="pregalvanized-steel")
+    ).label == ("Pre-galvanized steel")
     assert all(m.color.startswith("#") for m in MATERIALS.values())
 
 
@@ -67,7 +67,7 @@ def test_ladder_rungs_rails_supports_waterfall():
     assert found["support"] == sum(c.kind == "support" for c in parts)
     assert found["waterfall"] == 1 and found["bend"] == 1
     svg = to_svg(d)
-    assert "Pre-galvanized steel" in svg and "Trapeze and hanger rods" in svg
+    assert "Aluminum" in svg and "Trapeze and hanger rods" in svg
     assert d.title == "TR: pathways"
     rods = [it for it, _, _ in d.walk() if getattr(it, "style", "") == "rod"]
     assert len(rods) == 2 * found["support"]
@@ -79,7 +79,7 @@ def test_basket_mesh_and_options():
     found = counts(d)
     assert found["support"] == 0 and found["waterfall"] == 0
     assert found["rung"] > 0  # the mesh's cross wires
-    assert "Electro-zinc plated steel wire" in to_svg(d)
+    assert "Black powder-coated steel" in to_svg(d)
 
 
 def test_stands_under_a_raised_floor():
@@ -257,7 +257,7 @@ def test_revit_look():
     d = pathway_plan(lay, look="revit")
     svg = to_svg(d)
     assert "Cable tray types" in svg and "Ladder" in svg and "Pathway materials" not in svg
-    assert d.styles["rail-pregalvanized-steel"].stroke == detail.REVIT_LINE
+    assert d.styles["rail-aluminum"].stroke == detail.REVIT_LINE
     with pytest.raises(components.ComponentError, match="look must be one of"):
         pathway_plan(lay, look="cad")
 

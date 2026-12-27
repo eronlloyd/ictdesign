@@ -30,6 +30,12 @@ within_in = 24
 source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: a run's free end is not left cantilevered; a support within 2 ft of it, as at a fitting (design default, needs validation, pending)"
 
 [[rule]]
+slug = "riser-wall"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+within_in = 24
+source = "Ours: a riser whose center is within 24 in of a wall is fixed to it by struts, at most the tray's horizontal span apart, a design default; use the maker's spacing for vertical runs (needs validation)"
+
+[[rule]]
 slug = "splice"
 carriers = ["ladder", "ventilated", "solid", "channel", "runway"]
 fraction_of_span = 0.25
