@@ -14,8 +14,8 @@ panels where cables come up. It uses
 
 ## Draw the trays
 
-Two rows of six cabinets stand on a floor 450 mm over the slab. A tray runs under each row, a third
-one joins them, and a power tray crosses it. A pathway's height is that of its underside over the
+Two rows of six cabinets stand on a floor 450 mm over the slab. A 12 in basket tray runs under each row,
+a third one joins them, and a power wireway crosses it. A pathway's height is that of its underside over the
 finished floor, so it is negative here:
 
 ```pycon
@@ -39,15 +39,24 @@ finished floor, so it is negative here:
 ...     for n, y_mm, facing in ((1, 1200, "north"), (2, 3600, "south"))
 ...     for i in range(6)
 ... ]
->>> def tray(name, start, end, width_mm=300, elevation_mm=-220, service="telecom", depth_mm=100):
+>>> def tray(name, start, end):
 ...     return Pathway(
-...         name, (start, end), width_mm, elevation_mm, "underfloor", service, depth_mm=depth_mm
+...         name, (start, end), 304.8, -220, "underfloor", depth_mm=101.6, product="generic:basket-12x4"
 ...     )
 >>> trays = [
 ...     tray("Row 1", (600, 2100), (5400, 2100)),
 ...     tray("Row 2", (600, 3900), (5400, 3900)),
 ...     tray("Link", (5400, 2100), (5400, 3900)),
-...     tray("Power", (600, 2700), (6600, 2700), 100, -250, "power", 50),
+...     Pathway(
+...         "Power",
+...         ((600, 2700), (6600, 2700)),
+...         101.6,
+...         -250,
+...         "underfloor",
+...         "power",
+...         depth_mm=101.6,
+...         product="generic:wireway-4x4",
+...     ),
 ... ]
 ```
 
@@ -59,23 +68,23 @@ finished floor, so it is negative here:
 ```pycon
 >>> from ictdesign.pathways.underfloor import check_underfloor, space, underfloor_plan
 >>> from ictdesign.spaces.raised_floor import RaisedFloor, rack_load
->>> layout = Layout(suite, racks=racks, pathways=trays, power_separation_mm=150)
+>>> layout = Layout(suite, racks=racks, pathways=trays, power_separation_mm=100)
 >>> floor = RaisedFloor.of(layout)
 >>> space(floor).clear_mm, space(floor).between_mm
 (375.0, 577.8)
 >>> for problem in check_underfloor(floor, trays):
 ...     print(problem.message)
-Row 1 is 45 mm under the stringers; leave 50 mm.
-Row 2 is 45 mm under the stringers; leave 50 mm.
+Row 1 is 43 mm under the stringers; leave 50 mm.
+Row 2 is 43 mm under the stringers; leave 50 mm.
 Link runs into 3 pedestals (P62, P75, P88). Move it: see between_posts.
-Link is 45 mm under the stringers; leave 50 mm.
-Link and Power cross at one height. Put one of them 20 mm higher or lower.
+Link is 43 mm under the stringers; leave 50 mm.
+Link and Power cross at one height. Put one of them 72 mm higher or lower.
 >>> cabinets = [rack_load(r, r.rack.name) for r in racks]
->>> d = underfloor_plan(floor, trays, cabinets, title="As drawn")
+>>> d = underfloor_plan(floor, layout, cabinets, title="As drawn")
 ```
 
 <!-- output: d as underfloor-as-drawn.svg -->
-![The suite's floor in plan with two rows of cabinets, blue trays under them joined by a third, a red power tray across it, and red rings round the pedestals the link runs into](images/underfloor-as-drawn.svg)
+![The suite's floor in plan with two rows of cabinets, blue trays under them joined by a third, a red power wireway across it, and red rings round the pedestals the link runs into](images/underfloor-as-drawn.svg)
 
 The panel and stringer take 75 mm here, and a tray stays 50 mm under them so that hands and cables
 fit. Those two are our own numbers, not a standard's: use the ones for your floor.
@@ -83,7 +92,7 @@ fit. Those two are our own numbers, not a standard's: use the ones for your floo
 ## Move the trays
 
 `between_posts` moves each tray to the nearest lane between the posts. The ends that join another
-tray follow it. It doesn't choose the heights of a crossing, so the power tray is set down near the
+tray follow it. It doesn't choose the heights of a crossing, so the power wireway is set down near the
 slab here:
 
 ```pycon
@@ -91,20 +100,20 @@ slab here:
 >>> from ictdesign.pathways.underfloor import between_posts, underfloor_section
 >>> moved = between_posts(floor, trays)
 >>> moved[2].points, moved[2].elevation_mm
-(((5611, 2100), (5611, 3900)), -225.0)
->>> moved[3] = replace(moved[3], elevation_mm=-425)
+(((5614, 2100), (5614, 3900)), -226.6)
+>>> moved[3] = replace(moved[3], elevation_mm=-430)
 >>> check_underfloor(floor, moved)
 []
 ```
 
 Telecom and power are kept apart by the layout's own check, with the distance the project asks for,
-150 mm here:
+100 mm here:
 
 ```pycon
->>> after = Layout(suite, racks=racks, pathways=moved, power_separation_mm=150)
+>>> after = Layout(suite, racks=racks, pathways=moved, power_separation_mm=100)
 >>> for name, lay in (("as drawn", layout), ("moved", after)):
 ...     print(name, [p.message for p in lay.check() if p.kind == "separation"])
-as drawn ['Link is 0 mm from Power; keep 150 mm between telecom and power.']
+as drawn ['Link is 0 mm from Power; keep 100 mm between telecom and power.']
 moved []
 ```
 
@@ -121,7 +130,7 @@ gives the opening its maker asks for, in the middle of a panel or at one side:
 []
 >>> sum(t.cut for t in floor.tiles)
 12
->>> d = underfloor_plan(floor, moved, cabinets, title="Trays moved, panels cut")
+>>> d = underfloor_plan(floor, after, cabinets, title="Trays moved, panels cut")
 ```
 
 <!-- output: d as underfloor-moved.svg -->
@@ -131,13 +140,13 @@ A panel with a cutout counts as cut. Makers rate whole panels, so ask yours what
 and whether it needs more support.
 
 ```pycon
->>> d = underfloor_section(
-...     floor, moved, 1500, y_from_mm=1200, y_to_mm=4800, title="Section at x = 1.5 m"
-... )
+>>> from ictdesign.spaces.hall import SectionLine
+>>> line = SectionLine("A", (1500, 1200), (1500, 4800))
+>>> d = underfloor_section(floor, after, line, title="Section at x = 1.5 m")
 ```
 
 <!-- output: d as underfloor-section.svg -->
-![A section through the floor: the slab, pedestals, stringers and panels, a tray high under each row, and the power tray low between them](images/underfloor-section.svg)
+![A section through the floor: the slab, pedestals, stringers and panels, a tray high under each row, and the power wireway low between them](images/underfloor-section.svg)
 
 ## Hold the trays
 
@@ -151,19 +160,22 @@ base plates as well where the tray leaves room for them:
 >>> from ictdesign.pathways.underfloor import check_stands
 >>> stands = [c for c in components(after) if c.mount == "stand"]
 >>> len(stands)
-10
+14
 >>> check_stands(floor, stands)
 []
 ```
 
-`bracket_loads` shares the
-weight of a tray and its cables, here 40 kg a meter, over the posts at both its sides:
+`bracket_loads` shares
+each tray's full rated load over the posts at both its sides, as the checks of trapezes and racking do
+overhead. A wireway has no rated load, so give its weight with its cables, here 15 kg a meter:
 
 ```pycon
 >>> from ictdesign.pathways.underfloor import bracket_loads, check_brackets
->>> loads = [b for t in moved[:3] for b in bracket_loads(floor, t, 40)]
->>> max(b.load_kn for b in loads)
-0.153
+>>> loads, unknown = bracket_loads(floor, after, kg_per_m={"Power": 15})
+>>> unknown
+[]
+>>> max(loads, key=lambda b: b.load_kn)
+BracketLoad(pathway='Link', pedestal='P75', load_kn=0.594)
 >>> check_brackets(loads)
 []
 ```

@@ -7,9 +7,13 @@ import pytest
 
 from ictdesign.draw import Rect, Text
 from ictdesign.pathways.components import components
+from ictdesign.pathways.detail import counts
+from ictdesign.pathways.racking import load_kg_per_m
+from ictdesign.pathways.trapezes import rated_kg_per_m
 from ictdesign.pathways.underfloor import (
     between_posts,
     bracket_loads,
+    brackets,
     check_brackets,
     check_cutouts,
     check_stands,
@@ -21,6 +25,7 @@ from ictdesign.pathways.underfloor import (
     with_cutouts,
 )
 from ictdesign.spaces.floor import Floor, Grid, Layout, Pathway, Structure, rect
+from ictdesign.spaces.hall import SectionLine
 from ictdesign.spaces.raised_floor import FloorLoad, RaisedFloor, RaisedFloorError
 
 
@@ -80,13 +85,13 @@ def test_an_overhead_tray_is_left_out():
 def test_runs_cross_only_at_separate_heights():
     a = run("A", (300, 1500), (5700, 1500))
     b = run("B", (2700, 300), (2700, 3300), z=-350)
-    assert kinds(check_underfloor(room(), [a, b])) == ["underfloor-crossing"]
+    assert kinds(check_underfloor(room(), [a, b])) == ["pathway-crossing"]
     assert check_underfloor(room(), [a, replace(b, elevation_mm=-400)]) == []
     # at one height a fitting joins two telecom trays, but never one to a power tray
     level = replace(b, elevation_mm=-300)
     assert check_underfloor(room(), [a, level]) == []
     assert kinds(check_underfloor(room(), [a, replace(level, service="power")])) == [
-        "underfloor-crossing"
+        "pathway-crossing"
     ]
 
 
@@ -143,28 +148,48 @@ def test_a_run_that_cannot_fit(way, says):
 # --- brackets ------------------------------------------------------------------------------
 
 
+def laid(*ways):
+    structure = Structure(raised_floor_mm=600, tile_mm=600)
+    return Layout(Floor("S", rect(0, 0, 6000, 3600), structure=structure), pathways=list(ways))
+
+
 def test_the_brackets_carry_the_whole_run():
-    way = run("A", (300, 1400), (5700, 1400))
-    loads = bracket_loads(room(), way, 40)
-    # by hand: 5.4 m of 40 kg/m
-    assert sum(b.load_kn for b in loads) == pytest.approx(5.4 * 40 * 9.80665 / 1000, abs=0.01)
-    # each bracket holds 0.6 m; the near posts are 200 mm away, so they take two thirds
-    assert max(b.load_kn for b in loads) == pytest.approx(
-        0.6 * 40 * 9.80665 / 1000 * 2 / 3, abs=1e-3
+    way = replace(
+        run("A", (300, 1400), (5700, 1400), width_mm=304.8), product="generic:basket-12x4"
     )
+    loads, unknown = bracket_loads(room(), laid(way), kg_per_m={"A": 5})
+    assert unknown == []
+    (tray,) = [c for c in components(laid(way)) if c.kind == "segment"][:1]
+    kn_m = (rated_kg_per_m(tray) + 5) * 9.80665 / 1000
+    assert sum(b.load_kn for b in loads) == pytest.approx(5.4 * kn_m, abs=0.01)
+    # each pair holds 0.6 m; the near posts are 200 mm away, so they take two thirds
+    assert max(b.load_kn for b in loads) == pytest.approx(0.6 * kn_m * 2 / 3, abs=1e-3)
+
+
+def test_brackets_and_racking_take_one_load():
+    way = replace(
+        run("A", (300, 1500), (5700, 1500), width_mm=304.8), product="generic:basket-12x4"
+    )
+    held = [c for c in brackets(room(), components(laid(way))) if c.mount == "bracket"]
+    assert [c.points[0][0] for c in held] == [600 * n for n in range(1, 10)]
+    assert not [c for c in held if c.mount == "stand"]
+    # 25 kg/m2 of our own for the tray over its rated load, as racking.loads_on takes it
+    assert load_kg_per_m(held[0]) == pytest.approx(rated_kg_per_m(held[0]) + 25 * 0.3048)
 
 
 def test_a_heavy_run_is_over_its_brackets():
-    way = run("A", (300, 1500), (5700, 1500))
-    assert check_brackets(bracket_loads(room(), way, 100)) == []
-    (found,) = check_brackets(bracket_loads(room(), way, 600))
+    layout = laid(replace(run("A", (300, 1500), (5700, 1500)), product="generic:wireway-4x4"))
+    loads, (problem,) = bracket_loads(room(), layout)
+    assert problem.kind == "load-unknown"
+    assert check_brackets(loads) == []
+    (found,) = check_brackets(bracket_loads(room(), layout, kg_per_m={"A": 600})[0])
     assert "337 lb" in found.message
     with pytest.raises(RaisedFloorError, match="No bracket"):
         check_brackets([], bracket_slug="nope")
-    with pytest.raises(RaisedFloorError, match="not a weight"):
-        bracket_loads(room(), way, -1)
+    with pytest.raises(RaisedFloorError, match="No pathway named B"):
+        bracket_loads(room(), layout, kg_per_m={"B": 1})
     with pytest.raises(RaisedFloorError, match="no posts"):
-        bracket_loads(room(), run("B", (300, 3700), (5700, 3700)), 10)
+        bracket_loads(room(), laid(run("B", (300, 3700), (5700, 3700))))
 
 
 # --- cutouts -------------------------------------------------------------------------------
@@ -201,21 +226,30 @@ def test_what_is_wrong_with_a_cutout():
 
 def test_the_plan_rings_only_the_posts_in_the_way():
     way = run("A", (900, 1200), (2700, 1200))
-    titles = [getattr(s, "title", "") for s in underfloor_plan(room(), [way]).items]
+    titles = [getattr(s, "title", "") for s in underfloor_plan(room(), laid(way)).items]
     assert sum(str(t).endswith("in the way") for t in titles) == 3
     (moved,) = between_posts(room(), [way])
-    titles = [getattr(s, "title", "") for s in underfloor_plan(room(), [moved]).items]
+    titles = [getattr(s, "title", "") for s in underfloor_plan(room(), laid(moved)).items]
     assert not any(str(t).endswith("in the way") for t in titles)
 
 
-def test_the_section_is_to_scale():
-    way = run("A", (300, 1500), (5700, 1500))
-    d = underfloor_section(room(), [way], 1500)
+def test_the_plan_draws_the_trays_as_overhead():
+    ways = [run("A", (300, 1500), (2700, 1500)), run("B", (2700, 1500), (2700, 3300))]
+    drawn = counts(underfloor_plan(room(), laid(*ways)))
+    assert drawn["bend"] == 1
+    assert drawn["support"] == sum(c.kind == "support" for c in components(laid(*ways)))
+
+
+@pytest.mark.parametrize("flip", [False, True])
+def test_the_section_is_to_scale(flip):
+    ends = [(1500, 0), (1500, 3600)]
+    line = SectionLine("A", *(ends[::-1] if flip else ends))
+    d = underfloor_section(room(), laid(run("A", (300, 1500), (5700, 1500))), line)
     (tray,) = [s for s in d.items if isinstance(s, Rect) and s.title == "A"]
-    assert (tray.x, tray.y, tray.w, tray.h) == (1350, 200, 300, 100)
+    assert (tray.x, tray.y, tray.w, tray.h) == (3600 - 1650 if flip else 1350, 200, 300, 100)
     assert "525 mm" in [s.text for s in d.items if isinstance(s, Text)]
     with pytest.raises(RaisedFloorError, match="misses"):
-        underfloor_section(room(), [way], 9000)
+        underfloor_section(room(), laid(), SectionLine("A", (9000, 0), (9000, 900)))
 
 
 def test_a_racks_name_stays_clear_of_a_cutout():
@@ -224,7 +258,7 @@ def test_a_racks_name_stays_clear_of_a_cutout():
     heights = [
         next(
             i.y
-            for i in underfloor_plan(f, [], [rack]).items
+            for i in underfloor_plan(f, laid(), [rack]).items
             if isinstance(i, Text) and i.text == "R1"
         )
         for f in (room(), floor)
@@ -233,14 +267,8 @@ def test_a_racks_name_stays_clear_of_a_cutout():
 
 
 def test_stands_clear_the_base_plates():
-    def stands(*ways):
-        lay = Layout(
-            Floor(
-                "S", rect(0, 0, 6000, 3600), structure=Structure(raised_floor_mm=600, tile_mm=600)
-            ),
-            pathways=list(ways),
-        )
-        return check_stands(room(), components(lay))
+    def stands(way):
+        return check_stands(room(), components(laid(way)))
 
     # 1372 clears the posts of the line at 1200 by 10 mm, but not their 102 mm bases
     near = run("A", (0, 1372), (6000, 1372))

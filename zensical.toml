@@ -219,6 +219,7 @@ nav = [
       { "pathways.bridge_kits" = "reference/pathways/bridge_kits.md" },
       { "pathways.bridge_views" = "reference/pathways/bridge_views.md" },
       { "pathways.bridges" = "reference/pathways/bridges.md" },
+      { "pathways.clashes" = "reference/pathways/clashes.md" },
       { "pathways.components" = "reference/pathways/components.md" },
       { "pathways.conduit" = "reference/pathways/conduit.md" },
       { "pathways.conduit_parts" = "reference/pathways/conduit_parts.md" },

@@ -9,10 +9,15 @@ A pathway under a floor shares its space with the pedestals and the stringers of
 * ``between_posts`` moves runs sideways into the nearest lanes between the pedestals, and down
   where they are too close to the stringers.
 * ``check_stands`` finds floor stands that land on a pedestal's base.
-* ``bracket_loads`` shares the weight of a run out over brackets on the pedestals beside it.
+* ``brackets`` holds a run on the pedestals beside it, and ``bracket_loads`` shares its rated load
+  over them as racking overhead does.
 * ``cutout`` puts an opening for a cable grommet in a panel, and ``check_cutouts`` says which ones
   are too near its edge, or cross two panels.
 * ``underfloor_plan`` and ``underfloor_section`` draw it.
+
+What it has in common with pathways overhead is one piece of code: the pieces and their stands
+(``components``), what runs into what (``clashes``), the load on each support (``trapezes``,
+``racking``), the trays as drawn (``detail``) and the section's view (``spaces.hall``).
 
 Power and telecom are kept apart by ``Layout.check``, with the layout's ``power_separation_mm``.
 Heights are over the finished floor, so they are negative here, as a ``Pathway`` has them.
@@ -36,9 +41,9 @@ Row A is 25 mm under the stringers; leave 50 mm.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import combinations, pairwise
+from itertools import pairwise
 from math import ceil, dist
 from math import floor as floor_
 from typing import TYPE_CHECKING
@@ -48,6 +53,7 @@ from ..geometry.plan import Box, Point, bounding_box, boxes_overlap
 from ..precision import COINCIDENT_MM, fmt, snap, within
 from ..problems import Problem
 from ..spaces.floor import Pathway
+from ..spaces.hall import _band, _View
 from ..spaces.raised_floor import (
     _FILE,
     FloorLoad,
@@ -58,13 +64,19 @@ from ..spaces.raised_floor import (
     framing_plan,
 )
 from ..units import STANDARD_GRAVITY, in_to_mm, lbf_to_n
+from .clashes import Solid, check_crossings, joined, solids, touching
+from .components import Component, components, fitting_outline, runs
+from .detail import add_pathways
+from .racking import load_kg_per_m
+from .trapezes import rated_kg_per_m, tributaries_mm
 
 if TYPE_CHECKING:
     from ..draw import Drawing
-    from .components import Component
+    from ..spaces.floor import Layout
+    from ..spaces.hall import SectionLine
 
 __all__ = ["Space", "space", "check_underfloor", "between_posts", "check_stands",
-           "BracketLoad", "bracket_loads", "check_brackets", "cutout", "with_cutouts",
+           "BracketLoad", "brackets", "bracket_loads", "check_brackets", "cutout", "with_cutouts",
            "check_cutouts", "underfloor_plan", "underfloor_section"]  # fmt: skip
 
 _SOURCE = "data/raised_floors.toml: framing-depth-mm, tray-clear-mm and post-clear-mm (ours)"
@@ -122,9 +134,11 @@ def _ours(pathways: Iterable[Pathway]) -> list[Pathway]:
     return [w for w in pathways if w.kind == "underfloor"]
 
 
-def _joined(a: Pathway, b: Pathway) -> bool:
-    """Whether a fitting would join two runs where they meet."""
-    return a.elevation_mm == b.elevation_mm and (a.service == "power") == (b.service == "power")
+def _posts(floor: RaisedFloor, half_mm: float) -> list[Solid]:
+    """The pedestals as solids, ``half_mm`` each way from their middles."""
+    room = space(floor)
+    return [Solid(p.name, (p.x_mm - half_mm, p.y_mm - half_mm, p.x_mm + half_mm, p.y_mm + half_mm),
+                  room.slab_mm, 0.0) for p in floor.pedestals]  # fmt: skip
 
 
 def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Problem]:
@@ -133,9 +147,8 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
     The kinds of problem are ``underfloor-depth`` (a run reaches up into the stringers or down into
     the slab, and as a warning, it is nearer the stringers than the ``tray-clear-mm`` rule),
     ``underfloor-post`` (it runs into pedestals), ``underfloor-column`` (it runs into a column, a
-    shaft or a ramp), ``underfloor-crossing`` (two runs are in one place at one height, where no
-    fitting joins them: they carry power and telecom, or are at different heights that overlap)
-    and as a warning ``underfloor-airflow`` (it lies under an airflow panel).
+    shaft or a ramp), ``pathway-crossing`` (``clashes.check_crossings``) and as a warning
+    ``underfloor-airflow`` (it lies under an airflow panel).
 
     Parameters
     ----------
@@ -151,14 +164,12 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
         fitting, so they are no problem.
     """
     room, ways = space(floor), _ours(pathways)
-    clear, beside = _rule("tray-clear-mm"), _post_mm() / 2 + _rule("post-clear-mm")
-    e = COINCIDENT_MM
+    clear, e = _rule("tray-clear-mm"), COINCIDENT_MM
+    posts = _posts(floor, _post_mm() / 2 + _rule("post-clear-mm"))
     out: list[Problem] = []
     for w in ways:
         top, boxes = w.elevation_mm + w.depth_mm, w.boxes()
-        hit = [p.name for p in floor.pedestals if any(
-            b[0] - beside + e < p.x_mm < b[2] + beside - e
-            and b[1] - beside + e < p.y_mm < b[3] + beside - e for b in boxes)]  # fmt: skip
+        hit = touching(posts, solids(w))
         if hit:
             wide = w.width_mm + 2 * _rule("post-clear-mm") > room.between_mm + e
             tip = (f"It is too wide for the {_mm(room.between_mm)} between two posts." if wide
@@ -186,16 +197,7 @@ def check_underfloor(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pr
             out.append(Problem("underfloor-airflow", f"{w.name} lies under {len(air)} airflow "
                                f"{'panel' if len(air) == 1 else 'panels'} ({_some(air)}) and "
                                "blocks some of the air.", (w.name, *air), "warning"))  # fmt: skip
-    for a, b in combinations(ways, 2):
-        apart = max(a.elevation_mm - b.elevation_mm - b.depth_mm,
-                    b.elevation_mm - a.elevation_mm - a.depth_mm)  # fmt: skip
-        if _joined(a, b) or apart >= -e:
-            continue
-        if any(boxes_overlap(p, q) for p in a.boxes() for q in b.boxes()):
-            out.append(Problem("underfloor-crossing", f"{a.name} and {b.name} cross at one "
-                               f"height. Put one of them {_mm(-apart)} higher or lower.",
-                               (a.name, b.name)))  # fmt: skip
-    return out
+    return out + check_crossings(ways)
 
 
 def _level(a: Point, b: Point) -> bool:
@@ -277,7 +279,7 @@ def between_posts(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pathw
     pairs = list(zip(_ours(given), moved, strict=True))
     out = []
     for w, new in pairs:
-        level = [(o, n) for o, n in pairs if _joined(o, w)]
+        level = [(o, n) for o, n in pairs if joined(o, w)]
         others = [(o, n) for o, n in level if o is not w]
         ends = list(new.points)
         for end, leg in ((0, 0), (-1, -2)):
@@ -310,17 +312,15 @@ def check_stands(floor: RaisedFloor, parts: Iterable[Component]) -> list[Problem
     list[Problem]
         A ``stand-pedestal`` problem for each stand in the way.
     """
-    around = _rule("base-mm") / 2 + _rule("post-clear-mm")
+    around = _rule("base-mm") / 2
+    bases, free = _posts(floor, around), _rule("post-clear-mm")
     out = []
     for c in parts:
         if c.kind != "support" or c.mount != "stand":
             continue
-        x, y, _ = c.points[0]
-        ux, uy = c.arms[0]
-        across, along = abs(uy) * c.width_mm / 2 + around, abs(ux) * c.width_mm / 2 + around
-        hit = [p.name for p in floor.pedestals
-               if abs(p.x_mm - x) < across - COINCIDENT_MM
-               and abs(p.y_mm - y) < along - COINCIDENT_MM]  # fmt: skip
+        (x, y, z), (ux, uy) = c.points[0], c.arms[0]
+        w, h = abs(uy) * c.width_mm / 2 + free, abs(ux) * c.width_mm / 2 + free
+        hit = touching(bases, [Solid(c.key, (x - w, y - h, x + w, y + h), -floor.height_mm, z)])
         if hit:
             out.append(Problem("stand-pedestal", f"The floor stand {c.key} lands on the base of "
                                f"{_some(hit)}: move it along {c.pathway}, or move the run between "
@@ -337,52 +337,105 @@ class BracketLoad:
     load_kn: float
 
 
-def bracket_loads(floor: RaisedFloor, pathway: Pathway, kg_per_m: float) -> list[BracketLoad]:
-    """A run held by brackets on the posts at both its sides: what each carries. A bracket holds
-    the run halfway to the next one along it, and the two sides share that by how near each is to
-    the run's middle.
+def brackets(floor: RaisedFloor, parts: Iterable[Component]) -> list[Component]:
+    """A layout's installed pieces with the runs under the floor held by brackets on the
+    pedestals in place of stands: a pair of them at each two posts a run passes between.
 
     Parameters
     ----------
     floor
         The floor.
-    pathway
-        The run, in a lane between the posts (``between_posts``).
-    kg_per_m
-        The weight of a meter of it, with all the cables it will carry.
+    parts
+        The pieces, from ``pathways.components.components``.
 
     Returns
     -------
-    list[BracketLoad]
-        The loads, for each leg along the run.
+    list[Component]
+        The pieces, each pair of brackets one ``support`` with the ``bracket`` mount, for
+        ``trapezes.tributaries_mm`` and ``bracket_loads``.
+    """
+    given = list(parts)
+    out = [c for c in given if c.mount != "stand"]
+    for run in runs(given):
+        (ax, ay, z), (bx, by, _) = run.points[0], run.points[-1]
+        if run.kind != "segment" or z >= 0:
+            continue
+        flat = _level((ax, ay), (bx, by))
+        lo, hi = sorted((ax, bx) if flat else (ay, by))
+        rows = sorted({p.x_mm if flat else p.y_mm for p in floor.pedestals})
+        for n, v in enumerate(
+            (v for v in rows if lo - COINCIDENT_MM <= v <= hi + COINCIDENT_MM), 1
+        ):
+            at = (v, ay, z) if flat else (ax, v, z)
+            along = (1.0, 0.0) if flat else (0.0, 1.0)
+            out.append(replace(run, key=f"{run.key}:support:{n}", kind="support", mount="bracket",
+                               points=(at, at), arms=(along,)))  # fmt: skip
+    return out
+
+
+def bracket_loads(
+    floor: RaisedFloor,
+    layout: Layout,
+    parts: Sequence[Component] | None = None,
+    *,
+    kg_per_m: Mapping[str, float] | None = None,
+) -> tuple[list[BracketLoad], list[Problem]]:
+    """What the brackets on the pedestals carry. As overhead (``racking.loads_on``), each pair
+    takes its run from halfway to the pair before to halfway to the next, at the tray's full rated
+    load and the assumed weight of the tray itself. The two share it by how near each is to the
+    run's middle.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    layout
+        The layout, its runs in lanes between the posts (``between_posts``).
+    parts
+        Its pieces, held by ``brackets``; None for all its underfloor runs.
+    kg_per_m
+        The weight of a pathway itself, by its name, in place of the assumed one; for a carrier
+        with no rated load, such as conduit, the weight of its cables as well.
+
+    Returns
+    -------
+    tuple[list[BracketLoad], list[Problem]]
+        The loads, and a ``load-unknown`` warning for each pathway with no rated load and no weight
+        given.
 
     Raises
     ------
     RaisedFloorError
-        A leg has no posts at one of its sides, or the weight is under 0.
+        A run has no posts at one of its sides, or ``kg_per_m`` names no pathway.
     """
-    if not 0 <= kg_per_m < float("inf"):
-        raise RaisedFloorError(f"{pathway.name}: {kg_per_m} kg/m is not a weight.")
-    out = []
-    for (ax, ay), (bx, by) in pairwise(pathway.points):
-        flat = abs(ax - bx) >= abs(ay - by)
-        lo, hi, at = (*sorted((ax, bx)), ay) if flat else (*sorted((ay, by)), ax)
-        posts = [((p.x_mm, p.y_mm) if flat else (p.y_mm, p.x_mm), p.name) for p in floor.pedestals]
-        posts = [(q, n) for q, n in posts if lo - COINCIDENT_MM <= q[0] <= hi + COINCIDENT_MM]
-        below = max((q[1] for q, _ in posts if q[1] <= at), default=None)
-        above = min((q[1] for q, _ in posts if q[1] > at), default=None)
-        if below is None or above is None:
-            raise RaisedFloorError(f"{pathway.name} has no posts at one of its sides.")
-        for line, share in ((below, (above - at) / (above - below)),
-                            (above, (at - below) / (above - below))):  # fmt: skip
-            row = sorted((q[0], n) for q, n in posts if q[1] == line)
-            spots = [lo, *(v for v, _ in row), hi]
-            for k, (v, name) in enumerate(row, 1):
-                start = lo if k == 1 else (spots[k - 1] + v) / 2
-                end = hi if k == len(row) else (v + spots[k + 1]) / 2
-                kg = kg_per_m * (end - start) / 1000 * share
-                out.append(BracketLoad(pathway.name, name, round(kg * STANDARD_GRAVITY / 1000, 3)))
-    return out
+    held = brackets(floor, components(layout)) if parts is None else list(parts)
+    given = kg_per_m or {}
+    if unknown := sorted(set(given) - {w.name for w in layout.pathways}):
+        raise RaisedFloorError(f"No pathway named {', '.join(unknown)}.")
+    length_mm = tributaries_mm(held)
+    out: list[BracketLoad] = []
+    unrated = set()
+    for c in held:
+        if c.mount != "bracket":
+            continue
+        kg_m = load_kg_per_m(c, given.get(c.pathway))
+        if rated_kg_per_m(c) is None and c.pathway not in given:
+            unrated.add(c.pathway)
+        (x, y, _), (ux, _) = c.points[0], c.arms[0]
+        across = [((p.y_mm, y) if ux else (p.x_mm, x), p.name) for p in floor.pedestals
+                  if abs((p.x_mm - x) if ux else (p.y_mm - y)) <= COINCIDENT_MM]  # fmt: skip
+        low = max(((v, n) for (v, at), n in across if v <= at), default=None)
+        high = min(((v, n) for (v, at), n in across if v > at), default=None)
+        if low is None or high is None:
+            raise RaisedFloorError(f"{c.pathway} has no posts at one of its sides.")
+        kn = kg_m * length_mm[c.key] / 1000 * STANDARD_GRAVITY / 1000
+        at = (y if ux else x) - low[0]
+        part = at / (high[0] - low[0])
+        out += [BracketLoad(c.pathway, low[1], round(kn * (1 - part), 3)),
+                BracketLoad(c.pathway, high[1], round(kn * part, 3))]  # fmt: skip
+    return out, [Problem("load-unknown", f"{name} has no rated load, so its brackets are checked "
+                         "without its cables: give its weight in kg_per_m.", (name,), "warning")
+                 for name in sorted(unrated)]  # fmt: skip
 
 
 def check_brackets(loads: Iterable[BracketLoad], *,
@@ -526,23 +579,39 @@ def check_cutouts(floor: RaisedFloor) -> list[Problem]:
 
 # --- drawing -------------------------------------------------------------------------------
 
-_FILL = {"power": "#feb2b2", "telecom": "#90cdf4", "shared": "#d6bcfa"}
-_LINE = {"power": "#c53030", "telecom": "#2b6cb0", "shared": "#6b46c1"}
+_FILL = {"power": "#feb2b2", "telecom": "#63b3ed", "shared": "#63b3ed"}
+_SWATCH = {**_FILL, "telecom": "#a1d1f4", "shared": "#a1d1f4"}  # as a tray's open mesh shows it
+_LINE = {"power": "#c53030", "telecom": "#2b6cb0", "shared": "#2b6cb0"}
+_LABEL = {"power": "Power pathway", "telecom": "Telecom pathway", "shared": "Telecom pathway"}
 
 
-def underfloor_plan(floor: RaisedFloor, pathways: Iterable[Pathway],
-                    loads: Iterable[FloorLoad] = (), *, title: str = "") -> Drawing:  # fmt: skip
-    """The floor's framing with the pathways under it: telecom blue, power red, shared violet, and
-    the posts a run goes into ringed in red.
+def _outline(c: Component) -> tuple[Point, ...]:
+    """A straight piece's or a fitting's outline in plan; empty for a support or a waterfall."""
+    if c.kind == "segment":
+        (ax, ay, _), (bx, by, _) = c.points[0], c.points[-1]
+        ux, uy = (bx - ax) / c.length_mm, (by - ay) / c.length_mm
+        nx, ny = uy * c.width_mm / 2, -ux * c.width_mm / 2
+        return ((ax + nx, ay + ny), (bx + nx, by + ny), (bx - nx, by - ny), (ax - nx, ay - ny))
+    return tuple(fitting_outline(c)[0]) if c.reach_mm > 0 and not c.vertical else ()
+
+
+def underfloor_plan(floor: RaisedFloor, layout: Layout, loads: Iterable[FloorLoad] = (), *,
+                    parts: Sequence[Component] | None = None,
+                    title: str = "") -> Drawing:  # fmt: skip
+    """The floor's framing with the pathways under it, drawn as installed by the code that draws
+    them overhead (``detail.add_pathways``), over a tint for telecom or power. The posts a run goes
+    into are ringed in red.
 
     Parameters
     ----------
     floor
         The floor.
-    pathways
-        The pathways; those of another kind are left out.
+    layout
+        The layout. Its overhead pathways are left out.
     loads
         What stands on the floor.
+    parts
+        Its installed pieces; None for all its underfloor runs, on stands.
     title
         A line over the plan.
 
@@ -551,33 +620,38 @@ def underfloor_plan(floor: RaisedFloor, pathways: Iterable[Pathway],
     Drawing
         The plan, in mm.
     """
-    from ..draw import Circle, Rect, Text
+    from ..draw import Circle, Polygon, Rect, Text
 
-    ways = _ours(pathways)
-    placed = list(loads)
+    ways, placed = _ours(layout.pathways), list(loads)
+    under = replace(layout, pathways=ways)
     d = framing_plan(floor, placed, title=title)
     x0, y0, x1, y1 = bounding_box(floor.outline)
     em = min(floor.grid.pitch_mm / 3.6, max(x1 - x0, y1 - y0) / 45)
     line = em / 14
-    for w in sorted(ways, key=lambda w: w.elevation_mm):
-        color = _LINE.get(w.service, _LINE["telecom"])
-        note = f"{w.name}, {w.width_mm:g} mm wide at {w.elevation_mm:g} mm"
-        for a, b, c, e in w.boxes():
-            d.add(Rect(a, b, c - a, e - b, fill=_FILL.get(w.service, _FILL["telecom"]),
-                       stroke=color, width=line, layer="grid/trays", title=note))  # fmt: skip
+    names = {w.name for w in ways}
+    own = [c for c in (components(under) if parts is None else parts) if c.pathway in names]
+    own.sort(key=lambda c: c.points[0][2])  # the lowest first, so that the upper ones cross over
+    over = [i for i in d.items if getattr(i, "layer", "") == "equipment"]
+    d.items = [i for i in d.items if getattr(i, "layer", "") != "equipment"]
+    for part in own:
+        outline = _outline(part)
+        if outline:
+            d.add(Polygon(outline, fill=_FILL[part.service], stroke=_LINE[part.service],
+                          width=line, layer="underfloor", title=part.pathway))  # fmt: skip
+    add_pathways(d, under, parts=own, legend=False, problems=False, radii=False, centerlines=False)
+    d.add(*(replace(i, layer="notes") for i in over))  # the cabinets stand over the trays
     taken = [*(ld.box for ld in placed), *floor.cutouts]
     for w in ways:
         (ax, ay), (bx, by) = max(pairwise(w.points), key=lambda p: dist(*p))
         half = (len(w.name) * 0.25 * em, em * 0.45)
         others = [*taken, *(b for o in ways if o is not w for b in o.boxes())]
         x, y = next((q for q in ((ax + (bx - ax) * t, ay + (by - ay) * t)
-                                 for t in (0.5, 0.35, 0.65, 0.2, 0.8, 0.02, 0.98))
+                                 for t in (0.5, 0.35, 0.65, 0.2, 0.8, 0.06, 0.94))
                      if not any(boxes_overlap((q[0] - half[0], q[1] - half[1],
                                                q[0] + half[0], q[1] + half[1]), b)
                                 for b in others)),
                     ((ax + bx) / 2, (ay + by) / 2))  # fmt: skip
-        d.add(Text(x, y, w.name, em * 0.8, color="#1a202c",
-                   halo="#ffffff", layer="notes"))  # fmt: skip
+        d.add(Text(x, y, w.name, em * 0.8, color="#1a202c", halo="#ffffff", layer="notes"))
     for a, b, c, e in floor.cutouts:  # the panels are over the trays
         d.add(Rect(a, b, c - a, e - b, stroke="#1a202c", width=1.5 * line, layer="notes"))
     hit = {r for p in check_underfloor(floor, ways) if p.kind == "underfloor-post" for r in p.refs}
@@ -586,31 +660,29 @@ def underfloor_plan(floor: RaisedFloor, pathways: Iterable[Pathway],
             d.add(Circle(p.x_mm, p.y_mm, em / 2, stroke="#c53030", width=2.5 * line,
                          layer="notes", title=f"{p.name}: in the way"))  # fmt: skip
     x, y = x0, y1 + 2.8 * em
-    for service in dict.fromkeys(w.service for w in ways):
-        d.add(Rect(x, y, em, em, fill=_FILL.get(service, _FILL["telecom"]),
-                   stroke=_LINE.get(service, _LINE["telecom"]), width=line, layer="notes"),
-              Text(x + 1.4 * em, y + em / 2, f"{service.capitalize()} pathway", em * 0.8,
-                   color="#1a202c", anchor="start", layer="notes"))  # fmt: skip
-        x += (len(service) * 0.5 + 8) * em
+    for service in {_LABEL[w.service]: w.service for w in ways}.values():
+        label = _LABEL[service]
+        d.add(Rect(x, y, em, em, fill=_SWATCH[service], stroke=_LINE[service], width=line,
+                   layer="notes"),
+              Text(x + 1.4 * em, y + em / 2, label, em * 0.8, color="#1a202c", anchor="start",
+                   layer="notes"))  # fmt: skip
+        x += (len(label) * 0.5 + 3) * em
     return d.fit(em)
 
 
-def underfloor_section(floor: RaisedFloor, pathways: Iterable[Pathway], x_mm: float, *,
-                       y_from_mm: float | None = None, y_to_mm: float | None = None,
+def underfloor_section(floor: RaisedFloor, layout: Layout, line: SectionLine, *,
                        title: str = "") -> Drawing:  # fmt: skip
-    """A cut through the floor along a line of constant x, looking east: the slab, the pedestals
-    behind the cut, the stringers and panels, and the pathways that cross it.
+    """A cut through the floor along a line, as ``spaces.hall.section`` cuts a hall, but close up:
+    the slab, the pedestals behind the cut, the stringers and panels, and the pathways it crosses.
 
     Parameters
     ----------
     floor
         The floor.
-    pathways
-        The pathways; those of another kind are left out.
-    x_mm
-        Where to cut.
-    y_from_mm, y_to_mm
-        The stretch to draw; None for the room's edges.
+    layout
+        The layout. Its overhead pathways are left out.
+    line
+        Where to cut, and which way to look.
     title
         A line over the section.
 
@@ -626,57 +698,65 @@ def underfloor_section(floor: RaisedFloor, pathways: Iterable[Pathway], x_mm: fl
     """
     from ..draw import Drawing, Line, Rect, Text
 
-    _, y0, _, y1 = bounding_box(floor.outline)
-    lo, hi = y0 if y_from_mm is None else y_from_mm, y1 if y_to_mm is None else y_to_mm
-    tiles = [t for t in floor.tiles if t.box[0] <= x_mm < t.box[2] and t.box[1] < hi
-             and t.box[3] > lo]  # fmt: skip
+    v = _View(line.start, line.direction)
+    lo, hi = sorted((v.u(line.start), v.u(line.end)))
+    (cx0, cy0, cx1, cy1), k = bounding_box((line.start, line.end)), abs(line.direction[1])
+    cut = (cx0 - k, cy0 - (1 - k), cx1 + k, cy1 + (1 - k))  # 1 mm each side of the line
+    tiles = [t for t in floor.tiles if boxes_overlap(t.box, cut)]
     if not tiles:
-        raise RaisedFloorError(f"The cut at x = {x_mm:g} mm misses the floor.")
+        raise RaisedFloorError(f"The section line {line.name} misses the floor.")
     room, h = space(floor), floor.height_mm
     em = min((hi - lo) / 45, h / 9)
-    line, ink, steel = em / 14, "#1a202c", "#4a5568"
-    d = Drawing(title=title or "Section through the raised floor", stroke=line, font=em)
-    d.add(Rect(lo, h, hi - lo, 1.5 * em, fill="#cbd5e0", stroke=ink, width=line, layer="spaces"))
+    pen, ink, steel = em / 14, "#1a202c", "#4a5568"
+    d = Drawing(title=title or f"Section {line.name}–{line.name} through the raised floor",
+                stroke=pen, font=em)  # fmt: skip
+
+    def band(b: Box, low: float, high: float) -> tuple[float, float, float, float]:
+        r = _band(v, b, low, high, "")
+        a, c = max(r.x, lo), min(r.x + r.w, hi)
+        return a, r.y, c - a, r.h
+
+    d.add(Rect(lo, h, hi - lo, 1.5 * em, fill="#cbd5e0", stroke=ink, width=pen, layer="spaces"))
     d.add(Text((lo + hi) / 2, h + 0.75 * em, "Slab", em * 0.8, color=ink, layer="notes"))
     deep, panel_mm = -room.top_mm, -room.top_mm * 0.55
-    behind = max(t.box[2] for t in tiles)
+    side, ahead = (0 if line.direction[1] else 1), sum(line.look) > 0
+    behind = max(t.box[side + 2] for t in tiles) if ahead else min(t.box[side] for t in tiles)
     base, post = _rule("base-mm"), _post_mm()
     for p in floor.pedestals:
-        if abs(p.x_mm - behind) > COINCIDENT_MM or not lo <= p.y_mm <= hi:
+        at, u = (p.x_mm, p.y_mm), v.u((p.x_mm, p.y_mm))
+        if abs(at[side] - behind) > COINCIDENT_MM or not lo <= u <= hi:
             continue
-        d.add(Rect(p.y_mm - post / 2, deep, post, h - deep, fill="#a0aec0", stroke=steel,
-                   width=line, layer="underfloor/pedestals", title=p.name),
-              Rect(p.y_mm - base / 2, h - em / 5, base, em / 5, fill=steel, stroke="none",
+        d.add(Rect(u - post / 2, deep, post, h - deep, fill="#a0aec0", stroke=steel, width=pen,
+                   layer="underfloor/pedestals", title=p.name),
+              Rect(u - base / 2, h - em / 5, base, em / 5, fill=steel, stroke="none",
                    layer="underfloor/pedestals"))  # fmt: skip
     for t in tiles:
-        a, b = max(t.box[1], lo), min(t.box[3], hi)
-        d.add(Rect(a, 0, b - a, panel_mm, fill="#edf2f7" if t.cut else "#ffffff", stroke=ink,
-                   width=line, layer="underfloor/panels", title=f"{t.name}: {t.panel.label}"),
-              Rect(a, panel_mm, b - a, deep - panel_mm, fill="#e2e8f0", stroke=steel, width=line,
+        x, y, w, tall = band(t.box, -panel_mm, 0)
+        d.add(Rect(x, y, w, tall, fill="#edf2f7" if t.cut else "#ffffff", stroke=ink, width=pen,
+                   layer="underfloor/panels", title=f"{t.name}: {t.panel.label}"),
+              Rect(x, panel_mm, w, deep - panel_mm, fill="#e2e8f0", stroke=steel, width=pen,
                    layer="underfloor/panels"),
-              Text((a + b) / 2, -0.7 * em, t.name, em * 0.7, color=steel,
+              Text(x + w / 2, -0.7 * em, t.name, em * 0.7, color=steel,
                    layer="dimensions"))  # fmt: skip
-    for a, b, c, e in floor.cutouts:
-        if a <= x_mm <= c and e > lo and b < hi:
-            s, t_ = max(b, lo), min(e, hi)
-            d.add(Rect(s, 0, t_ - s, panel_mm, fill="#2d3748", stroke=ink, width=line,
+    for hole in floor.cutouts:
+        if boxes_overlap(hole, cut):
+            d.add(Rect(*band(hole, -panel_mm, 0), fill="#2d3748", stroke=ink, width=pen,
                        layer="underfloor/panels", title="Cable cutout"))  # fmt: skip
-    for w in _ours(pathways):
-        for a, b, c, e in w.boxes():
-            if not a <= x_mm <= c or e <= lo or b >= hi:
+    for way in _ours(layout.pathways):
+        for b in way.boxes():
+            if not boxes_overlap(b, cut):
                 continue
-            top, low = -w.elevation_mm - w.depth_mm, -w.elevation_mm
-            label = low + 0.7 * em if low + 1.2 * em < h else top - 0.7 * em
-            s, t_ = max(b, lo), min(e, hi)
-            d.add(Rect(s, top, t_ - s, w.depth_mm, fill=_FILL.get(w.service, _FILL["telecom"]),
-                       stroke=_LINE.get(w.service, _LINE["telecom"]), width=2 * line,
-                       layer="pathways", title=w.name),
-                  Text((s + t_) / 2, label, w.name, em * 0.7, color=ink, halo="#ffffff",
+            x, y, w, tall = band(b, way.elevation_mm, way.elevation_mm + way.depth_mm)
+            low = y + tall
+            label = low + 0.7 * em if low + 1.2 * em < h else y - 0.7 * em
+            d.add(Rect(x, y, w, tall, fill=_FILL[way.service], stroke=_LINE[way.service],
+                       width=2 * pen, layer="pathways", title=way.name),
+                  Text(x + w / 2, label, way.name, em * 0.7, color=ink, halo="#ffffff",
                        layer="notes"))  # fmt: skip
     x = lo - 1.2 * em
-    d.add(Line(x, deep, x, h, stroke=steel, width=line, layer="dimensions"))
+    d.add(Line(x, deep, x, h, stroke=steel, width=pen, layer="dimensions"))
     for y in (deep, h):
-        d.add(Line(x - em / 3, y, x + em / 3, y, stroke=steel, width=line, layer="dimensions"))
+        d.add(Line(x - em / 3, y, x + em / 3, y, stroke=steel, width=pen, layer="dimensions"))
     d.add(Text(x - 0.7 * em, (deep + h) / 2, _mm(room.clear_mm), em * 0.7, color=steel,
                rotate=-90, layer="dimensions"))  # fmt: skip
     if title:
