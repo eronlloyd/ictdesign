@@ -264,3 +264,53 @@ source = "Planning default: a floor 15 percent larger than its spaces, for corri
 slug = "floor-load-kn-m2"
 value = 12
 source = "Planning default: a 12 kN/m² floor rating, as in the capacity plan example; take from the structural design"
+
+[[default]]
+slug = "power-paths"
+value = 4
+source = "OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 18.7 and 18.8: four feeds with their own UPS over each row, of which three carry the load; set 2 for A and B feeds"
+
+[[default]]
+slug = "power-spare-paths"
+value = 1
+source = "OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.8: 3+1 feed redundancy, so the load is carried with one path lost"
+
+[[default]]
+slug = "busway-voltage-v"
+value = 415
+source = "Planning default: 415 V three-phase between lines, within the 400 to 480 V input of the OCP Mt. Diablo power rack (table 2) and the 346 to 480 V of a 33 kW power shelf; set from the electrical design"
+
+[[default]]
+slug = "busway-utilization-pct"
+value = 80
+source = "Planning default: a busway loaded to 80 % of its rating, as a continuous load on an 80 % rated breaker is taken (NEC's 125 % rule); 100 where the breaker ahead of it is rated for it"
+
+[[default]]
+slug = "busway-gap-mm"
+value = 100
+source = "Planning default: 100 mm between busways, side by side and one above the other, for tap boxes and hands; set from the busway's installation manual"
+
+[[default]]
+slug = "cdu-spare"
+value = 1
+source = "Planning default: one coolant distribution unit more than each pod needs, so one can be serviced; set from the mechanical design"
+
+[[default]]
+slug = "power-rack-spare"
+value = 1
+source = "Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design"
+
+[[default]]
+slug = "power-rack-efficiency-pct"
+value = 96.5
+source = "OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V"
+
+[[default]]
+slug = "dc-cable-kw"
+value = 100
+source = "OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.1.3: the larger of its two output cables, 50 or 100 kW each"
+
+[[default]]
+slug = "dc-cable-m"
+value = 5
+source = "OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for"

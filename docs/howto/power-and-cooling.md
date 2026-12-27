@@ -1,0 +1,144 @@
+---
+index: 119
+summary: "coolant distribution units, power racks and busways on a hall's layout, each row and pod checked against its feed, and the heat density of each pod."
+---
+
+# Put power and cooling on a hall plan
+
+A hall of racks at 120 kW or more is often short of power and cooling before it is short of floor.
+[`planning.power_cooling`](../reference/planning/power_cooling.md) takes a layout from
+[the hall planner](plan-a-hall.md) and puts on it what those racks need: coolant distribution units
+(CDUs), busways over the rows and, for racks fed with ±400 V DC, power racks. It then says what doesn't
+fit.
+
+## What it needs
+
+| Data | Where it goes | When left out |
+|---|---|---|
+| What each kind of rack draws, and how much of its heat the coolant takes | `RackLoad` | The rack's power budget or its devices' draw |
+| Which positions are open | `open_places(plan)` | Nothing is placed; the check says how many to keep open |
+| Coolant rise, spares, power paths, voltage | `Services` | [Planning defaults](../reference/data/planning.md), listed as assumed |
+| What a row, a pod or the hall is fed | `Services`: `busways_per_path`, `pod_feed_kw`, `hall_feed_kw` | Busways are counted from the load; the pod's and the hall's feeds are not checked |
+
+The sizes and ratings of the CDU and the power rack come from Open Compute Project specifications in
+[`rack_equipment.toml`](../reference/data/rack_equipment.md), and the busways from
+[`busway.toml`](../reference/data/busway.md).
+
+## See whether the layout can be cooled
+
+The planner's example hall holds eight pods. Its GPU cabinets are taken here as GB200 NVL72 racks:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_file import example
+>>> from ictdesign.planning.floor.search import search
+>>> from ictdesign.planning.power_cooling import RackLoad, open_places, power_and_cooling
+>>> hall = example()
+>>> found = search(**hall.request()).best
+>>> loads = [RackLoad.of_system("*-GPU*", "dgx-gb200"), RackLoad.network("*")]
+>>> plan = power_and_cooling(found.layout, loads, open_places(found.cabling.plan))
+>>> pod = plan.pods[2]
+>>> pod.name, pod.heat_kw, pod.liquid_kw, pod.air_kw, pod.places_needed
+('Pod 1', 4032.0, 3264.0, 768.0, 12)
+>>> [(p.name, p.cdus, p.cdus_needed) for p in plan.pods if p.cdus < p.cdus_needed]
+[('Pod 5', 2, 3), ('Pod 6', 0, 3), ('Pod 7', 0, 3), ('Pod 8', 0, 3)]
+```
+
+Eight pods fit, but half of them can't be cooled: their rows are full, and the open rows elsewhere
+hold too few CDUs. Each pod needs 12 positions: three CDUs and a spare, three positions each.
+
+It is the flow that asks for three CDUs, not the heat. The coolant takes 3,264 kW, which two units of
+2 MW could remove, but at a rise of 10 °C it takes 4,837 L/min, and a unit moves 1,893. A larger rise
+needs fewer:
+
+```pycon
+>>> from ictdesign.planning.power_cooling import Services
+>>> warmer = power_and_cooling(
+...     found.layout, loads, open_places(found.cabling.plan), Services(rise_c=16)
+... )
+>>> warmer.pods[2].flow_lpm, warmer.pods[2].cdus_needed
+(3023.2, 2)
+```
+
+The rise is for the racks' maker and the mechanical engineer to settle.
+
+## Keep positions open in every pod
+
+Name a kind of cabinet that only keeps positions, here `SERVICE`, among the racks a pod shares. The
+planner deals it like the others, and `open_places(..., kept="SERVICE")` gives those positions back:
+
+```pycon
+>>> from dataclasses import replace
+>>> pods = replace(hall.pods, network={"SPINE": 4, "SERVICE": 16})
+>>> found = search(**replace(hall, pods=pods).request()).best
+>>> places = open_places(found.cabling.plan, kept="SERVICE")
+>>> plan = power_and_cooling(found.layout, loads, places)
+>>> len(found.cabling.plan.pods), [p.cdus for p in plan.pods if p.cdus_needed]
+(5, [4, 4, 4, 4, 4])
+>>> for problem in plan.check():
+...     print(problem)
+warning (air): 236 racks leave more than 15 kW each to the room's air, up to 18 kW: give them rear doors or in-row coolers.
+```
+
+Five pods, each with its spare CDU. That is the price of cooling in this room: three pods. In a file for
+`ictutils hall-plan`, the same line is `network = {SPINE = 4, SERVICE = 16}`. A CDU takes three
+positions side by side, and the network racks between them break up some runs, so keep a few more open than
+`places_needed` says.
+
+The warning is about the other 15 % of the heat. A GB200 rack leaves 18 kW to the room's air. Air
+handlers and rear doors are not placed: the plan only says how much they have to take.
+
+## Check each row's power
+
+```pycon
+>>> row = max(plan.rows, key=lambda r: r.load_kw)
+>>> row.name, row.load_kw, row.paths, row.busways_per_path, row.used_pct
+('Row 7', 2480.0, 4, 2, 71.9)
+>>> short = power_and_cooling(
+...     found.layout, loads, places, Services(busway="track-400a", busways_per_path=1)
+... )
+>>> print(next(p for p in short.check() if p.kind == "row"))
+error (row): Row 2 draws 1,098 kW, over the 690 kW of its busways with 1 of 4 paths lost.
+```
+
+By default there are four power paths, of which three carry the row. `hung_kg_per_m` is the weight of a
+row's busways, for the structural engineer. `pod_feed_kw` and `hall_feed_kw` check the pods and the hall
+in the same way.
+
+## Racks fed with DC
+
+`supply="dc"` feeds a rack from power racks instead. They take floor, and their cables should be short:
+
+```pycon
+>>> dc = [RackLoad.of_system("*-GPU*", "dgx-gb200", supply="dc"), RackLoad.network("*")]
+>>> plan = power_and_cooling(found.layout, dc, places)
+>>> [(p.power_racks, p.power_racks_needed) for p in plan.pods if p.power_racks_needed]
+[(5, 4), (5, 4), (5, 4), (5, 4), (5, 4)]
+>>> print(plan.check()[0])
+warning (dc-run): Pod 1 has a rack 10.7 m from its nearest power rack: the drop of its cable is budgeted for 5 m.
+```
+
+A GB200 rack takes AC as it is sold; the DC feed here is to show what a later generation asks of the same
+floor.
+
+## Draw it
+
+```pycon
+>>> from ictdesign.planning.power_cooling import add_heat
+>>> from ictdesign.spaces.floor import floor_plan
+>>> d = add_heat(floor_plan(plan.layout, clearances=False, problems=False), plan)
+```
+
+<!-- output: d as power-and-cooling.svg -->
+![The example hall with five pods shaded by heat density, blue CDUs and purple power racks in the open positions of their rows, busways over the rows, each pod's load written in its aisle, and the assumed values listed below the plan](images/power-and-cooling.svg)
+
+The line under the plan lists what is assumed. `plan.assumptions` has the same with the source of each value
+and who settles it:
+
+```pycon
+>>> rise = plan.assumptions["rise_c"]
+>>> rise.value, rise.owner, rise.status
+(10, 'mechanical', 'assumed')
+```
+
+A value given in `Services` leaves the list, and so does a `RackLoad(..., assumed=False)`.
+`plan.layout` is a layout like any other: [check it](floor-plan.md), or [export it to IFC](ifc.md).
