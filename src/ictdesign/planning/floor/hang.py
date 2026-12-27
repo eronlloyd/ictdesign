@@ -58,6 +58,7 @@ __all__ = ["Body", "Overhead", "Solid", "Spot", "cable_problems", "check_drops",
            "nearest_rack", "open_points", "stations"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least room beside a device and its rods, to reach the nuts
+DEVICE_MM = 250.0  # a device whose size its type does not give
 STRUT_MM = 41.3  # the strut a device is fixed under
 ROOF_MM = 50.0  # how thick a closed aisle's roof is taken to be
 BESIDE_MM = 200.0  # a person's middle comes no nearer than this to a cabinet
@@ -239,6 +240,13 @@ class Overhead:
         """
         high = self.ceiling_mm if spot.on == "structure" else spot.z_mm + body.height_mm
         self.taken.append(Solid(body.name, body.box(spot.at), spot.z_mm, high))
+
+    def keep_clear_of_devices(self) -> None:
+        """Take the places of the devices the layout has at a height already."""
+        for d in self.layout.devices:
+            if d.height_mm:
+                box = Body(d.tag, DEVICE_MM, DEVICE_MM, 1.0, 0.0).box((d.x_mm, d.y_mm))
+                self.taken.append(Solid(d.tag, box, d.height_mm, self.ceiling_mm))
 
     def _top(self, at: Point, z_mm: float) -> float:
         """What the rods hang from: the underside of the beam over a place, or the ceiling."""

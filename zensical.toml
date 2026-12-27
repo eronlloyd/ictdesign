@@ -112,6 +112,7 @@ nav = [
         { "Close the cold or hot aisles" = "howto/close-the-aisles.md" },
         { "Check equipment routes" = "howto/equipment-routes.md" },
         { "Put power and cooling on a hall plan" = "howto/power-and-cooling.md" },
+        { "Hang cameras, access points and lights" = "howto/hall-devices.md" },
         { "Compare two hall layouts" = "howto/compare-hall-layouts.md" },
         { "Reserve areas of a hall's floor" = "howto/reserve-floor-areas.md" },
         { "Say which rows each area may use" = "howto/area-rules.md" },

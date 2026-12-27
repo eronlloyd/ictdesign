@@ -384,7 +384,7 @@ def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True) -> Drawing:
     plan
         The cameras.
     fans
-        Whether to shade what each camera sees.
+        Whether to shade what each camera sees and mark the gaps.
 
     Returns
     -------
@@ -409,7 +409,7 @@ def add_cameras(d: Drawing, plan: CameraPlan, *, fans: bool = True) -> Drawing:
             d.add(Polygon((p.at, *edge), fill=color, stroke=None, style="camera-view", layer=LAYER))
     side = 0.4 * GRID_MM
     d.add(*(Rect(x - side, y - side, 2 * side, 2 * side, fill=GAP, stroke=None, layer="checks")
-            for x, y in plan.gaps))  # fmt: skip
+            for x, y in (plan.gaps if fans else ())))  # fmt: skip
     for c in plan.cameras:
         (x, y), a = c.placement.at, math.radians(c.placement.facing_deg)
         color = "#1d4ed8" if c.job == "floor" else "#9a3412"

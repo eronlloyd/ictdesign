@@ -1,14 +1,18 @@
-"""Where a device can hang over a hall, and the cameras placed there (#1155)."""
+"""Where a device can hang over a hall, and the cameras, access points and lights (#1155)."""
 
 import math
 from dataclasses import replace
 
 import pytest
 
+from ictdesign.errors import ICTDesignError
+from ictdesign.geometry.plan import bounding_box
 from ictdesign.planning.floor.cameras import CameraNeeds, add_cameras, place_cameras
 from ictdesign.planning.floor.hall_file import example, example_texts, loads
-from ictdesign.planning.floor.hall_results import finish, plan, results
+from ictdesign.planning.floor.hall_results import device_plans, finish, plan, results
+from ictdesign.planning.floor.hall_wifi import WirelessNeeds, place_access_points
 from ictdesign.planning.floor.hang import Body, Overhead, check_drops, drop
+from ictdesign.planning.floor.lights import LightNeeds, _Lamp, _Shade, place_lights
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
 from ictdesign.spaces.containment import close_aisles
@@ -205,5 +209,118 @@ def test_the_drawing_marks_the_gaps():
     lay = room(racks=rows())
     found = place_cameras(lay, CameraNeeds(doors="", covered_pct=50))
     before = len(floor_plan(lay).items)
-    d = add_cameras(floor_plan(lay), found, fans=False)
+    d = add_cameras(floor_plan(lay), found)
     assert len(d.items) >= before + len(found.gaps) + 2 * len(found.cameras)
+
+
+# --- access points ----------------------------------------------------------------------------
+
+
+def test_a_row_of_cabinets_dims_the_signal():
+    lay = room(racks=rows())
+    through, open_ = (
+        place_access_points(lay, WirelessNeeds(row_loss_db=loss)) for loss in (25.0, 0.0)
+    )
+    weakest = [min(c.dbm for c in p.cells) for p in (through, open_)]
+    assert weakest[0] < weakest[1]
+    assert open_.covered_pct == 100
+
+
+def test_more_signal_takes_more_access_points():
+    lay = room(racks=rows(), width_mm=40000, depth_mm=30000)
+    counts = [len(place_access_points(lay, WirelessNeeds(signal_dbm=s)).points)
+              for s in (-67.0, -50.0)]  # fmt: skip
+    assert counts[0] < counts[1]
+
+
+def test_a_signal_no_place_can_give_is_a_problem():
+    found = place_access_points(room(racks=rows()), WirelessNeeds(signal_dbm=-10))
+    assert [p.kind for p in found.problems] == ["wifi-gap"]
+
+
+def test_access_points_keep_clear_of_cameras():
+    lay = place_cameras(room(racks=rows()), CameraNeeds(doors="")).layout
+    found = place_access_points(lay)
+    for p in found.points:
+        for d in lay.devices:
+            x, y = p.spot.at
+            assert abs(x - d.x_mm) >= 250 or abs(y - d.y_mm) >= 250
+
+
+@pytest.mark.parametrize("bad", [{"covered_pct": 0}, {"row_loss_db": -1}, {"band": "60 GHz"}])
+def test_wireless_needs_that_make_no_sense(bad):
+    with pytest.raises(ICTDesignError):
+        WirelessNeeds(**bad)
+
+
+# --- lights -----------------------------------------------------------------------------------
+
+
+def test_the_level_under_one_small_light_by_hand():
+    # Straight under a diffuser: lumens x kept / pi candela, over the distance squared.
+    needs = LightNeeds(lux=1, least_pct=0, length_mm=10, apart_mm=20000)
+    found = place_lights(room(width_mm=9000, depth_mm=9000), needs)
+    assert len(found.lights) == 1
+    under = next(e for x, y, e in found.levels if (x, y) == (4500, 4500))
+    assert under == pytest.approx(6000 * 0.8 / math.pi / 1.6**2, rel=1e-3)
+    # 3 m to one side, the cosine counts twice and the distance is longer.
+    aside = next(e for x, y, e in found.levels if (x, y) == (7500, 4500))
+    assert aside == pytest.approx(6000 * 0.8 / math.pi * 1.6**2 / (1.6**2 + 3**2) ** 2, abs=0.05)
+
+
+def test_every_aisle_gets_its_level():
+    found = place_lights(room(racks=rows(), width_mm=11000))
+    assert not found.problems
+    aisle = next(e for e in found.lanes if e.name == "aisle a to b")
+    assert aisle.lux >= 500
+    assert aisle.face_lux >= 200
+    assert min(e for *_, e in found.levels) >= 200
+
+
+def test_cabinets_cast_shadows():
+    needs = LightNeeds(lux=1, face_lux=0, least_pct=0)
+    lay = room(racks=rows())
+    low = place_lights(lay, needs)
+    bare = _Lamp(needs, low.lights[0].spot, True, _Shade(Overhead(room()), needs))
+    shaded = _Lamp(needs, low.lights[0].spot, True, _Shade(Overhead(lay), needs))
+    across = [(x + 0.5, y + 0.5) for x in range(3500, 7000, 700) for y in (1000, 4000, 7000)]
+    assert sum(shaded.lux(*q, 1000) for q in across) < sum(bare.lux(*q, 1000) for q in across)
+
+
+def test_too_dim_a_light_says_so():
+    found = place_lights(room(racks=rows()), LightNeeds(lumens=100))
+    assert {p.kind for p in found.problems} == {"dim", "dark-floor"}
+
+
+def test_lights_hang_under_the_roof_of_a_closed_aisle():
+    lay = close_aisles(room(racks=rows()), "cold", roof=True)
+    found = place_lights(lay)
+    inside = [e for e in found.lights if e.spot.on == "roof"]
+    assert inside
+    assert all(e.spot.under for e in inside)
+
+
+@pytest.mark.parametrize("bad", [{"lux": 0}, {"kept": 0}, {"height_mm": 900}, {"least_pct": 101}])
+def test_light_needs_that_make_no_sense(bad):
+    with pytest.raises(RuleError):
+        LightNeeds(**bad)
+
+
+def test_all_three_in_a_halls_file():
+    hall = replace(example(), cameras=CameraNeeds(), wireless=WirelessNeeds(), lights=LightNeeds())
+    request = hall.request()
+    found = search(**request, target_value=8)
+    found = replace(found, designs=found.designs[:2])
+    made = finish(hall, found.designs)
+    said = results(hall, request["rules"], found, made)
+    best = said["layouts"][0]
+    assert best["wireless"]["covered_pct"] >= 95
+    assert best["lights"]["count"] == len(made[0].lights.lights)
+    assert best["lights"]["watts"] == 45 * best["lights"]["count"]
+    assert "lights" not in said["layouts"][1]  # only the best is worked out
+    assert set(device_plans(made[0])) == {"cameras", "wireless", "lights"}
+    # Nothing hangs in a light's place.
+    lights = [bounding_box(k.outline) for k in made[0].layout.floor.keepouts
+              if k.kind == "lighting"]  # fmt: skip
+    for d in made[0].layout.devices:
+        assert not any(a < d.x_mm < c and b < d.y_mm < e for a, b, c, e in lights)

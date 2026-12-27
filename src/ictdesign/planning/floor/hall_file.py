@@ -22,6 +22,10 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``planning.floor.racking``); leave it out and they hang from the building;
 * ``[cameras]``: security cameras at the doors and over the floor, and what they must do
   (``planning.floor.cameras``); leave it out and there are none;
+* ``[wireless]``: Wi-Fi access points, and how strong the signal must be over the floor
+  (``planning.floor.hall_wifi``); leave it out and there are none;
+* ``[lights]``: lights, and how bright each aisle and corridor must be (``planning.floor.lights``);
+  leave it out and there are none;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -59,6 +63,8 @@ from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
 from .cameras import CameraNeeds, CameraPlan, place_cameras
 from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
+from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
+from .lights import LightNeeds, LightPlan, place_lights
 from .pod_cables import PodCable
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
@@ -225,6 +231,8 @@ class HallFile:
     distribution: HallDistribution | None = None
     racking: HallRacking | None = None
     cameras: CameraNeeds | None = None
+    wireless: WirelessNeeds | None = None
+    lights: LightNeeds | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -413,6 +421,37 @@ class HallFile:
             The cameras, or None when the file asks for none.
         """
         return place_cameras(layout, self.cameras) if self.cameras else None
+
+    def cover(self, layout: Layout) -> WirelessPlan | None:
+        """The access points ``[wireless]`` asks for over a layout.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed, its racking up and what hangs
+            already among its devices.
+
+        Returns
+        -------
+        WirelessPlan | None
+            The access points, or None when the file asks for none.
+        """
+        return place_access_points(layout, self.wireless) if self.wireless else None
+
+    def light(self, layout: Layout) -> LightPlan | None:
+        """The lights ``[lights]`` asks for over a layout.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed and its racking up.
+
+        Returns
+        -------
+        LightPlan | None
+            The lights, or None when the file asks for none.
+        """
+        return place_lights(layout, self.lights) if self.lights else None
 
     def equipment_routes(self, layout: Layout) -> list[EquipmentRoutes]:
         """The routes of each load ``[equipment]`` names through a layout.
