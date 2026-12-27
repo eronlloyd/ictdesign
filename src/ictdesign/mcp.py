@@ -16,7 +16,8 @@ longer than ``api.MAX_SECONDS`` comes back as a tool error.
 - Tools: ``lookup``; ``check_assembly``, ``check_channel``, ``check_rack``,
   ``check_cross_connect``; ``power_budget``; ``plan_ip`` and ``check_ip``; ``render``; and
   ``design_edit``, ``design_check``, ``design_from_text`` and
-  ``design_from_drawing`` for a whole design (``ictdesign.design``).
+  ``design_from_drawing`` for a whole design (``ictdesign.design``); and ``hall_example`` and
+  ``hall_plan`` to lay out a data hall (``ictdesign.planning.floor``).
 - Resources: each data table as JSON (``ictdesign://tables/{table}``), each model's JSON
   Schema (``ictdesign://schemas/{model}``), the identifier and polarity rules
   (``ictdesign://rules/{topic}``) and a guide to the text forms (``ictdesign://guide``).
@@ -71,6 +72,12 @@ Have a drawing instead? design_from_drawing(data) gives the design an SVG (its t
 DXF or PNG (base64) carries, when it was drawn with its design inside. For a large file, run
 the command `ictutils design FILE -o design.json` where you can, rather than send it.
 
+Hall plan (hall_example, hall_plan): two TOML texts, the hall (room, columns, doors, pods,
+cables, trays) and its rules (settings, limits, goals). Start from hall_example(), change the
+numbers and call hall_plan(hall, rules). Every value in the example is made up: say so, and ask
+the person for theirs. A room from a building model, a large hall, or advice on which rule to
+change needs the command `ictutils hall-plan`.
+
 Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
 TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
 polarity methods.
@@ -115,6 +122,12 @@ TOOLS: dict[str, tuple[Any, str]] = {
                             "SVG, DXF or PNG carries, if it was drawn with its design inside: "
                             "the SVG's text, or another file as base64. Says whether the "
                             "drawing was edited since."),
+    "hall_example": (api.hall_example, "A small made-up data hall and its rules, as two TOML "
+                     "texts to change and give to hall_plan. Comments say what each part is."),
+    "hall_plan": (api.hall_plan, "Fit pods, MDAs, trays and corridors around a data hall's "
+                  "columns and doors: the best layouts under the rules, what each goal and limit "
+                  "measures, the most pods the room could hold, notes on cable lengths, "
+                  "containment and equipment routes, and a floor plan as SVG when svg is true."),
 }  # fmt: skip
 
 _PLAN_CHANNEL = """\

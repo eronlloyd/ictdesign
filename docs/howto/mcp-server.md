@@ -40,7 +40,7 @@ A client configured by a JSON file, such as Claude Desktop, takes the same comma
 }
 ```
 
-The agent then sees thirteen tools, a guide to the text forms (also sent as the server's
+The agent then sees fifteen tools, a guide to the text forms (also sent as the server's
 instructions), each data table and JSON Schema as a resource, the identifier and polarity
 rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 [`api.rules`](../reference/api.md)), and two prompts.
@@ -57,6 +57,7 @@ rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
 | `render` | an assembly, channel, rack or cross-connect drawn as SVG |
 | `design_edit`, `design_check`, `design_from_text` | a whole design as one document |
 | `design_from_drawing` | the design a [smart drawing](smart-drawings.md) carries, from an SVG's text or a PDF, DXF or PNG as base64 |
+| `hall_example`, `hall_plan` | the best layouts of a data hall under a rule file, and a floor plan of the best |
 
 The prompts are `plan_channel` (plan, check and draw a fiber channel) and `review_rack`.
 
@@ -182,6 +183,28 @@ text)` draws it, and in Python the design draws the same way:
 
 The design document is a model record like any other, so `serialize.dumps` saves it and
 its [JSON Schema](../schemas/design-1.schema.json) checks it.
+
+## Plan a data hall
+
+`hall_plan` runs the search behind [`ictutils hall-plan`](plan-a-hall.md). It takes the hall and its
+rules as two TOML texts, and `hall_example` gives a made-up pair to change:
+
+```pycon
+>>> from ictdesign import api
+>>> e = api.hall_example()
+>>> r = api.hall_plan(e["hall"], e["rules"], svg=True)
+>>> r["ok"], r["finished"], r["most_pods_possible"]
+(True, True, 9)
+>>> r["layouts"][0]["goals"]
+{'pods': 8, 'tray-room': 22.3}
+>>> r["svg"].startswith("<svg")
+True
+```
+
+The rules decide which layout is best, so a person can read and change what the agent optimizes for.
+Each call searches for 15 seconds at most, says whether it `finished`, and plans a room up to
+`api.MAX_HALL_M` long. It reads no files. For a room from a building model, a larger hall or advice on
+which rule to change, have the agent run the command.
 
 ## Test the server and an agent's work
 
