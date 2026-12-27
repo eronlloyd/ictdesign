@@ -59,8 +59,9 @@ from .problems import Problem
 if TYPE_CHECKING:
     from .draw.store import Revision
 
-__all__ = ["Change", "Round", "Version", "VersionError", "at", "check", "diff", "find", "restore",
-           "round_note", "rounds", "save", "unsaved", "versions"]  # fmt: skip
+__all__ = ["Change", "Round", "Version", "VersionError", "at", "check", "diff", "find",
+           "for_drawing", "restore", "round_note", "rounds", "save", "unsaved",
+           "versions"]  # fmt: skip
 
 FOLDER = packages.VERSIONS
 OBJECTS = FOLDER + "objects/"
@@ -115,6 +116,13 @@ class Version:
     def kind(self) -> str:
         """``issue`` when it has a purpose, else ``checkpoint``."""
         return "issue" if self.purpose else "checkpoint"
+
+    @property
+    def said(self) -> str:
+        """The version in a few words: ``issue C01, for construction, 2026-12-10, by Sam``."""
+        purpose = self.purpose[:1].lower() + self.purpose[1:]
+        by = f"by {self.by}" if self.by else ""
+        return ", ".join(x for x in (f"{self.kind} {self.name}", purpose, self.date, by) if x)
 
     @property
     def id(self) -> str:
@@ -340,6 +348,53 @@ def at(p: Package, name: str) -> Package:
         return packages.from_contents({**packages.contents(Package(p.name)), **out})
     except packages.PackageError as e:
         raise VersionError(f"Version {name} can't be opened. {e}") from None
+
+
+def for_drawing(p: Package, name: str, *kinds: str) -> tuple[Any, ...]:
+    """What a drawing of a version carries: give it as ``design`` to ``pdf_file``, ``svg_file``,
+    ``SheetSet.pdf`` and the rest, and the file says which version it shows (``draw.embed``).
+
+    >>> from ictdesign import package
+    >>> from ictdesign.design import Design, add_rack
+    >>> from ictdesign.draw import Drawing, Rect
+    >>> from ictdesign.draw.embed import read_design
+    >>> from ictdesign.draw.svg import svg_file
+    >>> d = add_rack(Design("TR-1"), "R1", "generic-2-post-45u")
+    >>> p = save(package.package("TR-1", d), "C01", purpose="For construction")
+    >>> sheet = Drawing().add(Rect(0, 0, 60, 20))
+    >>> back = read_design(svg_file(sheet, design=for_drawing(p, "C01")))
+    >>> back.design == d, back.version == find(p, "C01")
+    (True, True)
+
+    Parameters
+    ----------
+    p
+        The package.
+    name
+        The version's name.
+    kinds
+        The kinds of record to carry, by their names in ``serialize.MODELS`` (``"layout"``); all
+        of them when none is given. Files that are no record, such as photos, are left out.
+
+    Returns
+    -------
+    tuple
+        The version's records and, last, the version.
+
+    Raises
+    ------
+    VersionError
+        There is no such version, it can't be opened, or it has no such record.
+    """
+    held = at(p, name).records.values()
+    for kind in kinds:
+        if not any(serialize.model_name(r) == kind for r in held):
+            has = ", ".join(sorted({serialize.model_name(r) for r in held})) or "no records"
+            raise VersionError(f"Version {name} has no {kind}: it has {has}.")
+    out = [r for r in held if not kinds or serialize.model_name(r) in kinds]
+    if not out:
+        raise VersionError(f"Version {name} has no records for a drawing to carry.")
+    return (*out, find(p, name))
 
 
 def _fits(path: str, digest: str, data: bytes) -> bool:

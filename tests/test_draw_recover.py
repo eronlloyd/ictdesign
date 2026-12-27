@@ -159,9 +159,11 @@ def test_designs_in_a_folder_with_their_versions(tmp_path):
     (tmp_path / "junk.json").write_text("{}")
     (tmp_path / "bad.ict").write_bytes(b"no")
     found = designs_in(tmp_path)
-    assert set(found) == {"other.json", "sub/l1.ict", "sub/l1.ict, version For permit"}
+    whole = "sub/l1.ict, version For permit"
+    part = f"{whole} (design.ict.json)"
+    assert set(found) == {"other.json", "sub/l1.ict", whole, part}
     issued = recover(to_dxf(SHEET, design=D), known=found).source
-    assert issued.name == "sub/l1.ict, version For permit" and issued.model == D
+    assert issued.name == part and issued.model == D
     with pytest.raises(EmbedError, match="There is no"):
         designs_in(tmp_path / "none")
 

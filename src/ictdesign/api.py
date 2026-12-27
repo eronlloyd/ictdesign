@@ -513,7 +513,8 @@ def design_from_drawing(data: str) -> dict:
         and its problems, with the ``id`` a design stamp prints, the ``library`` version that
         wrote it, and whether the drawing still ``matches`` it (None when that can't be told).
         An edited drawing gives a warning of kind ``drawing``. ``records`` names what else the
-        file carries.
+        file carries, and ``version`` the saved version or issue the drawing shows, when it
+        says.
     """
     import base64
     import binascii
@@ -547,13 +548,16 @@ def design_from_drawing(data: str) -> dict:
         return _failed(ApiError(f"The file carries {len(found)} designs ({ids}): send the page "
                                 "or drawing of one at a time."))  # fmt: skip
     one = found[0]
-    said = {"id": one.id, "library": one.library, "matches": one.matches}
+    said: dict[str, Any] = {"id": one.id, "library": one.library, "matches": one.matches}
+    if (v := one.version) is not None:
+        said["version"] = {"name": v.name, "kind": v.kind, "purpose": v.purpose, "date": v.date,
+                           "by": v.by, "note": v.note}  # fmt: skip
     designs = [r for r in one.records if isinstance(r, Design)]
-    others = [model_name(r) for r in one.records if not isinstance(r, Design)]
+    others = [model_name(r) for r in one.records if not isinstance(r, Design) and r is not v]
     if len(designs) != 1:
         what = f"{len(designs)} designs" if designs else "no design document"
         return _result([f"The file carries {what}, but one is needed; it holds "
-                        f"{', '.join(model_name(r) for r in one.records)}."],
+                        f"{', '.join(model_name(r) for r in one.records if r is not v)}."],
                        records=others, **said)  # fmt: skip
     problems: list[Any] = list(check(designs[0]))
     if one.matches is False:

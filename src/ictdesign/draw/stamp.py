@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ICTDesignError
-from .embed import _digest, _is_pdf, _source
+from .embed import _id, _is_pdf, _source
 from .links import LinkError, check_href
 from .shapes import Group, Meta, Rect, Text
 
@@ -59,7 +59,8 @@ def design_id(design: Any) -> str:
     """The id of a design: the first twelve hexadecimal digits of the hash that
     ``draw.embed`` records with it. Any change to the design gives another id, and so may a new
     version of the library that writes the model differently: for a design read from a file, use
-    ``Embedded.id``, which is the id it was written with.
+    ``Embedded.id``, which is the id it was written with. With a version among the models
+    (``versions.for_drawing``), it is the version's id, the same on every sheet of an issue.
 
     Parameters
     ----------
@@ -76,7 +77,7 @@ def design_id(design: Any) -> str:
     models = list(design) if isinstance(design, list | tuple) else [design]
     if not models:
         raise StampError("Give at least one model to stamp.")
-    return _digest([to_dict(m) for m in models]).removeprefix("sha256:")[:12]
+    return _id([to_dict(m) for m in models])
 
 
 @dataclass(frozen=True, slots=True)

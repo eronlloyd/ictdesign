@@ -922,14 +922,20 @@ def _holds(model) -> str:
     """A model in a few words: ``design “Level 1”: 1 rack, 2 devices, 1 cable``."""
     from .design import Design
     from .serialize import model_name
+    from .spaces.floor import Layout
 
     name = getattr(model, "name", "")
     said = model_name(model) + (f" “{name}”" if isinstance(name, str) and name else "")
-    if not isinstance(model, Design):
+    if isinstance(model, Layout):
+        counts = [(len(model.spaces), "space"), (len(model.racks), "rack"),
+                  (len(model.pathways), "pathway"), (len(model.outlets), "outlet"),
+                  (len(model.devices), "device")]  # fmt: skip
+    elif isinstance(model, Design):
+        counts = [(len(model.spaces), "space"), (len(model.racks), "rack"),
+                  (sum(len(r.devices) for r in model.racks), "device"),
+                  (len(model.cables), "cable")]  # fmt: skip
+    else:
         return said
-    counts = [(len(model.spaces), "space"), (len(model.racks), "rack"),
-              (sum(len(r.devices) for r in model.racks), "device"),
-              (len(model.cables), "cable")]  # fmt: skip
     return f"{said}: {', '.join(_count(n, one) for n, one in counts if n) or 'empty'}"
 
 
@@ -937,18 +943,26 @@ def _save_embedded(one, path: str, out) -> None:
     """The records as one JSON file, or as a ``*.ict`` package; ``-`` prints the JSON."""
     from . import package, serialize
 
+    version = one.version
+    records = [r for r in one.records if r is not version]
     if path.endswith(".ict"):
-        name = next((n for r in one.records if isinstance(n := getattr(r, "name", ""), str) and n),
+        name = next((n for r in records if isinstance(n := getattr(r, "name", ""), str) and n),
                     "")  # fmt: skip
         try:
-            data = package.dumps(package.package(name, *one.records))
+            if version is None:
+                held = package.package(name, *records)
+            else:  # each record under the name the version has it by
+                paths = {digest: file for file, digest in version.files.items()}
+                held = package.Package(name, {paths[serialize.content_hash(r)]: r
+                                              for r in records})  # fmt: skip
+            data = package.dumps(held)
         except package.PackageError as e:
             raise InputError(str(e)) from None
         _write(path, data)
         return
-    if len(one.records) > 1:
-        raise InputError(f"the design holds {len(one.records)} records; write it to a .ict file")
-    text = serialize.dumps(one.records[0]).rstrip("\n") + "\n"
+    if len(records) > 1:
+        raise InputError(f"the design holds {len(records)} records; write it to a .ict file")
+    text = serialize.dumps(records[0]).rstrip("\n") + "\n"
     if path == "-":
         out.write(text)
     else:
@@ -1022,7 +1036,8 @@ def cmd_design(args, out, err, stdin) -> int:
         lines += [
             f"Design {one.id}, embedded by ictdesign {one.library}",
             f"  Drawing: {says[one.matches]}",
-            *(f"  Holds: {_holds(r)}" for r in one.records),
+            *([f"  Shows: {one.version.said}"] if one.version else []),
+            *(f"  Holds: {_holds(r)}" for r in one.records if r is not one.version),
         ]
     if not chosen:
         lines.append(f"{args.file} carries no design.")
@@ -1031,8 +1046,11 @@ def cmd_design(args, out, err, stdin) -> int:
     if args.strip:
         lines.append(f"Wrote {args.strip}, without the design")
     said = {"designs": [{"id": e.id, "library": e.library, "matches": e.matches,
+                         "version": {"id": e.version.id, "kind": e.version.kind,
+                                     **_record_data(e.version)} if e.version else None,
                          "records": [{"model": model_name(r), "holds": _holds(r)}
-                                     for r in e.records]} for e in chosen]}  # fmt: skip
+                                     for r in e.records if r is not e.version]}
+                        for e in chosen]}  # fmt: skip
     if args.out != "-":
         _emit(out, said, args.json, "\n".join(lines))
     if args.strip and not args.out:
