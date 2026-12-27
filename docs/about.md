@@ -28,12 +28,12 @@ and I often outperformed the larger organizations we dealt with, most of which m
 infrastructure in spreadsheets, Visio and Google Earth.
 
 Then I moved into consulting in the architecture, engineering and construction (AEC) industry, and
-to tools like Autodesk Revit, Navisworks and Bluebeam Revu. I spent all my time on hyperscale data centers,
-and none of those tools took ICT design past static geometry on drawings. Revit was the most
-frustrating. It didn't treat telecom infrastructure as true systems, the way it does mechanical,
-electrical and plumbing, so I couldn't track pathways, cabling and IT equipment the way an
-electrical designer tracks equipment and circuits. I built some early tools with pyRevit, but they
-were only workarounds, and I soon tired of them.
+to tools like Autodesk Revit, Navisworks and Bluebeam Revu. I spent all my time on hyperscale data
+centers, and none of those tools took ICT design past static geometry on drawings. Revit was the
+most frustrating. It didn't treat telecom infrastructure as true systems, the way it does
+mechanical, electrical and plumbing, so I couldn't track pathways, cabling and IT equipment the way
+an electrical designer tracks equipment and circuits. I built some early tools with pyRevit, but
+they were only workarounds, and I soon tired of them.
 
 I knew ICT deserved better. I had plenty of ideas from a decade of experience, but they hadn't
 come together until now.
