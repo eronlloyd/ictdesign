@@ -161,7 +161,8 @@ def size_for(lines: Sequence[CableLine], *, most_pct: float | None = None) -> Pr
             return product(s.product)
     big = sizes()[-1]
     raise RacewayError(f"{sum(line.count for line in lines)} cords fill the largest raceway, "
-                       f"{big.product}, to {fill_pct(big.product, lines):.0f} %, over {limit:g} %. "
+                       f"{big.product}, to {fmt(fill_pct(big.product, lines), "pct", places=0)}, "
+                       f"over {fmt(limit, 'pct', places=0)}. "
                        "Run two.")  # fmt: skip
 
 

@@ -181,7 +181,7 @@ class Graph:
 # Every data file a route depends on, read when the graph is built or a route is judged: its
 # rows go into every graph's stamp, so a changed row changes every stamp it could change.
 DATA_FILES = ("routing_rules", "bend_radius", "pathway_components", "tray_fittings",
-              "tray_sections", "support_rules", "ceiling_assumptions", "cables",
+              "tray_sections", "tray_accessories", "support_rules", "ceiling_assumptions", "cables",
               "conduit_dimensions", "conduit_fittings")  # fmt: skip
 
 
