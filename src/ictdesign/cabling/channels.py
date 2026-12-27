@@ -1054,7 +1054,8 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
     if runs is None:  # a page's header gives the scale instead
         d.add(Text(x_last, y + 13, "Not to scale", 2.4, anchor="end", style="quiet",
                    layer="notes"))  # fmt: skip
-    y += 16 if runs is None else 10
+    # the table clears the channel's dimension, which is drawn 3 mm under its points
+    y += 16 if runs is None or wavelength_nm or mhz else 10
     if wavelength_nm or mhz:
         head = (f"Insertion loss at {mhz:g} MHz (TIA-568.2-D limits)" if mhz
                 else f"Loss at {wavelength_nm} nm (TIA-568.3 maxima)")  # fmt: skip

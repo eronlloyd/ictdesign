@@ -9,7 +9,7 @@ import pytest
 from ictdesign.cabling.assemblies import assembly
 from ictdesign.cabling.channels import Channel, Equipment, Part, channel_drawing, channel_pages
 from ictdesign.draw import Drawing, Line, Rect, Text, svg_file
-from ictdesign.draw.drawing import walk
+from ictdesign.draw.drawing import shape_bounds, walk
 from ictdesign.draw.paginate import (
     PaginateError,
     cut_spans,
@@ -18,7 +18,8 @@ from ictdesign.draw.paginate import (
     paginate,
     plan,
 )
-from ictdesign.draw.shapes import Group
+from ictdesign.draw.shapes import Dim, Group
+from ictdesign.draw.transform import Transform
 from ictdesign.precision import COINCIDENT_MM
 
 
@@ -320,3 +321,44 @@ def test_a_cassette_names_the_duplex_port_this_channel_takes():
     assert {"Port 4", "Ports 1–3: other channels", "Ports 5–6: other channels"} <= words
     too_far = replace(ch, items=(*ch.items[:2], Part("cassette-mpo12-lc12", port=7), trunk))
     assert "count" in [p.kind for p in too_far.problems()]
+
+
+def _boxes(page: Drawing) -> dict[str, tuple[float, float, float, float]]:
+    """The words of a page's match lines, each with its box."""
+    out = {}
+    for item in page.items:
+        if isinstance(item, Group) and item.title.startswith("Match line"):
+            [words] = [t for t in item.items if isinstance(t, Text) and len(t.text) > 1]
+            out[words.text] = shape_bounds(words, Transform(), 2.4)
+    return out
+
+
+@pytest.mark.parametrize(
+    ("paper", "orientation"), [("letter", "landscape"), ("tabloid", "portrait")]
+)
+def test_match_line_words_never_print_over_each_other(paper, orientation):
+    """A coiled backbone alone on a short strip has words from both its match lines (#1090)."""
+    channel = long_channel(120.0)
+    for page in channel_pages(channel, paper, orientation=orientation, scale=10):
+        for (a, box_a), (b, box_b) in itertools.combinations(_boxes(page).items(), 2):
+            across = min(box_a[2], box_b[2]) - max(box_a[0], box_b[0])
+            down = min(box_a[3], box_b[3]) - max(box_a[1], box_b[1])
+            assert across <= 0 or down <= 0, f"{a!r} over {b!r}"
+
+
+def test_words_wider_than_their_strip_stay_on_the_page():
+    d = Drawing(view=(0.0, 0.0, 490.0, 20.0), title="Run")
+    d.add(Line(0, 10, 490, 10))
+    keep = [(0, 230), (260, 490)]  # leaves a short strip between two long ones
+    pages = paginate(d, "letter", keep=keep, at=lambda x: f"{x:.0f} mm along a very long run name")
+    for page in pages:
+        for words, (x0, _, x1, _) in _boxes(page).items():
+            assert 0 < x0 < x1 < page.view[2], words
+
+
+def test_the_loss_table_clears_the_channel_dimension():
+    d = channel_pages(long_channel(), "letter", scale=10, wavelength_nm=1310)[0]
+    [body] = [g for g in d.items if isinstance(g, Group) and g.clip]
+    [head] = [t for t in body.items if isinstance(t, Text) and t.text.startswith("Loss at")]
+    dims = [i for i in body.items if isinstance(i, Dim) and i.text.startswith("Channel")]
+    assert dims[0].y1 - dims[0].offset < shape_bounds(head, Transform(), 2.6)[1]

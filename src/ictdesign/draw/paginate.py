@@ -49,6 +49,7 @@ KEY_MM = 18.0  # the key of the whole drawing, under the title
 FOOTER_MM = 5.0  # the credit line at the foot of a page
 BODY_TOP_MM = 9.0  # under the key, room for the first strip's bubbles
 GAP_MM = 14.0  # between strips on a page: a mark's words under one, the bubble over the next
+WORDS_MM = 3.2  # a line of the words under a strip
 BUBBLE_MM = 2.4  # a continuation mark's bubble radius
 CLEAR_MM = 3.0  # a cut stays this far from what it must not cut
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # I and O left out, as grid lines leave them out
@@ -424,13 +425,14 @@ def paginate(d: Drawing, paper_name: str | Paper = "letter", *, orientation: str
             page.add(Group(tuple(d.items), t, title=f"{title}, {s.x0:.0f} to {s.x1:.0f}",
                            clip=(s.x0, vy, s.x1 - s.x0, vh)))  # fmt: skip
             k = strips.index(s)
+            left = bx + 2.0  # how far left the words under the strip may reach
             if k > 0:  # continued from the strip before, at its cut
                 prev = strips[k - 1]
-                _mark(page, ox + prev.x1 * scale, y, strip_h, _letter(k - 1), "from", prev, s,
-                      at(prev.x1) if at else "", anchor)  # fmt: skip
+                left = _mark(page, ox + prev.x1 * scale, y, strip_h, _letter(k - 1), "from", prev,
+                             s, at(prev.x1) if at else "", anchor)  # fmt: skip
             if k + 1 < len(strips):
                 _mark(page, ox + s.x1 * scale, y, strip_h, _letter(k), "on", strips[k + 1], s,
-                      at(s.x1) if at else "", anchor)  # fmt: skip
+                      at(s.x1) if at else "", anchor, left=left, edge=bx + 2.0)  # fmt: skip
             y += strip_h + GAP_MM
         out.append(page)
     return out
@@ -471,9 +473,13 @@ def _key(page: Drawing, d: Drawing, strips: Sequence[Strip], n: int, box) -> Non
 
 
 def _mark(page: Drawing, x: float, y: float, h: float, letter: str, way: str, other: Strip,
-          this: Strip, where: str, anchor: str) -> None:  # fmt: skip
+          this: Strip, where: str, anchor: str, *, left: float = 0.0,
+          edge: float = 0.0) -> float:  # fmt: skip
     """A continuation mark at x down the strip from y: the match line, its lettered bubble
-    over the strip and the words under it, linked to the page ``other`` is on."""
+    over the strip and the words under it, linked to the page ``other`` is on; returns where the
+    words end. An ``on`` mark's words end at the match line. On a strip too short for them beside
+    the words that end at ``left``, they go on a line of their own, from ``edge`` when they are
+    wider than the strip."""
     same = other.page == this.page
     if way == "on":
         words = "continues below" if same else f"continues on {other.page}"
@@ -484,16 +490,24 @@ def _mark(page: Drawing, x: float, y: float, h: float, letter: str, way: str, ot
     href = "" if same else f"#{anchor}-{other.page}"
     r = BUBBLE_MM
     cy = y - r - 0.6
+    size = 2.4
+    tx, ty, side, wide = x + 1.5, y + h + WORDS_MM, "start", text_width(words, size)
+    if way == "on":
+        tx, side = x - 1.5, "end"
+        if tx - wide < left + size:
+            ty += WORDS_MM
+        if tx - wide < edge:
+            tx, side = edge, "start"
     shapes = (
         Line(x, y - 0.6, x, y + h, style="page-match"),
         Circle(x, cy, r, style="page-bubble"),
         Text(x, cy, letter, 2.4, style="page-quiet"),
-        Text(x + (-1.5 if way == "on" else 1.5), y + h + 3.2, words, 2.4,
-             anchor="end" if way == "on" else "start", style="page-quiet"),
+        Text(tx, ty, words, size, anchor=side, style="page-quiet"),
     )  # fmt: skip
     title = f"Match line {letter}, {words}"
     meta = Meta(kind="match-line", href=href, data=(("letter", letter),))
     page.add(Group(shapes, title=title, layer="notes", meta=meta))
+    return tx + wide if side == "start" else tx
 
 
 __all__ = ["NOTICE", "PaginateError", "Plan", "Strip", "cut_spans", "keep_spans", "page_size",
