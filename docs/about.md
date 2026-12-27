@@ -13,9 +13,9 @@ becomes.
 <div markdown>
 **Eron Lloyd**
 
-Creator and maintainer of ictdesign
+OSP, DCDC, RCDD, CONA, CONE, CFCE
 
-Credentials to come
+Creator and maintainer of ictdesign
 </div>
 </div>
 
