@@ -133,6 +133,32 @@ rack = "ocp-ml-rack"
 also = ["generic"]
 source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.2 and Table 1 (hot aisle 54 in, cold aisle 82 in face to face, 12 ft transit aisle, 24 ft aisle pitch, 18 ft ceiling for two busways) and section 5 (25 kW/ft blended, 350 kW/ft peak)"
 
+[[aisle_profile]]
+slug = "ocp-colo-acceptable"
+name = "OCP Ready colocation, acceptable"
+cold_aisle_mm = 1200
+hot_aisle_mm = 900
+ceiling_mm = 3100
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.1 (12 July 2021), attributes matrix, acceptable parameter: 6.04 cold aisle at least 1200 mm, 6.06 hot aisle at least 900 mm, 4.04 floor to ceiling at least 3.1 m (6.05, the free cold aisle inside a cage, is 900 mm)"
+
+[[aisle_profile]]
+slug = "ocp-colo-optimum"
+name = "OCP Ready colocation, optimum"
+cold_aisle_mm = 1500
+hot_aisle_mm = 1200
+ceiling_mm = 4500
+also = ["ocp-colo-acceptable"]
+source = "OCP Colocation Facility Guidelines for Deployment of Open Racks, revision 4.1 (12 July 2021), attributes matrix, optimum parameter: 6.04 cold aisle at least 1500 mm, 6.06 hot aisle at least 1200 mm, 4.04 floor to ceiling at least 4.5 m (6.05, the free cold aisle inside a cage, is 1200 mm)"
+
+[[aisle_profile]]
+slug = "deschutes-redmond-hac"
+name = "Project Deschutes Redmond hot aisle containment"
+cold_aisle_in = 54
+hot_aisle_in = 68.4
+transit_aisle_in = 72
+ceiling_in = 168
+source = "OCP Project Deschutes: Data Center Facilities 1.0.0 (effective 26 February 2026), Table 18.2.1: cold aisle 54 in minimum, hot aisle 68.4 in minimum between rear heat exchanger faces (102 in maximum between rack faces without them), 121 in minimum bay, 46 ft minimum row, transport aisles of 6 ft in one transport row and 10 ft in the other, 14 ft minimum ceiling"
+
 # [[rack_envelope]]: the largest rack a hall profile is laid out for: its footprint, height and
 #   the depth of row it takes (row_depth, Table 1 of the OCP spec) and the load it brings onto
 #   the floor (load_kg or load_lb on width by depth).
