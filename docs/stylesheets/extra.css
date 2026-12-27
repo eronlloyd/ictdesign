@@ -138,14 +138,45 @@
 :root {
   --ict-brand-ink: #0e2a47;
   --ict-brand-accent: #1b64be;
+  --ict-brand-on-accent: #ffffff;
+  --ict-brand-tint: #e8f0fa;
 }
 [data-md-color-scheme="slate"] {
   --ict-brand-ink: #ffffff;
   --ict-brand-accent: #6aaef5;
+  --ict-brand-on-accent: #0e2a47;
+  --ict-brand-tint: #15304f;
 }
 .brand-accent {
   fill: var(--ict-brand-accent);
 }
+/* Buttons, in the logo's blue with its square corners just eased: the one main action filled,
+   the others outlined like the logo's box. */
+.md-typeset .md-button {
+  padding: 0.55em 1em;
+  border: 0.1rem solid var(--ict-brand-accent);
+  border-radius: 0.15rem;
+  font-weight: 600;
+  color: var(--ict-brand-accent);
+  background-color: transparent;
+}
+.md-typeset .md-button:focus,
+.md-typeset .md-button:hover {
+  color: var(--ict-brand-ink);
+  background-color: var(--ict-brand-tint);
+  opacity: 1;
+}
+.md-typeset .md-button--primary {
+  color: var(--ict-brand-on-accent);
+  background-color: var(--ict-brand-accent);
+}
+.md-typeset .md-button--primary:focus,
+.md-typeset .md-button--primary:hover {
+  border-color: var(--ict-brand-ink);
+  color: var(--ict-brand-tint);
+  background-color: var(--ict-brand-ink);
+}
+
 /* In the header and the phone menu the logo says the name, so the text beside it is hidden. The
    theme gives a logo a square button, so the phone menu's is let out to the logo's width. */
 .md-header__button.md-logo,

@@ -15,6 +15,7 @@ one model that checks itself.</p>
 
 [Get started](intro/overview.md){ .md-button .md-button--primary }
 [Tutorial](intro/tutorial01.md){ .md-button }
+[About](about.md){ .md-button }
 </div>
 <figure class="hero-figure" markdown>
 ![A row of eight cabinets in 3D under a ladder tray that sweeps round to a main distribution area. A fiber and a copper bundle drop from each cabinet over a waterfall and run in the tray to the MDA. Panels standing on the tray show its fill stretch by stretch, rising from 4 % to 33 %, green under the 25 % target line and orange past it, with callouts for the dense stretch, the sweep's radius against the fiber's bend radius, the hangers' spacing, a cabinet's drop and the MDA, and a legend of the run's numbers](images/hero-light.svg#only-light)
