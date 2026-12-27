@@ -102,6 +102,9 @@ package covers.
 - [Put power and cooling on a hall plan](power-and-cooling.md): coolant distribution units, power
   racks and busways on a hall's layout, each row and pod checked against its feed, and the heat
   density of each pod.
+- [Compare two hall layouts](compare-hall-layouts.md): what a hall's layout yields, in GPUs,
+  megawatts and white space used, what limited its count, and two layouts side by side: tray fill,
+  cable lengths, walks and floor load, on sheets to hand over.
 - [Carry a pod's trays on racking](pod-racking.md): racking that stands on the floor over a pod,
   holds every tray at its full rated load and frames the aisle containment: its checks, the load
   under each post, a drawing, and its parts.

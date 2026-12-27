@@ -392,13 +392,14 @@ def plug_side(slug: str, tone: str = "") -> Component:
 @cache
 @keywords("pins", "tone", "numbers")
 def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
-              numbers: bool = True) -> Component:  # fmt: skip
+              numbers: bool = True, lit: tuple[int, ...] = ()) -> Component:  # fmt: skip
     """A plug's mating face, centered, as a person sees it looking into the plug with the key
     up: the housing in its color with the opening shaded, white zirconia ferrules with the
     fiber's cladding and core, an MT ferrule's dark face with its fibers as light points
     (unused places as faint rings, 1 and the last numbered), steel guide pins or dark guide
     holes, the key on top, an RJ45's gold contacts in their slots with the tab underneath, or
-    an F connector's hex nut, dielectric and center conductor."""
+    an F connector's hex nut, dielectric and center conductor. ``lit`` names the MT places that
+    carry fibers where they are not the ones ``fiber_positions`` gives."""
     p = plug(slug)
     w, h = p.housing_w_mm, p.housing_h_mm
     housing, recess = f"housing-{tone or 'plain'}", f"recess-{tone or 'plain'}"
@@ -447,7 +448,7 @@ def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
         items.append(Rect(-fw / 2, -fh / 2, fw, fh, rx=0.15, style="mt"))
         n = positions or 12
         cols, nrows = _row_layout(n)
-        used = set(fiber_positions(n))
+        used = set(lit or fiber_positions(n))
         r = min(p.fiber_pitch_mm * 0.38, 0.0625)
         place = 0
         for row in range(nrows):
@@ -511,6 +512,8 @@ def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
         if p.center == "socket":  # reverse polarity: a hollow contact
             items.append(Circle(0, 0, p.ferrule_mm / 4, style="dielectric"))
     name = f"plug-face-{slug}-{positions}-{pins or 'none'}-{tone or 'plain'}-{int(numbers)}"
+    if lit:
+        name += f"-lit{'.'.join(map(str, lit))}"
     return Component(name, tuple(items), title=f"{p.name} plug face")
 
 

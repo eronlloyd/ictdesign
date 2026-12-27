@@ -105,24 +105,63 @@ _PROFILE = re.compile(r"^(single|trunk|breakout)-(\d+)c(\d+)p(?:-(\d+)c(\d+)p)?(
 
 @dataclass(frozen=True, slots=True)
 class Profile:
-    """Connectors and positions on each end, as a NetBox cable profile."""
+    """Connectors and positions on each end, as a NetBox cable profile. ``fibers`` is how many
+    fibers the cable has when they don't fill its plugs' positions, as in a cord for parallel
+    optics: eight fibers between two MPO-12 plugs, or from one to two of four fibers each.
+
+    >>> Profile(1, 12, 2, 12, fibers=8).lit("A"), Profile(1, 12, 2, 12, fibers=8).lit("B")
+    ((1, 2, 3, 4, 9, 10, 11, 12), (1, 2, 11, 12))
+    """
 
     a_connectors: int
     a_positions: int
     b_connectors: int
     b_positions: int
+    fibers: int | None = None  # None: every position carries one
 
     def __post_init__(self):
         if min(self.a_connectors, self.a_positions, self.b_connectors, self.b_positions) < 1:
             raise AssemblyError("A cable profile needs at least one connector and position a side.")
+        if self.fibers is not None:
+            self._check_fibers(self.fibers)
+            return
         if self.lanes != self.b_connectors * self.b_positions:
             a = f"{self.a_connectors}C{self.a_positions}P"
             b = f"{self.b_connectors}C{self.b_positions}P"
             raise AssemblyError(f"{a} cannot meet {b}: the lanes differ.")
 
+    def _check_fibers(self, fibers: int) -> None:
+        """Refuse a fiber count the plugs can't share evenly, half on each side of a row."""
+        a, b = self.a_connectors, self.b_connectors
+        if b % a:
+            raise AssemblyError(f"{a} plugs on end A can't split evenly over {b} on end B.")
+        for side, n, positions in (("A", a, self.a_positions), ("B", b, self.b_positions)):
+            if fibers < 1 or fibers % (2 * n):
+                raise AssemblyError(f"{fibers} fibers do not give each of the {n} plug(s) on end "
+                                    f"{side} an even count, half for each direction.")  # fmt: skip
+            if fibers // n > positions:
+                raise AssemblyError(f"{fibers} fibers do not fit the {n} plug(s) of {positions} "
+                                    f"positions on end {side}.")  # fmt: skip
+            if positions > 16:
+                raise AssemblyError(f"A plug of {positions} positions has two rows, and which "
+                                    "ones a part-filled plug uses is not modeled.")  # fmt: skip
+        if fibers == a * self.a_positions == b * self.b_positions:
+            raise AssemblyError(f"{fibers} fibers fill every position: leave the count out.")
+
     @property
     def lanes(self) -> int:
-        return self.a_connectors * self.a_positions
+        return self.fibers or self.a_connectors * self.a_positions
+
+    def lit(self, side: str) -> tuple[int, ...]:
+        """The positions of each plug on end ``A`` or ``B`` that carry a fiber: all of them, or
+        with ``fibers`` the outer ones, half from each end of the row, as parallel optics use
+        them."""
+        n, positions = ((self.a_connectors, self.a_positions) if side == "A"
+                        else (self.b_connectors, self.b_positions))  # fmt: skip
+        half = (self.fibers or 0) // n // 2
+        if not half:
+            return tuple(range(1, positions + 1))
+        return (*range(1, half + 1), *range(positions - half + 1, positions + 1))
 
     @property
     def kind(self) -> str:
@@ -454,6 +493,9 @@ class Assembly:
                 raise AssemblyError(f"{who}: power pairs go under a fiber cable's jacket, a "
                                     "hybrid cable; a twisted-pair or coax cable is its own "
                                     "assembly.")  # fmt: skip
+            if self.profile.fibers:
+                raise AssemblyError(f"{who}: a hybrid cable with part-filled plugs is not "
+                                    "modeled yet.")  # fmt: skip
             if len({c.conductor for c in self.power}) != len(self.power):
                 raise AssemblyError(f"{who}: give each power conductor once, with its count.")
             for c in self.power:
@@ -493,6 +535,9 @@ class Assembly:
             return
         for side, end, positions in ends:
             c = connector(end.connector)
+            if self.profile.fibers and c.positions <= 2:
+                raise AssemblyError(f"{who}: only multi-fiber plugs (MPO, MMC) can be part "
+                                    f"filled, and end {side} is {c.name}.")  # fmt: skip
             # Fixed connectors carry their own positions (an LC is one fiber, an SN two);
             # multi-fiber ones (MPO, MMC) come in several counts.
             if c.positions <= 2 and c.positions != positions:
@@ -613,9 +658,21 @@ class Assembly:
     def lanes(self) -> list[Lane]:
         """Each lane from end A to end B, by the profile and the polarity: lanes are counted
         connector by connector, position by position, on both ends; type A keeps the count,
-        type B reverses it, type C swaps each pair."""
+        type B reverses it, type C swaps each pair.
+
+        A cable with fewer fibers than positions (``Profile.fibers``) gives each leg its share of
+        both directions, from the outside of the row in, and applies the polarity leg by leg:
+
+        >>> from ictdesign.cabling.build import parse
+        >>> split = parse("MPO-12/APC/unpinned → 2 × MPO-12/APC/unpinned, OM4, 30 m, type B, "
+        ...               "legs 0.5 m, fibers 8")
+        >>> [(k.a[1], k.b) for k in split.lanes()][:4]
+        [(1, (1, 12)), (2, (1, 11)), (3, (2, 12)), (4, (2, 11))]
+        """
         p = self.profile
         n = p.lanes
+        if p.fibers:
+            return self._part_filled_lanes()
 
         def at(k: int, positions: int) -> tuple[int, int]:
             return k // positions + 1, k % positions + 1
@@ -625,6 +682,24 @@ class Assembly:
             j = {"A": k, "B": n - 1 - k, "C": k ^ 1}[self.polarity]
             out.append(Lane(at(k, p.a_positions), at(j, p.b_positions)))
         return out
+
+    def _part_filled_lanes(self) -> list[Lane]:
+        """``lanes`` where fibers don't fill the plugs, in end A's order."""
+        p = self.profile
+        a_lit, b_lit = p.lit("A"), p.lit("B")
+        legs, half, n = p.b_connectors // p.a_connectors, len(b_lit) // 2, len(b_lit)
+        out = []
+        for a in range(p.a_connectors):
+            for leg in range(legs):
+                cut = leg * half
+                mine = (
+                    *a_lit[cut : cut + half],
+                    *a_lit[len(a_lit) - cut - half : len(a_lit) - cut],
+                )
+                for k, position in enumerate(mine):
+                    j = {"A": k, "B": n - 1 - k, "C": k ^ 1}[self.polarity]
+                    out.append(Lane((a + 1, position), (a * legs + leg + 1, b_lit[j])))
+        return sorted(out, key=lambda lane: lane.a)
 
     def to_netbox(self) -> list[dict]:
         """The NetBox cable fields for the assembly: its ``type``, ``profile`` (where NetBox
@@ -670,7 +745,8 @@ class Assembly:
 def _assembly(r: dict) -> Assembly:
     legs = r.get("legs")
     return Assembly(
-        name=r["name"], type=r["type"], profile=Profile.parse(r["profile"]),
+        name=r["name"], type=r["type"],
+        profile=replace(Profile.parse(r["profile"]), fibers=r.get("fibers")),
         a=End(**r["a"]), b=End(**r["b"]), length=r["length"],
         length_unit=r.get("length_unit", "m"), polarity=r.get("polarity", "A"),
         legs=Legs(**legs) if legs else None, label=r.get("label", ""),
@@ -738,7 +814,7 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
     out = [
         ("Name", asm.name),
         ("Cable type", asm.type),
-        ("Profile", f"{p.slug} ({p.lanes} lanes)"),
+        ("Profile", f"{p.slug} ({p.lanes} {'fibers' if p.fibers else 'lanes'})"),
         ("End A", asm.end_label("A")),
         ("End B", asm.end_label("B")),
         ("Length", f"{asm.length:g} {asm.length_unit}"),
@@ -1088,7 +1164,7 @@ def bend_rule_for(asm: Assembly, *, cord: bool = False) -> str:
     """
     t = asm.type
     if t.startswith(("smf", "mmf")) or t == "aoc":
-        fibers = asm.profile.b_positions if cord else asm.profile.lanes
+        fibers = len(asm.profile.lit("B")) if cord else asm.profile.lanes
         return "fiber-indoor-2-4" if fibers <= 4 else "fiber-indoor"
     if t.startswith("dac"):
         return "twinax-dac"
@@ -1493,7 +1569,8 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
         pl = plug(end.connector)
         mag = min(3.0, (face_h - 8) / max(pl.housing_w_mm, pl.housing_h_mm + 1.6))
         face = plug_face(end.connector, positions if pl.ferrule == "mt" else 0,
-                         pins=end.pins, tone=tone_for(asm.type, end.polish))  # fmt: skip
+                         pins=end.pins, tone=tone_for(asm.type, end.polish),
+                         lit=p.lit(name) if p.fibers else ())  # fmt: skip
         d.add(Use(face, translate(x, y + face_h / 2 - 4) @ scale(mag),
                   title=f"End {name} face"))  # fmt: skip
         d.add(Text(x, y + face_h - 6, zoom_label(name, mag), 2.4, style="quiet"))
