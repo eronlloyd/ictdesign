@@ -278,7 +278,7 @@ def _wireless(plan: WirelessPlan) -> dict[str, Any]:
 
 
 def _lights(plan: LightPlan) -> dict[str, Any]:
-    return {"count": len(plan.lights), "watts": plan.watts, "height_mm": plan.needs.height_mm,
+    return {"count": len(plan.lights), "draw_w": plan.draw_w, "height_mm": plan.needs.height_mm,
             "lanes": [{"name": e.name, "lights": e.count, "lux": e.lux, "least_lux": e.least_lux,
                        **({} if e.face_lux is None else {"face_lux": e.face_lux})}
                       for e in plan.lanes]}  # fmt: skip
@@ -299,7 +299,7 @@ def _hung(made: Finished) -> list[str]:
     if made.lights:
         e = made.lights
         dim = sum(p.kind == "dim" for p in e.problems)
-        out.append(f"{_count(len(e.lights), 'light')} that draw {e.watts:g} W; "
+        out.append(f"{_count(len(e.lights), 'light')} that draw {e.draw_w:g} W; "
                    + (f"{_count(dim, 'level')} under what is asked for." if dim
                       else "every aisle and corridor has its level."))  # fmt: skip
     return out + [p.message for plan in (made.cameras, made.wireless, made.lights) if plan

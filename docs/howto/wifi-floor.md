@@ -204,6 +204,8 @@ Device AP-1 asks for class 5; SW1's Type 2 ports give up to class 4.
 
 - [Calibrate a Wi-Fi prediction with a survey](wifi-survey.md): readings from the site, a wrong wall and
   a corrected map
+- [Hang cameras, access points and lights](hall-devices.md): access points placed over a data hall, with
+  its rows of cabinets in the way
 - [Work an indoor RF link budget](rf-link-budget.md): the path and wall losses behind the map
 - [Place outlets and link them to the telecom room](horizontal-cabling.md): the cables in detail
 - [Wi-Fi bands and wall loss](../resources/reference-sheets.md#wi-fi-bands-and-wall-loss-24-5-and-6-ghz): on

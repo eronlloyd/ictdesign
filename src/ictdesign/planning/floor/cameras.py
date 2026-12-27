@@ -34,7 +34,7 @@ from ...cabling.devices import Device
 from ...draw import Circle, Drawing, Polygon, Rect, Style
 from ...draw.tags import Tag, place
 from ...geometry.plan import Box, Point, bounding_box, inside
-from ...precision import EPS
+from ...precision import EPS, PARALLEL
 from ...problems import Problem
 from ...security.coverage import GAP, Placement
 from ...security.video import Camera, Mount, target, task, task_range
@@ -158,7 +158,7 @@ class _Sight:
         for a, b, c, d in self.boxes:
             near, away = 0.0, far_mm
             for p, v, lo, hi in ((x, dx, a, c), (y, dy, b, d)):
-                if abs(v) < 1e-12:
+                if abs(v) < PARALLEL:
                     if not lo <= p <= hi:
                         near = math.inf
                     continue
@@ -169,7 +169,7 @@ class _Sight:
         for (ax, ay), (bx, by) in self.walls:
             ex, ey = bx - ax, by - ay
             det = dx * ey - dy * ex
-            if abs(det) > 1e-9:
+            if abs(det) > PARALLEL:
                 t = ((ax - x) * ey - (ay - y) * ex) / det
                 u = ((ax - x) * dy - (ay - y) * dx) / det
                 if t > EPS and -EPS <= u <= 1 + EPS:

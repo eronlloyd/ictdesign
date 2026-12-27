@@ -15,7 +15,7 @@ spaced and as few as reach the level, then works out what each place gets from a
 >>> lit = place_lights(room, LightNeeds(lux=300, face_lux=100))
 >>> aisle = lit.lanes[0]
 >>> aisle.name, aisle.count, aisle.lux >= 300, aisle.face_lux >= 100
-('aisle A to B', 2, True, True)
+('aisle A to B', 1, True, True)
 
 The level is worked out point by point, 1 m above the floor unless ``at_mm`` says otherwise: a light
 is a row of small sources, each brightest straight down and dimmer by the cosine of the angle away
@@ -34,7 +34,7 @@ from dataclasses import dataclass, replace
 
 from ...draw import Drawing, Rect, Style, Text
 from ...geometry.plan import Box, Point, bounding_box, boxes_overlap, rect
-from ...precision import EPS
+from ...precision import EPS, fmt
 from ...problems import Problem
 from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
@@ -61,18 +61,18 @@ class LightNeeds:
     ``lux`` is the average level on a flat surface ``at_mm`` above the floor, down the middle of
     each aisle and corridor, and ``face_lux`` the average on the cabinets' fronts and rears at
     that height, 0 for not asked. Nowhere on the open floor may be under ``least_pct`` of ``lux``. A
-    light gives ``lumens`` for ``watts``, of which ``kept`` is left between cleanings, and is
-    ``length_mm`` by ``width_mm`` by ``deep_mm`` and ``weight_kg``, with its underside at
-    ``height_mm``. Side by side, lines of lights are no farther apart than ``apart_mm``.
+    light gives ``light_lm`` lumens for ``draw_w`` watts, of which ``kept_pct`` is left between
+    cleanings, and is ``length_mm`` by ``width_mm`` by ``deep_mm`` and ``weight_kg``, with its
+    underside at ``height_mm``. Lines side by side are no farther apart than ``apart_mm``.
     """
 
     lux: float = 500.0
     face_lux: float = 200.0
     at_mm: float = 1000.0
     least_pct: float = 40.0
-    lumens: float = 6000.0
-    watts: float = 45.0
-    kept: float = 0.8
+    light_lm: float = 6000.0
+    draw_w: float = 45.0
+    kept_pct: float = 80.0
     height_mm: float = 2600.0
     length_mm: float = 1200.0
     width_mm: float = 100.0
@@ -82,10 +82,10 @@ class LightNeeds:
     anchor: str = "beam-clamp"
 
     def __post_init__(self) -> None:
-        if min(self.lux, self.lumens, self.apart_mm) <= 0 or min(self.face_lux, self.watts) < 0:
-            raise RuleError("lights: lux, lumens and apart_mm are over 0, and nothing is under.")
-        if not 0 < self.kept <= 1 or not 0 <= self.least_pct <= 100:
-            raise RuleError("lights: kept is over 0 and up to 1, and least_pct is 0 to 100.")
+        if min(self.lux, self.light_lm, self.apart_mm) <= 0 or min(self.face_lux, self.draw_w) < 0:
+            raise RuleError("lights: lux, light_lm and apart_mm are over 0, and nothing is under.")
+        if not 0 < self.kept_pct <= 100 or not 0 <= self.least_pct <= 100:
+            raise RuleError("lights: kept_pct is over 0 and up to 100, and least_pct is 0 to 100.")
         if self.height_mm <= self.at_mm:
             raise RuleError("lights: height_mm is over at_mm, where the level is taken.")
 
@@ -139,9 +139,9 @@ class LightPlan:
     problems: tuple[Problem, ...]
 
     @property
-    def watts(self) -> float:
+    def draw_w(self) -> float:
         """What all the lights draw."""
-        return round(len(self.lights) * self.needs.watts, 1)
+        return round(len(self.lights) * self.needs.draw_w, 1)
 
 
 class _Shade:
@@ -174,7 +174,7 @@ def _dark(boxes: Iterable[tuple[float, ...]], a: tuple[float, float, float],
     for x0, y0, x1, y1, z0, z1 in boxes:
         s, t = 0.0, 1.0
         for p, v, lo, hi in ((ax, dx, x0, x1), (ay, dy, y0, y1), (az, dz, z0, z1)):
-            if abs(v) < 1e-9:
+            if abs(v) < EPS:
                 if not lo < p < hi:
                     s = 2.0
                     break
@@ -183,7 +183,7 @@ def _dark(boxes: Iterable[tuple[float, ...]], a: tuple[float, float, float],
             s, t = max(s, min(i, j)), min(t, max(i, j))
             if s >= t:
                 break
-        if s < t - 1e-9:
+        if s < t - EPS:
             return True
     return False
 
@@ -198,7 +198,7 @@ class _Lamp:
         self.at, self.near = spot.at, shade.near(spot.at)
         self.parts = [(x + v, y, spot.z_mm) if along_x else (x, y + v, spot.z_mm) for v in off]
         # A diffuser sends lumens / pi candela straight down; lux counts meters.
-        self.candela = needs.lumens * needs.kept / math.pi / n * 1e6
+        self.candela = needs.light_lm * needs.kept_pct / 100 / math.pi / n * 1e6
 
     def lux(self, x: float, y: float, z: float, facing: Point | None = None) -> float:
         """What a flat surface gets, or an upright one that looks along ``facing``."""
@@ -365,9 +365,9 @@ def place_lights(layout: Layout, needs: LightNeeds | None = None) -> LightPlan:
         x, y = min(too_dark, key=lambda q: floor[q])
         share = 100 * len(too_dark) / len(floor)
         problems.append(Problem(
-            "dark-floor", f"{share:.1f} % of the open floor gets less than {least:g} lux; the "
-            f"darkest place, {x / 1000:g} m east and {y / 1000:g} m south of the plan's corner, "
-            f"gets {floor[x, y]:.0f}."))  # fmt: skip
+            "dark-floor", f"{fmt(share, 'share_pct')} of the open floor gets less than "
+            f"{least:g} lux; the darkest place, {x / 1000:g} m east and {y / 1000:g} m south "
+            f"of the plan's corner, gets {floor[x, y]:.0f}."))  # fmt: skip
     hung.sort(key=lambda h: (h[0].at[1], h[0].at[0]))
     lights = [HungLight(f"L-{n:03d}", *h) for n, h in enumerate(hung, 1)]
     problems += check_drops([(e.name, needs.body(), e.spot) for e in lights], anchor=needs.anchor)

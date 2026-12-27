@@ -36,7 +36,7 @@ from ...network.wireless.wifi import (
     access_point_type,
     assign_channels,
 )
-from ...precision import EPS
+from ...precision import EPS, fmt
 from ...problems import Problem
 from ...spaces.containment import closures
 from ...spaces.floor import Layout
@@ -268,7 +268,7 @@ def add_access_points(d: Drawing, plan: WirelessPlan, *, signal: bool = True) ->
         half = CELL_MM / 2
         d.add(Rect(c.x_mm - half, c.y_mm - half, CELL_MM, CELL_MM, fill=color, stroke=None,
                    style="wifi-signal", layer="coverage",
-                   title=f"{c.dbm:.0f} dBm from {c.server}"))  # fmt: skip
+                   title=f"{fmt(c.dbm, 'dbm', places=0)} from {c.server}"))  # fmt: skip
     for p in plan.points:
         x, y = p.spot.at
         d.add(*(Circle(x, y, r, fill=None, stroke="#0f766e", width=45, layer=LAYER)

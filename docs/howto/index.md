@@ -181,6 +181,9 @@ package covers.
 - [Say which rows each area may use](area-rules.md): keep the MDA to the first rows of a pod, or any
   distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs
   a least distance apart.
+- [Hang cameras, access points and lights](hall-devices.md): security cameras, Wi-Fi access points
+  and lights over a planned hall: how many, where each can hang, and what they leave uncovered, too
+  weak or too dark.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.

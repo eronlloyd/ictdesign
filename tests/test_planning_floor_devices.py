@@ -288,7 +288,7 @@ def test_cabinets_cast_shadows():
 
 
 def test_too_dim_a_light_says_so():
-    found = place_lights(room(racks=rows()), LightNeeds(lumens=100))
+    found = place_lights(room(racks=rows()), LightNeeds(light_lm=100))
     assert {p.kind for p in found.problems} == {"dim", "dark-floor"}
 
 
@@ -300,7 +300,9 @@ def test_lights_hang_under_the_roof_of_a_closed_aisle():
     assert all(e.spot.under for e in inside)
 
 
-@pytest.mark.parametrize("bad", [{"lux": 0}, {"kept": 0}, {"height_mm": 900}, {"least_pct": 101}])
+@pytest.mark.parametrize(
+    "bad", [{"lux": 0}, {"kept_pct": 0}, {"height_mm": 900}, {"least_pct": 101}]
+)
 def test_light_needs_that_make_no_sense(bad):
     with pytest.raises(RuleError):
         LightNeeds(**bad)
@@ -316,7 +318,7 @@ def test_all_three_in_a_halls_file():
     best = said["layouts"][0]
     assert best["wireless"]["covered_pct"] >= 95
     assert best["lights"]["count"] == len(made[0].lights.lights)
-    assert best["lights"]["watts"] == 45 * best["lights"]["count"]
+    assert best["lights"]["draw_w"] == 45 * best["lights"]["count"]
     assert "lights" not in said["layouts"][1]  # only the best is worked out
     assert set(device_plans(made[0])) == {"cameras", "wireless", "lights"}
     # Nothing hangs in a light's place.

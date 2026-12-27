@@ -128,8 +128,8 @@ tray_tier = 2
 # [lights]
 # lux = 500                                 # average down the middle of each aisle, 1 m up
 # face_lux = 200                            # average on the cabinets' fronts and rears, 1 m up
-# lumens = 6000                             # from one light
-# watts = 45
+# light_lm = 6000                           # lumens from one light
+# draw_w = 45
 # length_mm = 1200
 # height_mm = 2600                          # its underside, under the trays
 

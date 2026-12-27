@@ -1,5 +1,5 @@
 ---
-index: 122
+index: 129
 group: "Spaces and data halls"
 summary: "security cameras, Wi-Fi access points and lights over a planned hall: how many, where each can hang, and what they leave uncovered, too weak or too dark."
 ---
@@ -17,7 +17,7 @@ a `#` in front of every line:
 
 | Table | What it asks for | Main settings |
 |---|---|---|
-| `[lights]` | An average level down each aisle and corridor, and on the cabinets' fronts and rears | `lux`, `face_lux`, `lumens`, `height_mm` |
+| `[lights]` | An average level down each aisle and corridor, and on the cabinets' fronts and rears | `lux`, `face_lux`, `light_lm`, `height_mm` |
 | `[cameras]` | A person identified at each door and observed over the floor | `doors`, `floor`, `covered_pct`, `h_px`, `hfov_deg`, `to` |
 | `[wireless]` | A signal over most of the open floor | `type`, `band`, `signal_dbm`, `covered_pct`, `row_loss_db`, `to` |
 
@@ -52,7 +52,7 @@ Lights go in first, since they need even spacing. Every aisle and corridor gets 
 few as reach the level. Places on the open floor that are still too dark then get one each:
 
 ```pycon
->>> len(best.lights.lights), best.lights.watts
+>>> len(best.lights.lights), best.lights.draw_w
 (174, 7830.0)
 >>> for lane in best.lights.lanes[:3]:
 ...     print(lane.name, lane.count, lane.lux, lane.face_lux)
@@ -104,7 +104,8 @@ cameras](camera-coverage.md) explains how many pixels it takes to identify or ob
 
 Red is floor with less than the signal asked for. The access points are a first count, and not a design
 to buy from. The 10 dB each row of cabinets takes is a guess, and the count says nothing of how many
-devices one access point serves: [count them by people](wifi-floor.md) for that. If a survey finds that a row takes more, say so:
+devices one access point serves: [count them by people](wifi-floor.md) for that. If a survey finds that a row
+takes more, say so:
 
 ```pycon
 >>> harder = replace(hall.wireless, row_loss_db=20)
