@@ -6,7 +6,7 @@ hide:
 
 <div class="hero" markdown>
 <div class="hero-brand" markdown>
-<p class="hero-logo" role="img" aria-label="ictdesign" markdown>:brand-logo:</p>
+<p class="hero-logo" role="img" aria-label="ictdesign.dev" markdown>:brand-logo:</p>
 
 # Design ICT Infrastructure as Code
 
