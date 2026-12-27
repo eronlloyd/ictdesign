@@ -1,0 +1,120 @@
+---
+index: 111
+summary: "from one TOML file and a building model to ranked data hall layouts, a plan of the best and advice on what would fit more, with one command."
+---
+
+# Plan a hall from one command
+
+Say what a hall is made of in one file, and `ictutils hall-plan` finds its best layouts: rows clear of
+the columns, pods, MDAs and trays in place, the cables laid and every rule checked. It is
+[the search](search-a-hall.md) and [the advice](reach-a-goal.md) of the other guides, with no Python to
+write. The file is read by
+[`planning.floor.hall_file`](../reference/planning/floor/hall_file.md).
+
+## Start from the example
+
+```console
+$ ictutils hall-plan --example hall-1
+written: hall-1/hall.toml, hall-1/rules.toml
+```
+
+`rules.toml` is [a rule file](layout-rules.md): the sizes to work within, what every layout must meet
+and what makes one better. `hall.toml` says the rest:
+
+| Data | In `hall.toml` | Notes |
+|---|---|---|
+| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s |
+| What a pod is made of | `[pods]` | The cabinets of a scalable unit in order from the corridor, how many units, the racks they share, the MDAs |
+| Each cable assembly | `[[assembly]]` | A name and [the line that describes it](../reference/cabling/build.md). `od_mm`, the maker's cable diameter, wins over the line's |
+| Which cabinets send how many cables to which | `[[cable]]` | `*` stands for any letters. `within` an `su`, a `pod` or the `hall` |
+| The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out |
+| How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
+
+Every number in the example is made up. Replace them with your project's, and give the building model
+as soon as there is one. [One hall of a building](one-hall.md) shows how a space is found in it:
+
+```toml
+[room]
+ifc = "building.ifc"
+space = "Data hall 1"
+```
+
+## Find the layouts
+
+```console
+$ ictutils hall-plan hall-1/hall.toml -o hall-1/layouts --quiet
+Layout  Pods  Fullest tray (%)  Longest walk to a door (m)  Pods left out
+------  ----  ----------------  --------------------------  -------------
+1       8     22.3              37.693                      0
+2       8     22.3              37.693                      0
+3       7     19.72             37.693                      0
+4       7     19.72             37.693                      0
+5       7     22.3              37.693                      0
+
+No layout under these rules can hold more than 9 pods.
+Note: the room is made up: give a building model (ifc) before relying on it.
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg
+```
+
+Without `--quiet`, it says how far it is on standard error. `--workers 4` shares a large hall between four
+processors and finds the same layouts. The folder then holds:
+
+- `layout-1.json` and so on: each layout as [a record](../standards/records.md), best first, to open in
+  Python with `ictdesign.serialize.load`, check, change or [export to IFC](ifc.md);
+- `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
+- `searched`: what was tried, so that the same question is answered at once the next time.
+
+The notes at the end are what to look at before you rely on a layout: a made-up room, or an assembly
+shorter than its longest run.
+
+## Ask for more
+
+`--target` asks what it would take to bring the first goal to a number, here nine pods:
+
+```console
+$ ictutils hall-plan hall-1/hall.toml -o hall-1/layouts --target 9 --quiet
+Layout  Pods  Fullest tray (%)  Longest walk to a door (m)  Pods left out
+------  ----  ----------------  --------------------------  -------------
+1       8     22.3              37.693                      0
+2       8     22.3              37.693                      0
+3       7     19.72             37.693                      0
+4       7     19.72             37.693                      0
+5       7     22.3              37.693                      0
+
+No layout under these rules can hold more than 9 pods.
+
+Pods: 8 under the rules as they are; 9 asked for.
+- Narrowest aisle from 1829 to 1676 mm: reaches 9. Ask: owner.
+- Narrowest corridor from 1830 to 1524 mm: no layout found reaches it, and none can pass 9.
+- Widest corridor from 3050 to 3660 mm: no layout found reaches it, and none can pass 9.
+- Widest aisle from 2440 to 3050 mm: no layout found reaches it, and none can pass 9.
+Note: the room is made up: give a building model (ifc) before relying on it.
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg
+```
+
+Only the changes that `rules.toml` lists under `try` are tested, and `ask` says who has to agree.
+`--together 2` tries them two at a time when no single one is enough.
+
+## Use it in a script
+
+`--json` prints the same as data. The exit code is 0 when a layout meets every limit, and the target if
+there is one; 1 when none does; and 2 when a file can't be used, with a message that names the field. In
+Python, the same file gives the arguments of a search:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_file import load, write_example
+>>> from ictdesign.planning.floor.pod_cables import add_fills
+>>> from ictdesign.planning.floor.search import search
+>>> from ictdesign.spaces.floor import floor_plan
+>>> files = write_example("hall-2")
+>>> hall = load("hall-2/hall.toml")
+>>> found = search(**hall.request())
+>>> found.best.goals
+{'pods': 8, 'tray-room': 22.3}
+>>> d = add_fills(floor_plan(found.best.layout, clearances=False, problems=False), found.best.cabling)
+```
+
+<!-- output: d as plan-a-hall.svg -->
+![The example hall with eight pods either side of two main corridors, the two MDAs in blue, rows clear of the three columns, and every tray shaded by how much of its fill limit is used](images/plan-a-hall.svg)
+
+This is the drawing the command writes to `layout-1.svg`.

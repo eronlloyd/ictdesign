@@ -8,7 +8,8 @@ summary: "the best layouts of a room under a rule file, found by trying hundreds
 [Pods and trays](pods-and-trays.md) shows one layout of a hall at a time.
 [`planning.floor.search`](../reference/planning/floor/search.md) makes hundreds, checks each against
 [your rule file](layout-rules.md) and returns the best. Give it the empty room, the rules, what a pod
-is made of and what its cabinets send to each other.
+is made of and what its cabinets send to each other. To do it with no Python, from one file, see
+[plan a hall from one command](plan-a-hall.md).
 
 ## Write the rules
 

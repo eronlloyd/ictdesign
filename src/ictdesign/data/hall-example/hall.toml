@@ -1,0 +1,80 @@
+# A hall to plan with: ictutils hall-plan hall.toml -o layouts
+# A made-up example: put your own room, pods and cables in its place.
+# © 2026 ictdesign.dev · CC BY 4.0
+
+format = "ictdesign.hall-layout"
+schema = 1
+name = "Hall 1"
+rules = "rules.toml"                        # what a layout must meet, and what makes one better
+cabinet = "generic-cabinet-42u-600x1070"
+
+# The room. With a building model, this is all it takes:
+#   [room]
+#   ifc = "building.ifc"
+#   space = "Data hall 1"
+[room]
+length_mm = 50000                           # west to east
+width_mm = 26000                            # north to south
+ceiling_mm = 4000
+column = [
+    {name = "A1", x_mm = 12300, y_mm = 12800, width_mm = 400, depth_mm = 400},
+    {name = "A2", x_mm = 24800, y_mm = 12800, width_mm = 400, depth_mm = 400},
+    {name = "A3", x_mm = 37300, y_mm = 12800, width_mm = 400, depth_mm = 400},
+]
+door = [
+    {name = "Way in", x_mm = 0, y_mm = 800, width_mm = 100, depth_mm = 1800},
+    {name = "Exit", x_mm = 49900, y_mm = 23400, width_mm = 100, depth_mm = 1200},
+]
+
+# What a pod is made of. su names the cabinets of one scalable unit, from the corridor outward.
+[pods]
+su = ["NET", "GPU1", "GPU2", "GPU3", "GPU4"]
+sus = 8                                     # scalable units in a pod
+network = {SPINE = 4}                       # racks the pod shares
+mda = 8                                     # racks in an MDA
+mdas = 2
+
+# The cable assemblies, and which cabinets send how many to which. * stands for any letters.
+[[assembly]]
+name = "MPO cord"
+build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 30 m"
+od_mm = 3.0
+
+[[assembly]]
+name = "MPO trunk"
+build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 60 m"
+od_mm = 10.7
+
+[[cable]]
+assembly = "MPO cord"
+a = "GPU*"
+b = "NET"
+quantity = 72                               # from each GPU cabinet
+within = "su"
+
+[[cable]]
+assembly = "MPO cord"
+a = "NET"
+b = "SPINE"
+quantity = 144
+
+[[cable]]
+assembly = "MPO trunk"
+a = "SPINE"
+b = "MDA-A-*"
+quantity = 12
+within = "hall"
+in_turn = true                              # each spine to one rack of the MDA, in turn
+tray_tier = 2
+
+[[cable]]
+assembly = "MPO trunk"
+a = "SPINE"
+b = "MDA-B-*"
+quantity = 12
+within = "hall"
+in_turn = true
+tray_tier = 2
+
+[search]
+rows_along = "x"                            # "x", "y" or "xy" to try both

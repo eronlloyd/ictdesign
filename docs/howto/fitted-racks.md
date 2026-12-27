@@ -1,5 +1,5 @@
 ---
-index: 114
+index: 115
 summary: "a whole rack built from rack-scale parts: its bill of materials, busbar current, checks, front and solid views."
 ---
 

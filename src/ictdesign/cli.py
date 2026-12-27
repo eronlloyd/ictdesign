@@ -628,6 +628,143 @@ def _hall(path: str):
     return hall
 
 
+# --- hall-plan ----------------------------------------------------------------------------------
+
+
+def cmd_hall_plan(args, out, err, stdin) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.advice import advise
+    from .planning.floor.hall_file import load, write_example
+    from .planning.floor.search import search
+
+    if args.workers < 1 or args.together < 1:
+        raise InputError("--workers and --together are 1 or more")
+    try:
+        if args.example:
+            files = [str(p) for p in write_example(args.example)]
+            _emit(out, {"files": files}, args.json, f"written: {', '.join(files)}")
+            return PASS
+        if not args.hall:
+            raise InputError("give the hall's file, or --example FOLDER to write one to start from")
+        hall = load(args.hall)
+        how: dict[str, Any] = hall.request() | {"workers": args.workers}
+        if args.out:
+            how["folder"] = Path(args.out) / "searched"
+        now = "" if args.target is None else "the rules as they are"
+
+        def said(p, what: str) -> None:
+            if args.quiet:
+                return
+            best = "" if not p.best else "; best so far: " + _goals(how["rules"], p.best)
+            err.write(f"{what}{': ' if what else ''}{p.done} of {p.total} starts{best}\n")
+
+        advice = None
+        if args.target is None:
+            found = search(**how, progress=lambda p: said(p, now))
+        else:
+            advice = advise(
+                **how, target_value=args.target, together=args.together,
+                progress=lambda t: said(t.search, " and ".join(map(str, t.changes)) or now),
+            )  # fmt: skip
+            found = advice.now
+    except (ICTDesignError, OSError) as e:
+        raise InputError(str(e)) from None
+    files = _hall_files(found.designs, args) if args.out else []
+    data, text = _hall_data(hall, how["rules"], found, advice)
+    data["files"] = files
+    if files:
+        text += f"\nWritten: {', '.join(files)}"
+    _emit(out, data, args.json, text)
+    return PASS if found.designs and (advice is None or advice.met) else FAIL
+
+
+def _goals(rules, got) -> str:
+    return ", ".join(f"{g.name.lower()} {got[g.id]:g}" for g in rules.goals)
+
+
+def _hall_files(designs, args) -> list[str]:
+    """Each layout as a record, and a plan of the best with how full its trays are."""
+    from .draw import svg_file
+    from .planning.floor.pod_cables import add_fills
+    from .serialize import dumps
+    from .spaces.floor import floor_plan
+
+    folder, files = Path(args.out), []
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        raise InputError(f"cannot write {folder}: {e.strerror}") from None
+    for n, d in enumerate(designs, 1):
+        files.append(str(folder / f"layout-{n}.json"))
+        _write(files[-1], (dumps(d.layout) + "\n").encode())
+    n = len(designs)
+    while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
+        old.unlink()
+    if designs:
+        best = designs[0]
+        plan = floor_plan(best.layout, clearances=False, problems=False)
+        files.append(str(folder / "layout-1.svg"))
+        _write(files[-1], svg_file(add_fills(plan, best.cabling)))
+    return files
+
+
+def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
+    """What a search found, as data and as text."""
+    from .planning.floor.rules import measures
+
+    unit = {m.name: "" if m.unit in ("areas", "racks") else f" ({m.unit})"
+            for m in measures().values()}  # fmt: skip
+    asked = [(g.measure, dict(g.args)) for g in rules.goals]
+    more = [x for x in rules.limits if (x.measure, dict(x.args)) not in asked]  # each once
+    layouts, rows, notes = [], [], []
+    for n, d in enumerate(found.designs, 1):
+        layouts.append({"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
+                        "left_out": d.left_out, "start": d.start})  # fmt: skip
+        got = [d.goals[g.id] for g in rules.goals] + [d.limits[x.id] for x in more]
+        rows.append((n, *(f"{v:.5g}" for v in got), d.left_out))
+    if hall.room.assumed:
+        notes.append("the room is made up: give a building model (ifc) before relying on it.")
+    if found.designs:
+        notes += _too_short(found.designs[0].cabling)
+    data = {"hall": hall.name, "rules": rules.digest, "search": found.digest,
+            "most_pods_possible": found.at_most, "layouts": layouts,
+            "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+    if rows:
+        head = [x.name + unit[x.measure] for x in (*rules.goals, *more)]
+        text = _table(rows, ("Layout", *head, "Pods left out"))
+        text += (
+            f"\n\nNo layout under these rules can hold more than {_count(found.at_most, 'pod')}."
+        )
+    else:
+        text = f"No layout found meets every limit. {found.why}".rstrip()
+    broke = {x.id: x.name for x in rules.limits}
+    if found.broken:
+        by = ", ".join(f"{broke[k]} ({n})" for k, n in found.broken.items())
+        text += f"\nPlans ruled out by a limit: {by}."
+    if advice is not None:
+        text += f"\n\n{advice}"
+        data["advice"] = {
+            "goal": advice.goal.id, "target_value": advice.target_value, "met": advice.met,
+            "most_pods_possible": advice.at_most, "left": dict(advice.left),
+            "options": [{"changes": [{"rule": c.rule.id, "from": c.before, "to": c.value}
+                                     for c in o.changes],
+                         "result": o.result, "ask": list(o.ask), "value": o.value,
+                         "most_pods_possible": o.at_most, "plans_broken": dict(o.broken)}
+                        for o in advice.options],
+        }  # fmt: skip
+    return data, "\n".join([text, *(f"Note: {n}" for n in notes)])
+
+
+def _too_short(cabling) -> list[str]:
+    """The assemblies that don't reach where the best layout runs them."""
+    need: dict[str, float] = {}
+    for x in cabling.loads:
+        need[x.assembly] = max(need.get(x.assembly, 0), cabling.routes[x.route].length_mm / 1000)
+    return [f"{name} is {a.length_m:g} m long, and its longest run is {need[name]:.1f} m."
+            for name, a in cabling.assemblies.items()
+            if a.length_m is not None and need.get(name, 0) > a.length_m]  # fmt: skip
+
+
 # --- packages -----------------------------------------------------------------------------------
 
 
@@ -1201,6 +1338,22 @@ def parser() -> argparse.ArgumentParser:
                    "the cables and routes are not checked")  # fmt: skip
     p.add_argument("--example", action="store_true", help="print an example file to start from")
     p.set_defaults(run=cmd_tray_study)
+
+    p = command("hall-plan", "Find the best layouts of a data hall, from one TOML file.")
+    p.add_argument("hall", nargs="?", help="the hall's file, TOML, with its rule file beside it")
+    p.add_argument("-o", "--out", metavar="FOLDER",
+                   help="write each layout as JSON and a plan of the best over those of an earlier "
+                   "run, and keep the search, to answer the same question at once")  # fmt: skip
+    p.add_argument("--target", type=float, metavar="N",
+                   help="also test which rule change would bring the first goal to N")  # fmt: skip
+    p.add_argument("--together", type=int, default=1, metavar="N",
+                   help="with --target, the most rules to change at once (default: 1)")  # fmt: skip
+    p.add_argument("--workers", type=int, default=1, metavar="N",
+                   help="how many processes to run (default: 1)")  # fmt: skip
+    p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
+    p.add_argument("--example", metavar="FOLDER",
+                   help="write an example hall and its rules there, to start from")  # fmt: skip
+    p.set_defaults(run=cmd_hall_plan)
 
     p = command("pack", "Make one *.ict file from the folder of a design.")
     p.add_argument("folder", help="the folder, with its ictdesign.toml")
