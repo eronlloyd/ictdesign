@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, fmt
 from ..problems import Problem as BaseProblem
 from .anchors import PlacedAnchor
 from .drawing import bezier, curve_points
@@ -154,12 +154,12 @@ def cord(a: End, b: End, via: tuple[Point, ...] = (), *, length_mm: float | None
             lo, hi = (mid, hi) if _length(build(mid)[0]) < length_mm else (lo, mid)
         points = build((lo + hi) / 2)[0]
     elif length_mm is not None and natural - length_mm > COINCIDENT_MM:
-        problems.append(Problem("length", f"The route takes {natural:.0f} mm and the cord is "
-                                          f"{length_mm:.0f} mm: use a longer cord, or dress it "
+        problems.append(Problem("length", f"The route takes {fmt(natural, 'mm')} and the cord is "
+                                          f"{fmt(length_mm, 'mm')}: use a longer cord, or dress it "
                                           "a shorter way."))  # fmt: skip
     radius, at = _tightest(points)
     if radius < bend_radius_mm - COINCIDENT_MM:
-        problems.append(Problem("bend", f"It bends to a {radius:.1f} mm radius near "
+        problems.append(Problem("bend", f"It bends to a {fmt(radius, 'mm')} radius near "
                                         f"({at[0]:.0f}, {at[1]:.0f}), tighter than its "
                                         f"{bend_radius_mm:g} mm minimum: give it more room "
                                         "there."))  # fmt: skip

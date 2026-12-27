@@ -6,19 +6,28 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.assemblies import (
+    AssemblyError,
+    assembly,
+    assembly_drawing,
+    assembly_pages,
+)
+from ictdesign.cabling.build import parse
 from ictdesign.cabling.channels import Channel, Equipment, Part, channel_drawing, channel_pages
 from ictdesign.draw import Drawing, Line, Rect, Text, svg_file
-from ictdesign.draw.drawing import walk
+from ictdesign.draw.drawing import shape_bounds, walk
 from ictdesign.draw.paginate import (
     PaginateError,
     cut_spans,
+    fit_problems,
     keep_spans,
     page_size,
     paginate,
     plan,
 )
-from ictdesign.draw.shapes import Group
+from ictdesign.draw.shapes import Dim, Group
+from ictdesign.draw.sheets import Paper, Project, Sheet, SheetSet, View, fold
+from ictdesign.draw.transform import Transform
 from ictdesign.precision import COINCIDENT_MM
 
 
@@ -320,3 +329,140 @@ def test_a_cassette_names_the_duplex_port_this_channel_takes():
     assert {"Port 4", "Ports 1–3: other channels", "Ports 5–6: other channels"} <= words
     too_far = replace(ch, items=(*ch.items[:2], Part("cassette-mpo12-lc12", port=7), trunk))
     assert "count" in [p.kind for p in too_far.problems()]
+
+
+def _boxes(page: Drawing) -> dict[str, tuple[float, float, float, float]]:
+    """The words of a page's match lines, each with its box."""
+    out = {}
+    for item in page.items:
+        if isinstance(item, Group) and item.title.startswith("Match line"):
+            [words] = [t for t in item.items if isinstance(t, Text) and len(t.text) > 1]
+            out[words.text] = shape_bounds(words, Transform(), 2.4)
+    return out
+
+
+@pytest.mark.parametrize(
+    ("paper", "orientation"), [("letter", "landscape"), ("tabloid", "portrait")]
+)
+def test_match_line_words_never_print_over_each_other(paper, orientation):
+    """A coiled backbone alone on a short strip has words from both its match lines (#1090)."""
+    channel = long_channel(120.0)
+    for page in channel_pages(channel, paper, orientation=orientation, scale=10):
+        for (a, box_a), (b, box_b) in itertools.combinations(_boxes(page).items(), 2):
+            across = min(box_a[2], box_b[2]) - max(box_a[0], box_b[0])
+            down = min(box_a[3], box_b[3]) - max(box_a[1], box_b[1])
+            assert across <= 0 or down <= 0, f"{a!r} over {b!r}"
+
+
+def test_words_wider_than_their_strip_stay_on_the_page():
+    d = Drawing(view=(0.0, 0.0, 490.0, 20.0), title="Run")
+    d.add(Line(0, 10, 490, 10))
+    keep = [(0, 230), (260, 490)]  # leaves a short strip between two long ones
+    pages = paginate(d, "letter", keep=keep, at=lambda x: f"{x:.0f} mm along a very long run name")
+    for page in pages:
+        for words, (x0, _, x1, _) in _boxes(page).items():
+            assert 0 < x0 < x1 < page.view[2], words
+
+
+def test_the_loss_table_clears_the_channel_dimension():
+    d = channel_pages(long_channel(), "letter", scale=10, wavelength_nm=1310)[0]
+    [body] = [g for g in d.items if isinstance(g, Group) and g.clip]
+    [head] = [t for t in body.items if isinstance(t, Text) and t.text.startswith("Loss at")]
+    dims = [i for i in body.items if isinstance(i, Dim) and i.text.startswith("Channel")]
+    assert dims[0].y1 - dims[0].offset < shape_bounds(head, Transform(), 2.6)[1]
+
+
+TRUNK = replace(assembly("lc-lc-duplex-os2-3m"), name="Trunk", length=40)
+BREAKOUT = replace(assembly("mpo8-lc-breakout-os2-5m"), name="Breakout", length=40)
+HYBRID = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B")
+
+
+def _strips(pages) -> list[tuple[Group, float, float]]:
+    """Each page's piece of the drawing, and the span of the drawing it shows."""
+    bodies = [g for p in pages for g in p.items if isinstance(g, Group) and g.clip]
+    return [(g, g.clip[0], g.clip[0] + g.clip[2]) for g in bodies]
+
+
+@pytest.mark.parametrize("asm", [TRUNK, BREAKOUT, HYBRID], ids=["trunk", "breakout", "hybrid"])
+def test_assembly_pages_never_cut_a_coil(asm):
+    pages = assembly_pages(asm, "tabloid", orientation="portrait", scale=20)
+    assert len(pages) > 1
+    strips = _strips(pages)
+    cuts = [x1 for _, _, x1 in strips[:-1]]
+    # the coil is what rises off the cable's line, in the cable's own style
+    style = "jacket" if asm.power else "cable"
+    [cable] = [
+        i for i in strips[0][0].items if getattr(i, "style", "") == style and i.title
+    ]  # the cable itself carries the assembly's line as its title
+    level = cable.points[0][1]
+    off = [x for x, y in cable.points if abs(y - level) > 0.01]
+    assert off, "a 30 m cable is coiled"
+    assert not [c for c in cuts if min(off) < c < max(off)]
+
+
+def test_assembly_pages_say_how_far_along_the_cable_a_cut_is():
+    pages = assembly_pages(TRUNK, "tabloid", scale=20)
+    (body, _, x1), *_ = _strips(pages)
+    [cable] = [i for i in body.items if getattr(i, "style", "") == "cable" and i.title]
+    [mark] = [g for g in pages[0].items if isinstance(g, Group) and "Match line" in g.title]
+    said_m = float(mark.title.split(", at ")[1].split(" m")[0])
+    boots = [i for i in body.items if getattr(i, "style", "") == "cable"]
+    start = min(x for i in boots for x, _ in i.points)
+    assert said_m == pytest.approx((x1 - start) / 20, abs=0.01)
+    assert cable.points[0][0] > start  # its two cords come first
+
+
+def test_an_assembly_that_fits_is_one_page():
+    [page] = assembly_pages(replace(TRUNK, length=2), "tabloid")
+    assert not [g for g in page.items if isinstance(g, Group) and "Match line" in g.title]
+
+
+def test_assembly_pages_leave_the_plain_drawing_alone():
+    assembly_pages(TRUNK, "tabloid", scale=20)
+    assert "Cable length not to scale" in assembly_drawing(TRUNK).desc
+
+
+@pytest.mark.parametrize("bad", [{"scale": 0}, {"coil_over_m": 0}, {"detail": "fancy"}])
+def test_assembly_pages_refuse_input_they_cannot_use(bad):
+    with pytest.raises(AssemblyError):
+        assembly_pages(TRUNK, "tabloid", **bad)
+
+
+def test_fit_warns_when_text_prints_too_small():
+    d = Drawing(view=(0, 0, 900, 40)).add(Text(20, 20, "Panel A", 3.0))
+    [problem] = fit_problems(d, "letter")
+    assert (problem.kind, problem.severity) == ("small-text", "warning")
+    assert "ANSI D" in problem.message  # the smallest of the same series that would do
+    assert fit_problems(d, "ANSI D") == []
+    assert "A2" in fit_problems(d, "A4")[0].message
+    assert fit_problems(d, "letter", min_text_mm=0.5) == []
+    assert fit_problems(Drawing(view=(0, 0, 9000, 40)).add(Line(0, 0, 9000, 0))) == []
+
+
+def test_fit_does_not_blame_small_text_on_the_paper_when_no_paper_helps():
+    d = Drawing(view=(0, 0, 90000, 40)).add(Text(20, 20, "Panel A", 3.0))
+    assert "use " not in fit_problems(d)[0].message
+
+
+def test_pages_on_a_sheet_set_name_and_link_their_sheets():
+    ss = SheetSet(Project("Backbone"), [], paper="ANSI C", cover=False)
+    x, y, w, h = ss.area
+    room = Paper("sheet area", w, h, (0, 0, 0, 0))
+    pages = assembly_pages(TRUNK, room, scale=30, sheets=["T-601", "T-602"])
+    ss.sheets = [
+        Sheet(p.anchor, "Trunk", views=[View(p, (x, y, w, h), scale="1:1")]) for p in pages
+    ]
+    assert ss.check() == []
+    first = ss.pages()[1]
+    marks = [g for g in first.items if isinstance(g, Group)]
+    found = [i for g in marks for i in g.items if isinstance(i, Group) and i.meta.href == "#T-602"]
+    assert found and "continues on T-602" in found[0].title
+    with pytest.raises(PaginateError, match="names 1"):
+        assembly_pages(TRUNK, room, scale=30, sheets=["T-601"])
+
+
+def test_a_clipped_group_stays_clipped_on_a_sheet():
+    inner = Group((Line(0, 0, 100, 0),), Transform(2, 0, 0, 2, 10, 0), clip=(0, -5, 20, 10))
+    outer = Group((inner,), clip=(0, -5, 40, 10))
+    [placed] = fold(Drawing().add(outer), Transform(1, 0, 0, 1, 5, 5), {})
+    assert placed.clip == (15.0, 0.0, 30.0, 10.0)  # what both clips show, on the sheet

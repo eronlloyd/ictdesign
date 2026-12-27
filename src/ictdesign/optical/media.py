@@ -197,8 +197,8 @@ def _all() -> dict[str, Fiber]:
             macrobend=bends,
             mfd_um=_pair(r.pop("mfd_um", None)),
             lambda0_nm=_pair(r.pop("lambda0_nm", None)),
-            d_min=tuple(_pair(p) for p in r.pop("d_min", ())),
-            d_max=tuple(_pair(p) for p in r.pop("d_max", ())),
+            d_min=tuple((float(a), float(b)) for a, b in r.pop("d_min", ())),
+            d_max=tuple((float(a), float(b)) for a, b in r.pop("d_max", ())),
             **r,
         )
         if f.mode not in MODES:

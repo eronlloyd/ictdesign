@@ -1,5 +1,6 @@
 ---
 index: 350
+group: "Drawings and sheets"
 summary: "paper sizes, standard scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for what would print wrong."
 ---
 
@@ -119,7 +120,7 @@ and length columns are shown in feet and inches, whatever its drawings were made
 
 ## Your logo in the title block
 
-The title block shows a logo above the firm's name. The examples on this site show the ictdesign
+The title block shows a logo above the firm's name. The examples on this site show the ictdesign.dev
 logo there, and so does any set whose project names no firm yet. To put your own in its place,
 read it from an SVG file with [`draw.logos`](../reference/draw/logos.md) and give it to the
 project:
@@ -158,9 +159,12 @@ gradients instead of leaving them out. Pass `logo=False` for a title block with 
 
 ## Text on the sheets
 
-Every output sets text in DejaVu Sans, an open font that comes with the library: the SVG names
-it first, the PDF embeds it and the PNG draws with it, so a label fitted with
-[`draw.text`](../reference/draw/text.md) fits in each of them. A newline starts a new line,
+Every output sets text in IBM Plex Sans and [equations](equations.md) in IBM Plex Math, open
+fonts that come with the library. SVG and PDF files embed the characters they use and the PNG
+draws with them, so a label fitted with [`draw.text`](../reference/draw/text.md) fits in each of
+them. A character Plex lacks comes from DejaVu Sans, which has many more. A DXF names the fonts:
+install [IBM Plex](https://github.com/IBM/plex) to see it as drawn, in a CAD program or in an SVG
+editor such as Inkscape. A newline starts a new line,
 `line_spacing` times the size below, and `valign` places the lines from the point given: by the
 top of the capitals (`top`), the middle (`middle`, the default), the last baseline (`bottom`)
 or the first (`baseline`):
@@ -170,7 +174,7 @@ or the first (`baseline`):
 >>> from ictdesign.draw.text import has_glyph, text_height, text_width
 >>> note = Text(150, 20, "Fill trays to 50 %\nat most", 2.5, anchor="start", valign="top")
 >>> round(text_width(note.text, note.size), 2), round(text_height(note.text, note.size), 2)
-(21.09, 4.82)
+(18.93, 4.75)
 >>> has_glyph("⌀")
 True
 ```

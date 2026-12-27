@@ -1,5 +1,6 @@
 ---
 index: 104
+group: "Spaces and data halls"
 summary: "one data hall taken out of a whole building's IFC file with its own columns, walls and doors, laid out on its own, and several layouts kept for one building, each in the building's coordinates."
 ---
 

@@ -42,9 +42,14 @@ waterfall (B1, B5); the sweep round the bend in the tray is B3.
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .graph import Point3i
 from .search import Route
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.cables import CableLine
+
 
 NEAR_FRACTION = 0.25  # a margin under a quarter of the cable's radius is near; a default, pending
 
@@ -95,8 +100,14 @@ def _loss(fib, radius: int | None, turn_deg: int, nm: float) -> tuple[float | No
     return turn_deg / 360 * lim.max_db / lim.turns, False
 
 
-def bends(route: Route, *, cable=None, bend_radius_mm: float | None = None, fiber=None,
-          nm: float = 1550.0) -> tuple[BendPoint, ...]:  # fmt: skip
+def bends(
+    route: Route,
+    *,
+    cable: "CableLine | None" = None,
+    bend_radius_mm: float | None = None,
+    fiber: str | None = None,
+    nm: float = 1550.0,
+) -> tuple[BendPoint, ...]:
     """The bends along ``route``, in order from its start.
 
     Parameters

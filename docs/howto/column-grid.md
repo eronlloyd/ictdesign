@@ -1,5 +1,6 @@
 ---
 index: 103
+group: "Spaces and data halls"
 summary: "where a data hall's columns could stand when there is no structural model yet: a column grid fitted around the cabinets and corridors, the spans and column size as parameters to adjust, and first sizes for the columns and the members over them."
 ---
 

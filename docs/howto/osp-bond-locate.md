@@ -1,5 +1,6 @@
 ---
 index: 316
+group: "Outside plant"
 summary: "how far duct routes keep from gas and power, a dip under a crossing and an encased duct bank, tracer wire, test stations and warning tape, and the strand, closure and entrance bonds."
 ---
 

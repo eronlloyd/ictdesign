@@ -41,7 +41,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
-from typing import Literal
+from typing import Any, Literal
 
 from .._compat import keywords
 from ..data import rows
@@ -379,13 +379,13 @@ def _all() -> dict[str, Cable]:
         r = dict(row)
         il = r.pop("il_db_per_100m", None)
         delay = r.pop("delay_ns_per_100m", None)
+        curves: dict[str, Any] = {k: _pieces(r.pop(k, ())) for k in _CURVES}
         out[r["slug"]] = TwistedPair(
             aliases=tuple(r.pop("aliases", ())),
             awg=tuple(r.pop("awg")),
             il_db_per_100m=tuple(il) if il else None,
             delay_ns_per_100m=tuple(delay) if delay else None,
-            **{k: _pieces(r.pop(k, ())) for k in _CURVES},
-            **r,
+            **(curves | r),
         )
     for row in rows("copper_cables", "coax"):
         r = dict(row)

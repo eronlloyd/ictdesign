@@ -1,5 +1,6 @@
 ---
 index: 370
+group: "Drawings and sheets"
 summary: "a vertical cut drawn flat with stretched heights, lines of sight stopped at what is in their way, and heights dimensioned by their real value."
 ---
 

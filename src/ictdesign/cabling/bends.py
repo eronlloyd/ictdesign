@@ -57,7 +57,7 @@ from .. import __release_date__, __version__, data
 from ..draw import INK, MUTED, PAPER, Dim, Drawing, Line, Polygon, Rect, Style, Text, wrap
 from ..draw.text import text_width
 from ..errors import ICTDesignError
-from ..precision import at_least, close, within
+from ..precision import at_least, close, fmt, within
 from ..units import in_to_mm, mm_to_in
 
 STATES = ("installed", "pulling")
@@ -624,7 +624,8 @@ def bend_drawing(radii: BendRadii) -> Drawing:
         s_len = straightedge_mm(b.radius_mm)
         s = b.sagitta_mm(s_len)
         notes.append(f"Field check, {b.label.lower()}: hold a {mm_to_in(s_len):g} in "
-                     f"({s_len:.0f} mm) straightedge across the inside of the bend, touching "
+                     f"({fmt(s_len, 'length_mm', places=0)}) straightedge across the inside of "
+                     f"the bend, touching "
                      f"the cable at both ends; a gap in the middle wider than "
                      f"{length_text(s or 0.0)} means the bend is tighter than R.")  # fmt: skip
     notes.append(f"Source: {radii.source}. A maker's data sheet wins over these values.")
@@ -800,7 +801,8 @@ def bend_gauge(bend: Bend, *, label: str = "", paper: str = "letter") -> Drawing
             break
         if s < 1.0:  # too small to read off a rule
             continue
-        d.add(Text(m + 4, y, f"{inches:g} in ({in_to_mm(inches):.0f} mm) straightedge: "
+        d.add(Text(m + 4, y, f"{inches:g} in ({fmt(in_to_mm(inches), 'in_to_mm', places=0)}) "
+                             f"straightedge: "
                    f"{length_text(s)}", f, anchor="start", valign="top", style="ink",
                    layer="notes"))  # fmt: skip
         y += f * 1.35

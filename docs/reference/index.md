@@ -20,87 +20,88 @@ each time the docs' images are regenerated. Select one to open the area.
 
 -   [![Twelve Category 6A cables and two outside plant fiber cables packed in a 2 in EMT, its fill shown under it](images/pathways.svg)](pathways/index.md)
 
-    **[Pathways](pathways/index.md)**: conduit, tray and duct bank fill, trade sizes, pulling
-    tensions and microtrenches.
+    :ict-pathways: **[Pathways](pathways/index.md)**: conduit, tray and duct bank fill, trade sizes,
+    pulling tensions and microtrenches.
 
 -   [![A two-tier strut trapeze on a pair of threaded rods, with the load on each anchor](images/supports.svg)](supports/index.md)
 
-    **[Supports](supports/index.md)**: strut frames that hang trays and conduit, and racking that
-    carries them from the floor: parts, load checks and the loads for the engineer.
+    :ict-supports: **[Supports](supports/index.md)**: strut frames that hang trays and conduit, and
+    racking that carries them from the floor: parts, load checks and the loads for the engineer.
 
 -   [![An MPO-8 to eight LC breakout: the MPO plug, the cable, a furcation and eight LC plugs, with both end faces and the lane map](images/cabling.svg)](cabling/index.md)
 
-    **[Cabling](cabling/index.md)**: cables, connectors, assemblies, channels, polarity, splicing
-    and patching: what joins one port to another.
+    :ict-cabling: **[Cabling](cabling/index.md)**: cables, connectors, assemblies, channels,
+    polarity, splicing and patching: what joins one port to another.
 
 -   [![An OTDR trace at 1310 nm of a 1.2 km link through two panels, its events marked](images/optical.svg)](optical/index.md)
 
-    **[Optical links](optical/index.md)**: loss budgets, media, interfaces, wavelength grids,
-    dispersion, OSNR and OTDR traces.
+    :ict-optical: **[Optical links](optical/index.md)**: loss budgets, media, interfaces, wavelength
+    grids, dispersion, OSNR and OTDR traces.
 
 -   [![The RJ45 plug faces for T568A and T568B with their wires in pin order, and a table of every pin](images/copper.svg)](copper/index.md)
 
-    **[Copper links](copper/index.md)**: twisted pair and coax channels, pinouts, PoE and
-    transmission.
+    :ict-copper: **[Copper links](copper/index.md)**: twisted pair and coax channels, pinouts, PoE
+    and transmission.
 
 -   [![A -48 V DC plant's single line: rectifiers and battery on the bus, a fuse bay and three fused feeds to their loads, one in red](images/power.svg)](power/index.md)
 
-    **[Power](power/index.md)**: circuits, conductors, ampacity, UPS, batteries, DC plants, PoE and
-    fault managed power.
+    :ict-power: **[Power](power/index.md)**: circuits, conductors, ampacity, UPS, batteries, DC
+    plants, PoE and fault managed power.
 
 -   [![A data hall floor plan: the entrance room and main distribution area, rows of cabinets, aisles, pathways and grid lines](images/spaces.svg)](spaces/index.md)
 
-    **[Spaces](spaces/index.md)**: racks and cabinets, their views and clearances, floor plans and
-    data halls.
+    :ict-spaces: **[Spaces](spaces/index.md)**: racks and cabinets, their views and clearances,
+    floor plans and data halls.
 
 -   [![Six copies of a pod stamped on a data hall floor, each outlined and labeled, with its power, liquid and network interfaces on its boundary](images/modules.svg)](modules/index.md)
 
-    **[Modules](modules/index.md)**: repeatable infrastructure (rows, pods, prefab blocks) defined
-    once and stamped many times, with roll-ups, checks, interfaces and sheets.
+    :ict-modules: **[Modules](modules/index.md)**: repeatable infrastructure (rows, pods, prefab
+    blocks) defined once and stamped many times, with roll-ups, checks, interfaces and sheets.
 
 -   [![Grouped bars of each space's IT load and heat against the power and cooling provided](images/planning.svg)](planning/index.md)
 
-    **[Planning](planning/index.md)**: size a data hall from a compute requirement, and review its
-    capacity.
+    :ict-planning: **[Planning](planning/index.md)**: size a data hall from a compute requirement,
+    and review its capacity.
 
 -   [![LC, SC, MDC, MPO and 8P8C plugs from the side and from the face, in their TIA-568 colors](images/parts.svg)](parts/index.md)
 
-    **[Parts](parts/index.md)**: detailed plugs and other parts for drawings where the detail is
-    worth it.
+    :ict-parts: **[Parts](parts/index.md)**: detailed plugs and other parts for drawings where the
+    detail is worth it.
 
 -   [![A leaf-spine fabric of two spines and four leaves with their servers, an east-west route highlighted](images/network.svg)](network/index.md)
 
-    **[Networks](network/index.md)**: topologies, fabrics, PON, ROADM paths, IP address plans and
-    wireless.
+    :ict-network: **[Networks](network/index.md)**: topologies, fabrics, PON, ROADM paths, IP
+    address plans and wireless.
 
 -   [![A room's walls and a door swing, the door tagged 101](images/security.svg)](security/index.md)
 
-    **[Security](security/index.md)**: doors and their hardware, cameras and coverage, recording,
-    lighting, and the schedules and plans they appear in.
+    :ict-security: **[Security](security/index.md)**: doors and their hardware, cameras and
+    coverage, recording, lighting, and the schedules and plans they appear in.
 
 -   [![A training room's plan: a display on the front wall, classroom seats and devices](images/av.svg)](av/index.md)
 
-    **[Audiovisual](av/index.md)**: rooms, displays and their viewing areas, seating, devices, and
-    room plans and elevations.
+    :ict-av: **[Audiovisual](av/index.md)**: rooms, displays and their viewing areas, seating,
+    devices, and room plans and elevations.
 
 -   [![Two revisions of a data hall's plan compared: the unchanged in gray and a moved cabinet clouded](images/draw.svg)](draw/index.md)
 
-    **[Drawings](draw/index.md)**: the drawing engine: shapes, layers, sheets, charts, comparisons,
-    and SVG, PDF, DXF and PNG output.
+    :ict-draw: **[Drawings](draw/index.md)**: the drawing engine: shapes, layers, sheets, charts,
+    comparisons, and SVG, PDF, DXF and PNG output.
 
 -   [![A building's backbone single line: telecom rooms on each floor joined to the main room by fiber and copper](images/schematic.svg)](schematic/index.md)
 
-    **[Schematics](schematic/index.md)**: single line diagrams, drawn element by element or from a
-    model.
+    :ict-schematic: **[Schematics](schematic/index.md)**: single line diagrams, drawn element by
+    element or from a model.
 
 -   [![Cables of three sizes packed into a cable tray's cross section](images/geometry.svg)](geometry/index.md)
 
-    **[Geometry](geometry/index.md)**: circle packing for conduit and tray fill, and boxes in plan
-    for floors and halls.
+    :ict-geometry: **[Geometry](geometry/index.md)**: circle packing for conduit and tray fill, and
+    boxes in plan for floors and halls.
 
 -   [![A telecom room as an IFC model seen at an angle: two cabinets, a cable runway and a conduit](images/ifc.svg)](ifc/index.md)
 
-    **[IFC models](ifc/index.md)**: a layout written to IFC and read back, through IfcOpenShell.
+    :ict-ifc: **[IFC models](ifc/index.md)**: a layout written to IFC and read back, through
+    IfcOpenShell.
 
 <!-- area cards: end -->
 
@@ -110,6 +111,8 @@ each time the docs' images are regenerated. Select one to open the area.
 ## Also in the reference
 
 - [Command line (`ictutils`)](commands.md): every command and its options.
+- [Standards](../standards/index.md): the library's own, for rack connections (TRACE) and model
+  records.
 - Modules at the top of the package: [`api`](api.md), [`cli`](cli.md),
   [`design`](design.md), [`distill`](distill.md), [`errors`](errors.md), [`identifiers`](identifiers.md),
   [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md), [`problems`](problems.md),

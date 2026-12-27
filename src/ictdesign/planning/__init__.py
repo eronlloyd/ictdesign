@@ -62,7 +62,7 @@ __all__ = ["Requirement", "Draft", "Step", "Compute", "Network", "Hall", "Power"
            "n_minus_1", "trays", "floor", "power_cooling"]  # fmt: skip
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> object:
     if name == "Module":  # renamed Step in 0.7 (#548); warns, and goes in the next minor version
         from . import modules
 

@@ -53,6 +53,7 @@ from .components import (
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
+    from .routing import CablePlan
 
 __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
            "rated_kg_per_m", "tributaries_mm", "check_trapezes"]  # fmt: skip
@@ -253,11 +254,17 @@ def _past(end: tuple[float, float, float], run: Component, fittings: Sequence[Co
     return 0.0
 
 
-def check_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, plan=None,
-                   share: bool = False, made_of: TrapezeParts | None = None,
-                   kg_per_m: Mapping[str, float] | None = None,
-                   sag_ratio: float | None = None, anchor_kg: Mapping[str, float] | None = None,
-                   ) -> list[tuple[Trapeze, FrameResult]]:  # fmt: skip
+def check_trapezes(
+    layout: Layout,
+    parts: Sequence[Component] | None = None,
+    *,
+    plan: CablePlan | None = None,
+    share: bool = False,
+    made_of: TrapezeParts | None = None,
+    kg_per_m: Mapping[str, float] | None = None,
+    sag_ratio: float | None = None,
+    anchor_kg: Mapping[str, float] | None = None,
+) -> list[tuple[Trapeze, FrameResult]]:
     """Every trapeze with the load on its strut, rods and anchors, and what is over.
 
     Each support carries its pathway from halfway to the support before it to halfway to the

@@ -1,5 +1,6 @@
 ---
 index: 102
+group: "Pathways"
 summary: "the data a tray study needs, the JSON file that holds it, and the command that turns the file into a PDF report."
 ---
 

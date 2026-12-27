@@ -157,4 +157,5 @@ def dori_at_a_glance() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(distance_table(),),
         category="Physical security and A/V",
+        revision=3,  # r3: IBM Plex and the new logo
     )

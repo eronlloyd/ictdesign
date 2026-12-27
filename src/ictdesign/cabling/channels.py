@@ -60,7 +60,7 @@ loss at a frequency, cable, cords and connections:
 >>> [p.message for p in cu.problems()]
 ['Item 5 is Category 6, below the Category 6A cable: a channel performs at its weakest part.']
 >>> for r in cu.loss(mhz=250):
-...     print(f"{r.what}: {r.db:.2f} dB")
+...     print(f"{r.what}: {fmt(r.db, 'loss_db')}")
 Cords, Category 6A, 6 m: 2.24 dB
 Cable, Category 6A, 85 m: 26.41 dB
 Connections, 2 × 0.32 dB: 0.63 dB
@@ -70,6 +70,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from typing import Literal
@@ -97,6 +98,7 @@ from ..errors import ICTDesignError
 from ..optical import components, media
 from ..parts.joins import JOIN_STYLES, Join, join, join_side
 from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from . import polarity as pol
 from .assemblies import Assembly, End
@@ -250,7 +252,7 @@ def _twisted_pair(cable_type: str) -> copper_media.TwistedPair | None:
     return found if isinstance(found, copper_media.TwistedPair) else None
 
 
-def _copper_part(it) -> bool:
+def _copper_part(it: Item) -> bool:
     return isinstance(it, Part) and bool({it.join.a, it.join.b} & set(COPPER_CONNECTORS))
 
 
@@ -295,11 +297,11 @@ class Channel:
             n = it.profile.a_connectors if side == "a" else it.profile.b_connectors
             return _Side("plug", end.connector, n, end.polish)
         if isinstance(it, Bulk):
-            end = it.a if side == "a" else it.b
-            if end is None:
+            fitted = it.a if side == "a" else it.b
+            if fitted is None:
                 bare = "wire" if _twisted_pair(it.type) else "fiber"
                 return _Side("bare", bare, 1)
-            return _Side("plug", end.connector, 1, end.polish)
+            return _Side("plug", fitted.connector, 1, fitted.polish)
         j, k = it.join, self.count(i)
         if self.flipped(i):
             side = "b" if side == "a" else "a"
@@ -402,8 +404,8 @@ class Channel:
         if not spans:
             return []
         out = []
-        cables = [i for i, it in enumerate(self.items) if isinstance(it, (Assembly, Bulk))]
-        others = [i for i in cables if not _twisted_pair(self.items[i].type)]
+        others = [i for i, it in enumerate(self.items)
+                  if isinstance(it, (Assembly, Bulk)) and not _twisted_pair(it.type)]  # fmt: skip
         if others:
             which = ", ".join(str(i + 1) for i in others)
             msg = f"Twisted pair and other cable in one channel: items {which}."
@@ -436,7 +438,8 @@ class Channel:
     def copper_connections(self) -> int:
         """The mated twisted-pair connections inside the channel: its jacks and couplers, not
         the equipment's own ports."""
-        return sum(it.join.connections for it in self.items if _copper_part(it))
+        return sum(it.join.connections for it in self.items
+                   if isinstance(it, Part) and _copper_part(it))  # fmt: skip
 
     def copper_check(self, link: str = "", target: str = "") -> tx.Check:
         """The twisted-pair channel against its category's limits (``copper.transmission``):
@@ -497,8 +500,9 @@ class Channel:
         """The array plug that enters cassette ``i`` from its rear: from the right when its
         duplex side faces left."""
         k = i + 1 if left else i - 1
-        if 0 <= k < len(self.items) and isinstance(self.items[k], Assembly):
-            return self.items[k].a if left else self.items[k].b
+        it = self.items[k] if 0 <= k < len(self.items) else None
+        if isinstance(it, Assembly):
+            return it.a if left else it.b
         return None
 
     @property
@@ -597,15 +601,15 @@ class Channel:
             low = tx.weakest(s.category for s in spans)
             each = tx.connection_loss_db(low.slug, mhz)
             items = tuple(i for i, it in enumerate(self.items) if _copper_part(it))
-            out.append(LossRow(f"Connections, {n} × {each:.2f} dB", n * each, items))
+            out.append(LossRow(f"Connections, {n} × {fmt(each, 'loss_db')}", n * each, items))
         return out
 
     def _cable_end(self, i: int, step: int) -> tuple[str, End | None] | None:
         """The cable next to item ``i`` on one side (``step`` -1 or 1): its type and the end
         that faces the item, or None when there is no cable there."""
         k = i + step
-        if 0 <= k < len(self.items) and isinstance(self.items[k], (Assembly, Bulk)):
-            it = self.items[k]
+        it = self.items[k] if 0 <= k < len(self.items) else None
+        if isinstance(it, (Assembly, Bulk)):
             return it.type, (it.b if step < 0 else it.a)
         return None
 
@@ -869,9 +873,10 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             ys_all += a_ys + b_ys
             tone = tone_for("smf", it.port_polish) if it.port_polish else ""
             for nb in () if tone else (i - 1, i + 1):
-                if 0 <= nb < len(items) and cable_type(items[nb]):
-                    end = items[nb].b if nb < i else items[nb].a
-                    tone = tone_for(cable_type(items[nb]), end.polish if end else "")
+                near = items[nb] if 0 <= nb < len(items) else None
+                if isinstance(near, (Assembly, Bulk)) and near.type:
+                    end = near.b if nb < i else near.a
+                    tone = tone_for(near.type, end.polish if end else "")
                     break
             if j.splice and it.tray:  # the tray holding the splice, behind it
                 lo, hi = min(a_ys + b_ys), max(a_ys + b_ys)
@@ -890,10 +895,10 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             if spares:  # this channel's port named; the others' fibers leave as short tails
                 face = x if spare_left else x + j.length_mm
                 way = -1 if spare_left else 1
-                end = face + way * SPARE_STUB_MM
+                tail = face + way * SPARE_STUB_MM
                 inside = face - way * 7.0  # where the fibers inside reach the ports
                 for _, y in spares:
-                    x0, x1 = face + way, end
+                    x0, x1 = face + way, tail
                     wire(lambda st, y=y, x0=x0, x1=x1: Line(x0, y, x1, y, style=st), "leg",
                          spare_type)  # fmt: skip
                 dark = j.kind == "cassette"  # a dark body: the label in light ink
@@ -937,12 +942,14 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             continue
         # A cable: an assembly or bulk cable, plug faces inside the parts either side.
         ctype = cable_type(it)
+        end_a: End | None = it.a
+        end_b: End | None = it.b
+        legs = None
         if isinstance(it, Assembly):
             na, nb = it.profile.a_connectors, it.profile.b_connectors
-            end_a, end_b, legs = it.a, it.b, it.legs
+            legs = it.legs
         else:
             na = nb = 1
-            end_a, end_b, legs = it.a, it.b, None
         ys_a, ys_b = rows(na), rows(nb)
         ys_all += ys_a + ys_b
         fa = x - depth(i - 1)
@@ -1059,7 +1066,8 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
     if runs is None:  # a page's header gives the scale instead
         d.add(Text(x_last, y + 13, "Not to scale", 2.4, anchor="end", style="quiet",
                    layer="notes"))  # fmt: skip
-    y += 16 if runs is None else 10
+    # the table clears the channel's dimension, which is drawn 3 mm under its points
+    y += 16 if runs is None or wavelength_nm or mhz else 10
     if wavelength_nm or mhz:
         head = (f"Insertion loss at {mhz:g} MHz (TIA-568.2-D limits)" if mhz
                 else f"Loss at {wavelength_nm} nm (TIA-568.3 maxima)")  # fmt: skip
@@ -1070,11 +1078,11 @@ def _channel_drawing(ch: Channel, scale: float, coil_over_m: float, dims, wavele
             d.add(
                 Text(x_first, y, r.what, 2.6, anchor="start", style="quiet", layer="cabling/notes")
             )
-            d.add(Text(x_first + 90, y, f"{r.db:.2f} dB", 2.6, anchor="end", style="quiet",
+            d.add(Text(x_first + 90, y, fmt(r.db, 'loss_db'), 2.6, anchor="end", style="quiet",
                        layer="cabling/notes"))  # fmt: skip
         y += 5
         d.add(Text(x_first, y, "Total", 2.6, anchor="start", style="label", layer="cabling/notes"))
-        d.add(Text(x_first + 90, y, f"{sum(r.db for r in budget):.2f} dB", 2.6,
+        d.add(Text(x_first + 90, y, fmt(sum(r.db for r in budget), 'loss_db'), 2.6,
                    anchor="end", style="label", layer="cabling/notes"))  # fmt: skip
         y += 6
     if (title or ch.name) and runs is None:
@@ -1089,7 +1097,8 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
                   scale: float = 10.0, dims: str | set[int] = "cables",
                   wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
                   overlap_mm: float = 6.0, coil_over_m: float = 15.0,
-                  min_cable_mm: float = 60.0) -> list[Drawing]:  # fmt: skip
+                  min_cable_mm: float = 60.0,
+                   sheets: Sequence[str] = ()) -> list[Drawing]:  # fmt: skip
     """The channel drawn at ``scale`` millimeters of paper per meter of cable (10: 1:100)
     and spread over pages of ``paper`` (``draw.paginate``), cut only along plain cable, never
     through a plug, a part, a label, a bend or a coil.
@@ -1129,6 +1138,8 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
         The length past which a run is coiled; ``math.inf`` for none.
     min_cable_mm
         The least length a cable is drawn, on paper.
+    sheets
+        The sheet numbers the pages go on in a sheet set, as ``draw.paginate`` takes them.
 
     Returns
     -------
@@ -1159,7 +1170,7 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
     return paginate(d, paper, orientation=orientation, at=at, keep=stretched,
                     title=title or ch.name or "Cable channel",
                     scale_label=_page_scale(scale, coil_over_m, min_cable_mm),
-                    overlap_mm=overlap_mm, anchor="channel")  # fmt: skip
+                    overlap_mm=overlap_mm, anchor="channel", sheets=sheets)  # fmt: skip
 
 
 def _ports(ports: list[int]) -> str:

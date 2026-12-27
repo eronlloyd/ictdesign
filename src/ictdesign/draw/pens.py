@@ -18,11 +18,17 @@ checked against the US National CAD Standard's plotting guidelines.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..precision import COINCIDENT_MM
 from .drawing import ANNOTATIONS, SEP
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from . import Drawing
+    from .transform import Transform
 
 
 class PenError(ICTDesignError, ValueError):
@@ -98,8 +104,14 @@ class PenTable:
         return None
 
 
-def repen(items, drawing, table: PenTable, by_layer: bool = True, t=None,
-          layer: str = "0") -> list:  # fmt: skip
+def repen(
+    items: Iterable[Any],
+    drawing: Drawing,
+    table: PenTable,
+    by_layer: bool = True,
+    t: Transform | None = None,
+    layer: str = "0",
+) -> list:
     """``items`` (of ``drawing``, which resolves their styles and layers) with every stroked
     line's width set to a pen of ``table``: its layer's pen with ``by_layer``, else, or where the
     table has no pen for its layer, the nearest pen at or above its width. Widths are print

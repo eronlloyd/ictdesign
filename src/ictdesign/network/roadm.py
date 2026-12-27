@@ -58,6 +58,7 @@ from ..errors import ICTDesignError
 from ..optical.filters import Filter, cascade_loss_db, cascade_passband_ghz
 from ..optical.media import fiber
 from ..optical.osnr import Amplifier, OsnrResult, Stage, link_osnr
+from ..precision import fmt
 
 LIGHT_KM_PER_US = 0.299_792_458  # c, km per µs
 GROUP_INDEX = 1.4682  # G.652 at 1550 nm, typical (Corning SMF-28 Ultra data sheet)
@@ -374,11 +375,12 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, *, title: str = "",
         return left + km / total * width_mm
 
     head = title or f"{p.route[0]} to {p.route[-1]}"
-    summary = [f"{p.length_km:g} km", f"fiber {p.fiber_loss_db:.1f} dB",
-               f"filters {p.filter_loss_db:.1f} dB", f"{p.latency_us:.0f} µs",
-               f"received {p.received_dbm:.1f} dBm"]  # fmt: skip
+    summary = [f"{p.length_km:g} km", f"fiber {fmt(p.fiber_loss_db, 'fiber_loss_db', places=1)}",
+               f"filters {fmt(p.filter_loss_db, 'filter_loss_db', places=1)}",
+               f"{p.latency_us:.0f} µs",
+               f"received {fmt(p.received_dbm, 'received_dbm')}"]  # fmt: skip
     if p.osnr is not None:
-        summary.append(f"OSNR {p.osnr.osnr_db:.1f} dB")
+        summary.append(f"OSNR {fmt(p.osnr.osnr_db, 'osnr_db', places=1)}")
     d = Drawing(units="mm", stroke=0.3, font=2.4, title=head, desc=", ".join(summary) + ".",
                 styles=styles)  # fmt: skip
     d.add(Text(left, 2.0, f"{head} · {' · '.join(summary)}", 3.0, anchor="start",
@@ -396,7 +398,8 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, *, title: str = "",
             d.add(Line(x0, y, x - _NODE_W / 2, y, style="link"))
             lk_km = km - kms[i - 1]
             loss = p.links[i - 1].loss_db(p.wavelength_nm)
-            d.add(Text((x0 + x - _NODE_W / 2) / 2, y - 2.2, f"{lk_km:g} km · {loss:.1f} dB",
+            d.add(Text((x0 + x - _NODE_W / 2) / 2, y - 2.2, f"{lk_km:g} km · "
+                                                            f"{fmt(loss, 'loss_db', places=1)}",
                        2.2, style="muted"))  # fmt: skip
         d.add(Rect(x - _NODE_W / 2, y - _NODE_H / 2, _NODE_W, _NODE_H, style="node",
                    title=f"ROADM {name}"))  # fmt: skip
@@ -447,7 +450,7 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, *, title: str = "",
             points.append((x1, points[-1][1]))
     d.add(Polyline(tuple(points), style="level", title="Channel power"))
     end = p.levels[-1]
-    d.add(Text(points[-1][0] + 1.5, y_at(end.dbm), f"{end.dbm:.1f} dBm", 2.2, anchor="start",
+    d.add(Text(points[-1][0] + 1.5, y_at(end.dbm), fmt(end.dbm, 'level_dbm'), 2.2, anchor="start",
                style="label"))  # fmt: skip
     # The distance along the path, under the chart.
     base = chart_top + chart_h
@@ -488,12 +491,21 @@ def _osnr_chart(d: Drawing, p: PathResult, at_x: dict[str, float], top: float, l
         if pts:
             pts.append((x, pts[-1][1]))
         pts.append((x, y_at(v)))
-        d.add(Circle(x, y_at(v), 0.6, fill="#008a17", stroke=None, title=f"{event}: {v:.1f} dB"))
+        d.add(
+            Circle(
+                x,
+                y_at(v),
+                0.6,
+                fill="#008a17",
+                stroke=None,
+                title=f"{event}: {fmt(v, 'loss_db', places=1)}",
+            )
+        )
     if pts:
         pts.append((x1, pts[-1][1]))
         d.add(Polyline(tuple(pts), style="osnr", title="OSNR"))
-        d.add(Text(x1 + 1.5, pts[-1][1], f"{p.osnr.osnr_db:.1f} dB", 2.2, anchor="start",
-                   style="label"))  # fmt: skip
+        d.add(Text(x1 + 1.5, pts[-1][1], fmt(p.osnr.osnr_db, "osnr_db", places=1), 2.2,
+                   anchor="start", style="label"))  # fmt: skip
     if required_db is not None:
         short = p.osnr.osnr_db < required_db
         d.add(Line(x0, y_at(required_db), x1, y_at(required_db), style="need"))

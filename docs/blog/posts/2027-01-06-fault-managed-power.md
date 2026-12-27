@@ -202,6 +202,8 @@ distance tables govern a real design.
   link checks.
 - [Draw a single line diagram](../../howto/schematics.md): the Class 4 one-line beside the DC
   and UPS ones.
+- [Plan an RF over fiber link](../../howto/rf-over-fiber.md): the radio side of a DAS remote like
+  DAS-RU-4, from the head-end to its antennas.
 - [The power topic guide](../../topics/power.md): PoE, DC plants, UPS and Class 4 in one
   design.
 

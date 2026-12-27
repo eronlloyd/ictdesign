@@ -1,5 +1,6 @@
 ---
 index: 302
+group: "Automation and agents"
 summary: "one section of a code or standard turned into provisions with value rows, checked against its text by machine and reviewed value by value."
 ---
 

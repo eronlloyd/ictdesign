@@ -55,6 +55,7 @@ import itertools
 import json
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 from .. import precision
 from ..errors import ICTDesignError
@@ -64,7 +65,7 @@ from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 9  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 10  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -194,7 +195,7 @@ def data_stamp() -> str:
     return digest({"rows": rows, "tray_fill": {k: repr(v) for k, v in sorted(STANDARDS.items())}})
 
 
-def digest(data) -> str:
+def digest(data: Any) -> str:
     """The SHA-256 of ``data`` written as canonical JSON (``serialize.digest``)."""
     from ..serialize import digest as canonical_digest
 
@@ -297,7 +298,7 @@ def _directions(c: Component) -> list[tuple[str, tuple[float, float, float]]]:
         out.append((_BEARINGS.get(deg, f"{deg}deg"), (a[0], a[1], 0.0)))
     out.sort()
     if c.vertical:
-        out.append((c.vertical, (0.0, 0.0, 1.0 if c.vertical == "up" else -1.0)))
+        out.append((c.vertical, c.slope))
     return out
 
 
@@ -355,7 +356,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     mj = (x + dj[0] * reach, y + dj[1] * reach, z + dj[2] * reach + (lift if dj[2] else 0.0))
     if turn < math.radians(1):
         return 2 * reach, 0, None, "", [mi, mj]
-    vertical = abs(di[2]) > 0.5 or abs(dj[2]) > 0.5
+    vertical = bool(di[2] or dj[2])
     inside = c.radius_mm or 0.0
     plane = "vertical" if vertical else "plan"
     if inside <= 0:  # square: the cable goes through the corner
@@ -363,7 +364,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     r = inside + (c.depth_mm if vertical else c.width_mm) / 2  # centerline radius
     t = min(r * math.tan(turn / 2), reach)
     length = 2 * (reach - t) + r * turn
-    if vertical:  # the vertical arm's mouth is on the centerline, lift above the plan arm's
+    if vertical and not c.sloped:  # its mouth is on the centerline, lift above the plan
         length += lift
     length = max(length, math.dist(mi, mj))  # never shorter than the way between its mouths
     ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t + (lift if di[2] else 0.0))
@@ -421,7 +422,7 @@ def build(layout: Layout, *, system: str | None = None) -> Graph:
         on, in the layout's order; ``display_names`` maps them back.
     """
     members = _members(layout, system)
-    layout = _told_apart(layout)
+    layout = told_apart(layout)
     parts = sorted((c for c in components(layout) if c.service != "power"
                     and (members is None or members & {c.pathway, *c.pathways})),
                    key=lambda c: (c.kind in _NOT_FITTINGS, c.key))  # fmt: skip
@@ -547,7 +548,7 @@ def _risk_tagger(layout: Layout, parts: list[Component]):
     return tag
 
 
-def _told_apart(layout: Layout) -> Layout:
+def told_apart(layout: Layout) -> Layout:
     """``layout``, or a copy whose pathways that share a name are named ``name#2`` and so on,
     so their runs and fittings stay apart in the graph."""
     seen: dict[str, int] = {}
@@ -575,7 +576,7 @@ def display_names(layout: Layout) -> dict[str, str]:
     >>> display_names(lay)
     {'Tray': 'Tray', 'Tray#2': 'Tray'}
     """
-    told = _told_apart(layout)
+    told = told_apart(layout)
     return {a.name: w.name for a, w in zip(told.pathways, layout.pathways, strict=True)}
 
 
@@ -822,4 +823,5 @@ __all__ = [
     "digest",
     "display_names",
     "inputs",
+    "told_apart",
 ]

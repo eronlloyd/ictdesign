@@ -1,5 +1,6 @@
 ---
 index: 317
+group: "Outside plant"
 summary: "pole line hardware drawn part by part, the usual attachments sized to the pole, written as text, checked and counted for a site."
 ---
 

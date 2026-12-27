@@ -47,10 +47,16 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
 from .signal import SignalError, SignalGraph, transport
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from ..spaces.racks import Rack
+
 
 __all__ = [
     "EquipmentError",
@@ -111,8 +117,14 @@ def rack_devices(g: SignalGraph, room: str) -> list[str]:
     return [d.name for d in g.devices if d.room == room and d.kind in _equipment()]
 
 
-def rack(g: SignalGraph, names: Sequence[str], *, rack_type: str = "generic-wall-cabinet-12u",
-         name: str = "", spacing: bool = False):  # fmt: skip
+def rack(
+    g: SignalGraph,
+    names: Sequence[str],
+    *,
+    rack_type: str = "generic-wall-cabinet-12u",
+    name: str = "",
+    spacing: bool = False,
+) -> "Rack":
     """A ``spaces.racks.Rack`` of ``rack_type`` with the devices ``names`` stacked from the
     top down, each the generic rack device for its kind, with a 1U blank between them when
     ``spacing`` (for an amplifier's heat, say)."""
@@ -141,7 +153,7 @@ def _ports(ports) -> str:
     return "; ".join(f"{n} {sig} {way}" for (sig, way), n in count.items())
 
 
-def cable_schedule(g: SignalGraph, *, title: str = "A/V cable schedule"):
+def cable_schedule(g: SignalGraph, *, title: str = "A/V cable schedule") -> "Table":
     """The cable schedule as a ``draw.sheets.Table``: each cable's number, both ends, signal
     (its source port's), transport, length and the length its transport plans on."""
     from ..draw.sheets import Column, Table
@@ -164,7 +176,7 @@ def cable_schedule(g: SignalGraph, *, title: str = "A/V cable schedule"):
     return Table(title, cols, rows, size=3.2)
 
 
-def device_schedule(g: SignalGraph, *, title: str = "A/V device schedule"):
+def device_schedule(g: SignalGraph, *, title: str = "A/V device schedule") -> "Table":
     """The device schedule as a ``draw.sheets.Table``: each device's tag, kind, room, ports by
     signal and direction, and the number of ports."""
     from ..draw.sheets import Column, Table

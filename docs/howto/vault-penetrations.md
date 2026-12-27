@@ -1,5 +1,6 @@
 ---
 index: 319
+group: "Outside plant"
 summary: "duct banks on a vault's walls at their true size and depth, a knockout proposed for each, checked against the ducts, racks and cables turning in, drawn on the butterfly and on a wall for the precaster, and listed."
 ---
 

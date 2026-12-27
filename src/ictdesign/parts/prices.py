@@ -80,7 +80,7 @@ class PriceList:
             seen.add(p.part)
 
     @classmethod
-    def from_csv(cls, text: str):
+    def from_csv(cls, text: str) -> "PriceList":
         """The price list in CSV ``text``, with the columns part, unit, unit_price, currency
         and date (YYYY-MM-DD). Other columns are ignored.
 

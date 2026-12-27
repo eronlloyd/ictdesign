@@ -50,7 +50,7 @@ from collections.abc import Hashable, Sequence
 from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN_DB
-from ...precision import at_least, within
+from ...precision import at_least, fmt, within
 from ...problems import Problem as BaseProblem
 from .budget import ont_budgets
 from .classes import path_class
@@ -142,26 +142,26 @@ def check(odn: Odn | Graph, root: Hashable | None = None, *, pon_class: str = "g
     for node, b in budgets.items():
         ont = _ref(node)
         if not within(b.max_loss_db, high):
-            out.append(Problem("loss", f"{ont}: the path can lose {b.max_loss_db:.1f} dB, "
+            out.append(Problem("loss", f"{ont}: the path can lose {fmt(b.max_loss_db, 'db')}, "
                                f"over the class maximum of {high:g} dB.", (ont,),
                                source=src))  # fmt: skip
         if not at_least(b.min_loss_db, low):
             out.append(Problem("attenuator", f"{ont}: the path can lose as little as "
-                               f"{b.min_loss_db:.1f} dB, under the class minimum of {low:g} dB: "
-                               "add an attenuator.", (ont,), source=src))  # fmt: skip
+                               f"{fmt(b.min_loss_db, 'db')}, under the class minimum of {low:g} "
+                               "dB: add an attenuator.", (ont,), source=src))  # fmt: skip
         for link in (b.downstream, b.upstream):
             receiver = "ONU" if link.direction == "downstream" else "OLT"
             where = f"{ont}, {link.direction} at {link.wavelength_nm} nm"
             if not at_least(link.sensitivity_margin_db, 0.0):
                 out.append(Problem("sensitivity", f"{where}: the {receiver} may see "
-                                   f"{link.rx_min_dbm:.1f} dBm, "
-                                   f"{-link.sensitivity_margin_db:.1f} dB short of its "
+                                   f"{fmt(link.rx_min_dbm, 'dbm')}, "
+                                   f"{fmt(-link.sensitivity_margin_db, 'db')} short of its "
                                    "sensitivity with the path penalty.", (ont,),
                                    source=src))  # fmt: skip
             if not at_least(link.overload_headroom_db, 0.0):
                 out.append(Problem("overload", f"{where}: the {receiver} may see "
-                                   f"{link.rx_max_dbm:.1f} dBm, "
-                                   f"{-link.overload_headroom_db:.1f} dB over its overload.",
+                                   f"{fmt(link.rx_max_dbm, 'dbm')}, "
+                                   f"{fmt(-link.overload_headroom_db, 'db')} over its overload.",
                                    (ont,), source=src))  # fmt: skip
 
     reach = port_reach(g, root, pon_class=pon_class, differential=differential,
@@ -184,12 +184,12 @@ def check(odn: Odn | Graph, root: Hashable | None = None, *, pon_class: str = "g
                           write=False)  # fmt: skip
     floor = orl.min_orl_db
     if not at_least(orl.from_olt_db, floor):
-        out.append(Problem("orl", f"From {olt} the ODN returns {orl.from_olt_db:.1f} dB, "
+        out.append(Problem("orl", f"From {olt} the ODN returns {fmt(orl.from_olt_db, 'db')}, "
                            f"under the class minimum of {floor:g} dB.", (olt,),
                            source=src))  # fmt: skip
     for n, rl in orl.from_onu_db.items():
         if not at_least(rl, floor):
-            out.append(Problem("orl", f"From {n} the ODN returns {rl:.1f} dB, under the "
+            out.append(Problem("orl", f"From {n} the ODN returns {fmt(rl, 'db')}, under the "
                                f"class minimum of {floor:g} dB.", (_ref(n),),
                                source=src))  # fmt: skip
 

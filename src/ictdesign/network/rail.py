@@ -27,6 +27,7 @@ the UFM, which takes one node's place):
 
 from dataclasses import dataclass
 from math import ceil
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -210,7 +211,7 @@ def superpods() -> dict[str, dict]:
     return by_slug("superpods", "superpod")
 
 
-def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw) -> Topology:
+def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw: Any) -> Topology:
     """The compute fabric of an NVIDIA DGX SuperPOD generation (a row of
     ``data/superpods.toml``) at ``sus`` scalable units, or at ``nodes`` nodes; ``**kw``
     overrides the row (``spines=9``, ``nodes_per_rack=4``). Where the generation has a UFM,
