@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
+from ...precision import fmt
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...spaces.raised_floor import load_text
@@ -450,7 +451,7 @@ def _apart(x: SharedPaths) -> str:
     corridors = f"main corridor{'s' if x.corridors[1:] else ''} {_and(map(str, x.corridors))}"
     what = [corridors] if x.corridors else []
     if x.trays:
-        what.append(f"{x.shared_m:.1f} m of tray")
+        what.append(f"{fmt(x.shared_m, 'length_m', places=1)} of tray")
     if x.cut_off:
         lost = f"Losing one tray or fitting can take a pod off both: {_and(x.cut_off)}."
     else:

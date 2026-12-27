@@ -38,7 +38,7 @@ from itertools import combinations, pairwise
 from typing import TYPE_CHECKING
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
-from ...precision import EPS
+from ...precision import EPS, fmt
 from ...problems import Problem
 from .pod_cables import BACKBONE, PodCabling, tray_strip
 from .rules import gap_m
@@ -127,7 +127,7 @@ class SharedPaths:
             takes = (f"One cut there takes {_listed(t.cut_off)} off both." if t.cut_off
                      else "No pod loses both to a cut there.")  # fmt: skip
             out.append(Problem("mda-tray", f"{t.tray} carries trunks of both {both} for "
-                               f"{t.length_m:.1f} m. {takes}",
+                               f"{fmt(t.length_m, "length_m", places=1)}. {takes}",
                                (self.a, self.b, t.tray)))  # fmt: skip
         for pod, tray in self.fittings:
             out.append(Problem("mda-fitting", f"Every trunk of {pod} to {both} goes through one "
@@ -252,10 +252,11 @@ def add_shared_trays(d: Drawing, cabling: PodCabling, found: Iterable[SharedPath
     shown = [(p, t) for p in found for t in p.trays]
     for p, t in sorted(shown, key=lambda x: bool(x[1].cut_off)):  # red over purple
         x0, y0, x1, y1 = tray_strip(cabling, t.tray, t.start_mm, t.end_mm)
-        says = f"; one cut takes {_listed(t.cut_off)} off both" if t.cut_off else ""
-        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=CUT_OFF_COLOR if t.cut_off else SHARED_COLOR,
-                   layer=layer,
-                   title=f"{t.tray}: {p.a} and {p.b} for {t.length_m:.1f} m{says}"))  # fmt: skip
+        color, says = SHARED_COLOR, fmt(t.length_m, "length_m", places=1)
+        if t.cut_off:
+            color, says = CUT_OFF_COLOR, f"{says}; one cut takes {_listed(t.cut_off)} off both"
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, layer=layer,
+                   title=f"{t.tray}: {p.a} and {p.b} for {says}"))  # fmt: skip
     bounds = d.bounds()
     if bounds is None:
         return d
