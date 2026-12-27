@@ -74,7 +74,7 @@ replaces them.
 
 ## `[[default]]`
 
-30 rows.
+29 rows.
 
 | `slug` | `value` | Source |
 |---|---|---|
@@ -106,8 +106,7 @@ replaces them.
 | cdu-spare | 1 | [26] |
 | power-rack-spare | 1 | [27] |
 | power-rack-efficiency-pct | 96.5 | [28] |
-| dc-cable-kw | 100 | [29] |
-| dc-cable-m | 5 | [30] |
+| dc-cable-m | 5 | [29] |
 
 **Sources**
 
@@ -131,13 +130,12 @@ replaces them.
 18. Planning default: 150 m² for staging, storage and operations; set from the owner's program
 19. Planning default: a floor 15 percent larger than its spaces, for corridors, stairs, walls and shafts; set from the architect's program
 20. Planning default: a 12 kN/m² floor rating, as in the capacity plan example; take from the structural design
-21. OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 18.7 and 18.8: four feeds with their own UPS over each row, of which three carry the load; set 2 for A and B feeds
-22. OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.8: 3+1 feed redundancy, so the load is carried with one path lost
+21. Planning default, from OCP Project Deschutes, version 1.0.0 (26 February 2026), sections 18.7 and 18.8: four feeds with their own UPS over each row, of which three carry the load; set 2 for A and B feeds
+22. Planning default, from OCP Project Deschutes, version 1.0.0 (26 February 2026), section 18.8: 3+1 feed redundancy, so the load is carried with one path lost
 23. Planning default: 415 V three-phase between lines, within the 400 to 480 V input of the OCP Mt. Diablo power rack (table 2) and the 346 to 480 V of a 33 kW power shelf; set from the electrical design
 24. Planning default: a busway loaded to 80 % of its rating, as a continuous load on an 80 % rated breaker is taken (NEC's 125 % rule); 100 where the breaker ahead of it is rated for it
 25. Planning default: 100 mm between busways, side by side and one above the other, for tap boxes and hands; set from the busway's installation manual
 26. Planning default: one coolant distribution unit more than each pod needs, so one can be serviced; set from the mechanical design
 27. Planning default: one power rack more than each pod needs, so one can be serviced; set from the electrical design
-28. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
-29. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.1.3: the larger of its two output cables, 50 or 100 kW each
-30. OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for
+28. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), table 9: the least efficiency at full load on 415 V
+29. Planning default, from OCP Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0 (8 October 2026), section 8.4: the length its voltage drop budget is given for
