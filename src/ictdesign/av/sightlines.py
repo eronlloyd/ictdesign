@@ -59,12 +59,17 @@ from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise
 from math import ceil
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
 from .display import Display, viewing
 from .problems import Problem
 from .seating import SeatingPlan, _Frame
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 __all__ = [
     "Row",
@@ -225,7 +230,7 @@ def section(
     floors: Sequence[float] | None = None,
     staggered: bool = False,
     vertical_scale: float = 1.0,
-):
+) -> "Drawing":
     """The rows of a seating plan in section from the display's wall, as a ``draw.Drawing``
     in mm, fitted: the floor stepping up at each row's ``floors`` (flat when None), the wall and
     the image on it, each row's eye and the head above it (as tall as the C-value under which

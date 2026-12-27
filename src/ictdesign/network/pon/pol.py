@@ -524,7 +524,7 @@ def plan(layout: Layout, *, ont: str = "desktop-4", pon_class: str = "xgs-pon-n1
     problems: list[Problem] = []
     placed: list[tuple[str, str, float, float, list[tuple[Outlet, int]]]] = []
     for key, jacks in _groups(layout, zone_mm).items():
-        for batch in itertools.batched(jacks, kind.ethernet_ports, strict=False):
+        for batch in itertools.batched(jacks, kind.ethernet_ports):
             outlets = [o for o, _ in batch]
             if kind.mounting in ("desk", "wall"):
                 x, y = outlets[0].x_mm, outlets[0].y_mm

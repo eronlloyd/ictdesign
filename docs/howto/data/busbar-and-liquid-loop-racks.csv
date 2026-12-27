@@ -1,0 +1,6 @@
+id,rack,bus_51v_a,bus_54v_a,flow_10c_lpm,source
+rack-15kw,15 kW rack,326,288,21.6,"Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+rack-40kw,40 kW rack,870,769,57.6,"Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+rack-80kw,80 kW rack,1739,1538,115.2,"Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+rack-120kw,120 kW rack,2609,2308,172.8,"Worked out: data/ocp.toml bus windows, data/cooling.toml water"
+rack-140kw,140 kW rack,3043,2692,201.6,"Worked out: data/ocp.toml bus windows, data/cooling.toml water"

@@ -53,6 +53,8 @@ can only report:
 Link lengths and points are planning values marked ``needs_validation``: take the maker's.
 """
 
+from __future__ import annotations
+
 from dataclasses import KW_ONLY, dataclass, field
 from functools import cache
 

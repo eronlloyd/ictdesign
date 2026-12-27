@@ -23,6 +23,8 @@ for tests), and ``pdf`` writes a PDF with no timestamp or random id in it.
 True
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 from dataclasses import dataclass, field

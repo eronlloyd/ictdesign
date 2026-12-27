@@ -1,5 +1,6 @@
 ---
 index: 300
+group: "Spaces and data halls"
 summary: "IT load, power, cooling, floor loading and telecom rooms from one set of parameters, each with its owner and source, checked, viewed per discipline and compared between revisions."
 ---
 

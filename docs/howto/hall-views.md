@@ -1,5 +1,6 @@
 ---
 index: 80
+group: "Spaces and data halls"
 summary: "pathway tiers, lights and sprinklers, aisle containment, coordination zones that follow their spaces, height checks, row elevations and sections."
 ---
 

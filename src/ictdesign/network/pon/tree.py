@@ -87,7 +87,7 @@ def gpon(splits: Sequence[int], feeder_m: float, *, distribution_m: Sequence[flo
     g.add_node(olt, role="olt", tier=0, label=olt.upper())
     # The first stage hangs off the OLT port; each later stage puts a splitter on every output
     # of each splitter before it; the ONTs take the last stage's outputs.
-    level = [(olt, 1)]  # (node, outputs)
+    level: list[tuple[Hashable, int]] = [(olt, 1)]  # (node, outputs)
     for stage, ratio in enumerate(splits):
         length = feeder_m if stage == 0 else gaps[stage - 1]
         nxt: list[tuple[Hashable, int]] = []
@@ -182,7 +182,8 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
     """
     if pon_class not in PON_CLASSES:
         raise PonError(f"Unknown PON class “{pon_class}” (use {', '.join(PON_CLASSES)}).")
-    low, high = PON_CLASSES[pon_class].attenuation_range_db
+    # PON_CLASSES keeps the presets with a range, so there is always one.
+    low, high = PON_CLASSES[pon_class].attenuation_range_db or (0.0, 0.0)
     if wavelength_nm is None:
         wavelength_nm = PON_CLASSES[pon_class].wavelength_nm or 1490
     out = {}

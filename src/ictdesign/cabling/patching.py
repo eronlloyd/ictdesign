@@ -48,6 +48,8 @@ Line 5: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, 
   ^^^^^^^
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass, field
 

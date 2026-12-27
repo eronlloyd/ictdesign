@@ -56,15 +56,25 @@ True
 Every value is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from functools import cache
 from itertools import pairwise
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..errors import ICTDesignError
 from .problems import Problem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+    from ..draw.sheets import Table
+    from .devices import Device
+    from .rooms import Room
+
 
 __all__ = [
     "BookableRoom",
@@ -125,14 +135,14 @@ class BookableRoom:
         _ = self.zone  # an unknown time zone raises here
 
     @classmethod
-    def from_room(cls, room, *, capacity: int | None = None, **kw) -> BookableRoom:
+    def from_room(cls, room: Room, *, capacity: int | None = None, **kw: Any) -> BookableRoom:
         """A bookable room from an ``av.rooms.Room``: its number (or name) and name, and its
         seats as the capacity unless ``capacity`` is given."""
         seats = capacity if capacity is not None else (room.seats or room.occupant_load or 1)
         return cls(room.number or room.name, room.name, int(seats), **kw)
 
     @property
-    def zone(self):
+    def zone(self) -> tzinfo:
         """The room's time zone as a ``tzinfo``."""
         if self.timezone.upper() == "UTC":
             return UTC
@@ -140,7 +150,7 @@ class BookableRoom:
 
         try:
             return ZoneInfo(self.timezone)
-        except ZoneInfoNotFoundError, ValueError:
+        except (ZoneInfoNotFoundError, ValueError):
             raise SchedulingError(f"{self.name}: unknown time zone “{self.timezone}”.") from None
 
     @property
@@ -375,7 +385,7 @@ def from_ical(text: str, *, room_id: str | None = None) -> list[Booking]:
 # --- panel placement ----------------------------------------------------------------------------
 
 
-def panel(room, door: int = 0, *, name: str = "SP-1"):
+def panel(room: Room, door: int = 0, *, name: str = "SP-1") -> Device:
     """An ``av.devices.Device`` for the room's scheduling panel: outside the room beside door
     ``door`` (an index into the room's door openings), on the latch side, the rule's gap clear
     of the jamb, at the panel's default height."""
@@ -399,7 +409,7 @@ def panel(room, door: int = 0, *, name: str = "SP-1"):
 # --- sheets -------------------------------------------------------------------------------------
 
 
-def schedule_table(room: BookableRoom, bookings: Sequence[Booking], day: date):
+def schedule_table(room: BookableRoom, bookings: Sequence[Booking], day: date) -> Table:
     """The room's schedule for ``day`` as a ``draw.sheets.Table``: each booking's times, title,
     organizer and head count, and the free time between."""
     from ..draw.sheets import Column, Table
@@ -420,8 +430,13 @@ def schedule_table(room: BookableRoom, bookings: Sequence[Booking], day: date):
     return Table(f"{room.name}: {day:%A %d %B %Y}", cols, rows, size=3.2)
 
 
-def utilization_table(rooms: Sequence[BookableRoom], bookings: Sequence[Booking],
-                      days: Sequence[date], *, title: str = "Room utilization"):  # fmt: skip
+def utilization_table(
+    rooms: Sequence[BookableRoom],
+    bookings: Sequence[Booking],
+    days: Sequence[date],
+    *,
+    title: str = "Room utilization",
+) -> Table:
     """The rooms' utilization over ``days`` as a ``draw.sheets.Table``: bookings, booked
     hours, open hours, the share booked and the average head count against capacity."""
     from ..draw.sheets import Column, Table
@@ -445,7 +460,7 @@ def utilization_table(rooms: Sequence[BookableRoom], bookings: Sequence[Booking]
     return Table(title, cols, rows, size=3.2)
 
 
-def door_card(room: BookableRoom, bookings: Sequence[Booking], now: datetime):
+def door_card(room: BookableRoom, bookings: Sequence[Booking], now: datetime) -> Drawing:
     """The scheduling panel's face at ``now``, as a fitted ``draw.Drawing`` in mm (a 10 in
     panel, 216 x 135 mm): the room's name and capacity, whether it is free or in use and
     until when, the current booking, and the rest of the day's bookings."""

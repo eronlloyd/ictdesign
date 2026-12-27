@@ -59,7 +59,7 @@ from .._compat import keywords
 from ..spaces.capacity import report, view
 from .graphs import Failure, n_minus_1, power_graph
 from .modules import DEFAULT_MODULES, Module, Requirement
-from .reference import PlanningError
+from .reference import PlanningError, _kw
 from .sweep import OBJECTIVES, Option, csv, evaluate, pareto, rank, sweep
 
 __all__ = ["Case", "Study", "case", "loads", "load", "run", "write", "summary"]
@@ -207,7 +207,7 @@ def run(c: Case) -> Study:
     front = pareto(options, objectives)
     ranked = rank(front, c.weights or dict.fromkeys(objectives, 1.0))
     chosen = ranked[0] if ranked else None
-    failures = [f for f in n_minus_1(chosen.plan) if not f.carried] if chosen else []
+    failures = [f for f in n_minus_1(chosen.built()[0]) if not f.carried] if chosen else []
     return Study(c, options, front, chosen, failures)
 
 
@@ -240,12 +240,13 @@ def summary(study: Study) -> str:
             lines.append(f"- {o.label() or 'as stated'}: {why}")
         return "\n".join(lines) + "\n"
     o = study.chosen
-    r = o.report
+    plan, r = o.built()
     lines += [f"## Chosen: {o.label() or 'as stated'}", "",
               "| Measure | Value |", "| --- | --- |"]  # fmt: skip
     for k, v in o.scores.items():
         lines.append(f"| {k} | {v:,.1f} |")
-    lines += ["", f"{r.racks} racks, {r.it_kw:,.0f} kW IT, {r.facility_kw:,.0f} kW facility.", ""]
+    facility = "" if r.facility_kw is None else f", {_kw(r.facility_kw)} facility"
+    lines += ["", f"{r.racks} racks, {_kw(r.it_kw)} IT{facility}.", ""]
     lines.append("## Problems")
     lines += [f"- {p.severity}: {p.message}" for p in o.problems] or ["- none"]
     lines += ["", "## N−1 power failures not carried"]
@@ -253,8 +254,8 @@ def summary(study: Study) -> str:
     lines += ["", "## By discipline"]
     for d in ("architectural", "electrical", "mechanical", "telecom"):
         lines += ["", f"### {d.capitalize()}", ""]
-        lines += [f"- {line}" for line in view(report(o.plan, c.phase), d)]
-    open_ = [p for _, p in o.plan.parameters() if p.status != "confirmed"]
+        lines += [f"- {line}" for line in view(report(plan, c.phase), d)]
+    open_ = [p for _, p in plan.parameters() if p.status != "confirmed"]
     lines += ["", f"{len(open_)} parameters are not yet confirmed."]
     return "\n".join(lines) + "\n"
 
@@ -288,18 +289,19 @@ def write(study: Study, folder: str | Path, *, pdf: bool = False) -> list[Path]:
     files = {"options.csv": csv(study.options), "summary.md": summary(study)}
     o = study.chosen
     if o is not None:
-        files["plan.toml"] = o.plan.dumps()
-        files["power-graph.json"] = power_graph(o.plan).to_json()
+        plan, _ = o.built()
+        files["plan.toml"] = plan.dumps()
+        files["power-graph.json"] = power_graph(plan).to_json()
     written = []
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8")
         written.append(out / name)
     if o is not None:
-        fit = o.fit or fit_layout(o.plan)
-        for name, d in review_set(o.plan, fit).items():
+        fit = o.fit or fit_layout(plan)
+        for name, d in review_set(plan, fit).items():
             (out / name).write_bytes(svg_file(d))
             written.append(out / name)
         if pdf:
-            (out / "review.pdf").write_bytes(review_pdf(o.plan, fit))
+            (out / "review.pdf").write_bytes(review_pdf(plan, fit))
             written.append(out / "review.pdf")
     return written

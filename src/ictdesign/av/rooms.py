@@ -58,10 +58,13 @@ stand on a wall the two rooms share, and every way of opening the partitions giv
 Every value from the building code is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from functools import cache
 from itertools import combinations
 from math import ceil
+from typing import Any
 
 from .. import data
 from ..errors import ICTDesignError
@@ -272,7 +275,7 @@ class Room:
 
     @classmethod
     def from_space(
-        cls, space: Space, type: str = "conference", floor: Floor | None = None, **kw
+        cls, space: Space, type: str = "conference", floor: Floor | None = None, **kw: Any
     ) -> Room:
         """A room from a ``spaces.floor.Space``: its name, outline and source id, and the height
         from its floor to its ceiling (the ``floor``'s ceiling when the space gives none)."""

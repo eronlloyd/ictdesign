@@ -35,6 +35,8 @@ one at a time, so it is irreducible but not always the smallest such set.
 ('fill',)
 """
 
+from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass

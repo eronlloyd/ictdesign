@@ -102,7 +102,7 @@ def section(code: str) -> Drawing:
     return d
 
 
-def categories_drawing():
+def categories_drawing() -> Drawing:
     """The shielding sections over the categories and reach tables."""
     cats = Table("Categories",
                  [Column("Category", 24), Column("Class", 16), Column("Bandwidth", 24, "end"),
@@ -159,4 +159,5 @@ def cable_categories() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(category_table(),),
         category="Copper",
+        revision=2,  # r2: set in IBM Plex
     )

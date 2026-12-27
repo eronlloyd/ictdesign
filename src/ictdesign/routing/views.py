@@ -4,14 +4,23 @@ isometric view that shows the heights a route climbs and drops through.
 
 import itertools
 import math
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from ..draw import Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.text import text_width
+from ..precision import fmt
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import ROUTE_COLORS, floor_plan
 from .bends import BendPoint, bends
 from .graph import Graph
 from .search import Route
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .assign import Assignment
+    from .horizontal import Horizontal
+    from .rules import Rules
+
 
 RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square": "#c92a2a",
                "free": "#868e96"}  # fmt: skip
@@ -160,16 +169,27 @@ def _bend_tag(b: BendPoint) -> str:
 def _bend_text(b: BendPoint) -> str:
     r = "free air" if b.radius_mm is None else f"{b.radius_mm} mm inside radius"
     return (f"{b.name}: {b.turn_deg} degrees in {b.key}, {r}, {b.risk}, "
-            f"{b.distance_mm / 1000:.2f} m along")  # fmt: skip
+            f"{fmt(b.distance_mm / 1000, 'length_m')} along")  # fmt: skip
 
 
 def _label(r: Route) -> str:
-    return f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: {r.length_mm / 1000:.2f} m"
+    return (
+        f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: "
+        f"{fmt(r.length_mm / 1000, 'length_m')}"
+    )
 
 
-def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
-         nodes: bool = True, title: str | None = None, marks: bool = True, rules=None,
-         **judge) -> Drawing:  # fmt: skip
+def plan(
+    layout: Layout,
+    graph: Graph,
+    routes: list[Route] | tuple[Route, ...] = (),
+    *,
+    nodes: bool = True,
+    title: str | None = None,
+    marks: bool = True,
+    rules: "Rules | None" = None,
+    **judge: Any,
+) -> Drawing:
     """The floor plan with the routing graph drawn over it (runs solid, the ways through
     fittings dashed, drops lighter, ports and joints as small circles) and each route in its
     own color, labeled with its length. With ``marks``, each route's bends (``routing.bends``)
@@ -232,8 +252,15 @@ def _iso(p) -> tuple[float, float]:
     return (x - y) * _ISO[0], (x + y) * _ISO[1] - z
 
 
-def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: str = "",
-        layout: Layout | None = None, marks: bool = True, **judge) -> Drawing:  # fmt: skip
+def iso(
+    graph: Graph,
+    routes: list[Route] | tuple[Route, ...] = (),
+    *,
+    title: str = "",
+    layout: Layout | None = None,
+    marks: bool = True,
+    **judge: Any,
+) -> Drawing:
     """An isometric view of the routing graph, from the southeast and above: each edge at its
     height, each rack as a post from the floor to its top (or, given the ``layout``, as its
     box, so each drop lands on the cabinet's top at its waterfall), labeled with its key, and
@@ -338,7 +365,9 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
 FILL_COLORS = ((0.25, "#2b8a3e"), (0.75, "#e67700"), (1.0, "#c92a2a"))  # of each run's limit
 
 
-def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None) -> Drawing:
+def fills(
+    layout: Layout, graph: Graph, assignment: "Assignment", *, title: str | None = None
+) -> Drawing:
     """The floor plan with each run drawn by how full ``assignment`` (``routing.assign``)
     left it: its width grows with its fill and its color goes from green (under a quarter of
     its limit) through orange to red (at its limit), tagged with its fill and cable count.
@@ -378,13 +407,14 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
         n = next((k for k, (top, _) in enumerate(FILL_COLORS) if share <= top), 2)
         pts = tuple(p[:2] for p in e.points)
         d.add(Polyline(pts, stroke=FILL_COLORS[n][1], width=40 + 200 * min(share, 1.0),
-                       style=f"fill-{n}", title=f"{f.key}: {f.fill_pct:.1f}% of "
-                       f"{f.limit_pct:g}%, {len(f.cables)} cables"))  # fmt: skip
+                       style=f"fill-{n}", title=f"{f.key}: {fmt(f.fill_pct, 'fill_pct')} of "
+                       f"{fmt(f.limit_pct, 'limit_pct')}, {len(f.cables)} cables"))  # fmt: skip
         if e.key in taken:
             continue
         taken.append(e.key)
         (xa, ya), (xb, yb) = pts[0], pts[-1]
-        d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220, f"{f.fill_pct:.0f}% · {len(f.cables)}",
+        d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220, f"{fmt(f.fill_pct, 'fill_pct', places=0)} "
+                                                       f"· {len(f.cables)}",
                    150, style=f"fill-{n}-label"))  # fmt: skip
     x0 = min(p[0] for p in layout.floor.outline)
     y0 = min(p[1] for p in layout.floor.outline)
@@ -399,7 +429,7 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
     return d
 
 
-def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Drawing:
+def horizontal_plan(layout: Layout, result: "Horizontal", *, title: str | None = None) -> Drawing:
     """The floor plan with a horizontal routing result (``routing.horizontal.route``): each
     ceiling zone outlined (hard-lid zones shaded), each J-hook run as laid out with its hooks
     (the designer's solid, the branches the engine added dashed), each outlet tagged with its
@@ -459,7 +489,15 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
     for lk in result.links:
         x, y = lk.points[-1][:2]
         style = "problem-label" if lk.outlet in flagged else "link-label"
-        d.add(Text(x, y + 520, f"{lk.served_from} · {lk.length_m:.1f} m", 130, style=style))
+        d.add(
+            Text(
+                x,
+                y + 520,
+                f"{lk.served_from} · {fmt(lk.length_m, 'length_m', places=1)}",
+                130,
+                style=style,
+            )
+        )
     x0 = min(p[0] for p in layout.floor.outline)
     y0 = min(p[1] for p in layout.floor.outline)
     lines = [str(p) for p in result.problems] or ["No problems."]
@@ -473,7 +511,9 @@ def _turns(p, q, s) -> bool:
     return (q[0] - p[0]) * (s[1] - q[1]) - (q[1] - p[1]) * (s[0] - q[0]) != 0
 
 
-def swept(points, radius_mm: float, steps: int = 8) -> tuple[tuple[float, float], ...]:
+def swept(
+    points: Iterable[tuple[float, float]], radius_mm: float, steps: int = 8
+) -> tuple[tuple[float, float], ...]:
     """A plan polyline with each corner replaced by a circular sweep of ``radius_mm`` (less
     where a leg is too short for it: at most half of either leg), so no corner is square.
 

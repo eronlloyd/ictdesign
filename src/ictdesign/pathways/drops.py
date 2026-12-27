@@ -39,6 +39,7 @@ import csv
 import io
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -127,7 +128,7 @@ def _cable_key(media: str) -> str:
     return media
 
 
-def cables_of(layout: Layout, outlets) -> list[CableLine]:
+def cables_of(layout: Layout, outlets: Iterable[str]) -> list[CableLine]:
     """The horizontal cables of ``outlets`` (tags): one for each cabled jack, grouped by the
     cable its media stands for (``data/drops.toml``). A jack whose media has no row counts as
     a Category 6A cable.

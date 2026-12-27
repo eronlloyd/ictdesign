@@ -25,6 +25,7 @@ spines, eight compute leaves, two storage leaves and two management leaves (NVID
 
 from dataclasses import dataclass
 from math import ceil
+from typing import Any
 
 from ..errors import ICTDesignError
 from .rail import superpod, superpods
@@ -262,7 +263,7 @@ def _row(slug: str) -> dict:
     return row
 
 
-def superpod_ethernet(slug: str, sus: int = 1, **kw) -> Topology:
+def superpod_ethernet(slug: str, sus: int = 1, **kw: Any) -> Topology:
     """A generation's converged Ethernet (storage and in-band) fabric at ``sus`` SUs, with
     the spines and storage leaves NVIDIA tabulates for the smallest size that holds them;
     ``**kw`` overrides ``ethernet_fabric``'s arguments.

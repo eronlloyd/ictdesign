@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from .. import data
 from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
-from ..precision import EPS
+from ..precision import EPS, fmt
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 from . import pull as pulling
 
@@ -114,7 +114,8 @@ class LoadInput:
                 math.isfinite(value) and MIN_SPAN_M - EPS <= value <= MAX_SPAN_M + EPS
             ):
                 raise FillError(
-                    f"The {name} must be between {MIN_SPAN_M:.2f} and {MAX_SPAN_M:.2f} m."
+                    f"The {name} must be between {fmt(MIN_SPAN_M, 'm', unit=False)} "
+                    f"and {fmt(MAX_SPAN_M, 'm')}."
                 )
         if self.load_class is not None:
             if self.load_class.upper() not in LOAD_CLASSES:

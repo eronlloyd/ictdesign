@@ -1,0 +1,68 @@
+# The unified topology workbook of NVIDIA's Cable Validation Tool (CVT), which checks an
+# installed InfiniBand or Ethernet fabric against its design. Read by ictdesign.network.cvt.
+#
+# [[sheet]]: a sheet of the workbook, its columns in the order the template has them, and the
+# ones the tool requires of every row (mandatory).
+#
+# [[node_os]]: the operating system the tool expects of a switch, by device type slug, and how
+# that system names a port. In a port name {cage} is the transceiver cage, {port} the port in
+# it counted from 1 and {port0} from 0. Port names need validation on a live switch.
+#
+# [[rack_type]]: the tool's rack type for a rack of rack-scale compute trays, by the trays'
+# device type slug. The tool works out the NVLink cables inside such a rack from its type.
+
+[[sheet]]
+slug = "nodes"
+name = "Nodes"
+columns = ["FabricID", "Rack", "Unit", "TrayIndex", "NodeName", "NodeType", "NodeOS", "NodeModel", "ServerProfile", "Managed", "CredentialProfile", "IP"]
+mandatory = ["NodeName", "NodeType", "NodeOS", "Managed"]
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, Unified Topology Format: Nodes, https://networking-docs.nvidia.com/cablevalidationtool/2.0.1/p2p-file"
+
+[[sheet]]
+slug = "links"
+name = "Links"
+columns = ["Protocol", "Circuit-ID", "Shuffle-ID", "Plane", "Rail", "A-Node", "A-Port", "A-Module-PN", "A-Connector", "A-MPO-Connector", "Z-Node", "Z-Port", "Z-Module-PN", "Z-Connector", "Z-MPO-Connector", "Cable-PN", "Cable-Connector", "Source-Ref"]
+mandatory = ["Protocol", "A-Node", "A-Port", "Z-Node", "Z-Port"]
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, Unified Topology Format: Links, https://networking-docs.nvidia.com/cablevalidationtool/2.0.1/p2p-file"
+
+[[sheet]]
+slug = "floor"
+name = "DC Floor Layout"
+columns = ["DataHall", "ScalableUnit", "Rack", "RackType", "Rack Group"]
+mandatory = ["Rack", "RackType"]
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, Unified Topology Format: DC Floor Layout, https://networking-docs.nvidia.com/cablevalidationtool/2.0.1/p2p-file"
+
+[[sheet]]
+slug = "profiles"
+name = "Server Profile"
+columns = ["Fabric ID", "CustomNICName", "NICOSName", "PhysicalPort", "RDMAName", "PCIAddress"]
+mandatory = ["CustomNICName", "NICOSName"]
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, Unified Topology Format: Server Profile, https://networking-docs.nvidia.com/cablevalidationtool/2.0.1/p2p-file"
+
+[[node_os]]
+slug = "nvidia-qm9700"
+os = "mlnx-os"
+port = "{cage}/{port}"
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, InfiniBand example: a split port is written as a pair of numbers; that the pair is cage and port on an NDR switch needs validation"
+
+[[node_os]]
+slug = "nvidia-q3400"
+os = "nvos"
+port = "sw{cage}p{port}"
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, XDR example; NVIDIA Q32xx and Q34xx XDR switch systems user manual, Cable Installation: each cage has two fixed ports"
+
+[[node_os]]
+slug = "nvidia-sn5600"
+os = "cumulus"
+port = "swp{cage}s{port0}"
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, Ethernet example: split ports are counted from 0"
+
+[[rack_type]]
+slug = "nvidia-gb200-compute-tray"
+rack_type = "GB200_72x1"
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, DC Floor Layout: GB200_72x1 for one NVL72 rack"
+
+[[rack_type]]
+slug = "nvidia-gb300-compute-tray"
+rack_type = "GB300_72x1"
+source = "NVIDIA UFM Cable Validation Tool 2.0.1, P2P File, DC Floor Layout: the same convention for GB300"

@@ -99,7 +99,7 @@ def test_count_and_long_bond():
 def test_schedule():
     lay = _layout()
     rows = schedule(lay)
-    assert rows[0] == ("EC-1", "Entrance conduit", "Telco", "103 pvc40, 11% full", "2", "")
+    assert rows[0] == ("EC-1", "Entrance conduit", "Telco", "103 pvc40, 10.6 % full", "2", "")
     assert rows[1][3] == "spare" or rows[1][3].endswith("spare")
     assert rows[2] == ("OSP-1", "Cable in EC-1", "Telco",
                        "Copper twisted-pair, 100 pairs, unlisted OSP", "2.5", "PR-1")  # fmt: skip

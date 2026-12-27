@@ -1,5 +1,6 @@
 ---
 index: 60
+group: "Spaces and data halls"
 summary: "the floor and its grids, spaces, a capacity study, rows of cabinets with their clearances checked, and a cabinet's plan, side and front views."
 ---
 

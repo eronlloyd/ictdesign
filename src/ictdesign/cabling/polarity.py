@@ -40,13 +40,18 @@ each method end to end.
 ['polish', 'polish']
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .._compat import keywords, renamed
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from .assemblies import Assembly, End, Polish
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
 
 
 class PolarityError(ICTDesignError):
@@ -362,7 +367,7 @@ def stages(ch: Channel) -> list[list[int]]:
 @keywords("font_mm", "part_mm")
 def polarity_drawing(
     ch: Channel, title: str = "", *, font_mm: float = 3.4, part_mm: float = PART_MM
-):
+) -> Drawing:
     """Every lane of a channel traced through its parts, left to right: one line per fiber in
     its TIA-598 color, the parts as bands named under them, ports and transmit (Tx) and
     receive (Rx) lanes at each end, and whether each near-end transmit lands on a receive

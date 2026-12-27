@@ -36,7 +36,7 @@ and reference sheets are CC BY 4.0. [License](#license) says which covers what.
 pip install ictdesign
 ```
 
-Python 3.14 or later. Drawings are written as SVG with the standard library alone; the
+Python 3.12 or later. Drawings are written as SVG with the standard library alone; the
 `pdf`, `dxf` and `png` extras add PDF, DXF and PNG (`pip install "ictdesign[pdf,dxf,png]"`),
 and `plot` plots OTDR traces in a notebook. Until 0.5 the library was called `ictdesigntools`;
 see [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
@@ -115,7 +115,7 @@ have, 600 m in:
 >>> from ictdesign.optical.testing import otdr_events
 >>> shot = otdr.synthetic(link, 1310, 10, seed=4, extra=[otdr.SyntheticEvent(600.0, 0.4)])
 >>> print(otdr.compare(shot, link).lines()[-1])
-  error: a non-reflective event at 600.0 m the design does not have (0.40 dB): a splice, or a bend if it loses more at 1550 nm
+  error: a non-reflective event at 600 m the design does not have (0.4 dB): a splice, or a bend if it loses more at 1550 nm
 >>> trace = trace_drawing(
 ...     shot,
 ...     expected=otdr_events(link, 1310),

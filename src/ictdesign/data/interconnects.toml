@@ -1,0 +1,111 @@
+# The cables and transceivers that join GPU servers and switches at 400G and 800G a port, for
+# choosing one by distance, power and bend. Read by ictdesign.cabling.interconnects.
+#
+# [[interconnect]]: one kind of link: its media (copper or fiber), the port speed gbps, the
+# longest it may be (reach_m), the most power each end's module draws (end_w), the least bend
+# radius at the plug (bend_mm) and away from it (far_bend_mm), and the cable's diameter
+# (od_mm). A value the source doesn't give is left out. Figures are for a twin-port OSFP (two
+# ports to a module), from NVIDIA's product documents: a maker's own sheet wins.
+#
+# [[rule]]: a number the choice is checked against.
+
+[[interconnect]]
+slug = "dac-400g"
+name = "Passive copper (DAC)"
+media = "copper"
+gbps = 400
+reach_m = 2
+end_w = 0.1
+od_mm = 8.9
+bend_mm = 89
+far_bend_mm = 44.5
+use = "In the rack or to the next one"
+source = "NVIDIA MCP4Y10-Nxxx twin-port OSFP passive DAC, Specifications, https://networking-docs.nvidia.com/mcp4y10nxxx2x400pub/specifications: 2 m on 26 AWG, 8.9 mm, 0.1 W; bend 10 x OD at the connector, 5 x OD once far from it"
+
+[[interconnect]]
+slug = "acc-400g"
+name = "Active copper (ACC)"
+media = "copper"
+gbps = 400
+reach_m = 3
+end_w = 1.5
+bend_mm = 70
+far_bend_mm = 34.5
+use = "A little past passive copper; 5 m as a splitter"
+source = "NVIDIA LinkX User Guide for 400Gbps 100G-PAM4, Copper DAC and ACC Cables Overview: 3 m straight, 5 m splitter, 1.5 W on an 8-channel end; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), NDR components: 70 mm at the connector, 34.5 mm elsewhere"
+
+[[interconnect]]
+slug = "sr4-400g"
+name = "Multimode fiber, SR4"
+media = "fiber"
+gbps = 400
+reach_m = 50
+end_w = 17
+od_mm = 3.0
+bend_mm = 30
+far_bend_mm = 30
+use = "Along a row, on OM4; 30 m on OM3"
+source = "NVIDIA MMA4Z00-NS, Specifications, https://networking-docs.nvidia.com/800gmma4z00ns/specifications: 17 W at most, 50 m on OM4; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), NDR components: fiber 30 mm"
+
+[[interconnect]]
+slug = "dr4-400g"
+name = "Singlemode fiber, DR4"
+media = "fiber"
+gbps = 400
+reach_m = 500
+end_w = 17
+od_mm = 3.0
+bend_mm = 30
+far_bend_mm = 30
+use = "Across a hall or a building"
+source = "NVIDIA MMS4X00-NM-T, Specifications, https://networking-docs.nvidia.com/mms4x00nmt800g/specifications: 17 W at most, 500 m; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), NDR components: fiber 30 mm"
+
+[[interconnect]]
+slug = "lacc-800g"
+name = "Active copper splitter (LACC)"
+media = "copper"
+gbps = 800
+reach_m = 2.5
+end_w = 4.3
+use = "Switch to servers in the rack"
+source = "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MCA7K10: up to 2.5 m, 4.3 W on the 8-channel end"
+
+[[interconnect]]
+slug = "aec-800g"
+name = "Active electrical (AEC)"
+media = "copper"
+gbps = 800
+reach_m = 3
+end_w = 27
+use = "Switch to switch in the rack"
+source = "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MCA4K50: up to 3 m, 27 W at most"
+
+[[interconnect]]
+slug = "dr4-800g"
+name = "Singlemode fiber, DR4"
+media = "fiber"
+gbps = 800
+reach_m = 500
+end_w = 33.5
+od_mm = 3.0
+bend_mm = 30
+far_bend_mm = 30
+use = "Everything outside the rack"
+source = "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MMS4A00-XM: 500 m, 33.5 W; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438): fiber 30 mm"
+
+[[interconnect]]
+slug = "fr4-800g"
+name = "Singlemode fiber, FR4"
+media = "fiber"
+gbps = 800
+reach_m = 2000
+end_w = 33.5
+bend_mm = 30
+far_bend_mm = 30
+use = "Between buildings, on an LC pair"
+source = "NVIDIA 800Gbps XDR (200G-PAM4) Transceivers, Copper Cables, and Fiber Parts List, MMS4A50-XM: 2 km, 33.5 W, 2 x LC; NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438): fiber 30 mm"
+
+[[rule]]
+slug = "reach-share-pct"
+value = 90
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), cable lengths: plan each link to stay under 90 % of the longest it may be"

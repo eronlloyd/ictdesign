@@ -242,8 +242,8 @@ def from_netbox(data: dict[str, list], floor: Floor,
             spaces[slug] = Space(kind or abbr.get(code, "eda"), loc["name"], outline,
                                  floor_mm=cf.get("floor_mm") or 0.0,
                                  ceiling_mm=cf.get("ceiling_mm"),
-                                 parent=space(parent) if parent in by_slug else None,
-                                 served_by=space(src) if src in by_slug else None,
+                                 parent=space(parent) if parent and parent in by_slug else None,
+                                 served_by=space(src) if src and src in by_slug else None,
                                  min_area_m2=cf.get("min_area_m2"),
                                  source_id=_source_id(loc, cf))  # fmt: skip
         return spaces[slug]

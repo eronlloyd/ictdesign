@@ -1,0 +1,36 @@
+# Cooling a rack by liquid and by air. Read by ictdesign.spaces.cooling and
+# ictdesign.spaces.survey.
+#
+# [[fluid]]: what carries the heat: density_kg_per_m3 and its specific heat cp_kj_per_kg_c
+# near room temperature. A loop with glycol carries less per liter: use its maker's values.
+#
+# [[limit]]: a planning number, with its unit in the slug.
+
+[[fluid]]
+slug = "water"
+name = "Water"
+density_kg_per_m3 = 997
+cp_kj_per_kg_c = 4.18
+source = "Water at 25 °C and atmospheric pressure, as in the IAPWS and NIST tables, rounded"
+
+[[fluid]]
+slug = "air"
+name = "Air"
+density_kg_per_m3 = 1.2
+cp_kj_per_kg_c = 1.006
+source = "Dry air at 20 °C at sea level, as standard air is taken in HVAC practice; it is thinner at altitude"
+
+[[limit]]
+slug = "air-cooled-rack-kw"
+value = 15
+source = "Legrand data center cooling guide: room cooling with aisle containment handles about 8 to 15 kW a rack; the top of that range"
+
+[[limit]]
+slug = "intake-low-c"
+value = 18
+source = "US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range, 18 to 27 °C"
+
+[[limit]]
+slug = "intake-high-c"
+value = 27
+source = "US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design: ASHRAE's recommended intake range, 18 to 27 °C"

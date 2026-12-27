@@ -43,18 +43,26 @@ poor PIM where the power is high, antennas outside their band, and a spread over
 ['spread']
 """
 
+from __future__ import annotations
+
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
 
 from ...copper.media import CableError
 from ...errors import ICTDesignError
+from ...precision import fmt
 from .antennas import AntennaError, AntennaType, antenna
 from .passives import Attenuator, PassiveError, coax, coupler, couplers, pim_dbm, splitter
 from .passives import check as check_part
 from .problems import Problem
 from .rf import Stage, cascade, noise_floor_dbm, per_channel_dbm, power_sum_dbm
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .passives import Coupler, Splitter
+
 
 __all__ = [
     # elements
@@ -194,7 +202,7 @@ class Split:
             raise DASError(str(e)) from None
 
     @property
-    def part(self):
+    def part(self) -> Splitter:
         return splitter(len(self.branches), self.family)
 
     def token(self) -> str:
@@ -219,7 +227,7 @@ class Tap:
             raise DASError(str(e)) from None
 
     @property
-    def part(self):
+    def part(self) -> Coupler:
         return coupler(self.coupling_db, self.family)
 
     def token(self) -> str:
@@ -938,9 +946,16 @@ def _level_at(tree: Tree, d: Downlink, el: Element, ref: str, where: str) -> flo
     return level + _step_gain_db(el, d.mhz) if where == "out" else level
 
 
-def intermod(tree: Tree, *, carriers_mhz, uplink_mhz, bandwidth_hz: float,
-             bda_noise_figure_db: float, margin_db: float = IM3_MARGIN_DB,
-             connector_pim_dbc: float | None = None) -> list[Problem]:  # fmt: skip
+def intermod(
+    tree: Tree,
+    *,
+    carriers_mhz: Iterable[float | tuple[float, float]],
+    uplink_mhz: Iterable[tuple[float, float]],
+    bandwidth_hz: float,
+    bda_noise_figure_db: float,
+    margin_db: float = IM3_MARGIN_DB,
+    connector_pim_dbc: float | None = None,
+) -> list[Problem]:
     """The third-order PIM products (2f1 − f2, 2f2 − f1) of the downlink carriers that land in
     an ``uplink_mhz`` band (a list of ``(low, high)``) and reach the BDA's uplink less than
     ``margin_db`` under its noise floor in ``bandwidth_hz``.
@@ -1012,9 +1027,9 @@ def intermod(tree: Tree, *, carriers_mhz, uplink_mhz, bandwidth_hz: float,
             top = max(parts, key=lambda p: p[0])
             refs = tuple(dict.fromkeys(p[1] for p in sorted(parts, reverse=True)))
             msg = (
-                f"Third-order PIM sums to {total:.1f} dBm at {f:g} MHz at the BDA's uplink, "
+                f"Third-order PIM sums to {fmt(total, 'dbm')} at {f:g} MHz at the BDA's uplink, "
                 f"against a noise floor of {floor:g} dBm and a margin of {margin_db:g} dB; "
-                f"the largest is {top[2]} at {top[1]} ({top[0]:.1f} dBm, 2×{top[3]:g} − "
+                f"the largest is {top[2]} at {top[1]} ({fmt(top[0], 'dbm')}, 2×{top[3]:g} − "
                 f"{top[4]:g})."
             )
             found.append(Problem("im3", msg, (*refs, f"{f:g} MHz")))

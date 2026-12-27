@@ -114,7 +114,7 @@ def _leg(text: str, odn: Odn) -> None:
                         "Write it as: from fdh-1, or from tap-1 port 0")  # fmt: skip
     parent, port = unquote(m.group(1)), (int(m.group(2)) if m.group(2) else None)
     if parent not in odn._outputs:
-        known = list(odn._outputs)
+        known = [str(k) for k in odn._outputs]
         raise LineError(f"“{parent}” is not the OLT or a splitter above this line.", text,
                         (frm.start, frm.end), suggest(parent, known))  # fmt: skip
     lm = _LENGTH.match(length.text)

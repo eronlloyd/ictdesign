@@ -6,6 +6,8 @@ dB and meters only when asked for, so a batch job that needs only the event tabl
 for them.
 """
 
+from __future__ import annotations
+
 import json
 import math
 from array import array
@@ -14,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ...errors import ICTDesignError
+from ...precision import fmt
 
 # The version of the shape to_dict() gives; it changes when a key is renamed or removed.
 SCHEMA = "ictdesign.optical.otdr.Trace/1"
@@ -26,6 +29,7 @@ class FrozenMap[V](Mapping[str, V]):
     worker process."""
 
     __slots__ = ("_items",)
+    _items: dict[str, V]
 
     def __init__(self, items: Mapping[str, V] | None = None) -> None:
         object.__setattr__(self, "_items", dict(items or {}))
@@ -290,3 +294,8 @@ def _json(value: Value) -> Any:
     if isinstance(value, tuple):
         return [_json(v) for v in value]
     return value
+
+
+def _at_m(x_m: float) -> str:
+    """A distance along the fiber, to 0.1 m with its thousands grouped, as an OTDR shows it."""
+    return fmt(x_m, "position_m", places=1, commas=True)

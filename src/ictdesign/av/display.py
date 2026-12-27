@@ -36,7 +36,7 @@ and seats that look up more than 30 degrees to the top of the image:
 >>> plan = arrange(room)
 >>> tv = Display("TV", Image.from_diagonal(diagonal_in=65))
 >>> [str(p) for p in check(plan, tv)]  # doctest: +NORMALIZE_WHITESPACE
-['error (image-size): Conference 2.104: seat E1 is 6.88 m from TV; an image 809 mm high
+['error (image-size): Conference 2.104: seat E1 is 6.88 m from TV; an image 809.4 mm high
  at 3 % element height reaches 4.86 m (basic decision making). Use an image at least
  1147 mm high.']
 >>> check(plan, Display("TV", Image.from_diagonal(diagonal_in=98)))
@@ -56,6 +56,8 @@ the room's ambient light for its category's contrast:
 Every value from a standard is pending validation (#411).
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, fields
 from functools import cache
 from math import atan, degrees, hypot, pi, sqrt
@@ -64,7 +66,7 @@ from typing import Literal
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
-from ..precision import COINCIDENT_MM, at_least, within
+from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..units import MM_PER_IN
 from .problems import Problem
 from .seating import SeatingPlan, _Frame
@@ -422,9 +424,10 @@ def check(plan: SeatingPlan, display: Display, *, standing: bool = False) -> lis
             )
             out.append(Problem(
                 "image-size",
-                f"{room.name}: seat {far[0].label} is {far[1] / 1000:.2f} m from {d.name}; an "
-                f"image {d.image.height_mm:.0f} mm high at {basis} reaches {reach / 1000:.2f} m "
-                f"({cat.name.lower()}). Use an image at least {_ceil_mm(need)} mm high.",
+                f"{room.name}: seat {far[0].label} is {fmt(far[1] / 1000, 'm')} from {d.name}; an "
+                f"image {fmt(d.image.height_mm, 'mm')} high at {basis} reaches "
+                f"{fmt(reach / 1000, 'm')} ({cat.name.lower()}). "
+                f"Use an image at least {_ceil_mm(need)} mm high.",
                 refs=(room.name, d.name, far[0].label),
                 source=cat.source,
             ))  # fmt: skip

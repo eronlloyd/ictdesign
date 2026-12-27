@@ -67,6 +67,8 @@ received power in dBm. They convert at a frequency, through the receiving antenn
 -95.0
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass

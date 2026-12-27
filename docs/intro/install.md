@@ -1,6 +1,6 @@
 # Installation
 
-`ictdesign` needs Python 3.14 or newer.
+`ictdesign` needs Python 3.12 or newer.
 
 === "uv"
 

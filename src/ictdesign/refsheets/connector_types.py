@@ -429,4 +429,5 @@ def connector_types() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(type_table(), polish_table()),
         category="Connectors and pluggables",
+        revision=2,  # r2: set in IBM Plex
     )

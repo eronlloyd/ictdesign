@@ -1,5 +1,6 @@
 ---
 index: 10
+group: "Automation and agents"
 summary: "channel budgets, SKU checks and catalog builds from the command line, and in CI."
 ---
 

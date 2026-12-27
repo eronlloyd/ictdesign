@@ -128,3 +128,16 @@ def test_unknown_classes():
         rfof.transmitter("laser")
     with pytest.raises(RfofError):
         rfof.receiver("apd")
+
+
+def test_level_chart_follows_the_carrier_and_noise():
+    lna = Stage("LNA", gain_db=30.0, noise_figure_db=2.0)
+    k = link("dfb-1310", length_km=2.0, mhz=850.0, input_stage=lna)
+    c = rfof.level_chart(k, carrier_dbm=-40.0, bandwidth_hz=1e6)
+    assert c.x == ("RF in", "LNA", "Laser", "Photodiode", "O/E out")
+    rf_level, noise, optical = (s.values for s in c.series)
+    assert rf_level[0] == -40.0 and rf_level[-1] == pytest.approx(-40.0 + k.gain_db, abs=0.01)
+    ktb = 10 * math.log10(1.380649e-23 * 290 * 1e6 * 1000)
+    assert noise[0] == pytest.approx(ktb, abs=0.01)
+    assert noise[-1] == pytest.approx(ktb + k.noise_figure_db + k.gain_db, abs=0.02)
+    assert optical[2:4] == (3.0, k.rx_optical_dbm)

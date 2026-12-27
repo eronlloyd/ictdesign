@@ -128,7 +128,7 @@ uv run pytest -q
 | `E`, `W`, `F` | Style errors and real mistakes: unused names, undefined names, shadowing |
 | `I` | Import order: standard library, third party, then this package |
 | `B`, `PIE`, `SIM`, `C4` | Likely bugs and needless code: mutable defaults, needless `else`, comprehensions |
-| `UP` | Syntax older than Python 3.14 |
+| `UP` | Syntax older than Python 3.12, the oldest supported |
 | `N` | PEP 8 names. Single capitals for notation (`G` for a graph, `L` for a length) are allowed |
 | `PT` | pytest style: tuple `parametrize` names, no asserts in `except` |
 | `T20` | `print()` in the library. Scripts, examples and tests may print |
@@ -143,15 +143,17 @@ Code blocks in Markdown are formatted too, so keep `pycon` examples formatter-cl
 
 The package ships `py.typed`, so its annotations are a promise to anyone who type-checks
 against it. CI runs mypy, configured in `pyproject.toml`, through `scripts/typecheck.py`, which
-compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counts the errors
-in code written before the check, and it may only shrink:
-
-- A new type error fails CI. Fix it; don't add it to the baseline.
-- A fixed one fails too, until you lower the baseline in the same pull request with
-  `uv run python scripts/typecheck.py --update`.
+compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counted the errors
+in code written before the check; it has been empty since 0.6.1 and may not grow, so a type error
+fails CI. Fix it; don't add it to the baseline.
 
 `uv run mypy` lists the errors themselves. Annotate every public function's parameters and
-return value.
+return value: `tests/test_annotations.py` fails on one without a type. Take `Iterable` for what
+you go through once and `Sequence` for the rest, so callers may pass a list or a tuple.
+
+A new module is also checked with `mypy --strict`. The modules written before that are listed in
+`scripts/mypy_lenient.txt`, a list that only shrinks: `uv run python scripts/typecheck.py --update`
+takes out the ones that are clean.
 
 ### Private names
 
@@ -367,10 +369,11 @@ uv run zensical serve
 
 - After adding or removing a module, run `uv run python scripts/docs_reference.py` to update
   the API reference pages and navigation. CI checks that they're up to date.
-- A new how-to guide lists itself: give it `index` (its place on the list; leave gaps) and
-  `summary` (what it covers, after its title) in its front matter, then run
-  `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
-  CI checks that the list is up to date.
+- A new how-to guide lists itself: give it `group` (its discipline, one of `GROUPS` in the
+  script), `index` (its place in the group; leave gaps) and `summary` (what it covers, after its
+  title) in its front matter, then run `uv run python scripts/docs_indexes.py`, which writes the
+  list on `docs/howto/index.md` and the same groups in the navigation. CI checks that both are up
+  to date.
 - The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
   copy of each page outside the blog (`index.md` at the page's address). After a build,
   `uv run python scripts/docs_descriptions.py` gives each page its description, in `llms.txt`
@@ -432,6 +435,14 @@ uv run zensical serve
   it's published. To read one before then, run `uv run zensical serve` on your machine, which
   shows drafts and future posts. A merged draft is public in the repository, so keep anything
   private out of it.
+
+### What goes on this site
+
+This site is for a reader who wants to look something up or get a task done: reference sheets,
+how-to guides, design guides and posts. A separate training site is for a reader who wants to
+build a skill: lessons in order, exercises, grading and progress. If the reader has to answer
+something, it belongs there. Each fact lives once, on this site, and lessons link to it, so a
+correction is made in one place.
 
 ## Milestone posts
 

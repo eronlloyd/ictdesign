@@ -185,3 +185,13 @@ def test_very_small_form_factor_and_e2000_panel_footprints():
         connector("sc").height_mm,
     )
     assert [connector_for(t).slug for t in ("cs", "mdc", "lsh")] == ["cs", "mdc", "e2000"]
+
+
+def test_st_and_fc_bulkhead_footprints():
+    """#364 step 5: ST and FC bulkhead adapters mount in round D-holes, drawn by their hole."""
+    from ictdesign.cabling.connectors import connector, connector_for
+
+    st, fc = connector("st"), connector("fc")
+    assert (st.shape, st.width_mm, st.per_adapter) == ("round", 9.9, 1)
+    assert (fc.shape, fc.width_mm, fc.per_adapter) == ("round", 8.0, 1)
+    assert [connector_for(t).slug for t in ("st", "fc")] == ["st", "fc"]

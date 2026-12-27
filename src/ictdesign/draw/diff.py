@@ -46,7 +46,8 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, fields, replace
-from pathlib import PurePath
+from pathlib import Path, PurePath
+from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -81,6 +82,10 @@ from .shapes import (
 )
 from .transform import IDENTITY, Transform
 
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from PIL.Image import Image
+
+
 OLD, NEW, SAME = "#1f5fd1", "#d7263d", "#b9b7b0"  # blue, red and a light gray
 CHANGED = "#7d3cb5"  # purple: the cloud around a change with both an old and a new side
 MOVED = "#8a877f"  # dark gray: the cloud around a part the layout only moved
@@ -102,13 +107,20 @@ class Part:
     when none has one, with ``owner_label`` the name to show for it and ``owner_data`` its
     ``Meta`` kind and data) and its ``bounds``."""
 
-    shape: object
+    shape: Any
     transform: Transform
     layer: str
     owner: str = ""
     owner_label: str = ""
     bounds: Box | None = None
     owner_data: tuple = ()
+
+    @property
+    def extent(self) -> Box:
+        """The bounds of a part that has them; a part that draws nothing has none."""
+        if self.bounds is None:
+            raise DiffError(f"A {type(self.shape).__name__} has no extent to compare.")
+        return self.bounds
 
 
 @dataclass(frozen=True, slots=True)
@@ -324,8 +336,15 @@ class DrawingDiff:
                        moves=bool(show_moves), title=title)  # fmt: skip
 
 
-def compare(old, new, *, tolerance: float = DIFF_TOLERANCE, gap: float | None = None,
-            ignore_layers: Iterable[str] = (), moves: bool = False) -> DrawingDiff:  # fmt: skip
+def compare(
+    old: Any,
+    new: Any,
+    *,
+    tolerance: float = DIFF_TOLERANCE,
+    gap: float | None = None,
+    ignore_layers: Iterable[str] = (),
+    moves: bool = False,
+) -> DrawingDiff:
     """The differences between two versions of a drawing, shape by shape.
 
     Parameters
@@ -411,7 +430,7 @@ def compare(old, new, *, tolerance: float = DIFF_TOLERANCE, gap: float | None = 
     return DrawingDiff(old, new, tuple(same), found, layout=moves)
 
 
-def overlay(old, new, **kw) -> Drawing:
+def overlay(old: Any, new: Any, **kw: Any) -> Drawing:
     """The comparison of ``old`` and ``new`` drawn at once: ``compare(old, new).drawing()``.
     Keywords go to ``compare``.
 
@@ -448,7 +467,7 @@ def _as_drawing(x) -> Drawing:
     if isinstance(x, str | PurePath):
         from .store import load
 
-        return load(x).drawing
+        return load(Path(x)).drawing
     if isinstance(getattr(x, "drawing", None), Drawing):  # a stored drawing, read back
         return x.drawing
     make = getattr(x, "drawing", None)
@@ -516,7 +535,7 @@ _XY = {Rect: (("x", "y"),), Circle: (("cx", "cy"),), Ring: (("cx", "cy"),),
        Dim: (("x1", "y1"), ("x2", "y2")), Earth: (("x", "y"),)}  # fmt: skip
 
 
-def _placed(shape, t: Transform) -> tuple[object, Transform]:
+def _placed(shape: Any, t: Transform) -> tuple[Any, Transform]:
     """The shape with a transform that only moves it folded into its coordinates, so the same
     shape drawn at (10, 0), or at (0, 0) in a group moved by 10, is the same."""
     if (t.a, t.b, t.c, t.d) != (1.0, 0.0, 0.0, 1.0) or (t.e, t.f) == (0.0, 0.0):
@@ -569,7 +588,7 @@ def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
     geometry = tuple((f.name, _round(getattr(shape, f.name), tolerance)) for f in fields(shape)
                      if f.name not in _SKIP)  # fmt: skip
     matrix = tuple(round(v, 6) for v in (t.a, t.b, t.c, t.d)) + _round((t.e, t.f), tolerance)
-    look = ()
+    look: tuple = ()
     if isinstance(shape, (Rect, Circle, Polygon, Polyline, Arc, Line, Text)):
         s = drawing.style(shape)
         width = s.width if s.width is not None else drawing.stroke
@@ -615,10 +634,10 @@ def _labels_owned(ps: list[Part], gap: float) -> list[Part]:
         # closest, then the first drawn. Measures are rounded, so the same drawing stored and
         # read back (to a millionth) ties the same way.
         b = p.bounds
-        ranked = sorted(((round(_distance(b, q.bounds), 3), -round(_overlap(b, q.bounds), 2),
-                          round(_area(q.bounds), 1), round(_center_gap(b, q.bounds), 3)), k)
-                        for k, q in near.items() if _distance(b, q.bounds) <= reach
-                        and (text or (q.layer == p.layer and _inside(b, q.bounds))))  # fmt: skip
+        ranked = sorted(((round(_distance(b, q.extent), 3), -round(_overlap(b, q.extent), 2),
+                          round(_area(q.extent), 1), round(_center_gap(b, q.extent), 3)), k)
+                        for k, q in near.items() if _distance(b, q.extent) <= reach
+                        and (text or (q.layer == p.layer and _inside(b, q.extent))))  # fmt: skip
         if ranked:
             q = near[ranked[0][1]]
             p = replace(p, owner=q.owner, owner_label=q.owner_label, owner_data=q.owner_data)
@@ -664,7 +683,7 @@ def _clusters(items: list, box, gap: float) -> list[list]:
 
 
 def _size(p: Part, tolerance: float) -> tuple:
-    b = p.bounds
+    b = p.extent
     return _round((b[2] - b[0], b[3] - b[1]), tolerance)
 
 
@@ -681,7 +700,8 @@ def _look(p: Part, drawing: Drawing, tolerance: float) -> tuple:
 
 
 def _offset(a: Part, b: Part) -> tuple[float, float]:
-    return b.bounds[0] - a.bounds[0], b.bounds[1] - a.bounds[1]
+    (ax, ay, *_), (bx, by, *_) = a.extent, b.extent
+    return bx - ax, by - ay
 
 
 def _align(old: list[Part], new: list[Part], d_old: Drawing, d_new: Drawing, tolerance: float,
@@ -789,7 +809,7 @@ def _group(removed: list[Part], added: list[Part], gap: float,
     by_move: dict[tuple, list] = defaultdict(list)
     freeze()
     for p, q, move in pairs_loose:
-        key = nearest(q.bounds, "new")
+        key = nearest(q.extent, "new")
         if key is None:
             by_move[_round(move, tolerance)].append((p, q, move))
         else:
@@ -807,7 +827,7 @@ def _group(removed: list[Part], added: list[Part], gap: float,
     left: dict[tuple, list] = defaultdict(list)
     freeze()
     for side, p in loose_parts:
-        key = nearest(p.bounds, side)
+        key = nearest(p.extent, side)
         if key is not None:
             groups[key].append((side, p))
         elif isinstance(p.shape, Text):
@@ -939,7 +959,7 @@ def _change(g: list, offset, gap: float, ctx: tuple[Drawing, Drawing, float],
         # puts them only moved; one with some of them alike moved and changed.
         mine = (tuple(p for p in old if p.owner), tuple(p for p in new if p.owner))
         along = (tuple(p for p in old if not p.owner), tuple(p for p in new if not p.owner))
-        motion, gone, came = _best_motion(*mine, *ctx, along)
+        motion, gone, came = _best_motion(mine[0], mine[1], *ctx, along)
         landed = {id(x) for x in (*gone, *came)}
         renamed = {p.owner for p in old} != {p.owner for p in new}  # relocated: names follow
         if motion and all(id(x) in landed or (renamed and isinstance(x.shape, Text))
@@ -1053,16 +1073,17 @@ def _best_motion(old: tuple[Part, ...], new: tuple[Part, ...], d_old: Drawing, d
                 best = (rank, gone, came, t)
     if best is None or not best[1]:
         return None, (), ()
-    gone, came = tuple(best[1]), tuple(best[2])
-    motion = _fit(gone, came, tolerance)
-    for p2 in extra[0] if extra else ():  # what came along, landed by the same motion
-        for q2 in extra[1]:
-            if (all(q2 is not c for c in came)
+    landed_old, landed_new = tuple(best[1]), tuple(best[2])
+    motion = _fit(landed_old, landed_new, tolerance)
+    along_old, along_new = extra or ((), ())  # what came along, landed by the same motion
+    for p2 in along_old:
+        for q2 in along_new:
+            if (all(q2 is not c for c in landed_new)
                     and _look(p2, d_old, tolerance) == _look(q2, d_new, tolerance)
                     and _lands(best[3], p2, q2, tolerance)):  # fmt: skip
-                gone, came = (*gone, p2), (*came, q2)
+                landed_old, landed_new = (*landed_old, p2), (*landed_new, q2)
                 break
-    return motion, gone, came
+    return motion, landed_old, landed_new
 
 
 def _fit(old: tuple[Part, ...], new: tuple[Part, ...], tolerance: float) -> Motion | None:
@@ -1092,16 +1113,16 @@ def _fit(old: tuple[Part, ...], new: tuple[Part, ...], tolerance: float) -> Moti
     t = best[0]
     if all(isinstance(q.shape, _LINES) for q in new) and (abs(t.b) > 1e-6 or abs(t.a - 1) > 1e-6):
         return None  # lines that only fit a turn or scale were reshaped, not moved
-    a, b = _union(p.bounds for p in old), _union(p.bounds for p in new)
-    dx = (b[0] + b[2] - a[0] - a[2]) / 2
-    dy = (b[1] + b[3] - a[1] - a[3]) / 2
+    was, now = _union(p.bounds for p in old), _union(p.bounds for p in new)
+    dx = (now[0] + now[2] - was[0] - was[2]) / 2
+    dy = (now[1] + now[3] - was[1] - was[3]) / 2
     turn = -math.degrees(math.atan2(t.b, t.a))  # counter-clockwise on the page, y down
     turn = -((180 - turn) % 360 - 180)  # in (-180, 180]
     k = math.hypot(t.a, t.b)
     m = Motion(round(dx / tolerance) * tolerance, round(dy / tolerance) * tolerance,
                0.0 if abs(turn) < 0.05 else round(turn, 1),
                1.0 if abs(k - 1) < 1e-3 else round(k, 3),
-               (a[0] + a[2]) / 2, (a[1] + a[3]) / 2)  # fmt: skip
+               (was[0] + was[2]) / 2, (was[1] + was[3]) / 2)  # fmt: skip
     return m if m else None
 
 
@@ -1225,7 +1246,8 @@ def recolor(p: Part, drawing: Drawing, role: str, *, fill: bool = True) -> list:
     if isinstance(it, Dim):
         line, ext, ticks, (tx, ty, rot) = dim_geometry(it, drawing.font)
         style = f"diff-{role}-line"
-        return [*(Line(*s, style=style) for s in [line, *ext, *ticks]),
+        return [*(Line(x1, y1, x2, y2, style=style)
+                  for x1, y1, x2, y2 in [line, *ext, *ticks]),
                 Text(tx, ty, it.text, drawing.font, rotate=rot, style=style)]  # fmt: skip
     if isinstance(it, Earth):
         return [Line(*s, width=drawing.stroke * 0.5, style=f"diff-{role}-line")
@@ -1391,7 +1413,7 @@ def _render(diff: DrawingDiff, *, clouds: bool, key: bool, unchanged: bool, move
             bx0, by0 = c.areas[0][0] - pad, c.areas[0][1] - pad
             marks += delta(bx0, by0 - unit * 0.15, unit, c.number, color)
             if c.motion and c.motion.distance_mm and not c.offset:
-                marks += _arrow(c, unit, font, color, new.units)
+                marks += _arrow(c.motion, unit, font, color, new.units)
             d.layers[f"{name}{SEP}labels"] = Layer(7, label="Markup")
             d.add(Group(tuple(marks), layer=f"{name}{SEP}labels", title=c.describe(new.units),
                         meta=Meta.of(f"change-{c.number}", "change", status=c.status,
@@ -1402,9 +1424,8 @@ def _render(diff: DrawingDiff, *, clouds: bool, key: bool, unchanged: bool, move
     return d.fit(unit * 2)
 
 
-def _arrow(c: Change, unit: float, font: float, color: str, units: str) -> list:
+def _arrow(m: Motion, unit: float, font: float, color: str, units: str) -> list:
     """An arrow from where a part was to where it is, with how far it went (and turned)."""
-    m = c.motion
     x1, y1 = m.x_mm, m.y_mm
     x2, y2 = x1 + m.dx_mm, y1 + m.dy_mm
     line = Line(x1, y1, x2, y2, stroke=color, width=unit * 0.08, dash=True, arrow="end")
@@ -1460,8 +1481,15 @@ def _key(diff: DrawingDiff, x: float, y: float, font: float, moves: bool) -> lis
 # --- comparing pictures -----------------------------------------------------------------------
 
 
-def raster_overlay(old, new, *, threshold: int = 200, same: str = SAME, old_color: str = OLD,
-                   new_color: str = NEW):  # fmt: skip
+def raster_overlay(
+    old: "Image",
+    new: "Image",
+    *,
+    threshold: int = 200,
+    same: str = SAME,
+    old_color: str = OLD,
+    new_color: str = NEW,
+) -> "Image":
     """Two images of a drawing laid over each other as an overlay tool does, pixel by pixel:
     ink in both in ``same`` (light gray), ink only in ``old`` in blue and only in ``new`` in
     red, on white. For drawings this library didn't make, such as a scanned or exported PDF

@@ -47,6 +47,7 @@ from typing import TYPE_CHECKING
 from ..parts.assembly import parent_key, part_key
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.connections import Cable
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
     from .racks import Device
 
@@ -191,7 +192,7 @@ def port_key(device: str, side: str, port: str) -> str:
     return f"port:{device}:{side}:{port}"
 
 
-def cable_key(cable) -> str:
+def cable_key(cable: Cable) -> str:
     """A ``cabling.connections.Cable``: its label, else its first termination at each end.
 
     Parameters

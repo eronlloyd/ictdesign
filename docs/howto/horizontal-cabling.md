@@ -1,5 +1,6 @@
 ---
 index: 165
+group: "Cabling and fiber"
 summary: "faceplates and outlets with TIA-606 IDs, links to their patch panel ports, access points on their outlets, drops, sleeves and firestop, the entrance and bonding, and the schedules for each."
 ---
 
