@@ -204,6 +204,9 @@ cord and the number of pods at once, and [a search](search-a-hall.md) can try hu
 it. A plan with a row crossing gives its cables more than one way: study that one with the routing
 engine.
 
+Where an intersection is congested, [a cable bridge](cable-bridges.md) is an optional accessory that
+keeps the flows apart.
+
 ## Measure the walk out and the open floor
 
 [`planning.floor.walks`](../reference/planning/floor/walks.md) measures how far people walk from the

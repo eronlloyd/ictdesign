@@ -573,6 +573,55 @@ data = []
 captured = "2026-12-25"
 source = "ictdesign design convention"
 
+[[convention]]
+slug = "cable-bridge-optional"
+area = "pathways"
+rule = "A cable bridge is an optional tray accessory, suggested only at an intersection where crossing flows are congested: no layout, fill or search adds one or counts on one."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "A designer can place one anywhere, or lower the fill from which one is suggested."
+enforced_by = [
+  "tests/test_planning_floor_pod_bridges.py::test_a_bridge_is_optional",
+  "tests/test_pathways_bridges.py::test_b8_no_bridge_where_nothing_crosses_or_there_is_room",
+]
+data = []
+captured = "2026-12-26"
+source = "ictdesign design convention"
+
+[[convention]]
+slug = "cable-bridge-height"
+area = "pathways"
+rule = "A cable bridge's plate sits at the top of the tray's sides, so the cables under it keep the tray's full depth."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "A product whose plate sits lower gives its height."
+enforced_by = [
+  "tests/test_pathways_bridges.py::test_the_plate_sits_at_the_top_of_the_trays_sides",
+]
+data = []
+captured = "2026-12-26"
+source = "ictdesign design convention"
+
+[[convention]]
+slug = "cable-climb-s-curve"
+area = "pathways"
+rule = "Cables that change height in a tray are drawn in a sweeping S-curve, bent up and bent back no tighter than they allow and never steeper than 45 degrees, not in a square step."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "Cables that drop off a waterfall follow its edge straight down."
+enforced_by = [
+  "tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_curve",
+]
+data = []
+captured = "2026-12-26"
+source = "ictdesign design convention"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

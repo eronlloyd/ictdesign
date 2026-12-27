@@ -235,6 +235,33 @@ Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 ever
 - **Enforced by:** `ictdesign.planning.floor.lane_share`, `tests/test_planning_floor.py::test_lanes_are_sized_by_cord_area`
 - **Source:** ictdesign design convention
 
+### cable-bridge-optional
+
+A cable bridge is an optional tray accessory, suggested only at an intersection where crossing flows are congested: no layout, fill or search adds one or counts on one.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A designer can place one anywhere, or lower the fill from which one is suggested.
+- **Enforced by:** `tests/test_planning_floor_pod_bridges.py::test_a_bridge_is_optional`, `tests/test_pathways_bridges.py::test_b8_no_bridge_where_nothing_crosses_or_there_is_room`
+- **Source:** ictdesign design convention
+
+### cable-bridge-height
+
+A cable bridge's plate sits at the top of the tray's sides, so the cables under it keep the tray's full depth.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** A product whose plate sits lower gives its height.
+- **Enforced by:** `tests/test_pathways_bridges.py::test_the_plate_sits_at_the_top_of_the_trays_sides`
+- **Source:** ictdesign design convention
+
+### cable-climb-s-curve
+
+Cables that change height in a tray are drawn in a sweeping S-curve, bent up and bent back no tighter than they allow and never steeper than 45 degrees, not in a square step.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Cables that drop off a waterfall follow its edge straight down.
+- **Enforced by:** `tests/test_pathways_bridges.py::test_the_cables_climb_to_the_plate_in_an_s_curve`
+- **Source:** ictdesign design convention
+
 ## Routing
 
 ### no-square-turns
