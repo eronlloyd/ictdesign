@@ -692,11 +692,11 @@ def _goals(rules, got) -> str:
 
 
 def _hall_files(hall, made, args) -> list[str]:
-    """Each layout as a record, a plan of the best with how full its trays are and, when the hall
-    has fabrics, a list of its cables."""
+    """Each layout as a record, a plan of the best with how full its trays are, its bill of cables
+    and, when the hall has fabrics, a list of every cable."""
     from .draw import svg_file
     from .planning.floor.fabrics import cable_list
-    from .planning.floor.hall_results import device_plans, every_cable, plan
+    from .planning.floor.hall_results import bill, device_plans, every_cable, plan
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -710,19 +710,24 @@ def _hall_files(hall, made, args) -> list[str]:
     n = len(made)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
-    (folder / "layout-1-cables.csv").unlink(missing_ok=True)  # an earlier search's
+    for name in ("layout-1-cables.csv", "layout-1-bom.csv"):  # an earlier search's
+        (folder / name).unlink(missing_ok=True)
     if made:
         files.append(str(folder / "layout-1.svg"))
         _write(files[-1], svg_file(plan(hall, made[0].design, made[0])))
         for name, d in device_plans(made[0]).items():
             files.append(str(folder / f"layout-1-{name}.svg"))
             _write(files[-1], svg_file(d))
+        tables: dict[str, list[tuple]] = {}
         if hall.fabrics():
-            files.append(str(folder / "layout-1-cables.csv"))
-            text = io.StringIO()
-            csv.writer(text, lineterminator="\n").writerows(
-                cable_list(every_cable(hall, made[0].design)))  # fmt: skip
-            _write(files[-1], text.getvalue().encode())
+            tables["layout-1-cables.csv"] = cable_list(every_cable(hall, made[0].design))
+        if hall.cables():
+            tables["layout-1-bom.csv"] = bill(hall, made[0].design).rows()
+        for name, rows in tables.items():
+            files.append(str(folder / name))
+            table = io.StringIO()
+            csv.writer(table, lineterminator="\n").writerows(rows)
+            _write(files[-1], table.getvalue().encode())
     return files
 
 
@@ -764,6 +769,14 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
         text += f"\n\nFabrics in layout 1, planned for {data['planned_for']}:\n"
         text += _table(lines, ("Scenario", "Cables", "Tray nearest its limit", "Tray tier",
                                "Fill (%)", "Limit (%)", "Keeps it", "Adds most"))  # fmt: skip
+    if bought := data.get("bill"):
+        cables = [(x["fabric"], x["assembly"], x["listed_by"],
+                   "" if x["stock_m"] is None else f"{x['stock_m']:g}",
+                   f"{x['longest_run_m']:.4g}", x["quantity"]) for x in bought]  # fmt: skip
+        columns = ("Fabric", "Assembly", "Listed by", "Stock (m)", "Longest run (m)", "Quantity")
+        some = 0 if any(x["fabric"] for x in bought) else 1  # no column when there are no fabrics
+        text += "\n\nCables to buy for layout 1:\n"
+        text += _table([x[some:] for x in cables], columns[some:])
     if advice is not None:
         text += f"\n\n{advice}"
         data["advice"] = {
