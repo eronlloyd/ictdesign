@@ -4,7 +4,8 @@
 # [[panel]]: a panel and what its maker says it carries. design_lb is the load on one square inch
 # anywhere on the panel (its concentrated load), ultimate_lb the least it takes before it fails,
 # rolling_10_lb and rolling_10000_lb the load on one wheel for that many passes, uniform_psf the load
-# spread over the whole panel, impact_lb a dropped weight, open_percent its open area. A figure the
+# spread over the whole panel, impact_lb a dropped weight, open_percent its open area, needs what has
+# to be under it for those figures, when that is not the usual understructure. A figure the
 # maker's document doesn't give is left out, and the checks then say it is unknown. Ratings are for
 # whole panels on their own understructure: makers say they don't hold for cut ones.
 # [[understructure]]: what one pedestal and one stringer carry.
@@ -72,6 +73,7 @@ ultimate_lb = 6000
 rolling_10_lb = 2700
 rolling_10000_lb = 2400
 impact_lb = 300
+needs = "2 in deep stringers"
 source = "Tate, ConCore 2500/3000 data sheet, 24 in, ECN 16454, on 2 in deep, 4 ft bolted stringers, which it needs for these figures (needs validation, #1140)"
 
 [[panel]]

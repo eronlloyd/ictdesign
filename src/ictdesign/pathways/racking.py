@@ -33,7 +33,7 @@ leave to the structural engineer.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
@@ -60,7 +60,8 @@ if TYPE_CHECKING:
     from ..spaces.floor import Layout
     from .services import ServiceRun
 
-__all__ = ["put_up", "take_down", "load_kg_per_m", "loads_on", "check_racking", "in_the_way"]
+__all__ = ["put_up", "take_down", "load_kg_per_m", "loads_on", "from_slab",
+           "check_racking", "in_the_way"]  # fmt: skip
 
 DOOR_REACH_MM = 300.0  # a containment's doors hang from a beam this near the aisle's end
 
@@ -184,6 +185,31 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
                         "warning") for name in sorted(unrated)]  # fmt: skip
     found, more = _containment(layout, racking)
     return out + found, problems + more
+
+
+def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Resting]
+              ) -> tuple[Racking, list[Carried | Resting]]:  # fmt: skip
+    """A racking and its loads as they stand on the slab. Over a raised floor the posts go through
+    it, so they are longer by its height than the heights over the floor say; the panels don't hold
+    them sideways.
+
+    Parameters
+    ----------
+    layout
+        The layout. Its ``Structure`` gives the raised floor's height, if it has one.
+    racking
+        One of its rackings.
+    carried
+        What it carries, from ``loads_on``.
+
+    Returns
+    -------
+    tuple[Racking, list[Carried | Resting]]
+        Both with every height from the slab, for ``supports.racking.analyze_racking``.
+    """
+    up = layout.floor.structure.raised_floor_mm or 0.0
+    levels = tuple(z + up for z in racking.levels_mm)
+    return replace(racking, levels_mm=levels), [replace(c, z_mm=c.z_mm + up) for c in carried]
 
 
 def _on(racking: Racking, run: ServiceRun) -> bool:
@@ -325,7 +351,7 @@ def check_racking(layout: Layout, parts: Sequence[Component] | None = None, *,
     out = []
     for r in layout.racking:
         carried, problems = loads_on(layout, r, parts, kg_per_m=kg_per_m)
-        found = analyze_racking(r, carried)
+        found = analyze_racking(*from_slab(layout, r, carried))
         out.append((r, replace(found, problems=(*found.problems, *problems,
                                                 *in_the_way(layout, r)))))  # fmt: skip
     return out
