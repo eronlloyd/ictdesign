@@ -70,10 +70,10 @@ export a function of that model. The full argument is in
 ## My vision
 
 I think design engineering is entering the same disruption that software engineering has been
-through, and that our work will begin to shift quickly, even within the next year. Coding by hand
-in an IDE is giving way to AI-assisted development. In the same way, AEC work will move on from
-manual input in spreadsheets and legacy CAD and BIM applications, and ICT design will become
-agentic first, directed by human judgment.
+through, and that our work will soon begin to shift quickly. Coding by hand in an IDE is giving way
+to AI-assisted development. In the same way, AEC work will move on from manual input in
+spreadsheets and legacy CAD and BIM applications, and ICT design will become agentic first,
+directed by human judgment.
 
 In a nutshell, modeling, clash coordination and sheet markup collapse into one constant stream of
 incremental interactions, informed more and more by data from reality capture.
@@ -101,7 +101,7 @@ you to get involved, even if only to tell me what tools you need.
 I'm especially looking for people who value better tools, open source and open data formats,
 computational and agentic design, and infrastructure as code. We're going through the same
 transformation as software development, so we need people who have learned from that shift and can
-help lead ours.
+help lead our industry through it.
 
 - Say what tools you need, ask a question or share an idea in
   [Discussions](https://github.com/eronlloyd/ictdesign/discussions).
