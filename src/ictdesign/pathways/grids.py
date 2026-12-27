@@ -1,0 +1,141 @@
+"""Ceiling grids and other strut frames in a layout: laid out around its columns and beams, and
+checked against what is overhead already (#1099).
+
+``grid_in`` is ``supports.grids.ceiling_grid`` with the columns and beams of the room model, such as
+those an IFC file gives (``ifc.site``). Without beams, the rods hang from the slab:
+
+>>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+>>> room = Layout(Floor("ER", rect(0, 0, 6000, 5000), ceiling_mm=4200))
+>>> room.floor.keepouts += [
+...     Keepout("C1", rect(2300, 1500, 400, 400), "column"),
+...     Keepout("Duct 1", rect(0, 2600, 6000, 500), "duct", z_min_mm=3300, z_max_mm=3700)]
+>>> grid = grid_in(room, "Grid", (600, 600, 5400, 4200), z_mm=3000, anchor="spot-insert")
+>>> for p in in_the_way(room, grid):
+...     print(p)
+error (frame-clash): rod-3-1 of Grid runs into Duct 1 (duct).
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any
+
+from ..geometry.plan import bounding_box, boxes_overlap
+from ..parts.assembly import Placement
+from ..problems import Problem
+from ..supports.frames import Frame
+from ..supports.grids import ceiling_grid
+from ..supports.strut import SupportError, rod
+
+if TYPE_CHECKING:
+    from ..geometry.plan import Box
+    from ..spaces.floor import Keepout, Layout
+
+__all__ = ["grid_in", "in_the_way"]
+
+
+def _over(layout: Layout, box: Box, kind: str) -> list[Keepout]:
+    return [k for k in layout.floor.keepouts
+            if k.kind == kind and boxes_overlap(bounding_box(k.outline), box)]  # fmt: skip
+
+
+def grid_in(layout: Layout, name: str, box: Box, *, z_mm: float, top_mm: float | None = None,
+            hang_from: str = "slab", **how: Any) -> Frame:  # fmt: skip
+    """A ceiling grid over a part of a layout, clear of its columns.
+
+    Parameters
+    ----------
+    layout
+        The layout. Its columns are the keepouts of kind ``column``, and its beams of ``beam``.
+    name
+        The frame's name.
+    box
+        The rectangle to cover in plan.
+    z_mm
+        The height that things hang from.
+    top_mm
+        The height the rods hang from; the lowest beam's underside or, for the slab, the floor's
+        ``ceiling_mm`` when left out.
+    hang_from
+        ``slab``, or ``beams``: then the rods go only under the beams.
+    how
+        The rest of ``supports.grids.ceiling_grid``: spacings, channel, rods and anchor.
+
+    Returns
+    -------
+    Frame
+        The grid, in the layout's coordinates.
+
+    Raises
+    ------
+    SupportError
+        The grid can't be laid out there, or there are no beams to hang it from.
+    """
+    if hang_from not in ("slab", "beams"):
+        raise SupportError(f"{name}: hang it from the slab or from the beams.")
+    beams = _over(layout, box, "beam") if hang_from == "beams" else []
+    if hang_from == "beams" and not beams:
+        raise SupportError(f"{name}: there are no beams over it to hang from.")
+    top = top_mm
+    if top is None:
+        top = min((k.z_min_mm for k in beams), default=layout.floor.ceiling_mm)
+    columns = [bounding_box(k.outline) for k in _over(layout, box, "column")]
+    return ceiling_grid(name, box, z_mm=z_mm, top_mm=top, columns=columns,
+                        beams=[bounding_box(k.outline) for k in beams], **how)  # fmt: skip
+
+
+def in_the_way(layout: Layout, frame: Frame, at: Placement | None = None) -> list[Problem]:
+    """What a frame's channels and rods run into: the building, ducts, sprinklers, lights, racks'
+    tops, and pathways that pass through it.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    frame
+        The frame.
+    at
+        Where it is, when not in the layout's own coordinates.
+
+    Returns
+    -------
+    list[Problem]
+        One problem for each thing, with the first part of the frame that touches it. The frame's
+        name is first in its ``refs``.
+    """
+    from ..spaces.hall import top_mm
+    from ..spaces.keys import rack_name
+
+    at = at or Placement(0, 0)
+    steel: list[tuple[Box, float, float, str]] = []
+    for m in frame.members:
+        half = m.section.width_mm / 2
+        steel.append((_strip(at.point(*m.start), at.point(*m.end), half),
+                      at.z_mm + m.underside_mm, at.z_mm + m.z_mm, m.name))  # fmt: skip
+    for h in frame.hangers:
+        p = at.point(h.x_mm, h.y_mm)
+        half = rod(h.size).diameter_mm / 2
+        steel.append((_strip(p, p, half), at.z_mm + h.bottom_mm, at.z_mm + h.top_mm, h.name))
+    out: list[Problem] = []
+
+    def hit(boxes: Sequence[Box], low: float, high: float, name: str, what: str = "") -> None:
+        part = next((s[3] for s in steel for b in boxes if s[1] < high - 1 and low + 1 < s[2]
+                     and boxes_overlap(s[0], b)), None)  # fmt: skip
+        if part:
+            out.append(Problem("frame-clash", f"{part} of {frame.name} runs into {name}{what}.",
+                               (frame.name, part, name)))  # fmt: skip
+
+    for k in layout.floor.keepouts:
+        high = math.inf if k.z_max_mm is None else k.z_max_mm
+        hit([bounding_box(k.outline)], k.z_min_mm, high, k.name, f" ({k.kind})")
+    for w in layout.pathways:
+        hit(w.boxes(), w.elevation_mm, w.elevation_mm + w.depth_mm, w.name)
+    for r in layout.racks:
+        hit([r.box_mm], 0.0, top_mm(r), rack_name(layout, r))
+    return out
+
+
+def _strip(a: tuple[float, float], b: tuple[float, float], half: float) -> Box:
+    return (min(a[0], b[0]) - half, min(a[1], b[1]) - half,
+            max(a[0], b[0]) + half, max(a[1], b[1]) + half)  # fmt: skip

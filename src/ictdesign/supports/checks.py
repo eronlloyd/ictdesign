@@ -2,7 +2,8 @@
 
 ``analyze`` takes a ``Frame`` and the ``Load``s on its members, and follows them up through
 joints and rods to the structure. Each member is worked out as one continuous beam on all its
-supports, so a middle hanger gets its full share, and an end past a hanger is a cantilever:
+supports, so a middle hanger gets its full share, and an end past a hanger is a cantilever. A
+support that would have to push down goes slack, and the member is worked out on the others:
 
 >>> from ictdesign.supports.frames import Tier, trapeze
 >>> t = trapeze("T1", [Tier(3000, 600)], top_mm=4000)
@@ -272,8 +273,18 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
             raise SupportError(f"{frame.name}: {m.name} is held twice at one point.")
         s = m.section
         own = (0.0, m.length_mm, s.weight_kg_per_m / 1000 * G_N_PER_KG)
-        beam = _beam(m.length_mm, modulus_mpa() * s.inertia_mm4, at, points[m.name],
-                     [own, *spreads[m.name]])  # fmt: skip
+        while True:
+            beam = _beam(m.length_mm, modulus_mpa() * s.inertia_mm4, at, points[m.name],
+                         [own, *spreads[m.name]])  # fmt: skip
+            up = [(n, i) for i, n in enumerate(beam.reactions_n)
+                  if not at_least(n / G_N_PER_KG, 0)]  # fmt: skip
+            if not up or len(at) < 3:
+                break
+            # What hangs a member can't push it down: it goes slack, and the others do without it.
+            slack = min(up)[1]
+            if holds[slack].joint is None and holds[slack].to not in tension:
+                seats[holds[slack].to] = 0.0
+            del holds[slack], at[slack]
         for hold, n in zip(holds, beam.reactions_n, strict=True):
             name = hold.to
             if not at_least(n / G_N_PER_KG, 0):
