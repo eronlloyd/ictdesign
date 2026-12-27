@@ -32,7 +32,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..errors import ICTDesignError
@@ -117,7 +117,9 @@ def _conduit(of: str | Product) -> Product:
 
 
 @cache
-def _load_lb(slug: str, conduit: str, size: int, od_in: float) -> tuple[dict, float] | None:
+def _load_lb(
+    slug: str, conduit: str, size: int, od_in: float
+) -> tuple[dict[str, Any], float] | None:
     """The row that gives a support for a conduit, and its load in pounds."""
     for r in data.rows("conduit_supports", "support"):
         if r["support"] != slug:
@@ -356,7 +358,8 @@ def check_expansion(layout: Layout, *, low_c: float, high_c: float,
                 out.append(Problem("expansion", f"{w.name}, straight run {i}: "
                                    f"{fmt(length_mm / 1000, 'm', places=1)} of PVC changes by "
                                    f"{fmt(e.change_mm, 'mm', places=0)} from {low_c:g} to "
-                                   f"{high_c:g} °C: put in {n}.", (w.name,), "warning", e.source))  # fmt: skip
+                                   f"{high_c:g} °C: put in {n}.", (w.name,), "warning",
+                                   e.source))  # fmt: skip
     return out
 
 

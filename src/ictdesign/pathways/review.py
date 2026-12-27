@@ -451,9 +451,10 @@ def _filled(r: Route, carried: Carried) -> list[Problem]:
         if not got.passes:
             fits = (f"use {prod.conduit.upper()} {got.min_size}" if got.min_size
                     else "split the cables between two conduits")  # fmt: skip
-            out.append(Problem("conduit-fill", f"{w.name} is {got.fill_pct:.0f}% full, over the "
-                               f"{got.limit_pct:.0f}% limit for {got.total_count} cables: {fits}.",
-                               (w.name,), source=got.reference))  # fmt: skip
+            fill, most = (fmt(v, "pct", places=0) for v in (got.fill_pct, got.limit_pct))
+            out.append(Problem("conduit-fill", f"{w.name} is {fill} full, over the {most} limit "
+                               f"for {got.total_count} cables: {fits}.", (w.name,),
+                               source=got.reference))  # fmt: skip
     return out
 
 
@@ -475,7 +476,9 @@ def _pulls(r: Route, _: Carried) -> list[Problem]:
     """The length and the bends between pull points, and the pull boxes."""
     from .drops import PullBox, check
 
-    at = {i.tag: (i.x_mm, i.y_mm) for i in r.layout.pathway_items if isinstance(i, PullBox)}
+    height = {w.name: w.elevation_mm for w in r.pathways}
+    at = {i.tag: (i.x_mm, i.y_mm, height[i.pathway]) for i in r.layout.pathway_items
+          if isinstance(i, PullBox) and i.pathway in height}  # fmt: skip
     return [Placed(p.kind, p.message, p.refs, p.severity, p.source, at_mm=at[p.refs[0]])
             if p.refs and p.refs[0] in at else p for p in check(r.layout)]  # fmt: skip
 
