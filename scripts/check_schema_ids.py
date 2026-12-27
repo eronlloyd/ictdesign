@@ -41,7 +41,7 @@ def fetch(url: str) -> tuple[int, str, str]:
             return response.status, response.geturl(), response.read().decode("utf-8")
     except urllib.error.HTTPError as e:
         return e.code, url, ""
-    except urllib.error.URLError, TimeoutError, OSError:
+    except (urllib.error.URLError, TimeoutError, OSError):
         return 0, url, ""
 
 

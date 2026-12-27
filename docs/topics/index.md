@@ -13,6 +13,8 @@ pieces fit together. For the details of a function, see the [reference](../refer
   layered, with a gallery of every element.
 - [Power in ICT designs](power.md): where the ICT designer's power work ends and the
   electrical engineer's begins, what the library checks, and where its numbers come from.
+- [How the library maps to IFC](ifc.md): what each part of a layout becomes in an IFC file,
+  the two schemas, property sets, GlobalIds and the model's frame.
 - [Physical security in ICT designs](security.md): what the `security` package covers in
   0.6, from door hardware to camera coverage and recording, the codes it cites and what is
   still pending validation.

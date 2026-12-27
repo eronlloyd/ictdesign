@@ -38,13 +38,15 @@ in mm, with levels above the finished floor; ``floor_plan(sections=...)`` marks 
 (2100, 900)
 """
 
+from __future__ import annotations
+
 import itertools
 import math
 from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
-from ..data import LENGTH_MM, rows, value
+from ..data import LENGTH_MM, required, rows, value
 from ..draw import (
     INK,
     MUTED,
@@ -61,7 +63,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, boxes_overlap
-from ..precision import COINCIDENT_MM, within
+from ..precision import COINCIDENT_MM, fmt, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
@@ -211,7 +213,7 @@ def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "ove
 @cache
 def overhead() -> dict[str, tuple[float, str]]:
     """The overhead distances in ``data/clearances.toml``: slug to (mm, source)."""
-    return {r["slug"]: (value(r, "distance", LENGTH_MM), r["source"])
+    return {r["slug"]: (required(r, "distance", LENGTH_MM), r["source"])
             for r in rows("clearances", "overhead")}  # fmt: skip
 
 
@@ -382,7 +384,8 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
                 and not within(top_mm(p), roof, COINCIDENT_MM)]  # fmt: skip
         if tall:
             which = names[tall[0]] if len(tall) == 1 else f"{len(tall)} racks"
-            rows_ = " and ".join(dict.fromkeys(layout.racks[i].group.name for i in tall))
+            groups = (layout.racks[i].group for i in tall)
+            rows_ = " and ".join(dict.fromkeys(g.name for g in groups if g))
             out.append(Problem("height", f"{which} in {rows_} "
                                f"{'is' if len(tall) == 1 else 'are'} taller than the "
                                f"{c.label.lower()} ({roof:g} mm).", tuple(tall)))  # fmt: skip
@@ -422,19 +425,6 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     return out
 
 
-def _covered(b: Box, boxes: list[Box]) -> bool:
-    """``b`` lies wholly within the union of ``boxes``: every cell of the grid their edges
-    cut ``b`` into is inside one of them."""
-    xs = sorted({b[0], b[2], *(v for o in boxes for v in (o[0], o[2]) if b[0] < v < b[2])})
-    ys = sorted({b[1], b[3], *(v for o in boxes for v in (o[1], o[3]) if b[1] < v < b[3])})
-    for x0, x1 in itertools.pairwise(xs):
-        for y0, y1 in itertools.pairwise(ys):
-            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-            if not any(o[0] <= cx <= o[2] and o[1] <= cy <= o[3] for o in boxes):
-                return False
-    return True
-
-
 def _check_zones(layout: Layout) -> list:
     from .floor import Problem
 
@@ -465,13 +455,13 @@ def _check_zones(layout: Layout) -> list:
         if z.z_max_mm > fl.ceiling_mm:
             out.append(Problem("zone", f"{z.name} runs above the {fl.ceiling_mm:g} mm ceiling."))
     for i, a in enumerate(zones):
-        for b in zones[i + 1 :]:
+        for other in zones[i + 1 :]:
             if (
-                a.kind != b.kind
-                and boxes_overlap(a.box, b.box)
-                and _z_overlap(a.z_min_mm, a.z_max_mm, b.z_min_mm, b.z_max_mm)
+                a.kind != other.kind
+                and boxes_overlap(a.box, other.box)
+                and _z_overlap(a.z_min_mm, a.z_max_mm, other.z_min_mm, other.z_max_mm)
             ):
-                out.append(Problem("zone", f"{a.name} and {b.name} overlap."))
+                out.append(Problem("zone", f"{a.name} and {other.name} overlap."))
     ict = [z for z in zones if z.kind == "ict-pathway"]
     if ict:
         for w in layout.pathways:
@@ -481,8 +471,7 @@ def _check_zones(layout: Layout) -> list:
                     and w.elevation_mm + w.depth_mm <= z.z_max_mm]  # fmt: skip
             inside = all(_covered(pb, fits) for pb in _run_boxes(w))
             if not inside:
-                p = Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone.")
-                out.append(p)
+                out.append(Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone."))
     return out
 
 
@@ -651,10 +640,10 @@ def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Bo
         u1 = max(v.span(pb)[1] for pb in boxes)
         label = f"{w.name} · {w.width_mm:g} × {w.depth_mm:g}"
         if u1 - u0 > 2500:  # runs along the view: label it by the band, staggered
-            k = along
+            nth = along
             along += 1
-            y = -(w.elevation_mm + w.depth_mm) - 60 if k % 2 else -w.elevation_mm + 90
-            d.add(Text(u0 + 300 + (k // 2) * 4000, y, label, 90, anchor="start",
+            y = -(w.elevation_mm + w.depth_mm) - 60 if nth % 2 else -w.elevation_mm + 90
+            d.add(Text(u0 + 300 + (nth // 2) * 4000, y, label, 90, anchor="start",
                        style="tray-label"))  # fmt: skip
         else:  # crosses the view: label it beside its section
             d.add(Text(u1 + 60, -(w.elevation_mm + w.depth_mm / 2), label, 90, anchor="start",
@@ -694,7 +683,8 @@ def _sheet(d: Drawing, lo: float, hi: float, layout: Layout, title: str) -> Draw
 
 
 def _flagged(layout: Layout) -> tuple[set[int], set[str]]:
-    racks, ways = set(), set()
+    racks: set[int] = set()
+    ways: set[str] = set()
     names = sorted({w.name for w in layout.pathways}, key=len, reverse=True)
     for p in layout.check():
         if p.kind in ("height", "zone", "separation"):
@@ -779,7 +769,7 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
     cut = (box[0] - 300, box[1] - 300, box[2] + 300, box[3] + 300)
     lo, hi = v.span(box)
     lo, hi = lo - 1200, hi + 1200
-    name = racks[0].group.name
+    name = next(p.group.name for p in racks if p.group)
     d = Drawing(units="mm", font=110.0, stroke=4.0, styles=dict(STYLES), layers=standard_layers(),
                 title=title or f"{name} · {face} elevation",
                 desc=f"{face.capitalize()} elevation of {name}: {len(racks)} racks.")  # fmt: skip
@@ -1155,14 +1145,16 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
     for a, b, kind, width, _ in layout.aisles():
         least = prof.least(kind)
         if width < least - 1:
-            out.append(Problem("aisle", f"The {kind} aisle between {a} and {b} is {width:,.0f} mm "
-                               f"wide; the {prof.name} profile keeps at least {least:,.0f} mm.",
+            out.append(Problem("aisle", f"The {kind} aisle between {a} and {b} is "
+                               f"{fmt(width, 'mm')} wide; the {prof.name} profile keeps at least "
+                               f"{fmt(least, 'mm')}.",
                                source=src))  # fmt: skip
     if prof.aisle_pitch_mm:
         for a, b, pitch in _pitches(layout):
             if abs(pitch - prof.aisle_pitch_mm) > 25:
-                out.append(Problem("pitch", f"Rows {a} and {b} repeat at {pitch:,.0f} mm, not the "
-                                   f"{prof.name} aisle pitch of {prof.aisle_pitch_mm:,.0f} mm.",
+                out.append(Problem("pitch", f"Rows {a} and {b} repeat at {fmt(pitch, 'mm')}, not "
+                                   f"the {prof.name} aisle pitch of "
+                                   f"{fmt(prof.aisle_pitch_mm, 'mm')}.",
                                    severity="warning", source=src))  # fmt: skip
     rows_ = row_density(layout)
     if prof.peak_kw_per_ft:
@@ -1188,25 +1180,28 @@ def check_profile(layout: Layout, profile: str | AisleProfile | None = None,
             ceiling = layout.ceiling(layout.racks[idx[0]].space)
             if len(over) >= prof.ceiling_busways and ceiling < prof.ceiling_mm - 1:
                 out.append(Problem("ceiling", f"Row {slug} has {len(over)} busways over it under "
-                                   f"a {ceiling:,.0f} mm ceiling; the {prof.name} profile needs "
-                                   f"{prof.ceiling_mm:,.0f} mm for {prof.ceiling_busways}.",
+                                   f"a {fmt(ceiling, 'mm')} ceiling; the {prof.name} profile needs "
+                                   f"{fmt(prof.ceiling_mm, 'mm')} for {prof.ceiling_busways}.",
                                    tuple(idx), source=src))  # fmt: skip
     env = prof.rack
     if env:
         for i, p in enumerate(layout.racks):
             f = frame(p.rack.rack_type)
             if f.height_mm > env.height_mm + 1 or f.depth_mm > env.row_depth_mm + 1:
-                out.append(Problem("envelope", f"{names[i]} is {f.height_mm:,.0f} mm high and "
-                                   f"{f.depth_mm:,.0f} mm deep, outside the {env.name} envelope "
-                                   f"({env.height_mm:,.0f} mm high, {env.row_depth_mm:,.0f} mm "
-                                   "deep).", (i,), severity="warning",
+                out.append(Problem("envelope", f"{names[i]} is {fmt(f.height_mm, 'mm')} high and "
+                                   f"{fmt(f.depth_mm, 'mm')} deep, outside the {env.name} envelope "
+                                   f"({fmt(env.height_mm, 'mm')} high, "
+                                   f"{fmt(env.row_depth_mm, 'mm')} deep).", (i,),
+                                   severity="warning",
                                    source=env.source))  # fmt: skip
         rating = layout.floor.structure.distributed_kn_m2
         if rating < env.load_kn_m2:
             out.append(Problem("load", f"The floor's {rating:g} kN/m² rating is less than the "
-                               f"{env.load_kn_m2:.1f} kN/m² an {env.name} ({env.load_kg:,.0f} kg "
-                               f"on {env.width_mm:,.0f} × {env.depth_mm:,.0f} mm) puts on its "
-                               "footprint.", source=env.source))  # fmt: skip
+                               f"{env.load_kn_m2:.1f} kN/m² an {env.name} "
+                               f"({fmt(env.load_kg, 'kg')} on "
+                               f"{fmt(env.width_mm, 'mm', unit=False)} "
+                               f"× {fmt(env.depth_mm, 'mm')}) puts on its footprint.",
+                               source=env.source))  # fmt: skip
     return out
 
 

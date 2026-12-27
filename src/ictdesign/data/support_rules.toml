@@ -12,6 +12,12 @@ fraction_of_span = 1.0
 source = "NEC 392.30(A) (cable tray supported at intervals per the installation instructions) and NEMA VE 2: supports at most the product's rated span apart (needs validation, pending)"
 
 [[rule]]
+slug = "riser"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+fraction_of_span = 1.0
+source = "NEMA VE 2, Cable Tray Installation Guidelines: a vertical run fastened to supports along its height, here at most the product's horizontal span apart; the bends at its ends are held by the supports near each fitting (design default, needs validation, pending)"
+
+[[rule]]
 slug = "fitting"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
 within_in = 24

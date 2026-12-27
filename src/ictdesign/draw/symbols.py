@@ -51,10 +51,13 @@ arrowhead and its meta and title stay. Text, dimensions, rings and earth don't t
 
 """
 
+from __future__ import annotations
+
 import functools
 import itertools
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..geometry.plan import (
@@ -66,8 +69,13 @@ from ..geometry.plan import (
     point_along,
     signed_area,
 )
+from ..precision import round_down, round_up
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from . import Drawing
+
 
 __all__ = ["GENERATORS", "ArrowLine", "CrossOut", "DropShadow", "Generator", "GradientFill",
            "HashLine", "LinePatternFill", "MarkerLine", "OuterGlow", "Pieces", "PointPatternFill",
@@ -274,8 +282,8 @@ def _crossings(poly, y: float) -> list[float]:
 def _line_pattern(layer: LinePatternFill, points: Points) -> Pieces:
     flat = _turn(points, -layer.angle)  # the lines run along x here
     ys = [y for _, y in flat]
-    k0 = math.ceil((min(ys) - layer.shift) / layer.spacing - 1e-9)
-    k1 = math.floor((max(ys) - layer.shift) / layer.spacing + 1e-9)
+    k0 = round_up((min(ys) - layer.shift) / layer.spacing)
+    k1 = round_down((max(ys) - layer.shift) / layer.spacing)
     runs = []
     for k in range(k0, k1 + 1):
         y = layer.shift + k * layer.spacing
@@ -657,7 +665,7 @@ def _generate(layer: Generator, points: Points, closed: bool) -> tuple[Points, s
         return [path[-1]], "points"
     if op == "points":
         total = line_length(path)
-        n = math.floor((total - layer.start) / layer.distance + 1e-9) + 1
+        n = round_down((total - layer.start) / layer.distance) + 1
         return [point_along(path, layer.start + i * layer.distance)[0]
                 for i in range(max(n, 0))], "points"  # fmt: skip
     if op == "hull":
@@ -840,7 +848,7 @@ def _places(placement: str, interval: float, start: float | None,
     total = line_length(path)
     if placement == "interval":
         first = interval / 2 if start is None else start
-        n = math.floor((total - first) / interval + 1e-9) + 1 if total >= first else 0
+        n = round_down((total - first) / interval) + 1 if total >= first else 0
         return [point_along(path, first + i * interval) for i in range(n)]
     if placement == "first":
         return [point_along(path, 0.0)]
@@ -909,7 +917,7 @@ def _arrow(layer: ArrowLine, path: Points) -> Pieces:
     return Pieces(((tuple((round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in pts), True),))
 
 
-def shape_points(it) -> list[tuple[float, float]]:
+def shape_points(it: Any) -> list[tuple[float, float]]:
     """The points a symbol layer is drawn on for a shape: a line's in order (curves and arcs
     as many short steps), or a closed shape's outline (a circle as 72 corners, a rounded
     rectangle with its corners rounded).
@@ -1039,7 +1047,7 @@ def layer_style(layer: SymbolLayer) -> Style:
                  linetype=layer.linetype or None)  # fmt: skip
 
 
-def symbol_levels(drawing):
+def symbol_levels(drawing: Drawing) -> Drawing:
     """A copy of ``drawing`` drawn in symbol levels, as QGIS's symbol levels draw it: where
     shapes in a row (the items of the drawing, or of one group) have symbols, every shape's
     first layer is drawn, then every shape's second, and so on, so crossing trays join (both

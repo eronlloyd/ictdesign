@@ -66,6 +66,8 @@ object (``Equipment``, ``Assembly``, ``Part``, ``Bulk``):
 True
 """
 
+from __future__ import annotations
+
 import difflib
 import re
 from dataclasses import dataclass

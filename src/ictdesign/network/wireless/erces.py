@@ -45,14 +45,18 @@ survivability and the supervised conditions:
 510 asks for 20 dB.')]
 """
 
+from __future__ import annotations
+
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from functools import cache
+from typing import Any
 
 from ...data import rows
 from ...errors import ICTDesignError
 from ...geometry.plan import area_and_centroid, clip_to_box
+from ...precision import fmt
 from .coverage import Coverage
 from .das import Tree, uplink
 from .placement import inside
@@ -114,7 +118,7 @@ class Profile:
         power is the safe side (``portable_max_dbm`` is for overload, where a high one is)."""
         return _round(self.portable_dbm - self.body_loss_db)
 
-    def override(self, **changes) -> Profile:
+    def override(self, **changes: Any) -> Profile:
         """The profile with an AHJ's amendments, by field name."""
         names = {f.name for f in fields(self)}
         unknown = sorted(set(changes) - names)
@@ -225,7 +229,9 @@ def _shape(n: int, width: float, height: float) -> tuple[int, int]:
     return best[1], best[2]
 
 
-def acceptance_grid(outline, profile: Profile, *, retest: bool = False) -> AcceptanceGrid:
+def acceptance_grid(
+    outline: Sequence[Point], profile: Profile, *, retest: bool = False
+) -> AcceptanceGrid:
     """The test grid on a floor ``outline`` (plan mm): about ``grid_cells`` (``retest_cells``)
     equal areas over the floor, more where a floor over ``sector_max_m2`` is split into
     sectors. Areas the floor doesn't reach are left out; each is read at its center, or where
@@ -545,7 +551,7 @@ def check(profile: Profile, site: Installation, tree: Tree | None = None, *,
                 worst = (level, ant.name)
         if worst is not None and worst[0] > site.bda_max_input_dbm:
             found.append(Problem("overload", f"A portable {nearest_m:g} m from {worst[1]} puts "
-                                 f"{worst[0]:.1f} dBm into the BDA's uplink, over its "
+                                 f"{fmt(worst[0], 'dbm')} into the BDA's uplink, over its "
                                  f"{site.bda_max_input_dbm:g} dBm input limit.",
                                  (worst[1],)))  # fmt: skip
     return found

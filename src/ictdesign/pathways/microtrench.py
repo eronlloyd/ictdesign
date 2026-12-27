@@ -11,13 +11,15 @@ Hybrid 10-way data sheets; the bundle figures are published in inches, lb/ft and
 converted when this module loads.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, field
 
 from .. import data
 from .._compat import keywords
 from ..cabling.cables import FillError
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n, mm_to_in
 
 
@@ -580,7 +582,7 @@ class TrenchResult:
 
     @property
     def into_cap(self) -> bool:
-        return self.top_of_ducts_mm < self.inp.cap_mm + 1e-9
+        return within(self.top_of_ducts_mm, self.inp.cap_mm)
 
     @property
     def width_typical(self) -> bool:
@@ -612,15 +614,15 @@ class TrenchResult:
             edge = p.kind in ("flat", "flex") and not p.on_edge
             hint = " Stand it on edge, or widen the trench." if edge else " Widen the trench."
             out.append(
-                f"{p.label} is {item.width_mm:.1f} mm wide; the {self.inp.width_mm:g} mm trench "
-                f"leaves {self.usable_width_mm:.1f} mm after {SIDE_CLEARANCE_MM:g} mm each "
-                f"side.{hint}"
+                f"{p.label} is {fmt(item.width_mm, 'mm')} wide; the {self.inp.width_mm:g} mm "
+                f"trench leaves {fmt(self.usable_width_mm, 'mm')} after {SIDE_CLEARANCE_MM:g} mm "
+                f"each side.{hint}"
             )
         if self.cover_short:
             out.append(
-                f"The top duct is {max(self.top_of_ducts_mm, 0):.0f} mm below the surface, less "
-                f"than the {self.inp.required_cover_mm:g} mm minimum cover. Deepen the trench or "
-                "place fewer products."
+                f"The top duct is {fmt(max(self.top_of_ducts_mm, 0), 'mm')} below the surface, "
+                f"less than the {self.inp.required_cover_mm:g} mm minimum cover. Deepen the trench "
+                "or place fewer products."
             )
         if self.into_cap:
             out.append("The ducts reach into the surface cap; deepen the trench.")

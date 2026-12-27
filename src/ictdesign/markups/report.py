@@ -181,7 +181,7 @@ def punch_list(markups: list[Markup], width: int = 60) -> str:
 # --- the PDF report ------------------------------------------------------------------------
 
 
-_FONT = "DejaVuSans"
+_FONT = "IBMPlexSans-Regular"
 
 
 def _reportlab():

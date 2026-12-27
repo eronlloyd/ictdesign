@@ -1,0 +1,125 @@
+# What a healthy high-speed link looks like, and what a sick one points to. Read by
+# ictdesign.network.linkhealth.
+#
+# [[ber]]: the bit error rate a link is held to.
+#
+# [[fec]]: a forward error correction code: a codeword of n symbols, k of them data, each of
+# symbol_bits, that corrects up to t bad symbols; and where it is used.
+#
+# [[limit]]: a module reading that means something by itself.
+#
+# [[cause]]: a cause of trouble, in the order worth checking (cheapest first): the state it
+# shows as (down or errors), and what to do. The wording is this library's.
+
+[[ber]]
+slug = "infiniband"
+max_ber = 1e-12
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), cable testing: the InfiniBand specification's bit error rate"
+
+[[ber]]
+slug = "factory"
+max_ber = 1e-15
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), cable testing: the rate NVIDIA tests its cables to"
+
+[[fec]]
+slug = "rs-528"
+name = "RS-FEC (528,514)"
+n = 528
+k = 514
+symbol_bits = 10
+used_for = "25G lanes (NRZ): 25G and 100G"
+source = "IEEE 802.3 Clause 91 and Clause 108, Reed-Solomon FEC (needs validation); NVIDIA Cumulus Linux, Troubleshoot Layer 1: corrects 7 symbols"
+
+[[fec]]
+slug = "rs-544"
+name = "RS-FEC (544,514)"
+n = 544
+k = 514
+symbol_bits = 10
+used_for = "50G and 100G lanes (PAM4): 200G, 400G and 800G"
+source = "IEEE 802.3 Clause 91 and Clause 119, Reed-Solomon FEC (needs validation); NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[limit]]
+slug = "no-light-mw"
+value = 0.0001
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1: a module reads 0.0001 mW when there is no light"
+
+[[limit]]
+slug = "receive-low-mw"
+value = 0.05
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1: a short-range module's receive power should be above about 0.05 mW"
+
+[[limit]]
+slug = "case-hot-c"
+value = 70
+source = "Cisco transceiver installation notes: a module's case can be over 70 °C in use; 70 °C is the usual commercial case limit (needs validation)"
+
+[[cause]]
+slug = "admin-down"
+state = "down"
+title = "The port is turned off"
+action = "Turn both ends' ports on."
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[cause]]
+slug = "no-module"
+state = "down"
+title = "A module isn't seated or isn't seen"
+action = "Reseat it until it latches. Check the switch lists it."
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[cause]]
+slug = "speed"
+state = "down"
+title = "The two ends run at different speeds or lane counts"
+action = "Set the same speed, and the same split, at both ends."
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[cause]]
+slug = "fec"
+state = "down"
+title = "The two ends use different FEC"
+action = "Set the same FEC at both ends."
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[cause]]
+slug = "laser-off"
+state = "down"
+title = "This end sends no light"
+action = "Turn the port on. If it is on, swap the module."
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[cause]]
+slug = "no-light"
+state = "down"
+title = "No light arrives"
+action = "Check the far end sends, then the polarity, then the fiber."
+source = "NVIDIA Cumulus Linux, Troubleshoot Layer 1"
+
+[[cause]]
+slug = "dirty"
+state = "errors"
+title = "A dirty end face"
+action = "Inspect and clean both plugs and both receptacles."
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), cleaning"
+
+[[cause]]
+slug = "bend"
+state = "errors"
+title = "A cable bent too tight or pulled"
+action = "Open the bend past its least radius. Take the strain off the plug."
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bend radius"
+
+[[cause]]
+slug = "hot"
+state = "errors"
+title = "A module too hot"
+action = "Clear the airflow. Fill the empty slots with blanks."
+source = "Cisco transceiver installation notes"
+
+[[cause]]
+slug = "worn"
+state = "errors"
+title = "A bad module or cable"
+action = "Swap one part at a time, and see whether the errors move with it."
+source = "Usual field practice: change one thing at a time"

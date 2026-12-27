@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ...errors import ICTDesignError
+from ...precision import round_up
 
 __all__ = ["IpamError", "parse", "Need", "Subnet", "Plan", "prefix_for", "usable_hosts", "allocate"]
 
@@ -139,7 +140,7 @@ class Need:
     def addresses(self, growth_pct: float) -> int:
         """The addresses the subnet must hold: its hosts with headroom, and its routers'."""
         growth = self.growth_pct if self.growth_pct is not None else growth_pct
-        return math.ceil(self.hosts * (1 + growth / 100) - 1e-9) + self.reserved
+        return round_up(self.hosts * (1 + growth / 100)) + self.reserved
 
     def size(self, version: int = 4, growth_pct: float = 25) -> int:
         """The prefix length the subnet gets: its own ``prefixlen``, a /64 in IPv6, or the
@@ -223,6 +224,8 @@ class Plan:
 def _gateway(net: Network, reserved: int, at: str) -> str:
     if reserved < 1:
         return ""
+    first: ipaddress.IPv4Address | ipaddress.IPv6Address
+    last: ipaddress.IPv4Address | ipaddress.IPv6Address
     if net.version == 4 and net.prefixlen < 31:
         first, last = net.network_address + 1, net.broadcast_address - 1
     elif net.version == 6 and net.prefixlen < 127:

@@ -1,0 +1,40 @@
+# How the cables of a switch rack are bundled, tied and put in. Read by
+# ictdesign.cabling.dressing. Values are NVIDIA's, for its own racks, and good practice for
+# others: a project's specification wins.
+#
+# [[rule]]: a number the dressing uses, with its unit in the slug.
+
+[[rule]]
+slug = "free-units-u"
+value = 4
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), rack layout: about 4U clear at the top and the bottom for cables to turn"
+
+[[rule]]
+slug = "side-space-mm"
+value = 100
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), rack layout: 100 to 150 mm between the mounting rails and the rack's sides"
+
+[[rule]]
+slug = "first-tie-mm"
+value = 305
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bundling: the first hook-and-loop wrap about 1 ft from the end"
+
+[[rule]]
+slug = "tie-spacing-mm"
+value = 762
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bundling: a wrap every 2.5 ft or so"
+
+[[rule]]
+slug = "strap-extra-mm"
+value = 20
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), bundling: a wrap 2 cm longer than it needs; taken here as the bundle's circumference plus 20 mm, where the guide says its diameter"
+
+[[rule]]
+slug = "strain-relief-mm"
+value = 600
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), strain relief: support the cables every 60 cm at the rack"
+
+[[rule]]
+slug = "ends-per-spare"
+value = 200
+source = "NVIDIA DGX SuperPOD Cabling Data Centers Design Guide (DU-10438), planning: one spare cable for every 200 ends"

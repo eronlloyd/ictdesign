@@ -8,6 +8,7 @@ from ictdesign.draw import to_svg
 from ictdesign.pathways import routing
 from ictdesign.pathways.routing import Cable, RoutingError, fill_plan, route_cables
 from ictdesign.pathways.tray import calculate
+from ictdesign.precision import fmt
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 from ictdesign.spaces.racks import Rack, rack_type
 from ictdesign.spaces.routes import route
@@ -86,11 +87,11 @@ def test_problems():
         ("dense-fill", "warning", "pathway:Row B:1"),
         ("dense-fill", "warning", "pathway:Spine:1"),
     ]
-    assert "42.4% full from 3.9 to 8.8 m along it" in plan.problems[0].message
+    assert "42.4 % full from 3.9 to 8.84 m along it" in plan.problems[0].message
     over = route_cables(lay, trunks(lay, 72))
     assert [p.kind for p in over.problems if "fill" in p.kind] == ["fill", "fill", "dense-fill"]
     assert over.problems[0].is_error
-    assert "over its 50% limit (TIA-569 / BICSI practice)" in over.problems[0].message
+    assert "over its 50 % limit (TIA-569 / BICSI practice)" in over.problems[0].message
     nec = route_cables(lay, trunks(lay), standard="nec")
     assert nec.problems == ()  # NEC has no target for the initial installation
     tight = route_cables(lay, trunks(lay), standard="nec", dense_pct=40)
@@ -154,7 +155,7 @@ def test_fill_plan_draws_every_stretch():
     bands = [it for it, _, _ in d.walk()
              if getattr(it, "style", "") in ("fill-ok", "fill-dense", "fill-over")]  # fmt: skip
     assert len(bands) == shaded + len(routing.STATUSES) - 1  # and the legend's swatches
-    assert "42%" in svg and "28%" in svg and "Tray fill" in svg
+    assert "42 %" in svg and "28 %" in svg and "Tray fill" in svg
     assert d.title == "Hall 1: tray fill"
     assert "Over the limit" in svg  # the legend always lists every status
     bare = fill_plan(lay, plan, routes=False, title="Fill")
@@ -193,7 +194,7 @@ def test_lanes_fill_each_lane():
     kinds = [(p.kind, p.refs[0]) for p in plan.problems]
     assert kinds == [("dense-fill", "pathway:Row A:1"), ("dense-fill", "pathway:Row B:1"),
                      ("dense-fill", "pathway:Spine:1")]  # fmt: skip
-    assert ", lane copper, is 28.1% full" in plan.problems[0].message
+    assert ", lane copper, is 28.1 % full" in plan.problems[0].message
     assert "use a wider lane" in plan.problems[0].message
     # the spine has no lanes
     assert plan.segment("pathway:Spine:1").stretches[0].lanes == ()
@@ -231,7 +232,7 @@ def test_fill_plan_draws_lanes():
     items = [it for it, _, _ in d.walk()]
     assert sum(getattr(it, "style", "") == "lane-divider" for it in items) == 2
     assert sum(getattr(it, "style", "") == "lane-label" for it in items) == 4
-    assert "copper 28%" in to_svg(d)
+    assert "copper 28 %" in to_svg(d)
 
 
 def test_bend_radius_rules():
@@ -253,7 +254,7 @@ def test_bends_and_radius_kits():
     assert plan.cable("A1-MDA").drops == ("Row A", "Spine")
     [p] = [p for p in plan.problems if p.kind == "bend-radius"]
     assert p.is_error and p.refs == ("fitting:Row A:v1+Spine:v0", "BIG")
-    assert "over a 305 mm inside radius (usual for ladder)" in p.message
+    assert "over a 304.8 mm inside radius (usual for ladder)" in p.message
     assert "the 600 mm BIG needs" in p.message
     assert "NEMA VE 1" in p.source
     kit = route_cables(lay, [big], radius_kits={"fitting:Row A:v1+Spine:v0": 610})
@@ -300,7 +301,9 @@ def test_cable_dams():
     od = CableLine.of("cat6a", 1).od_mm
     depth = 360 * math.pi * od**2 / 4 / LADDER_12
     assert depth > 101.6 / 2
-    assert f"a bundle about {depth:.0f} mm deep, over 50% of the 102 mm tray" in dams[0].message
+    assert (
+        f"a bundle about {fmt(depth, 'mm')} deep, over 50 % of the 101.6 mm tray" in dams[0].message
+    )
     assert dams[0].warning and "72 cables drop out of Row A" in dams[0].message
     assert not [p for p in route_cables(lay, trunks(lay, 72), dam_pct=60).problems
                 if p.kind == "cable-dam"]  # fmt: skip

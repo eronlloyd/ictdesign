@@ -40,8 +40,10 @@ seen past the occluders, and ``dori_scale`` steps it by the DORI tasks, so
 Every task value is a planning value marked ``needs_validation`` in its source.
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import KW_ONLY, dataclass
 from math import atan2, cos, degrees, hypot, radians, sin
+from typing import TYPE_CHECKING
 
 from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
 from ..draw.drawing import INK, annotation, standard_layers
@@ -50,6 +52,11 @@ from ..draw.tags import Tag, place
 from ..geometry.plan import Point, inside, visibility
 from ..problems import Problem as BaseProblem
 from .video import DORI, Camera, Mount, VideoError, slant_m, target, task, task_range, view
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.heat import StepScale
+    from ..spaces.walls import Wall
+
 
 __all__ = [
     "COLORS",
@@ -99,7 +106,7 @@ class Placement:
         return self.facing_deg + self.camera.hfov_deg / 2
 
 
-def bands(placement: Placement, tasks=DORI) -> list[tuple[str, float, float]]:
+def bands(placement: Placement, tasks: Sequence[str] = DORI) -> list[tuple[str, float, float]]:
     """Where along the floor, in mm from the point under the camera, it serves each of
     ``tasks`` and no more demanding one: (task, near, far), the most demanding (nearest) first.
     A task it serves nowhere is left out."""
@@ -142,7 +149,13 @@ def _sees(p: Placement, q: Point, occluders, near_mm: float, far_mm: float) -> b
     return reach >= d - 1
 
 
-def pixel_density(placements, at: Point, *, occluders=(), person: str = "person") -> float | None:
+def pixel_density(
+    placements: Iterable[Placement],
+    at: Point,
+    *,
+    occluders: Sequence[tuple[Point, Point]] = (),
+    person: str = "person",
+) -> float | None:
     """The most pixel density (px/m) any of ``placements`` gives the face of a standing
     ``person`` (a ``video.target``) at the plan point ``at``, seen past ``occluders``; None
     where no camera sees a face there (outside every view, behind a wall or in the blind
@@ -159,7 +172,7 @@ def pixel_density(placements, at: Point, *, occluders=(), person: str = "person"
     return best
 
 
-def dori_scale(tasks=DORI):
+def dori_scale(tasks: Sequence[str] = DORI) -> "StepScale":
     """A ``draw.heat.StepScale`` of pixel density with an edge at each of ``tasks``' px/m,
     colored as the coverage bands, each step named by the task it serves."""
     from ..draw.heat import StepScale
@@ -183,12 +196,12 @@ class Gaps:
 
 
 def gaps(
-    placements,
-    outline,
+    placements: Iterable[Placement],
+    outline: Iterable[Point],
     task: str,
     *,
-    occluders=(),
-    keep_out=(),
+    occluders: Sequence[tuple[Point, Point]] = (),
+    keep_out: Iterable[Sequence[Point]] = (),
     grid_mm: float = 500.0,
 ) -> Gaps:
     """Sample the floor inside ``outline`` every ``grid_mm`` and find where no camera serves
@@ -223,12 +236,12 @@ def gaps(
 
 
 def check(
-    placements,
-    outline,
+    placements: Sequence[Placement],
+    outline: Iterable[Point],
     task: str,
     *,
-    occluders=(),
-    keep_out=(),
+    occluders: Sequence[tuple[Point, Point]] = (),
+    keep_out: Iterable[Sequence[Point]] = (),
     required_pct: float = 100.0,
     grid_mm: float = 500.0,
 ) -> list[Problem]:
@@ -246,13 +259,13 @@ def check(
 
 
 def coverage_plan(
-    room_walls,
-    placements,
+    room_walls: "Sequence[Wall]",
+    placements: Sequence[Placement],
     *,
-    occluders=(),
-    keep_out=(),
+    occluders: Sequence[tuple[Point, Point]] = (),
+    keep_out: Iterable[Sequence[Point]] = (),
     task: str | None = None,
-    outline=None,
+    outline: Sequence[Point] | None = None,
     title: str = "Camera coverage",
     grid_mm: float = 500.0,
     step_deg: float = 1.0,

@@ -37,11 +37,16 @@ draw them), not any standard's figures; a firm with its own standard makes its o
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from math import cos, radians, sin
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
 from .drawing import INK
 from .shapes import Circle, Component, Group, Line, Meta, Polygon, Rect, Text, Use
 from .transform import Transform
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from . import Drawing
+
 
 __all__ = ["Family", "FamilyError", "FamilySymbol", "families", "family", "legend_entries"]
 
@@ -308,7 +313,7 @@ def _uses(items) -> Iterator[Use]:
             yield from _uses(it.component.items)
 
 
-def legend_entries(drawing, extra: tuple[Family, ...] = ()) -> list[tuple[list, str]]:
+def legend_entries(drawing: "Drawing", extra: tuple[Family, ...] = ()) -> list[tuple[list, str]]:
     """The family symbols ``drawing`` places, each once, by family then in each family's
     order, as legend entries: a sample 5 mm across in a 12 × 5 mm box, and its words.
 

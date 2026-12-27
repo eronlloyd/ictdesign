@@ -1,7 +1,7 @@
 """spaces.floor split into model, checks, capacity and plan (#130): the old names still
 import from spaces.floor, and the plan geometry it used is public in geometry.plan."""
 
-import annotationlib
+import inspect
 
 from ictdesign.geometry import plan
 from ictdesign.spaces import floor, floor_capacity, floor_checks, floor_plan
@@ -25,7 +25,7 @@ def test_layout_check_runs_floor_checks():
 
 
 def test_layout_fields_are_typed():
-    hints = annotationlib.get_annotations(floor.Layout, format=annotationlib.Format.STRING)
+    hints = inspect.get_annotations(floor.Layout)
     assert hints["containment"] == "list[Containment]"
     assert hints["heights"] == "Heights | None"
     assert hints["outlets"] == "list[Outlet]"

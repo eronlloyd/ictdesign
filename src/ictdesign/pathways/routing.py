@@ -35,7 +35,7 @@ segment shaded by its fill.
 >>> [(s.key, s.count, round(s.fill_pct, 1), s.status) for s in plan.segments]
 [('pathway:Ladder:1', 96, 28.3, 'dense')]
 >>> print(plan.problems[0].message)
-Ladder (pathway:Ladder:1) is 28.3% full from 0.9 to 8.7 m along it, over the 25% kept for the \
+Ladder (pathway:Ladder:1) is 28.3 % full from 0.9 to 8.7 m along it, over the 25 % kept for the \
 initial installation (TIA-569 / BICSI practice): route some of its 96 cables another way or use a \
 wider tray.
 """
@@ -51,13 +51,16 @@ from typing import TYPE_CHECKING, Any
 from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM, snap, within
+from ..precision import COINCIDENT_MM, fmt, snap, within
 from ..problems import Problem as BaseProblem
 from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
 from .components import fill as component_fill
 from .components import runs as joined_runs
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.trace import Trace
+    from ..draw import Drawing
+    from ..spaces.floor import Layout
     from ..spaces.routes import Route
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
@@ -320,11 +323,16 @@ def _passes(legs, segs, fits):
 
 
 @keywords("standard", "dense_pct", "lanes", "radius_kits", "dam_pct")
-def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
-                 dense_pct: float | None = None,
-                 lanes: Mapping[str, Sequence[Lane]] | None = None,
-                 radius_kits: Mapping[str, float] | None = None,
-                 dam_pct: float = DAM_PCT) -> CablePlan:  # fmt: skip
+def route_cables(
+    layout: Layout,
+    cables: Sequence[Cable],
+    *,
+    standard: str = "tia",
+    dense_pct: float | None = None,
+    lanes: Mapping[str, Sequence[Lane]] | None = None,
+    radius_kits: Mapping[str, float] | None = None,
+    dam_pct: float = DAM_PCT,
+) -> CablePlan:
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
 
@@ -427,8 +435,13 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
 TRACE_LINES = {"copper": "cat6a"}
 
 
-def cables_from_trace(doc, layout, *, lines: Mapping[str, CableLine] | None = None,
-                      slack_m: float = 0.0) -> list[Cable]:  # fmt: skip
+def cables_from_trace(
+    doc: Trace,
+    layout: Layout,
+    *,
+    lines: Mapping[str, CableLine] | None = None,
+    slack_m: float = 0.0,
+) -> list[Cable]:
     """The ``Cable``s to route for a TRACE record's connections between two racks of a layout.
 
     Each data connection (``cabling.trace.Trace``; the power plane is left out) whose ends are
@@ -505,22 +518,23 @@ def _problems(c: Component, stretches: tuple[Stretch, ...], standard: str,
         t, u = max(found, key=lambda tu: (tu[1].fill_pct or 0.0, tu[1].count))
         pct, limit, dense = u.fill_pct, u.limit_pct, u.dense_pct
         count, status, cables = u.count, u.status, u.cables
-        if status not in ("over", "dense"):
+        if pct is None or status not in ("over", "dense"):
             continue
         refs = (c.key, *cables)
         where = f"{c.pathway} ({c.key})" + (f", lane {lane}," if lane else "")
-        where += f" is {pct:.1f}% full"
+        where += f" is {fmt(pct, 'pct')} full"
         if len(stretches) > 1:
-            where += f" from {t.start_mm / 1000:.1f} to {t.end_mm / 1000:.1f} m along it"
+            begin = fmt(t.start_mm / 1000, "m", unit=False)
+            where += f" from {begin} to {fmt(t.end_mm / 1000, 'm')} along it"
         wider = "a wider lane" if lane else "a wider tray"
         if status == "over":
-            out.append(Problem("fill", f"{where}, over its {limit:g}% limit "
+            out.append(Problem("fill", f"{where}, over its {limit:g} % limit "
                                f"({_label(standard)}): route some of its {count} cables "
                                f"another way or use {wider} or a deeper tray.", refs,
                                "error", t.result.reference))  # fmt: skip
         else:
             basis = "a designer's limit" if dense_pct is not None else _label(standard)
-            out.append(Problem("dense-fill", f"{where}, over the {dense:g}% kept for the "
+            out.append(Problem("dense-fill", f"{where}, over the {dense:g} % kept for the "
                                f"initial installation ({basis}): route some of its {count} "
                                f"cables another way or use {wider}.", refs, "warning",
                                "" if dense_pct is not None else t.result.reference))  # fmt: skip
@@ -567,12 +581,20 @@ def _turns(runs, fits) -> tuple[str, ...]:
     """The fittings where a route turns from one straight leg to the next, a change of level's
     two vertical bends among them, in the order the route meets them."""
     out = []
+    centers: dict[str, tuple[float, float]] = {}  # each change of level: its bends' middle
+    for c in fits:
+        if c.kind in VERTICAL_KINDS:
+            base, (x, y) = c.key.rpartition(":")[0], c.points[0][:2]
+            u, v = centers.get(base, (x, y))
+            centers[base] = ((x + u) / 2, (y + v) / 2)
     for a, b in itertools.pairwise(runs):
         vertical = []
         if a.pathway != b.pathway:  # a riser between levels: both its vertical fittings
             for c in fits:
-                q = c.points[0][:2]
-                if (c.kind in VERTICAL_KINDS and {a.pathway, b.pathway} <= set(c.pathways)
+                if c.kind not in VERTICAL_KINDS:
+                    continue
+                q = centers[c.key.rpartition(":")[0]]
+                if ({a.pathway, b.pathway} <= set(c.pathways)
                         and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= SNAP_MM):  # fmt: skip
                     vertical.append(c)
         if vertical:
@@ -596,7 +618,7 @@ def _unit2(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
-def fit_bends(layout, cables: Sequence[Cable]):
+def fit_bends(layout: Layout, cables: Sequence[Cable]) -> Layout:
     """The layout with each pathway's ``bend_radius_mm`` raised, where the cables routed
     through its bends, tees and crosses need more, to the largest least bend radius among them
     (``bend_radius``), as a conduit run is bent to suit its cables. Pathways no cable turns in,
@@ -675,11 +697,11 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
             continue
         worst = max(tight, key=lambda t: t[1])
         what = f"a square junction ({basis})" if radius == 0 else (
-            f"a {radius:.0f} mm inside radius ({basis})")  # fmt: skip
+            f"a {fmt(radius, 'mm')} inside radius ({basis})")  # fmt: skip
         names = ", ".join(rc.cable.name for rc, _, _ in tight)
         verb = "turns" if len(tight) == 1 else "turn"
         out.append(Problem("bend-radius", f"{names} {verb} at {key} over {what}, tighter than "
-                           f"the {worst[1]:.0f} mm {worst[0].cable.name} needs: fit a bend "
+                           f"the {fmt(worst[1], 'mm')} {worst[0].cable.name} needs: fit a bend "
                            "radius kit or a fitting of a larger radius.",
                            (key, *(rc.cable.name for rc, _, _ in tight)), "error",
                            "; ".join(x for x in (worst[2], source) if x),
@@ -789,8 +811,8 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
             lane_note = " in the lanes between theirs and the drop" if ls else ""
             out.append(Problem("cable-dam", f"{n_off} cables drop out of {c.pathway} ({key}) "
                                f"to {rk} across {n_on} cables running on past them{lane_note}, "
-                               f"a bundle about {depth:.0f} mm deep, over {dam_pct:g}% of the "
-                               f"{c.depth_mm:.0f} mm tray: the dropping cables pile up over it "
+                               f"a bundle about {fmt(depth, 'mm')} deep, over {dam_pct:g} % of the "
+                               f"{fmt(c.depth_mm, 'mm')} tray: the dropping cables pile up over it "
                                "(a cable dam). Give them a lane on the drop's side, or route "
                                "the cables running past in another tray.",
                                (key, *sorted(rc.cable.name for rc in leaving)),
@@ -922,8 +944,14 @@ def _swept_routes(layout, plan: CablePlan) -> list:
 
 
 @keywords("routes", "title")
-def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None = None,
-              markers: bool = True):  # fmt: skip
+def fill_plan(
+    layout: Layout,
+    plan: CablePlan,
+    *,
+    routes: bool = True,
+    title: str | None = None,
+    markers: bool = True,
+) -> Drawing:
     """The floor plan (``spaces.floor.floor_plan``) with every stretch of tray that carries
     cables shaded by its fill (within the target, dense, over the limit, or not sized), each
     segment's fullest stretch tagged with its fill in percent, the routed cables drawn when
@@ -965,16 +993,20 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
                 continue
             ax, ay = x0 + ux * t.start_mm, y0 + uy * t.start_mm
             bx, by = x0 + ux * t.end_mm, y0 + uy * t.end_mm
-            title_ = (f"{s.key}, {t.start_mm / 1000:.1f} to {t.end_mm / 1000:.1f} m: {t.count} "
-                      "cables" + (f", {t.fill_pct:.1f}% full of {t.limit_pct:g}%"
-                                  if t.fill_pct is not None else ", not sized"))  # fmt: skip
+            full = ", not sized"
+            if t.fill_pct is not None:
+                limit = fmt(t.limit_pct or 0.0, "limit_pct")
+                full = f", {fmt(t.fill_pct, 'fill_pct')} full of {limit}"
+            title_ = (f"{s.key}, {fmt(t.start_mm / 1000, 'length_m', unit=False, places=1)} to "
+                      f"{fmt(t.end_mm / 1000, 'length_m', places=1)}: "
+                      f"{t.count} cables{full}")  # fmt: skip
             bands = [(h, -h, t.status, title_)]
             if t.lanes:
                 bands, off = [], h
                 for ln in t.lanes:
                     bands.append((off, off - ln.width_mm, ln.status,
                                   f"{title_}; lane {ln.name}: {ln.count} cables, "
-                                  f"{ln.fill_pct:.1f}%"))  # fmt: skip
+                                  f"{fmt(ln.fill_pct, 'fill_pct')}"))  # fmt: skip
                     off -= ln.width_mm
             for o0, o1, status, tip in bands:
                 xs = [ax + nx * o0, ax + nx * o1, bx + nx * o0, bx + nx * o1]
@@ -997,7 +1029,7 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
         if worst is None:
             continue
         t, a, b, title_ = worst
-        text = f"{t.fill_pct:.0f}%" if t.fill_pct is not None else "n/a"
+        text = fmt(t.fill_pct, "fill_pct", places=0) if t.fill_pct is not None else "n/a"
         if t.lanes:  # name the fullest lane
             text = f"{max(t.lanes, key=lambda ln: ln.fill_pct).name} {text}"
         tw, th = text_width(text, 130) + 80, 220

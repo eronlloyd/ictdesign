@@ -42,12 +42,14 @@ estimated from a design; ``limits()`` gives them for test planning.
 """
 
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import at_least
 from .media import CableError, TwistedPair, cable
 
 LINKS = ("channel", "permanent-link")
@@ -287,7 +289,7 @@ class Item:
     def passes(self) -> bool:
         """Within the limit, or within half its published step (0.1 dB, 1 ns) of it, since
         the limits are published rounded."""
-        return self.margin >= -_HALF_STEP.get(self.unit, 0.0) - 1e-9
+        return at_least(self.margin, -_HALF_STEP.get(self.unit, 0.0))
 
 
 _HALF_STEP = {"dB": 0.05, "ns": 0.5}
@@ -331,7 +333,7 @@ class Check:
         return not self.failures
 
 
-def weakest(categories) -> TwistedPair:
+def weakest(categories: Iterable[str | TwistedPair]) -> TwistedPair:
     """The lowest of ``categories``: the one a link built from them performs at.
 
     Parameters
@@ -359,8 +361,13 @@ def _ordered() -> tuple[TwistedPair, ...]:
 
 
 @keywords("connections", "target")
-def check(spans, link: str = "channel", *, connections: int | None = None,
-          target: str = "") -> Check:  # fmt: skip
+def check(
+    spans: Sequence[Span],
+    link: str = "channel",
+    *,
+    connections: int | None = None,
+    target: str = "",
+) -> Check:
     """A planned ``link`` of ``spans`` against its category's limits. ``connections`` defaults
     to the most the link allows (four for a channel, three for a permanent link). ``target``
     is the category it must meet; by default the weakest span's.

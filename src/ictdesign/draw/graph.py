@@ -27,7 +27,7 @@ from collections import defaultdict
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from string import Formatter
-from typing import Any
+from typing import Any, cast
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -66,11 +66,11 @@ class Graph:
     directed: bool = False
     multigraph: bool = False
 
-    def add_node(self, n: Hashable, **attrs) -> None:
+    def add_node(self, n: Hashable, **attrs: Any) -> None:
         self.nodes.setdefault(n, {}).update(attrs)
 
     @keywords("key")
-    def add_edge(self, u: Hashable, v: Hashable, *, key: Hashable = None, **attrs) -> None:
+    def add_edge(self, u: Hashable, v: Hashable, *, key: Hashable = None, **attrs: Any) -> None:
         self.add_node(u)
         self.add_node(v)
         self.edges.append(Edge(u, v, key, dict(attrs)))
@@ -82,7 +82,7 @@ class Graph:
             out[e.v].add(e.u)
         return out
 
-    def to_networkx(self):
+    def to_networkx(self) -> Any:
         """A networkx graph of the same kind (needs networkx)."""
         import networkx as nx
 
@@ -98,7 +98,7 @@ class Graph:
         return g
 
 
-def from_networkx(G) -> Graph:
+def from_networkx(G: Any) -> Graph:
     """A ``Graph`` from anything shaped like a networkx graph (``nodes(data=True)``,
     ``edges(data=True)``, ``is_directed()``, ``is_multigraph()``).
 
@@ -188,7 +188,7 @@ def to_node_link(g: Graph) -> dict[str, Any]:
             "nodes": [{"id": n, **a} for n, a in g.nodes.items()], "edges": links}  # fmt: skip
 
 
-def as_graph(obj) -> Graph:
+def as_graph(obj: Any) -> Graph:
     """A ``Graph`` from a ``Graph``, node-link data or a networkx-shaped graph.
 
     Parameters
@@ -239,8 +239,15 @@ def _sort_layers(values: Iterable[Any], order: Sequence[Any] | None) -> list[Any
 
 
 @keywords("order", "sweeps")
-def layered(g: Graph, key="tier", *, order: Sequence[Any] | None = None,
-            sweeps: int = 8) -> dict[Hashable, tuple[float, float]]:  # fmt: skip
+def layered(
+    g: Graph,
+    key: str
+    | Mapping[Any, Sequence[Hashable]]
+    | Callable[[Hashable, Mapping[str, Any]], Any] = "tier",
+    *,
+    order: Sequence[Any] | None = None,
+    sweeps: int = 8,
+) -> dict[Hashable, tuple[float, float]]:
     """Rows by the attribute ``key`` (or a dict of layer → nodes, or a function of node and
     attributes), in ``order`` or sorted; each row ordered to reduce crossings by alternating
     barycenter sweeps, and centered on the widest row.
@@ -300,7 +307,11 @@ def layered(g: Graph, key="tier", *, order: Sequence[Any] | None = None,
             for k, n in enumerate(row)}  # fmt: skip
 
 
-def crossings(rows, nbrs, row_of) -> int:
+def crossings(
+    rows: Sequence[Sequence[Hashable]],
+    nbrs: Mapping[Hashable, Iterable[Hashable]],
+    row_of: Mapping[Hashable, int],
+) -> int:
     """Edge crossings between adjacent rows (edges that skip rows are not counted).
 
     Parameters
@@ -346,7 +357,7 @@ def tree(g: Graph, root: Hashable | Sequence[Hashable]) -> dict[Hashable, tuple[
     dict[Hashable, tuple[float, float]]
         Each node's (column, row) position.
     """
-    roots = [root] if root in g.nodes else list(root)
+    roots: list[Hashable] = [root] if root in g.nodes else list(cast("Sequence[Hashable]", root))
     nbrs = g.neighbors()
     depth: dict[Hashable, int] = {}
     children: dict[Hashable, list[Hashable]] = defaultdict(list)
@@ -420,7 +431,7 @@ class _Blank(dict):
         return ""
 
 
-def label(template: str | Callable | None, n_or_e, attrs: Mapping[str, Any]) -> str:
+def label(template: str | Callable | None, n_or_e: Any, attrs: Mapping[str, Any]) -> str:
     """A label from a template such as ``"{name} · {speed}"`` (missing fields come out empty)
     or a function of the node (or edge) and its attributes.
 
@@ -445,7 +456,7 @@ def label(template: str | Callable | None, n_or_e, attrs: Mapping[str, Any]) -> 
     values = _Blank({"id": n_or_e, **attrs})
     try:
         text = Formatter().vformat(template, (), values)
-    except ValueError, TypeError:  # a format spec that doesn't suit a missing value
+    except (ValueError, TypeError):  # a format spec that doesn't suit a missing value
         text = Formatter().vformat(re.sub(r"\{(\w+)[^}]*\}", r"{\1}", template), (), values)
     return text.strip(" ·-")
 
@@ -496,15 +507,33 @@ _META_KEYS = ("id", "kind", "node")  # a node attribute so named is kept as node
 _EDGE_META_KEYS = ("id", "kind", "source", "target", "count")
 
 
-def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *,
-             layout: str | Callable = "layered", layer_key="tier", layer_order=None,
-             root=None, direction: str = "down",
-             node_size: tuple[float, float] = (36.0, 12.0), gap: tuple[float, float] = (8.0, 26.0),
-             node_label="{id}", node_style=None, node_shape: Mapping[str, str] | None = None,
-             edge_label=None, edge_style=None, edge_width: Callable | None = None,
-             routing: str = "auto", merge_parallel: bool = True,
-             routes: Sequence[Route] = (), styles: Mapping[str, Style] | None = None,
-             legend: bool = True, title: str = "", flip_y: bool = True) -> Drawing:  # fmt: skip
+def topology(
+    graph: Any,
+    pos: Mapping[Hashable, tuple[float, float]] | None = None,
+    *,
+    layout: str | Callable = "layered",
+    layer_key: str
+    | Mapping[Any, Sequence[Hashable]]
+    | Callable[[Hashable, Mapping[str, Any]], Any] = "tier",
+    layer_order: Sequence[Any] | None = None,
+    root: Hashable | None = None,
+    direction: str = "down",
+    node_size: tuple[float, float] = (36.0, 12.0),
+    gap: tuple[float, float] = (8.0, 26.0),
+    node_label: str | Callable | None = "{id}",
+    node_style: str | Callable | None = None,
+    node_shape: Mapping[str, str] | None = None,
+    edge_label: str | Callable | None = None,
+    edge_style: str | Callable | None = None,
+    edge_width: Callable | None = None,
+    routing: str = "auto",
+    merge_parallel: bool = True,
+    routes: Sequence[Route] = (),
+    styles: Mapping[str, Style] | None = None,
+    legend: bool = True,
+    title: str = "",
+    flip_y: bool = True,
+) -> Drawing:
     """A drawing of a graph in millimeters.
 
     Placement: ``pos`` from any networkx layout (y up, flipped unless ``flip_y`` is False), else
@@ -591,7 +620,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
         k = max(nw + gx, nh + gy) * 1.15 / nearest
         k = min(k, 12 * max(nw, nh) * math.sqrt(len(pts)) / spread)
         center = {n: ((x - min(xs)) * k, (y - min(ys)) * k) for n, (x, y) in pts.items()}
-        grid = None
+        grid = {}  # placed by the caller: no rows to route between
         routing = "straight"
     else:
         if callable(layout):
@@ -710,27 +739,27 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
             for gi in buses[u, gap_row]:
                 v = plan[gi][1]
                 x2 = port[gi]
-                pts = [(x1, center[u][1] + along / 2)]
+                bent = [(x1, center[u][1] + along / 2)]
                 if abs(x1 - x2) > COINCIDENT_MM:
-                    pts += [(x1, y_mid), (x2, y_mid)]
-                pts.append((x2, center[v][1] - along / 2))
+                    bent += [(x1, y_mid), (x2, y_mid)]
+                bent.append((x2, center[v][1] - along / 2))
                 e = g.edges[drawn[gi][0]]
                 if (e.u, e.v) != (u, v):
-                    pts.reverse()
-                paths[gi] = pts
+                    bent.reverse()
+                paths[gi] = bent
     for gi, idx in enumerate(drawn):  # straight edges, and same-row edges in a layered drawing
         if gi in paths:
             continue
         e = g.edges[idx[0]]
         (ux, uy), (vx, vy) = center[e.u], center[e.v]
-        ends = []
+        clipped = []
         for (cx, cy), (tx, ty), n in (((ux, uy), (vx, vy), e.u), ((vx, vy), (ux, uy), e.v)):
             hw, hh = (across / 2, along / 2)
             if shape_of[n] == "circle":
-                ends.append(_clip_circle(cx, cy, min(nw, nh) / 2, tx, ty))
+                clipped.append(_clip_circle(cx, cy, min(nw, nh) / 2, tx, ty))
             else:
-                ends.append(_clip_rect(cx, cy, hw, hh, tx, ty))
-        paths[gi] = ends
+                clipped.append(_clip_rect(cx, cy, hw, hh, tx, ty))
+        paths[gi] = clipped
 
     # Bounds and drawing.
     xs = [p[0] for p in center.values()]
@@ -790,13 +819,13 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
                        count=len(idx), **data)  # fmt: skip
         d.add(Group(tuple(edge_shapes(gi, edge_kind[idx[0]], width, meta, tip)), title=tip))
         if text:
-            pts = paths[gi]
+            line = paths[gi]
             # Orthogonal edges: label the drop into the lower node, which is the edge's own;
             # straight edges: the middle.
-            if len(pts) > 2:
-                seg = (pts[-2], pts[-1]) if pts[-1][1] > pts[0][1] else (pts[0], pts[1])
+            if len(line) > 2 and line[-1][1] > line[0][1]:
+                seg = (line[-2], line[-1])
             else:
-                seg = (pts[0], pts[1])
+                seg = (line[0], line[1])
             mx, my = frame((seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2)
             d.add(Text(mx + 1.2, my, text, 2.6, anchor="start", style="edge-label"))
 
@@ -821,9 +850,9 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
     sharing: dict[int, list[int]] = defaultdict(list)  # drawn edge -> routes on it
     for r_i, r in enumerate(routes):
         for hop in hops_of(r):
-            gi = edge_index.get(tuple(hop))
-            if gi is not None and r_i not in sharing[gi]:
-                sharing[gi].append(r_i)
+            on = edge_index.get(tuple(hop))
+            if on is not None and r_i not in sharing[on]:
+                sharing[on].append(r_i)
     for r_i, r in enumerate(routes):
         style = r.style or f"route-{r_i}"
         if style not in styles:
@@ -831,12 +860,12 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
         hops = hops_of(r)
         parts = []
         for hop in hops:
-            gi = edge_index.get(tuple(hop))
-            if gi is None:
+            on = edge_index.get(tuple(hop))
+            if on is None:
                 raise ICTDesignError(f"Route {r.name or r_i + 1}: no edge {hop[0]} – {hop[1]}.")
-            on_edge = sharing[gi]
+            on_edge = sharing[on]
             shift = (on_edge.index(r_i) - (len(on_edge) - 1) / 2) * 1.6
-            parts += edge_shapes(gi, style, None, shift=shift)
+            parts += edge_shapes(on, style, None, shift=shift)
             for n in hop[:2]:
                 route_nodes.setdefault(n, style)
         names = " → ".join(str(h[0]) for h in hops[:1]) + "".join(f" → {h[1]}" for h in hops)
@@ -857,28 +886,28 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
         meta = Meta.of(id=f"node-{n}", kind="node", node=n, **data)
         text = label(node_label, n, a)
         tip = " · ".join([str(n), *(f"{k} {v}" for k, v in data.items() if k != "pos")])
-        items = []
+        shapes: list[Circle | Rect | Text] = []
         if shape_of[n] == "circle":
-            r = min(nw, nh) / 2
-            items.append(Circle(cx, cy, r, style=name, title=tip, meta=meta))
-            room = r * 1.6
+            radius = min(nw, nh) / 2
+            shapes.append(Circle(cx, cy, radius, style=name, title=tip, meta=meta))
+            room = radius * 1.6
         else:
-            items.append(Rect(cx - nw / 2, cy - nh / 2, nw, nh, rx=1.5, style=name, title=tip,
-                              meta=meta))  # fmt: skip
+            shapes.append(Rect(cx - nw / 2, cy - nh / 2, nw, nh, rx=1.5, style=name, title=tip,
+                               meta=meta))  # fmt: skip
             room = nw - 3
         if n in route_nodes:
             ring = route_nodes[n]
             box = (Circle(cx, cy, min(nw, nh) / 2, style=ring)
                    if shape_of[n] == "circle" else
                    Rect(cx - nw / 2, cy - nh / 2, nw, nh, rx=1.5, style=ring))  # fmt: skip
-            items.append(box)
+            shapes.append(box)
         if text:
             size = fit_size(text, min(3.4, nh * 0.42), room, smallest=2.0)
             if size is None:
                 size, text = 2.0, truncate(text, 2.0, room)
-            items.append(Text(cx, cy, text, size, style=f"{name}-label"
-                              if f"{name}-label" in styles else "node-label"))  # fmt: skip
-        d.add(Group(tuple(items)))
+            shapes.append(Text(cx, cy, text, size, style=f"{name}-label"
+                               if f"{name}-label" in styles else "node-label"))  # fmt: skip
+        d.add(Group(tuple(shapes)))
 
     # Legend: swatches in three columns under the drawing.
     if legend and entries:

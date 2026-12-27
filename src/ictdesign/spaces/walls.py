@@ -40,6 +40,7 @@ partition or a demising wall do:
 4000.0
 """
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from math import atan2, degrees, hypot
 from typing import Literal
@@ -118,7 +119,7 @@ class Wall:
         return (snap(x), snap(y))
 
 
-def walls(outline) -> tuple[Wall, ...]:
+def walls(outline: Iterable[Point]) -> tuple[Wall, ...]:
     """The walls of an outline, one per edge, numbered from 1."""
     pts = [(float(x), float(y)) for x, y in outline]
     if len(pts) < 3:
@@ -281,8 +282,8 @@ def shared_run_mm(a: Wall, b: Wall, tol_mm: float = 1.0) -> float:
 
 
 def plan_shapes(
-    room_walls,
-    openings=(),
+    room_walls: Sequence[Wall],
+    openings: Sequence[WallOpening] = (),
     *,
     wall_width: float = 100.0,
     layer: str = "spaces",

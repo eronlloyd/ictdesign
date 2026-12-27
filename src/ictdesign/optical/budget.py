@@ -21,12 +21,14 @@ read from ``data/pon.toml``, as the Recommendations tabulate them; the Ethernet 
 typical figures for common optics (vendor datasheets): check each against the module used.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
-from ..precision import at_least, within
+from ..precision import at_least, fmt, within
 from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB, pon_splitters
 from .media import FiberError, fiber
 
@@ -267,7 +269,7 @@ class LossResult:
             f"{i.splice_count}×{g(splice)} + "
             f"{i.connector_count}×{g(connector)} + "
             f"{g(SPLITTERS[i.splitter] + i.other_loss_db)} + {g(i.margin_db)} = "
-            f"{self.total_db:.2f} dB"
+            f"{fmt(self.total_db, 'db')}"
         )
 
     @property
@@ -558,9 +560,8 @@ class PowerResult:
     @property
     def rx_power_max_dbm(self) -> float | None:
         """Highest mean received power at R: P_max - A_min."""
-        return (
-            None if not self.has_link else self.inp.launch_power_max_dbm - self.best_attenuation_db
-        )
+        best = self.best_attenuation_db
+        return None if best is None else self.inp.launch_power_max_dbm - best
 
     @property
     def sensitivity_margin_db(self) -> float | None:
@@ -578,11 +579,13 @@ class PowerResult:
 
     @property
     def too_lossy(self) -> bool:
-        return self.has_link and not at_least(self.sensitivity_margin_db, self.inp.margin_db)
+        margin = self.sensitivity_margin_db
+        return margin is not None and not at_least(margin, self.inp.margin_db)
 
     @property
     def overloaded(self) -> bool:
-        return self.has_link and not at_least(self.overload_headroom_db, 0.0)
+        headroom = self.overload_headroom_db
+        return headroom is not None and not at_least(headroom, 0.0)
 
     @property
     def passes(self) -> bool:

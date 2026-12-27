@@ -45,6 +45,8 @@ Power conductors come in pairs, out and back; 3 × 12 AWG Cu stranded is an odd 
                                  ^^^^^^^^^^^^^^^^^^^^^^
 """
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass, field, replace
 from typing import Literal

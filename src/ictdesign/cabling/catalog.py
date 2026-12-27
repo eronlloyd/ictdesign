@@ -65,9 +65,10 @@ import io
 import re
 import tomllib
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
@@ -78,6 +79,7 @@ from ..optical import components, media
 from ..optical.transceivers import Transceiver, transceiver_drawing, transceivers
 from ..parts.joins import JOIN_STYLES, Join, join, join_side, joins
 from ..parts.plugs import plugs, tone_for
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from .assemblies import (
     NETBOX_CABLE_TYPES,
@@ -354,7 +356,7 @@ def _name(asm: Assembly) -> str:
     return f"{ends} {kind}, {media_code(asm.type)}, {_num(asm.length)} {asm.length_unit}"
 
 
-def from_part_number(pn: str, **extra) -> Assembly:
+def from_part_number(pn: str, **extra: Any) -> Assembly:
     """The assembly a part number describes. ``extra`` sets the fields a part number does not
     carry: ``name`` (generated when left out), ``label``, ``color``, ``cable``.
 
@@ -811,7 +813,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
 
 
 @keywords("catalog")
-def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel:
+def channel(items: Iterable[str], name: str = "", *, catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug or a join slug (``lc-adapter``). A hybrid
     cable goes in by its own part number; ``unit fiber, PART NUMBER`` is deprecated and
@@ -901,7 +903,8 @@ def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[t
         out.append(
             (
                 "Insertion loss, per mated pair",
-                f"≤ {g.max_db:.2f} dB, mean ≤ {g.mean_db:.2f} dB (grade {g.grade})",
+                f"≤ {fmt(g.max_db, 'max_db')}, mean ≤ {fmt(g.mean_db, 'mean_db')} (grade "
+                f"{g.grade})",
             )
         )
         for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
@@ -1295,8 +1298,8 @@ def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1"
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Parts", kit_bom(kit))
     y = _table(d, tx, y, TABLE_W, "Channel", [("Length", f"{ch.length_m:g} m")])
     for nm in kit.wavelengths_nm:
-        rows = [(r.what, f"{r.db:.2f} dB") for r in ch.loss(nm)]
-        rows.append(("Total, at most", f"{ch.total_loss(nm):.2f} dB"))
+        rows = [(r.what, fmt(r.db, "loss_db")) for r in ch.loss(nm)]
+        rows.append(("Total, at most", fmt(ch.total_loss(nm), "loss_db")))
         y = _table(d, tx, y, TABLE_W, f"Loss at {nm} nm (TIA-568.3 maxima)", rows)
     _title_block(d, w, h, cat, kit.name, kit.part_number, sheet)
     return d

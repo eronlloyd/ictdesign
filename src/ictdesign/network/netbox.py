@@ -37,6 +37,8 @@ pathways. Device types go to NetBox without the maker repeated in the model:
 'DGX B200'
 """
 
+from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -203,7 +205,7 @@ def _down(topology: Topology, k: NetLink) -> tuple[str, str]:
 
 
 @keywords("name", "oob")
-def build(fabrics: list[tuple[str, Topology]], types: Callable[[Device], DeviceType],
+def build(fabrics: list[tuple[str, Topology]], types: Callable[[Device], DeviceType | None],
           *, name: str = "GPU cluster", oob: bool = True) -> Build:  # fmt: skip
     """Every link of ``fabrics`` (``(fabric name, topology)`` pairs: "compute" puts servers'
     links on their ``ib`` interfaces, any other fabric on their ``eth`` ones) on a named

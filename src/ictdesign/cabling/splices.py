@@ -20,6 +20,8 @@ hovering one lights up the whole path from fiber to fiber.
 Strand(fiber=14, tube=2, tube_color='Orange', color='Orange', stripe='', port='', tube_stripe='')
 """
 
+from __future__ import annotations
+
 import csv
 import io
 import math
@@ -651,9 +653,8 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
         b = strand(plan.cable(s.b_cable), s.b_fiber)
         ya = a_y[s.a_cable, s.a_fiber] + PITCH / 2
         yb = b_y[s.b_cable, s.b_fiber] + PITCH / 2
-        pts = ((xa, ya), (xa + LEAD, ya), (xb - LEAD, yb), (xb, yb))
-        if ya == yb:
-            pts = ((xa, ya), (xb, yb))
+        bend = () if ya == yb else ((xa + LEAD, ya), (xb - LEAD, yb))
+        pts = ((xa, ya), *bend, (xb, yb))
         tip = f"Tray {s.tray} slot {s.slot}: {s.a_cable} {a.label} ↔ {s.b_cable} {b.label}"
         ends = {"a": f"{s.a_cable}:{s.a_fiber}", "b": f"{s.b_cable}:{s.b_fiber}"}
         meta = Meta.of(id=f"{id_prefix}splice-{s.tray}-{s.slot}", kind="splice", tray=s.tray,

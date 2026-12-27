@@ -28,6 +28,8 @@ Recommendation: their losses need validation against the data sheet of the part 
 'G-PON ONUs need a wavelength blocking filter against the other services (G.984.5 clause 8).'
 """
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache

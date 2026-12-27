@@ -141,7 +141,7 @@ length. A cord too short for its route says so instead:
 >>> cord(a, b, manager, length_mm=500, bend_radius_mm=10).passes
 True
 >>> [p.message for p in cord(a, b, manager, length_mm=300, bend_radius_mm=10).problems]
-['The route takes 392 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
+['The route takes 391.7 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
 
 ```
 

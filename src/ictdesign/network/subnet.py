@@ -121,6 +121,8 @@ def calculate(query: str | Interface) -> SubnetResult:
         iface, query = query, str(query)
     net = iface.network
     total = net.num_addresses
+    first: ipaddress.IPv4Address | ipaddress.IPv6Address
+    last: ipaddress.IPv4Address | ipaddress.IPv6Address
 
     if net.version == 4 and net.prefixlen < 31:
         first, last = net.network_address + 1, net.broadcast_address - 1

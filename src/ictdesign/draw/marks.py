@@ -32,6 +32,7 @@ linked as a reference mark is (``View.match_lines``).
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -119,8 +120,14 @@ def bubble(x: float, y: float, number: str, sheet: str, href: str = "", title: s
     return out
 
 
-def draw_reference(ref: Reference, apply, k: float, number: str, sheet: str,
-                   href: str = "") -> list:  # fmt: skip
+def draw_reference(
+    ref: Reference,
+    apply: Callable[[float, float], Point],
+    k: float,
+    number: str,
+    sheet: str,
+    href: str = "",
+) -> list:
     """The shapes of ``ref`` on paper. ``apply`` maps a point of the view's drawing to the
     sheet, ``k`` is paper mm per drawing unit; ``number`` and ``sheet`` are the target's."""
     title = ref.title or f"{ref.kind.title()} {number or '?'}/{sheet or '?'}"
@@ -210,8 +217,14 @@ def match_label(number: str, sheet: str) -> str:
     return f"MATCH LINE · SEE {number or '?'}/{sheet or '?'}"
 
 
-def draw_match_line(m: MatchLine, apply, number: str, sheet: str, href: str = "",
-                    size: float = 2.5) -> list:  # fmt: skip
+def draw_match_line(
+    m: MatchLine,
+    apply: Callable[[float, float], Point],
+    number: str,
+    sheet: str,
+    href: str = "",
+    size: float = 2.5,
+) -> list:
     """The shapes of ``m`` on paper, drawn in the ``match-line`` style the page defines
     (``match_style``). ``apply`` maps a point of the view's drawing to the sheet; ``number``
     and ``sheet`` are the target's. The label sits at the middle, beside the line on the side

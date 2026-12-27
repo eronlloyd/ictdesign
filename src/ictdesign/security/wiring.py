@@ -200,9 +200,10 @@ def wiring_detail(door: Door, *, title: str = "", hinge: str = "left") -> Drawin
     """``door`` in elevation from its secure side, in mm with y down the page and the floor at
     0: the frame and leaf, the hinge edge on ``hinge``, each device at its place (the lock at
     its height, the door position switch at the head, the request to exit above it inside, the
-    power transfer at mid-height on the hinge edge, readers beside the latch jamb), a junction
+    power transfer above mid-height on the hinge edge, readers beside the latch jamb), a junction
     box above the head and each device's run to it, and the home runs to the controller and
-    the lock power supply."""
+    the lock power supply. A lock on the leaf is fed across the leaf from the power transfer,
+    when the set has one."""
     if hinge not in ("left", "right"):
         raise DoorError(f"hinge is 'left' or 'right', not {hinge!r}.")
     o = door.opening
@@ -235,8 +236,17 @@ def wiring_detail(door: Door, *, title: str = "", hinge: str = "left") -> Drawin
 
     header = jb[1] + 75 + 175  # the horizontal run under the junction box
 
+    transfer = (w - latch + out * 80, -0.6 * h)
+    transferred = any(i.category == "power-transfer" for i in door.hardware.items)
+
     def device(x: float, y: float, label: str, side: int) -> None:
-        d.add(Line(x, y - 40, x, header, stroke=RUN, width=6, layer="security/access"))
+        if transferred and label == _LABELS["electrified-lock"]:  # across the leaf, underneath
+            tx, ty = transfer
+            low = max(y, ty) + 160
+            across = ((tx, ty + 40, tx, low), (tx, low, x, low), (x, low, x, y + 40))
+            d.add(*(Line(*s, stroke=RUN, width=6, layer="security/access") for s in across))
+        else:
+            d.add(Line(x, y - 40, x, header, stroke=RUN, width=6, layer="security/access"))
         d.add(Rect(x - 40, y - 40, 80, 80, fill=PAPER, stroke=INK, width=8,
                    layer="security/access"))  # fmt: skip
         if side:
@@ -260,7 +270,7 @@ def wiring_detail(door: Door, *, title: str = "", hinge: str = "left") -> Drawin
         elif item.category == "request-to-exit":
             placed.append((latch - out * 515, -h - 230, label, out))
         elif item.category == "power-transfer":
-            placed.append((w - latch + out * 80, -h / 2, label, out))
+            placed.append((*transfer, label, out))
     for n, r in enumerate(door.readers):
         placed.append((latch + out * (frame + 250), -1067.0 - 200 * n,
                        f"Reader ({r.protocol.upper()}, {r.side})", out))  # fmt: skip
