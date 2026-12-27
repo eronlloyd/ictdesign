@@ -120,7 +120,8 @@ have the floor's maker frame around them.
 
 - The slab under the pedestals. The notes give the heaviest load for the structural engineer.
 - Trays under the floor. See [Run trays under a raised floor](underfloor-pathways.md).
-- Airflow panels. The plan lays none.
+- Airflow panels. The plan lays none; see
+  [Cool a room through a raised floor](raised-floor-airflow.md).
 - Earthquake bracing of the floor.
 
 ## Learn more
