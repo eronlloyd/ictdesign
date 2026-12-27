@@ -319,6 +319,7 @@ BOX_MARGIN_MM = 25.0  # a pull box's depth past its conduit each side, for drawi
 
 
 RUNG_LIFT_MM = {"ladder": 26.0, "runway": 26.0, "basket": 6.0}  # a rung or wire under a liner
+OFF_MM = 0.001  # a cut is taken this far off a corner, so it never lands on one
 STRUT_MM = 41.3  # a wall support's strut, 1-5/8 in square, for drawing
 BASKET_WIRE_MM = 5.0  # a wire basket's wire, for drawing
 VENT_MM = 40.0  # the opening between two strips of a ventilated tray's bottom, for drawing
@@ -553,7 +554,7 @@ def _turn_rungs(c: Component) -> tuple[Geometry, ...]:
         lo, hi = min(x for x, _ in ring), max(x for x, _ in ring)
         n = max(1, round((hi - lo) / pitch))
         for i in range(n):
-            x = lo + (hi - lo) * (i + 0.5) / n + 1e-3
+            x = lo + (hi - lo) * (i + 0.5) / n + OFF_MM
             rungs += [(_turned((x, y0), u), _turned((x, y1), u))
                       for y0, y1 in _across_ring(ring, x)]  # fmt: skip
     out = []
@@ -579,7 +580,7 @@ def _mesh_junction(c: Component) -> tuple[Geometry, ...]:
         ring = [_turned(q, (way[0], -way[1])) for q in outline]
         lo, hi = min(x for x, _ in ring), max(x for x, _ in ring)
         for x in _spread(lo + pitch / 2, hi - pitch / 2, pitch):
-            for y0, y1 in _across_ring(ring, x + 1e-3):
+            for y0, y1 in _across_ring(ring, x + OFF_MM):
                 ends = (_turned((x, y), way) for y in (y0, y1))
                 out.append(Geometry("disk", radius=r, path=tuple((a, b, _r(r)) for a, b in ends)))
     for edge in edges:

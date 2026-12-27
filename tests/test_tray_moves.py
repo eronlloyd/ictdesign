@@ -316,3 +316,22 @@ def test_a_baskets_tee_and_cross_are_wire(kind):
     [e] = [e for e in ifc_model(lay, detail="fine").elements
            if e.key.startswith("fitting:") and e.ports]  # fmt: skip
     assert {g.kind for g in e.geometry} == {"disk"}
+
+
+def test_trapezes_stand_as_far_apart_as_the_load_allows():
+    from ictdesign.pathways.trapezes import trapeze_spacing
+
+    rating = LoadInput(load_class="12C")
+    light = trapeze_spacing(LADDER, 40)
+    assert light.max_mm == pytest.approx(3657.6) and "usual support span" in light.governs
+    heavy = trapeze_spacing("generic:ladder-24x4", 110, rating=rating)
+    # Two rods, each on a 149.7 kg clamp: 2 x 149.7 / 110 is 2.72 m, less the strut's weight.
+    assert heavy.governs == "the anchors" and heavy.max_mm == pytest.approx(2700, abs=30)
+    stacked = trapeze_spacing("generic:ladder-24x4", 110, tiers=2, rating=rating)
+    assert stacked.max_mm < heavy.max_mm / 2 + 1
+    assert trapeze_spacing("generic:basket-12x4", 60).max_mm == 0  # over its rating at any span
+    # The rating falls with the square of the span: a quarter of the load at twice the span.
+    far = trapeze_spacing(LADDER, 148.8 / 4, limit_mm=99_000, rating=rating)
+    assert dict(far.limits_mm)["the tray's rated load"] == pytest.approx(2 * 3657.6, rel=0.001)
+    with pytest.raises(ComponentError):
+        trapeze_spacing(LADDER, 0)

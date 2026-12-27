@@ -1,6 +1,7 @@
 """Baskets and ventilated trays drawn in fine detail."""
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -37,9 +38,17 @@ def test_a_baskets_bend_is_wire_too_and_as_wide_as_the_tray():
             assert math.dist(g.path[1], g.path[2]) >= 304.8 - 1
 
 
-def test_a_ladder_is_the_same_in_both():
+def test_a_straight_ladder_has_the_same_shape_in_both_and_its_finish_in_fine():
     lay = segments("generic:ladder-12x4")
-    assert ifc_model(lay).elements == ifc_model(lay, detail="fine").elements
+    usual, fine = (ifc_model(lay, detail=d).elements for d in ("usual", "fine"))
+    assert len(usual) == len(fine)
+    for a, b in zip(usual, fine, strict=True):
+        assert [replace(g, material="") for g in a.geometry] == [
+            replace(g, material="") for g in b.geometry
+        ]
+    assert {g.style for e in fine for g in e.geometry if "Segment" in e.ifc_class} == {
+        "tray-aluminum"
+    }
 
 
 def test_an_unknown_detail_is_refused():
