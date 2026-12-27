@@ -206,7 +206,8 @@ it. A plan with a row crossing gives its cables more than one way: study that on
 engine.
 
 Where an intersection is congested, [a cable bridge](cable-bridges.md) is an optional accessory that
-keeps the flows apart.
+keeps the flows apart. [Check that two MDAs' trunks run apart](diverse-trunks.md) shows which trays carry
+both.
 
 ## Measure the walk out and the open floor
 
