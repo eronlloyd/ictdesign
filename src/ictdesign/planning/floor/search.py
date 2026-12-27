@@ -121,9 +121,9 @@ class Found:
     ``total`` starts had ended. ``broken`` counts the plans that broke each limit, by its id; a
     plan that could not have been among the best isn't measured.
     ``why`` is the first reason a plan couldn't be measured. ``crowded`` names the area rule
-    (``planning.floor.distribution``) that first put too many cables in a tray, with the fill and
-    the limit; it is empty when none did. ``digest`` is the fingerprint of all
-    that was asked."""
+    (``planning.floor.distribution``) or the fabrics (``planning.floor.fabrics``) that first put
+    too many cables in a tray, with the fill and the limit; it is empty when none did. ``digest``
+    is the fingerprint of all that was asked."""
 
     designs: tuple[Design, ...]
     at_most: int
@@ -227,6 +227,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            mda_lines: Sequence[int] = (1, 2), slack_mm: int = 0, standard: str = "tia",
            keep: int = 5, target_value: float | None = None,
            post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
+           fabrics: Sequence[str] = (),
            workers: int = 1, folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -264,6 +265,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         The gap every row keeps for the posts of racking (``planning.floor.racking``); 0 for none.
     bay_cabinets
         How many cabinets stand between two of those gaps, each number tried.
+    fabrics
+        The fabrics of ``cables`` that are on; the others lie in no tray. All of them by default.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -292,7 +295,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
                tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
-               post_gap_mm)  # fmt: skip
+               post_gap_mm, tuple(fabrics))  # fmt: skip
     bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
             for s in sizes(rules, post_gap_mm, bay_cabinets)}  # fmt: skip
     todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
@@ -345,6 +348,7 @@ class _Ask:
     keep: int
     target_value: float | None = None
     post_gap_mm: int = 0
+    fabrics: tuple[str, ...] = ()
 
     @property
     def bar(self) -> tuple[float, ...] | None:
@@ -355,8 +359,9 @@ class _Ask:
         return (-self.target_value if most else self.target_value, float("inf"))
 
     def cabling(self, plan: PodPlan, layout: Layout) -> PodCabling:
-        return cabling(plan, layout, self.cables,
-                       slack_mm=self.slack_mm, standard=self.standard)  # fmt: skip
+        every = cabling(plan, layout, self.cables,
+                        slack_mm=self.slack_mm, standard=self.standard)  # fmt: skip
+        return every.on(*self.fabrics) if self.fabrics else every
 
     def design(self, start: str, x: dict) -> Design:
         """A layout again, from what was kept of it."""
@@ -502,7 +507,7 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
             )
             continue
         broken[wrong.id] += 1
-        if ask.racks.areas and "crowded" not in out and (said := _crowded(t, wrong)):
+        if "crowded" not in out and (said := _crowded(t, wrong)):
             out["crowded"] = said
         t.wrong = wrong
         t.rest()
@@ -568,9 +573,11 @@ def _worst(got: PodCabling, wrong: Limit) -> PodStretch | None:
 
 def _crowded(t: _Try, wrong: Limit) -> str:
     """The area rule whose racks send the most cable through the tray that breaks a limit on the
-    fill, with the fill and the limit; empty when it isn't the fill, or no such rack does."""
+    fill, and the fabric that adds most to it, with the fill and the limit; empty when it isn't the
+    fill, or there is neither."""
     areas = t.plan.racks.areas
-    if not areas or wrong.measure not in FILLS or wrong.at_most is None:
+    named = any(t.cabling.fabrics)
+    if not (areas or named) or wrong.measure not in FILLS or wrong.at_most is None:
         return ""
     worst = _worst(t.cabling, wrong)
     assert worst is not None  # it broke the limit
@@ -579,13 +586,24 @@ def _crowded(t: _Try, wrong: Limit) -> str:
     for assembly, r, n in t.cabling.at(worst):
         for area in {area_of[r.a], area_of[r.b]}:
             adds[area] += n * t.cabling.assemblies[assembly].cable.od_mm ** 2
-    ruled = [a for a in adds if areas.of(a)]
-    if not ruled:
+    ruled = [a for a in adds if areas and areas.of(a)]
+    most = ""
+    if named:
+        parts = t.cabling.area_mm2(worst)
+        most = f" {max(parts, key=lambda f: parts[f])} adds most to it."
+    if areas and ruled:
+        cause = f"With the {areas.of(max(ruled, key=lambda a: (adds[a], a)))[0].name}"
+    elif named:
+        cause = f"With {_and(t.cabling.fabrics)} on"
+    else:
         return ""
-    rule = areas.of(max(ruled, key=lambda a: (adds[a], a)))[0]
     unit = "% full" if wrong.measure == "tray_fill_pct" else "% of its fill limit"
-    return (f"With the {rule.name}, {worst.fill.pathway} would be {t.limits[wrong.id]:.0f} {unit}; "
-            f"the limit is {wrong.at_most:g} %.")  # fmt: skip
+    return (f"{cause}, {worst.fill.pathway} would be {t.limits[wrong.id]:.0f} {unit}; "
+            f"the limit is {wrong.at_most:g} %.{most}")  # fmt: skip
+
+
+def _and(names: Sequence[str]) -> str:
+    return " and ".join(filter(None, (", ".join(names[:-1]), names[-1])))
 
 
 def _places(plan: PodPlan) -> tuple:

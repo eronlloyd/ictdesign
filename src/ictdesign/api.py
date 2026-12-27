@@ -865,12 +865,19 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                 "This call reads no files, so it can't open a building model (room.ifc): give "
                 "the room's size, columns and doors, or use ictutils hall-plan."
             )
+        if file.fabric_maps:
+            raise ApiError(
+                "This call reads no files, so it can't open fabric maps: put their assemblies and "
+                "cables in the hall's own text, each cable with its fabric, or use ictutils "
+                "hall-plan."
+            )
         longest_m = max(room.length_mm or 0, room.width_mm or 0) / 1000
         if not longest_m <= MAX_HALL_M:
             raise ApiError(f"The hall is {longest_m:g} m long; the limit is {MAX_HALL_M} m. "
                            "Use ictutils hall-plan for a larger one.")  # fmt: skip
         _items([*room.column, *room.door], "The columns and doors")
         _items(list(file.cable), "cable")
+        _items(list(file.scenario), "scenario")
         _items(list(file.area), "area")
         by = rules_from(rules)
         until = monotonic() + SEARCH_SECONDS

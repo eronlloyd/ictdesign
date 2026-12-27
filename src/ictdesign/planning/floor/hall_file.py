@@ -8,7 +8,12 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   rooms), or a made-up rectangle with its columns and doors while there is no model;
 * ``[pods]``: what an SU, a pod and an MDA are made of;
 * ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``);
-* ``[[cable]]``: which cabinets send how many of them to which;
+* ``[[cable]]``: which cabinets send how many of them to which, and in which ``fabric`` when the
+  hall has several (``planning.floor.fabrics``);
+* ``fabric_maps``: files beside it, each with the assemblies and cables of one fabric
+  (``format = "ictdesign.fabric-map"``), so that several halls can share them;
+* ``[[scenario]]``: a name for some fabrics turned on together. The search plans for all of them,
+  or for the one ``scenario`` of ``[search]``;
 * ``[containment]``: whether the hot or the cold aisles are closed, and how
   (``spaces.containment``); leave it out and none are;
 * ``[equipment]``: what has to get from which doors to every cabinet
@@ -38,9 +43,12 @@ line. The how-to guide
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from fnmatch import fnmatchcase
 from importlib import resources
 from pathlib import Path
+from string import ascii_uppercase
 from typing import Any, Literal
 
 from ...cabling.build import parse
@@ -56,7 +64,8 @@ from ...spaces.racks import Rack, rack_type
 from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
 from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
-from .pod_cables import PodCable
+from .fabrics import ALL, Scenario
+from .pod_cables import PodCable, _known
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
 from .rows import Spacing
@@ -64,12 +73,13 @@ from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT
 
-__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallDistribution",
-           "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
-           "HallSearch", "HallThing", "example", "example_texts", "load", "loads",
-           "write_example"]  # fmt: skip
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallCable", "HallContainment",
+           "HallDistribution", "HallEquipment", "HallFile", "HallGrid", "HallPods",
+           "HallRoom", "HallSearch", "HallThing", "example", "example_texts", "load",
+           "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
+MAP_FORMAT = "ictdesign.fabric-map"
 SCHEMA = 1
 EXAMPLES = ("hall.toml", "rules.toml")
 
@@ -137,7 +147,7 @@ class HallPods:
 @dataclass(frozen=True, slots=True)
 class HallCable:
     """What cabinets ``a`` send to cabinets ``b``, as ``planning.floor.pod_cables.PodCable`` has
-    it, with the name of its ``assembly``."""
+    it, with the name of its ``assembly``. In a fabric map, ``fabric`` is the map's."""
 
     assembly: str
     a: str
@@ -146,6 +156,17 @@ class HallCable:
     within: Literal["su", "pod", "hall"] = "pod"
     in_turn: bool = False
     tray_tier: int = 1
+    fabric: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class FabricMap:
+    """One fabric's cables, for any hall that has the kinds of rack they join: the fabric's
+    ``name``, each ``assembly`` and each ``cable``, as a hall's file has them."""
+
+    name: str
+    assembly: tuple[StudyAssembly, ...]
+    cable: tuple[HallCable, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,13 +214,15 @@ class HallDistribution:
 
 @dataclass(frozen=True, slots=True)
 class HallSearch:
-    """How to search, as ``planning.floor.search.search`` takes it."""
+    """How to search, as ``planning.floor.search.search`` takes it. ``scenario`` names the one to
+    plan for; every fabric is on when it is left out."""
 
     rows_along: Literal["x", "y", "xy"] = "xy"
     mda_lines: tuple[int, ...] = (1, 2)
     slack_mm: int = 0
     standard: str = "tia"
     keep: int = 5
+    scenario: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,6 +236,8 @@ class HallFile:
     pods: HallPods
     assembly: tuple[StudyAssembly, ...] = ()
     cable: tuple[HallCable, ...] = ()
+    fabric_maps: tuple[str, ...] = ()
+    scenario: tuple[Scenario, ...] = ()
     cabinet: str = "generic-cabinet-42u-600x1070"
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
@@ -440,17 +465,41 @@ class HallFile:
         return best_racking([plan], lambda _: layout, want)[0] if want else None
 
     def cables(self) -> list[PodCable]:
-        """The cables, each with its assembly.
+        """The cables, its own and its fabric maps', each with its assembly and its fabric.
 
         Raises
         ------
         RuleError
-            An assembly's line can't be read, a name is used twice, or a cable names an assembly
-            the file doesn't have. The message lists every one.
+            A fabric map can't be read, an assembly's line can't be, a name is used twice, or a
+            cable names an assembly the file doesn't have, a kind of rack the hall doesn't have or,
+            in a hall with fabrics, no fabric. The message lists every one.
         """
+        out, wrong = self._cables(self.assembly, self.cable, "")
+        fabrics = [c.fabric for c in self.cable]
+        several = any(fabrics) or self.fabric_maps or self.scenario or self.search.scenario
+        if several:
+            wrong += [f"cable[{i}]: say which fabric it belongs to, as the hall has several."
+                      for i, f in enumerate(fabrics) if not f]  # fmt: skip
+        seen = set(fabrics)
+        for file in self.fabric_maps:
+            m = load_map(Path(self.folder) / file)
+            if m.name in seen:
+                wrong.append(f"{file}: there is already a fabric called {m.name}; there are: "
+                             f"{', '.join(sorted(seen - {''}))}.")  # fmt: skip
+            seen.add(m.name)
+            more, bad = self._cables(m.assembly, m.cable, m.name)
+            out += more
+            wrong += [f"{file}: {w}" for w in bad]
+        if wrong:
+            raise RuleError("\n".join(wrong))
+        return out
+
+    def _cables(self, assemblies: Sequence[StudyAssembly], cables: Sequence[HallCable],
+                fabric: str) -> tuple[list[PodCable], list[str]]:  # fmt: skip
+        """The cables of this file, or of one fabric's map, and what is wrong with them."""
         wrong: list[str] = []
         made: dict[str, TrayAssembly | None] = {}
-        for i, a in enumerate(self.assembly):
+        for i, a in enumerate(assemblies):
             if a.name in made:
                 wrong.append(f"assembly[{i}]: there is already one called {a.name}.")
             try:
@@ -461,19 +510,93 @@ class HallFile:
                 made[a.name] = None
                 wrong.append(f"assembly[{i}]: {e.args[0] if e.args else e}")
         out = []
-        for i, c in enumerate(self.cable):
+        for i, c in enumerate(cables):
+            name = c.fabric or fabric
+            if fabric and name != fabric:
+                wrong.append(f"cable[{i}]: this is the map of {fabric}, not {name}.")
+            if name:
+                wrong += [f"cable[{i}]: {name} runs from {c.a} to {c.b}, and the hall has no "
+                          f"{end} rack; it has: {', '.join(self._kinds())}."
+                          for end in dict.fromkeys((c.a, c.b)) if not self._has(end)]  # fmt: skip
             if c.assembly not in made:
                 there = ", ".join(made) or "none"
                 wrong.append(f"cable[{i}]: no assembly is called {c.assembly}; there are: {there}.")
             elif (assembly := made[c.assembly]) is not None:
                 try:
                     out.append(PodCable(assembly, c.a, c.b, c.quantity, c.within, c.in_turn,
-                                        c.tray_tier))  # fmt: skip
+                                        c.tray_tier, name))  # fmt: skip
                 except RuleError as e:
                     wrong.append(f"cable[{i}]: {e}")
-        if wrong:
-            raise RuleError("\n".join(wrong))
-        return out
+        return out, wrong
+
+    def _kinds(self) -> list[str]:
+        """Every kind of rack the hall has."""
+        p = self.pods
+        return list(dict.fromkeys((*p.su, *p.network, *(["MDA"] if p.mdas and p.mda else []))))
+
+    def _has(self, end: str) -> bool:
+        """Whether a cable's end can be some rack: a kind, or a cabinet's own name."""
+        p = self.pods
+        if any(fnmatchcase(k, end) for k in self._kinds()):
+            return True
+        mdas = (f"MDA-{a}-{i:02d}" for a in ascii_uppercase[: p.mdas] for i in range(1, p.mda + 1))
+        shared = [f"{k}{i}" for k, n in p.network.items() for i in range(1, n + 1)]
+        own = [f"SU{i:02d}-{k}" for i in range(1, p.sus + 1) for k in p.su]
+        pods = (f"P{n:02d}-{x}" for n in range(1, 100) for x in (*shared, *own))
+        return any(fnmatchcase(name, end) for name in (*mdas, *pods))
+
+    def fabrics(self) -> tuple[str, ...]:
+        """The names of its fabrics, its own first and then its maps'; none when its cables name
+        none.
+
+        Raises
+        ------
+        RuleError
+            A cable or a fabric map can't be used.
+        """
+        return tuple(dict.fromkeys(c.fabric for c in self.cables() if c.fabric))
+
+    def scenarios(self) -> tuple[Scenario, ...]:
+        """The scenarios to compare: the file's, or each fabric alone when it gives none; then all
+        fabrics together, if no scenario has them all. None when the hall has no fabrics.
+
+        Raises
+        ------
+        RuleError
+            Two scenarios share a name, or one names a fabric the hall doesn't have.
+        """
+        there = self.fabrics()
+        seen: set[str] = set()
+        for s in self.scenario:
+            _known(s.fabrics, there, f"scenario {s.name}")
+            if s.name in seen:
+                raise RuleError(f"scenario {s.name}: there is already one with that name.")
+            seen.add(s.name)
+        given = self.scenario
+        if not given and len(there) > 1:
+            given = tuple(Scenario(f"{f} alone", (f,)) for f in there)
+        whole = any(set(s.fabrics) == set(there) for s in given)
+        return given if whole or not there else (*given, Scenario(ALL, there))
+
+    def planned(self) -> Scenario | None:
+        """The scenario the search plans for: the one ``[search]`` names, or all fabrics together.
+        None when the hall has no fabrics.
+
+        Raises
+        ------
+        RuleError
+            There is no such scenario.
+        """
+        every = self.scenarios()
+        want = self.search.scenario
+        if not want:
+            there = set(self.fabrics())
+            return next((s for s in every if set(s.fabrics) == there), None)
+        for s in every:
+            if s.name == want:
+                return s
+        raise RuleError(f"search.scenario: no scenario is called {want}; there are: "
+                        f"{', '.join(s.name for s in every) or 'none'}.")  # fmt: skip
 
     def request(self, rules: RuleSet | None = None) -> dict[str, Any]:
         """The arguments of ``search`` and ``advise``, by name.
@@ -487,7 +610,8 @@ class HallFile:
         -------
         dict
             ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays``, the ``[search]``, and
-            the gaps that ``[racking]`` needs in the rows.
+            the gaps that ``[racking]`` needs in the rows and the ``fabrics`` that are on, when
+            some are not.
 
         Raises
         ------
@@ -502,12 +626,15 @@ class HallFile:
         r = self.racking
         d = self.distribution
         areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
+        cables, planned = self.cables(), self.planned()
+        some = planned and set(planned.fabrics) != {c.fabric for c in cables}
+        on = {"fabrics": planned.fabrics} if planned and some else {}
         gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         return {"room": self.layout(), "rules": rules or self.ruleset(),
                 "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas),
-                "cables": self.cables(), "rack": rack, "trays": self.trays,
+                "cables": cables, "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
-                "standard": s.standard, "keep": s.keep, **gaps}  # fmt: skip
+                "standard": s.standard, "keep": s.keep, **gaps, **on}  # fmt: skip
 
 
 def load(path: str | Path) -> HallFile:
@@ -558,14 +685,51 @@ def loads(text: str) -> HallFile:
     return _read(text, "The hall", ".")
 
 
-def _read(text: str, what: str, folder: str) -> HallFile:
+def load_map(path: str | Path) -> FabricMap:
+    """Read a fabric map.
+
+    Parameters
+    ----------
+    path
+        The TOML file.
+
+    Returns
+    -------
+    FabricMap
+        The fabric's name, assemblies and cables.
+
+    Raises
+    ------
+    RuleError
+        It can't be read, or something in it is missing, unknown or of the wrong kind.
+    """
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise RuleError(f"The fabric map {path} can't be read: {e}") from None
+    d = _table(text, str(path), "a fabric map", MAP_FORMAT)
+    try:
+        made = decode(d, FabricMap)
+    except SerializationError as e:
+        raise RuleError(f"{path}: {e}") from None
+    if not made.name or not made.cable:
+        raise RuleError(f"{path}: a fabric map gives the fabric's name and its cables.")
+    return made
+
+
+def _table(text: str, what: str, kind: str, form: str) -> dict[str, Any]:
+    """The table in a TOML file of one ``format``, without the two lines that say so."""
     try:
         d = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise RuleError(f"{what} can't be read as TOML: {e}") from None
-    if (d.pop("format", None), d.pop("schema", None)) != (FORMAT, SCHEMA):
-        raise RuleError(f'{what}: a hall\'s file starts with format = "{FORMAT}" and '
-                        f"schema = {SCHEMA}.")  # fmt: skip
+    if (d.pop("format", None), d.pop("schema", None)) != (form, SCHEMA):
+        raise RuleError(f'{what}: {kind} starts with format = "{form}" and schema = {SCHEMA}.')
+    return d
+
+
+def _read(text: str, what: str, folder: str) -> HallFile:
+    d = _table(text, what, "a hall's file", FORMAT)
     if "folder" in d:
         raise RuleError(f"{what}: folder is not something the file says; it is where it stands.")
     try:
