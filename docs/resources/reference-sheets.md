@@ -520,16 +520,16 @@ Fixed cabling from the room's patch panel to the outlet runs at most 90 m whiche
 
 ### Horizontal pathways: how many cables fit in a conduit
 
-r4 · 1 page
+r5 · 1 page
 
-[![A bar chart and a table of the most cables each EMT trade size holds within the NEC Chapter 9 fill limits: Cat 5e UTP (5.1 mm): 1/2 in 3, 3/4 in 6, 1 in 11, 1-1/4 in 19, 1-1/2 in 25, 2 in 42, 2-1/2 in 74; Cat 6 UTP (5.8 mm): 1/2 in 2, 3/4 in 5, 1 in 8, 1-1/4 in 14, 1-1/2 in 19, 2 in 32, 2-1/2 in 56; Cat 6A UTP (7.6 mm): 1/2 in 1, 3/4 in 3, 1 in 4, 1-1/4 in 8, 1-1/2 in 11, 2 in 18, 2-1/2 in 33; Cat 6A shielded (8.4 mm): 1/2 in 1, 3/4 in 1, 1 in 4, 1-1/4 in 6, 1-1/2 in 9, 2 in 15, 2-1/2 in 27; RG-6 coax (6.9 mm): 1/2 in 1, 3/4 in 3, 1 in 6, 1-1/4 in 10, 1-1/2 in 14, 2 in 23, 2-1/2 in 40. Open supports: 2 in J-hook every 1.22 m (4 ft); 4 in J-hook every 1.22 m (4 ft).](sheets/horizontal-pathways.png){ loading=lazy }](sheets/horizontal-pathways-letter.pdf)
+[![A bar chart and a table of the most cables each EMT trade size holds within the NEC Chapter 9 fill limits: Cat 5e UTP (5.1 mm): 1/2 in 3, 3/4 in 6, 1 in 11, 1-1/4 in 19, 1-1/2 in 25, 2 in 42, 2-1/2 in 74; Cat 6 UTP (5.8 mm): 1/2 in 2, 3/4 in 5, 1 in 8, 1-1/4 in 14, 1-1/2 in 19, 2 in 32, 2-1/2 in 56; Cat 6A UTP (7.6 mm): 1/2 in 1, 3/4 in 3, 1 in 4, 1-1/4 in 8, 1-1/2 in 11, 2 in 18, 2-1/2 in 33; Cat 6A shielded (8.4 mm): 1/2 in 1, 3/4 in 1, 1 in 4, 1-1/4 in 6, 1-1/2 in 9, 2 in 15, 2-1/2 in 27; RG-6 coax (6.9 mm): 1/2 in 1, 3/4 in 3, 1 in 6, 1-1/4 in 10, 1-1/2 in 14, 2 in 23, 2-1/2 in 40. Open supports: 3/4 in J-hook every 1.22 m (4 ft), 8 Cat 6 cables or 6.8 kg; 1 in J-hook every 1.22 m (4 ft), 15 Cat 6 cables or 27.2 kg; 1-5/16 in J-hook every 1.22 m (4 ft), 25 Cat 6 cables or 9.1 kg; 2 in J-hook every 1.22 m (4 ft), 46 Cat 6 cables or 13.6 kg; 3 in J-hook every 1.22 m (4 ft), 150 Cat 6 cables or 27.2 kg; 4 in J-hook every 1.22 m (4 ft), 180 Cat 6 cables or 13.6 kg.](sheets/horizontal-pathways.png){ loading=lazy }](sheets/horizontal-pathways-letter.pdf)
 
 A conduit takes 53% of its area for one cable, 31% for two and 40% for three or more, so a 3/4 in EMT drop holds 5 Cat 6 but only 3 Cat 6A: size drops for the cable you will install.
 
 - **Print:** [PDF, US Letter](sheets/horizontal-pathways-letter.pdf) · [PDF, ISO A4](sheets/horizontal-pathways-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/horizontal-pathways.png) · [SVG](sheets/horizontal-pathways.svg)
 - **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
-- **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571)
+- **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571); J-hook figures, against the product bought (#1092)
 
 ### Pulling cable through conduit: tension, bends and which end to feed
 
