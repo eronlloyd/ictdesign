@@ -1,5 +1,7 @@
 """Raised floor framing and load checks (spaces.raised_floor), against hand calculations."""
 
+from dataclasses import replace
+
 import pytest
 
 from ictdesign.data import rows
@@ -288,3 +290,12 @@ def test_the_plan_marks_what_is_over():
     plan = to_svg(framing_plan(f, [one_foot(900, 900, 6)], title="Test"))
     assert "Over its rating" in plan
     assert "Over its rating" not in to_svg(framing_plan(f))
+
+
+def test_a_panel_rated_on_deeper_stringers_says_so():
+    usual = RaisedFloor(rect(0, 0, 1200, 1200), Grid(pitch_mm=600))
+    assert not check_loads(usual, []).problems
+    floor = replace(usual, changed={usual.tiles[0].name: "concrete-3000"})
+    (p,) = check_loads(floor, []).problems
+    assert (p.kind, p.severity) == ("understructure", "warning")
+    assert "2 in deep stringers" in p.message

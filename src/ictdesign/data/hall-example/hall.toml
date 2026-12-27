@@ -168,5 +168,12 @@ tray_tier = 2
 # near = "Exit"                             # the nearest place that breaks no rule
 # weight_kg = 1500                          # checked if the room has distributed_kn_m2
 
+# To stand the cabinets on a raised floor, take the marks off these lines. Its tiles are those of
+# [grid], and every height in this file is then over its panels.
+# [raised_floor]
+# height = 600                              # slab to the top of the panels: mm, or text: "24 in"
+# panel = "concrete-1250"                   # the usual one; tiles that need more get a stronger one
+# weight_kg = {"GPU*" = 1470, "*" = 900}    # each kind of cabinet, full; the first that fits counts
+
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

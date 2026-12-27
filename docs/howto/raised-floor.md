@@ -166,4 +166,6 @@ Where the maker gives no uniform load, `structure` keeps the layout's own defaul
 - [Move equipment through a hall](equipment-routes.md): the way a cabinet takes from the door.
 - [Lay out a data hall](floor-plan.md): floors, tile grids and rows of racks.
 - [Carry a pod's pathways on a floor-supported racking](pod-racking.md): its posts need a way
-  through a raised floor to the slab, which isn't checked yet.
+  through a raised floor to the slab.
+- [Put a hall plan on a raised floor](raised-floor-hall.md): a planned hall's cabinets, way in and racking
+  posts, checked tile by tile.

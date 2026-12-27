@@ -42,13 +42,15 @@ by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an opti
 where busy flows cross in the trays.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
 the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
-the doors to every row, and what stops it. ``planning.floor.search`` tries hundreds of layouts
-against a rule file and returns the best, and ``planning.floor.advice`` says which rule to change
-when that falls short of a goal (#994). ``planning.floor.hall_file`` reads all of that from one
-TOML file, for ``ictutils hall-plan``, and ``planning.floor.hall_results`` says and draws what a
-search found. ``planning.floor.hang`` finds where a device can hang over a hall:
-``planning.floor.cameras`` places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access
-points and ``planning.floor.lights`` lights (#1155).
+the doors to every row, and what stops it. ``planning.floor.raised`` lays a hall's raised floor
+and checks it under the cabinets, the equipment and the racking.
+``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
+``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
+``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and
+``planning.floor.hall_results`` says and draws what a search found.
+``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
+places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and
+``planning.floor.lights`` lights (#1155).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.
