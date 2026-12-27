@@ -30,6 +30,7 @@ and what makes one better. `hall.toml` says the rest:
 | Which cabinets send how many cables to which | `[[cable]]` | `*` stands for any letters. `within` an `su`, a `pod` or the `hall` |
 | The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out |
 | Closed aisles | `[containment]` | [Hot or cold aisles to close](close-the-aisles.md). None are when it is left out |
+| What the doors are for | `[doors]` | [Check-in, emergency exits and equipment](hall-doors.md), and who may use them. Every door is only a way out when it is left out |
 | What has to move | `[equipment]` | [Cabinets, lifts and the doors they use](equipment-routes.md). No routes are checked when it is left out |
 | Several fabrics, and which are on | `fabric` on each `[[cable]]`, `fabric_maps`, `[[scenario]]` | [Production, storage and management](fabric-maps.md) over one hall. One fabric, when left out |
 | Which rows each area may use | `[distribution]` | [The MDA in the first rows of a pod](area-rules.md), and the like. Any row, when it is left out |

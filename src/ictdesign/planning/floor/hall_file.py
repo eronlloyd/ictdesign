@@ -17,6 +17,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   or for the one ``scenario`` of ``[search]``;
 * ``[containment]``: whether the hot or the cold aisles are closed, and how
   (``spaces.containment``); leave it out and none are;
+* ``[doors]``: what each door is for, who may use it, and which walls should have none
+  (``planning.floor.doors``); the room has their places;
 * ``[equipment]``: what has to get from which doors to every cabinet
   (``planning.floor.equipment``);
 * ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
@@ -58,6 +60,7 @@ import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
+from glob import escape
 from importlib import resources
 from pathlib import Path
 from string import ascii_uppercase
@@ -80,6 +83,7 @@ from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
 from .cameras import CameraNeeds, CameraPlan, place_cameras
 from .distribution import AreaRule, AreaRules
+from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .fabrics import ALL, Scenario
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
@@ -94,7 +98,7 @@ from .rules import load as load_rules
 from .search import OF_LAYOUT
 
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
-           "HallCeiling", "HallContainment", "HallDistribution", "HallEquipment",
+           "HallCeiling", "HallContainment", "HallDistribution", "HallDoors", "HallEquipment",
            "HallFile", "HallGrid", "HallPods", "HallRoom", "HallSearch", "HallThing", "example",
            "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
@@ -214,10 +218,24 @@ class HallContainment:
 @dataclass(frozen=True, slots=True)
 class HallEquipment:
     """What has to get to every cabinet, each a ``planning.floor.equipment.Load``, and the
-    ``doors`` it may use, by name; ``*`` stands for any letters."""
+    ``doors`` it may use, by name; ``*`` stands for any letters. When they are left out, it uses
+    those that ``[doors]`` gives to equipment."""
 
-    doors: tuple[str, ...]
-    load: tuple[Load, ...]
+    doors: tuple[str, ...] = ()
+    load: tuple[Load, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.load:
+            raise RuleError("equipment: give each load that has to move.")
+
+
+@dataclass(frozen=True, slots=True)
+class HallDoors:
+    """What each ``door`` is for and who may use it, as ``planning.floor.doors.DoorUse`` has it,
+    and the sides of the hall that should have no door (``no_doors_on``)."""
+
+    door: tuple[DoorUse, ...]
+    no_doors_on: tuple[Wall, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,6 +297,7 @@ class HallFile:
     cabinet: str = "generic-cabinet-42u-600x1070"
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
+    doors: HallDoors | None = None
     equipment: HallEquipment | None = None
     grid: HallGrid | None = None
     area: tuple[ReservedArea, ...] = ()
@@ -331,15 +350,21 @@ class HallFile:
             raise RuleError(f"ceiling: {e}") from None
 
     def layout(self) -> Layout:
-        """The empty room, with its columns, its doors and the areas reserved at a place.
+        """The empty room, with its columns, its doors and their uses, and the areas reserved at a
+        place.
 
         Raises
         ------
         RuleError
-            The building model can't be read, or has no such space; or an area can't be read or
-            is not in the room.
+            The building model can't be read, or has no such space; an area can't be read or is not
+            in the room; or a door's use can't be right.
         """
         room = self._room()
+        if self.doors:
+            try:
+                room = with_uses(room, self.doors.door)
+            except RuleError as e:
+                raise RuleError(f"doors: {e}") from None
         return reserve(room, self.floor_grid(room), self.area) if self.area else room
 
     def _room(self) -> Layout:
@@ -556,10 +581,54 @@ class HallFile:
         Raises
         ------
         RuleError
-            The room has no such door.
+            The room has no such door, or none is for equipment.
         """
         e = self.equipment
-        return [equipment_routes(layout, load, e.doors) for load in e.load] if e else []
+        if not e:
+            return []
+        doors = self._equipment_doors(layout)
+        return [equipment_routes(layout, load, doors) for load in e.load]
+
+    def _equipment_doors(self, layout: Layout) -> tuple[str, ...]:
+        """The doors equipment may use, by name."""
+        assert self.equipment
+        doors = [k for k in layout.floor.keepouts if k.kind == "door"]
+        asked = self.equipment.doors
+        if not asked:
+            asked = tuple(escape(k.name) for k in doors if "equipment" in k.uses)
+        for k in doors:
+            if "emergency" in k.uses and any(fnmatchcase(k.name, d) for d in asked):
+                raise RuleError(f"equipment.doors: {k.name} is an emergency exit, a way out only.")
+        if not asked:
+            raise RuleError("equipment: say which doors it may use, or give a door the use "
+                            "equipment.")  # fmt: skip
+        return asked
+
+    def check_doors(self, layout: Layout, rules: RuleSet | None = None) -> list[Problem]:
+        """What is wrong with the hall's doors, against the corridors of a layout and the rules.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall.
+        rules
+            The rules, when they were read already.
+
+        Returns
+        -------
+        list[Problem]
+            The problems; none when the file doesn't say what the doors are for.
+
+        Raises
+        ------
+        RuleError
+            The rules can't be read.
+        """
+        if not self.doors:
+            return []
+        rules = rules or self.ruleset()
+        return check_doors(layout, DoorLimits.of(rules), no_doors_on=self.doors.no_doors_on,
+                           widest_mm=Spacing.of(rules).corridor_mm[1])  # fmt: skip
 
     def rack_up(self, plan: PodPlan, layout: Layout) -> RackingFit | None:
         """The best racking that ``[racking]`` allows for a plan (``best_racking``).
@@ -811,8 +880,13 @@ class HallFile:
         self.stock_lengths()  # say what is wrong with them before the search
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
+        rules, room = rules or self.ruleset(), self.layout()
+        if self.equipment:
+            self._equipment_doors(room)
+        if self.doors:
+            DoorLimits.of(rules)
         gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
-        return {"room": self.layout(), "rules": rules or self.ruleset(),
+        return {"room": room, "rules": rules,
                 "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas),
                 "cables": cables, "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
