@@ -3,9 +3,9 @@ supports, J-hooks and waterfalls, worked out from each pathway's centerline.
 
 A ``spaces.floor.Pathway`` is a centerline with a width, depth and elevation. Give it a
 ``carrier`` (``ladder``, ``ventilated``, ``solid``, ``basket``, ``channel``, ``runway`` for
-ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a catalog
-(``generic:ladder-12x4``, from ``data/pathway_components.toml``; conduit as
-``conduit:emt-27``, a type of ``pathways.conduit`` and its metric designator).
+ladder rack, ``wireway``, ``raceway`` for fiber raceway, ``conduit`` or ``jhook``) or a
+``product`` from a catalog (``generic:ladder-12x4``, from ``data/pathway_components.toml``;
+conduit as ``conduit:emt-27``, a type of ``pathways.conduit`` and its metric designator).
 ``components(layout)`` then gives, in a fixed order:
 
 * ``segment``: a straight section, the run between two fittings cut into stock lengths
@@ -98,10 +98,10 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .routing import CablePlan
     from .tray import LoadInput, TrayFillResult
 
-__all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
-           "Material", "along", "products", "product", "carrier_of", "components", "fill",
-           "material_of", "material_key", "fitting_radius", "sweep_radius", "section_length",
-           "rods",
+__all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "DROPS_OUT", "Product", "Component",
+           "ComponentError", "Material", "along", "products", "product", "carrier_of",
+           "components", "fill", "material_of", "material_key", "fitting_radius",
+           "sweep_radius", "section_length", "rods",
            "check_supports", "check_fittings", "accessories",
            "check_power_trays", "check_waterfalls", "check_widths", "runs", "fitting_outline",
            "SupportLoad", "support_loads",
@@ -113,10 +113,12 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
 Point3 = tuple[float, float, float]
 
 CARRIERS = ("ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway",
-            "conduit", "jhook")  # fmt: skip
+            "raceway", "conduit", "jhook")  # fmt: skip
 OPEN_TRAYS = ("ladder", "ventilated", "solid", "basket", "channel", "runway")
+DROPS_OUT = (*OPEN_TRAYS, "raceway")  # cables leave these over a rack, by a waterfall or an exit
 _TRAY_FILL = {"ladder": "ladder", "ventilated": "ladder", "runway": "ladder", "channel": "ladder",
-              "basket": "basket", "solid": "solid"}  # fmt: skip  # pathways.tray types
+              "basket": "basket", "solid": "solid",
+              "raceway": "raceway"}  # fmt: skip  # pathways.tray types
 CONDUIT_SPAN_M = 3.0  # a conduit with no product: as EMT and RMC, NEC 358.30(A) and 344.30(B)
 CONDUIT_WALL_MM = 1.5  # a nominal wall for a conduit with no product, for drawing only
 _THREADED = "-threaded"  # conduit:rmc-threaded-53: straight runs with threaded couplings
@@ -187,12 +189,14 @@ MATERIALS = {
     "fiberglass": Material("Fiberglass (FRP)", "#d8a83a"),
     "painted-steel": Material("Painted steel", "#5d6670"),
     "black-steel": Material("Black powder-coated steel", "#3a3f45"),
+    "yellow-plastic": Material("Yellow plastic (ABS or PVC)", "#f2c230"),
+    "black-plastic": Material("Black plastic (ABS or PVC)", "#2f3338"),
 }
 # The finish a carrier is usually bought in, when neither the pathway nor its product names one:
 # aluminum, or black for basket and runway (the design convention ``tray-finish``).
 USUAL_MATERIAL = {"ladder": "aluminum", "ventilated": "aluminum", "solid": "aluminum",
                   "channel": "aluminum", "basket": "black-steel", "runway": "black-steel",
-                  "wireway": "painted-steel"}  # fmt: skip
+                  "wireway": "painted-steel", "raceway": "yellow-plastic"}  # fmt: skip
 
 
 def material_of(prod: Product) -> Material:
@@ -271,9 +275,20 @@ def accessories() -> dict[str, dict]:
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
     ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'divider', 'hinged-splice',
-     'side-panels', 'solid-bottom']
+     'side-exit-2', 'side-exit-4', 'side-panels', 'solid-bottom']
     """
     return data.by_slug("tray_accessories", "accessory")
+
+
+def _exit(w: Pathway, carrier: str) -> tuple[str, ...]:
+    """The exit cords leave a fiber raceway by: the one fitted to it, else the smaller one."""
+    if carrier != "raceway":
+        return ()
+    return next(((a,) for a in w.fitted if accessories()[a]["on"] == "drops"), ("side-exit-2",))
+
+
+def _exit_width_mm(fitted: tuple[str, ...], usual_mm: float) -> float:
+    return _r(in_to_mm(accessories()[fitted[0]]["opening_in"])) if fitted else usual_mm
 
 
 ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
@@ -440,6 +455,7 @@ def _generic(w: Pathway, carrier: str) -> Product:
         "basket": 1.524,
         "runway": 1.524,
         "wireway": 1.524,
+        "raceway": 1.524,
         "jhook": 1.2192,
         "conduit": CONDUIT_SPAN_M,
         "channel": 2.4384,
@@ -1437,7 +1453,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         # meets the first in a fitting over the rack
         w = layout.pathways[d.index]
         carrier, prod = carriers[w.name]
-        if carrier not in OPEN_TRAYS or w.kind != "overhead":
+        if carrier not in DROPS_OUT or w.kind != "overhead":
             continue
         if not all(apart(w, o, d.point) or _falls_past(w, o, d.point)
                    for o in served.get(d.rack, ())):  # fmt: skip
@@ -1457,8 +1473,9 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                                  w.name, carrier, prod,
                                  (_pt(d.point[0], d.point[1], w.elevation_mm),),
-                                 prod.outer_mm, prod.depth_mm, w.service,
-                                 arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
+                                 _exit_width_mm(_exit(w, carrier), prod.outer_mm),
+                                 prod.depth_mm, w.service, arms=((nx + 0.0, ny + 0.0),),
+                                 mount=rk, fitted=_exit(w, carrier)))  # fmt: skip
             continue
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
         if abs(side) <= _EPS:
@@ -1483,9 +1500,10 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                              w.name, carrier, prod,
                              (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
-                             min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
+                             _exit_width_mm(_exit(w, carrier), min(prod.outer_mm, 300.0)),
+                             prod.depth_mm, w.service,
                              arms=((nx + 0.0, ny + 0.0),), mount=rk,
-                             fitted=() if h else ("bottom-drop-out",)))  # fmt: skip
+                             fitted=_exit(w, carrier) if h else ("bottom-drop-out",)))  # fmt: skip
     where = {slug: row["on"] for slug, row in accessories().items()}
     fitted = {w.name: _fitted(w, carriers[w.name][0]) for w in layout.pathways}
     along_it = {
@@ -2392,6 +2410,7 @@ def _compass(x: float, y: float) -> str:
 def tray_load(c: Component) -> LoadInput:
     """How a segment of open tray or runway is rated, for ``pathways.tray``: its product's
     support span, with a maker's working load for channel (``pathways.tray.channel_rating``) and
+    fiber raceway (``pathways.raceways.rating``), and
     the tray type's typical rating for the rest.
 
     Parameters
@@ -2408,6 +2427,10 @@ def tray_load(c: Component) -> LoadInput:
 
     if c.carrier == "channel":
         return channel_rating(c.width_mm, c.product.span_m)
+    if c.carrier == "raceway":
+        from .raceways import rating
+
+        return rating(c.width_mm, c.depth_mm, c.product.span_m)
     return LoadInput(span_m=c.product.span_m)
 
 
@@ -2416,8 +2439,8 @@ def fill(
     c: Component, lines: Sequence[CableLine], *, standard: str = "tia"
 ) -> TrayFillResult | ConduitFillResult | None:
     """A segment's fill and load for the cables through it: a ``pathways.tray``
-    ``TrayFillResult`` for open trays and runway, a ``pathways.conduit`` result for conduit,
-    and None for a wireway or J-hooks, which these modules do not size.
+    ``TrayFillResult`` for open trays, runway and fiber raceway, a ``pathways.conduit`` result
+    for conduit, and None for a wireway or J-hooks, which these modules do not size.
 
     Parameters
     ----------

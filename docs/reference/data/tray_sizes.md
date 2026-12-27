@@ -18,14 +18,16 @@ in the same order), source.
 
 ## `[[family]]`
 
-2 rows.
+3 rows.
 
 | `slug` | `label` | `carriers` | `widths_in` | `widths_mm` | `depths_in` | `depths_mm` | Source |
 |---|---|---|---|---|---|---|---|
 | tray | Ladder, ventilated and solid-bottom tray | [ladder, ventilated, solid] | [6, 9, 12, 18, 24, 30, 36] | [150, 225, 300, 450, 600, 750, 900] | [3, 4, 5, 6, 8] | [75, 100, 125, 150, 200] | [1] |
 | basket | Wire mesh (basket) tray | [basket] | [2, 4, 6, 8, 12, 16, 18, 20, 24, 30, 32, 36] | [50, 100, 150, 200, 300, 400, 450, 500, 600, 750, 800, 900] | [2, 4, 6] | [50, 100, 150] | [2] |
+| raceway | Fiber raceway | [raceway] | [4, 6, 12, 24] | [100, 150, 300, 600] | [2, 4] | [50, 100] | [3] |
 
 **Sources**
 
 1. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending)
 2. Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending)
+3. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): 2 x 6, 4 x 4, 4 x 6, 4 x 12 and 4 x 24 in, height by width (needs validation, pending)

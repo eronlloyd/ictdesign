@@ -66,6 +66,12 @@ material = { color = [0.74, 0.77, 0.80] }
 [styles.tray-black-steel]
 material = { color = [0.16, 0.17, 0.19] }
 
+[styles.tray-yellow-plastic]
+material = { color = [0.96, 0.80, 0.16] }
+
+[styles.tray-black-plastic]
+material = { color = [0.18, 0.19, 0.21] }
+
 [styles.tray-pregalvanized-steel]
 material = { color = [0.62, 0.65, 0.68] }
 

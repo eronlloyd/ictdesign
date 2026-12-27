@@ -28,7 +28,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_verify.toml`](av_verify.md) | phase, item | 11 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
-| [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 15 |  |
+| [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 16 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`busway.toml`](busway.md) | busway | 5 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
@@ -112,6 +112,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh, olt_card, ont, terminal | 40 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
+| [`raceways.toml`](raceways.md) | size | 5 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 18 |  |
@@ -153,13 +154,13 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_accessories.toml`](tray_accessories.md) | accessory | 8 |  |
-| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 42 |  |
+| [`tray_accessories.toml`](tray_accessories.md) | accessory | 10 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 50 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 8 |  |
-| [`tray_sections.toml`](tray_sections.md) | section | 6 |  |
-| [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
+| [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
+| [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |

@@ -5,7 +5,8 @@
 #
 # `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
 # meets nothing, `turns` at each turn of an angle no fitting is made at, or `drops` where cables leave
-# the tray over a rack. `solid_bottom` marks the one that
+# the tray over a rack. A fiber raceway's drop also gives its `opening_in` and `radius_in`, and
+# `cords`, the most cords of up to so many mm across that the maker says it takes. `solid_bottom` marks the one that
 # makes the tray's fill count as a solid tray's. `carriers` lists the trays it is made for. Generic
 # names only (needs validation, pending).
 
@@ -13,7 +14,7 @@
 slug = "cover"
 label = "Cover, solid"
 on = "top"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
 source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): flat and flanged solid covers for straight sections and fittings (needs validation, pending)"
 
 [[accessory]]
@@ -42,14 +43,14 @@ source = "Ours: a sheet inside each side of a wire tray, or closing a ladder's s
 slug = "divider"
 label = "Divider"
 on = "middle"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
 source = "Eaton, B-Line series Cable Tray Systems (CA302006EN): barrier strips, straight and for fittings (needs validation, pending)"
 
 [[accessory]]
 slug = "blind-end"
 label = "Blind end"
 on = "ends"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "raceway"]
 source = "Snake Tray, aluminum cable tray accessories (snaketray.com): an end cap, a barrier at the end of a tray run (needs validation, pending)"
 
 [[accessory]]
@@ -65,3 +66,23 @@ label = "Drop-out through the bottom"
 on = "drops"
 carriers = ["ladder", "ventilated", "solid", "basket"]
 source = "Snake Tray, aluminum cable tray accessories (snaketray.com): a rounded drop-out that protects cable as it leaves the tray; fitting it through the bottom is ours (needs validation, pending)"
+
+[[accessory]]
+slug = "side-exit-2"
+label = "Side exit, 2 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 2
+radius_in = 2
+cords = [[2.0, 350], [3.0, 150]]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 2 in: clips over the side wall with no cutting, 2 x 2 in opening (needs validation, pending)"
+
+[[accessory]]
+slug = "side-exit-4"
+label = "Side exit, 4 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 4
+radius_in = 2
+cords = [[2.0, 700], [3.0, 300]]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 4 in: clips over the side wall with no cutting, 4 x 4 in opening (needs validation, pending)"
