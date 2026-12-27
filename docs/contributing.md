@@ -216,6 +216,8 @@ These are how the library is already written. Reviewers check them.
   `@dataclass` is for a model you build up step by step (`Drawing`, `Layout`, `Rack`).
 - **Clear errors.** A module that validates input raises its own subclass of `ValueError`
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
+  A design that breaks a rule is not an error: see
+  [errors and problems](topics/errors-and-problems.md).
 - **One problem shape.** A check reports what it finds as
   [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
   kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a

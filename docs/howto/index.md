@@ -118,7 +118,7 @@ Find your discipline:
   G-PON and video.
 - [Draw an FDH and schedule a PON](pon-schedules.md): fill a fiber distribution hub from an ODN,
   check that its splitters and fibers fit, draw its elevation, then write the splitter, ONT and port
-  schedules, a bill of materials and a NetBox export.
+  schedules, a bill of materials, an order list with your part numbers and a NetBox export.
 - [Test an installed PON](pon-testing.md): the events an OTDR should show through splitters from
   each end, telling the software about the splitters, power meter limits per ONT, and acceptance of
   the readings.
@@ -144,6 +144,9 @@ Find your discipline:
 - [Count, channel and power a floor's Wi-Fi access points](wifi-floor.md): access point count from
   people and from predicted coverage, a channel plan at 40 and 80 MHz with and without DFS, two
   cables and a PoE class per access point, the switch's budget, and the schedule.
+- [Calibrate a Wi-Fi prediction with a survey](wifi-survey.md): read survey readings from a CSV,
+  compare them with the predicted coverage, find the wall the plan got wrong, calibrate the
+  prediction and fix the gap it shows.
 - [Plan an RF over fiber link](rf-over-fiber.md): an active DAS remote on campus fiber, the link's
   gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the
   link in the DAS tree and block diagram, and a level diagram.

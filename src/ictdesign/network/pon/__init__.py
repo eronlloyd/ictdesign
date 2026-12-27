@@ -22,6 +22,9 @@
 * ``pol``: a passive optical LAN on a floor plan, its ONTs at the work areas or in zones, its
   splitters and attenuators in the room and PoE from the ONTs, and the switched LAN it
   replaces, compared as a sweep (``pol.plan``, ``pol.switched``, ``pol.compare``)
+* ``parts``: generic line cards, ONTs, splitters, coexistence elements, hubs and terminals to give
+  your own part numbers and prices, and the order list of a plan (``parts``, ``part``,
+  ``order``); import it as ``network.pon.parts``
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
 * ``schedules``: splitter, ONT and OLT port schedules, a bill of materials and a NetBox export
@@ -37,10 +40,10 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of the modules above but ``cabinets``, ``pol``, ``schedules`` and ``testing`` are
-importable from here, as ``network.pon.gpon`` always was; theirs are used from
-``network.pon.cabinets``, ``network.pon.pol``, ``network.pon.schedules`` and
-``network.pon.testing``.
+The names of the modules above but ``cabinets``, ``parts``, ``pol``, ``schedules`` and
+``testing`` are importable from here, as ``network.pon.gpon`` always was; theirs are used from
+``network.pon.cabinets``, ``network.pon.parts``, ``network.pon.pol``,
+``network.pon.schedules`` and ``network.pon.testing``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets

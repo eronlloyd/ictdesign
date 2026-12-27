@@ -1,7 +1,7 @@
 ---
 index: 177
 group: "Networks and PON"
-summary: "fill a fiber distribution hub from an ODN, check that its splitters and fibers fit, draw its elevation, then write the splitter, ONT and port schedules, a bill of materials and a NetBox export."
+summary: "fill a fiber distribution hub from an ODN, check that its splitters and fibers fit, draw its elevation, then write the splitter, ONT and port schedules, a bill of materials, an order list with your part numbers and a NetBox export."
 ---
 
 # Draw an FDH and schedule a PON
@@ -104,6 +104,37 @@ Every schedule is a table you can place on a sheet or save as CSV:
 ![The bill of materials table: three OLT PON ports, three 1:32 splitters, 84 ONTs, and the feeder and drop fiber in meters](images/pon-schedules-bom.svg)
 
 The fiber quantities are route lengths. Add slack and waste before you order.
+
+## Order it with your own part numbers
+
+The bill of materials names generic items. [`network.pon.parts`](../reference/network/pon/parts.md)
+has a generic part for each: OLT line cards, ONTs, splitters, hubs and drop terminals. Pick the
+ones you use and add what only you know, such as your part number, who sells it and what you pay.
+The library never fills those in:
+
+```pycon
+>>> from ictdesign.network.pon.parts import order, order_table, part
+>>> chosen = [
+...     part("olt-card-gpon-16", part_number="LC-GP16", vendor="Example Networks", price=2400),
+...     part("splitter-1x32", part_number="SPL-32", vendor="Example Optics", price=48),
+...     part("ont-gpon-4", part_number="ONT-G4", vendor="Example Networks", price=62),
+...     part("fdh-288"),
+... ]
+>>> lines = order(ports, chosen, quantities={"fdh-288": 1})
+>>> for line in lines[:3]:
+...     print(line.quantity, line.item, line.cost)
+1 LC-GP16 2400
+3 SPL-32 144
+84 ONT-G4 5208
+>>> table = order_table(lines)
+>>> d = Drawing(title="Order list").add(*table.draw(0, 0)).fit(4)
+```
+
+<!-- output: d as pon-schedules-order.svg -->
+![The order list: one line card, three splitters and 84 ONTs with their vendors, unit prices and costs, then the feeder and drop fiber in meters and one FDH cabinet with no price](images/pon-schedules-order.svg)
+
+One 16-port line card holds the three ports. The plan doesn't count cabinets or terminals, so
+`quantities` says how many.
 
 ## Into NetBox
 

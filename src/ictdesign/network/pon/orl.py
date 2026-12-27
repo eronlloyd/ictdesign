@@ -26,7 +26,7 @@ With 35 dB connectors (grade 3) the same ODN falls under the 32 dB floor from bo
 
 >>> worn = odn_return_loss(plan, pon_class="gpon-b-plus", rl_grade="3", write=False)
 >>> len(worn.problems), worn.problems[0]
-(33, 'From the OLT the ODN returns 30.8 dB, under the class minimum of 32 dB.')
+(33, 'From the OLT the ODN returns 30.81 dB, under the class minimum of 32 dB.')
 """
 
 import itertools
