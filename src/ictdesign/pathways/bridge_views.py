@@ -58,7 +58,8 @@ def drawing(bridge: Bridge, *, title: str = "", text_mm: float = 42.0) -> Drawin
     far_x, far_y = (r + text_mm * 7 for r in bridge.cross.reach_mm)  # a length of each tray
     _plan(d, bridge, colors, far_x, far_y, text_mm)
     d.add(Text(-far_x, -far_y - text_mm * 6.8, title, text_mm * 1.4, anchor="start"))
-    foot = far_y + text_mm * 8 + bridge.cross.depth_mm
+    high = bridge.under_mm + bridge.thickness_mm + bridge.over_mm
+    foot = far_y + text_mm * 8 + max(high, bridge.cross.depth_mm)
     right = far_x + text_mm * 11 + far_y
     _section(d, bridge, colors, ("west", "east"), "A", 0, foot, far_x, text_mm)
     _section(d, bridge, colors, ("north", "south"), "B", right, foot, far_y, text_mm)

@@ -11,6 +11,7 @@ from ictdesign.pathways.bridge_views import drawing
 from ictdesign.pathways.bridges import Bridge, BridgeError, Cross, Flow, Spool, propose
 
 CROSS = Cross("Row 3", 762, 762, 152.4, 304.8)
+MIDWAY = 74.7  # (152.4 - 3) / 2: a 3 mm plate halfway up the tray
 CORNERS = {(-1, 1): ("west", "south"), (1, 1): ("east", "south"),
            (1, -1): ("north", "east"), (-1, -1): ("west", "north")}  # fmt: skip
 
@@ -39,20 +40,30 @@ def kinds(bridge):
 
 
 def test_b1_a_plate_midway_leaves_the_same_above_and_below():
-    b = Bridge(CROSS, [], thickness_mm=3)
-    assert (b.under_mm, b.over_mm) == pytest.approx((74.7, 74.7))  # (152.4 - 3) / 2
+    b = Bridge(CROSS, [], under_mm=MIDWAY, thickness_mm=3)
+    assert b.over_mm == pytest.approx(MIDWAY)
     for side in ("over", "under"):
         assert b.area_mm2(side, "west") == pytest.approx(56_921.4)  # 762 x 74.7
 
 
+def test_the_plate_sits_at_the_top_of_the_trays_sides():
+    b = Bridge(CROSS, [row(count=1500), backbone(count=1500)])
+    assert b.under_mm == CROSS.depth_mm  # the cables under it keep the whole tray
+    assert b.over_mm == CROSS.depth_mm  # assumed, until a product's sheet says
+    assert b.edge_radius_mm == pytest.approx(155.4)
+    bare = {f.place: f.fill_pct for f in CROSS.fills(b.flows)}
+    assert {f.place: f.fill_pct for f in b.fills()} == {
+        k: v for k, v in bare.items() if k != "middle"}  # fmt: skip
+
+
 def test_b2_each_side_has_its_own_fill():
-    b = Bridge(CROSS, [row(count=1500), backbone(count=3000)])
+    b = Bridge(CROSS, [row(count=1500), backbone(count=3000)], MIDWAY)
     by = {(f.side, f.place): f for f in b.fills()}
     assert set(by) == {("over", "west"), ("over", "east"), ("under", "north"), ("under", "south")}
     each = math.pi / 4 * 9 / 56_921.4 * 100  # one 3 mm cord on one side
     assert by["over", "west"].fill_pct == pytest.approx(1500 * each, abs=0.01)
     assert by["under", "north"].fill_pct == pytest.approx(3000 * each, abs=0.01)
-    more = Bridge(CROSS, [row(count=1500), backbone(count=4000)])
+    more = Bridge(CROSS, [row(count=1500), backbone(count=4000)], MIDWAY)
     assert {f.place: f for f in more.fills()}["west"] == by["over", "west"]
 
 
@@ -73,10 +84,10 @@ def test_b2_without_a_bridge_flows_that_cross_add_up():
 def test_b3_a_side_at_its_limit_passes_and_one_more_cable_fails(side):
     # 20 cables of 1/40 of a side's room each fill exactly half of it, the limit
     od = math.sqrt(762 * 74.7 / 40 * 4 / math.pi)
-    b = Bridge(CROSS, [row(side, od_mm=od, count=20)], edge_radius_mm=300)
+    b = Bridge(CROSS, [row(side, od_mm=od, count=20)], MIDWAY, edge_radius_mm=300)
     assert b.fills()[0].fill_pct == 50.0
     assert kinds(b) == []
-    b = Bridge(CROSS, [row(side, od_mm=od, count=21)], edge_radius_mm=300)
+    b = Bridge(CROSS, [row(side, od_mm=od, count=21)], MIDWAY, edge_radius_mm=300)
     assert kinds(b) == ["fill", "fill"]  # both arms
     assert f"{side} the plate, at the west arm" in b.check()[0].message
 
@@ -89,14 +100,14 @@ def test_b4_what_is_too_tall_for_its_side_fails():
         "error (headroom): Backbone: its cable is 40.0 mm tall and there are 39.0 mm under the "
         "plate."]  # fmt: skip
     head = dataclasses.replace(backbone(od_mm=10, count=1), head_od_mm=80)
-    says = [p.message for p in Bridge(CROSS, [head]).check() if p.kind == "headroom"]
+    says = [p.message for p in Bridge(CROSS, [head], MIDWAY).check() if p.kind == "headroom"]
     assert says == ["Backbone: its pulling head is 80.0 mm tall and there are 74.7 mm under the "
                     "plate."]  # fmt: skip
 
 
 def test_b4_a_head_that_only_just_passes_leaves_room_for_fewer_cables():
     head = dataclasses.replace(backbone(count=1), head_od_mm=45)
-    limit = Bridge(CROSS, [head]).fills()[0].limit_pct
+    limit = Bridge(CROSS, [head], MIDWAY).fills()[0].limit_pct
     assert limit == pytest.approx(50 * (74.7 - 45 * 4 / 3) / 74.7, abs=0.01)  # grips.pulled_fill
 
 
@@ -164,9 +175,9 @@ def test_b7_a_spool_at_a_corner_fits_and_its_cables_run_on_in_the_trays(corner):
 
 
 def test_b7_spools_that_leave_too_little_width_block_the_straight_cables():
-    # 6,000 cords fill 74.5% of half a side: they need three quarters of its width
+    # 3,000 cords fill 37% of a side: they need three quarters of its width to stay under 50%
     flows = [row(count=3000), turn(count=1)]
-    b = Bridge(CROSS, flows)
+    b = Bridge(CROSS, flows, MIDWAY)
     need = 762 * b.fills()[0].limit_share
     at = need - 381 + 30  # the spool's near side leaves just that much
     fits = dataclasses.replace(b, spools=[Spool(-350, at + 0.5, 30)])
@@ -196,40 +207,43 @@ def test_b9_a_bridge_where_two_busy_flows_cross():
     assert got.before[-1].place == "middle"
     assert got.before[-1].fill_pct == pytest.approx(36.52, abs=0.01)  # 6,000 cords
     b = got.bridge
-    assert b.under_mm + b.thickness_mm + b.over_mm == CROSS.depth_mm  # the same tray, no taller
-    assert {f.side for f in b.flows if f.straight} == {"over", "under"}
-    assert [f.side for f in b.flows if not f.straight] == ["over"]
+    assert b.under_mm == CROSS.depth_mm
+    assert [(f.name, f.side) for f in b.flows] == [
+        ("Row", "over"), ("Backbone", "under"), ("Turn", "over")]  # fmt: skip
     assert "middle" not in {f.place for f in got.after}  # they no longer cross
+    assert max(f.fill_pct for f in got.after) == pytest.approx(21.91, abs=0.01)  # 3,600 cords
     assert [s.radius_mm for s in b.spools] == [30]
-    # no other height or way round leaves the fuller side any emptier
-    worst = max(f.limit_share for f in got.after)
-    for under in range(5, 140):
-        for flip in (False, True):
-            sides = {"west": ("over", "under")[flip], "north": ("under", "over")[flip]}
-            other = Bridge(CROSS, [dataclasses.replace(f, side=sides[f.a] if f.straight else "over")
-                                   for f in b.flows], under)  # fmt: skip
-            assert max(f.limit_share for f in other.fills()) >= worst - 1e-9
 
 
-def test_b9_a_cross_too_full_for_any_plate_says_so():
-    got = propose(CROSS, [row(count=6000), backbone(count=6000)])
-    assert got.before[-1].over
+def test_b9_the_way_round_leaves_the_fuller_side_the_most_room():
+    # the turning cables go on top, so the fuller tray goes under them
+    turns = turn(count=2000)
+    got = propose(CROSS, [row(count=3000), backbone(count=2000), turns])
+    assert [f.side for f in got.bridge.flows] == ["under", "over", "over"]
+    got = propose(CROSS, [row(count=2000), backbone(count=3000), turns])
+    assert [f.side for f in got.bridge.flows] == ["over", "under", "over"]
+
+
+def test_b9_what_still_does_not_fit_is_said():
+    got = propose(CROSS, [row(count=9000), backbone(count=9000)])
     assert not got.works
     assert {p.kind for p in got.problems} == {"fill"}
-    # room above the rails is the only way a plate adds any
-    assert propose(CROSS, [row(count=6000), backbone(count=6000)], over_mm=120).works
-
-
-def test_b9_the_plate_goes_up_for_a_head_and_curves_wider_for_a_stiff_cable():
-    head = dataclasses.replace(backbone(count=1500), head_od_mm=60)
-    got = propose(CROSS, [row(count=1500), head], busy_pct=10)
+    # a cross over its limit where the flows meet, and either tray alone is not
+    full = [row(count=6000), backbone(count=6000)]
+    got = propose(CROSS, full)
+    assert got.before[-1].over
     assert got.works
-    assert got.bridge.under_mm > 100  # the fills alone would have it near the middle
-    stiff = propose(CROSS, [row(count=3000, bend=90), backbone(count=1500, bend=90)])
-    assert stiff.works
-    assert stiff.bridge.edge_radius_mm == 90
-    soft = propose(CROSS, [row(count=3000), backbone(count=1500)])
-    assert stiff.bridge.under_mm == soft.bridge.under_mm < 90
+    # a product with less height over the plate, or a lower one, holds less
+    assert not propose(CROSS, full, over_mm=60).works
+    assert not propose(CROSS, full, under_mm=80).works
+
+
+def test_b9_the_plates_edge_curves_as_wide_as_a_stiff_cable_needs():
+    stiff = [row(count=3000, bend=200), backbone(count=3000)]
+    assert propose(CROSS, stiff).bridge.edge_radius_mm >= 155.4
+    both = propose(CROSS, [row(count=3000, bend=200), backbone(count=3000, bend=200)])
+    assert both.works
+    assert both.bridge.edge_radius_mm == 200
 
 
 # --- the drawing ---
@@ -286,7 +300,7 @@ def test_b10_the_cables_take_their_height_in_section():
     (lambda: Flow("X", cable(), "west", "up"), "joins two of the arms"),
     (lambda: Flow("X", cable(), "west", "east", "above"), "over or under the plate"),
     (lambda: Cross("X", 0, 762, 152.4, 300), "a cross has widths"),
-    (lambda: Bridge(CROSS, [], under_mm=149.4), "leaves 0 mm over it"),
+    (lambda: Bridge(CROSS, [], over_mm=0), "0 mm over it"),
     (lambda: Bridge(CROSS, [], under_mm=0), "0 mm under it"),
 ])  # fmt: skip
 def test_what_makes_no_sense_is_refused(make, says):

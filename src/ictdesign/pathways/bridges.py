@@ -1,22 +1,22 @@
-"""Cable bridges: a plate set into a cross fitting so that two flows of cable don't tangle (#994).
+"""Cable bridges: a plate over a cross fitting so that two flows of cable don't tangle (#994).
 
-A cable bridge stays on the trays' own tray tier. Some cables pass over the plate and the others
-run under it, and those that turn on top go round routing spools and drop off the plate's curved
-edges. It is not a raised tray.
+A cable bridge is an optional accessory of the trays' own tray tier: no layout, fill or search adds
+one or counts on one unless it is asked for. The plate sits at the top of the tray's sides, so the
+cables under it keep the tray's full depth. The others pass over it, and those that turn on top go
+round routing spools and drop off the plate's curved edges. It is not a raised tray.
 
 ``Cross`` is the fitting, ``Flow`` the cables between two of its arms, and ``Bridge`` the plate
 with its ``Spool`` posts. ``Bridge.fills`` measures each side on its own, and ``Bridge.check``
-says what doesn't fit. ``propose`` puts a bridge where two busy flows cross, and none elsewhere.
-
-A plate takes room; it doesn't make any. Within the tray's depth the two sides share what the
-plate leaves, so a cross that is too full needs a wider fitting or another tray tier. Only a
-plate whose cables may ride above the rails (``over_mm``) adds room.
+says what doesn't fit. ``propose`` suggests a bridge where two busy flows cross, and none
+elsewhere.
 
 Cables that go straight on are the only ones that must cross: those that turn can keep to their
 own corner. Two flows that cross on the same side lie one on the other, so their fills add up
 in the middle of the fitting.
 
-The plate's thickness is a placeholder until a maker's sheet gives one: set your product's.
+The cables on top have no tray sides to hold them. Until a maker's sheet says how high they may go,
+they are given as much height as the tray is deep (``over_mm``), and the plate's thickness is a
+placeholder too: set your product's.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> cross = Cross("Row 3", 762, 762, 152.4, 304.8)
@@ -26,7 +26,7 @@ The plate's thickness is a placeholder until a maker's sheet gives one: set your
 ('middle', 18.26)
 >>> bridge = Bridge(cross, [Flow("Row", cords, "west", "east", "over"), flows[1]])
 >>> bridge.under_mm, [(f.side, f.place, f.fill_pct) for f in bridge.fills()][::2]
-(74.7, [('over', 'west', 18.63), ('under', 'north', 18.63)])
+(152.4, [('over', 'west', 9.13), ('under', 'north', 9.13)])
 >>> bridge.check()
 []
 """
@@ -36,6 +36,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
@@ -272,10 +273,11 @@ class Spool:
 class Bridge:
     """A plate in a ``cross`` fitting with its ``flows`` over and under it.
 
-    ``under_mm`` is the clear height under the plate; left out, the plate is midway up. The cables
-    on top have what is left of the tray's depth, or ``over_mm`` where they may ride above the
-    rails. ``edge_radius_mm`` is what the plate's edges curve round; left out, a quarter circle
-    from its top to the tray's floor. ``spools`` guide the cables that turn on top."""
+    ``under_mm`` is the clear height under the plate; left out, the plate is at the top of the
+    tray's sides and leaves the tray's full depth. ``over_mm`` is the height the cables on top may
+    take; left out, as much as the tray is deep, or what a lower plate leaves inside the tray.
+    ``edge_radius_mm`` is what the plate's edges curve round; left out, a quarter circle from its
+    top to the tray's floor. ``spools`` guide the cables that turn on top."""
 
     cross: Cross
     flows: Sequence[Flow]
@@ -288,21 +290,22 @@ class Bridge:
     standard: str = "tia"
 
     def __post_init__(self):
-        room = self.cross.depth_mm - self.thickness_mm
+        deep = self.cross.depth_mm
         set_ = object.__setattr__
         set_(self, "flows", tuple(self.flows))
         set_(self, "spools", tuple(self.spools))
         if self.under_mm is None:
-            set_(self, "under_mm", room / 2)
+            set_(self, "under_mm", deep)
         if self.over_mm is None:
-            set_(self, "over_mm", room - self.under_mm)
+            left = deep - self.thickness_mm - self.under_mm
+            set_(self, "over_mm", left if left > EPS else deep)
         if self.edge_radius_mm is None:
             set_(self, "edge_radius_mm", self.under_mm + self.thickness_mm)
         if self.thickness_mm <= 0 or self.under_mm <= 0 or self.over_mm <= 0:
             raise BridgeError(
                 f"{self.cross.name}: a plate {self.thickness_mm:g} mm thick with "
-                f"{self.under_mm:g} mm under it leaves {self.over_mm:g} mm over it, in a tray "
-                f"{self.cross.depth_mm:g} mm deep."
+                f"{self.under_mm:g} mm under it and {self.over_mm:g} mm over it: each has to be "
+                "more than 0."
             )
 
     def height_mm(self, side: str) -> float:
@@ -511,7 +514,7 @@ class Proposal:
 
     @property
     def problems(self) -> list[Problem]:
-        """What still doesn't fit with the best plate there is."""
+        """What still doesn't fit."""
         return self.bridge.check()
 
     @property
@@ -521,14 +524,14 @@ class Proposal:
 
 
 def propose(cross: Cross, flows: Iterable[Flow], *, busy_pct: float = BUSY_PCT,
-            thickness_mm: float = THICKNESS_MM, over_mm: float | None = None,
-            standard: str = "tia") -> Proposal | None:  # fmt: skip
-    """A bridge for a cross fitting, where two flows that cross are busy enough to need one.
+            under_mm: float | None = None, thickness_mm: float = THICKNESS_MM,
+            over_mm: float | None = None, standard: str = "tia") -> Proposal | None:  # fmt: skip
+    """A bridge for a cross fitting, where two flows that cross are busy enough to be worth one.
 
-    One of the two goes over the plate and the other under it, whichever way leaves both sides
-    furthest from their limits, with the plate at the height that does so. Cables that turn go on
-    top, round spools of the least size they allow, and the plate's edges curve as wide as the
-    stiffest cable on top needs.
+    One of the two goes over the plate and the other under it, whichever way leaves the fuller
+    side further from its limit. When both do, the lighter goes over. Cables that turn go on top,
+    round spools of the least size they allow, and the plate's edges curve as wide as the stiffest
+    cable on top needs.
 
     Parameters
     ----------
@@ -539,50 +542,39 @@ def propose(cross: Cross, flows: Iterable[Flow], *, busy_pct: float = BUSY_PCT,
     busy_pct
         How full the middle of the fitting is, with the flows that cross there added up, from
         which a bridge is proposed. The default is TIA-569 practice's target for a new tray.
-    thickness_mm
-        The plate's thickness.
-    over_mm
-        The height the cables on top may take, where they may ride above the rails.
+    under_mm, thickness_mm, over_mm
+        The plate's height and thickness, and the height the cables on top may take, as for
+        ``Bridge``.
     standard
         The tray fill standard.
 
     Returns
     -------
     Proposal or None
-        The bridge; None when no flows cross or they are not busy. It may still not work
-        (``Proposal.works``), when the fitting is too full for any plate.
+        The bridge; None when no flows cross or they are not busy. It may still not work: see
+        ``Proposal.works``.
     """
     flows = list(flows)
     before = tuple(cross.fills(flows, standard))
     middle = next((f for f in before if f.place == "middle"), None)
     if middle is None or middle.fill_pct < busy_pct - EPS:
         return None
+    sizes: dict[str, Any] = {
+        k: v for k, v in (("under_mm", under_mm), ("over_mm", over_mm)) if v is not None
+    }
 
-    def at(way: tuple[str, str], under_mm: float) -> Bridge:
+    def with_over(way: tuple[str, str]) -> Bridge:
         sides = [replace(f, side="over" if not f.straight or f.a in way else "under")
                  for f in flows]  # fmt: skip
-        b = Bridge(cross, sides, under_mm, thickness_mm, standard=standard)
+        b = Bridge(cross, sides, thickness_mm=thickness_mm, standard=standard, **sizes)
         # an edge can curve wider than the plate is high, for a stiff cable
         edge = max([b.edge_radius_mm, *(f.bend_radius_mm or 0.0 for f in b.on("over"))])
-        return replace(b, edge_radius_mm=edge, over_mm=b.over_mm if over_mm is None else over_mm)
+        return replace(b, edge_radius_mm=edge).with_spools()
 
-    def share(b: Bridge, side: str) -> float:
-        return max(f.limit_share for f in b.fills() if f.side == side)
+    def rank(b: Bridge) -> tuple[int, float, float]:
+        on_top = sum(f.cable.count * f.cable.od_mm**2 for f in b.on("over"))
+        return len(errors(b.check())), max(f.limit_share for f in b.fills()), on_top
 
-    found = []
-    most = math.ceil(cross.depth_mm - thickness_mm) - 1  # whole mm under, some left over
-    for way in WAYS:
-        lo, hi = 1, most
-        while lo < hi:  # the lowest plate whose under side is no nearer its limit than its top
-            mid = (lo + hi) // 2
-            b = at(way, mid)
-            lo, hi = (lo, mid) if share(b, "under") <= share(b, "over") else (mid + 1, hi)
-        found += [at(way, u).with_spools() for u in {max(1, lo - 1), lo}]
-    if not any(not errors(b.check()) for b in found):
-        # a pulling head may need the plate higher than the fills alone would have it
-        found += [at(way, u).with_spools() for way in WAYS for u in range(1, most + 1)]
-    best = min(found, key=lambda b: (len(errors(b.check())), max(share(b, s) for s in SIDES),
-                                     b.under_mm))  # fmt: skip
-    return Proposal(best, before,
-                    f"Two flows cross in {cross.name} and fill its middle {middle.fill_pct:.1f}%, "
-                    f"where {busy_pct:g}% or more calls for a bridge.")  # fmt: skip
+    return Proposal(min((with_over(way) for way in WAYS), key=rank), before,
+                    f"Two flows cross in {cross.name} and fill its middle {middle.fill_pct:.1f}%: "
+                    f"from {busy_pct:g}% a bridge is worth a look.")  # fmt: skip

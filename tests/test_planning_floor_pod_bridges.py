@@ -1,6 +1,8 @@
 """Where a hall plan's trays need a cable bridge (B8 and B9 of the test catalog of #994)."""
 
 import dataclasses
+import subprocess
+import sys
 
 import pytest
 
@@ -58,6 +60,21 @@ def test_the_planner_finds_the_crossings_itself():
             beside = [s.fill.cables for s in c.stretches() if s.fill.pathway == tray
                       and (abs(s.end_mm - x) < 1 or abs(s.start_mm - x) < 1)]  # fmt: skip
             assert beside == [west[place]]
+
+
+def test_a_bridge_is_optional():
+    """Eron, 2026-12-26: a bridge is an accessory. Nothing adds one or counts on one unasked."""
+    c = hall(CROSSING)
+    before = [w.name for w in c.layout.pathways], c.stretches(), c.layout.check()
+    assert bridges(c)
+    assert ([w.name for w in c.layout.pathways], c.stretches(), c.layout.check()) == before
+    code = (
+        "import sys, ictdesign.planning.floor.search, ictdesign.planning.floor.advice, "
+        "ictdesign.planning.floor.hall_file, ictdesign.routing.tray_study\n"
+        "print([m for m in sys.modules if 'bridge' in m and m.startswith('ictdesign')])"
+    )
+    got = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert got.stdout.strip() == "[]"
 
 
 def test_no_bridge_in_a_hall_whose_flows_dont_cross():

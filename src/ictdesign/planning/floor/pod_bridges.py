@@ -1,4 +1,4 @@
-"""Where a hall plan's trays need a cable bridge (#994).
+"""Where a cable bridge is worth a look in a hall plan's trays (#994).
 
 ``bridges`` goes through every place where the row trays or a cross tray meet a backbone tray,
 works out which cables go straight on and which turn there, and proposes a
@@ -56,15 +56,16 @@ class HallBridge:
 
 
 def bridges(cabling: PodCabling, *, busy_pct: float = BUSY_PCT,
-            thickness_mm: float = THICKNESS_MM,
+            under_mm: float | None = None, thickness_mm: float = THICKNESS_MM,
             over_mm: float | None = None) -> list[HallBridge]:  # fmt: skip
-    """The cable bridges a hall's trays call for.
+    """The places in a hall where a cable bridge is worth a look. It changes nothing in the plan or
+    its fills: a bridge is an optional accessory.
 
     Parameters
     ----------
     cabling
         The hall's cables in its trays, from ``pod_cables.cabling``.
-    busy_pct, thickness_mm, over_mm
+    busy_pct, under_mm, thickness_mm, over_mm
         As for ``pathways.bridges.propose``.
 
     Returns
@@ -83,8 +84,15 @@ def bridges(cabling: PodCabling, *, busy_pct: float = BUSY_PCT,
         cross = _cross(name, met[0], trays[across], turned)
         for tier in sorted({t for n, t in cabling._runs if n in (*along, across)}):
             flows = _flows(cabling, tier, at, along, across, turned)
-            got = propose(cross, flows, busy_pct=busy_pct, thickness_mm=thickness_mm,
-                          over_mm=over_mm, standard=cabling.standard)  # fmt: skip
+            got = propose(
+                cross,
+                flows,
+                busy_pct=busy_pct,
+                under_mm=under_mm,
+                thickness_mm=thickness_mm,
+                over_mm=over_mm,
+                standard=cabling.standard,
+            )
             if got:
                 x, y, *_ = cabling.plan.rows.room.in_building((*at, *at))
                 out.append(HallBridge(name, tier, (x, y), got))

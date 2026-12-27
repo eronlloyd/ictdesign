@@ -1,19 +1,22 @@
 ---
 index: 117
-summary: "a plate in a cross fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a drawing to scale, and where a hall needs one."
+summary: "an optional plate over a cross fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a drawing to scale, and where in a hall one is worth a look."
 ---
 
 # Keep crossing cables apart with a cable bridge
 
 Where two trays cross, the cables that go straight on lie over each other in the middle of the
 fitting, and get harder to trace and to pull out with every one added. A **cable bridge** is a plate
-set into the cross fitting, on the same tray tier. One tray's cables pass over it and the other's run
-under it. Those that turn on top go round **routing spools** and drop off the plate's curved edges.
+over the cross fitting, on the same tray tier. It sits at the top of the tray's sides, so the cables
+under it keep the tray's full depth. The other tray's cables pass over it. Those that turn on top go
+round **routing spools** and drop off the plate's curved edges.
 
-[`pathways.bridges`](../reference/pathways/bridges.md) checks one, and proposes one where it is
-worth having.
+A bridge is an optional accessory, mostly added where an intersection is congested. No layout, tray
+fill or [search](search-a-hall.md) adds one or counts on one: you ask for it.
+[`pathways.bridges`](../reference/pathways/bridges.md) checks one, and suggests one where it is worth
+having.
 
-## Let it propose a bridge
+## Ask whether a crossing is congested
 
 Describe the fitting and what runs through it. A `Flow` joins two of the fitting's arms. The counts
 here are made up:
@@ -31,14 +34,15 @@ here are made up:
 ... ]
 >>> got = propose(cross, flows)
 >>> got.reason
-'Two flows cross in Row 3 and fill its middle 40.2%, where 25% or more calls for a bridge.'
+'Two flows cross in Row 3 and fill its middle 40.2%: from 25% a bridge is worth a look.'
 >>> got.works, got.bridge.under_mm, [f.side for f in got.bridge.flows]
-(True, 62, ['under', 'over', 'over'])
+(True, 152.4, ['over', 'under', 'over'])
 ```
 
 Without a plate, the fills of the two flows that cross add up in the middle. The 25 % is
 [the target for a new tray](../reference/pathways/tray.md) in TIA-569 practice. Change it with
-`busy_pct`. Cables that only turn can keep to their own corners, so they never call for a bridge.
+`busy_pct`. Cables that only turn can keep to their own corners, so they alone never lead to a
+bridge: `propose` returns `None`.
 
 ## Draw it
 
@@ -51,42 +55,43 @@ in a section along each tray:
 ```
 
 <!-- output: d as cable-bridge.svg -->
-![A plate across a cross fitting in plan, the row's cords dashed under it, the backbone's over it, and turning cords round a black spool at the corner; two sections show the plate's height, and a table each side's fill](images/cable-bridge.svg)
+![A plate across a cross fitting in plan, the backbone's cords dashed under it, the row's over it, and turning cords round a black spool at the corner; two sections show the plate at the top of the tray's sides, and a table each side's fill](images/cable-bridge.svg)
 
-## Know what a plate doesn't do
+## See what it changes
 
-A plate keeps cables apart. It doesn't make room for more. The two sides share the tray's depth, less
-the plate, so each is fuller than the tray was:
+With the plate in, the two flows no longer add up. The middle of the fitting is as full as the fuller
+tray:
 
 ```pycon
 >>> [(f.place, f.fill_pct) for f in got.before]
 [('west', 22.81), ('east', 18.25), ('north', 21.91), ('south', 25.56), ('middle', 40.16)]
->>> [(f.side, f.place, f.fill_pct) for f in got.after if f.fill_pct > 40]
-[('over', 'south', 44.58), ('under', 'west', 44.86), ('under', 'east', 44.86)]
+>>> [(f.side, f.place, f.fill_pct) for f in got.after]
+[('over', 'west', 22.81), ('over', 'east', 18.25), ('over', 'south', 3.65), ('under', 'north', 21.91), ('under', 'south', 21.91)]
 ```
 
-When a cross is too full for any plate, the best one comes back with what is wrong with it. Use a wider
-fitting or another tray tier there. If your product lets the cables on top ride above the rails, give
-the height they may take as `over_mm`:
+The trays on either side of the plate still carry every cable, so [their own fill](tray-branches.md)
+has to be within its limit with or without a bridge.
+
+The cables on top have no tray sides to hold them. They are given as much height as the tray is deep,
+which is an assumption, and the plate is 3 mm thick, which is a placeholder. Take both from your
+product's sheet. With less height on top, the same crossing may not fit:
 
 ```pycon
->>> full = [
-...     Flow("Row cords", cords(6000), "west", "east"),
-...     Flow("Backbone cords", cords(6000), "north", "south"),
-... ]
->>> propose(cross, full).works, propose(cross, full, over_mm=120).works
-(False, True)
+>>> low = propose(cross, flows, over_mm=60)
+>>> low.works
+False
+>>> print(low.problems[0])
+error (fill): Row 3: over the plate, at the west arm, 3,000 cables fill 57.9% against a limit of 50.0%.
 ```
 
 ## Check a bridge of your own
 
-Give `Bridge` the plate and the spools you have in mind. The plate is 3 mm thick unless you say
-otherwise: that is a placeholder, so take the sizes from your product's sheet. A spool has to be at least
+Give `Bridge` the plate and the spools you have in mind. A spool has to be at least
 as large as the largest of the least bend radii that turn round it:
 
 ```pycon
 >>> from ictdesign.pathways.bridges import Bridge, Spool
->>> mine = Bridge(cross, got.bridge.flows, under_mm=62, spools=[Spool(-400, 325, 20)])
+>>> mine = Bridge(cross, got.bridge.flows, spools=[Spool(-400, 325, 20)])
 >>> for problem in mine.check():
 ...     print(problem)
 error (bend): Turning cords turns from west to south round a spool of 20.0 mm radius: it needs at least 30.0 mm.
@@ -98,7 +103,7 @@ It also checks each side's fill, that every cable and pulling head is low enough
 bend over the plate's edges, and that the spools fit in the fitting and leave the straight cables their
 width.
 
-## Find where a hall needs them
+## Find the congested crossings of a hall
 
 [`planning.floor.pod_bridges`](../reference/planning/floor/pod_bridges.md) goes through every crossing of
 a [hall plan with its cables laid](pods-and-trays.md#fill-the-trays):
