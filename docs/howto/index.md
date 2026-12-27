@@ -116,6 +116,9 @@ package covers.
   bridge between beams where there is nothing to hang from.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
+- [Reserve areas of a hall's floor](reserve-floor-areas.md): name a hall's floor tiles as a grid and
+  keep areas free for a parked lift, staging or later growth: by tiles, by an exact corner and size,
+  or near a door, checked against cabinets, corridors, walks and floor load.
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
   the design, event by event, with bends told from splices and both directions averaged, in Python
   or with `ictutils otdr`.
