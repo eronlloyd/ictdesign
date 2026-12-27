@@ -381,6 +381,9 @@ uv run zensical serve
   first paragraph, so open a page by saying what it covers. Then
   `uv run python scripts/check_docs_weight.py` checks that every page is listed and described
   and that no page or menu is too heavy. If a page reaches the limit, split it.
+- The home page's newest posts and releases aren't written by hand. After a build,
+  `uv run python scripts/docs_home.py` fills them in from the built blog and releases pages, and
+  the daily build does the same, so a post shows there on its date.
 - `uv run python scripts/check_docs_links.py` follows every link inside the built site. The strict
   build misses links in text that a page includes from another file, such as the changelog: write
   those in full (`https://www.ictdesign.dev/howto/ifc/`), so they work on GitHub too.
