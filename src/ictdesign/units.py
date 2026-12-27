@@ -441,6 +441,22 @@ def l_to_us_gal(value: float) -> float:
     return value / L_PER_US_GAL
 
 
+def cfm_to_m3_per_h(value: float) -> float:
+    """Cubic feet per minute to cubic meters per hour.
+
+    Parameters
+    ----------
+    value
+        The value, in ft³/min.
+
+    Returns
+    -------
+    float
+        The value, in m³/h.
+    """
+    return value * 60 * M_PER_FT**3
+
+
 def psf_to_pa(value: float) -> float:
     """Pounds-force per square foot to pascals (a wind pressure).
 

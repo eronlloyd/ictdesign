@@ -124,8 +124,12 @@ class Grid:
         column grid (the bay south-east of column line 3 and grid line B)."""
         i, j = self.cell(x, y)
         if self.kind == "tiles":
-            return f"{self.x_label(i)}{self.y_label(j)}"
+            return self.tile_name(i, j)
         return f"{self.y_label(j)}-{self.x_label(i)}"
+
+    def tile_name(self, i: int, j: int) -> str:
+        """The name of the tile in column ``i`` and row ``j``, both from 0."""
+        return f"{self.x_label(i)}{self.y_label(j)}"
 
     def point(self, location: str) -> Point:
         """The north-west corner of a tile, from its location (``AB03``)."""

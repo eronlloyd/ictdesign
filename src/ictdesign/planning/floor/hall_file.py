@@ -7,7 +7,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[room]``: a building model to read (``ifc``, and the ``space`` of a building with several
   rooms), or a made-up rectangle with its columns and doors while there is no model;
 * ``[pods]``: what an SU, a pod and an MDA are made of;
-* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``);
+* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``), and the
+  stock lengths it comes in, for the bill of materials (``planning.floor.cable_bom``);
 * ``[[cable]]``: which cabinets send how many of them to which, and in which ``fabric`` when the
   hall has several (``planning.floor.fabrics``);
 * ``fabric_maps``: files beside it, each with the assemblies and cables of one fabric
@@ -27,6 +28,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``planning.floor.racking``); leave it out and they hang from the building;
 * ``[ceiling]``: makers' structural ceilings to try the hung trays' load on
   (``supports.makers_grids``);
+* ``[raised_floor]``: the raised floor the cabinets stand on, its panel and what each kind of
+  cabinet weighs when full (``planning.floor.raised``); its tiles are those of ``[grid]``. Leave it
+  out and they stand on the slab. Every height in the file is over the raised floor;
 * ``[cameras]``: security cameras at the doors and over the floor, and what they must do
   (``planning.floor.cameras``); leave it out and there are none;
 * ``[wireless]``: Wi-Fi access points, and how strong the signal must be over the floor
@@ -73,7 +77,7 @@ from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
 from ...supports.makers_grids import GridCheck, choose
 from ...supports.strut import SupportError
-from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
+from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
 from .cameras import CameraNeeds, CameraPlan, place_cameras
 from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
@@ -83,15 +87,16 @@ from .lights import LightNeeds, LightPlan, place_lights
 from .pod_cables import PodCable, _known
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
+from .raised import HallRaisedFloor, RaisedHall, check_raised
 from .rows import Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT
 
-__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallCable", "HallCeiling",
-           "HallContainment", "HallDistribution", "HallEquipment", "HallFile", "HallGrid",
-           "HallPods", "HallRoom", "HallSearch", "HallThing", "example", "example_texts", "load",
-           "load_map", "loads", "write_example"]  # fmt: skip
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
+           "HallCeiling", "HallContainment", "HallDistribution", "HallEquipment",
+           "HallFile", "HallGrid", "HallPods", "HallRoom", "HallSearch", "HallThing", "example",
+           "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
 MAP_FORMAT = "ictdesign.fabric-map"
@@ -160,6 +165,14 @@ class HallPods:
 
 
 @dataclass(frozen=True, slots=True)
+class HallAssembly(StudyAssembly):
+    """A cable assembly, as ``routing.tray_records.StudyAssembly`` has it, and the stock lengths it
+    comes in (``lengths_m``). With none, the bill of materials lists its routed lengths."""
+
+    lengths_m: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HallCable:
     """What cabinets ``a`` send to cabinets ``b``, as ``planning.floor.pod_cables.PodCable`` has
     it, with the name of its ``assembly``. In a fabric map, ``fabric`` is the map's."""
@@ -180,7 +193,7 @@ class FabricMap:
     ``name``, each ``assembly`` and each ``cable``, as a hall's file has them."""
 
     name: str
-    assembly: tuple[StudyAssembly, ...]
+    assembly: tuple[HallAssembly, ...]
     cable: tuple[HallCable, ...]
 
 
@@ -259,7 +272,7 @@ class HallFile:
     rules: str
     room: HallRoom
     pods: HallPods
-    assembly: tuple[StudyAssembly, ...] = ()
+    assembly: tuple[HallAssembly, ...] = ()
     cable: tuple[HallCable, ...] = ()
     fabric_maps: tuple[str, ...] = ()
     scenario: tuple[Scenario, ...] = ()
@@ -272,6 +285,7 @@ class HallFile:
     distribution: HallDistribution | None = None
     racking: HallRacking | None = None
     ceiling: HallCeiling | None = None
+    raised_floor: HallRaisedFloor | None = None
     cameras: CameraNeeds | None = None
     wireless: WirelessNeeds | None = None
     lights: LightNeeds | None = None
@@ -360,6 +374,9 @@ class HallFile:
         r = self.room
         if r.distributed_kn_m2 is not None:
             floor = replace(floor, distributed_kn_m2=r.distributed_kn_m2)
+        if up := self.raised_floor:
+            tile = _mm((self.grid or HallGrid()).tile, "grid: tile")
+            floor = replace(floor, raised_floor_mm=up.height_mm, tile_mm=tile)
         return replace(floor, rolling_kn=r.rolling_kn)
 
     def floor_grid(self, layout: Layout) -> FloorGrid:
@@ -567,6 +584,37 @@ class HallFile:
         want = self.racking
         return best_racking([plan], lambda _: layout, want)[0] if want else None
 
+    def check_floor(self, plan: PodPlan, layout: Layout,
+                    routes: Sequence[EquipmentRoutes] | None = None
+                    ) -> RaisedHall | None:  # fmt: skip
+        """The raised floor of ``[raised_floor]`` under a layout (``raised.check_raised``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, with its racking up and its areas in place.
+        routes
+            Its ``equipment_routes``, when they were found already.
+
+        Returns
+        -------
+        RaisedHall | None
+            The floor to lay and what is wrong with it, or None when the file has none.
+
+        Raises
+        ------
+        RuleError
+            The floor can't be laid.
+        """
+        if self.raised_floor is None:
+            return None
+        return check_raised(layout, self.floor_grid(layout), self.raised_floor,
+                            kinds={c.name: c.kind for c in plan.cabinets()}, areas=self.area,
+                            routes=self.equipment_routes(layout) if routes is None else routes
+                            )  # fmt: skip
+
     def cables(self) -> list[PodCable]:
         """The cables, its own and its fabric maps', each with its assembly and its fabric.
 
@@ -597,7 +645,7 @@ class HallFile:
             raise RuleError("\n".join(wrong))
         return out
 
-    def _cables(self, assemblies: Sequence[StudyAssembly], cables: Sequence[HallCable],
+    def _cables(self, assemblies: Sequence[HallAssembly], cables: Sequence[HallCable],
                 fabric: str) -> tuple[list[PodCable], list[str]]:  # fmt: skip
         """The cables of this file, or of one fabric's map, and what is wrong with them."""
         wrong: list[str] = []
@@ -631,6 +679,36 @@ class HallFile:
                 except RuleError as e:
                     wrong.append(f"cable[{i}]: {e}")
         return out, wrong
+
+    def assemblies(self) -> dict[str, HallAssembly]:
+        """Every assembly by its name, its own and its fabric maps'.
+
+        Raises
+        ------
+        RuleError
+            A fabric map can't be read, or two assemblies share a name and differ.
+        """
+        out: dict[str, HallAssembly] = {}
+        maps = [load_map(Path(self.folder) / file) for file in self.fabric_maps]
+        for a in (*self.assembly, *(a for m in maps for a in m.assembly)):
+            if out.setdefault(a.name, a) != a:
+                raise RuleError(f"Two assemblies are named {a.name}, and they differ.")
+        return out
+
+    def stock_lengths(self) -> dict[str, tuple[float, ...]]:
+        """The stock lengths of each assembly that has some, for ``cable_bom.cable_bill``.
+
+        Raises
+        ------
+        RuleError
+            As ``assemblies``, or a length isn't over 0.
+        """
+        out = {name: a.lengths_m for name, a in self.assemblies().items() if a.lengths_m}
+        for name, lengths in out.items():
+            if not min(lengths) > 0:
+                raise RuleError(f"assembly {name}: a stock length is over 0 m, "
+                                f"not {min(lengths):g} m.")  # fmt: skip
+        return out
 
     def _kinds(self) -> list[str]:
         """Every kind of rack the hall has."""
@@ -730,6 +808,7 @@ class HallFile:
         d = self.distribution
         areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
         cables, planned = self.cables(), self.planned()
+        self.stock_lengths()  # say what is wrong with them before the search
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
         gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}

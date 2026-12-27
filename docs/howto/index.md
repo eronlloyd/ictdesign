@@ -79,12 +79,12 @@ package covers.
 - [Hang a ceiling grid of strut](ceiling-grid.md): a grid of channel laid out around a room's
   columns and beams, what hangs from it, the load on every anchor for the structural engineer, and a
   bridge between beams where there is nothing to hang from.
-- [Run patch cords in fiber raceway](fiber-raceway.md): the closed plastic duct that carries patch
-  cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what
-  it takes, the parts list and the 3D model.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
+- [Run patch cords in fiber raceway](fiber-raceway.md): the closed plastic duct that carries patch
+  cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what
+  it takes, the parts list and the 3D model.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
@@ -196,6 +196,9 @@ package covers.
 - [Hang cameras, access points and lights](hall-devices.md): security cameras, Wi-Fi access points
   and lights over a planned hall: how many, where each can hang, and what they leave uncovered, too
   weak or too dark.
+- [Count the cables to buy for a hall](cable-bom.md): turn a hall plan's routed cables into a bill
+  of materials: how many of each assembly in each stock length, by fabric, with the runs no stock
+  length reaches.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
@@ -209,6 +212,12 @@ package covers.
 - [Bond a raised floor](raised-floor-bonding.md): bond a raised floor: a grid of conductors clamped
   to the pedestals, tied to the room's busbar, with a bond of its own for each rack and tray,
   checked, drawn and listed.
+- [Put a hall plan on a raised floor](raised-floor-hall.md): stand a planned hall on a raised floor:
+  the panels under every cabinet and along the way in, the tiles that need a stronger panel or more
+  pedestals, and racking posts that go through to the slab.
+- [Cool a room through a raised floor](raised-floor-airflow.md): cool racks through a raised floor:
+  the air through a panel at a pressure, enough airflow panels in each cold aisle for the heat of
+  its racks, what leaks, and how much of the space under the floor the trays take.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

@@ -178,6 +178,11 @@ class FloorGrid:
         """The side of the smallest square it names."""
         return self.tile_mm / self.split
 
+    @property
+    def origin_mm(self) -> Point:
+        """The corner of the first tile, A1, whole or cut: at the walls, or behind them."""
+        return snap(self._origin(0)), snap(self._origin(1))
+
     def _origin(self, axis: int) -> float:
         """Where the first row or column of tiles begins: at the wall, or behind it."""
         off = math.fmod(self.start_mm[axis], self.tile_mm)
