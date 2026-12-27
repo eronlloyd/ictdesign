@@ -184,6 +184,9 @@ package covers.
 - [Lay several fabrics over one hall](fabric-maps.md): lay the cables of several networks over one
   hall, keep each in a file that halls share, turn them on and off in scenarios, and see which one
   fills a tray.
+- [Count the cables to buy for a hall](cable-bom.md): turn a hall plan's routed cables into a bill
+  of materials: how many of each assembly in each stock length, by fabric, with the runs no stock
+  length reaches.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.

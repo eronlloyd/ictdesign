@@ -39,6 +39,7 @@ mdas = 2
 name = "MPO cord"
 build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 30 m"
 od_mm = 3.0
+# lengths_m = [5, 10, 15, 20, 30]           # the stock lengths it comes in, for the cables to buy
 
 [[assembly]]
 name = "MPO trunk"
@@ -82,7 +83,7 @@ tray_tier = 2
 #
 # [[scenario]]
 # name = "Day one"
-# fabrics = ["Production"]                  # [search] scenario = "Day one" plans for it; all are on if not
+# fabrics = ["Production"]                  # the search can plan for one by its name; all are on if not
 
 # To close the hot or the cold aisles, take the marks off these lines. The search is the same.
 # [containment]
