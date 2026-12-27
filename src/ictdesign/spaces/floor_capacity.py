@@ -17,26 +17,40 @@ from .racks import Rack
 
 def _aisles(layout: Layout) -> list[tuple[str, str, str, float, Box]]:
     """The aisles between rows facing north and south, as ``Layout.aisles`` gives them."""
-    out = []
     rows: dict[str, list[PlacedRack]] = {}
+    alone = []  # racks in no such row, which can still stand in an aisle
     for p in layout.racks:
         if p.group and p.facing in ("north", "south"):
             rows.setdefault(p.group.slug, []).append(p)
+        else:
+            alone.append(p.box_mm)
+    boxes = {a: [p.box_mm for p in row] for a, row in rows.items()}
+    round_ = {a: _bounds(some) for a, some in boxes.items()}
     kinds = {("south", "north"): "cold", ("north", "south"): "hot"}
+
+    def clear(aisle: Box) -> bool:
+        return not any(boxes_overlap(b, aisle) for b in alone) and not any(
+            boxes_overlap(b, aisle) for a, some in boxes.items() if boxes_overlap(round_[a], aisle)
+            for b in some)  # fmt: skip
+
+    out = []
     for a, ra in rows.items():
         for b, rb in rows.items():
             kind = kinds.get((ra[0].facing, rb[0].facing))
             if not kind:
                 continue
-            ya = max(p.box_mm[3] for p in ra)
-            yb = min(p.box_mm[1] for p in rb)
-            x0 = max(min(p.box_mm[0] for p in ra), min(p.box_mm[0] for p in rb))
-            x1 = min(max(p.box_mm[2] for p in ra), max(p.box_mm[2] for p in rb))
+            ya, yb = round_[a][3], round_[b][1]
+            x0, x1 = max(round_[a][0], round_[b][0]), min(round_[a][2], round_[b][2])
             if yb <= ya or x1 <= x0:
                 continue
-            if not any(boxes_overlap(p.box_mm, (x0, ya, x1, yb)) for p in layout.racks):
+            if clear((x0, ya, x1, yb)):
                 out.append((a, b, kind, yb - ya, (x0, ya, x1, yb)))
     return out
+
+
+def _bounds(boxes: list[Box]) -> Box:
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes),
+            max(b[2] for b in boxes), max(b[3] for b in boxes))  # fmt: skip
 
 
 def _perforations(layout: Layout, per_rack: int) -> list[Point]:

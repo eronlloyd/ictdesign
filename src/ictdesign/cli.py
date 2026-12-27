@@ -669,7 +669,7 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
             found = advice.now
     except (ICTDesignError, OSError) as e:
         raise InputError(str(e)) from None
-    files = _hall_files(found.designs, args) if args.out else []
+    files = _hall_files(hall, found.designs, args) if args.out else []
     data, text = _hall_data(hall, how["rules"], found, advice)
     data["files"] = files
     if files:
@@ -682,7 +682,7 @@ def _goals(rules, got) -> str:
     return ", ".join(f"{g.name.lower()} {got[g.id]:g}" for g in rules.goals)
 
 
-def _hall_files(designs, args) -> list[str]:
+def _hall_files(hall, designs, args) -> list[str]:
     """Each layout as a record, and a plan of the best with how full its trays are."""
     from .draw import svg_file
     from .planning.floor.pod_cables import add_fills
@@ -696,13 +696,13 @@ def _hall_files(designs, args) -> list[str]:
         raise InputError(f"cannot write {folder}: {e.strerror}") from None
     for n, d in enumerate(designs, 1):
         files.append(str(folder / f"layout-{n}.json"))
-        _write(files[-1], (dumps(d.layout) + "\n").encode())
+        _write(files[-1], (dumps(hall.close(d.layout)) + "\n").encode())
     n = len(designs)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
     if designs:
         best = designs[0]
-        plan = floor_plan(best.layout, clearances=False, problems=False)
+        plan = floor_plan(hall.close(best.layout), clearances=False, problems=False)
         files.append(str(folder / "layout-1.svg"))
         _write(files[-1], svg_file(add_fills(plan, best.cabling)))
     return files
@@ -726,6 +726,7 @@ def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
     if found.designs:
         notes += _too_short(found.designs[0].cabling)
+        notes += _closed(hall, rules, found.designs[0].layout)
     data = {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most, "layouts": layouts,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
@@ -763,6 +764,25 @@ def _too_short(cabling) -> list[str]:
     return [f"{name} is {a.length_m:g} m long, and its longest run is {need[name]:.1f} m."
             for name, a in cabling.assemblies.items()
             if a.length_m is not None and need.get(name, 0) > a.length_m]  # fmt: skip
+
+
+def _closed(hall, rules, layout) -> list[str]:
+    """What closing the best layout's aisles takes, and the first thing of each kind in its way."""
+    from .spaces.containment import closures, open_rows
+
+    if hall.containment is None:
+        return []
+    kind, closed = hall.containment.aisle, hall.close(layout)
+    aisles, left = closures(closed), len(open_rows(closed, kind))
+    blanks = sum(len(c.blanks) for c in aisles)
+    notes = [f"{_count(len(aisles), f'{kind} aisle')} closed, "
+             f"with {_count(blanks, 'blanking panel')}; "
+             f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
+    kinds: dict[str, list[str]] = {}
+    for p in hall.check_closed(closed, rules):
+        kinds.setdefault(p.kind, []).append(p.message)
+    return notes + [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "")
+                    for m in kinds.values()]  # fmt: skip
 
 
 # --- packages -----------------------------------------------------------------------------------

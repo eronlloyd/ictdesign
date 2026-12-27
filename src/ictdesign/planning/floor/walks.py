@@ -39,6 +39,7 @@ from itertools import pairwise, product
 from ...draw import Circle, Drawing, Layer, Polyline, Text
 from ...geometry.plan import Box, Point, bounding_box, inside
 from ...routing.core import Found, search
+from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
 from .rules import RuleError
@@ -53,11 +54,13 @@ Spot = tuple[int, int]  # a place where two lines cross: the numbers of its x an
 @dataclass(frozen=True, slots=True)
 class Walk:
     """A walk to a ``door``: its ``length_mm``, and the ``points`` it starts at, turns at and ends
-    at."""
+    at. ``containment_doors`` counts the doors of contained aisles it goes through on the way
+    (``spaces.containment``), which make it no longer."""
 
     door: str
     length_mm: float
     points: tuple[Point, ...]
+    containment_doors: int = 0
 
     @property
     def length_m(self) -> float:
@@ -250,6 +253,8 @@ class _Open:
         self.solid = [(a - half, b - half, c + half, d + half) for a, b, c, d in solid]
         self.doors = [(k.name, *_doorstep(_whole(bounding_box(k.outline)), outline, half))
                       for k in doors]  # fmt: skip
+        self.gates = [(a, b) for c in closures(layout) if c.containment.doors
+                      for a, b, _ in c.ends()]  # fmt: skip
         xs = {x0 + half, x1 - half}
         ys = {y0 + half, y1 - half}
         for a, b, c, d in self.solid:
@@ -408,7 +413,16 @@ class _Open:
             if len(points) > 1 and _straight(points[-2], points[-1], q):
                 points.pop()
             points.append(q)
-        return Walk(name, long, tuple(points))
+        through = sum(_through(p, q, *gate) for p, q in pairwise(points) for gate in self.gates)
+        return Walk(name, long, tuple(points), through)
+
+
+def _through(p: Point, q: Point, a: Point, b: Point) -> bool:
+    """Whether a straight stretch goes through the opening from ``a`` to ``b``."""
+    flat = 0 if a[0] == b[0] else 1  # which of x and y the opening keeps
+    lo, hi = sorted((p[flat], q[flat]))
+    return lo < a[flat] <= hi and p[1 - flat] == q[1 - flat] and (
+        a[1 - flat] < p[1 - flat] < b[1 - flat])  # fmt: skip
 
 
 def _apart(p: Point, q: Point) -> float:

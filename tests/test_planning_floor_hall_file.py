@@ -10,6 +10,7 @@ from ictdesign.cli import main
 from ictdesign.planning.floor.hall_file import example, load, write_example
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
+from ictdesign.spaces.containment import closures
 from ictdesign.spaces.floor import Layout
 
 SMALL = """
@@ -120,6 +121,42 @@ def test_the_notes_say_what_to_doubt(folder):
     assert "Note: Cord is 5 m long, and its longest run is " in out
 
 
+def test_nothing_is_closed_unless_the_file_asks(folder):
+    code, out, _ = run(folder / "hall.toml", "-o", folder / "out")
+    assert code == 0
+    assert "aisle closed" not in out
+    assert "aisles closed" not in out
+    assert serialize.load(folder / "out" / "layout-1.json").containment == []
+    hall = load(folder / "hall.toml")
+    assert hall.check_closed(hall.layout()) == []
+
+
+def test_the_aisles_are_closed_when_the_file_asks(folder):
+    before = json.loads(run(folder / "hall.toml", "--json")[1])
+    file = edit(folder, "[search]", '[containment]\naisle = "cold"\nswing = true\n[search]')
+    _, out, _ = run(file, "-o", folder / "out", "--json")
+    data = json.loads(out)
+    assert (data["layouts"], data["search"]) == (before["layouts"], before["search"])
+    saved = serialize.load(folder / "out" / "layout-1.json")
+    closed = closures(saved)
+    assert closed
+    assert all(c.containment.kind == "cold" and c.leaf_mm for c in closed)
+    assert f"{len(closed)} cold aisle" in " ".join(data["notes"])
+    assert "Contained cold aisle" in (folder / "out" / "layout-1.svg").read_text()
+    # the corridor is measured against the rules' narrowest, and only the first is written out
+    wrong = [p for p in load(file).check_closed(saved) if p.kind == "corridor"]
+    assert wrong
+    assert "keep 1830 mm" in wrong[0].message
+    (note,) = [n for n in data["notes"] if n.startswith(wrong[0].message)]
+    assert note == wrong[0].message + f" So for {len(wrong) - 1} more."
+
+
+def test_a_roof_over_the_ceiling_is_noted(folder):
+    file = edit(folder, "[search]", '[containment]\naisle = "hot"\nheight_mm = 4001\n[search]')
+    said = "Hot aisle 1 is 4001 mm tall, over the 4000 mm clear height. So for 3 more."
+    assert said in run(file)[1]
+
+
 def test_a_room_that_holds_nothing_is_an_error_that_says_why(folder):
     code, _, err = run(edit(folder, "17600", "4000"))
     assert code == 2
@@ -174,6 +211,7 @@ def test_the_room_can_come_from_one_space_of_a_building_model(folder):
         ('rules = "rules.toml"', 'rules = "rules.toml"\ncabinet = "box"', "cabinet: "),
         ('rules = "rules.toml"', 'rules = "rules.toml"\nfolder = "/"', "not something the file"),
         ('name = "Small hall"', "name = ", "can't be read as TOML"),
+        ("[search]", '[containment]\naisle = "warm"\n[search]', "containment.aisle: "),
         ("quantity = 27", "quantity = 0", "cable[0]: "),
     ],
 )
