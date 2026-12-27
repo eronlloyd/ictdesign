@@ -62,7 +62,8 @@ Each area has a color of its own on the plan:
 
 A rule can also find more pods. Without one, each MDA takes a main corridor of its own, so that no
 single corridor's trays carry every trunk. This rule puts both beside one corridor. Weigh the pods
-against the trunks that then share one backbone tray, and against the routes that no longer run apart.
+against the trunks that then share one backbone tray, and against
+[the routes that no longer run apart](diverse-trunks.md).
 
 ## Use the hall's own row numbers
 
