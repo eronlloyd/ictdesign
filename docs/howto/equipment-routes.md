@@ -1,5 +1,6 @@
 ---
 index: 119
+group: "Spaces and data halls"
 summary: "find how a crated cabinet or a lift gets from a hall's door to every rack: the longest route, its tightest place, and the racks it can't get to, with the door, column, tray or turn that stops it."
 ---
 
@@ -100,7 +101,7 @@ The floor has no rolling load: Tall crate puts up to 5.9 kN on one wheel.
 ```
 
 [Closed aisles](close-the-aisles.md) count too: a load has to fit through their doors and under their
-roofs.
+roofs. [Reserved areas](reserve-floor-areas.md) are in the way of one as a column is.
 
 ## Check the floor
 

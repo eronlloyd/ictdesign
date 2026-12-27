@@ -28,7 +28,8 @@ TIA, BICSI, IEEE and ITU-T:
   that `network.rail`, `planning` and the fabric fiber counts build on (`data/superpods.toml`,
   `data/racks.toml`, `data/transceivers.toml`). [`su_cables.toml`](../reference/data/su_cables.md)
   adds the cords and optics one scalable unit takes, read by
-  [`network.su_cables`](../reference/network/su_cables.md).
+  [`network.su_cables`](../reference/network/su_cables.md), and drawn as the
+  [NVIDIA cable sheets](../resources/nvidia-cable-sheets.md).
 - **AMD:** the Helios rack-scale platform gives its compute trays, scale-out ports and
   switches, provisional until AMD publishes its reference architecture in full.
 - **OCP:** where an OCP document applies, it is the primary reference for AI hall layout,

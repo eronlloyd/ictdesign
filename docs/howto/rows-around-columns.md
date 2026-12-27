@@ -1,5 +1,6 @@
 ---
 index: 105
+group: "Spaces and data halls"
 summary: "a room's columns and doors from its IFC file or a column grid, the aisles, corridors and row lengths to keep, and the lines and rows that hold the most cabinets around them, drawn as a floor plan."
 ---
 
@@ -151,4 +152,5 @@ row-max: missing; the search for rows needs it
 row-min: missing; the search for rows needs it
 ```
 
-`beside-column`, `wall`, `door-swing`, `column-gap` and `tray-gap` may be set too.
+`beside-column`, `wall`, `door-swing`, `column-gap` and `tray-gap` may be set too, and so may
+`beside-area`, the floor kept clear between a cabinet and [a reserved area](reserve-floor-areas.md).

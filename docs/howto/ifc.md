@@ -1,5 +1,6 @@
 ---
 index: 70
+group: "Spaces and data halls"
 summary: "cabinets, panels, a cable runway with its supports and cords connected port to port, written as an IFC4X3 file that validates, and read back."
 ---
 

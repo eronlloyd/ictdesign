@@ -53,7 +53,7 @@ import re
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import cache
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .. import data
 from ..draw import INK, MUTED, Arc, Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Text
@@ -62,6 +62,11 @@ from ..lines import LineError, fields, suggest
 from ..precision import EPS, at_least
 from ..problems import Problem as BaseProblem
 from ..units import UnitError, length_mm, read_length
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..parts.assembly import AssemblyType, Level
+    from ..spaces.site import Site
+
 
 __all__ = [
     "IN_MM",
@@ -144,7 +149,7 @@ class HardwarePart:
     slug: str
     label: str
     kind: str
-    level: str
+    level: Level
     diameter_mm: float | None
     width_mm: float
     thickness_mm: float
@@ -371,7 +376,7 @@ class PoleAssembly:
                 out.append((1, p))
         return out
 
-    def assembly_type(self):
+    def assembly_type(self) -> AssemblyType:
         """The assembly as a ``parts.assembly.AssemblyType``, for a bill of materials."""
         from ..parts.assembly import AssemblyType, PartType
         from ..parts.assembly import Line as PartLine
@@ -1699,7 +1704,7 @@ def _span_ends(site) -> dict[str, list[tuple[Any, int]]]:
 
 
 def attachments(
-    site, *, pole_diameter_mm: float | dict[str, float] = DEFAULT_POLE_DIAMETER_MM
+    site: Site, *, pole_diameter_mm: float | dict[str, float] = DEFAULT_POLE_DIAMETER_MM
 ) -> list[PoleHardware]:
     """The hardware each pole of a site needs for its spans and guys: where two spans of a pole
     line meet, the strand passes in a strand clamp (``strand_suspension``); where a span ends,

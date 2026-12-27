@@ -1,5 +1,6 @@
 ---
 index: 260
+group: "Cabling and fiber"
 summary: "which port goes to which, room to room, with a cable schedule and duplex circuits traced for polarity."
 ---
 

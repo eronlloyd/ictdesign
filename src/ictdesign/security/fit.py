@@ -34,6 +34,7 @@ from functools import cache
 from typing import Literal
 
 from ..data import LENGTH_MM, required, rows
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from ..spaces.walls import Wall, WallOpening
 from .doors import DoorError, HardwareSet, Opening, handing, other_side
@@ -113,7 +114,7 @@ def check(
     leaf_mm = opening.width_mm / opening.leaves
     clear_mm = leaf_mm - limit_mm("clear-width-allowance")
     if clear_mm < limit_mm("min-clear-width") - 0.5:
-        add("clear-width", f"a {leaf_mm:g} mm leaf gives about {clear_mm:.0f} mm clear; an "
+        add("clear-width", f"a {leaf_mm:g} mm leaf gives about {fmt(clear_mm, 'mm')} clear; an "
             f"accessible door needs {limit_mm('min-clear-width'):g} mm.", "min-clear-width",
             "warning")  # fmt: skip
 

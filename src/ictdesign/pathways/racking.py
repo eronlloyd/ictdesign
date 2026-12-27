@@ -268,7 +268,9 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
         if k.kind == POST_KIND and k.name in own:
             continue
         high = layout.floor.ceiling_mm if k.z_max_mm is None else k.z_max_mm
-        hit = next((s[3] for s in steel if boxes_overlap(s[0], bounding_box(k.outline))
+        # A reserved area is floor to keep free: beams pass over it, as trays do.
+        solid = steel[: len(posts)] if k.kind == "reserved" else steel
+        hit = next((s[3] for s in solid if boxes_overlap(s[0], bounding_box(k.outline))
                     and s[1] < high and k.z_min_mm < s[2]), None)  # fmt: skip
         if hit:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {k.name} ({k.kind}).",

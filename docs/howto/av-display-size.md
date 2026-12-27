@@ -1,5 +1,6 @@
 ---
 index: 380
+group: "A/V"
 summary: "a conference room's flat panel by the DISCAS methods, a lecture hall's projected image lowered for the front row, and the projector's throw and contrast against the room's light."
 ---
 
@@ -40,7 +41,7 @@ layout. A 65 in panel on the front wall is the first guess:
 ('Boardroom (one table)', 13)
 >>> for p in check(seats, Display("TV", Image.from_diagonal(diagonal_in=65))):
 ...     print(p.message)
-Conference 2.104: seat E1 is 6.88 m from TV; an image 809 mm high at 3 % element height reaches 4.86 m (basic decision making). Use an image at least 1147 mm high.
+Conference 2.104: seat E1 is 6.88 m from TV; an image 809.4 mm high at 3 % element height reaches 4.86 m (basic decision making). Use an image at least 1147 mm high.
 
 ```
 

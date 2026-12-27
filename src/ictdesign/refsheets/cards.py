@@ -39,7 +39,6 @@ from ..draw import (
     Drawing,
     Group,
     Line,
-    Meta,
     Rect,
     Style,
     Text,
@@ -58,6 +57,7 @@ from .layout import (
     LICENSE_URL,
     YEAR,
     ReferenceSheetError,
+    place_logo,
 )
 from .layout import notice as default_notice
 
@@ -91,6 +91,9 @@ def _fit(d: Drawing, body: Drawing, box: tuple[float, float, float, float],
         d.add(*items)
     else:
         d.add(Group(tuple(items), clip=(bx + 0.4, by + 0.4, bw - 0.8, bh - 0.8)))
+
+
+LOGO_MM = 30.0  # the footer logo's width: 120 px of the card's 1200
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,8 +169,7 @@ class LinkCard:
         d.add(Line(m, rule, w - m, rule, stroke=EDGE, width=0.3, layer="frame"))
         d.add(Text(m, foot, self.notice_text(), 4.0, color=MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
-        d.add(Text(w - m, foot, "www.ictdesign.dev", 4.0, color=ACCENT, anchor="end",
-                   valign="baseline", layer="frame", meta=Meta(href=CREDIT_URL)))  # fmt: skip
+        place_logo(d, w - m - LOGO_MM, (rule + h) / 2, LOGO_MM, styles)
         top = m + 1.0
         text_w = w - 2 * m if self.body is None else 0.4 * (w - 2 * m)
         y = top
@@ -326,8 +328,7 @@ class ReleaseCard:
         foot = h - 6.0
         d.add(Text(m, foot, self.notice_text(), 3.6, color=GROUND_MUTED, anchor="start",
                    valign="baseline", layer="frame"))  # fmt: skip
-        d.add(Text(w - m, foot, "www.ictdesign.dev", 4.6, color=GROUND_ACCENT, anchor="end",
-                   valign="baseline", layer="frame", meta=Meta(href=CREDIT_URL)))  # fmt: skip
+        place_logo(d, w - m - LOGO_MM, h - 6.3, LOGO_MM, styles, dark=True)
         return d, styles, foot - 7.0
 
     def _masthead(self, d: Drawing, x: float, y: float, width: float, *,

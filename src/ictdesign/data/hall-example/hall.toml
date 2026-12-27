@@ -100,5 +100,31 @@ tray_tier = 2
 # gap_mm = 120                              # in the row, for each post
 # bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
 
+# Which distribution area each kind of rack is in, and which rows an area may stand in. This gives the
+# MDA the first four rows where pod 1 would start; the pod takes the rows that follow.
+# [distribution]
+# racks = {SPINE = "HDA"}                   # the others keep the usual: a pod's shared racks HDA, SUs EDA
+#
+# [[distribution.rule]]
+# area = "MDA"
+# rows = "1-4"                              # by number, such as "1-4, 9"
+# pod = 1                                   # counted from this pod's first row; the hall's rows if not
+
+# The floor's tiles, and areas to keep free of cabinets: made-up places and sizes, so put your own in.
+# [grid]
+# tile = 600                                # a side in mm, or text: "2 ft"
+# start = [0, 0]                            # a corner of any real tile, from the room's corner
+# split = 4                                 # units each way in a tile, for names such as B2.1.4
+#
+# [[area]]
+# name = "Staging"
+# tiles = "AK3:AP8"                         # or corner = [1200, 21600] and size = [3600, 3600]
+#
+# [[area]]
+# name = "Lift parking"
+# size = ["6 ft 3 in", "32 in"]
+# near = "Exit"                             # the nearest place that breaks no rule
+# weight_kg = 1500                          # checked if the room has distributed_kn_m2
+
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

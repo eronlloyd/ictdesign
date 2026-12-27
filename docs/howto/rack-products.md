@@ -1,5 +1,6 @@
 ---
 index: 114
+group: "Spaces and data halls"
 summary: "a two-post telecom rack and an Open Rack V3 as products: the frame, its accessories, one bill of materials, and checks of load, cross brace and units."
 ---
 

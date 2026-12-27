@@ -13,6 +13,11 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``spaces.containment``); leave it out and none are;
 * ``[equipment]``: what has to get from which doors to every cabinet
   (``planning.floor.equipment``);
+* ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
+  its tiles, by a corner and a size, or by a size and the door it is near
+  (``planning.floor.areas``);
+* ``[distribution]``: which distribution area (MDA, IDA, HDA, ZDA or EDA) each kind of rack is in,
+  and which rows each area may stand in (``planning.floor.distribution``);
 * ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
   (``planning.floor.racking``); leave it out and they hang from the building;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
@@ -48,16 +53,19 @@ from ...spaces.containment import check_containment, close_aisles
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
+from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
+from .distribution import AreaRule, AreaRules
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .pod_cables import PodCable
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
 from .rows import Spacing
-from .rules import RuleError, RuleSet
+from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
+from .search import OF_LAYOUT
 
-__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallEquipment", "HallFile",
-           "HallPods", "HallRoom",
+__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallDistribution",
+           "HallEquipment", "HallFile", "HallGrid", "HallPods", "HallRoom",
            "HallSearch", "HallThing", "example", "example_texts", "load", "loads",
            "write_example"]  # fmt: skip
 
@@ -83,8 +91,8 @@ class HallThing:
 class HallRoom:
     """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or,
     without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. The
-    floor's rolling load for one wheel, ``rolling_kn``, is the structural engineer's to give: a
-    model doesn't have it."""
+    floor's rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
+    ``distributed_kn_m2``, are the structural engineer's to give: a model doesn't have them."""
 
     ifc: str = ""
     space: str = ""
@@ -95,6 +103,7 @@ class HallRoom:
     column: tuple[HallThing, ...] = ()
     door: tuple[HallThing, ...] = ()
     rolling_kn: float | None = None
+    distributed_kn_m2: float | None = None
 
     def __post_init__(self):
         sized = self.length_mm is not None and self.width_mm is not None
@@ -163,6 +172,26 @@ class HallEquipment:
 
 
 @dataclass(frozen=True, slots=True)
+class HallGrid:
+    """The floor's tiles, as ``planning.floor.areas.FloorGrid`` has them: the side of a ``tile``, a
+    corner of any real one from the room's top left corner (``start``), and into how many units each
+    side is ``split``. A length is a number of millimeters, or text such as ``"2 ft"``."""
+
+    tile: float | str = 600
+    start: tuple[float | str, float | str] = (0, 0)
+    split: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class HallDistribution:
+    """The distribution area each kind of rack is in (``racks``), and each ``rule`` for the rows an
+    area may stand in, as ``planning.floor.distribution`` has them."""
+
+    racks: dict[str, str] = field(default_factory=dict)
+    rule: tuple[AreaRule, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HallSearch:
     """How to search, as ``planning.floor.search.search`` takes it."""
 
@@ -188,6 +217,9 @@ class HallFile:
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
     equipment: HallEquipment | None = None
+    grid: HallGrid | None = None
+    area: tuple[ReservedArea, ...] = ()
+    distribution: HallDistribution | None = None
     racking: HallRacking | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
@@ -203,13 +235,18 @@ class HallFile:
         return load_rules(Path(self.folder) / self.rules)
 
     def layout(self) -> Layout:
-        """The empty room, with its columns and doors.
+        """The empty room, with its columns, its doors and the areas reserved at a place.
 
         Raises
         ------
         RuleError
-            The building model can't be read, or has no such space.
+            The building model can't be read, or has no such space; or an area can't be read or
+            is not in the room.
         """
+        room = self._room()
+        return reserve(room, self.floor_grid(room), self.area) if self.area else room
+
+    def _room(self) -> Layout:
         r = self.room
         if r.ifc:
             from ...ifc.site import site_from_ifc
@@ -221,7 +258,7 @@ class HallFile:
                 read = site_from_ifc(path, story=r.story or None, space=r.space or None)
             except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
                 raise RuleError(f"room.ifc: {path} can't be used: {e}") from None
-            read.floor.structure = replace(read.floor.structure, rolling_kn=r.rolling_kn)
+            read.floor.structure = self._carries(read.floor.structure)
             return read
         assert r.length_mm is not None
         assert r.width_mm is not None
@@ -233,8 +270,87 @@ class HallFile:
             for t in every
         ]
         floor = rect(0, 0, r.length_mm, r.width_mm)
-        return Layout(Floor(self.name, floor, things, Structure(rolling_kn=r.rolling_kn),
+        return Layout(Floor(self.name, floor, things, self._carries(Structure()),
                             ceiling_mm=r.ceiling_mm))  # fmt: skip
+
+    def _carries(self, floor: Structure) -> Structure:
+        """What the floor carries, with the ratings the file gives."""
+        r = self.room
+        if r.distributed_kn_m2 is not None:
+            floor = replace(floor, distributed_kn_m2=r.distributed_kn_m2)
+        return replace(floor, rolling_kn=r.rolling_kn)
+
+    def floor_grid(self, layout: Layout) -> FloorGrid:
+        """The grid of ``[grid]`` on this hall's floor, or 600 mm tiles from its corner.
+
+        Parameters
+        ----------
+        layout
+            The hall, empty or laid out.
+
+        Returns
+        -------
+        FloorGrid
+            The grid.
+
+        Raises
+        ------
+        RuleError
+            A length can't be read, or a tile has no size.
+        """
+        g = self.grid or HallGrid()
+        try:
+            return FloorGrid.of(layout, g.tile, g.start, g.split)
+        except RuleError as e:
+            raise RuleError(f"grid: {e}") from None
+
+    def place_areas(self, layout: Layout, rules: RuleSet | None = None
+                    ) -> tuple[Layout, list[Problem]]:  # fmt: skip
+        """A layout with a place for each area that is only near a door.
+
+        Such an area takes the nearest place that keeps the rules' limits on where things stand
+        and lets the ``[equipment]`` get to every cabinet it got to before.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed and its racking up.
+        rules
+            The rules, when they were read already.
+
+        Returns
+        -------
+        tuple[Layout, list[Problem]]
+            The layout, and what is wrong with its areas (``areas.check_areas``), those with no
+            place among them.
+
+        Raises
+        ------
+        RuleError
+            The rules can't be read.
+        """
+        if not self.area:
+            return layout, []
+        rules = rules or self.ruleset()
+        spacing = Spacing.of(rules)
+        sizes: dict[str, Any] = {"work_mm": spacing.beside_area_mm,
+                                 "corridor_mm": spacing.corridor_mm,
+                                 "distributed_kn_m2": self.room.distributed_kn_m2}  # fmt: skip
+        limits = [x for x in rules.limits if x.measure in OF_LAYOUT]
+        stopped = [len(r.cut_off) for r in self.equipment_routes(layout)] if any(
+            a.near for a in self.area) else []  # fmt: skip
+
+        def keeps(made: Layout) -> bool:
+            try:
+                if not all(x.met(_take(x, made)) for x in limits):
+                    return False
+            except RuleError:  # a cabinet no walk reaches
+                return False
+            now = [len(r.cut_off) for r in self.equipment_routes(made)]
+            return all(a <= b for a, b in zip(now, stopped, strict=True))
+
+        placed, none = place_near(layout, self.area, keeps=keeps, **sizes)
+        return placed, [*check_areas(placed, self.area, **sizes), *none]
 
     def close(self, layout: Layout) -> Layout:
         """A layout with the aisles closed that ``[containment]`` asks for.
@@ -384,9 +500,11 @@ class HallFile:
         except (KeyError, ValueError) as e:
             raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
         r = self.racking
+        d = self.distribution
+        areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
         gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         return {"room": self.layout(), "rules": rules or self.ruleset(),
-                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas),
+                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas),
                 "cables": self.cables(), "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps}  # fmt: skip

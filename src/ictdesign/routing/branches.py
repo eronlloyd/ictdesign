@@ -50,6 +50,7 @@ cables among its ``others``, so the fill is the tray's own in both.
 import itertools
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from ..pathways import grips
 from ..pathways.tray import STANDARDS
@@ -303,7 +304,7 @@ def _key(e: Edge) -> tuple[str, str, str]:
 
 def branches(assignment: Assignment, layout: Layout, start: str, *,
              flow: Callable[[Request], str] = flow_of, standard: str = "tia",
-             fill_limit_pct: float | None = None, conduits=None,
+             fill_limit_pct: float | None = None, conduits: Any = None,
              tier: Callable[[Request], int] | None = None,
              tiers: Mapping[str, int] | None = None,
              grip_od_mm: Callable[[Request], float | None] | None = None) -> Branches:  # fmt: skip

@@ -142,10 +142,14 @@ from dataclasses import dataclass, field, fields
 from functools import cache
 from importlib import resources
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .data import DataError
 from .problems import Problem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .draw.sheets import SheetSet, Table
+
 
 KINDS = ("requirement", "recommendation", "permission", "information")
 AUTHORITIES = ("code", "standard", "owner", "practice")
@@ -1553,7 +1557,7 @@ def _filtered(rows: list[dict[str, str]], kind, authority, coverage) -> list:
 def coverage_table(doc: Document, *, kind: str | Iterable[str] | None = None,
                    authority: str | Iterable[str] | None = None,
                    coverage: str | Iterable[str] | None = None, title: str = "",
-                   size_mm: float = 2.0):  # fmt: skip
+                   size_mm: float = 2.0) -> "Table":  # fmt: skip
     """The coverage matrix of a document as a schedule (``draw.sheets.Table``): each
     provision's point, clause, kind, summary, check, coverage and status, in walk order, with
     the coverage summary as its notes. ``kind``, ``authority`` and ``coverage`` keep only the
@@ -1605,7 +1609,7 @@ def coverage_table(doc: Document, *, kind: str | Iterable[str] | None = None,
                               size=size_mm, notes=notes)  # fmt: skip
 
 
-def assessment_table(a: Assessment, *, title: str = "", size_mm: float = 2.0):
+def assessment_table(a: Assessment, *, title: str = "", size_mm: float = 2.0) -> "Table":
     """An assessment as a schedule (``draw.sheets.Table``): each provision's point, clause,
     kind, summary, outcome and the deviation recorded, in walk order, with the summary of
     outcomes as its notes.
@@ -1639,7 +1643,7 @@ def assessment_table(a: Assessment, *, title: str = "", size_mm: float = 2.0):
                               size=size_mm, notes=str(a).splitlines())  # fmt: skip
 
 
-def coverage_sheets(sheets, doc: Document, number: str, *, title: str = "",
+def coverage_sheets(sheets: "SheetSet", doc: Document, number: str, *, title: str = "",
                     kind: str | Iterable[str] | None = None,
                     authority: str | Iterable[str] | None = None,
                     coverage: str | Iterable[str] | None = None) -> list:  # fmt: skip

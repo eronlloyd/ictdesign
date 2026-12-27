@@ -21,6 +21,7 @@ from array import array
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from ...precision import fmt
 from ._decode import SPEED_OF_LIGHT_M_PER_S
 from ._encode import Part, assemble
 from ._layout import Layout
@@ -104,7 +105,10 @@ def synthesize(events: Sequence[SyntheticEvent], length_m: float, *,
     spacing_m = spacing_raw * 1e-14 * SPEED_OF_LIGHT_M_PER_S / group_index
     points = math.ceil(length_m * 1.25 / spacing_m) + 1
     if points > MAX_POINTS:
-        raise OtdrError(f"{points} samples at {spacing_m:.3f} m: give a coarser sample_spacing_m")
+        raise OtdrError(
+            f"{points} samples at {fmt(spacing_m, 'spacing_m', places=3)}: give a coarser "
+            f"sample_spacing_m"
+        )
 
     pulse_m = SPEED_OF_LIGHT_M_PER_S * pulse_width_ns * 1e-9 / group_index / 2
     peak_ref = backscatter_db + 10 * math.log10(pulse_width_ns)

@@ -136,7 +136,7 @@ def fiber_reach() -> ReferenceSheet:
         slug="fiber-reach",
         # r2: labels stack over the shapes in the SVG and PDF; r3: ER, 40G LR4, ER4, CWDM4,
         # PSM4 and 200G DR4 added
-        revision=3,
+        revision=5,  # r5: IBM Plex and the new logo
         title="Fiber reach: how far each Ethernet application goes",
         lede=(
             "Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries "

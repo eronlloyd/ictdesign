@@ -24,7 +24,7 @@ decides: it passes when the check finds no error, and its warnings go in the not
 ...     if i.result == "fail":
 ...         print(i.id, i.category, "|", i.note[:72])
 PRE-4 Seating | Conference 2.104: the boardroom (one table) layout seats 13, not the 14
-PRE-5 Video | Conference 2.104: seat E1 is 6.89 m from D-1; an image 1071 mm high at 3
+PRE-5 Video | Conference 2.104: seat E1 is 6.89 m from D-1; an image 1070.9 mm high at
 
 Any other check adds its own item, such as a signal graph's from ``av.signal.check``. An
 item someone verifies on site gets its result with ``record``:
@@ -42,11 +42,17 @@ Every value is pending validation (#411).
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from ..errors import ICTDesignError
 from .problems import Problem
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw.sheets import Table
+    from .rooms import Room
+    from .seating import SeatingPlan
+
 
 __all__ = ["Checklist", "Item", "VerifyError", "phases", "room_checklist"]
 
@@ -149,7 +155,7 @@ class Checklist:
             out[i.result] += 1
         return out
 
-    def table(self, *, title: str = ""):
+    def table(self, *, title: str = "") -> "Table":
         """The checklist as a ``draw.sheets.Table``: each item's id, phase, category, text,
         whether the design or the site decides it, its result and note."""
         from ..draw.sheets import Column, Table
@@ -163,7 +169,12 @@ class Checklist:
         return Table(title or f"{self.name}: verification checklist", cols, rows, size=3.2)
 
 
-def room_checklist(room, seating=None, displays: Sequence = (), devices: Sequence = ()):
+def room_checklist(
+    room: "Room",
+    seating: "SeatingPlan | None" = None,
+    displays: Sequence = (),
+    devices: Sequence = (),
+) -> Checklist:
     """A room's checklist: an item for each design check that applies (``av.rooms``,
     ``av.seating``, ``av.display`` for each display, ``av.devices``), and the on-site items of
     ``data/av_verify.toml`` for the room, its seating, each display and each device."""

@@ -1,5 +1,6 @@
 ---
 index: 311
+group: "Spaces and data halls"
 summary: "a module of racks with its power, cooling and fiber taken from the catalog, stamped across a floor, rolled up against the utility, fitted until something breaks, shipped by road, written to IFC and sized into halls by the planner."
 ---
 

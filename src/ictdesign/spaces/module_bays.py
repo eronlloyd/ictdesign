@@ -28,7 +28,7 @@ import math
 from collections import Counter
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import Literal
+from typing import Any, Literal
 
 from ..data import rows
 from ..precision import EPS
@@ -374,7 +374,7 @@ class Chassis:
                 found[s.module.removesuffix("-upright")] += s.count
         return dict(found)
 
-    def equipment(self, **values) -> Equipment:
+    def equipment(self, **values: Any) -> Equipment:
         """The chassis as a part for a rack, a sheet, a 3D model or NetBox. ``values`` are more
         of ``Equipment``'s fields: its ``ports``, ``weight_kg`` or ``load_w``.
 

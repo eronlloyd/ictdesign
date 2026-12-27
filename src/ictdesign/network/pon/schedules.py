@@ -130,8 +130,14 @@ def splitter_table(odn: Odn, *, text_mm: float = 2.0,
         "Outputs are counted from 1 on the splitter that feeds each part."])  # fmt: skip
 
 
-def ont_table(odn: Odn, *, pon_class: str = "gpon-b-plus", text_mm: float = 2.0,
-              title: str = "ONT schedule", **options) -> Table:  # fmt: skip
+def ont_table(
+    odn: Odn,
+    *,
+    pon_class: str = "gpon-b-plus",
+    text_mm: float = 2.0,
+    title: str = "ONT schedule",
+    **options: Any,
+) -> Table:
     """Each ONT of the port: its kind of site and site, the splitter and output that feed it,
     its drop, its fiber distance from the OLT, its most loss and the lowest power the ONU
     (downstream) and the OLT (upstream) see, and whether its budget passes. ``options`` go to
@@ -180,9 +186,14 @@ def ont_table(odn: Odn, *, pon_class: str = "gpon-b-plus", text_mm: float = 2.0,
         "each receiver sees."])  # fmt: skip
 
 
-def port_table(odns: Mapping[str, Odn], *, pon_class: str = "gpon-b-plus",
-               text_mm: float = 2.0, title: str = "OLT port schedule",
-               **options) -> Table:  # fmt: skip
+def port_table(
+    odns: Mapping[str, Odn],
+    *,
+    pon_class: str = "gpon-b-plus",
+    text_mm: float = 2.0,
+    title: str = "OLT port schedule",
+    **options: Any,
+) -> Table:
     """Each OLT port of ``odns`` (port name to its ODN): its splitters, ONTs, spare splitter
     outputs and the ONT that loses most, with that loss.
 

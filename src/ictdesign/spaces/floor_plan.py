@@ -15,6 +15,7 @@ from ..draw import (
     Dim,
     Drawing,
     Group,
+    Layer,
     Line,
     Meta,
     Polygon,
@@ -38,6 +39,7 @@ from ..geometry.plan import (
     grow_box,
     line_spans,
 )
+from ..precision import fmt
 from .floor import FACINGS, SPACE_KINDS, Keepout, Layout, LayoutError, PlacedRack, Space
 from .floor_capacity import Candidate
 
@@ -224,6 +226,32 @@ def _containment(d: Drawing, layout: Layout) -> None:
                 d.add(Rect(min(hx, ex) - px, min(hy, ey) - py, abs(ex - hx) + 2 * px,
                            abs(ey - hy) + 2 * py, style="containment-door",
                            title=f"{c.label}: door"))  # fmt: skip
+
+
+def _reserved_names(d: Drawing, layout: Layout) -> None:
+    """The name and the size of each reserved area: in it where they fit, else beside it."""
+    x0, _, x1, y1 = layout.floor.bounds
+    big = min(max(0.005 * (x1 - x0), 150), 260)
+    for k in layout.floor.keepouts:
+        if k.kind != "reserved":
+            continue
+        a, b, c, e = bounding_box(k.outline)
+        sides = f"{c - a:,.10g} × {e - b:,.10g} mm"
+        turned = e - b > 1.5 * (c - a)
+        long, high = (e - b, c - a) if turned else (c - a, e - b)
+        size = min(fit_size(t, big, long * 0.92, smallest=90) or 0 for t in (k.name, sides))
+        if size and high >= size * 2.8:
+            mx, my, off = (a + c) / 2, (b + e) / 2, size * 0.65
+            spots = [(mx - off, my), (mx + off, my)] if turned else [(mx, my - off), (mx, my + off)]
+            for text, (x, y) in zip((k.name, sides), spots, strict=True):
+                d.add(Text(x, y, text, size, style="reserved-label",
+                           rotate=-90.0 if turned else 0.0))  # fmt: skip
+            continue
+        size, said = 160.0, f"{k.name}, {sides}"
+        y = e + size if e + 2 * size < y1 else b - size
+        right = (a + c) / 2 > (x0 + x1) / 2
+        d.add(Text(c - 40 if right else a + 40, y, said, size, anchor="end" if right else "start",
+                   halo="#ffffff", style="reserved-label"))  # fmt: skip
 
 
 def _racking(d: Drawing, layout: Layout) -> None:
@@ -1034,7 +1062,7 @@ def floor_plan(
     title: str | None = None,
     sections: list | None = None,
     elevations: list | None = None,
-    coverage=None,
+    coverage: Group | None = None,
     outlets: bool = True,
     links: bool = False,
     devices: bool = True,
@@ -1241,6 +1269,12 @@ def floor_plan(
     if layout.racking:
         d.styles["keepout-racking-post"] = Style(layer="spaces/racking", fill="#495057",
                                                  stroke=INK, width=8.0)  # fmt: skip
+    reserved = any(k.kind == "reserved" for k in fl.keepouts)
+    if reserved:
+        d.styles["keepout-reserved"] = Style(layer="spaces/reserved", fill="#fde8c8",
+                                             stroke="#b45309", width=16.0)  # fmt: skip
+        d.styles["reserved-label"] = Style(layer="reserved-areas", color="#7c3a03")
+        d.layers["reserved-areas"] = Layer(label="Reserved areas")
     for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
         if k.kind == "door" and k.on_floor:
             _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
@@ -1251,7 +1285,7 @@ def floor_plan(
         d.add(Polygon(k.outline, style=style, title=k.name,
                       meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
         parts.append((d.items[-1].meta, k.name, d.items[-1:]))
-        if not k.on_floor:
+        if not k.on_floor or k.kind == "reserved":  # these are named last, over the trays
             continue
         bx = bounding_box(k.outline)
         kw, kh = bx[2] - bx[0], bx[3] - bx[1]
@@ -1407,7 +1441,7 @@ def floor_plan(
                        title=f"{layout.label(layout.racks[r.a])} to "
                              f"{layout.label(layout.racks[r.b])}: {r.length_m:g} m"))  # fmt: skip
         b = layout.racks[r.a].box_mm
-        text = f"{r.length_m:.1f} m"
+        text = fmt(r.length_m, "length_m", places=1)
         tw = text_width(text, 130) + 80
         cx, ty = (b[0] + b[2]) / 2, b[1] - 170  # a tag just north of the rack
         d.add(Rect(cx - tw / 2, ty - 110, tw, 220, rx=40, style=f"{key}-tag"))
@@ -1521,8 +1555,10 @@ def floor_plan(
         keys.append(("keepout-working-space", "Electrical working space"))
     if any(k.on_floor and k.kind == "door" for k in fl.keepouts):
         keys.append(("door-mark", "Doorway"))
-    if any(k.on_floor and k.kind not in ("door", "racking-post") for k in fl.keepouts):
+    if any(k.on_floor and k.kind not in ("door", "racking-post", "reserved") for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
+    if reserved:
+        keys.append(("keepout-reserved", "Reserved area"))
     if layout.racking:
         keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
     keys += [(f"service-{k}", _SERVICE_LOOKS[k][1])
@@ -1559,6 +1595,7 @@ def floor_plan(
         d.add(Rect(nx - 220, ly, 440, 260, style=style, layer="notes"))
         d.add(Text(nx + 380, ly + 130, name, 150, anchor="start", style="note"))
         ly += 420
+    _reserved_names(d, layout)
     sx, sy = x0, y1 + 1700
     for i in range(5):
         d.add(Rect(sx + i * 1000, sy, 1000, 120, style="scale-dark" if i % 2 == 0 else

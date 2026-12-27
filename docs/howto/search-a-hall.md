@@ -1,5 +1,6 @@
 ---
 index: 109
+group: "Spaces and data halls"
 summary: "the best layouts of a room under a rule file, found by trying hundreds of them: rows, pods, MDAs and trays placed, the cables laid and every limit checked, with progress, a stop and results kept for the next time."
 ---
 

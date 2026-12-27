@@ -1,5 +1,6 @@
 ---
 index: 135
+group: "Power and bonding"
 summary: "each switch's PoE budget by class, what it draws from the wall, a rack UPS sized from the budgets with its runtime and heat, and its one-line."
 ---
 

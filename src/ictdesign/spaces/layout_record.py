@@ -297,7 +297,7 @@ class _Writer:
         return out
 
 
-def to_data(obj) -> dict:
+def to_data(obj: Any) -> dict:
     """A layout's or a module's record without its header: its fields, then the ``types`` it
     uses that the catalog doesn't have."""
     from .floor import Layout

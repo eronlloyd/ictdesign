@@ -1,5 +1,6 @@
 ---
 index: 36
+group: "Cabling and fiber"
 summary: "transceivers, cables and passives with your own vendor fields, drawn as spec sheets and an index."
 ---
 

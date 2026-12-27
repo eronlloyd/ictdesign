@@ -28,6 +28,7 @@ tray they pass through.
 
 import math
 from dataclasses import dataclass
+from typing import Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -144,7 +145,7 @@ def drops(layout: Layout) -> list[Drop]:
     return out
 
 
-def network(layout: Layout):
+def network(layout: Layout) -> Any:
     """The layout's routing graph (``routing.build``), worked out once, for ``route``, ``legs``
     and ``lengths`` to reuse over many routes in a layout that does not change."""
     from ..routing import build
@@ -194,8 +195,13 @@ def _route(layout: Layout, ia: int, ib: int, slack_m: float, r) -> Route:
                  round(rise / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
 
 
-def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
-          _cache=None) -> Route:  # fmt: skip
+def route(
+    layout: Layout,
+    a: PlacedRack | int,
+    b: PlacedRack | int,
+    slack_m: float = 0.0,
+    _cache: Any = None,
+) -> Route:
     """The shortest route between racks ``a`` and ``b`` through the pathways, with ``slack_m``
     at each end.
 
@@ -238,8 +244,14 @@ class Leg:
 
 
 @keywords("slack_m", "net")
-def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: float = 0.0,
-         net=None) -> tuple[Route, tuple[Leg, ...]]:  # fmt: skip
+def legs(
+    layout: Layout,
+    a: PlacedRack | int,
+    b: PlacedRack | int,
+    *,
+    slack_m: float = 0.0,
+    net: Any = None,
+) -> tuple[Route, tuple[Leg, ...]]:
     """The shortest route between racks ``a`` and ``b``, as ``route`` gives it, and its straight
     runs along the pathways in order, one a pathway's run from turn to turn (rises and drops
     between tiers left out). ``net`` is the
@@ -250,7 +262,9 @@ def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: f
     return r, out
 
 
-def traced(layout: Layout, ia: int, ib: int, slack_m: float = 0.0, net=None):
+def traced(
+    layout: Layout, ia: int, ib: int, slack_m: float = 0.0, net: Any = None
+) -> tuple[Route, tuple[Leg, ...], Any]:
     """``legs`` between racks ``ia`` and ``ib`` (indexes into ``layout.racks``), with the
     routing engine's route (``routing.Route``) they come from, edge by edge."""
     from ..routing.graph import display_names
@@ -280,6 +294,78 @@ def traced(layout: Layout, ia: int, ib: int, slack_m: float = 0.0, net=None):
     names = display_names(layout)
     shown = tuple(Leg(names.get(g.pathway, g.pathway), g.start, g.end) for g in out)
     return _route(layout, ia, ib, slack_m, r), shown, r
+
+
+@keywords("net")
+def corner_legs(layout: Layout, a: int, b: int, *, net: Any = None) -> tuple[Leg, ...]:
+    """The route between racks ``a`` and ``b`` (indexes into ``layout.racks``) as straight legs
+    from corner to corner along the pathways' centerlines, for a drawing that lays them out:
+    each leg ends at the middle of the bend, tee or change of level where the next begins, and
+    the first and last at the racks' drop points. ``legs`` gives the runs between the fittings.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    a
+        The rack the route starts from.
+    b
+        The rack it ends at.
+    net
+        The layout's ``network``, when one has been worked out.
+
+    Returns
+    -------
+    tuple[Leg, ...]
+        The legs, in order from ``a``.
+    """
+    from ..pathways.components import components
+    from ..routing.graph import display_names, told_apart
+
+    r = _engine(layout, a, b, net)
+    told = told_apart(layout)
+    fitted = {c.key: c for c in components(told) if c.reach_mm}
+    names = display_names(layout)
+    feet = {(d.rack, told.pathways[d.index].name): d.point for d in drops(layout)}
+    ways: list[str] = []  # the pathway of the leg up to each turning point, and of the last
+    turns: list[tuple[str, list[Point], set[str]]] = []  # each fitting: key, centers, pathways
+    way = ""
+    for e in r.edges:
+        c = fitted.get(e.key)
+        if e.kind in ("run", "drop"):
+            way = way or e.pathway
+        elif c is not None:
+            key = c.key.rpartition(":")[0] if c.vertical else c.key
+            if not turns or turns[-1][0] != key:  # a change of level's two bends are one turn
+                ways.append(way)
+                turns.append((key, [], set(c.pathways) | {c.pathway}))
+                way = ""
+            turns[-1][1].append((c.points[0][0], c.points[0][1]))
+        elif e.key.endswith(":offset"):  # both bends of a change of level, in one edge
+            key = e.key.removesuffix(":offset")
+            ends = [fitted[f"{key}:{end}"] for end in ("top", "bottom")]
+            ways.append(way)
+            turns.append((key, [(c.points[0][0], c.points[0][1]) for c in ends],
+                          {n for c in ends for n in (c.pathway, *c.pathways)}))  # fmt: skip
+            way = ""
+    ways.append(way)
+    for i in range(1, len(turns)):  # fittings that touch: the leg is of the pathway they share
+        ways[i] = ways[i] or min(turns[i - 1][2] & turns[i][2], default=ways[i - 1])
+    drop = [e for e in r.edges if e.kind == "drop"]
+    ways[0] = ways[0] or (drop[0].pathway if drop else "")
+    ways[-1] = ways[-1] or (drop[-1].pathway if drop else "")
+    middles = [(sum(x for x, _ in at) / len(at), sum(y for _, y in at) / len(at))
+               for _, at, _ in turns]  # fmt: skip
+    pts = [feet[a, ways[0]], *middles, feet[b, ways[-1]]]
+    out: list[Leg] = []
+    for n, way in enumerate(ways):
+        leg = Leg(way, pts[n], pts[n + 1])
+        if math.dist(leg.start, leg.end) <= _EPS:
+            continue
+        if out and _straight_on(out[-1], leg):
+            leg = Leg(way, out.pop().start, leg.end)
+        out.append(leg)
+    return tuple(Leg(names.get(g.pathway, g.pathway), g.start, g.end) for g in out)
 
 
 def _reach(a: Point, b: Point, p: Point) -> Point:
@@ -340,6 +426,7 @@ __all__ = [
     "Drop",
     "Leg",
     "Route",
+    "corner_legs",
     "drops",
     "legs",
     "lengths",

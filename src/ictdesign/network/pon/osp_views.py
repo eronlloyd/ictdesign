@@ -433,7 +433,7 @@ def loss_ladder(
     direction: str = "downstream",
     year: str | None = None,
     title: str = "",
-    **options,
+    **options: Any,
 ) -> Drawing:
     """One ONT's path from the OLT laid out straight: every connector, splice, fiber span and
     splitter on it, then the cable margin, each with its loss; the places it passes under

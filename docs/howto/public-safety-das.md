@@ -1,5 +1,6 @@
 ---
 index: 150
+group: "Wireless"
 summary: "a DAS tree balanced and drawn as a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's ERCES profile, and a coverage heat map."
 ---
 

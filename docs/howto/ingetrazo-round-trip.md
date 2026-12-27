@@ -1,5 +1,6 @@
 ---
 index: 325
+group: "Spaces and data halls"
 summary: "a building drawn in IngeTrazo, its racks and trays designed in Python, and both back in one IngeTrazo model for renderings and IFC, updated in place when the design changes."
 ---
 

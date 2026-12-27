@@ -30,11 +30,17 @@ flatter with steeper edges. This is a planning approximation, not a measured sha
 
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import at_least
+from ..precision import at_least, fmt
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FILTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.10: maximum, for an optical filter
 KINDS = ("mux", "demux", "oadm", "wss", "filter")
@@ -81,7 +87,7 @@ class Filter:
         return _DB_AT_EDGE * (2 * abs(offset_ghz) / self.passband_ghz) ** (2 * self.order)
 
 
-def cascade_loss_db(filters) -> float:
+def cascade_loss_db(filters: Iterable[Filter]) -> float:
     """The insertion loss of a chain of filter passes, in dB.
 
     Parameters
@@ -97,7 +103,7 @@ def cascade_loss_db(filters) -> float:
     return round(sum(f.insertion_loss_db for f in filters), 6)
 
 
-def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
+def cascade_passband_ghz(filters: Iterable[Filter], drop_db: float = _DB_AT_EDGE) -> float:
     """The width over which a chain of filters together lose no more than ``drop_db`` beyond
     their insertion loss (by default 3 dB). Filters with no passband width are left out.
 
@@ -122,7 +128,7 @@ def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
     def drop(half_ghz: float) -> float:
         return sum(f.loss_at_db(half_ghz) for f in shaped)
 
-    lo, hi = 0.0, max(f.passband_ghz for f in shaped)
+    lo, hi = 0.0, max(f.passband_ghz for f in shaped if f.passband_ghz is not None)
     while drop(hi) < drop_db:
         hi *= 2
     for _ in range(60):
@@ -144,7 +150,7 @@ class PassbandCheck:
         return at_least(self.margin_ghz, 0.0)
 
 
-def check_passband(filters, signal_ghz: float) -> PassbandCheck:
+def check_passband(filters: Iterable[Filter], signal_ghz: float) -> PassbandCheck:
     """Whether a chain of filters leaves a 3 dB passband at least as wide as a signal (for a
     coherent signal, about its symbol rate in GBd times one plus its roll-off).
 
@@ -222,8 +228,15 @@ def wwdm(outputs: int) -> Filter:
 # --- drawing --------------------------------------------------------------------------------
 
 
-def passband_drawing(filters, signal_ghz: float | None = None, *, width_mm: float = 150.0,
-                     height_mm: float = 70.0, floor_db: float = 12.0, title: str = ""):  # fmt: skip
+def passband_drawing(
+    filters: Iterable[Filter],
+    signal_ghz: float | None = None,
+    *,
+    width_mm: float = 150.0,
+    height_mm: float = 70.0,
+    floor_db: float = 12.0,
+    title: str = "",
+) -> "Drawing":
     """The passband of a chain of filters as a chart, in mm: the extra loss across the
     channel, from its center out, of one pass through the narrowest filter (dashed) and of
     the whole chain, with the 3 dB line and the chain's 3 dB width marked. With
@@ -280,11 +293,11 @@ def passband_drawing(filters, signal_ghz: float | None = None, *, width_mm: floa
         "verdict": Style(color=color),
     }
     passes = len(shaped)
-    summary = f"{passes} pass{'es' if passes != 1 else ''}: {width:.1f} GHz wide at 3 dB"
+    summary = f"{passes} pass{'es' if passes != 1 else ''}: {fmt(width, 'width_ghz')} wide at 3 dB"
     if fit is not None:
         gap = abs(fit.margin_ghz)
         side = "wider" if fit.passes else "narrower"
-        summary += f", {gap:.1f} GHz {side} than the {signal_ghz:g} GHz signal"
+        summary += f", {fmt(gap, 'width_ghz')} {side} than the {signal_ghz:g} GHz signal"
     head = title or f"Passband of {passes} filter pass{'es' if passes != 1 else ''}"
     d = Drawing(units="mm", stroke=0.3, font=2.4, title=head, desc=summary + ".",
                 styles=styles)  # fmt: skip
@@ -336,7 +349,7 @@ def passband_drawing(filters, signal_ghz: float | None = None, *, width_mm: floa
     w0, w1 = x_at(-width / 2), x_at(width / 2)
     d.add(Line(w0, y3, w0, top - 1.0, style="mark"), Line(w1, y3, w1, top - 1.0, style="mark"))
     d.add(Line(w0, top + 1.0, w1, top + 1.0, style="mark", arrow="both"))
-    d.add(Text((w0 + w1) / 2, top + 3.2, f"{width:.1f} GHz", 2.4, style="verdict"))
+    d.add(Text((w0 + w1) / 2, top + 3.2, fmt(width, "width_ghz"), 2.4, style="verdict"))
     # The legend, above the chart at the right, clear of the curves.
     one_name = f"one pass, {narrowest.passband_ghz:g} GHz"
     lx = left + width_mm - text_width(one_name, 2.2) - 10.0

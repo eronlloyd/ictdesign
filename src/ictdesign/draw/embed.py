@@ -549,7 +549,7 @@ def _strip_svg(svg: str) -> str:
 # --- DXF -----------------------------------------------------------------------------------------
 
 
-def load_dxf(data: bytes):
+def load_dxf(data: bytes) -> Any:
     """The DXF as an ezdxf document, whatever its version and encoding. Needs
     ``ictdesign[dxf]``.
 
@@ -625,7 +625,7 @@ def _entity(e) -> list:
     return out
 
 
-def dxf_fingerprint(doc) -> dict:
+def dxf_fingerprint(doc: Any) -> dict:
     """The fingerprint of what a DXF draws: the model's entities and those of the blocks it
     places, each with its layer, geometry and text. Their order, handles and colors, the
     layers' settings and the paper layouts are left out, so a CAD program saving the file
@@ -657,7 +657,7 @@ def dxf_fingerprint(doc) -> dict:
     return {"method": DXF_METHOD, "sha256": hashlib.sha256(text.encode()).hexdigest()}
 
 
-def into_dxf(doc, design: Any) -> None:
+def into_dxf(doc: Any, design: Any) -> None:
     """Put ``design`` in an ezdxf document: packed (gzip, then base64, which no CAD program
     reads as one of its own codes) in an XRECORD of the root dictionary.
 

@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 
 from ictdesign.draw import Drawing
+from ictdesign.draw.logos import ictdesign_logo
 from ictdesign.draw.sheets import (
     Column,
     Legend,
@@ -111,6 +112,7 @@ PROJECT = Project(
     client="Tenant: Calder Fields AI Lab (fictional)",
     address="100 Example Way, Anytown, USA (fictional)",
     firm="Example Design Group",
+    logo=ictdesign_logo(),  # yours: read_logo("our-logo.svg")
     firm_address="ICT design · example only",
     issue="Issued for construction",
     date="2026-12-10",

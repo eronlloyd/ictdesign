@@ -39,6 +39,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
+from typing import Any
 
 from ..data import rows
 from ..draw import Drawing, Polygon, Style, Text, text_width
@@ -444,7 +445,7 @@ def schedule_table(layout: Layout, areas: Sequence[PlacedWorkArea], *, text_mm: 
 
 
 def plan(layout: Layout, areas: Sequence[PlacedWorkArea], furniture: Iterable[Furniture] = (),
-         *, proposed: Sequence[Outlet] = (), **options) -> Drawing:  # fmt: skip
+         *, proposed: Sequence[Outlet] = (), **options: Any) -> Drawing:  # fmt: skip
     """The floor plan with the furniture and the work areas on it, each with the ports it has of
     those it needs, in red where they are too few.
 
