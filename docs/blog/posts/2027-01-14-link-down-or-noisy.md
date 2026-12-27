@@ -75,5 +75,5 @@ changing one thing at a time proves it.
 
 ## Learn more
 
-- [Resources](../../resources/reference-sheets.md#testing-and-otdr): the sheet, to print or download
+- [Reference sheets](../../resources/reference-sheets.md#testing-and-otdr): the sheet, to print or download
 - [`network.linkhealth`](../../reference/network/linkhealth.md): the reference

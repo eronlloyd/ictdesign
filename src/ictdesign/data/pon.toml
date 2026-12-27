@@ -26,6 +26,10 @@
 # outside size. No standard sets these; the rows are typical of outside plant FDH data
 # sheets, planning values that need validation against the cabinet a project names.
 #
+# [[olt_card]], [[ont]], [[terminal]]: generic parts to order (network.pon.parts): an OLT line
+# card's PON ports, an ONT's Ethernet ports and a drop terminal's drops. No standard sets these
+# either; they are planning values, and no row names a product.
+#
 # Values are paraphrased from the tables cited in each row's source. GPON classes A, B and C
 # (G.984.2 Table 2) are not here yet; B+ and C+ are the GPON budgets in use.
 
@@ -392,3 +396,66 @@ parking_ports = 96
 width_mm = 915
 height_mm = 1525
 source = "typical pad-mounted FDH cabinet data sheet; a planning value, needs validation"
+
+[[olt_card]]
+slug = "olt-card-gpon-16"
+name = "OLT line card, 16 G-PON ports"
+system = "gpon"
+ports = 16
+source = "typical chassis OLT line card data sheet; a planning value, needs validation"
+
+[[olt_card]]
+slug = "olt-card-xgs-pon-8"
+name = "OLT line card, 8 XGS-PON ports"
+system = "xgs-pon"
+ports = 8
+source = "typical chassis OLT line card data sheet; a planning value, needs validation"
+
+[[olt_card]]
+slug = "olt-card-xgs-pon-16"
+name = "OLT line card, 16 XGS-PON ports"
+system = "xgs-pon"
+ports = 16
+source = "typical chassis OLT line card data sheet; a planning value, needs validation"
+
+[[ont]]
+slug = "ont-gpon-1"
+name = "ONT, G-PON, 1 × 1000BASE-T"
+system = "gpon"
+ports = 1
+ethernet = "1000BASE-T"
+source = "typical residential ONT data sheet; a planning value, needs validation"
+
+[[ont]]
+slug = "ont-gpon-4"
+name = "ONT, G-PON, 4 × 1000BASE-T"
+system = "gpon"
+ports = 4
+ethernet = "1000BASE-T"
+source = "typical residential ONT data sheet; a planning value, needs validation"
+
+[[ont]]
+slug = "ont-xgs-pon-1"
+name = "ONT, XGS-PON, 1 × 10GBASE-T"
+system = "xgs-pon"
+ports = 1
+ethernet = "10GBASE-T"
+source = "typical residential ONT data sheet; a planning value, needs validation"
+
+[[terminal]]
+slug = "terminal-4"
+name = "Drop terminal, 4 ports"
+ports = 4
+source = "typical hardened multiport terminal data sheet; a planning value, needs validation"
+
+[[terminal]]
+slug = "terminal-8"
+name = "Drop terminal, 8 ports"
+ports = 8
+source = "typical hardened multiport terminal data sheet; a planning value, needs validation"
+
+[[terminal]]
+slug = "terminal-12"
+name = "Drop terminal, 12 ports"
+ports = 12
+source = "typical hardened multiport terminal data sheet; a planning value, needs validation"

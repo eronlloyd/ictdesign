@@ -25,11 +25,15 @@ class Container(Protocol):
 
     def seed(self, r: float) -> tuple[float, float] | None: ...
     def anchors(self, r: float) -> list[tuple[float, float]]: ...
-    def wall_candidates(self, x: float, y: float, rj: float, r: float): ...
+    def wall_candidates(
+        self, x: float, y: float, rj: float, r: float
+    ) -> list[tuple[float, float]]: ...
     def contains(self, x: float, y: float, r: float) -> bool: ...
 
 
-def intersections(x0, y0, r0, x1, y1, r1):
+def intersections(
+    x0: float, y0: float, r0: float, x1: float, y1: float, r1: float
+) -> list[tuple[float, float]]:
     """Intersection points of two circles (0, 1 or 2 points).
 
     Parameters
@@ -68,16 +72,16 @@ class CircleContainer:
 
     radius: float
 
-    def seed(self, r):
+    def seed(self, r: float) -> tuple[float, float] | None:
         return (0.0, self.radius - r) if r <= self.radius + EPS else None
 
-    def anchors(self, r):
+    def anchors(self, r: float) -> list[tuple[float, float]]:
         return []
 
-    def wall_candidates(self, x, y, rj, r):
+    def wall_candidates(self, x: float, y: float, rj: float, r: float) -> list[tuple[float, float]]:
         return intersections(0.0, 0.0, self.radius - r, x, y, rj + r)
 
-    def contains(self, x, y, r):
+    def contains(self, x: float, y: float, r: float) -> bool:
         return x * x + y * y <= (self.radius - r + EPS) ** 2
 
 
@@ -89,17 +93,17 @@ class RectContainer:
     top: float
     bottom: float
 
-    def seed(self, r):
+    def seed(self, r: float) -> tuple[float, float] | None:
         fits = 2 * r <= 2 * self.half_width + EPS and 2 * r <= self.bottom - self.top + EPS
         return (0.0, self.bottom - r) if fits else None
 
-    def anchors(self, r):
+    def anchors(self, r: float) -> list[tuple[float, float]]:
         if self.seed(r) is None:
             return []
         y = self.bottom - r
         return [(-self.half_width + r, y), (self.half_width - r, y)]  # floor corners
 
-    def wall_candidates(self, x, y, rj, r):
+    def wall_candidates(self, x: float, y: float, rj: float, r: float) -> list[tuple[float, float]]:
         reach = rj + r
         points = []
         floor = self.bottom - r
@@ -112,7 +116,7 @@ class RectContainer:
                 points += [(wall, y - dy), (wall, y + dy)]
         return points
 
-    def contains(self, x, y, r):
+    def contains(self, x: float, y: float, r: float) -> bool:
         return (
             abs(x) <= self.half_width - r + EPS and self.top + r - EPS <= y <= self.bottom - r + EPS
         )
@@ -207,6 +211,8 @@ def _pack(container: Container, radii: tuple[tuple[float, int], ...]):
 
 
 @lru_cache(maxsize=256)
-def pack(container: CircleContainer | RectContainer, radii: tuple[tuple[float, int], ...]):
+def pack(
+    container: CircleContainer | RectContainer, radii: tuple[tuple[float, int], ...]
+) -> tuple[tuple[Placed, ...], int]:
     """Pack (radius, line_index) items, largest first. Returns (placed, unplaced_count)."""
     return _pack(container, radii)

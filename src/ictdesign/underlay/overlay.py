@@ -30,10 +30,17 @@ Needs ``ictdesign[pdf,markups]``.
 """
 
 import math
-from typing import Any
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from ..geometry.plan import line_length, offset_curve, point_along
 from .calibrate import PT_MM
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+    from .calibrate import Calibration
+    from .review import Change, Review
+
 
 __all__ = ["LAYER", "CABLE_COLORS", "overlay_drawing", "overlay_pdf"]
 
@@ -49,8 +56,14 @@ def _paper(cal, h_pt: float, p):
     return (round(x * PT_MM, 3), round((h_pt - y) * PT_MM, 3))
 
 
-def overlay_drawing(rv, calibration, page_size: tuple[float, float], *, changes=(),
-                    title: str = "Fiber routing overlay"):  # fmt: skip
+def overlay_drawing(
+    rv: "Review",
+    calibration: "Calibration",
+    page_size: tuple[float, float],
+    *,
+    changes: "Iterable[Change]" = (),
+    title: str = "Fiber routing overlay",
+) -> "Drawing":
     """The fiber routing plan of a reviewed duct bank, drawn in a sheet's frame.
 
     Parameters
@@ -220,8 +233,16 @@ def _merge_oc(root, extra) -> None:
             target.extend(ed[key])
 
 
-def overlay_pdf(pdf: bytes, rv, calibration, page: int = 0, *, changes=(),
-                separate: bool = False, title: str = "Fiber routing overlay") -> bytes:  # fmt: skip
+def overlay_pdf(
+    pdf: bytes,
+    rv: "Review",
+    calibration: "Calibration",
+    page: int = 0,
+    *,
+    changes: "Iterable[Change]" = (),
+    separate: bool = False,
+    title: str = "Fiber routing overlay",
+) -> bytes:
     """The civil sheet with the fiber routing plan on top, as its own layers.
 
     Parameters

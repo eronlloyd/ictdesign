@@ -1,5 +1,6 @@
 ---
 index: 124
+group: "Pathways"
 summary: "racking laid out for every pod of a hall plan, clear of its aisles, cabinets and columns, the choices compared by posts and steel, and the same from `ictutils hall-plan`."
 ---
 
@@ -78,8 +79,8 @@ load of the first.
 Basket trays need a support every 1.5 m, and the posts are further apart than that, so **joists** rest
 between the beams under each tray. A joist also goes over the end of a closed aisle where no beam is near
 enough to hang its doors from. Where a column of the building stands in a row, posts go on either side of
-it and no beam runs through it. The supports still hung are on the two cross trays, halfway between the
-two frames.
+it and no beam runs through it. No post stands in an [area kept free](reserve-floor-areas.md), and beams
+run over it. The supports still hung are on the two cross trays, halfway between the two frames.
 
 Every post is a keepout on the floor, so the [walks](pods-and-trays.md) and
 [equipment routes](equipment-routes.md) of the layout go round them. For the slab or the raised floor,

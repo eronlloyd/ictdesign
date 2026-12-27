@@ -83,6 +83,20 @@ def test_a_small_hall():
     assert serialize.from_dict(serialize.to_dict(fit.layout)) == fit.layout
 
 
+def test_no_post_stands_in_a_reserved_area():
+    room = hall()
+    [r] = fit_racking(*one(room)).layout.racking
+    x, y = r.xs_mm[1], r.ys_mm[0]  # between two bays of the first line
+    area = Keepout("Staging", rect(x - 300, y - 300, 600, 600), "reserved")
+    room.floor.keepouts.append(area)
+    fit = fit_racking(*one(room))
+    assert fit.works
+    assert len(fit.posts) == 63 and (x, y) not in {(p.x_mm, p.y_mm) for p in fit.posts}
+    # a beam still runs over it, and a post in it would be in the way
+    assert any(a[1] == b[1] == y and a[0] < x < b[0] for a, b, _ in fit.layout.racking[0].beams)
+    assert "Staging (reserved)" in " ".join(p.message for p in in_the_way(room, r))
+
+
 def test_the_steel_is_clear(big):
     plan, lay = big
     fit = fit_racking(plan, lay)

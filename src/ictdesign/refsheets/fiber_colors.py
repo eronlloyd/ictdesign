@@ -280,4 +280,5 @@ def fiber_color_code() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(position_table(), jacket_table()),
         category="Fiber and optical",
+        revision=3,  # r3: IBM Plex and the new logo
     )

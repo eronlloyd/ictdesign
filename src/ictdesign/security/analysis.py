@@ -50,6 +50,7 @@ module adds them up, it holds no default values for any barrier or sensor.
 
 import itertools
 import math
+from collections.abc import Iterable, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 
 from ..draw import Drawing
@@ -146,7 +147,7 @@ def _phi(z: float) -> float:
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 
-def interruption(path, response: Response) -> Result:
+def interruption(path: Iterable[Element], response: Response) -> Result:
     """The chance ``response`` interrupts an adversary on ``path`` (a list of elements in the
     order crossed), the EASI way."""
     path = tuple(path)
@@ -174,7 +175,7 @@ def interruption(path, response: Response) -> Result:
     return Result(path, response, total, tuple(steps), critical)
 
 
-def most_vulnerable(layers, response: Response) -> Result:
+def most_vulnerable(layers: Sequence[Sequence[Element]], response: Response) -> Result:
     """The path through ``layers`` (each a list of the elements an adversary may choose there,
     in the order crossed) with the lowest chance of interruption."""
     if not layers or any(not layer for layer in layers):

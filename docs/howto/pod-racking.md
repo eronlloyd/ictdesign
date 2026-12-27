@@ -1,5 +1,6 @@
 ---
 index: 123
+group: "Pathways"
 summary: "racking that stands on the floor over a pod, holds every tray at its full rated load and frames the aisle containment: its checks, the load under each post, a drawing, and its parts."
 ---
 

@@ -2,11 +2,11 @@ import doctest
 
 import pytest
 
-from ictdesign.draw import Drawing
+from ictdesign.draw import Drawing, Line
 from ictdesign.security import wiring
 from ictdesign.security.access import Door, Reader
 from ictdesign.security.doors import DoorError, Hardware, HardwareSet, Opening
-from ictdesign.security.wiring import cable_schedule, cables, group, groups, wiring_detail
+from ictdesign.security.wiring import RUN, cable_schedule, cables, group, groups, wiring_detail
 
 HS = HardwareSet(
     "10",
@@ -63,3 +63,20 @@ def test_door_with_nothing_wired_has_no_cables():
     plain = HardwareSet("10", (Hardware("hinge", quantity=3),))
     o = Opening("1", width_mm=915, height_mm=2134, hardware_set="10")
     assert cables(Door(o, plain, readers=()), length_m=10) == []
+
+
+def test_a_lock_on_the_leaf_is_fed_from_the_power_transfer():
+    def drops(d):  # runs down from the header, by where they stop
+        return {round(i.x1) for i in d.items
+                if isinstance(i, Line) and i.stroke == RUN and i.x1 == i.x2
+                and i.y2 < -1500}  # fmt: skip
+
+    lock = Hardware("electrified-lock", function="electrified", fail="secure")
+    lock_x = 915 - 100  # 100 mm in from the latch edge
+    set_with = HardwareSet("10", (Hardware("power-transfer"), lock))
+    set_without = HardwareSet("10", (lock,))
+    opening = Opening("120", width_mm=915, height_mm=2134, hardware_set="10")
+    with_transfer = wiring_detail(Door(opening, set_with))
+    without = wiring_detail(Door(opening, set_without))
+    assert lock_x not in drops(with_transfer)
+    assert lock_x in drops(without)

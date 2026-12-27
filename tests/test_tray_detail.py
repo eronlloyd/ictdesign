@@ -43,12 +43,8 @@ def test_a_straight_ladder_has_the_same_shape_in_both_and_its_finish_in_fine():
     usual, fine = (ifc_model(lay, detail=d).elements for d in ("usual", "fine"))
     assert len(usual) == len(fine)
     for a, b in zip(usual, fine, strict=True):
-        assert [replace(g, material="") for g in a.geometry] == [
-            replace(g, material="") for g in b.geometry
-        ]
-    assert {g.style for e in fine for g in e.geometry if "Segment" in e.ifc_class} == {
-        "tray-aluminum"
-    }
+        assert replace(a, style="") == replace(b, style="")
+    assert {e.style for e in fine if e.ifc_class == "IfcCableCarrierSegment"} == {"tray-aluminum"}
 
 
 def test_an_unknown_detail_is_refused():

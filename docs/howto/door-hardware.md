@@ -1,5 +1,6 @@
 ---
 index: 240
+group: "Security"
 summary: "openings and hardware sets that agree, egress and fire door checks, each door checked against the plan's swing, and the door plan, door schedule and hardware sets issued as sheets and CSV."
 ---
 

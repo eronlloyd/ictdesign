@@ -1,7 +1,7 @@
 # Strut channel framing for overhead mounting: channel profiles, hole patterns, hanger rods,
 # channel nuts, and what holds a hanger to the structure. Read by ictdesign.supports.
 #
-# [[profile]]: a 1-5/8 in wide steel channel by height and gauge, its section about the axis it
+# [[profile]]: a 1-5/8 in wide channel, steel unless `material` says fiberglass, by height and gauge, its section about the axis it
 # bends on with the open side up or down, its allowable bending moment, and for channels welded
 # back to back the most total uniform load their welds take (weld_load_lb).
 # `lateral_factors` multiply the beam load where the channel is not braced sideways, for each
@@ -180,6 +180,66 @@ weld_load_lb = 6890
 lateral_factors = [1, 1, 0.97, 0.9, 0.83, 0.76, 0.68, 0.61, 0.54, 0.43, 0.35, 0.3, 0.27, 0.24]
 source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P5001; lateral factors from the P5001 load table, unistrutohio.com product page (needs validation, pending)"
 
+[[profile]]
+slug = "41x41-frp-polyester"
+name = "Fiberglass strut channel, 1-5/8 x 1-5/8 in, polyester"
+material = "fiberglass"
+height_in = 1.625
+width_in = 1.625
+thickness_in = 0.25
+gauge = 0
+double = false
+weight_lb_per_ft = 0.63
+inertia_in4 = 0.2333
+moment_lb_in = 2580
+lateral_factors = [1, 1, 1, 1, 1, 1, 1]
+source = "ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158, polyester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 240 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)"
+
+[[profile]]
+slug = "41x41-frp-polyester-double"
+name = "Fiberglass strut channel, 1-5/8 x 3-1/4 in, polyester, back to back"
+material = "fiberglass"
+height_in = 3.25
+width_in = 1.625
+thickness_in = 0.25
+gauge = 0
+double = true
+weight_lb_per_ft = 1.17
+inertia_in4 = 1.1858
+moment_lb_in = 7620
+lateral_factors = [1, 1, 1, 1, 1, 1, 1]
+source = "ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158-D, polyester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 1220 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)"
+
+[[profile]]
+slug = "41x41-frp-vinylester"
+name = "Fiberglass strut channel, 1-5/8 x 1-5/8 in, vinylester"
+material = "fiberglass"
+height_in = 1.625
+width_in = 1.625
+thickness_in = 0.25
+gauge = 0
+double = false
+weight_lb_per_ft = 0.63
+inertia_in4 = 0.2624
+moment_lb_in = 3240
+lateral_factors = [1, 1, 1, 1, 1, 1, 1]
+source = "ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158, vinylester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 270 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)"
+
+[[profile]]
+slug = "41x41-frp-vinylester-double"
+name = "Fiberglass strut channel, 1-5/8 x 3-1/4 in, vinylester, back to back"
+material = "fiberglass"
+height_in = 3.25
+width_in = 1.625
+thickness_in = 0.25
+gauge = 0
+double = true
+weight_lb_per_ft = 1.17
+inertia_in4 = 1.3316
+moment_lb_in = 9540
+lateral_factors = [1, 1, 1, 1, 1, 1, 1]
+source = "ABB Thomas & Betts, nonmetallic cable tray catalog (tnb.ca.abb.com, B-tnb-nonmetallic.pdf), p. B52 weights and p. B61 channel loading chart, NM-SSP-158-D, vinylester, at a safety factor of 2: moment from the 24 in load, inertia worked back from the 1370 lb that sags 0.25 in over 36 in at the fiberglass row's modulus; wall thickness for drawing only; the chart gives no sideways bracing factors (needs validation, pending)"
+
 [[lateral]]
 slug = "unbraced-length"
 spans_in = [24, 36, 48, 60, 72, 84, 96, 108, 120, 144, 168, 192, 216, 240]
@@ -189,6 +249,11 @@ source = "unistrutohio.com product pages, beam loading tables: the spans the lat
 slug = "steel"
 modulus_psi = 29500000
 source = "AISI S100, North American Specification for the Design of Cold-Formed Steel Structural Members: modulus of elasticity of steel; it gives back the deflections of Atkore Unistrut, General Engineering Catalog No. 17 (needs validation, pending)"
+
+[[material]]
+slug = "fiberglass"
+modulus_psi = 2500000
+source = "Nominal, for pultruded glass fiber sections: each fiberglass profile's inertia is worked back from its maker's published deflection at this modulus, so the two together give that deflection (needs validation, pending)"
 
 [[hole]]
 slug = "solid"

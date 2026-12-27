@@ -1,5 +1,6 @@
 ---
 index: 303
+group: "Automation and agents"
 summary: "each edition of a standard kept as its own file, a design held to the edition its owner or authority names, and a warning when a newer one is out."
 ---
 

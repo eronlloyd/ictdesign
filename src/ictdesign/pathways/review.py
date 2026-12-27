@@ -17,12 +17,14 @@ overloaded) or an ``area`` (the bend or the floor space at fault).
 ...                             product="generic:ladder-12x4", elevation_mm=2600))
 >>> tray = route(lay, "T-1")
 >>> tray.family, len(tray.parts), round(tray.length_mm)
-('tray', 10, 8702)
+('tray', 9, 8702)
 >>> for i in tray.review():
 ...     print(i.number, i.shape, i.problem)
 1 area error (tray-obstructed): T-1 runs through Duct (duct): go around, over or under it.
 2 area warning (tray-angle): T-1 turns 51 degrees, and bends are commonly made at 30, 45, 60 and \
 90: move the turn.
+3 point warning (support-clash): A hanger rod of pathway:T-1:1:support:2 runs through Duct (duct): \
+move the support along the tray or hang it from a bridge across.
 
 ``mark`` draws the issues on a plan, or on a 3D view given that view's projection, each with
 its number:
@@ -39,7 +41,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
 from typing import TYPE_CHECKING, ClassVar, Literal
@@ -75,6 +77,7 @@ __all__ = ["Carried", "Issue", "Route", "RouteError", "TrayRoute", "issue_table"
 
 Point3 = tuple[float, float, float]
 Shape = Literal["point", "line", "area"]
+WIDTH_TOLERANCE = 0.05  # a 12 in tray may be drawn 300 mm wide
 COLORS = {"error": "#c2255c", "warning": "#e8590c"}  # not red: red is power and hot aisles
 
 
@@ -182,7 +185,7 @@ class Route:
         for check in self.checks:
             for p in check(self, carried):
                 if self._mine(p):
-                    found.setdefault((p.kind, p.message), p)
+                    found.setdefault((p.kind, p.message, p.refs), p)
         order = sorted(found.values(), key=lambda p: not p.is_error)  # keeps each check's order
         return [Issue(n, p, *self._place(p)) for n, p in enumerate(order, 1)]
 
@@ -284,11 +287,12 @@ def _obstructed(r: Route, _: Carried) -> list[Problem]:
     for w in r.pathways:
         prod = carrier_of(w)[1]
         z0, z1 = w.elevation_mm, w.elevation_mm + prod.depth_mm
+        wide = replace(w, width_mm=prod.outer_mm)
         for k in r.layout.floor.keepouts:
             if z1 <= k.z_min_mm or (k.z_max_mm is not None and z0 >= k.z_max_mm):
                 continue
             kb = bounding_box(k.outline)
-            for box in w.boxes():
+            for box in wide.boxes():
                 x0, y0 = max(box[0], kb[0]), max(box[1], kb[1])
                 x1, y1 = min(box[2], kb[2]), min(box[3], kb[3])
                 if x1 - x0 <= 1 or y1 - y0 <= 1:
@@ -322,16 +326,30 @@ def _overloaded(r: Route, carried: Carried) -> list[Problem]:
     from .tray import rating_at_span
 
     out: list[Problem] = []
-    for c in runs(r.parts):
-        kg = carried.kg_per_m.get(c.pathway)
-        if c.kind != "segment" or kg is None:
+    first = {c.pathway: c for c in reversed(r.parts) if c.kind == "segment"}
+    for w in r.pathways:
+        c, kg = first.get(w.name), carried.kg_per_m.get(w.name)
+        if c is None or kg is None:
             continue
         rated = _rated(c, carried.rating)
         most = rating_at_span(*rated, c.product.span_m) if rated else rated_kg_per_m(c)
         if most is not None and kg > most:
             out.append(Problem("tray-load", f"{c.pathway} carries {kg:.0f} kg/m, over the "
                                f"{most:.0f} kg/m it is rated for at a {c.product.span_m:.2f} m "
-                               "span: use a heavier class, or a second tray.", (c.key,)))  # fmt: skip
+                               "span: use a heavier class, or a second tray.",
+                               (w.name,)))  # fmt: skip
+    return out
+
+
+def _sized(r: Route, _: Carried) -> list[Problem]:
+    """Pathways whose width isn't their tray's, which plans and floor checks go by."""
+    out: list[Problem] = []
+    for w in r.pathways:
+        prod = carrier_of(w)[1]
+        if w.product and abs(w.width_mm - prod.width_mm) > WIDTH_TOLERANCE * prod.width_mm:
+            out.append(Problem("tray-width", f"{w.name} is {w.width_mm:g} mm wide and its tray, "
+                               f"{prod.name}, is {prod.width_mm:g} mm: give the pathway its "
+                               "tray's width.", (w.name,), "warning"))  # fmt: skip
     return out
 
 
@@ -345,7 +363,7 @@ def _trapezes(r: Route, carried: Carried) -> list[Problem]:
         held = [h for h in t.holds if h.pathway in r.names]
         if not held:
             continue
-        x, y = t.at.point(t.frame.members[0].length_mm / 2, 0)
+        x, y = t.at.x_mm, t.at.y_mm
         for p in result.problems:
             part = next((c for c in r.parts if c.key == held[0].key), None)
             z = part.points[-1][2] if part else 0.0
@@ -364,7 +382,7 @@ class TrayRoute(Route):
         ("ladder", "basket", "solid", "ventilated", "channel", "runway")
     )
     checks: ClassVar[tuple] = (
-        _obstructed, _whole(check_moves), _whole(check_fittings), _whole(check_widths),
+        _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _whole(check_widths),
         _supports, _whole(check_waterfalls), _firestop, _plan, _overloaded, _trapezes,
     )  # fmt: skip
 
@@ -468,8 +486,8 @@ def mark(drawing: Drawing, issues: Sequence[Issue], *,
         return x, y
 
     layer = "issues"
-    tags = []
-    for i in issues:
+    tags = [Tag(flat(i.at), str(i.number), layer=layer) for i in issues]
+    for i in reversed(issues):  # so an error is drawn over a warning in the same place
         color = COLORS[i.problem.severity]
         pts = tuple(flat(p) for p in i.points)
         tip = f"{i.number}. {i.problem.message}"
@@ -481,8 +499,9 @@ def mark(drawing: Drawing, issues: Sequence[Issue], *,
         else:
             drawing.add(Polygon(pts, fill=color + "33", stroke=color, width=size / 8, layer=layer,
                                 title=tip))  # fmt: skip
-        tags.append(Tag(flat(i.at), str(i.number), layer=layer))
-    for p in place(tags, size=size):
+    for p, i in zip(place(tags, size=size), issues, strict=True):
+        drawing.add(Circle(*p.center, r=p.half_w, fill="#ffffff", layer=layer,
+                           stroke=COLORS[i.problem.severity], width=size / 8))  # fmt: skip
         drawing.add(*p.shapes())
     return drawing
 

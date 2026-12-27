@@ -33,10 +33,10 @@ sequence: ``sheet_number("T", 1, 1)`` is ``"T-101"``. The set is ordered by the 
 order, then by number.
 
 **Title block.** A vertical strip on the right edge in the order of the UDS title block:
-designer (the firm), professional stamps (RCDD and PE by default), project, the issue and
-revision block, management (project number, date, drawn, checked, file), sheet title and the
-sheet number, with "sheet n of N". Revisions are ``draw.store.Revision``\\s, so the revision a
-sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compares.
+designer (the firm and its ``logo``), professional stamps (RCDD and PE by default), project, the
+issue and revision block, management (project number, date, drawn, checked, file), sheet title and
+the sheet number, with "sheet n of N". Revisions are ``draw.store.Revision``\\s, so the revision
+a sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compares.
 
 >>> s = scale("1:100")
 >>> s.ratio, s.label, s.paper(12000.0)
@@ -53,12 +53,13 @@ import contextlib
 import itertools
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Literal
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, at_least, fmt, within
 from ..problems import Problem as BaseProblem
 from ..units import MM_PER_IN, ft_to_m
 from .diff import cloud
@@ -89,6 +90,7 @@ from .keynotes import (
 )
 from .labels import scale_label
 from .lengths import SHEET_UNITS, column_in_feet, dim_text, unitless
+from .logos import ictdesign_logo
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -127,6 +129,10 @@ from .store import Revision
 from .symbols import scale_symbol
 from .text import text_width, wrap
 from .transform import IDENTITY, Transform
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .partmap import PartMap
+
 
 Box = tuple[float, float, float, float]  # x, y, width, height on the sheet, mm
 
@@ -463,7 +469,7 @@ def _shown_at(src: Drawing, it, k: float) -> bool:
     if scales is None:
         return True
     lo, hi = min(scales), max(scales)
-    return lo - 1e-9 <= 1 / k <= hi + 1e-9
+    return at_least(1 / k, lo) and within(1 / k, hi)
 
 
 def _legible(it, size: float):
@@ -531,38 +537,64 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
         return names[name]
 
     out: list = []
-    run: list = []  # the shapes of the linked group being folded
-    linked: Group | Use | None = None  # that group (or placed component)
-    for it, inner, layer, link in _walk_links(src, src.items, IDENTITY, "0", None):
-        if link is not linked:
-            if run and linked is not None:
-                out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
-            run, linked = [], link
-        if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
+    run: list = []  # the shapes of the linked or clipped group being folded
+    linked: Group | Use | None = None  # the linked group (or placed component)
+    clipped: Box | None = None  # what shows of the clipped one, on the sheet
+
+    def close() -> None:
+        if not run:
+            return
+        if linked is not None:
+            out.append(Group(tuple(run), title=linked.title, meta=linked.meta, clip=clipped))
+        else:
+            out.append(Group(tuple(run), clip=clipped))
+
+    for it, inner, layer, link, shown in _walk_links(src, src.items, t, "0", None, None):
+        if link is not linked or shown != clipped:
+            close()
+            run, linked, clipped = [], link, shown
+        if not _shown_at(src, it, inner.scale_factor / _unit_mm(src)):
             continue
         both = False  # whether this put a second unit in the text
         if units and isinstance(it, Dim):
             text = dim_text(it, units, src.units)
             both = text is not None and "+" in units
             it = replace(it, text=text or it.text)
-        shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width, min_text, both)
-        (run if link is not None else out).extend(shapes)
-    if run and linked is not None:
-        out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
+        shapes = _fold_one(src, it, inner, layer, style_name, min_width, min_text, both)
+        (out if link is None and shown is None else run).extend(shapes)
+    close()
     return out
 
 
-def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
+def _shown_box(t: Transform, box: Box, outer: Box | None) -> Box | None:
+    """The clip ``box`` of a group placed by ``t``, less what ``outer`` hides; ``outer`` as it
+    is where the group is turned, as a clip can't be."""
+    if not _axis_aligned(t):
+        return outer
+    x, y, w, h = box
+    (ax, ay), (bx, by) = t.apply(x, y), t.apply(x + w, y + h)
+    x0, x1, y0, y1 = min(ax, bx), max(ax, bx), min(ay, by), max(ay, by)
+    if outer is not None:
+        ox, oy, ow, oh = outer
+        x0, x1, y0, y1 = max(x0, ox), min(x1, ox + ow), max(y0, oy), min(y1, oy + oh)
+    return (x0, y0, max(x1 - x0, 0.0), max(y1 - y0, 0.0))
+
+
+def _walk_links(src: Drawing, items, t: Transform, layer: str, link, shown: Box | None):
     """``src.walk()`` with the innermost group or placed component that links somewhere
     (``Meta.href``) or names a part (``Meta.id``) above each shape, so ``fold`` keeps the link
-    and the part's id (for the part map) round what it folds."""
+    and the part's id (for the part map) round what it folds, and what the clipped groups above
+    it show (``Group.clip``), where ``t`` places it."""
     for it in items:
         if isinstance(it, (Group, Use)):
             inner = it.items if isinstance(it, Group) else it.component.items
             here = it if (it.meta.href or it.meta.id) else link
-            yield from _walk_links(src, inner, t @ it.transform, src.layer_of(it, layer), here)
+            at = t @ it.transform
+            box = it.clip if isinstance(it, Group) else None
+            yield from _walk_links(src, inner, at, src.layer_of(it, layer), here,
+                                   _shown_box(at, box, shown) if box else shown)  # fmt: skip
         else:
-            yield it, t, src.layer_of(it, layer), link
+            yield it, t, src.layer_of(it, layer), link, shown
 
 
 def _fold_one(
@@ -586,7 +618,7 @@ def _fold_one(
         stroke = (look and look.stroke) or MUTED
         if look is not None and look.width is not None:
             w = max(look.width * k, min_width)
-        parts = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
+        parts: list = [Line(*t.apply(a, b), *t.apply(c, d), stroke=stroke, width=w, layer=layer,
                       dash=(look.dash if look else None), meta=it.meta, title=it.title)
                  for a, b, c, d in (line, *ext, *ticks)]  # fmt: skip
         size = (it.size or src.font) * k
@@ -600,7 +632,7 @@ def _fold_one(
     width = max(s.width * k, min_width) if s.width is not None else None
     common = {"layer": layer, "style": name} if hasattr(it, "style") else {"layer": layer}
     if isinstance(it, Line):
-        out = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
+        out: list = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
                     width=width, dash=s.dash, meta=it.meta, title=it.title, **common)]  # fmt: skip
         if it.arrow:
             size = max((s.width or src.stroke) * 6, src.font * 0.6)
@@ -643,9 +675,8 @@ def _fold_one(
                     **common)]  # fmt: skip
     if isinstance(it, Text):
         x, y = t.apply(it.x, it.y)
-        return [Text(x, y, it.text, it.size * k, color=s.color, anchor=it.anchor,
-                     rotate=it.rotate + turn, meta=it.meta, title=it.title,
-                     **common)]  # fmt: skip
+        return [replace(it, x=x, y=y, size=it.size * k, color=s.color, rotate=it.rotate + turn,
+                        halo_width=it.halo_width * k, **common)]  # fmt: skip
     if isinstance(it, Earth):
         if not _axis_aligned(t):
             raise SheetError("Soil (Earth) can only be placed without turning it.")
@@ -685,7 +716,7 @@ class Column:
         """The heading with its unit."""
         return f"{self.heading} ({self.unit})" if self.unit else self.heading
 
-    def cell(self, value) -> str:
+    def cell(self, value: object) -> str:
         """A record's value as this column prints it: blank for None, numbers in ``format``,
         booleans as yes or blank."""
         if value is None:
@@ -730,7 +761,13 @@ class Table:
 
     @classmethod
     def from_records(
-        cls, title: str, columns: list[Column], records, *, size: float = 2.0, notes=()
+        cls,
+        title: str,
+        columns: list[Column],
+        records: Iterable[Mapping[str, Any] | Heading],
+        *,
+        size: float = 2.0,
+        notes: Iterable[str] = (),
     ) -> Table:
         """A table of ``records``: dicts read by each column's ``key``, and ``Heading`` rows."""
         for c in columns:
@@ -1216,7 +1253,7 @@ def _at_y(a, b, y):
     return (a[0] + t * (b[0] - a[0]), y)
 
 
-def clip(it, box: Box) -> list:
+def clip(it: Any, box: Box) -> list:
     """A placed shape cut to ``box`` (x, y, width, height): lines and outlines are cut at its
     edges, and anything else is kept whole when its anchor is inside and left out when not.
     What a cropped view shows.
@@ -1252,7 +1289,8 @@ def clip(it, box: Box) -> list:
                         it.title, it.style, it.meta)  # fmt: skip
         return clip(line, box)
     if isinstance(it, Polyline):
-        out, run = [], []
+        out: list = []
+        run: list = []
         for p, q in itertools.pairwise(it.points):
             seg = _segment(p, q, box)
             if seg and run and math.dist(run[-1], seg[0]) < COINCIDENT_MM:
@@ -1570,6 +1608,16 @@ class Project:
     division: str = "Division 27 · Communications"
     notice: str = ""
     url: str = ""  # the designer's web page: the firm's name in the title block links to it
+    # Over the firm's name in the title block: yours, from ``draw.logos.read_logo``. None shows
+    # the ictdesign.dev logo as an example until there is a firm; False shows none.
+    logo: Drawing | Literal[False] | None = None
+
+    def title_logo(self) -> Drawing | None:
+        """The logo the title block shows: the project's own; the ictdesign.dev logo, as an
+        example, when the project names no firm; otherwise none."""
+        if self.logo is None:
+            return None if self.firm else ictdesign_logo()
+        return self.logo or None
 
 
 @dataclass
@@ -1606,6 +1654,7 @@ def _on(number: str, kind: str, message: str) -> Problem:
 
 
 TITLE_BLOCK_MM = 95.0  # the title block strip on ARCH D and larger; scaled down on smaller paper
+LOGO_MM = 16.0  # the tallest a logo is drawn in it, on ARCH D and larger
 NOTES_MM = 120.0  # the sheet notes column, left of the title block
 
 
@@ -1649,7 +1698,7 @@ class SheetSet:
 
     def __post_init__(self):
         self.paper = paper(self.paper)
-        self.system = self.system or self.paper.system
+        self.system = self.system or self._paper.system
         self.specs = {spec_number(n): t for n, t in self.specs.items()}
         if self.units not in ("", *SHEET_UNITS):
             raise SheetError(f"units must be one of {', '.join(SHEET_UNITS)}, or empty for "
@@ -1662,13 +1711,18 @@ class SheetSet:
 
     # geometry of a page
     @property
+    def _paper(self) -> Paper:
+        """``paper`` as a ``Paper``, also after it was set to a size's name."""
+        return paper(self.paper)
+
+    @property
     def _tb(self) -> float:
-        return min(TITLE_BLOCK_MM, self.paper.width_mm * 0.16)
+        return min(TITLE_BLOCK_MM, self._paper.width_mm * 0.16)
 
     @property
     def area(self) -> Box:
         """The drawing area of a sheet: inside the border, left of the title block."""
-        x, y, w, h = self.paper.border
+        x, y, w, h = self._paper.border
         return (x + 6, y + 6, w - self._tb - 12, h - 12)
 
     @keywords("rows", "gap", "notes")
@@ -1696,9 +1750,7 @@ class SheetSet:
         if self.cover:
             out.append(given.pop(self.cover_number, Sheet(self.cover_number, "Cover sheet")))
         if self.index_number:
-            out.append(
-                given.pop(self.index_number, None) or Sheet(self.index_number, "Sheet index")
-            )
+            out.append(given.pop(self.index_number, Sheet(self.index_number, "Sheet index")))
         if self.general_number:
             n = self.general_number
             out.append(given.pop(n) if n in given else Sheet(n, self.GENERAL_TITLE))
@@ -1773,7 +1825,7 @@ class SheetSet:
         return out
 
     def index_rows(self) -> list[tuple[str, ...]]:
-        rows = []
+        rows: list[tuple[str, ...]] = []
         latest = self.revisions[-1].name if self.revisions else ""
         for s in self.ordered():
             revs = s.revisions or tuple(r.name for r in self.revisions)
@@ -1925,7 +1977,7 @@ class SheetSet:
 
     def _page(self, sheet: Sheet, n: int, total: int, abbreviations: dict[str, str] | None = None,
               specs: dict[str, str] | None = None) -> Drawing:  # fmt: skip
-        p = self.paper
+        p = self._paper
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
                     title=f"{sheet.number} {sheet.title}", styles=styles,
@@ -1933,7 +1985,7 @@ class SheetSet:
                     desc=f"{self.project.name}: sheet {n} of {total}.")  # fmt: skip
         d.layers["frame"] = Layer(7, label="Frame and title block", locked=True)
         d.add(*self._border())
-        d.add(*self._title_block(sheet, n, total))
+        d.add(*self._title_block(sheet, n, total, styles))
         if n == 1 and self.cover:
             d.add(*self._cover(sheet, styles))
             return self._snapped(d)
@@ -2006,7 +2058,7 @@ class SheetSet:
         return d
 
     def _border(self) -> list:
-        p = self.paper
+        p = self._paper
         x, y, w, h = p.border
         out: list = [Rect(x, y, w, h, stroke=INK, width=0.7, layer="frame")]
         # zone references along the border (ISO 5457): numbers across, letters down
@@ -2034,11 +2086,12 @@ class SheetSet:
                         Text(x + w + 2.6, cy, label, 2.0, color=INK, layer="frame")]  # fmt: skip
         return out
 
-    def _title_block(self, sheet: Sheet, n: int, total: int) -> list:
+    def _title_block(self, sheet: Sheet, n: int, total: int,
+                     styles: dict[str, Style]) -> list:  # fmt: skip
         """The title block down the right edge, top to bottom: designer, stamps, project,
         revisions, management, sheet title and sheet number."""
         pr = self.project
-        bx, by, bw, bh = self.paper.border
+        bx, by, bw, bh = self._paper.border
         w = self._tb
         x = bx + bw - w
         y0, y1 = by, by + bh
@@ -2065,6 +2118,15 @@ class SheetSet:
         # designer identification
         label("Designer", y + 3.5)
         start = len(out)
+        logo = pr.title_logo()
+        if logo is not None:
+            _, _, lw, lh = logo.view
+            k = min(tw * 0.75 / lw, LOGO_MM * w / TITLE_BLOCK_MM / lh)
+            box = (x + pad, y + 5.5, lw * k, lh * k)
+            shapes, _, _ = View(logo, box, "NTS").place("metric", styles)
+            out.append(Group(tuple(replace(it, layer=tb) for it in shapes),
+                             title=logo.title or f"{pr.firm} logo".strip()))  # fmt: skip
+            y += 5.5 + lh * k - (3.5 if pr.firm else 8.5)
         y = lines(pr.firm, y + 7.5, 3.2)
         if pr.url and len(out) > start:
             out[start:] = [Group(tuple(out[start:]), title=pr.firm or pr.url,
@@ -2127,10 +2189,10 @@ class SheetSet:
         fields_ = [("Project no.", pr.number), ("Date", pr.date), ("Drawn", pr.drawn),
                    ("Checked", pr.checked), ("Approved", pr.approved)]  # fmt: skip
         half = w / 2
-        for i, (k, v) in enumerate(fields_):
+        for i, (name, v) in enumerate(fields_):
             cx = x + (i % 2) * half
             cy = y + (i // 2) * 7.0
-            out.append(Text(cx + pad, cy + 2.6, k.upper(), 1.8, color=MUTED, anchor="start",
+            out.append(Text(cx + pad, cy + 2.6, name.upper(), 1.8, color=MUTED, anchor="start",
                             layer=tb))  # fmt: skip
             out.append(Text(cx + pad, cy + 5.6, v, 2.0, color=INK, anchor="start", layer=tb))
         y += 7.0 * math.ceil(len(fields_) / 2) + 1
@@ -2271,9 +2333,11 @@ class SheetSet:
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
-                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} "
-                                       f"is {sc.paper(fw):.0f} × {sc.paper(fh):.0f} mm, more "
-                                       f"than its {w:.0f} × {room:.0f} mm box."))  # fmt: skip
+                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} is "
+                                       f"{fmt(sc.paper(fw), 'length_mm', unit=False, places=0)} × "
+                                       f"{fmt(sc.paper(fh), 'length_mm', places=0)}, more "
+                                       f"than its {fmt(w, 'length_mm', unit=False, places=0)} × "
+                                       f"{fmt(room, 'length_mm', places=0)} box."))  # fmt: skip
         if pages is None:
             try:
                 pages = self.pages()
@@ -2296,10 +2360,10 @@ class SheetSet:
                         small += 1
                         smallest = min(smallest, size)
                 elif isinstance(it, (Line, Polyline, Curve, Rect, Polygon, Circle, Arc)):
-                    s = page.style(it)
-                    if s.stroke is None:
+                    look = page.style(it)
+                    if look.stroke is None:
                         continue
-                    wdt = (s.width if s.width is not None else page.stroke) * k
+                    wdt = (look.width if look.width is not None else page.stroke) * k
                     if 0 < wdt < self.min_line_mm - COINCIDENT_MM:
                         thin += 1
                         thinnest = min(thinnest, wdt)
@@ -2308,7 +2372,7 @@ class SheetSet:
             if small:
                 out.append(_on(number, "text", f"{small} texts smaller than "
                                    f"{self.min_text_mm:g} mm at print size, the smallest "
-                                   f"{smallest:.2f} mm."))  # fmt: skip
+                                   f"{fmt(smallest, 'length_mm', places=2)}."))  # fmt: skip
             if off and self.pens is not None:
                 out.append(_on(number, "pens", f"{off} lines print at widths on no pen of "
                                    f"the pen table ({', '.join(f'{w:g}' for w in self.pens.widths)}"
@@ -2316,7 +2380,7 @@ class SheetSet:
             if thin:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
-                                   f"{thinnest:.3f} mm."))  # fmt: skip
+                                   f"{fmt(thinnest, 'length_mm', places=3)}."))  # fmt: skip
         return out
 
     def _too_wide(self, sheet: Sheet) -> list[tuple[str, float]]:
@@ -2376,7 +2440,7 @@ class SheetSet:
                                            "it to show."))  # fmt: skip
         return out
 
-    def part_map(self, pages: list[Drawing] | None = None):
+    def part_map(self, pages: list[Drawing] | None = None) -> PartMap:
         """Where every part landed on every sheet (``draw.partmap``), with each sheet's views:
         their boxes, scales and the transform from each view's drawing to the sheet, so a
         markup on the PDF can be traced back to a point in the plan.
@@ -2410,7 +2474,7 @@ class SheetSet:
         return part_map(drawn, sheets=[s.number for s in sheets], views=views)
 
     def pdf(self, pages: list[Drawing] | None = None, *, parts: bool = True,
-            design=None, compress: bool = True) -> bytes:  # fmt: skip
+            design: Any = None, compress: bool = True) -> bytes:  # fmt: skip
         """The set as one PDF, a page a sheet at its paper size, layers switchable across it,
         that opens with an outline of its sheets. Each page is a destination named by its
         sheet number, so the sheet index rows, and any part linked to ``#<number>`` (a

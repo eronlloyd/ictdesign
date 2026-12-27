@@ -1,5 +1,6 @@
 ---
 index: 322
+group: "Drawings and sheets"
 summary: "read a telecom room off a bare vector sheet, find its racks from one example, settle the scale, rebuild the room as a native layout, check the clearance in front of each rack and mark up the sheet."
 ---
 

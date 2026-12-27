@@ -34,12 +34,14 @@ Upstream at 1310 nm, at the OLT
 import itertools
 import re
 from collections.abc import Hashable
+from typing import Any
 
 from ...draw import Drawing
 from ...draw.chart import Axis, LineChart, Series
 from ...draw.drawing import Style
 from ...draw.graph import Graph, topology
 from ...optical.budget import DEFAULT_MARGIN_DB, POWER_PRESETS, LossInput, calculate_loss
+from ...precision import fmt
 from .budget import OntBudget, ont_budgets
 from .classes import Direction, PathClass, path_class
 from .odn import Odn
@@ -133,9 +135,14 @@ def _length(g: Graph, path) -> float:
     return sum(edges[a, b] for a, b in itertools.pairwise(path))
 
 
-def split_plan(odn: Odn | Graph, root: Hashable | None = None, *,
-               pon_class: str = "gpon-b-plus", direction: Direction = "downstream",
-               **options) -> Drawing:  # fmt: skip
+def split_plan(
+    odn: Odn | Graph,
+    root: Hashable | None = None,
+    *,
+    pon_class: str = "gpon-b-plus",
+    direction: Direction = "downstream",
+    **options: Any,
+) -> Drawing:
     """The split plan of one OLT port, left to right: each leg's length, each splitter's
     ratio (or tap ratios) and site with the most loss at its outputs, each ONT's most loss,
     and the worst ONT in red. ``options`` are those of ``stage_losses``.
@@ -176,7 +183,11 @@ def split_plan(odn: Odn | Graph, root: Hashable | None = None, *,
         site = a.get("site") or ""
         head = f"{name} {site}".strip() if role == "splitter" else name
         meters = f"{lengths.get(n, 0):g} m"
-        return f"{head} · {meters} · {losses[n]:.1f} dB" if n in losses else f"{head} · {meters}"
+        return (
+            f"{head} · {meters} · {fmt(losses[n], 'loss_db', places=1)}"
+            if n in losses
+            else f"{head} · {meters}"
+        )
 
     def node_style(n, a) -> str | None:
         if n == worst:
@@ -191,15 +202,20 @@ def split_plan(odn: Odn | Graph, root: Hashable | None = None, *,
     }
     title = f"Split plan, {_full(cls)}"
     if worst is not None:
-        title += f": worst ONT {worst}, {losses[worst]:.1f} dB"
+        title += f": worst ONT {worst}, {fmt(losses[worst], 'loss_db', places=1)}"
     return topology(g, layout="tree", root=root, direction="right", node_size=(56.0, 7.0),
                     gap=(3.0, 14.0), node_label=node_label, node_style=node_style,
                     styles=styles, title=title)  # fmt: skip
 
 
-def budget_charts(odn: Odn | Graph, root: Hashable | None = None, *,
-                  pon_class: str = "gpon-b-plus", min_fiber_db_per_km: float = 0.0,
-                  **options) -> tuple[LineChart, LineChart, LineChart]:  # fmt: skip
+def budget_charts(
+    odn: Odn | Graph,
+    root: Hashable | None = None,
+    *,
+    pon_class: str = "gpon-b-plus",
+    min_fiber_db_per_km: float = 0.0,
+    **options: Any,
+) -> tuple[LineChart, LineChart, LineChart]:
     """Three charts over every ONT, in order of most loss: its most and least loss against
     the class's attenuation range; the lowest and highest power at the ONU downstream against
     its sensitivity with the path penalty and its overload; and the same at the OLT upstream.
@@ -271,9 +287,14 @@ def budget_charts(odn: Odn | Graph, root: Hashable | None = None, *,
     return loss, power("downstream", "ONU"), power("upstream", "OLT")
 
 
-def budget_drawing(odn: Odn | Graph, root: Hashable | None = None, *,
-                   pon_class: str = "gpon-b-plus", min_fiber_db_per_km: float = 0.0,
-                   **options) -> Drawing:  # fmt: skip
+def budget_drawing(
+    odn: Odn | Graph,
+    root: Hashable | None = None,
+    *,
+    pon_class: str = "gpon-b-plus",
+    min_fiber_db_per_km: float = 0.0,
+    **options: Any,
+) -> Drawing:
     """The three ``budget_charts`` one under another on one drawing.
 
     Parameters

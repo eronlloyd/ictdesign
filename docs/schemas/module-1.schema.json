@@ -570,7 +570,7 @@
     "Keepout": {
       "type": "object",
       "title": "Keepout",
-      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
+      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which supports over it hang from and risers pass through its ``openings``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
       "properties": {
         "is": {
           "const": "keepout"
@@ -612,6 +612,25 @@
         },
         "source_id": {
           "type": "string"
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
         }
       },
       "required": [
@@ -866,7 +885,7 @@
     "Pathway": {
       "type": "object",
       "title": "Pathway",
-      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one).",
+      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one). Where an end of it lies over or under the end of another in line with it, the tray climbs from one to the other at ``climb_deg`` (30, 45, 60 or 90, straight up).",
       "properties": {
         "is": {
           "const": "pathway"
@@ -936,6 +955,25 @@
         },
         "divider": {
           "type": "boolean"
+        },
+        "climb_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish": {
+          "type": "string"
+        },
+        "fitted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

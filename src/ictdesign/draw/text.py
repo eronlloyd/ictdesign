@@ -1,92 +1,111 @@
-"""Text sizes from the font every output draws with: DejaVu Sans, which comes with the package
-(``FONT_FILE``). SVG names it first, PDF embeds it and PNG draws with it, so a label fitted
-here fits in each of them. Widths are read from the font's own tables, so no font engine is
-needed; outputs don't kern, so these widths are the drawn widths.
+"""Text sizes from the fonts every output draws with, which come with the package: IBM Plex Sans
+for text (``FONT_FILE``) and IBM Plex Math for equations (``MATH_FILE``, ``Text.face`` of
+``"math"``). A character one lacks is drawn from the other, and then from DejaVu Sans
+(``SYMBOL_FILE``), which has many more symbols and scripts (``font_of``). SVG names and embeds
+them, PDF embeds them and PNG draws with them, so a label fitted here fits in each of them.
+Widths are read from the fonts' own tables (``draw.truetype``), so no font engine is needed;
+outputs don't kern, so these widths are the drawn widths.
 
 >>> round(text_width("Panel", 10), 2)
-27.43
+25.29
 >>> lines("Rack A\\nRow 1")
 ['Rack A', 'Row 1']
 """
 
 import functools
-import struct
+import unicodedata
+from itertools import groupby
 from pathlib import Path
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from .truetype import font
 
-FONT_NAME = "DejaVu Sans"
-FONT_FILE = str(Path(__file__).parent / "fonts" / "DejaVuSans.ttf")
+FONT_NAME = "IBM Plex Sans"
+MATH_NAME = "IBM Plex Math"
 # The height of the capitals and the line spacing, in multiples of the em: text is centered
 # on its capitals, and lines of a ``Text`` are LINE_SPACING apart by default.
-CAP_HEIGHT = 1493 / 2048
-DESCENT = 483 / 2048  # below the baseline
+CAP_HEIGHT = 0.698
+DESCENT = 0.275  # below the baseline
 LINE_SPACING = 1.2
 VALIGNS = ("top", "middle", "bottom", "baseline")
 
 
+# The fonts that come with the package: a file and the short name SVGs give it. Each face is
+# the font its text is set in, then those that draw the characters it lacks.
+_DIR = Path(__file__).parent / "fonts"
+FONT_FILE = str(_DIR / "IBMPlexSans-Regular.ttf")
+MATH_FILE = str(_DIR / "IBMPlexMath-Regular.ttf")
+SYMBOL_FILE = str(_DIR / "DejaVuSans.ttf")
+FACES = {"": (FONT_FILE, MATH_FILE, SYMBOL_FILE), "math": (MATH_FILE, FONT_FILE, SYMBOL_FILE)}
+
+
+class _Widths(dict[str, float]):
+    """Each character's advance width in a face, in ems, worked out the first time it is asked
+    for, so a drawing with no unusual character never reads the fonts behind the first."""
+
+    def __init__(self, face: str):
+        super().__init__()
+        self.face = face
+
+    def __missing__(self, ch: str) -> float:
+        f = font(font_of(ch, self.face))
+        width: float = f.advance(ch) / f.em
+        self[ch] = width
+        return width
+
+
+_WIDTHS = {face: _Widths(face) for face in FACES}
+
+
 @functools.cache
-def _advances() -> tuple[dict[int, int], int, int]:
-    """The advance width of each character the font has, in units of its em; the em; and the
-    width of the box drawn for a character it lacks."""
-    data = Path(FONT_FILE).read_bytes()
-    (count,) = struct.unpack_from(">H", data, 4)
-    tables = {}
-    for i in range(count):
-        tag, _, offset, _ = struct.unpack_from(">4sIII", data, 12 + 16 * i)
-        tables[tag.decode("latin-1")] = offset
-    (em,) = struct.unpack_from(">H", data, tables["head"] + 18)
-    (metrics,) = struct.unpack_from(">H", data, tables["hhea"] + 34)
-    widths = struct.unpack_from(f">{metrics * 2}H", data, tables["hmtx"])[::2]
-    glyphs = _cmap(data, tables["cmap"])
-    return {ch: widths[min(g, metrics - 1)] for ch, g in glyphs.items()}, em, widths[0]
+def font_of(ch: str, face: str = "") -> str:
+    """The font file that draws a character: the face's own font if it has it, else the first
+    behind it that does, else the face's own, which draws a box.
+
+    Parameters
+    ----------
+    ch
+        One character.
+    face
+        ``""`` for text, or ``"math"``.
+
+    Returns
+    -------
+    str
+        The font file.
+    """
+    if face not in FACES:
+        raise ICTDesignError(f"face is one of {', '.join(map(repr, FACES))}, not {face!r}.")
+    files = FACES[face]
+    return next((f for f in files if ord(ch) in font(f).glyphs), files[0])
 
 
-def _cmap(data: bytes, start: int) -> dict[int, int]:
-    """Characters to glyph numbers from the font's Unicode map (format 12, else format 4)."""
-    (count,) = struct.unpack_from(">H", data, start + 2)
-    found: dict[int, int] = {}
-    for i in range(count):
-        platform, encoding, offset = struct.unpack_from(">HHI", data, start + 4 + 8 * i)
-        if (platform, encoding) in ((3, 10), (3, 1), (0, 3), (0, 4)):
-            (form,) = struct.unpack_from(">H", data, start + offset)
-            found.setdefault(form, start + offset)
-    out: dict[int, int] = {}
-    if 12 in found:
-        at = found[12]
-        (groups,) = struct.unpack_from(">I", data, at + 12)
-        for j in range(groups):
-            first, last, glyph = struct.unpack_from(">III", data, at + 16 + 12 * j)
-            for ch in range(first, last + 1):
-                out[ch] = glyph + ch - first
-        return out
-    at = found[4]
-    (segments,) = struct.unpack_from(">H", data, at + 6)
-    segments //= 2
-    ends = struct.unpack_from(f">{segments}H", data, at + 14)
-    starts = struct.unpack_from(f">{segments}H", data, at + 16 + 2 * segments)
-    deltas = struct.unpack_from(f">{segments}h", data, at + 16 + 4 * segments)
-    ranges_at = at + 16 + 6 * segments
-    ranges = struct.unpack_from(f">{segments}H", data, ranges_at)
-    for k in range(segments):
-        for ch in range(starts[k], ends[k] + 1):
-            if ch == 0xFFFF:
-                continue
-            if ranges[k] == 0:
-                glyph = (ch + deltas[k]) & 0xFFFF
-            else:
-                (glyph,) = struct.unpack_from(
-                    ">H", data, ranges_at + 2 * k + ranges[k] + 2 * (ch - starts[k])
-                )
-                glyph = (glyph + deltas[k]) & 0xFFFF if glyph else 0
-            if glyph:
-                out[ch] = glyph
-    return out
+def runs(text: str, face: str = "") -> list[tuple[str, str]]:
+    """A line of text in pieces that one font draws, for an output that places each itself.
+
+    Parameters
+    ----------
+    text
+        One line.
+    face
+        ``""`` for text, or ``"math"``.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        Each piece's font file and its text, in order.
+
+    Examples
+    --------
+    >>> [(Path(f).stem, piece) for f, piece in runs("⌀ 25")]
+    [('IBMPlexMath-Regular', '⌀'), ('IBMPlexSans-Regular', ' 25')]
+    """
+    return [(f, "".join(piece)) for f, piece in groupby(text, lambda ch: font_of(ch, face))]
 
 
 def has_glyph(ch: str) -> bool:
-    """Whether the font draws ``ch``; outputs show a box for a character it lacks.
+    """Whether the bundled fonts draw ``ch``; outputs show a box for a character they lack.
 
     Parameters
     ----------
@@ -96,9 +115,32 @@ def has_glyph(ch: str) -> bool:
     Returns
     -------
     bool
-        Whether the font has it.
+        Whether one of them has it.
     """
-    return ord(ch) in _advances()[0]
+    return any(ord(ch) in font(f).glyphs for f in FACES[""])
+
+
+def plain(text: str) -> str:
+    """Text with an equation's italic letters as ordinary ones, for an output that is searched,
+    copied or drawn in whatever font a program has.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    str
+        The text in ordinary letters.
+
+    Examples
+    --------
+    >>> plain("𝑃 = 30 m²")
+    'P = 30 m²'
+    """
+    return "".join(unicodedata.normalize("NFKC", c) if c == "ℎ" or 0x1D400 <= ord(c) <= 0x1D7FF
+                   else c for c in text)  # fmt: skip
 
 
 def lines(text: str) -> list[str]:
@@ -117,7 +159,8 @@ def lines(text: str) -> list[str]:
     return text.split("\n")
 
 
-def text_width(text: str, size: float) -> float:
+@keywords("face")
+def text_width(text: str, size: float, *, face: str = "") -> float:
     """The width of ``text`` set at ``size`` (the em height), in the same units: that of its
     longest line.
 
@@ -127,14 +170,16 @@ def text_width(text: str, size: float) -> float:
         The text.
     size
         The text size.
+    face
+        ``""`` for text, or ``"math"`` for an equation's.
 
     Returns
     -------
     float
         The width.
     """
-    advances, em, missing = _advances()
-    return max(sum(advances.get(ord(c), missing) for c in line) for line in lines(text)) * size / em
+    widths = _WIDTHS[face]
+    return max(sum([widths[c] for c in line]) for line in text.split("\n")) * size
 
 
 @keywords("line_spacing")
@@ -184,7 +229,7 @@ def baselines(text: str, size: float, *, valign: str = "middle",
     Examples
     --------
     >>> [(row, round(below, 2)) for row, below in baselines("A\\nB", 10, "top")]
-    [('A', 7.29), ('B', 19.29)]
+    [('A', 6.98), ('B', 18.98)]
     """
     if valign not in VALIGNS:
         raise ICTDesignError(f"valign is one of {', '.join(VALIGNS)}, not {valign!r}.")

@@ -24,6 +24,7 @@ from ictdesign.pathways.components import (
 )
 from ictdesign.pathways.detail import pathway_plan
 from ictdesign.pathways.moves import MoveError, check_moves, go_around, go_over, go_under
+from ictdesign.pathways.tray import LoadInput
 from ictdesign.routing.graph import build
 from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 
@@ -200,8 +201,11 @@ def test_a_riser_cannot_twist():
 
 
 def test_levels_too_close_are_told():
-    assert "tray-short" in {p.kind for p in check_moves(climb(None, rise=300))}
+    assert "tray-short" in {p.kind for p in check_moves(climb(60, rise=300))}
     assert not check_moves(climb(30, rise=300))
+    # With no angle asked for, the steepest offset that fits is taken.
+    assert one(climb(None, rise=300), "riser").angle_deg == 45
+    assert "tray-short" in {p.kind for p in check_moves(climb(None, rise=60))}
 
 
 # --- risers --------------------------------------------------------------------------------------
@@ -335,3 +339,30 @@ def test_trapezes_stand_as_far_apart_as_the_load_allows():
     assert dict(far.limits_mm)["the tray's rated load"] == pytest.approx(2 * 3657.6, rel=0.001)
     with pytest.raises(ComponentError):
         trapeze_spacing(LADDER, 0)
+
+
+def test_a_trapeze_can_be_made_to_suit():
+    from ictdesign.pathways.trapezes import TrapezeParts, check_trapezes, trapezes
+    from ictdesign.supports.strut import profile, uniform_load_kg
+
+    lay = room(*(Pathway(n, ((500, y), (3500, y)), product="generic:ladder-24x4", elevation_mm=z)
+                 for n, y, z in (("A", 1000, 2800), ("B", 1750, 2800), ("C", 1000, 2400),
+                                 ("D", 1750, 2400))))  # fmt: skip
+    plain = trapezes(lay, share=True)[0]
+    assert len(plain.rods) == 2 and plain.frame.members[0].section.material == "steel"
+    made = TrapezeParts(tiers=("41x41-12ga-double", "41x41-frp-polyester"), gap_rods=True)
+    t = trapezes(lay, share=True, made_of=made)[0]
+    assert [m.section.dielectric for m in t.frame.members] == [False, True]
+    assert t.frame.members[0].section.double
+    # The third rod stands in the 124.8 mm gap between the two trays, clear of both.
+    assert len(t.rods) == 3 and sorted(y for _, y in t.rods)[1] == pytest.approx(1375)
+
+    def most(made_of):
+        return max(c.used_pct for _, r in check_trapezes(lay, share=True, made_of=made_of)
+                   for c in r.checks if c.kind == "bending")  # fmt: skip
+
+    assert most(TrapezeParts(gap_rods=True)) < most(TrapezeParts()) / 2
+    # The maker's chart: 860 lb on a 24 in span, and 240 lb sags 0.25 in (span / 144) over 36 in.
+    frp = profile("41x41-frp-polyester")
+    assert uniform_load_kg(frp, 609.6, sag_ratio=None) == pytest.approx(860 * 0.45359, abs=0.5)
+    assert uniform_load_kg(frp, 914.4, sag_ratio=144) == pytest.approx(240 * 0.45359, abs=0.5)

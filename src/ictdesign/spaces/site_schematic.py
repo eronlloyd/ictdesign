@@ -68,6 +68,7 @@ from .site_plan import SITE_STYLES, _layers
 
 if TYPE_CHECKING:
     from ..draw.sheets import Project, Scale, SheetSet
+    from ..network.pon.osp import SitePon
     from .site import Site
 
 __all__ = ["SchematicError", "PSCH_STYLES", "SchematicNode", "SchematicEdge", "PathwayLayout",
@@ -614,9 +615,16 @@ def _pon_overlay(site: Site, pon) -> tuple[dict[str, list[tuple[str, str]]],
     return lines, {w: tuple(v) for w, v in along.items()}, colors
 
 
-def pathway_schematic(site: Site, *, root: str | None = None, title: str | None = None,
-                      pon=None, layers: Sequence[str] | None = None, problems: bool = True,
-                      legend: bool = True) -> Drawing:  # fmt: skip
+def pathway_schematic(
+    site: Site,
+    *,
+    root: str | None = None,
+    title: str | None = None,
+    pon: SitePon | None = None,
+    layers: Sequence[str] | None = None,
+    problems: bool = True,
+    legend: bool = True,
+) -> Drawing:
     """The site's outside plant pathway network as a schematic, not to scale.
 
     It is laid out by ``layout`` and drawn as overlays on layers of their own, which a PDF
@@ -675,7 +683,7 @@ def pathway_schematic(site: Site, *, root: str | None = None, title: str | None 
     traces: dict[str, tuple[str, ...]] = {}
     colors: dict[str, str] = {}
     pon_problems: list = []
-    if "pon" in chosen:
+    if "pon" in chosen and pon is not None:
         from ..network.pon.osp import check as check_pon
 
         pon_problems = check_pon(site, pon)
@@ -752,7 +760,7 @@ def _chunks(items: list, n: int) -> list[list]:
 
 def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH D",
               year: str | None = None, root: str | None = None, details: bool = True,
-              schedules: bool = True, pon=None) -> SheetSet:  # fmt: skip
+              schedules: bool = True, pon: SitePon | None = None) -> SheetSet:  # fmt: skip
     """The site's outside plant as a sheet set, in one call.
 
     A cover and a sheet index come first, then:
@@ -950,7 +958,9 @@ def _working(site: Site, pon) -> dict[str, list[tuple[int, int]]]:
     return out
 
 
-def cable_schematic(site: Site, *, pon=None, title: str = "", year: str | None = None) -> Drawing:
+def cable_schematic(
+    site: Site, *, pon: SitePon | None = None, title: str = "", year: str | None = None
+) -> Drawing:
     """Every placed fiber cable as a line of its own, not to scale, between the places that
     matter on it: its ends, each closure it passes, each reel break and each place the PON
     (``network.pon.osp.SitePon``) takes a fiber in or out. Each stretch is labeled with its

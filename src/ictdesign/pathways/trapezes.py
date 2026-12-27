@@ -55,6 +55,7 @@ from .components import (
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
+    from .routing import CablePlan
     from .tray import LoadInput
 
 __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
@@ -63,6 +64,7 @@ __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
 
 LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
+ROD_GAP_MM = 40.0  # the least gap between two trays that a rod with its nuts and washers fits in
 _PARALLEL_COS = 0.9999  # runs within about a degree of each other are parallel
 TIER_MM = 300.0  # from one tier's strut to the next in trapeze_spacing: room for hands
 _LEVEL_MM = 1.0  # undersides this close share a strut
@@ -71,12 +73,20 @@ _LEVEL_MM = 1.0  # undersides this close share a strut
 @dataclass(frozen=True, slots=True)
 class TrapezeParts:
     """What trapezes are made of: the strut's ``profile`` and ``hole`` pattern, the rods'
-    ``size`` and the ``anchor`` type that holds them (``supports.strut``)."""
+    ``size`` and the ``anchor`` type that holds them (``supports.strut``).
+
+    ``tiers`` gives the strut of each tier from the top where they differ: two back to back under
+    a heavy tray, or fiberglass (``41x41-frp-polyester``), which doesn't conduct, where a tray must
+    stand off the building's steel. The rods are steel still. ``gap_rods`` puts a rod in every gap
+    between trays side by side that all the tiers leave open, so a wide trapeze's struts span from
+    tray to tray and not across all of them."""
 
     profile: str = "41x41-12ga"
     hole: str = "slotted"
     size: str = "3/8"
     anchor: str = "beam-clamp"
+    tiers: tuple[str, ...] = ()
+    gap_rods: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +154,19 @@ def _groups(hung: list[Component], share: bool) -> list[list[Component]]:
     return out
 
 
+def _gaps(spans: Sequence[tuple[float, float]], mid: float) -> list[float]:
+    """The middle of each gap between trays side by side that a rod and its nuts fit in, from
+    the trapeze's middle; trays above one another share the gaps they all leave."""
+    out = []
+    ordered = sorted(spans)
+    end = ordered[0][1]
+    for s, e in ordered[1:]:
+        if s - end >= ROD_GAP_MM:
+            out.append(round((s + end) / 2 - mid, 3))
+        end = max(end, e)
+    return out
+
+
 def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None) -> Trapeze:
     """One trapeze for supports that line up (one support, for a trapeze of its own)."""
     made_of = made_of or TrapezeParts()
@@ -165,7 +188,8 @@ def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None) 
     top = max(c.points[0][2] for c in group)
     frame = trapeze(f"trapeze:{first.key}", [Tier(z, hi - lo) for z in levels], top,
                     profile=made_of.profile, hole=made_of.hole, size=made_of.size,
-                    anchor=made_of.anchor)  # fmt: skip
+                    anchor=made_of.anchor, tier_profiles=made_of.tiers[:len(levels)],
+                    inner_rods_mm=_gaps(spans, mid) if made_of.gap_rods else ())  # fmt: skip
     start = frame.members[0].length_mm / 2 - (hi - lo) / 2
     holds = []
     for c, (s, e) in zip(group, spans, strict=True):
@@ -269,11 +293,18 @@ def _past(end: tuple[float, float, float], run: Component, fittings: Sequence[Co
     return 0.0
 
 
-def check_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, plan=None,
-                   share: bool = False, made_of: TrapezeParts | None = None,
-                   kg_per_m: Mapping[str, float] | None = None,
-                   sag_ratio: float | None = None, anchor_kg: Mapping[str, float] | None = None,
-                   instead: bool = False) -> list[tuple[Trapeze, FrameResult]]:  # fmt: skip
+def check_trapezes(
+    layout: Layout,
+    parts: Sequence[Component] | None = None,
+    *,
+    plan: CablePlan | None = None,
+    share: bool = False,
+    made_of: TrapezeParts | None = None,
+    kg_per_m: Mapping[str, float] | None = None,
+    sag_ratio: float | None = None,
+    anchor_kg: Mapping[str, float] | None = None,
+    instead: bool = False,
+) -> list[tuple[Trapeze, FrameResult]]:
     """Every trapeze with the load on its strut, rods and anchors, and what is over.
 
     Each support carries its pathway from halfway to the support before it to halfway to the
@@ -427,7 +458,7 @@ def trapeze_spacing(tray: Product | str, kg_per_m: float, *, tiers: int = 1,
     frame = trapeze("spacing", [Tier(3000 + TIER_MM * i, t.width_mm) for i in range(tiers)],
                     3000 + TIER_MM * (tiers - 1) + drop_mm,
                     profile=made_of.profile, hole=made_of.hole, size=made_of.size,
-                    anchor=made_of.anchor)  # fmt: skip
+                    anchor=made_of.anchor, tier_profiles=made_of.tiers[:tiers])  # fmt: skip
     start = (frame.members[0].length_mm - t.width_mm) / 2
     # Every check grows in a straight line with the load, so two loads give each its limit.
     none, some = (

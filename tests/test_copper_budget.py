@@ -74,3 +74,14 @@ def test_inputs():
         downstream(10, CHAIN, device="docsis-9")
     with pytest.raises(BudgetError, match="at least one"):
         downstream(10, CHAIN, mhz=())
+
+
+def test_a_device_without_rf_levels_is_named():
+    from dataclasses import replace
+
+    from ictdesign.copper.budget import BudgetError
+    from ictdesign.copper.interfaces import interface
+
+    bare = replace(interface("docsis-3.0"), upstream_mhz=None)
+    with pytest.raises(BudgetError, match="has no upstream band"):
+        upstream(15, CHAIN, device=bare)

@@ -1,5 +1,6 @@
 ---
 index: 294
+group: "Cabling and fiber"
 summary: "a GPU cluster's switch rack split left and right into numbered bundles, with their ties, labels, install order and a drawing of the rack's front."
 ---
 
