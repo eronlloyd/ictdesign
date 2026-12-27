@@ -87,7 +87,7 @@ take two of 45:
 ```pycon
 >>> wide = replace(hall, pathways=[replace(hall.pathways[0], product="generic:raceway-24x4")])
 >>> print(check(wide)[0].message)
-fitting:FR-1:v1 needs a 90 degree flat elbow, which is not made for generic:raceway-24x4: turn in two 45 degree elbows.
+FR-1 needs a 90 degree flat elbow, which is not made for generic:raceway-24x4: turn in two 45 degree elbows.
 ```
 
 ## Order and model it
@@ -117,6 +117,19 @@ Every joint takes a junction kit, so an elbow takes two:
 
 <!-- output: view as fiber-raceway-model.svg -->
 ![A 3D view of two rows of cabinets with a covered yellow raceway over them in a U, hung on trapezes, and a square exit clipped over its side above each cabinet](images/fiber-raceway-model.svg)
+
+## In the hall planner
+
+[The hall planner](plan-a-hall.md) lays fiber raceway in place of wire basket when the hall's file asks
+for it, and says which of its elbows are not made:
+
+```toml
+[trays]
+carrier = "raceway"
+row_in = [12, 4]
+backbone_in = [24, 4]
+cross_in = [24, 4]
+```
 
 ## What it leaves out
 

@@ -186,15 +186,19 @@ def rating(width_mm: float, depth_mm: float, span_m: float) -> LoadInput:
     from .tray import LoadInput
 
     given = [s for s in sizes() if s.load_kg_per_m is not None]
-    same = next((s for s in given if abs(s.width_mm - width_mm) < 1
-                 and abs(s.depth_mm - depth_mm) < 1), None)  # fmt: skip
-    if same is not None:
+    same = _size_at(width_mm, depth_mm)
+    if same is not None and same.load_kg_per_m is not None:
         load, basis = same.load_kg_per_m, "a maker's working load for this size at a 5 ft span"
     else:
         per_mm2 = min((s.load_kg_per_m or 0.0) / (s.width_mm * s.depth_mm) for s in given)
         load = per_mm2 * width_mm * depth_mm
         basis = "in proportion to its section, from the sizes makers rate at a 5 ft span"
     return LoadInput(span_m=span_m, rating_kg_per_m=load, rating_span_m=SPAN_M, rating_basis=basis)
+
+
+def _size_at(width_mm: float, depth_mm: float) -> RacewaySize | None:
+    return next((s for s in sizes() if abs(s.width_mm - width_mm) < 1
+                 and abs(s.depth_mm - depth_mm) < 1), None)  # fmt: skip
 
 
 def _exits() -> dict[str, dict[str, Any]]:
@@ -267,7 +271,7 @@ def _fitting(c: Component) -> str:
 
 
 def check(layout: Layout, plan: CablePlan | None = None) -> list[Problem]:
-    """What is wrong with a layout's fiber raceways: a fitting no one makes in that size, and,
+    """What is wrong with a layout's fiber raceways: a size or a fitting no one makes, and,
     with the cables' routes, an exit with more cords than it takes. Its fill and load are among the
     plan's own problems, and its supports in ``components.check_supports``.
 
@@ -281,22 +285,34 @@ def check(layout: Layout, plan: CablePlan | None = None) -> list[Problem]:
     Returns
     -------
     list[Problem]
-        The problems, of kinds ``raceway-fitting`` and ``raceway-exit``.
+        The problems, of kinds ``raceway-size``, ``raceway-fitting`` and ``raceway-exit``.
     """
-    from .components import components
+    from .components import carrier_of, components
     from .routing import Problem
 
     out: list[Problem] = []
+    if not any(carrier_of(w)[0] == "raceway" for w in layout.pathways):
+        return out
     parts = [c for c in components(layout) if c.carrier == "raceway"]
-    known = {s.product: s for s in sizes()}
+    unmade: set[str] = set()
     for c in parts:
-        size, need = known.get(c.product.name), _fitting(c)
+        size, need = _size_at(c.product.width_mm, c.product.depth_mm), _fitting(c)
+        if size is None and c.pathway not in unmade:
+            unmade.add(c.pathway)
+            wide, deep = (fmt(v, "mm", places=0, unit=False)
+                          for v in (c.product.width_mm, c.product.depth_mm))  # fmt: skip
+            out.append(Problem("raceway-size", f"{c.pathway} is {wide} mm wide and {deep} mm deep, "
+                               "a size fiber raceway is not made in: use one of "
+                               f"{', '.join(s.product for s in sizes())}.",
+                               (c.pathway,), "error"))  # fmt: skip
         if size is None or not need or need in size.fittings:
             continue
         kind, _, turn = need.partition("-")
         what = f"{turn} degree {_NAMES[kind]}" if kind in _NAMES else "vertical tee"
         two = kind in ("bend", "up", "down") and f"{kind}-45" in size.fittings and turn == "90"
-        out.append(Problem("raceway-fitting", f"{c.key} needs a {what}, which is not made for "
+        met = [name for name in dict.fromkeys(c.pathways) if name != c.pathway]
+        where = f"{c.pathway}, where it meets {' and '.join(met)}," if met else c.pathway
+        out.append(Problem("raceway-fitting", f"{where} needs a {what}, which is not made for "
                            f"{size.product}: "
                            + ("turn in two 45 degree elbows." if two else "change the route."),
                            (c.key,), "error", size.source,

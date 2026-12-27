@@ -133,6 +133,22 @@ def test_a_level_change_in_a_size_with_no_elbow_up():
     assert "elbow that turns up" in said[0]
 
 
+def test_a_size_no_one_makes():
+    layout = hall()
+    layout.pathways[0] = Pathway("FR-1", ((900, 1500), (6500, 1500)), 450, 2500, depth_mm=100,
+                                 carrier="raceway")  # fmt: skip
+    [said] = check(layout)
+    assert said.kind == "raceway-size"
+    assert said.message.startswith("FR-1 is 450 mm wide and 100 mm deep")
+
+
+def test_the_hall_planner_says_which_elbows_are_not_made():
+    from ictdesign.planning.floor import hall_results
+
+    said = hall_results._first(hall_results.check_raceways(hall("generic:raceway-24x4")))
+    assert said[0].endswith("turn in two 45 degree elbows. So for 1 more.")
+
+
 def test_an_exit_with_too_many_cords():
     lines = [Cable(f"C{i}", "A01", f"B0{i + 1}", cords(144)) for i in range(4)]
     layout = hall()
@@ -176,3 +192,13 @@ def test_every_size_is_a_product_with_its_fittings():
         assert "bend-45" in s.fittings
     with pytest.raises(RacewayError):
         size_of("generic:ladder-12x4")
+
+
+def test_a_fitting_no_one_makes_names_the_raceways_that_meet():
+    layout = hall("generic:raceway-24x4")
+    layout.pathways[:] = [
+        Pathway("FR-1", ((900, 1500), (6500, 1500)), 600, 2500, product="generic:raceway-24x4"),
+        Pathway("FR-2", ((6500, 1500), (6500, 4500)), 600, 2500, product="generic:raceway-24x4"),
+    ]
+    [said] = check(layout)
+    assert said.message.startswith("FR-1, where it meets FR-2, needs a 90 degree flat elbow")
