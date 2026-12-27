@@ -11,7 +11,7 @@ This recipe frames the floor of a small cage with
 finds where the floor is too weak. The panels' ratings are in
 [`raised_floors.toml`](../reference/data/raised_floors.md), each with its maker's document.
 
-The ratings still have to be checked against those documents, and the floor's maker and the
+The ratings were read from those documents and wait for a second check. The floor's maker and the
 structural engineer decide what a floor may carry. Use the results to know what to ask them.
 
 ## Frame the floor
@@ -101,9 +101,13 @@ So the way in decides, not the place the cabinet ends up in. Ask which panels do
 ```pycon
 >>> for p in panels_for(point_kn=7.21, rolling_kn=7.21):
 ...     print(p.slug, "-", p.label)
-composite-2000 - Reinforced concrete panel in a steel pan, 2,000 lb
+concrete-2500 - Steel panel filled with concrete, 2,500 lb
 composite-2500 - Reinforced concrete panel in a steel pan, 2,500 lb
+concrete-3000 - Steel panel filled with concrete, 3,000 lb
 ```
+
+No panel here rated for 2,000 lb takes that wheel, although each foot of the standing cabinet puts
+only half as much on the floor.
 
 `passes` counts how often a wheel crosses the same panel. Over 10, the lower rating for 10,000
 passes holds. The other ways to get a heavy cabinet in are plates over the panels, or the maker's
@@ -115,14 +119,14 @@ A retrofit seldom changes the whole floor. Lay stronger panels under the heavy c
 airflow panels in front of them:
 
 ```pycon
->>> strong = {t: "composite-2500" for t in (p.refs[0] for p in result.problems)}
+>>> strong = {t: "concrete-2500" for t in (p.refs[0] for p in result.problems)}
 >>> grates = {f"A{c}05": "grate-1000" for c in "CDEFG"}
 >>> mixed = RaisedFloor(cage, floor.grid, 2 * FT, changed={**strong, **grates}, columns=(column,))
 >>> for part, count in mixed.parts()[:3]:
 ...     print(count, part)
 105 Steel panel filled with concrete, 1,250 lb
-10 Reinforced concrete panel in a steel pan, 2,500 lb
-5 Steel grate, 56% open, 1,000 lb
+10 Steel panel filled with concrete, 2,500 lb
+5 Aluminum grate, 56% open, 1,000 lb
 >>> check_loads(mixed, row).problems
 ()
 >>> d = framing_plan(mixed, row, title="Stronger panels under the GPU cabinets")
@@ -132,7 +136,8 @@ airflow panels in front of them:
 ![The same floor with nothing amber: stronger panels in green under the five heavy cabinets and five blue airflow panels in front of them](images/raised-floor-mixed.svg)
 
 Panels of two makers, or of two thicknesses, don't always fit the same pedestals. Take the stronger
-panel from the maker of the floor that is there. The cabinets still have to cross the 1,250 lb
+panel from the maker of the floor that is there, and ask whether it needs heavier stringers: the
+3,000 lb panel does. The cabinets still have to cross the 1,250 lb
 panels on their way in, so that way needs stronger panels or plates too.
 
 ## Use the ratings in a layout

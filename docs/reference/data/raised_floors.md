@@ -19,39 +19,44 @@ whole panels on their own understructure: makers say they don't hold for cut one
 [[understructure]]: what one pedestal and one stringer carry.
 [[rule]]: other numbers, their `basis` "published" or "ours" (our own choice, open to change).
 
-Panels carry generic names, with the maker's product in the source. Every value was read from the
-maker's document by a text extractor and has to be checked against the document itself (#1140).
+Panels carry generic names, with the maker's product in the source. Where two of a maker's documents
+differ, the row has the lower figure and the source says so. Every row still waits for a person to
+check it against the document it names (#1140).
 ```
 
 ## `[[panel]]`
 
-10 rows.
+12 rows.
 
 | `slug` | `label` | `kind` | `design_lb` | `ultimate_lb` | `rolling_10_lb` | `rolling_10000_lb` | `impact_lb` | `weight_psf` | `uniform_psf` | `open_percent` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | concrete-1250 | Steel panel filled with concrete, 1,250 lb | solid | 1250 | 2500 | 1000 | 800 | 150 | 8 |  |  | [1] |
-| concrete-1500 | Steel panel filled with concrete, 1,500 lb | solid | 1500 | 3000 | 1250 | 900 | 150 |  |  |  | [2] |
+| concrete-1500 | Steel panel filled with concrete, 1,500 lb | solid | 1500 | 3000 | 1250 | 900 | 150 | 9 |  |  | [2] |
 | concrete-2000 | Steel panel filled with concrete, 2,000 lb | solid | 2000 | 4000 | 1500 | 1100 | 200 |  |  |  | [3] |
-| composite-1250 | Reinforced concrete panel in a steel pan, 1,250 lb | solid | 1250 | 1800 | 1300 | 900 |  |  | 600 |  | [4] |
-| composite-1500 | Reinforced concrete panel in a steel pan, 1,500 lb | solid | 1500 | 2500 | 1500 | 1250 |  |  | 700 |  | [5] |
-| composite-2000 | Reinforced concrete panel in a steel pan, 2,000 lb | solid | 2000 | 2800 | 1750 | 2000 |  |  | 800 |  | [6] |
-| composite-2500 | Reinforced concrete panel in a steel pan, 2,500 lb | solid | 2500 | 3100 | 2000 | 2000 |  |  | 900 |  | [7] |
-| perforated-1250 | Perforated steel panel, 25% open, 1,250 lb | airflow | 1250 | 2500 |  |  | 150 | 6.85 |  | 25 | [8] |
-| grate-1000 | Steel grate, 56% open, 1,000 lb | airflow | 1000 | 2000 | 1000 | 800 | 100 | 6.25 |  | 56 | [9] |
-| directional-grate-2500 | Directional steel grate, 2,500 lb | airflow | 2500 | 4000 | 1500 | 1500 | 200 |  |  |  | [10] |
+| concrete-2500 | Steel panel filled with concrete, 2,500 lb | solid | 2500 | 5000 | 2000 | 2000 | 200 |  |  |  | [4] |
+| concrete-3000 | Steel panel filled with concrete, 3,000 lb | solid | 3000 | 6000 | 2700 | 2400 | 300 |  |  |  | [5] |
+| composite-1250 | Reinforced concrete panel in a steel pan, 1,250 lb | solid | 1250 | 1800 | 1200 | 800 | 150 |  | 600 |  | [6] |
+| composite-1500 | Reinforced concrete panel in a steel pan, 1,500 lb | solid | 1500 | 2500 | 1500 | 1250 | 150 |  | 700 |  | [7] |
+| composite-2500 | Reinforced concrete panel in a steel pan, 2,500 lb | solid | 2500 | 3100 | 2000 | 1750 | 150 |  | 900 |  | [8] |
+| perforated-1250 | Perforated steel panel, 25% open, 1,250 lb | airflow | 1250 | 2500 |  |  | 150 | 6.85 |  | 25 | [9] |
+| grate-1000 | Aluminum grate, 56% open, 1,000 lb | airflow | 1000 | 2000 | 1000 | 800 | 100 | 6.25 |  | 56 | [10] |
+| directional-grate-1500 | Directional aluminum grate, 60% open, 1,500 lb | airflow | 1500 | 2500 | 1250 | 1000 | 150 |  |  | 60 | [11] |
+| directional-grate-2500 | Directional steel grate, 68% open, 2,500 lb | airflow | 2500 | 4000 | 1500 | 1500 | 200 |  |  | 68 | [12] |
 
 **Sources**
 
-1. Tate, ConCore 1250 HPL bolted stringer specification, 24 in, Section 1.7; panel weight: ConCore 1250 data sheet, ECN 16502: read through a text extractor (needs validation, #1140)
-2. Tate, ConCore 1500 bare bolted stringer specification, 24 in, Section 1.8: read through a text extractor (needs validation, #1140)
-3. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 1.7: read through a text extractor (needs validation, #1140)
-4. Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/8 in panel, cornerlock: read through a text extractor (needs validation, #1140)
-5. Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/8 in panel, stringer: read through a text extractor (needs validation, #1140)
-6. Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/2 in panel, stringer; its rolling load for 10 passes is printed lower than for 10,000, which looks like a mistake in the table or its reading: read through a text extractor (needs validation, #1140)
-7. Camino Modular Systems, TecCrete Data Center, load ratings, 1 1/2 in panel, heavy-duty stringer: read through a text extractor (needs validation, #1140)
-8. Tate, DirectPerf 25% bolted stringer cut sheet; it gives no rolling load: read through a text extractor (needs validation, #1140)
-9. Tate, GrateAire bolted stringer brochure, load chart: read through a text extractor (needs validation, #1140)
-10. Tate, ConCore 1250 HPL bolted stringer specification, 24 in, Section 2.3, DirectAire; its open area is not given there: read through a text extractor (needs validation, #1140)
+1. Tate, ConCore 1250 data sheet, 24 in, ECN 16502, on 4 ft bolted stringers (needs validation, #1140)
+2. Tate, ConCore 1500 data sheet, 24 in, ECN 16502, on 4 ft bolted stringers (needs validation, #1140)
+3. Tate, ConCore 2000 HPL data sheet, 24 in, ECN 16454, on 4 ft bolted stringers, and its specification, Section 1.7 (needs validation, #1140)
+4. Tate, ConCore 2500/3000 data sheet, 24 in, ECN 16454, on 4 ft bolted stringers (needs validation, #1140)
+5. Tate, ConCore 2500/3000 data sheet, 24 in, ECN 16454, on 2 in deep, 4 ft bolted stringers, which it needs for these figures (needs validation, #1140)
+6. Haworth, TecCrete Application Guide, 2010, pp. 14 and 75, 1 1/8 in panel without stringers; its later maker, Camino Modular Systems, lists 1,300 and 900 lb rolling (needs validation, #1140)
+7. Haworth, TecCrete Application Guide, 2010, pp. 14 and 75, 1 1/8 in panel on stringers (needs validation, #1140)
+8. Haworth, TecCrete Application Guide, 2010, pp. 14 and 76, 1 1/2 in panel on stringers; the uniform load is from its later maker, Camino Modular Systems, whose 900 lb/ft² is below the guide's 1,100 (needs validation, #1140)
+9. Tate, DirectPerf 25% cut sheet, 02/2020, on bolted stringers; it gives no rolling load (needs validation, #1140)
+10. Tate, GrateAire brochure, load chart, on bolted stringers (needs validation, #1140)
+11. Tate, ConCore 2000 HPL specification, 24 in, Section 2.3.H, DirectAire Al; its safety factor is 1.66 (needs validation, #1140)
+12. Tate, ConCore 2000 HPL specification, 24 in, Section 2.3.G, DirectAire; its safety factor is 1.6 (needs validation, #1140)
 
 ## `[[understructure]]`
 
@@ -64,8 +69,8 @@ maker's document by a text extractor and has to be checked against the document 
 
 **Sources**
 
-1. Tate, ConCore 1250, 1500 and 2000 bolted stringer specifications, 24 in, performance Sections 1.7 and 1.8 (pedestal axial load, overturning moment, stringer load at midspan) and Section 2.2 (4 ft stringers in a basketweave, 7/8 in square tube, heights from 6 in): read through a text extractor (needs validation, #1140)
-2. US Department of Veterans Affairs, Master Specification 09 69 00, Access Flooring, 1.3.B and 1.3.C: the least a floor has to have, for floors whose maker is not known; the stringer length is the usual one: read through a text extractor (needs validation, #1140)
+1. Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 1.7 (pedestal axial load, overturning moment, stringer load at midspan) and Section 2.2 (4 ft stringers in a basketweave, 7/8 in square tube, heights from 6 in) (needs validation, #1140)
+2. US Department of Veterans Affairs, Master Specification 09 69 00, Access Flooring, 01-01-21, 1.3.B and 1.3.C: the least a floor has to have, for floors whose maker is not known; the stringer length is the usual one (needs validation, #1140)
 
 ## `[[rule]]`
 

@@ -249,8 +249,8 @@ def test_a_panel_with_no_rolling_load_is_a_warning():
 
 
 def test_panels_for_a_load():
-    assert [p.slug for p in panels_for(point_kn=8)] == ["concrete-2000", "composite-2000",
-                                                        "composite-2500"]  # fmt: skip
+    strong = [p.slug for p in panels_for(point_kn=8)]
+    assert strong == ["concrete-2000", "concrete-2500", "composite-2500", "concrete-3000"]
     assert all(p.rolling_10_kn for p in panels_for(rolling_kn=1, kind="airflow"))
 
 

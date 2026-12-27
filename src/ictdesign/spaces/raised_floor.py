@@ -32,7 +32,7 @@ on one spot. Ask its maker, or lay a stronger one.
 >>> print(check_move(floor, "R1", 1470)[0].message)
 R1: one wheel may carry 7.21 kN (1,620 lb), over the 4.45 kN (1,000 lb) a panel takes for 10 passes.
 >>> [p.slug for p in panels_for(rolling_kn=7.21)]
-['composite-2000', 'composite-2500']
+['concrete-2500', 'composite-2500', 'concrete-3000']
 """
 
 from __future__ import annotations
