@@ -177,6 +177,29 @@ Find the best layouts of a data hall, from one TOML file.
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 
+## `ictutils hall brief`
+
+Write a data hall's file from a short brief.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `folder` | where to write hall.toml and rules.toml |
+| `--length` *LENGTH* | west to east, such as '50 m' |
+| `--width` *WIDTH* | north to south |
+| `--ceiling` *CEILING* | the clear height (default: 4 m) (default `4 m`) |
+| `--door` *DOOR* | a door's wall and how far along it: 'west 0.8 m'; repeat it (default `[]`) |
+| `--column-rows` *COLUMN_ROWS* | rows of columns along the length (default: none) |
+| `--column-bay` *COLUMN_BAY* | from one column to the next (default: 12.5 m) (default `12.5 m`) |
+| `--column-size` *COLUMN_SIZE* | a column's side (default: 400 mm) (default `400 mm`) |
+| `--system` *SYSTEM* | the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 (default: dgx-gb200) (default `dgx-gb200`) |
+| `--pod-sus` *POD_SUS* | the scalable units in a pod (default: 4) (default `4`) |
+| `--mda` *MDA* | the cabinets in each of two distribution areas (default: 8) (default `8`) |
+| `--cooling` *COOLING* | where the cooling units stand (default: rows) (one of `rows`, `outside`) (default `rows`) |
+| `--rule` *RULE* | your own value for a rule, such as walk=60; repeat it (default `[]`) |
+| `--name` *NAME* | the hall's name (default: Hall 1) (default `Hall 1`) |
+| `--another-door` | also search the hall with one more door in each wall |
+
 ## `ictutils hall score`
 
 Say what a hall's layout yields, or compare two layouts.

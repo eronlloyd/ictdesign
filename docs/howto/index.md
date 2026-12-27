@@ -221,6 +221,9 @@ package covers.
 - [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): fit a colocation cage onto a
   raised floor that is already there: measure the floor, find the panels to change for the cabinets
   and their way in, add trays, airflow panels and bonding, and hand it over as an IFC model.
+- [Start a hall from a short brief](hall-brief.md): the size of a room, its doors and a GPU system
+  turned into the two files the hall planner reads, with every value nobody gave listed, its reason
+  and who should confirm it.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
