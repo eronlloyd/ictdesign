@@ -3,7 +3,7 @@
 # `tray_sections.toml`
 
 ```text
-Stock lengths that straight cable tray, runway and wireway sections come in, by carrier: a
+Stock lengths that straight cable tray, runway, wireway and conduit sections come in, by carrier: a
 straight run between fittings is cut into as many full sections as fit and one shorter piece
 cut in the field. Read by ictdesign.pathways.components (section_length). A product's own
 section_ft in pathway_components.toml, or a pathway's section_mm, comes first. Typical values
@@ -12,7 +12,7 @@ that a project should confirm against the product it buys (needs validation, pen
 
 ## `[[section]]`
 
-5 rows.
+6 rows.
 
 | `slug` | `carriers` | `length_in` | Source |
 |---|---|---|---|
@@ -21,6 +21,7 @@ that a project should confirm against the product it buys (needs validation, pen
 | basket | [basket] | 118 | [3] |
 | runway | [runway] | 120 | [4] |
 | wireway | [wireway] | 120 | [5] |
+| conduit | [conduit] | 120 | [6] |
 
 **Sources**
 
@@ -29,3 +30,4 @@ that a project should confirm against the product it buys (needs validation, pen
 3. Wire mesh (basket) tray is sold in 3 m (118 in) sections: typical of makers' catalogs (needs validation, pending)
 4. Cable runway (ladder rack) straight sections of 10 ft: typical of makers' catalogs (needs validation, pending)
 5. Lay-in wireway straight sections of up to 10 ft: typical of makers' catalogs (needs validation, pending)
+6. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025), and Cantex, full line PVC electrical product catalog (2024): EMT, rigid and PVC conduit in 10 ft lengths (needs validation, pending)

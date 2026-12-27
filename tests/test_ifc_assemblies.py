@@ -48,7 +48,24 @@ def test_ifc4_writes_accessories_as_userdefined():
     m = ifc_model(*room(), schema="IFC4")
     kinds = {(e.predefined, e.object_type) for e in m.elements
              if e.ifc_class == "IfcDiscreteAccessory"}  # fmt: skip
-    assert kinds == {("USERDEFINED", "JUNCTIONKIT")}  # the runway tee's junction kits
+    # the runway tee's junction kits, and the conduit's coupling, straps and ends
+    assert kinds == {("USERDEFINED", k) for k in ("JUNCTIONKIT", "COUPLING", "CONDUITCLAMP",
+                                                  "BOXCONNECTOR", "BUSHING")}  # fmt: skip
+
+
+def test_a_pull_box_is_a_junction_box_with_its_ends():
+    from ictdesign.pathways.drops import PullBox
+
+    lay, plant = room()
+    feed = next(w for w in lay.pathways if w.product.startswith("conduit:"))
+    (x0, y0), (x1, y1) = feed.points[:2]
+    lay.pathway_items.append(PullBox("PB-1", (x0 + x1) / 2, (y0 + y1) / 2, feed.name))
+    m = ifc_model(lay, plant)
+    box = m.element("pull-box:PB-1")
+    assert (box.ifc_class, box.predefined, box.tag) == ("IfcJunctionBox", "POWER", "PB-1")
+    assert box.geometry[0].box[3] == 203.2  # 8 x 1 in
+    ends = [e for e in m.elements if e.parent == box.key]
+    assert sorted(e.object_type for e in ends) == ["BOXCONNECTOR"] * 2 + ["BUSHING"] * 2
 
 
 @needs_ifc

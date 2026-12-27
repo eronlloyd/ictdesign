@@ -216,7 +216,9 @@ def test_sections_and_runs():
     assert joined[0].length_mm == pytest.approx(5500 - 457.2 - 500)
     assert counts(pathway_plan(lay))["splice"] == len(segs) - 2
     no_cut = replace(lay.pathways[0], carrier="conduit", product="conduit:emt-27")
-    assert components.section_length(no_cut) == (None, "")
+    assert components.section_length(no_cut)[0] == 1000  # the pathway's own, as for the tray
+    plain = replace(no_cut, product="", section_mm=None)
+    assert components.section_length(plain) == (None, "")
 
 
 def test_tee_and_cross_sweep_their_inside_corners():

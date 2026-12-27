@@ -43,6 +43,7 @@ from .floor_capacity import Candidate
 
 if TYPE_CHECKING:
     from .backbone import Riser
+    from .floor import Pathway
 
 PLAN_STYLES = {
     "floor": Style(layer="spaces", fill="#ffffff", stroke=INK, width=60.0),
@@ -420,6 +421,18 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
         if dv.tag in flagged:
             d.add(Circle(x, y, w * 0.95, style="outlet-problem"))
         d.add(Text(x, y + w * 0.95, dv.tag, 140, style="device-label"))
+
+
+def _size_label(w: "Pathway") -> str:
+    """A pathway's size on its label: a conduit's trade size and type, else its width."""
+    from ..pathways.components import product
+    from ..pathways.conduit import CONDUIT_TYPES
+    from ..pathways.sizes import TRADE_SIZES
+
+    if not w.product.startswith("conduit:"):
+        return f"{w.width_mm:g} wide"
+    prod = product(w.product)
+    return f"{TRADE_SIZES[prod.size].trade} in {CONDUIT_TYPES[prod.conduit].label}"
 
 
 ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
@@ -1233,7 +1246,7 @@ def floor_plan(
                     drawn.add(key)
                     d.add(Polygon(outline, style=style, title=f"{w.name}: {key}"))
         (ax, ay), (bx_, by_) = w.points[-2], w.points[-1]
-        text = f"{w.name} · {w.width_mm:g} wide · {w.elevation_mm:g} AFF"
+        text = f"{w.name} · {_size_label(w)} · {w.elevation_mm:g} AFF"
         tw, th = text_width(text, 120) + 120, 220
         if ay == by_:  # along x: a tag over the band, at its end
             tx = bx_ - tw if bx_ >= ax else bx_

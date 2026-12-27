@@ -1,4 +1,4 @@
-# Stock lengths that straight cable tray, runway and wireway sections come in, by carrier: a
+# Stock lengths that straight cable tray, runway, wireway and conduit sections come in, by carrier: a
 # straight run between fittings is cut into as many full sections as fit and one shorter piece
 # cut in the field. Read by ictdesign.pathways.components (section_length). A product's own
 # section_ft in pathway_components.toml, or a pathway's section_mm, comes first. Typical values
@@ -33,3 +33,9 @@ slug = "wireway"
 carriers = ["wireway"]
 length_in = 120
 source = "Lay-in wireway straight sections of up to 10 ft: typical of makers' catalogs (needs validation, pending)"
+
+[[section]]
+slug = "conduit"
+carriers = ["conduit"]
+length_in = 120
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025), and Cantex, full line PVC electrical product catalog (2024): EMT, rigid and PVC conduit in 10 ft lengths (needs validation, pending)"

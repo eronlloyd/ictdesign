@@ -45,13 +45,13 @@ and installation guides and a project should confirm them against the product it
 | runway-junction-kit | Runway junction splice kit | junction-kit | accessory | each | [runway] | [5] |
 | basket-field-bend-kit | Wire basket field bend hardware (bolted clamps) | bend-kit | hardware | each | [basket] | [6] |
 | basket-radius-kit | Wire basket radius kit (prefabricated turn) | radius-kit | accessory | each | [basket] | [7] |
-| strut-41 | Strut channel, 41 mm (1 5/8 in), trapeze bar | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway] | [8] |
-| threaded-rod-m10 | Threaded rod, M10 (3/8 in) | rod | accessory | m | [ladder, ventilated, solid, basket, channel, runway, wireway] | [9] |
-| beam-clamp | Beam clamp or ceiling anchor for a hanger rod | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, jhook] | [10] |
-| rod-nut-washer | Hex nut and washer for a hanger rod | nut | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway] | [11] |
+| strut-41 | Strut channel, 41 mm (1 5/8 in), trapeze bar | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [8] |
+| threaded-rod-m10 | Threaded rod, M10 (3/8 in) | rod | accessory | m | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [9] |
+| beam-clamp | Beam clamp or ceiling anchor for a hanger rod | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, jhook] | [10] |
+| rod-nut-washer | Hex nut and washer for a hanger rod | nut | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [11] |
 | hold-down-clip | Hold-down clip (tray to support) | hold-down | accessory | each | [ladder, ventilated, solid, basket, channel, wireway] | [12] |
-| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway] | [13] |
-| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway] | [14] |
+| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [13] |
+| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [14] |
 | jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [15] |
 | waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [16] |
 

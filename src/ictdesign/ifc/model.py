@@ -315,6 +315,9 @@ RAIL_MM = (38.0, 9.5)  # runway stringer, 1.5 by 3/8 in, for drawing
 RUNG_MM = 25.0
 
 
+BOX_MARGIN_MM = 25.0  # a pull box's depth past its conduit each side, for drawing only
+
+
 def _carrier_shape(c: Component, length: float) -> tuple[Geometry, ...]:
     """A carrier's cross-section swept along its local x."""
     w, d = c.product.width_mm, c.product.depth_mm
@@ -358,6 +361,8 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         return (_waterfall_shape(c),)
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
+        if c.kind == "bend" and c.radius_mm:
+            return (_elbow_shape(c, r),)
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
     if c.vertical:
         return _vertical_shape(c)
@@ -365,6 +370,37 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         return _swept_shape(c, d)
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _elbow_shape(c: Component, r: float) -> Geometry:
+    """A conduit elbow: a hollow circle of outside radius ``r`` swept round its centerline from
+    one arm's mouth to the other's, in the fitting's own frame."""
+    from ..pathways.components import centerline
+    from .write import _circle
+
+    ax = _dir(*c.arms[0])
+    x, y = c.points[0][:2]
+    path = [_local(ax, (px - x, y - py)) for px, py in centerline(c)]
+    ux, uy = _local(ax, (c.arms[1][0], -c.arms[1][1]))
+    ways = [(-1.0, 0.0)]  # in along the first arm, round, and out along the second
+    ways += [(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[2:], strict=False)]
+    ways.append((ux, uy))
+    loops = [_circle(r, 0.0, r), _circle(c.product.width_mm / 2, 0.0, r)[::-1]]
+    ring = [p for loop in loops for p in loop]
+    n, k = len(ring), len(loops[0])
+    points = []
+    for (px, py), (dx, dy) in zip(path, ways, strict=True):
+        d = math.hypot(dx, dy)
+        points += [(_r(px - q * dy / d), _r(py + q * dx / d), _r(z)) for q, z in ring]
+    last = n * (len(path) - 1)
+    faces: list[tuple] = [(tuple(reversed(range(k))), (tuple(reversed(range(k, n))),)),
+             (tuple(range(last, last + k)), (tuple(range(last + k, last + n)),))]  # fmt: skip
+    for b in range(0, last, n):
+        for lo, hi in ((0, k), (k, n)):
+            for i in range(lo, hi):
+                j = i + 1 if i + 1 < hi else lo
+                faces.append(((b + i, b + j, b + n + j, b + n + i), ()))
+    return Geometry("mesh", points=tuple(points), faces=tuple(faces))
 
 
 def _waterfall_shape(c: Component, step_deg: float = 7.5) -> Geometry:
@@ -647,22 +683,31 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
     """Each pathway piece with what it is made of (``pathways.assemblies``, #519): its
     assembly type in ``ICT_Assembly``, its accessories (splice kits, hold-down clips) as
     ``IfcDiscreteAccessory`` parts aggregated under it at its placement, and its hardware
-    (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements."""
+    (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements. A conduit's end
+    fittings go under the length they end; its pull boxes are ``IfcJunctionBox``es."""
     from ..parts.assembly import Composite, explode
     from ..pathways.assemblies import occurrences
 
     occ = {o.key: o for o in occurrences(layout, parts)}
     kinds = {c.key: c.kind for c in parts}
+    fitted: dict[str, list] = {}  # a conduit length's key -> the ends on it
+    for end in occ.values():
+        if end.key.startswith("conduit-end:"):
+            name = end.key.removeprefix("conduit-end:").rpartition(":")[0]
+            at = (end.at.x_mm, end.at.y_mm)
+            held = min((c for c in parts if c.kind == "segment" and c.pathway == name),
+                       key=lambda c: min(math.dist(p[:2], at) for p in c.points))  # fmt: skip
+            fitted.setdefault(held.key, []).append(end)
     result: list[Element] = []
-    for e in out:
+    for e in [*out, *_pull_boxes(layout, occ, schema)]:
         o = occ.get(e.key) if not e.parent else None
         if o is None:
             result.append(e)
             continue
-        skip = _DRAWN_PARTS.get(kinds[e.key], ())
+        skip = _DRAWN_PARTS.get(kinds.get(e.key, ""), ())
         hardware: dict[str, float] = {}
         accessories = []
-        for p in explode(o)[1:]:
+        for p in [*explode(o)[1:], *_end_parts(e.key, fitted.get(e.key, ()))]:
             if isinstance(p.type, Composite):
                 continue
             level = p.type.level
@@ -700,6 +745,43 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
                                   e.x_axis, parent=e.key,
                                   psets=(_pset("ICT_Part", *props),)))  # fmt: skip
     return result
+
+
+def _end_parts(key: str, ends) -> list:
+    """The parts of a conduit's ``ends``, keyed under the length ``key`` they are on
+    (``pathway:C-1:1/start-bushing:1``)."""
+    from ..parts.assembly import explode
+
+    return [replace(p, key=f"{key}/{end.key.rpartition(':')[2]}-{p.key.rpartition('/')[2]}")
+            for end in ends for p in explode(end)[1:]]  # fmt: skip
+
+
+def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
+    """The layout's pull boxes on conduit pathways, each an ``IfcJunctionBox`` centered on its
+    conduit, as deep as the conduit and ``BOX_MARGIN_MM`` either side of it."""
+    from ..pathways.components import carrier_of
+    from ..pathways.drops import PullBox, box_side_mm
+
+    ways = {w.name: w for w in layout.pathways}
+    out = []
+    for box in layout.pathway_items:
+        key = f"pull-box:{box.tag}"
+        if not isinstance(box, PullBox) or key not in occ:
+            continue
+        w = ways[box.pathway]
+        power = w.service == "power"
+        pre, obj = resolve(schema, "IfcJunctionBox", "POWER" if power else "DATA")
+        side, deep = box_side_mm(layout, box), carrier_of(w)[1].outer_mm + 2 * BOX_MARGIN_MM
+        out.append(Element(
+            key, "IfcJunctionBox", pre, obj, f"Pull box {box.tag}",
+            _xyz(box.x_mm, box.y_mm, w.elevation_mm - BOX_MARGIN_MM), tag=box.tag,
+            geometry=(Geometry("box", (_r(-side / 2), _r(-side / 2), 0.0, _r(side), _r(side),
+                                       _r(deep))),),
+            style="conduit",
+            psets=(_pset("ICT_PullBox", ("Pathway", _label(w.name)),
+                         ("Size", ("IfcPositiveLengthMeasure", _r(side)))),),
+            systems=("system:electrical" if power else "system:communication",)))  # fmt: skip
+    return out
 
 
 def _num(v: float) -> str:

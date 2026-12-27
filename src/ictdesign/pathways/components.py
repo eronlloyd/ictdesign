@@ -97,7 +97,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
            "SupportLoad", "support_loads",
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
-           "support_rules", "tray_load", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
+           "support_rules", "tray_load", "centerline", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
            "FRONT_TOLERANCE_MM", "joins"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
@@ -215,7 +215,8 @@ def sweep_radius(w: Pathway, carrier: str | None = None,
     source: the pathway's own ``bend_radius_mm`` (set it from the cables' bend rules with
     ``pathways.routing.fit_bends``), else ``fitting_radius`` for its product or carrier, else
     a centerline radius of ``BEND_MULTIPLIER`` times its width, as Revit draws a cable tray.
-    Conduit and J-hooks have no swept fittings here: 0.
+    A conduit bends at the radius of its elbow (``conduit_parts.elbow``), wide enough for telecom
+    cables; one with no product, and J-hooks, have no swept fittings: 0.
 
     >>> from ictdesign.spaces.floor import Pathway
     >>> sweep_radius(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
@@ -224,13 +225,20 @@ def sweep_radius(w: Pathway, carrier: str | None = None,
     152.4
     >>> sweep_radius(Pathway("C", ((0, 0), (1000, 0)), 304.8, bend_radius_mm=600))
     (600, 'the pathway C')
+    >>> round(sweep_radius(Pathway("D", ((0, 0), (1000, 0)), product="conduit:emt-103"))[0])
+    1162
     """
     if carrier is None or prod is None:
         carrier, prod = carrier_of(w)
-    if carrier in ("conduit", "jhook"):
+    if carrier == "jhook" or (carrier == "conduit" and not prod.conduit):
         return 0.0, ""
     if w.bend_radius_mm is not None:
         return w.bend_radius_mm, f"the pathway {w.name}"
+    if carrier == "conduit":
+        from .conduit_parts import elbow
+
+        e = elbow(prod, w.service)
+        return e.radius_mm - prod.outer_mm / 2, e.source
     radius, source = fitting_radius(carrier, prod)
     if radius is not None:
         return radius, source
@@ -258,7 +266,8 @@ def section_length(w: Pathway, carrier: str | None = None,
                    prod: Product | None = None) -> tuple[float | None, str]:  # fmt: skip
     """The stock length in mm a pathway's straight runs are cut into, with its source: the
     pathway's own ``section_mm``, else its product's, else the usual one for its carrier in
-    ``data/tray_sections.toml``; None (one piece between fittings) for conduit and J-hooks.
+    ``data/tray_sections.toml``; None (one piece between fittings) for J-hooks and for
+    a conduit with no product.
 
     >>> from ictdesign.spaces.floor import Pathway
     >>> section_length(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
@@ -266,7 +275,7 @@ def section_length(w: Pathway, carrier: str | None = None,
     """
     if carrier is None or prod is None:
         carrier, prod = carrier_of(w)
-    if carrier in ("conduit", "jhook"):
+    if carrier == "jhook" or (carrier == "conduit" and not prod.conduit):
         return None, ""
     if w.section_mm is not None:
         return w.section_mm, f"the pathway {w.name}"
@@ -956,6 +965,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     for n in nodes.values():
         kind, angle = n.kind()
         radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
+        if kind != "bend" and all(carriers[name][0] == "conduit" for name in n.pathways):
+            radius = 0.0  # conduits meet three or four ways in a box, not in a sweep
         half = min(n.widths) / 2 if n.reduced() else n.half
         fit[id(n)] = (radius, _reach(kind, angle, radius, half))
 
@@ -1354,6 +1365,27 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
         edges.append(tuple(edge))
         outline += edge
     return tuple(outline), tuple(edges)
+
+
+def centerline(c: Component, step_deg: float = 7.5) -> tuple[tuple[float, float], ...]:
+    """The plan centerline of a swept bend, from its first arm's mouth to its second's, its arc
+    drawn as chords of at most ``step_deg``.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000)))
+    >>> lay.pathways.append(Pathway("C", ((500, 500), (5500, 500), (5500, 3500)),
+    ...                             product="conduit:emt-27"))
+    >>> line = centerline(components(lay)[-1])
+    >>> [tuple(round(v) for v in p) for p in (line[0], line[-1])]
+    [(5195, 500), (5500, 805)]
+    """
+    x, y = c.points[0][:2]
+    u, v = c.arms
+    a, b = ((x + d[0] * c.reach_mm, y + d[1] * c.reach_mm) for d in (u, v))
+    o = _meet(a, (-u[1], u[0]), b, (-v[1], v[0]))
+    if o is None:
+        return a, b
+    return tuple(_arc(o, math.dist(o, a), a, b, step_deg))
 
 
 def vertical_outline(c: Component, *, step_deg: float = 7.5,

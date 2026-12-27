@@ -59,7 +59,7 @@ def test_segments_stop_short_of_fittings_and_add_up():
 
 def test_supports_are_at_most_one_span_apart():
     parts = components(_room())
-    for seg in (c for c in parts if c.kind == "segment"):
+    for seg in (c for c in comp.runs(parts) if c.kind == "segment"):
         held = [c for c in parts if c.kind == "support" and c.key.startswith(seg.key + ":")]
         assert held
         assert seg.length_mm / len(held) <= seg.product.span_m * 1000 + 1e-6
