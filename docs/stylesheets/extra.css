@@ -80,3 +80,50 @@
   border-radius: 0.2rem;
   box-sizing: border-box;
 }
+
+/* The profile card on the About page: a round photo beside a name, a role and credentials. The
+   name's link covers the whole card. */
+.md-typeset .profile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 27rem;
+  margin: 1.2rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+}
+.md-typeset .profile > p {
+  flex: none;
+  margin: 0;
+  line-height: 0;
+}
+.md-typeset .profile img {
+  width: 4.8rem;
+  height: 4.8rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.md-typeset .profile div p {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset .profile div p:first-child {
+  font-size: 0.9rem;
+  color: var(--md-default-fg-color);
+}
+.md-typeset .profile a {
+  color: inherit;
+}
+.md-typeset .profile a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.4rem;
+}
+.md-typeset .profile:hover,
+.md-typeset .profile:focus-within {
+  border-color: var(--md-accent-fg-color);
+}

@@ -545,8 +545,10 @@ def test_howto_guides_have_the_same_groups_on_the_index_and_in_the_navigation():
         for part in listed.split("\n## ")[1:]
     ]
     config = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))
-    [guides] = [v for item in config["project"]["nav"] if isinstance(item, dict)
-                for k, v in item.items() if k == "How-to guides"]  # fmt: skip
+    [tab] = [item["Guides"] for item in config["project"]["nav"]
+             if isinstance(item, dict) and "Guides" in item]  # fmt: skip
+    [guides] = [item["How-to guides"] for item in tab
+                if isinstance(item, dict) and "How-to guides" in item]  # fmt: skip
     in_nav = [
         (name, [path.removeprefix("howto/") for g in group for path in g.values()])
         for section in guides if isinstance(section, dict)

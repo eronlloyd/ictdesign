@@ -1,8 +1,13 @@
-# Release notes
+# Releases
+
+What each release changed, for the library and the projects built on it. The
+[roadmap](../roadmap.md) has what's planned.
+
+## The ictdesign library
 
 What changed in each version of `ictdesign`, newest first. Minor versions mark milestones, each
 with a post on the [blog](../blog/index.md); patch versions carry the work in between. Before
-1.0, any minor version may change the API. The [roadmap](../roadmap.md) has what's planned.
+1.0, any minor version may change the API.
 
 <!-- releases: start (written by scripts/changelog.py) -->
 - [0.6.1](0.6.1.md) (2026-12-26): Version 0.6.1 runs on Python 3.12 and 3.13 as well as 3.14, so it
@@ -35,3 +40,15 @@ release. All versions together are in
 [`CHANGELOG.md`](https://github.com/eronlloyd/ictdesign/blob/main/CHANGELOG.md), which follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
+
+## Related projects
+
+An early look at what is being built on the library. The plugins and the shared apps are works in
+progress with no numbered release yet; when one has its first, it will be listed here.
+
+| Project | What it is | Releases |
+| --- | --- | --- |
+| [ICT Design Tools](https://ictdesign.tools) | The website: the library's calculators and drawings in a browser | The site always runs its latest version |
+| [NetBox ICT Design](https://github.com/eronlloyd/netbox-ictdesign) | A NetBox plugin for a data center's facilities and optical links | [On GitHub](https://github.com/eronlloyd/netbox-ictdesign/releases) |
+| [ictdesign for QGIS](https://github.com/eronlloyd/plantbox-qgis) | A QGIS plugin for outside plant design | [On GitHub](https://github.com/eronlloyd/plantbox-qgis/releases) |
+| [ictdesignappkit](https://github.com/eronlloyd/ictdesignappkit) | Shared Django apps for sites built on the library | [On GitHub](https://github.com/eronlloyd/ictdesignappkit/releases) |

@@ -165,6 +165,12 @@ def nav() -> str:
         '  { "Reference" = [',
         '    "reference/index.md",',
         '    { "Command line (ictutils)" = "reference/commands.md" },',
+        '    { "Standards" = [',
+        '      "standards/index.md",',
+        '      { "Telecom Rack And Cabling Exchange (TRACE) 0.1" = "standards/trace.md" },',
+        '      { "TRACE records" = "standards/trace-format.md" },',
+        '      { "Model records" = "standards/records.md" },',
+        "    ] },",
     ]
     top = [m for m in mods if m.count(".") == 1 and m.split(".")[1] not in AREAS]
     for area in AREAS:

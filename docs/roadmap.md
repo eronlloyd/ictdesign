@@ -3,7 +3,7 @@
 Where `ictdesign` is going, and in what order. The plan is tracked in
 [issue #149](https://github.com/eronlloyd/ictdesign/issues/149), where the order is open
 for discussion. Each finished milestone gets a post on the [blog](blog/index.md), and every
-change is in the [release notes](releases/index.md).
+change is under [releases](releases/index.md).
 
 ## Vision
 

@@ -42,6 +42,13 @@ for every value it uses.
 The code is free to use, in commercial work too, under the Apache License 2.0; the documentation
 and reference sheets are CC BY 4.0. [License](#license) says which covers what.
 
+## What's new
+
+Read the newest posts on the [blog](blog/index.md), and see what each version changed under
+[releases](releases/index.md).
+
+<div id="latest"></div>
+
 ## Infrastructure as code, for the physical layer
 
 Servers and networks have been described as code for years. The cabling, racks, pathways and
@@ -252,7 +259,8 @@ library. Versions 0.3.1 and earlier were released under the MIT License.
 
 ## Getting help
 
+- New here? [About](about.md) says why the project exists and where it is going.
 - Something unclear or missing? [Open an issue](https://github.com/eronlloyd/ictdesign/issues).
-- See what changed in each version in the [release notes](releases/index.md), what each
+- See what changed in each version under [releases](releases/index.md), what each
   milestone brought on the [blog](blog/index.md), and what's planned on the
   [roadmap](roadmap.md).

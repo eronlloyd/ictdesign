@@ -39,7 +39,7 @@ INDEX = HOWTO / "index.md"
 START = re.compile(r"<!-- how-to list: start[^>]*-->\n")
 END = "<!-- how-to list: end -->"
 CONFIG = ROOT / "zensical.toml"
-NAV_START, NAV_END = "  # how-to: start\n", "  # how-to: end\n"
+NAV_START, NAV_END = "    # how-to: start\n", "    # how-to: end\n"
 # The disciplines the guides are listed under, in order. A guide's ``group`` names one.
 GROUPS = (
     "Cabling and fiber",
@@ -152,13 +152,13 @@ def block(found: list[Guide]) -> str:
 
 
 def nav(found: list[Guide]) -> str:
-    """The guides' part of the navigation, a section for each group."""
-    lines = ['  { "How-to guides" = [', '    "howto/index.md",']
+    """The guides' part of the *Guides* tab, a section for each group."""
+    lines = ['    { "How-to guides" = [', '      "howto/index.md",']
     for name, guides in grouped(found):
-        lines.append(f'    {{ "{name}" = [')
-        lines += [f'      {{ "{g.title.replace("`", "")}" = "howto/{g.file}" }},' for g in guides]
-        lines.append("    ] },")
-    return "\n".join([*lines, "  ] },"]) + "\n"
+        lines.append(f'      {{ "{name}" = [')
+        lines += [f'        {{ "{g.title.replace("`", "")}" = "howto/{g.file}" }},' for g in guides]
+        lines.append("      ] },")
+    return "\n".join([*lines, "    ] },"]) + "\n"
 
 
 def config(text: str) -> str:
