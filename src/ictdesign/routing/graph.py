@@ -58,7 +58,7 @@ from dataclasses import dataclass, field
 
 from .. import precision
 from ..errors import ICTDesignError
-from ..pathways.components import SNAP_MM, Component, components, fitting_radius
+from ..pathways.components import SNAP_MM, Component, climb, components, fitting_radius
 from ..spaces.floor import Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
@@ -68,7 +68,7 @@ ALGORITHM_VERSION = 9  # bumped whenever the same layout would give a different 
 
 Point3i = tuple[int, int, int]
 
-_NOT_FITTINGS = ("segment", "riser", "support", "jhook", "waterfall")
+_NOT_FITTINGS = ("segment", "riser", "support", "riser-support", "jhook", "waterfall")
 _BEARINGS = {0: "east", 90: "south", 180: "west", 270: "north"}  # plan: y runs south
 
 
@@ -297,7 +297,7 @@ def _directions(c: Component) -> list[tuple[str, tuple[float, float, float]]]:
         out.append((_BEARINGS.get(deg, f"{deg}deg"), (a[0], a[1], 0.0)))
     out.sort()
     if c.vertical:
-        out.append((c.vertical, (0.0, 0.0, 1.0 if c.vertical == "up" else -1.0)))
+        out.append((c.vertical, climb(c)))
     return out
 
 
@@ -355,7 +355,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     mj = (x + dj[0] * reach, y + dj[1] * reach, z + dj[2] * reach + (lift if dj[2] else 0.0))
     if turn < math.radians(1):
         return 2 * reach, 0, None, "", [mi, mj]
-    vertical = abs(di[2]) > 0.5 or abs(dj[2]) > 0.5
+    vertical = bool(di[2] or dj[2])
     inside = c.radius_mm or 0.0
     plane = "vertical" if vertical else "plan"
     if inside <= 0:  # square: the cable goes through the corner
@@ -364,7 +364,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     t = min(r * math.tan(turn / 2), reach)
     length = 2 * (reach - t) + r * turn
     if vertical:  # the vertical arm's mouth is on the centerline, lift above the plan arm's
-        length += lift
+        length += lift * abs(di[2] or dj[2])
     length = max(length, math.dist(mi, mj))  # never shorter than the way between its mouths
     ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t + (lift if di[2] else 0.0))
     tj = (x + dj[0] * t, y + dj[1] * t, z + dj[2] * t + (lift if dj[2] else 0.0))

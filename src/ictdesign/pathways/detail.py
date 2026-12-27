@@ -337,23 +337,25 @@ def _vertical_fitting(c: Component, mat: str) -> list:
     h = c.width_mm / 2
     d = c.depth_mm
     radius = c.radius_mm or 0.0
+    turn = math.radians(90.0 if c.angle_deg is None else c.angle_deg)
+    back = d / 2 if turn >= math.pi / 2 else c.reach_mm * math.cos(turn)
     out: list = []
     tip = f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, {radius:.0f} mm inside radius"
     closed = c.carrier in ("solid", "channel", "wireway")
     pitch = RUNG_PITCH_MM.get(c.carrier)
     for i, u in enumerate(c.arms):
         n = (u[1], -u[0])
-        a = (p[0] - u[0] * d / 2, p[1] - u[1] * d / 2) if i == 0 else p
+        a = (p[0] - u[0] * back, p[1] - u[1] * back) if i == 0 else p
         b = (p[0] + u[0] * c.reach_mm, p[1] + u[1] * c.reach_mm)
         out.append(Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else
                            "tray-open", title=tip, layer="pathways/carriers",
                            meta=_kind(c.kind if i == 0 else "vertical-arm")))  # fmt: skip
         if pitch and radius > 0:  # rungs round the bottom's arc, projected onto the plan
             bottom = radius if c.vertical == "down" else radius + d
-            arc = bottom * math.pi / 2
+            arc = bottom * turn
             count = max(1, int(arc // pitch))
             for k in range(count):
-                phi = (k + 0.5) / count * math.pi / 2  # from the level run toward the riser
+                phi = (k + 0.5) / count * turn  # from the level run toward the riser
                 t = c.reach_mm - bottom * math.sin(phi)
                 q0 = (p[0] + u[0] * (t - RUNG_MM / 2), p[1] + u[1] * (t - RUNG_MM / 2))
                 q1 = (p[0] + u[0] * (t + RUNG_MM / 2), p[1] + u[1] * (t + RUNG_MM / 2))
@@ -367,10 +369,41 @@ def _vertical_fitting(c: Component, mat: str) -> list:
 
 
 def _riser(c: Component, mat: str) -> list:
-    """A riser seen from above: its box, crossed, as a vertical run is drawn in plan."""
-    from ..draw import Line, Polygon
+    """A riser seen from above: its box, crossed, as a vertical run is drawn in plan. One that
+    climbs at a slope is a length of tray, with an arrow up it and its angle."""
+    from ..draw import Line, Polygon, Text
 
-    p = c.points[0][:2]
+    p, q = c.points[0][:2], c.points[1][:2]
+    if math.dist(p, q) > 1:
+        u = _unit(p, q)
+        n = (u[1], -u[0])
+        h, run = c.width_mm / 2, math.dist(p, q)
+        tip = f"{c.key}: climbs {c.length_mm:.0f} mm at {c.angle_deg:g} degrees"
+        closed = c.carrier in ("solid", "channel", "wireway")
+        out: list = [Polygon(_quad(p, q, n, -h, h), title=tip, layer="pathways/carriers",
+                             style=f"bottom-{mat}" if closed else "tray-open",
+                             meta=_kind("riser"))]  # fmt: skip
+        pitch = RUNG_PITCH_MM.get(c.carrier)
+        count = int(c.length_mm // pitch) if pitch else 0
+        for k in range(count):
+            t = run * (k + 0.5) / count
+            q0, q1 = (
+                (p[0] + u[0] * (t + s), p[1] + u[1] * (t + s)) for s in (-RUNG_MM / 2, RUNG_MM / 2)
+            )
+            out.append(Polygon(_quad(q0, q1, n, -h + RAIL_MM, h - RAIL_MM), style=f"rung-{mat}",
+                               meta=_kind("rung")))  # fmt: skip
+        if c.carrier != "basket":
+            out += [Polygon(_quad(p, q, n, o0, o1), style=f"rail-{mat}", title=tip)
+                    for o0, o1 in ((-h, -h + RAIL_MM), (h - RAIL_MM, h))]  # fmt: skip
+        mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        off = h + RADIUS_TEXT_MM
+        out.append(Line(*p, *q, style="riser-x"))
+        for side in (-1, 1):  # the arrow's head
+            tail = [q[i] - u[i] * 80 + n[i] * side * 40 for i in (0, 1)]
+            out.append(Line(*tail, *q, style="riser-x"))
+        out.append(Text(mid[0] + n[0] * off, mid[1] + n[1] * off, f"UP {c.angle_deg:g}°",
+                        RADIUS_TEXT_MM, anchor="middle", style="radius-note"))  # fmt: skip
+        return out
     u = c.arms[0] if c.arms else (1.0, 0.0)
     n = (u[1], -u[0])
     h, d = c.width_mm / 2, c.depth_mm / 2
@@ -641,7 +674,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             rows = [("Pathway materials", "")] + [(label, k) for k, label in used.items()]
         if supports and any(c.kind == "support" for c in parts):
             rows.append(("Trapeze and hanger rods", "trapeze"))
-        if any(c.kind == "riser" for c in parts):
+        if any(c.kind == "riser" and c.angle_deg == 90 for c in parts):
             rows.append(("Riser (vertical run), crossed", "riser-key"))
         if kitted:
             rows.append(("Bend radius kit", "kit-swatch"))

@@ -168,7 +168,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
             bottom = min(p[2] for f, _ in all_faces for p in f)
             for face, holes in all_faces:
                 world = [_world(e, p) for p in face]
-                if e.ifc_class in _OUTLINED and e.style != "opening":
+                if e.ifc_class in _OUTLINED and e.style not in ("opening", "structure"):
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
                         continue  # a space: only its floor outline
                     lines.append(Polygon(tuple(project(p)[:2] for p in world), fill=None,

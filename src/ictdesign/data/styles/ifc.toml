@@ -16,6 +16,10 @@ material = { color = [0.82, 0.86, 0.90], transparency = 0.85 }
 [styles.keepout]
 material = { color = [0.85, 0.35, 0.30], transparency = 0.6 }
 
+# A duct, beam, column or slab in a view close by.
+[styles.structure]
+material = { color = [0.84, 0.82, 0.77] }
+
 [styles.cabinet]
 material = { color = [0.18, 0.19, 0.21] }
 
@@ -54,6 +58,31 @@ material = { color = [0.40, 0.41, 0.43] }
 
 [styles.telecom-carrier]
 material = { color = [0.78, 0.64, 0.22] }
+
+# A tray in its own finish, for a view close by (pathways.components.MATERIALS).
+[styles.tray-aluminum]
+material = { color = [0.74, 0.77, 0.80] }
+
+[styles.tray-black-steel]
+material = { color = [0.16, 0.17, 0.19] }
+
+[styles.tray-pregalvanized-steel]
+material = { color = [0.62, 0.65, 0.68] }
+
+[styles.tray-hot-dip-galvanized-steel]
+material = { color = [0.50, 0.53, 0.56] }
+
+[styles.tray-electro-zinc-steel]
+material = { color = [0.70, 0.71, 0.74] }
+
+[styles.tray-stainless-steel]
+material = { color = [0.60, 0.64, 0.68] }
+
+[styles.tray-fiberglass]
+material = { color = [0.85, 0.66, 0.23] }
+
+[styles.tray-painted-steel]
+material = { color = [0.36, 0.40, 0.44] }
 
 [styles.power-carrier]
 material = { color = [0.70, 0.26, 0.20] }

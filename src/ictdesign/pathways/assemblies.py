@@ -74,6 +74,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from functools import cache
 from typing import TYPE_CHECKING, cast
 
@@ -82,7 +83,7 @@ from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ..parts.assembly import bom as _bom
 from ..precision import EPS
 from ..units import in_to_mm
-from .components import SNAP_MM, Component, carrier_of, components, fitting_kinds
+from .components import SNAP_MM, Component, accessories, carrier_of, components, fitting_kinds
 from .trapezes import trapeze_of, trapezes
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -271,6 +272,11 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         return AssemblyType(f"generic:{on}-{what}-{size}", name, "support",
                             tuple(lines) or (Line(_piece(c)),), ifc_class="IfcElementAssembly",
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
+    if kind == "riser-support":
+        return AssemblyType(f"generic:wall-support-{carrier}-{_q(c.width_mm)}mm", "Wall support",
+                            "support", tuple(_lines("riser-support", c)),
+                            ifc_class="IfcElementAssembly",
+                            ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind in ("jhook", "waterfall"):
         lines = [Line(_piece(c))]
         lines += _lines(kind, c)
@@ -375,6 +381,32 @@ def _placement(c: Component) -> Placement:
     return Placement(_q(x), _q(y), _q(z), _q(turn) % 360)
 
 
+def _along(c: Component) -> list[Line]:
+    """What is fitted along a piece (``Component.fitted``): by the meter on a straight length or a
+    riser, and one made for each fitting."""
+    out = []
+    straight = c.kind in ("segment", "riser")
+    for slug in c.fitted:
+        row = accessories()[slug]
+        what = f"{slug}-straight" if straight else f"{slug}-{c.kind}"
+        turn = f"-{_angle(c)}" if c.kind == "bend" or c.vertical else ""
+        piece = _piece(c).name
+        label = f"{row['label']}, " + (c.product.name if straight else piece[0].lower() + piece[1:])
+        name = c.product.slug or c.carrier
+        part = PartType(f"generic:{name}-{what}{turn}", label, slug, "accessory",
+                        "m" if straight else "each", source=row["source"])  # fmt: skip
+        pairs = 2 if row["on"] == "sides" else 1
+        out.append(Line(part, _q(c.length_mm / 1000 * pairs) if straight else pairs))
+    return out
+
+
+def _with_fitted(t: AssemblyType, c: Component) -> AssemblyType:
+    if not c.fitted:
+        return t
+    size = f"-{_q(c.length_mm)}mm" if c.kind in ("segment", "riser") else ""
+    return replace(t, slug=f"{t.slug}-{'-'.join(c.fitted)}{size}", lines=(*t.lines, *_along(c)))
+
+
 def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
                 field_turns: Sequence[str] = FIELD_TURNS,
                 share: bool = False) -> list[Occurrence]:  # fmt: skip
@@ -384,8 +416,8 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     (``pathways.trapezes``), each an occurrence of its own keyed ``trapeze:`` and the first
     support it stands for."""
     parts = components(layout) if parts is None else parts
-    out = [Occurrence(c.key, assembly_type(c, field_turns, framed=not share), _placement(c))
-           for c in parts]  # fmt: skip
+    out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=not share), c),
+                      _placement(c)) for c in parts]  # fmt: skip
     if share:
         out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
                 for t in trapezes(layout, parts, share=True)]  # fmt: skip
