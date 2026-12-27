@@ -98,8 +98,8 @@ T-2 east crosses the 1 h TR-3 east wall at (22200, 11700) with no sleeve or open
 []
 >>> for p in penetrations(level):
 ...     print(p.tag, p.via, p.category, f"{p.f_rating_h:g} h")
-FS-1 T-1 west W-L-3xxx 1 h
-FS-2 T-2 east W-L-3xxx 1 h
+FS-1 T-1 west W-L-4xxx 1 h
+FS-2 T-2 east W-L-4xxx 1 h
 >>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
 >>> door = WallOpening(3, 900, 2100, name="Door", hinge="end", swing="out", offset_mm=300)
 >>> shell = plan_shapes(walls(room.outline), [door], wall_width=50)
@@ -109,7 +109,7 @@ FS-2 T-2 east W-L-3xxx 1 h
 <!-- output: plan as firestop-plan.svg -->
 ![The trays out of TR-3 to the west and the east, each through a slot in a wall rated for one hour, with the two firestop penetrations marked](images/firestop-plan.svg)
 
-W-L-3xxx is a class of systems: cables through a wall of gypsum board. Pick a listed system from that
+W-L-4xxx is a class of systems: a cable tray through a wall of gypsum board. Pick a listed system from that
 class, follow its drawing exactly, and label it on both sides. A hole opened for one more cable and left open is
 the fault that inspectors find most often.
 

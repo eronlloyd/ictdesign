@@ -171,7 +171,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
             bottom = min(p[2] for f, _ in all_faces for p in f)
             for face, holes in all_faces:
                 world = [_world(e, p) for p in face]
-                if e.ifc_class in _OUTLINED and e.style != "opening":
+                if e.ifc_class in _OUTLINED and e.style not in ("opening", "structure"):
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
                         continue  # a space: only its floor outline
                     lines.append(Polygon(tuple(project(p)[:2] for p in world), fill=None,
@@ -195,8 +195,11 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     d = Drawing(title=title or model.story)
     d.styles.update(see_through)
     d.add(*lines)
+    ends = [p for f in faces for p in f.outline]
+    seam = max(1.0, *(max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1))
+               ) / SEAMS if ends else 1.0  # fmt: skip
     for piece in paint_order(faces):
-        _paint(d, piece, faces[piece.index], *looks[piece.index])
+        _paint(d, piece, faces[piece.index], *looks[piece.index], seam=max(1.0, seam))
     if labels:
         for e in model.elements:
             if e.ifc_class == "IfcFurniture":
@@ -236,8 +239,13 @@ def _joined(pts: list[tuple[float, float, float]], width: float):
                tuple(q + t * (q - p) for p, q in zip(a, b, strict=True)))  # fmt: skip
 
 
-def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: str) -> None:
-    """Draw a face in one shape when it is whole, or its parts and then its own edges."""
+SEAMS = 500  # a line that closes a gap between two parts of a face: a view's size over this
+
+
+def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: str, *,
+           seam: float = 1.0) -> None:  # fmt: skip
+    """Draw a face in one shape when it is whole, or its parts and then its own edges. Lines
+    ``seam`` wide close the gaps between the parts."""
     if face.width:
         d.add(*(Polyline(p, stroke=edge, width=face.width) for p in piece.parts))
         return
@@ -246,8 +254,8 @@ def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: 
                       width=1.0, style=look))  # fmt: skip
         return
     # a line of the fill's color closes the hairline between two parts; it would show in glass
-    seam = None if look else fill
-    d.add(*(Polygon(p, fill=fill, stroke=seam, width=1.0, style=look) for p in piece.parts))
+    close = None if look else fill
+    d.add(*(Polygon(p, fill=fill, stroke=close, width=seam, style=look) for p in piece.parts))
     d.add(*(Polyline(ends, stroke=edge, width=1.0) for ends in piece.edges))
 
 

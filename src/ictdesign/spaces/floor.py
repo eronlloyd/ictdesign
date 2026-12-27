@@ -163,8 +163,10 @@ class Keepout:
     the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``,
     or anything ``other``. With a height range above the finished floor it is overhead (or
     under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its
-    deflector), a ``duct``, a ``beam``, ``plumbing``. Only keepouts that start at the floor
-    keep racks off it; the others are checked against pathways and coordination zones."""
+    deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which
+    supports over it hang from and risers pass through its ``openings``. Only keepouts that
+    start at the floor keep racks off it; the others are checked against pathways and
+    coordination zones."""
 
     name: str
     outline: tuple[Point, ...]
@@ -172,6 +174,7 @@ class Keepout:
     z_min_mm: float = 0.0
     z_max_mm: float | None = None  # None: up to the ceiling
     source_id: str = ""  # its id in the model it came from (spaces.keys)
+    openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
 
     @property
     def on_floor(self) -> bool:
@@ -455,7 +458,9 @@ class Pathway:
     say what is installed
     (``pathways.components``), which sweeps its bends, tees and crosses round at
     ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths
-    (each None for the product's or carrier's usual one)."""
+    (each None for the product's or carrier's usual one). Where an end of it lies over or under
+    the end of another in line with it, the tray climbs from one to the other at ``climb_deg``
+    (30, 45, 60 or 90, straight up)."""
 
     name: str
     points: tuple[Point, ...]
@@ -470,6 +475,9 @@ class Pathway:
     bend_radius_mm: float | None = None  # its fittings' inside radius; None for the product's
     section_mm: float | None = None  # its straight sections' stock length; None for the usual
     divider: bool = False  # a barrier between power and telecom in a ``shared`` pathway
+    climb_deg: float | None = None  # the slope to a level in line with it; None for 90
+    finish: str = ""  # a key of pathways.components.MATERIALS; "" for the usual one
+    fitted: tuple[str, ...] = ()  # what runs along it, of data/tray_accessories.toml: a cover...
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2

@@ -65,11 +65,11 @@ from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 10  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 11  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
-_NOT_FITTINGS = ("segment", "riser", "support", "jhook", "waterfall")
+_NOT_FITTINGS = ("segment", "riser", "support", "riser-support", "jhook", "waterfall")
 _BEARINGS = {0: "east", 90: "south", 180: "west", 270: "north"}  # plan: y runs south
 
 

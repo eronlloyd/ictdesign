@@ -53,9 +53,9 @@ from .raised_floor import (
     Panel,
     RaisedFloor,
     RaisedFloorError,
-    _both,
-    _rule,
+    floor_rule,
     framing_plan,
+    load_text,
     panels_for,
 )
 
@@ -181,8 +181,8 @@ class WayIn:
             elif strong := panels_for(rolling_kn=self.wheel_kn, passes=most, kind=kind):
                 changed[name] = strong[0].slug
             elif kind == "solid":
-                raise RaisedFloorError(f"No panel here takes {_both(self.wheel_kn)} on one wheel "
-                                       f"for {most} passes.")  # fmt: skip
+                raise RaisedFloorError(f"No panel here takes {load_text(self.wheel_kn)} on one "
+                                       f"wheel for {most} passes.")  # fmt: skip
         return replace(self.floor, changed=changed)
 
 
@@ -253,13 +253,13 @@ def check_way_in(floor: RaisedFloor, load: Moving, ways: Iterable[Way], *,
         if rated is None:
             out.append(Problem("rolling-unknown", f"{load.name}: “{p.label}” has no published "
                                f"rolling load, and is at {where}. One wheel may carry "
-                               f"{_both(load.wheel_kn)}.", tuple(names), "warning",
+                               f"{load_text(load.wheel_kn)}.", tuple(names), "warning",
                                _SOURCE))  # fmt: skip
         elif not within(load.wheel_kn, rated):
             weak.update(names)
             out.append(Problem("rolling", f"{load.name}: one wheel may carry "
-                               f"{_both(load.wheel_kn)}, over the {_both(rated)} the panel takes "
-                               f"for up to {FEW_PASSES if most <= FEW_PASSES else 10_000:,} "
+                               f"{load_text(load.wheel_kn)}, over the {load_text(rated)} the panel "
+                               f"takes for up to {FEW_PASSES if most <= FEW_PASSES else 10_000:,} "
                                f"passes, at {where}.", tuple(names), source=_SOURCE))  # fmt: skip
     if cut := [t.name for t in tiles if t.cut]:
         out.append(Problem("cut-panel", f"{load.name} rolls over {len(cut)} cut "
@@ -311,7 +311,7 @@ class Ramp:
             A strip of the ``ramp-rail-mm`` rule along each side, outside the ramp.
         """
         a, b, c, d = self.box
-        w = _rule("ramp-rail-mm")
+        w = floor_rule("ramp-rail-mm")
         if self.up[0]:
             sides = rect(a, b - w, c - a, w), rect(a, d, c - a, w)
         else:
@@ -334,7 +334,7 @@ class Ramp:
             ``ramp-room`` where it, or the level floor at its top, goes past a wall, and
             ``ramp-column`` where a column stands in it.
         """
-        top = _rule("ramp-landing-mm")
+        top = floor_rule("ramp-landing-mm")
         a, b, c, d = self.box
         need = (a + min(0, self.up[0]) * top, b + min(0, self.up[1]) * top,
                 c + max(0, self.up[0]) * top, d + max(0, self.up[1]) * top)  # fmt: skip
@@ -406,12 +406,12 @@ def ramp_at(floor: RaisedFloor, name: str, door: Box, *, width_mm: float | None 
         The door is in no wall of the room, or the width or slope isn't over 0.
     """
     sx, sy, wall = _inward(floor.outline, door)
-    run_ratio = _rule("ramp-slope") if run_ratio is None else run_ratio
+    run_ratio = floor_rule("ramp-slope") if run_ratio is None else run_ratio
     wide = (door[3] - door[1] if sx else door[2] - door[0]) if width_mm is None else width_mm
     if run_ratio <= 0 or wide <= 0:
         raise RaisedFloorError(f"{name}: a ramp needs a width and a slope over 0.")
-    level = _rule("ramp-landing-mm")
-    rests = math.ceil(floor.height_mm / _rule("ramp-rise-mm") - COINCIDENT_MM) - 1
+    level = floor_rule("ramp-landing-mm")
+    rests = math.ceil(floor.height_mm / floor_rule("ramp-rise-mm") - COINCIDENT_MM) - 1
     long = floor.height_mm * run_ratio + rests * level
     # a longer landing brings its top to a tile line, where no panel has to be cut
     g, s = floor.grid, sx or sy
@@ -538,7 +538,7 @@ def fit_grid(floor: RaisedFloor, doors: Iterable[Box] = ()) -> GridFit:
                  x0, x1, g.pitch_mm)  # fmt: skip
     ys = _starts([*(p[1] for p in floor.outline), *(v for b in boxes for v in b[1::2])],
                  y0, y1, g.py)  # fmt: skip
-    least = _rule("least-cut-mm")
+    least = floor_rule("least-cut-mm")
 
     def score(grid: Grid) -> tuple[bool, int, int, float]:
         cut = _cut_cells(floor, grid)
