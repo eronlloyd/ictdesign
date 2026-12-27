@@ -5,13 +5,14 @@ technology (ICT) infrastructure as code: the pathways, cabling, optical links, r
 power and networks of a building or a data center, and the physical security and A/V systems
 that share it.
 
-I'm Eron Lloyd, a data scientist that designs ICT infrastructure for data centers. I started the
-project and I maintain it. This page is why, and what I hope it becomes.
+I'm [Eron Lloyd](https://github.com/eronlloyd), a data scientist that designs ICT infrastructure
+for data centers. I started the project and I maintain it. This page is why, and what I hope it
+becomes.
 
 <div class="profile" markdown>
 ![Eron Lloyd, smiling, in glasses and a dark blue polo shirt](images/about/eron-lloyd.webp)
 <div markdown>
-**Eron Lloyd**
+**[Eron Lloyd](https://github.com/eronlloyd)**
 
 M.S. Data Sci, OSP, DCDC, RCDD, CONA, CONE, CFCE
 

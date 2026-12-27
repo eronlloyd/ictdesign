@@ -81,8 +81,10 @@
   box-sizing: border-box;
 }
 
-/* The profile card on the About page: a round photo beside a name, a role and credentials. */
+/* The profile card on the About page: a round photo beside a name, a role and credentials. The
+   name's link covers the whole card. */
 .md-typeset .profile {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -111,4 +113,17 @@
 .md-typeset .profile div p:first-child {
   font-size: 0.9rem;
   color: var(--md-default-fg-color);
+}
+.md-typeset .profile a {
+  color: inherit;
+}
+.md-typeset .profile a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.4rem;
+}
+.md-typeset .profile:hover,
+.md-typeset .profile:focus-within {
+  border-color: var(--md-accent-fg-color);
 }
