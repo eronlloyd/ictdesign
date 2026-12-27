@@ -19,14 +19,16 @@ the bill of materials:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> for slug, row in accessories().items():
 ...     print(f"{slug}: {row['label']}, on {', '.join(row['carriers'])}")
-cover: Cover, solid, on ladder, ventilated, solid, basket, channel
+cover: Cover, solid, on ladder, ventilated, solid, basket, channel, raceway
 cover-ventilated: Cover, ventilated, on ladder, ventilated, solid, basket, channel
 solid-bottom: Solid bottom, on ladder, ventilated, basket
 side-panels: Solid side panels, on ladder, basket
-divider: Divider, on ladder, ventilated, solid, basket, channel
-blind-end: Blind end, on ladder, ventilated, solid, basket, channel
+divider: Divider, on ladder, ventilated, solid, basket, channel, raceway
+blind-end: Blind end, on ladder, ventilated, solid, basket, channel, raceway
 hinged-splice: Hinged splice, on ladder, ventilated, solid
 bottom-drop-out: Drop-out through the bottom, on ladder, ventilated, solid, basket
+side-exit-2: Side exit, 2 in, on raceway
+side-exit-4: Side exit, 4 in, on raceway
 >>> room = Layout(Floor("Room", rect(0, 0, 4000, 6200), ceiling_mm=3500))
 >>> for n, (carrier, fitted) in enumerate(
 ...     (
