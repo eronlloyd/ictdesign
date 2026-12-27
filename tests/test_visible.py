@@ -247,3 +247,49 @@ def test_a_whole_hall_hides_what_is_behind_it(monkeypatch):
         view.model_view(model, azimuth_deg=azimuth_deg, elevation_deg=elevation_deg, labels=False)
         assert len(seen[-1]) > 5000
         assert wrong(seen[-1], samples=1500) == []
+
+
+def _apart(p, a, b):
+    """How far a point is from a segment."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1.0)
+    t = max(0.0, min(1.0, t))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def test_a_cut_face_is_drawn_no_bigger_than_it_is(monkeypatch):
+    """A pipe's thin cut end once came out as a toothed ring, and a rod three times too thick: the
+    lines that close the gaps between a face's parts ran past the face."""
+    from ictdesign.ifc import view
+    from ictdesign.ifc.model import ifc_model
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    lay = Layout(Floor("Room", rect(0, 0, 6000, 3000), ceiling_mm=3600))
+    lay.pathways += [
+        Pathway("Conduit", ((500, 2000), (5500, 2000)), elevation_mm=2700,
+                product="conduit:emt-103"),
+        Pathway("Tray", ((500, 1000), (5500, 1000)), elevation_mm=2700,
+                product="generic:ladder-12x4"),
+    ]  # fmt: skip
+    seen, order = [], paint_order
+
+    def spy(faces):
+        pieces = order(faces)
+        seen.extend((p, faces[p.index]) for p in pieces if not faces[p.index].width)
+        return pieces
+
+    monkeypatch.setattr(view, "paint_order", spy)
+    view.model_view(ifc_model(lay, detail="fine"), azimuth_deg=25, elevation_deg=30)
+    lines = 0
+    for piece, face in seen:
+        page = [(p[0], p[1]) for p in face.outline]
+        for (a, b), width in view._seams(piece, 20.0):
+            lines += 1
+            size = math.dist(a, b)
+            nx, ny = (a[1] - b[1]) / size * width / 2, (b[0] - a[0]) / size * width / 2
+            for x, y in (a, b):
+                for q in ((x + nx, y + ny), (x - nx, y - ny)):
+                    past = 0.0 if inside(q, page) else min(
+                        _apart(q, page[i - 1], page[i]) for i in range(len(page)))  # fmt: skip
+                    assert past <= 0.51, "wider than the thin line round every face"
+    assert lines > 50

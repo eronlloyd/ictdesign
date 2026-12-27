@@ -68,6 +68,14 @@ In a 3D view, every part hides exactly what is behind it: faces are ordered wher
 - **Enforced by:** `ictdesign.geometry.visible.paint_order`, `tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it`
 - **Source:** ictdesign design convention
 
+### model-view-true-size
+
+In a 3D view, every part is drawn the size it is: a line that closes a gap between two parts of a face stays on the face, however thin it is.
+
+- **Basis:** convention, reported as error by default
+- **Enforced by:** `tests/test_visible.py::test_a_cut_face_is_drawn_no_bigger_than_it_is`
+- **Source:** ictdesign design convention
+
 ### hall-template
 
 A hall study's room, rows, corridor, aisles, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint.
