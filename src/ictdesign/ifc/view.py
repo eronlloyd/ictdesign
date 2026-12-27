@@ -239,12 +239,12 @@ def _joined(pts: list[tuple[float, float, float]], width: float):
                tuple(q + t * (q - p) for p, q in zip(a, b, strict=True)))  # fmt: skip
 
 
-SEAMS = 500  # a line that closes a gap between two parts of a face: a view's size over this
+SEAMS = 1500  # a line that closes a gap between two parts of a face: a view's size over this
 
 
 def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: str, *,
            seam: float = 1.0) -> None:  # fmt: skip
-    """Draw a face in one shape when it is whole, or its parts and then its own edges. Lines
+    """Draw a face in one shape when it is whole, or its parts and then its own edges. Lines up to
     ``seam`` wide close the gaps between the parts."""
     if face.width:
         d.add(*(Polyline(p, stroke=edge, width=face.width) for p in piece.parts))
@@ -253,10 +253,51 @@ def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: 
         d.add(Polygon(tuple((x, y) for x, y, _ in face.outline), fill=fill, stroke=edge,
                       width=1.0, style=look))  # fmt: skip
         return
-    # a line of the fill's color closes the hairline between two parts; it would show in glass
-    close = None if look else fill
-    d.add(*(Polygon(p, fill=fill, stroke=close, width=seam, style=look) for p in piece.parts))
+    d.add(*(Polygon(p, fill=fill, stroke=None, style=look) for p in piece.parts))
+    if not look:  # a line of the fill's color closes the hairline of a cut; it would show in glass
+        d.add(*(Polyline(cut, stroke=fill, width=w) for cut, w in _seams(piece, seam)))
     d.add(*(Polyline(ends, stroke=edge, width=1.0) for ends in piece.edges))
+
+
+def _seams(piece: Piece, widest: float) -> list[tuple[tuple, float]]:
+    """The cuts between a face's parts, each as a line and its width. The line is as thin and as
+    short as it has to be to stay on the parts beside it: a thin face, such as the cut end of a pipe
+    or the side of a rod, is drawn no thicker than it is."""
+    own = set(piece.edges)
+    beside: dict[tuple, tuple[float, float, float]] = {}  # its width, and the slope at each end
+    once = set[tuple]()  # cuts with a part of this piece on one side only
+    for p in piece.parts:
+        area2 = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in pairwise((*p, p[0]))))
+        for i, a in enumerate(p):
+            b, size = p[(i + 1) % len(p)], math.dist(a, p[(i + 1) % len(p)])
+            if (a, b) in own or size <= 0:
+                continue
+            at_a, at_b = _slope(p[i - 1], a, b), _slope(p[(i + 2) % len(p)], b, a)
+            if a > b:
+                a, b, at_a, at_b = b, a, at_b, at_a
+            once ^= {(a, b)}
+            w, i_a, i_b = beside.get((a, b), (widest, 0.0, 0.0))
+            beside[a, b] = min(w, area2 / size / 2), max(i_a, at_a), max(i_b, at_b)
+    out = []
+    for (a, b), (w, at_a, at_b) in beside.items():
+        size = math.dist(a, b)
+        if (a, b) in once:  # the rest of the face is drawn at another time, or there is none
+            w = min(w, 1.0)
+        if at_a + at_b > 0:
+            w = min(w, size / (at_a + at_b))  # half the line is left
+        s, t = w / 2 * at_a / size, w / 2 * at_b / size
+        line = ((a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])),
+                (b[0] + t * (a[0] - b[0]), b[1] + t * (a[1] - b[1])))  # fmt: skip
+        if w > 0:
+            out.append((line, w))
+    return out
+
+
+def _slope(before: tuple, a: tuple, b: tuple) -> float:
+    """How fast the side that meets a cut at its end ``a`` leans over it: 0 when square or away."""
+    u, v = (b[0] - a[0], b[1] - a[1]), (before[0] - a[0], before[1] - a[1])
+    across, along = abs(u[0] * v[1] - u[1] * v[0]), u[0] * v[0] + u[1] * v[1]
+    return max(0.0, along / across) if across > 0 else 0.0
 
 
 def _label_site(d: Drawing, model: IfcModel, project) -> None:
