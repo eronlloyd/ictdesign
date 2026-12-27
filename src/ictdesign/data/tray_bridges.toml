@@ -1,0 +1,126 @@
+# Cable bridge kits: a plate over a cross fitting, with its clips and the posts that guide turning
+# cables. A row in `kit` gives the widths of the two trays it is made for, from the maker's sheet.
+# The sheet gives no dimensions of the plate or the posts, so those in `series` are estimates, and
+# `estimated` says how each was worked out. Replace them when there is a dimensioned drawing.
+
+[[series]]
+slug = "cablofil-hxb"
+maker = "Legrand Cablofil"
+hole_pitch_mm = 76.2       # "approximately 3 in" on the sheet
+posts = 4
+clips = 8
+thickness_mm = 1.6
+edge_radius_mm = 45.0
+edge_drop_mm = 40.0
+past_tray_mm = 140.0
+post_height_mm = 75.0
+post_width_mm = 19.0
+post_head_mm = 52.0
+estimated = "Thickness from how the kits' weights grow with their area, read as pounds of steel. The edge, how far the plate reaches past the tray and the posts are scaled off the sheet's pictures by the spacing of the holes."
+source = "Legrand, Cablofil wire basket accessory sheets CABCS0710 (HXB) and CABCS0709 (RHXB)"
+
+[[kit]]
+slug = "cablofil-hxb150"
+series = "cablofil-hxb"
+part = "HXB150KIT"
+widths_mm = [150, 150]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb200"
+series = "cablofil-hxb"
+part = "HXB200KIT"
+widths_mm = [200, 200]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb300"
+series = "cablofil-hxb"
+part = "HXB300KIT"
+widths_mm = [300, 300]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb450"
+series = "cablofil-hxb"
+part = "HXB450KIT"
+widths_mm = [450, 450]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb600"
+series = "cablofil-hxb"
+part = "HXB600KIT"
+widths_mm = [600, 600]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb700"
+series = "cablofil-hxb"
+part = "HXB700KIT"
+widths_mm = [700, 700]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb750"
+series = "cablofil-hxb"
+part = "HXB750KIT"
+widths_mm = [750, 750]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-hxb900"
+series = "cablofil-hxb"
+part = "HXB900KIT"
+widths_mm = [900, 900]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0710"
+
+[[kit]]
+slug = "cablofil-rhxb300-150"
+series = "cablofil-hxb"
+part = "RHXB300-150KIT"
+widths_mm = [300, 150]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"
+
+[[kit]]
+slug = "cablofil-rhxb450-150"
+series = "cablofil-hxb"
+part = "RHXB450-150KIT"
+widths_mm = [450, 150]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"
+
+[[kit]]
+slug = "cablofil-rhxb450-300"
+series = "cablofil-hxb"
+part = "RHXB450-300KIT"
+widths_mm = [450, 300]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"
+
+[[kit]]
+slug = "cablofil-rhxb600-150"
+series = "cablofil-hxb"
+part = "RHXB600-150KIT"
+widths_mm = [600, 150]
+note = "The sheet's table lists the main tray as 300 mm, which the part's name contradicts."
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"
+
+[[kit]]
+slug = "cablofil-rhxb600-300"
+series = "cablofil-hxb"
+part = "RHXB600-300KIT"
+widths_mm = [600, 300]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"
+
+[[kit]]
+slug = "cablofil-rhxb600-450"
+series = "cablofil-hxb"
+part = "RHXB600-450KIT"
+widths_mm = [600, 450]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"
+
+[[kit]]
+slug = "cablofil-rhxb700-600"
+series = "cablofil-hxb"
+part = "RHXB700-600KIT"
+widths_mm = [700, 600]
+source = "Legrand, Cablofil wire basket accessory sheet CABCS0709"

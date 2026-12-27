@@ -16,7 +16,7 @@ in the middle of the fitting.
 
 The cables on top have no tray sides to hold them. Until a maker's sheet says how high they may go,
 they are given as much height as the tray is deep (``over_mm``), and the plate's thickness is a
-placeholder too: set your product's.
+placeholder too: set your product's, or put a kit from ``bridge_kits`` on it (``Bridge.with_kit``).
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> cross = Cross("Row 3", 762, 762, 152.4, 304.8)
@@ -42,6 +42,7 @@ from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem, errors
+from .bridge_kits import BridgeKit
 from .grips import pulled_fill
 from .tray import STANDARDS, calculate
 
@@ -50,7 +51,7 @@ __all__ = ["Bridge", "BridgeError", "Cross", "Flow", "Proposal", "SideFill", "Sp
 ARMS = {"west": (-1, 0), "east": (1, 0), "north": (0, -1), "south": (0, 1)}  # y runs south
 WAYS = ("west", "east"), ("north", "south")
 SIDES = ("over", "under")
-THICKNESS_MM = 3.0  # a placeholder: no maker's sheet yet
+THICKNESS_MM = 3.0  # a placeholder, until a kit is chosen
 BUSY_PCT = 25.0  # TIA-569 practice's target for a new tray, which leaves room to add cables
 
 
@@ -277,7 +278,9 @@ class Bridge:
     tray's sides and leaves the tray's full depth. ``over_mm`` is the height the cables on top may
     take; left out, as much as the tray is deep, or what a lower plate leaves inside the tray.
     ``edge_radius_mm`` is what the plate's edges curve round; left out, a quarter circle from its
-    top to the tray's floor. ``spools`` guide the cables that turn on top."""
+    top to the tray's floor. ``spools`` guide the cables that turn on top. ``kit`` is the product
+    it is made with, if one is chosen (``with_kit``): the spools are then the curves its cables are
+    laid in, each round one of the kit's thin posts."""
 
     cross: Cross
     flows: Sequence[Flow]
@@ -288,6 +291,7 @@ class Bridge:
     edge_radius_mm: float = None  # type: ignore[assignment]
     spools: Sequence[Spool] = ()
     standard: str = "tia"
+    kit: BridgeKit | None = None
 
     def __post_init__(self):
         deep = self.cross.depth_mm
@@ -387,6 +391,59 @@ class Bridge:
         return replace(self, spools=[Spool.at_corner(self.cross, c, r) for c in corners
                                      if (r := self.spool_radius_mm(c))])  # fmt: skip
 
+    def with_kit(self, kit: BridgeKit) -> Bridge:
+        """The same bridge made with a maker's kit.
+
+        Its thickness and rolled edge become the kit's, and the cables on top may rise as high as
+        its posts. One post stands at each corner where cables turn on top, in the outermost hole,
+        and the cables are laid round it in a curve of the least radius they allow.
+
+        Parameters
+        ----------
+        kit
+            The kit, one of ``bridge_kits.kits_for`` the two trays' widths.
+
+        Returns
+        -------
+        Bridge
+            The bridge.
+        """
+        wide = self.cross.row_width_mm, self.cross.backbone_width_mm
+        if not kit.fits(*wide):
+            raise BridgeError(f"{self.cross.name}: {kit.part} is made for trays "
+                              f"{kit.widths_mm[0]:g} and {kit.widths_mm[1]:g} mm wide, not "
+                              f"{wide[0]:g} and {wide[1]:g} mm.")  # fmt: skip
+        b = replace(self, thickness_mm=kit.thickness_mm, over_mm=kit.post_height_mm,
+                    edge_radius_mm=kit.edge_radius_mm, kit=kit, spools=())  # fmt: skip
+        spools = []
+        for corner in dict.fromkeys(f.corner for f in b.on("over") if f.corner):
+            if need := b.spool_radius_mm(corner):
+                x, y = b._hole(corner)
+                # the curve's inside touches the post where it turns halfway
+                in_ = max(0.0, need - kit.post_width_mm / 2) / math.sqrt(2)
+                spools.append(Spool(x + corner[0] * in_, y + corner[1] * in_, need))
+        return replace(b, spools=spools)
+
+    def _hole(self, corner: tuple[int, int]) -> tuple[float, float]:
+        """The kit's outermost hole toward a corner."""
+        if self.kit is None:
+            raise BridgeError(f"{self.cross.name}: the bridge has no kit.")
+        return (corner[0] * self.kit.last_hole_mm(self.cross.backbone_width_mm),
+                corner[1] * self.kit.last_hole_mm(self.cross.row_width_mm))  # fmt: skip
+
+    @property
+    def posts(self) -> list[tuple[float, float]]:
+        """Where the kit's posts stand, one for each of the ``spools``, from the fitting's center;
+        empty with no kit."""
+        return [self._hole(s.corner) for s in self.spools] if self.kit else []
+
+    @property
+    def past_tray_mm(self) -> float:
+        """How far the plate reaches beyond the sides of the trays: a kit's own reach, or to the
+        ends of the fitting."""
+        return min(self.cross.radius_mm, self.kit.past_tray_mm) if self.kit else (
+            self.cross.radius_mm)  # fmt: skip
+
     def clear_mm(self, way: str) -> tuple[float, float]:
         """What the spools leave of a tray's width on the plate, for the cables that go straight
         on and those that turn beside them.
@@ -417,7 +474,8 @@ class Bridge:
         """What doesn't fit: a side over its fill limit (``fill``), a cable or pulling head too
         tall for its side (``headroom``), a bend tighter than a cable allows (``bend``), a spool
         outside the fitting (``spool``) or one in the way of the cables that go straight on
-        (``blocked``)."""
+        (``blocked``). A kit's edge and posts are often tighter than a cable allows, which is a
+        warning (``guide``): it has to lie over them in a wider curve, not pulled tight."""
         out = [
             Problem("fill", f"{self.cross.name}: {f.side} the plate, {_place(f.place)}, "
                             f"{f.cables:,} cables fill {f.fill_pct:.1f}% against a limit of "
@@ -438,7 +496,7 @@ class Bridge:
                                    (f.name, f.side)))  # fmt: skip
             out += self._bends(f)
         for i, s in enumerate(self.spools):
-            if not self.cross.holds(s.x_mm, s.y_mm, s.radius_mm):
+            if self.kit is None and not self.cross.holds(s.x_mm, s.y_mm, s.radius_mm):
                 out.append(Problem("spool", f"Spool {i + 1}, {2 * s.radius_mm:.1f} mm across, "
                                    "doesn't fit inside the fitting: move it, or use a smaller "
                                    "one if the cables allow.", (i,)))  # fmt: skip
@@ -450,7 +508,9 @@ class Bridge:
         if need is None:
             return []
         out = []
-        if f.side == "over" and self.edge_radius_mm < need - EPS:
+        if f.side == "over" and self.kit:
+            out += self._guides(f, need, self.kit)
+        elif f.side == "over" and self.edge_radius_mm < need - EPS:
             out.append(Problem("bend", f"{f.name} drops off a plate edge of "
                                f"{self.edge_radius_mm:.1f} mm radius and needs {need:.1f} mm.",
                                (f.name, "edge")))  # fmt: skip
@@ -473,6 +533,15 @@ class Bridge:
                                f"{min(there):.1f} mm radius: it needs at least {need:.1f} mm.",
                                (f.name, "spool")))  # fmt: skip
         return out
+
+    def _guides(self, f: Flow, need: float, kit: BridgeKit) -> list[Problem]:
+        tight = [(kit.edge_radius_mm, "the plate's edge", "edge")]
+        if not f.straight:
+            tight.append((kit.post_width_mm / 2, "a post", "post"))
+        return [Problem("guide", f"{f.name} needs a bend of {need:.1f} mm radius and {what} has "
+                        f"{r:.1f} mm: lay it in a wider curve and don't pull it tight.",
+                        (f.name, where), "warning")
+                for r, what, where in tight if r < need - EPS]  # fmt: skip
 
     def _blocked(self) -> list[Problem]:
         """Where the spools leave too little of the plate for the cables beside them."""

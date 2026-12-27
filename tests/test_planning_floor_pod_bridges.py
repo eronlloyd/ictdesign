@@ -62,6 +62,17 @@ def test_the_planner_finds_the_crossings_itself():
             assert beside == [west[place]]
 
 
+def test_the_kits_for_each_crossing_are_found():
+    got = bridges(hall(CROSSING), busy_pct=0.1)
+    cross = got[0].proposal.bridge.cross
+    assert (cross.row_width_mm, cross.backbone_width_mm) == pytest.approx((609.6, 762))
+    assert got[0].kits == []  # no maker in the data lists one that size
+    even = dataclasses.replace(cross, row_width_mm=762)
+    bridge = dataclasses.replace(got[0].proposal.bridge, cross=even)
+    same = dataclasses.replace(got[0], proposal=dataclasses.replace(got[0].proposal, bridge=bridge))
+    assert [k.part for k in same.kits] == ["HXB750KIT"]
+
+
 def test_a_bridge_is_optional():
     """Eron, 2026-12-26: a bridge is an accessory. Nothing adds one or counts on one unasked."""
     c = hall(CROSSING)

@@ -32,6 +32,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 
 from ...draw import Circle, Drawing, Layer, Text
+from ...pathways.bridge_kits import BridgeKit, kits_for
 from ...pathways.bridges import BUSY_PCT, THICKNESS_MM, Cross, Flow, Proposal, propose
 from ...pathways.components import carrier_of, sweep_radius
 from ...pathways.tray import TRAY_TYPES
@@ -53,6 +54,12 @@ class HallBridge:
     tray_tier: int
     at_mm: tuple[float, float]
     proposal: Proposal
+
+    @property
+    def kits(self) -> list[BridgeKit]:
+        """The makers' kits for its two trays; empty when none in the data is that size."""
+        cross = self.proposal.bridge.cross
+        return kits_for(cross.row_width_mm, cross.backbone_width_mm)
 
 
 def bridges(cabling: PodCabling, *, busy_pct: float = BUSY_PCT,

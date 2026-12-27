@@ -144,6 +144,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
+| [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
