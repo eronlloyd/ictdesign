@@ -2,7 +2,7 @@
 # that ictdesign.pathways.assemblies adds to every straight section, fitting, support, J-hook and
 # waterfall of pathways.components, so a layout gives one bill of materials (#519).
 #
-# A [[part]] is a part type with no size of its own (a splice kit, a hanger rod, a nut), in the
+# A [[part]] is a part type with no size of its own (a splice kit, a clip, a bolt), in the
 # `generic` catalog: its `kind`, its `level` (element, accessory or hardware, as in
 # ictdesign.parts.assembly), its `unit` (each, or m for parts bought by length) and the carriers
 # it is used with. A [[line]] (its slug the sort and the part) puts `quantity` of a part on
@@ -15,7 +15,7 @@
 #   connector      a splice connector fitting (two runs in line)
 #   field-turn     a turn cut and bent in the field from a straight section (wire basket)
 #   prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
-#   trapeze        a trapeze support; a part bought by length takes `quantity` x the rod drop
+#   trapeze        a trapeze support, besides its strut, rods and anchors (strut.toml)
 #   stand          a floor stand under a raised floor
 #   jhook          a J-hook
 #   waterfall      a waterfall (drop-out)
@@ -90,42 +90,6 @@ level = "accessory"
 unit = "each"
 carriers = ["basket"]
 source = "Wire mesh (basket) tray turns, tees and crosses also sold as prefabricated radius kits: typical of makers' catalogs (needs validation, pending)"
-
-[[part]]
-slug = "strut-41"
-name = "Strut channel, 41 mm (1 5/8 in), trapeze bar"
-kind = "strut"
-level = "accessory"
-unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
-source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: trapeze supports of strut channel hung on threaded rods (needs validation, pending)"
-
-[[part]]
-slug = "threaded-rod-m10"
-name = "Threaded rod, M10 (3/8 in)"
-kind = "rod"
-level = "accessory"
-unit = "m"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
-source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: trapeze hung on two threaded rods; 3/8 in (M10) typical for light tray, larger for heavy loads (needs validation, pending)"
-
-[[part]]
-slug = "beam-clamp"
-name = "Beam clamp or ceiling anchor for a hanger rod"
-kind = "anchor"
-level = "hardware"
-unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit", "jhook"]
-source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: each hanger rod fixed to the structure above (needs validation, pending)"
-
-[[part]]
-slug = "rod-nut-washer"
-name = "Hex nut and washer for a hanger rod"
-kind = "nut"
-level = "hardware"
-unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
-source = "Typical trapeze: a nut and washer above and below the strut on each rod, two a rod (needs validation, pending)"
 
 [[part]]
 slug = "hold-down-clip"
@@ -303,34 +267,6 @@ turns = ["cross"]
 part = "basket-radius-kit"
 quantity = 2
 source = "Two radius kits a cross: Legrand, Cablofil catalog 2025-2026, 90 degree and tee radius kits (needs validation, pending)"
-
-[[line]]
-slug = "trapeze-strut-41"
-on = "trapeze"
-part = "strut-41"
-quantity = 1
-source = "One strut bar a trapeze (needs validation, pending)"
-
-[[line]]
-slug = "trapeze-threaded-rod-m10"
-on = "trapeze"
-part = "threaded-rod-m10"
-quantity = 2
-source = "Two hanger rods a trapeze, each the drop from the structure to the bar (needs validation, pending)"
-
-[[line]]
-slug = "trapeze-beam-clamp"
-on = "trapeze"
-part = "beam-clamp"
-quantity = 2
-source = "One anchor a rod (needs validation, pending)"
-
-[[line]]
-slug = "trapeze-rod-nut-washer"
-on = "trapeze"
-part = "rod-nut-washer"
-quantity = 4
-source = "A nut and washer above and below the bar on each rod (needs validation, pending)"
 
 [[line]]
 slug = "trapeze-hold-down-clip"

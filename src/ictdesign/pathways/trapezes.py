@@ -1,0 +1,321 @@
+"""The trapezes that hold a layout's overhead trays and conduit, as strut frames.
+
+``trapezes(layout)`` turns the hung supports of ``pathways.components`` into frames of
+``supports.frames``: a strut under each pathway on a pair of rods. With ``share=True``, pathways
+that run side by side or one above another hang from one trapeze where their supports line up:
+those at one height share its strut, and each other height is a tier of its own:
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3600))
+>>> for name, y, z in (("Data", 1000, 2800), ("Power", 1450, 2800), ("Fiber", 1000, 2400)):
+...     lay.pathways.append(Pathway(name, ((500, y), (3500, y)), product="generic:ladder-12x4",
+...                                 elevation_mm=z))
+>>> len(trapezes(lay)), len(trapezes(lay, share=True))
+(6, 2)
+>>> t = trapezes(lay, share=True)[0]
+>>> [(h.pathway, h.member) for h in t.holds]
+[('Data', 'tier-1'), ('Power', 'tier-1'), ('Fiber', 'tier-2')]
+>>> [m.length_mm for m in t.frame.members], len(t.frame.hangers)
+([904.8, 904.8], 2)
+
+``check_trapezes`` puts the load on them and checks every strut, rod and anchor. With no cable
+plan each tray counts at its full rated load, the most anyone may put in it:
+
+>>> t, r = check_trapezes(lay, share=True)[0]
+>>> for p in r.problems:
+...     print(p)
+error (anchor-load): rod-2: the beam clamp holds 200.2 kg, over its 149.7 kg rating.
+
+``pathways.assemblies.bom`` counts them, with ``share=True`` for shared ones.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+from ..parts.assembly import Placement
+from ..problems import Problem
+from ..supports.checks import FrameResult, Load, analyze
+from ..supports.frames import Frame, Tier, trapeze
+from .components import (
+    _TRAY_FILL,
+    SNAP_MM,
+    Component,
+    ComponentError,
+    components,
+    runs,
+    support_loads,
+    tray_load,
+)
+
+if TYPE_CHECKING:
+    from ..spaces.floor import Layout
+
+__all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
+           "rated_kg_per_m", "tributaries_mm", "check_trapezes"]  # fmt: skip
+
+LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
+GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
+_PARALLEL_COS = 0.9999  # runs within about a degree of each other are parallel
+_LEVEL_MM = 1.0  # undersides this close share a strut
+
+
+@dataclass(frozen=True, slots=True)
+class TrapezeParts:
+    """What trapezes are made of: the strut's ``profile`` and ``hole`` pattern, the rods'
+    ``size`` and the ``anchor`` type that holds them (``supports.strut``)."""
+
+    profile: str = "41x41-12ga"
+    hole: str = "slotted"
+    size: str = "3/8"
+    anchor: str = "beam-clamp"
+
+
+@dataclass(frozen=True, slots=True)
+class Held:
+    """A pathway on a trapeze: the support ``key`` it stands for, its ``pathway``, the frame's
+    ``member`` under it, and where along that member it lies."""
+
+    key: str
+    pathway: str
+    member: str
+    start_mm: float
+    end_mm: float
+
+
+@dataclass(frozen=True, slots=True)
+class Trapeze:
+    """A trapeze in a layout: its ``frame``, across the run along its own x and at heights above
+    the floor, where it is (``at``), and what it holds."""
+
+    frame: Frame
+    at: Placement
+    holds: tuple[Held, ...]
+
+    @property
+    def rods(self) -> list[tuple[float, float]]:
+        """Its hanger rods in plan."""
+        return [self.at.point(h.x_mm, h.y_mm) for h in self.frame.hangers]
+
+
+def _across(c: Component) -> tuple[float, float]:
+    """The plan direction across the run a support is under."""
+    u = c.arms[0] if c.arms else (1.0, 0.0)
+    return u[1], -u[0]
+
+
+def _offsets(a: Component, b: Component) -> tuple[float, float]:
+    """How far ``b`` is from ``a``, across ``a``'s run and along it."""
+    nx, ny = _across(a)
+    dx, dy = b.points[0][0] - a.points[0][0], b.points[0][1] - a.points[0][1]
+    return dx * nx + dy * ny, dy * nx - dx * ny
+
+
+def _together(a: Component, b: Component) -> bool:
+    (ax, ay), (bx, by) = _across(a), _across(b)
+    if abs(ax * bx + ay * by) < _PARALLEL_COS or a.pathway == b.pathway:
+        return False
+    side, on = _offsets(a, b)
+    return abs(on) <= LINE_UP_MM and abs(side) - (a.width_mm + b.width_mm) / 2 <= GAP_MM
+
+
+def _groups(hung: list[Component], share: bool) -> list[list[Component]]:
+    if not share:
+        return [[c] for c in hung]
+    left = list(hung)
+    out = []
+    while left:
+        group = [left.pop(0)]
+        for c in group:  # grows as it is read
+            # Every support stays near the first, so a chain of them can't drift along the run.
+            near = [o for o in left if _together(c, o)
+                    and abs(_offsets(group[0], o)[1]) <= LINE_UP_MM]  # fmt: skip
+            group += near
+            left = [o for o in left if o not in near]
+        out.append(group)
+    return out
+
+
+def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None) -> Trapeze:
+    """One trapeze for supports that line up (one support, for a trapeze of its own)."""
+    made_of = made_of or TrapezeParts()
+    first = group[0]
+    spans = []
+    for c in group:
+        side = _offsets(first, c)[0]
+        spans.append((side - c.width_mm / 2, side + c.width_mm / 2))
+    lo, hi = min(s for s, _ in spans), max(e for _, e in spans)
+    nx, ny = _across(first)
+    x, y = first.points[0][:2]
+    mid = (lo + hi) / 2
+    at = Placement(round(x + nx * mid, 3), round(y + ny * mid, 3), 0,
+                   round(math.degrees(math.atan2(-ny, nx)) % 360, 6))  # fmt: skip
+    levels: list[float] = []
+    for z in sorted((c.points[1][2] for c in group), reverse=True):
+        if not levels or levels[-1] - z > _LEVEL_MM:
+            levels.append(z)
+    top = max(c.points[0][2] for c in group)
+    frame = trapeze(f"trapeze:{first.key}", [Tier(z, hi - lo) for z in levels], top,
+                    profile=made_of.profile, hole=made_of.hole, size=made_of.size,
+                    anchor=made_of.anchor)  # fmt: skip
+    start = frame.members[0].length_mm / 2 - (hi - lo) / 2
+    holds = []
+    for c, (s, e) in zip(group, spans, strict=True):
+        tier = min(range(len(levels)), key=lambda i: abs(levels[i] - c.points[1][2])) + 1
+        holds.append(Held(c.key, c.pathway, f"tier-{tier}", round(start + s - lo, 3),
+                          round(start + e - lo, 3)))  # fmt: skip
+    return Trapeze(frame, at, tuple(holds))
+
+
+def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share: bool = False,
+             made_of: TrapezeParts | None = None) -> list[Trapeze]:  # fmt: skip
+    """The layout's trapezes, one for each hung support or, with ``share``, one for all the
+    supports that line up: parallel runs, within ``LINE_UP_MM`` of each other along the run and
+    ``GAP_MM`` apart side by side. Stands on the floor are left out.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    parts
+        Its pathway components; ``components(layout)`` by default.
+    share
+        Hang pathways that line up from one trapeze.
+    made_of
+        The strut, rods and anchors; 1-5/8 in slotted strut on 3/8 in rods by default.
+
+    Returns
+    -------
+    list[Trapeze]
+        The trapezes, in the order of the first support each stands for.
+    """
+    parts = components(layout) if parts is None else parts
+    hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"
+            and c.points[0][2] > c.points[1][2]]  # fmt: skip
+    return [trapeze_of(g, made_of) for g in _groups(hung, share)]
+
+
+def rated_kg_per_m(c: Component) -> float | None:
+    """The most load a tray may carry at its support span, from ``components.tray_load``; None
+    for a carrier with no rating (conduit, wireway).
+
+    >>> from ictdesign.pathways.components import product
+    >>> ladder = Component("k", "segment", "Ladder", "ladder", product("generic:ladder-12x4"),
+    ...                    ((0, 0, 0), (1000, 0, 0)), 304.8, 101.6)
+    >>> round(rated_kg_per_m(ladder), 1)
+    74.4
+    """
+    from .tray import TRAY_TYPES, rating_at_span
+
+    kind = TRAY_TYPES.get(_TRAY_FILL.get(c.carrier, ""))
+    if kind is None:
+        return None
+    load, span = tray_load(c), c.product.span_m
+    if load.rating_kg_per_m is not None:
+        return rating_at_span(load.rating_kg_per_m, load.rating_span_m or span, span)
+    return rating_at_span(kind.load_kg_per_m, kind.rated_span_m, span)
+
+
+def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
+    """The length of pathway each support carries, by its key: from halfway to the support
+    before it to halfway to the next. The first and last carry to the run's end and on to the
+    center of a fitting there."""
+    supports: dict[str, list[Component]] = {}
+    for c in parts:
+        if c.kind == "support":
+            supports.setdefault(c.key.split(":support:")[0], []).append(c)
+    fittings = [c for c in parts if c.reach_mm > 0]
+    out: dict[str, float] = {}
+    for run in runs(parts):
+        if run.kind != "segment":
+            continue
+        a, b = run.points[0], run.points[1]
+        found = sorted((math.dist(a[:2], c.points[0][:2]), c.key)
+                       for c in supports.get(run.key, ()))  # fmt: skip
+        for i, (t, key) in enumerate(found):
+            lo = (found[i - 1][0] + t) / 2 if i else -_past(a, run, fittings)
+            hi = ((t + found[i + 1][0]) / 2 if i + 1 < len(found)
+                  else run.length_mm + _past(b, run, fittings))  # fmt: skip
+            out[key] = round(hi - lo, 1)
+    return out
+
+
+def _past(end: tuple[float, float, float], run: Component, fittings: Sequence[Component]) -> float:
+    """How far past a run's end it reaches into a fitting there, to the fitting's center."""
+    for f in fittings:
+        if run.pathway in (f.pathways or (f.pathway,)):
+            away = math.dist(f.points[0], end)
+            if abs(away - f.reach_mm) <= SNAP_MM:
+                return away
+    return 0.0
+
+
+def check_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, plan=None,
+                   share: bool = False, made_of: TrapezeParts | None = None,
+                   kg_per_m: Mapping[str, float] | None = None,
+                   sag_ratio: float | None = None, anchor_kg: Mapping[str, float] | None = None,
+                   ) -> list[tuple[Trapeze, FrameResult]]:  # fmt: skip
+    """Every trapeze with the load on its strut, rods and anchors, and what is over.
+
+    Each support carries its pathway from halfway to the support before it to halfway to the
+    next (``tributaries_mm``), spread over the pathway's width. ``supports.checks`` says what is
+    checked and what is not.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    parts
+        Its pathway components; ``components(layout)`` by default.
+    plan
+        A ``pathways.routing.CablePlan``: load each pathway with the cables it routes there, in
+        place of each tray's full rated load.
+    share, made_of
+        As for ``trapezes``.
+    kg_per_m
+        More weight on a pathway, by its name: the tray itself, or a conduit and its cables. The
+        library has no weight for either.
+    sag_ratio, anchor_kg
+        As for ``supports.checks.analyze``.
+
+    Returns
+    -------
+    list[tuple[Trapeze, FrameResult]]
+        Each trapeze and its result. A pathway with no load at all, such as a conduit with no
+        rating and no ``kg_per_m``, is a ``load-unknown`` warning in it.
+    """
+    parts = components(layout) if parts is None else list(parts)
+    more = kg_per_m or {}
+    unknown = sorted(set(more) - {w.name for w in layout.pathways})
+    if unknown:
+        raise ComponentError(f"No pathway named {', '.join(unknown)}.")
+    length_mm = tributaries_mm(parts)
+    by_key = {c.key: c for c in parts}
+    planned: dict[str, float] = {}
+    light: dict[str, int] = {}
+    if plan is not None:
+        for ld in support_loads(layout, plan, parts)[0]:
+            planned[ld.key] = ld.cable_kg / ld.tributary_m if ld.tributary_m else 0.0
+            light[ld.key] = ld.unweighted
+    out = []
+    for t in trapezes(layout, parts, share=share, made_of=made_of):
+        loads, problems = [], []
+        for h in t.holds:
+            base = planned.get(h.key, 0.0) if plan is not None else rated_kg_per_m(by_key[h.key])
+            if base is None and h.pathway not in more:
+                problems.append(Problem(
+                    "load-unknown", f"{h.pathway} has no rated load, so {h.key} is checked "
+                    "without it: give its weight in kg_per_m.", (h.key, h.pathway),
+                    "warning"))  # fmt: skip
+            if light.get(h.key):
+                problems.append(Problem(
+                    "load-unknown", f"{light[h.key]} cables in {h.pathway} at {h.key} have no "
+                    "known weight and are left out.", (h.key, h.pathway), "warning"))  # fmt: skip
+            kg = ((base or 0.0) + more.get(h.pathway, 0.0)) * length_mm[h.key] / 1000
+            loads.append(Load(h.member, kg, h.start_mm, h.end_mm, h.pathway))
+        r = analyze(t.frame, loads, sag_ratio=sag_ratio, anchor_kg=anchor_kg)
+        out.append((t, replace(r, problems=(*r.problems, *problems))))
+    return out

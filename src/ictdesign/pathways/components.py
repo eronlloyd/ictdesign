@@ -80,6 +80,7 @@ from .. import data
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import PARALLEL, coincident
+from ..supports.frames import INSET_MM, OVERHANG_MM
 from ..units import ft_to_m, in_to_mm
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -1463,8 +1464,8 @@ def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,
     return out
 
 
-TRAPEZE_OVERHANG_MM = 75.0  # how far a trapeze bar reaches past the tray each side, typical
-ROD_INSET_MM = 30.0  # a hanger rod's distance in from the bar's end, typical
+TRAPEZE_OVERHANG_MM = OVERHANG_MM  # how far a trapeze bar reaches past the tray each side, typical
+ROD_INSET_MM = INSET_MM  # a hanger rod's distance in from the bar's end, typical
 FITTING_SUPPORT_MM = 609.6  # a support within 2 ft of each side of a fitting (pending)
 FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: "
                           "supports within 2 ft of each side of a fitting (needs validation, "
@@ -1482,7 +1483,8 @@ def rods(c: Component) -> list[tuple[float, float]]:
     return [(p[0] + n[0] * reach, p[1] + n[1] * reach), (p[0] - n[0] * reach, p[1] - n[1] * reach)]
 
 
-def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> list:
+def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
+                   share: bool = False) -> list:  # fmt: skip
     """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings.
 
     Five kinds:
@@ -1508,6 +1510,9 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
         The floor layout.
     parts
         Its pathway components; ``components(layout)`` by default.
+    share
+        Check the rods of ``pathways.trapezes.trapezes(layout, share=True)``: pathways that
+        line up hang from one trapeze, so its rods pass them all.
 
     Returns
     -------
@@ -1516,16 +1521,19 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
     """
     from ..geometry.plan import inside
     from ..problems import Problem
+    from .trapezes import trapezes
 
     parts = components(layout) if parts is None else list(parts)
     ways = {w.name: w for w in layout.pathways}
     out = []
-    for c in parts:
-        if c.kind != "support" or c.mount != "trapeze":
-            continue
-        top, bottom = c.points[0][2], c.points[1][2]  # the ceiling and the tray's underside
+    by_key = {c.key: c for c in parts}
+    for hung in trapezes(layout, parts, share=share):
+        held = {h.pathway for h in hung.holds}
+        # Its lowest tray is the one its rods run furthest past.
+        c = min((by_key[h.key] for h in hung.holds), key=lambda c: c.points[1][2])
+        top, bottom = max(h.top_mm for h in hung.frame.hangers), c.points[1][2]
         lo = bottom + c.depth_mm
-        for q in rods(c):
+        for q in hung.rods:
             for k in layout.floor.keepouts:
                 if k.on_floor or not inside(q, k.outline):
                     continue
@@ -1536,7 +1544,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                        "tray or hang it from a bridge across.",
                                        (c.key, k.name), "warning"))  # fmt: skip
             for w in layout.pathways:
-                if w.name == c.pathway or w.kind != "overhead":
+                if w.name in held or w.kind != "overhead":
                     continue
                 if not lo + _EPS < w.elevation_mm < top - _EPS:
                     continue
@@ -1546,7 +1554,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                        "both from one multi-tier trapeze.", (c.key, w.name),
                                        "warning"))  # fmt: skip
             for f in parts:
-                if f.kind != "waterfall" or f.pathway != c.pathway:
+                if f.kind != "waterfall" or f.pathway not in held:
                     continue
                 (fx, fy, _), (nx, ny) = f.points[0], f.arms[0]
                 out_mm = (q[0] - fx) * nx + (q[1] - fy) * ny

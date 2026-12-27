@@ -88,7 +88,7 @@ def test_joints_and_ends_by_type(name, couplings, at_ends):
     for part, n in at_ends.items():
         assert got[f"conduit:{name}-{part}"] == n
     supports = sum(c.kind == "support" for c in components(lay))
-    assert got[f"conduit:{name}-conduit-clamp"] == got["generic:strut-41"] == supports
+    assert got[f"conduit:{name}-conduit-clamp"] == got["generic:beam-clamp-3-8"] / 2 == supports
 
 
 def test_a_pull_box_adds_an_end_on_each_side():
