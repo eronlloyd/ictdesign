@@ -26,6 +26,7 @@ from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.rules import loads as rules_of
 from ictdesign.planning.floor.search import search
 from ictdesign.planning.floor.walks import walks
+from ictdesign.routing.graph import inputs
 from ictdesign.serialize import dumps
 from ictdesign.serialize import loads as read_back
 from ictdesign.spaces.floor import Floor, Keepout, Layout, floor_plan, rect
@@ -94,6 +95,14 @@ def test_w1_a_hall_that_says_nothing_of_its_doors_is_as_it_was():
     known = search(**h2.request(rules))
     assert [x.plan for x in known.designs] == [x.plan for x in found.designs]
     assert [x.goals for x in known.designs] == [x.goals for x in found.designs]
+
+
+def test_w1_what_a_door_is_for_changes_no_route():
+    def stamp(**said):
+        return inputs(Layout(Floor("Hall", rect(0, 0, 9000, 9000),
+                                   [Keepout("D1", rect(0, 0, 900, 100), "door", **said)])))  # fmt: skip
+
+    assert stamp(uses=("emergency",), access="restricted") == stamp()
 
 
 def test_w2_each_door_has_its_use():

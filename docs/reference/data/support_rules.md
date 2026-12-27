@@ -17,11 +17,11 @@ confirm against the code it is built to and the product it buys (needs validatio
 
 | `slug` | `carriers` | `fraction_of_span` | `within_in` | Source |
 |---|---|---|---|---|
-| span | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | 1 |  | [1] |
-| riser | [ladder, ventilated, solid, basket, channel, runway, wireway] | 1 |  | [2] |
-| fitting | [ladder, ventilated, solid, basket, channel, runway, wireway] |  | 24 | [3] |
-| free-end | [ladder, ventilated, solid, basket, channel, runway, wireway] |  | 24 | [4] |
-| riser-wall | [ladder, ventilated, solid, basket, channel, runway, wireway] |  | 24 | [5] |
+| span | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | 1 |  | [1] |
+| riser | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | 1 |  | [2] |
+| fitting | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 | [3] |
+| free-end | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 | [4] |
+| riser-wall | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] |  | 24 | [5] |
 | splice | [ladder, ventilated, solid, channel, runway] | 0.25 |  | [6] |
 | conduit-end | [conduit] |  | 36 | [7] |
 

@@ -102,7 +102,8 @@ _LONG_MM = 1200.0  # longer than any tray is wide, so this side of a section is 
 _LISTED = 20  # as many spaces as an error names
 _JOIN_MM = 25.0  # a tray's end this close to a fitting is in it
 
-_WORDS = (("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
+_WORDS = (("fiberraceway", "raceway"), ("fiber raceway", "raceway"),
+          ("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
           ("channel", "channel"), ("runway", "runway"), ("ladder", "ladder"),
           ("conduit", "conduit"), ("trunking", "wireway"), ("wireway", "wireway"))  # fmt: skip
 

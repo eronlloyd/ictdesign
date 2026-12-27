@@ -48,6 +48,7 @@ TRAY_WIDTHS_IN = tuple(_SIZES["tray"]["widths_in"])
 TRAY_DEPTHS_IN = tuple(_SIZES["tray"]["depths_in"])
 TRAY_WIDTHS_MM = tuple(in_to_mm(w) for w in TRAY_WIDTHS_IN)
 TRAY_DEPTHS_MM = tuple(in_to_mm(d) for d in TRAY_DEPTHS_IN)
+RACEWAY_WIDTHS_MM = tuple(in_to_mm(w) for w in _SIZES["raceway"]["widths_in"])
 DEPTH_CAP_MM = in_to_mm(6.0)  # deeper trays are calculated as if 6 in deep
 MAX_TRAY_WIDTH_MM = in_to_mm(48.0)
 MAX_TRAY_DEPTH_MM = in_to_mm(12.0)
@@ -72,6 +73,8 @@ TRAY_TYPES = {
     "basket": TrayType("Basket", 0.50, lb_per_ft_to_kg_per_m(30.0),
                        "typical for small wire baskets at a 5 ft span", ft_to_m(5.0)),
     "solid": TrayType("Solid", 0.40, lb_per_ft_to_kg_per_m(50.0), NEMA_12A),
+    "raceway": TrayType("Fiber raceway", 0.50, lb_per_ft_to_kg_per_m(4.8),
+                        "a 4 x 4 in fiber raceway at a 5 ft span", ft_to_m(5.0)),
 }  # fmt: skip
 MAX_LOAD_KG_PER_M = lb_per_ft_to_kg_per_m(1000.0)
 BASKET_SPAN_M = ft_to_m(5.0)  # the support span a basket's typical rating is for
@@ -562,7 +565,7 @@ def calculate_lanes(
 
     min_width = None
     if len(lanes) == 1 and unused == 0:
-        for candidate in TRAY_WIDTHS_MM:
+        for candidate in RACEWAY_WIDTHS_MM if tray_slug == "raceway" else TRAY_WIDTHS_MM:
             if cable_area / _area(candidate, depth_mm) <= limit + EPS:
                 min_width = candidate
                 break

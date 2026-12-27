@@ -74,7 +74,8 @@ long run.
 - **Cable runway** (ladder rack) is light tubular ladder with open sides. It crosses above racks in telecommunications
   rooms, and its junctions are square, so cables need spools or curved guides at them.
 - **Fiber raceway**, such as CommScope's FiberGuide or Panduit's FiberRunner, is a closed plastic trough with its own
-  fittings, all made to keep fiber's bend radius. It is a system of its own, and the library doesn't model it yet.
+  fittings, all made to keep fiber's bend radius. It is a system of its own:
+  see [Run patch cords in fiber raceway](../../../howto/fiber-raceway.md).
 
 ---
 

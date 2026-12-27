@@ -1,0 +1,49 @@
+# Fiber raceway: the closed plastic duct that patch cords run in over cabinets, by size. Read by
+# ictdesign.pathways.raceways.
+#
+# `product` is the size in pathway_components.toml. `fittings` lists the fittings makers sell in
+# it: a flat turn (bend-45, bend-90), a turn up or down (up-, down-), tee and cross. A design that
+# needs another one has to go round it, for example with two 45 degree elbows. `load_lb_per_ft` is
+# the working load over a 5 ft span, where the maker publishes one.
+#
+# [fill] is how full to run it: `design_pct` when it is new, and `most_pct` at the end of its life.
+#
+# Facts from makers' public documents, no part numbers and no text (needs validation, pending).
+
+[fill]
+design_pct = 25
+most_pct = 50
+source = "Panduit, Pathways and Cable Bundling slides (2019): 25 % by design and 50 % at most (needs validation, pending)"
+
+[[size]]
+slug = "6x2"
+product = "generic:raceway-6x2"
+fittings = ["bend-45", "bend-90", "up-45", "down-45", "down-90", "tee", "cross"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[size]]
+slug = "4x4"
+product = "generic:raceway-4x4"
+load_lb_per_ft = 4.8
+fittings = ["bend-45", "bend-90", "up-45", "up-90", "down-45", "down-90", "tee", "cross"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)"
+
+[[size]]
+slug = "6x4"
+product = "generic:raceway-6x4"
+load_lb_per_ft = 7.1
+fittings = ["bend-45", "bend-90", "up-45", "up-90", "down-45", "down-90", "tee", "cross"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)"
+
+[[size]]
+slug = "12x4"
+product = "generic:raceway-12x4"
+load_lb_per_ft = 14.2
+fittings = ["bend-45", "bend-90", "up-45", "down-45", "down-90", "tee", "cross"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)"
+
+[[size]]
+slug = "24x4"
+product = "generic:raceway-24x4"
+fittings = ["bend-45", "up-45", "down-45", "tee", "cross"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"

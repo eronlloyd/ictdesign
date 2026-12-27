@@ -65,7 +65,7 @@ from .search import Cost, Route, shortest
 
 _TRAYS = {"": "ladder", "ladder": "ladder", "runway": "ladder", "channel": "ladder",
           "ventilated": "ladder", "wireway": "solid", "solid": "solid",
-          "basket": "basket"}  # fmt: skip
+          "basket": "basket", "raceway": "raceway"}  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)

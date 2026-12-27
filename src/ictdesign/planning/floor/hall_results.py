@@ -23,6 +23,7 @@ from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
 from ...geometry.plan import bounding_box
+from ...pathways.raceways import check as check_raceways
 from ...precision import fmt
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
@@ -209,6 +210,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _racked(made)
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
+        notes += _first(check_raceways(closed))
         routes = hall.equipment_routes(closed)
         notes += _moved(hall, routes)
         if up := hall.check_floor(best.plan, closed, routes):

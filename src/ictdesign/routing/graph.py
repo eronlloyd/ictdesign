@@ -60,10 +60,11 @@ from typing import Any
 from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
-from ..spaces.floor import Layout, polygon_area
+from ..spaces.floor import Keepout, Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
+from ..units import in_to_mm
 
 ALGORITHM_VERSION = 11  # bumped whenever the same layout would give a different graph or route
 
@@ -180,7 +181,7 @@ class Graph:
 # Every data file a route depends on, read when the graph is built or a route is judged: its
 # rows go into every graph's stamp, so a changed row changes every stamp it could change.
 DATA_FILES = ("routing_rules", "bend_radius", "pathway_components", "tray_fittings",
-              "tray_sections", "support_rules", "ceiling_assumptions", "cables",
+              "tray_sections", "tray_accessories", "support_rules", "ceiling_assumptions", "cables",
               "conduit_dimensions", "conduit_fittings")  # fmt: skip
 
 
@@ -216,8 +217,13 @@ def inputs(layout: Layout) -> str:
     facts = {k: sorted(json.dumps(x, default=repr) if not dataclasses.is_dataclass(x)
                        else row(x) for x in getattr(layout, k, ()))
              for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
-    keep = [json.dumps(dataclasses.asdict(k), sort_keys=True, default=repr)
-            for k in layout.floor.keepouts]  # fmt: skip
+
+    def kept(k: Keepout) -> str:  # what a door is for and who may use it change no route
+        said = dataclasses.asdict(k)
+        del said["uses"], said["access"]
+        return json.dumps(said, sort_keys=True, default=repr)
+
+    keep = [kept(k) for k in layout.floor.keepouts]
     return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
@@ -620,7 +626,16 @@ def _drops(
         for here in heres:
             for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
-                          w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
+                          w.kind == "overhead", fall,
+                          _radius(fall, fall_radius), p.box_mm)  # fmt: skip
+
+
+def _radius(fall: Component | None, usual_mm: float) -> float:
+    """The radius cables fall over: a fiber raceway's exit has its own."""
+    from ..pathways.components import accessories
+
+    own = next((accessories()[a].get("radius_in") for a in fall.fitted), None) if fall else None
+    return usual_mm if own is None else in_to_mm(own)
 
 
 def _nearest_each_way(b: _Builder, w, point) -> list[str]:

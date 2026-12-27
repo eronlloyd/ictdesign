@@ -49,7 +49,7 @@ from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, clip_to_box, polygon_area
 from ..precision import COINCIDENT_MM, snap, within
 from ..problems import Problem
-from ..units import STANDARD_GRAVITY, in_to_mm, lbf_to_n, n_to_lbf, psf_to_pa
+from ..units import STANDARD_GRAVITY, cfm_to_m3_per_h, in_to_mm, lbf_to_n, n_to_lbf, psf_to_pa
 from .floor import Grid, Layout, PlacedRack, Structure
 
 if TYPE_CHECKING:
@@ -79,6 +79,11 @@ def _kn(row: Mapping[str, Any], key: str) -> float | None:
     return None if key not in row else lbf_to_n(row[key]) / 1000
 
 
+def _air(row: Mapping[str, Any], key: str) -> float | None:
+    """A panel's air in cubic feet a minute as m³/h; None when the row doesn't give it."""
+    return None if key not in row else cfm_to_m3_per_h(row[key])
+
+
 def load_text(kn: float) -> str:
     """A load in kN and, as panels are rated, in pounds."""
     return f"{kn:.2f} kN ({n_to_lbf(kn * 1000):,.0f} lb)"
@@ -93,7 +98,10 @@ class Panel:
     on one small spot, the ``ultimate_kn`` it takes before it fails, the load on one wheel for
     ten passes and for ten thousand, the ``uniform_kn_m2`` spread over it, and the share of it
     that is open. ``kind`` is ``solid`` or ``airflow``. ``needs`` is what has to be under it for
-    those ratings, when that is not the usual understructure."""
+    those ratings, when that is not the usual understructure. An airflow panel lets
+    ``airflow_m3_per_h`` through with 0.1 in of water under it, ``damper_m3_per_h`` with a damper,
+    wide open, and a cabinet beside it takes in ``capture_percent`` of that
+    (``spaces.raised_floor_airflow``)."""
 
     slug: str
     label: str
@@ -107,6 +115,9 @@ class Panel:
     open_percent: float
     source: str
     needs: str = ""
+    airflow_m3_per_h: float | None = None
+    damper_m3_per_h: float | None = None
+    capture_percent: float | None = None
 
     def rolling_kn(self, passes: int = FEW_PASSES) -> float | None:
         """The load one wheel may bring over it.
@@ -132,7 +143,9 @@ def _panels() -> dict[str, Panel]:
         out[slug] = Panel(slug, r["label"], r["kind"], lbf_to_n(r["design_lb"]) / 1000,
                           lbf_to_n(r["ultimate_lb"]) / 1000, _kn(r, "rolling_10_lb"),
                           _kn(r, "rolling_10000_lb"), psf["uniform_psf"], psf["weight_psf"],
-                          r.get("open_percent", 0), r["source"], r.get("needs", ""))  # fmt: skip
+                          r.get("open_percent", 0), r["source"], r.get("needs", ""),
+                          _air(r, "airflow_cfm"), _air(r, "damper_cfm"),
+                          r.get("capture_percent"))  # fmt: skip
     return out
 
 
