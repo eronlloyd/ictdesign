@@ -670,7 +670,7 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
             found = advice.now
     except (ICTDesignError, OSError) as e:
         raise InputError(str(e)) from None
-    made = finish(hall, found.designs)
+    made = finish(hall, found.designs, how["rules"])
     files = _hall_files(hall, made, args) if args.out else []
     data, text = _hall_data(hall, how["rules"], found, made, advice)
     data["files"] = files
