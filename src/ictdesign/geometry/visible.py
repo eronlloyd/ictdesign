@@ -37,6 +37,7 @@ from ..precision import COINCIDENT_MM
 
 __all__ = ["Piece", "Surface", "paint_order"]
 
+Point = tuple[float, float]  # x, y on the page
 ViewPoint = tuple[float, float, float]  # x, y down the page, depth away from the viewer
 
 TOUCH_MM = 0.05  # faces nearer than this to one plane are taken as in it, not one before the other
@@ -87,7 +88,8 @@ class Piece:
 
 # a convex part: its corners on the page, and whether the side from each corner to the next is on
 # the surface's edge
-_Part = tuple[list[tuple[float, float]], list[bool]]
+_Part = tuple[list[Point], list[bool]]
+_Loop = list[tuple[Point, bool]]  # an outline: each corner, and whether its side is an edge
 
 
 @dataclass(slots=True)
@@ -98,27 +100,27 @@ class _Face:
     norm: float  # turns a difference in depth into a distance from the plane
     box: tuple[float, float, float, float]
     width: float = 0.0
-    line: tuple | None = None
+    line: tuple[Point, Point] | None = None
     whole: bool = True
     behind: set[int] = field(default_factory=set)  # faces it hides
     before: set[int] = field(default_factory=set)  # faces that hide it
 
 
-def _box(parts: list[_Part]):
+def _box(parts: list[_Part]) -> tuple[float, float, float, float]:
     xs = [x for pts, _ in parts for x, _ in pts]
     ys = [y for pts, _ in parts for _, y in pts]
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _turn(a, b, c) -> float:
+def _turn(a: Point, b: Point, c: Point) -> float:
     return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 
 
-def _area2(pts) -> float:
+def _area2(pts: Sequence[Point]) -> float:
     return sum(pts[i - 1][0] * p[1] - p[0] * pts[i - 1][1] for i, p in enumerate(pts))
 
 
-def _plane(outline: Sequence[ViewPoint]):
+def _plane(outline: Sequence[ViewPoint]) -> tuple[float, float, float] | None:
     """The plane of a face as depth over the page, or None when it is seen on edge."""
     nx = ny = nz = 0.0
     for i, (x1, y1, z1) in enumerate(outline):
@@ -134,7 +136,7 @@ def _plane(outline: Sequence[ViewPoint]):
     return a, b, c
 
 
-def _bridged(outer, holes):
+def _bridged(outer: list[Point], holes: list[list[Point]]) -> _Loop:
     """An outline with its holes joined to it by cuts, as one loop of (point, on the edge)."""
     loop = [(p, True) for p in outer]
     for hole in sorted(holes, key=lambda h: -max(p[0] for p in h)):
@@ -142,7 +144,7 @@ def _bridged(outer, holes):
         ring = [(p, True) for p in hole[k:] + hole[:k]]
         start = ring[0][0]
 
-        def clear(i, loop=loop, start=start):
+        def clear(i: int, loop: _Loop = loop, start: Point = start) -> bool:
             p, n = loop[i][0], len(loop)
             before, after = loop[i - 1][0], loop[(i + 1) % n][0]
             if _turn(before, p, after) >= 0:  # the cut leaves inside the corner
@@ -167,7 +169,7 @@ def _bridged(outer, holes):
     return loop
 
 
-def _convex(loop) -> list[_Part]:
+def _convex(loop: _Loop) -> list[_Part]:
     """Convex parts of a loop of (point, whether the side to the next is on the edge)."""
     pts = [p for p, _ in loop]
     n = len(pts)
@@ -223,7 +225,7 @@ def _join(parts: list[_Part], new: _Part) -> None:
     parts.append(new)
 
 
-def _ribbon(a, b, width: float) -> list[_Part]:
+def _ribbon(a: Point, b: Point, width: float) -> list[_Part]:
     """The strip a line of ``width`` covers on the page."""
     dx, dy = b[0] - a[0], b[1] - a[1]
     n = math.hypot(dx, dy)
@@ -261,7 +263,7 @@ def _face(index: int, s: Surface) -> _Face | None:
     return _Face(index, parts, plane, math.sqrt(1 + a * a + b * b), _box(parts))
 
 
-def _overlap(p, q) -> list[tuple[float, float]]:
+def _overlap(p: list[Point], q: list[Point]) -> list[tuple[float, float]]:
     """Where two convex parts cover the same part of the page; empty when they only touch."""
     out = p
     for i, b in enumerate(q):
@@ -434,7 +436,7 @@ def _cut(f: _Face, pivot: _Face) -> list[_Face]:
 def _split(faces: list[_Face], ring: list[int]) -> tuple[list[int], list[int], list[int]]:
     """A ring as what is behind one of its faces, that face, and what is in front of it."""
 
-    def size(i):
+    def size(i: int) -> tuple[bool, float, int]:
         x0, y0, x1, y1 = faces[i].box
         return (faces[i].width > 0, -(x1 - x0) * (y1 - y0), i)
 
