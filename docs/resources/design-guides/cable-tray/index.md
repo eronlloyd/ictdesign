@@ -3,7 +3,8 @@
 Three trays do most of the work in a building's telecommunications: the **ladder**, the **basket** and the
 **solid-bottom** tray. They look alike on a plan and behave very differently above the ceiling. This guide says
 what each one is for, how to choose, how to size and hang it, and what goes wrong. It ends with a design that
-uses all three, drawn and checked by code you can run.
+uses all three, and with one route that makes every move a tray can make, both drawn and checked by code you can
+run.
 
 ![A ladder with rungs between two rails, a basket of welded wire, a ventilated trough with slots across its bottom and a solid trough, side by side](images/four-trays.svg)
 
@@ -25,12 +26,35 @@ heat out. [Solid and ventilated trough](solid.md) covers both.
 
 ## Contents
 
+**The trays**
+
 1. [Cable tray fundamentals](fundamentals.md): what a tray does, its parts, and the words used for them.
 2. [Ladder](ladder.md), [basket](basket.md), and [solid and ventilated trough](solid.md): each in its place.
 3. [Choosing a tray](choosing.md): six questions, in order.
 4. [Fill and load](sizing.md): how wide, how deep and how strong.
-5. [Supports, turns and details](details.md): hanging it, bending it, bonding it and getting it through walls.
-6. [One floor, three trays](worked-design.md): a design drawn, checked and counted.
+5. [Supports and working room](details.md): hanging it, and leaving space for hands and power.
+
+**The route**
+
+1. [Planning the route](planning.md): what to collect, and drawing the obstacles first.
+2. [Turning and getting around obstacles](turns.md): radius, angle, and four bends round a column.
+3. [Changing elevation](elevations.md): slopes, and up and over with two 90s.
+4. [Width, branches and crossings](widths.md): reducers, tees, crosses and two levels.
+5. [Risers and going between floors](risers.md): up a wall, through a slab, and which way the cables face.
+
+**The parts and the details**
+
+1. [Every fitting](fittings.md), drawn for ladder, basket and solid, and what can be shaped on site.
+2. [Waterfalls and cable bridges](waterfalls.md): getting cables out, and keeping two flows apart.
+3. [Covers, liners, panels and dividers](accessories.md).
+4. [Splicing, expansion and bonding](splicing.md), joint by joint.
+5. [Penetrations and firestop](penetrations.md): why the wall may limit the tray.
+6. [Weight limits, and how trays fail](strength.md): spreading sides, buckled rails, and trapeze spacing.
+
+**Two designs**
+
+1. [One floor, three trays](worked-design.md): a ladder, a basket and a solid tray, drawn, checked and counted.
+2. [A full route, with every move](full-route.md): one backbone from an equipment room to the floor above.
 
 ## Who it is for
 

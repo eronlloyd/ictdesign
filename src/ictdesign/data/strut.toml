@@ -1,13 +1,13 @@
 # Strut channel framing for overhead mounting: channel profiles, hole patterns, hanger rods,
 # channel nuts, and what holds a hanger to the structure. Read by ictdesign.supports.
 #
-# [[profile]]: a 1-5/8 in wide channel, steel unless `material` says fiberglass, by height and gauge, its section about the axis it
-# bends on with the open side up or down, its allowable bending moment, and for channels welded
-# back to back the most total uniform load their welds take (weld_load_lb).
-# `lateral_factors` multiply the beam load where the channel is not braced sideways, for each
-# unbraced length of [[lateral]] `spans_in`.
-# [[hole]]: the share of a solid channel's beam load a pierced one carries.
-# [[rod]]: threaded rod by nominal size, with its load at a safety factor of 5.
+# [[profile]]: a 1-5/8 in wide channel, steel unless `material` says fiberglass, by height and
+# gauge, its section about the axis it bends on with the open side up or down, its allowable
+# bending moment, and for channels welded back to back the most total uniform load their welds
+# take (weld_load_lb). `lateral_factors` multiply the beam load where the channel is not braced
+# sideways, for each unbraced length of [[lateral]] `spans_in`. [[hole]]: the share of a solid
+# channel's beam load a pierced one carries. [[rod]]: threaded rod by nominal size, with its
+# load at a safety factor of 5.
 # [[nut]]: a channel nut's pull-out and slip by rod size and channel gauge, the lower of two makers
 # where both were read, else the one its source names.
 # [[anchor]]: what holds a hanger rod to the structure, by rod size.
@@ -187,7 +187,6 @@ material = "fiberglass"
 height_in = 1.625
 width_in = 1.625
 thickness_in = 0.25
-gauge = 0
 double = false
 weight_lb_per_ft = 0.63
 inertia_in4 = 0.2333
@@ -202,7 +201,6 @@ material = "fiberglass"
 height_in = 3.25
 width_in = 1.625
 thickness_in = 0.25
-gauge = 0
 double = true
 weight_lb_per_ft = 1.17
 inertia_in4 = 1.1858
@@ -217,7 +215,6 @@ material = "fiberglass"
 height_in = 1.625
 width_in = 1.625
 thickness_in = 0.25
-gauge = 0
 double = false
 weight_lb_per_ft = 0.63
 inertia_in4 = 0.2624
@@ -232,7 +229,6 @@ material = "fiberglass"
 height_in = 3.25
 width_in = 1.625
 thickness_in = 0.25
-gauge = 0
 double = true
 weight_lb_per_ft = 1.17
 inertia_in4 = 1.3316

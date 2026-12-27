@@ -88,9 +88,17 @@ side](cable-tray/images/four-trays.svg)](cable-tray/index.md)
 
 - [Cable tray fundamentals](cable-tray/fundamentals.md), then [ladder](cable-tray/ladder.md),
   [basket](cable-tray/basket.md), and [solid and ventilated trough](cable-tray/solid.md).
-- [Choosing a tray](cable-tray/choosing.md), [fill and load](cable-tray/sizing.md), and [supports,
-  turns and details](cable-tray/details.md).
-- [One floor, three trays](cable-tray/worked-design.md).
+- [Choosing a tray](cable-tray/choosing.md), [fill and load](cable-tray/sizing.md), and [supports
+  and working room](cable-tray/details.md).
+- The route: [planning](cable-tray/planning.md), [turns and obstacles](cable-tray/turns.md),
+  [elevations](cable-tray/elevations.md), [widths and crossings](cable-tray/widths.md), and
+  [risers between floors](cable-tray/risers.md).
+- The parts: [every fitting](cable-tray/fittings.md), [waterfalls and cable
+  bridges](cable-tray/waterfalls.md), [covers and dividers](cable-tray/accessories.md), [splicing
+  and bonding](cable-tray/splicing.md), [firestop](cable-tray/penetrations.md), and [weight limits
+  and how trays fail](cable-tray/strength.md).
+- Two designs: [one floor, three trays](cable-tray/worked-design.md), and [a full route with every
+  move](cable-tray/full-route.md).
 
 ## Which page do you need?
 

@@ -1187,7 +1187,10 @@ _WIDER_MM = 0.05  # a run this much wider than a bend's narrower width is the re
 
 def _reach(kind: str, angle: float | None, radius: float, half: float) -> float:
     """How far a fitting reaches along each arm from its center: a bend to where its sweep
-    meets the straight runs, a tee or cross past its swept inside corners."""
+    meets the straight runs, a tee or cross past its swept inside corners. A splice takes no
+    length: its plates are on the outside of the two runs."""
+    if kind == "connector":
+        return 0.0
     if kind == "bend" and angle is not None:
         return (radius + half) * math.tan(math.radians(angle) / 2)
     if kind in ("tee", "cross"):
@@ -1446,6 +1449,7 @@ def _across_end(w: Pathway | None, c: Component) -> bool:
 
 
 ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
+SPLICE_MM = 200.0  # how long the plates that splice two lengths of tray are, for drawing
 WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
 
 
@@ -1583,7 +1587,7 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
     p = c.points[0][:2]
     h = c.width_mm / 2
     radius = c.radius_mm or 0.0
-    reach = c.reach_mm or h
+    reach = c.reach_mm or (SPLICE_MM / 2 if c.kind == "connector" else h)
     half_of = dict(zip(c.arms, (w / 2 for w in c.arm_widths_mm), strict=False))
     arms = sorted(c.arms, key=lambda u: math.atan2(u[1], u[0]))
     k = len(arms)

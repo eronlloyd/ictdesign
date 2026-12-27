@@ -144,7 +144,7 @@ def profiles() -> dict[str, Profile]:
     return {
         s: Profile(
             s, r["name"], round(in_to_mm(r["height_in"]), 1), round(in_to_mm(r["width_in"]), 1),
-            round(in_to_mm(r["thickness_in"]), 2), r["gauge"], r["double"],
+            round(in_to_mm(r["thickness_in"]), 2), r.get("gauge", 0), r["double"],
             round(lb_per_ft_to_kg_per_m(r["weight_lb_per_ft"]), 3),
             round(r["inertia_in4"] * in_to_mm(1) ** 4),
             round(lbf_to_n(r["moment_lb_in"]) * in_to_mm(1) / 1000, 1),

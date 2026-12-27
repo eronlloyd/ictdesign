@@ -37,7 +37,7 @@ from typing import Literal
 from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
-from ..precision import PARALLEL
+from ..precision import PARALLEL, fmt
 from ..problems import Problem
 from ..spaces.floor import Keepout, Layout, Pathway
 from .assemblies import FIELD_TURNS
@@ -52,10 +52,11 @@ from .components import (
 from .components import _build as build
 from .components import _links as links
 
-__all__ = ["CLEAR_MM", "HEADROOM_MM", "MoveError", "check_moves", "go_around", "go_over",
-           "go_under"]  # fmt: skip
+__all__ = ["BESIDE_MM", "CLEAR_MM", "HEADROOM_MM", "MoveError", "check_moves", "go_around",
+           "go_over", "go_under"]  # fmt: skip
 
 CLEAR_MM = 100.0  # the least gap to leave between a tray and an obstacle, a design default
+BESIDE_MM = 200.0  # beside one, where the trapezes reach 5 in past the tray, a design default
 HEADROOM_MM = 300.0  # the room to leave over a tray to lay cables in it: 12 in, a design default
 
 Point = tuple[float, float]
@@ -77,7 +78,7 @@ def _crossed(way: Pathway, k: Keepout, clear_mm: float) -> tuple[int, Point, Poi
         t = [(x - a[0]) * n[0] + (y - a[1]) * n[1] for x, y in k.outline]
         if max(s) > 0 and min(s) < length and max(t) > -reach and min(t) < reach:
             return i, u, n, s, t
-    raise MoveError(f"{way.name} does not pass within {clear_mm:g} mm of {k.name}.")
+    raise MoveError(f"{way.name} does not pass within {fmt(clear_mm, 'mm')} of {k.name}.")
 
 
 def _room_at_ends(way: Pathway, i: int, radius: float) -> tuple[float, float]:
@@ -102,7 +103,7 @@ def _q(v: float) -> float:
 
 @keywords("side", "turn_deg", "clear_mm")
 def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right", "near"] = "near",
-              turn_deg: float = 45.0, clear_mm: float = CLEAR_MM) -> Pathway:  # fmt: skip
+              turn_deg: float = 45.0, clear_mm: float = BESIDE_MM) -> Pathway:  # fmt: skip
     """The tray turned out beside an obstacle and back into its line, on its own level.
 
     Parameters
@@ -135,7 +136,7 @@ def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right",
     >>> column = Keepout("C-3", rect(4000, 1300, 400, 400), "column")
     >>> tray = Pathway("T-1", ((500, 1500), (8500, 1500)), product="generic:ladder-12x4")
     >>> go_around(tray, column).points[1:3]
-    ((3258.2, 1500), (3710.6, 1047.6))
+    ((3058.2, 1500), (3610.6, 947.6))
     """
     if not 0 < turn_deg <= 90:
         raise MoveError(f"A turn is over 0 and up to 90 degrees, not {turn_deg:g}.")
@@ -155,7 +156,7 @@ def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right",
     short = max(before + reach - (s0 - along_mm), (s1 + along_mm) + reach + after - math.dist(a, b))
     if short > SNAP_MM:
         raise MoveError(
-            f"{way.name} is {short:.0f} mm too short to go around {obstacle.name} at "
+            f"{way.name} is {fmt(short, 'mm', places=0)} too short to go around {obstacle.name} at "
             f"{turn_deg:g} degrees: turn sooner, use a tighter bend, or move the route."
         )
     way_out = 1.0 if side == "left" else -1.0
@@ -188,7 +189,7 @@ def _climb_over(way: Pathway, obstacle: Keepout, z: float, word: str, climb_deg:
     short = max(before + out_mm + reach - p0, p1 + out_mm + reach + after - math.dist(a, b))
     if short > SNAP_MM:
         raise MoveError(
-            f"{way.name} is {short:.0f} mm too short to go {word} {obstacle.name} at "
+            f"{way.name} is {fmt(short, 'mm', places=0)} too short to go {word} {obstacle.name} at "
             f"{climb_deg:g} degrees: climb more steeply, use a tighter bend, or start sooner."
         )
     p, q = ((_q(a[0] + u[0] * v), _q(a[1] + u[1] * v)) for v in (p0, p1))
@@ -254,8 +255,9 @@ def go_over(way: Pathway, obstacle: Keepout, *, climb_deg: float = 45.0,
     top = out[1].elevation_mm + carrier_of(way)[1].depth_mm + headroom_mm
     if ceiling_mm is not None and top > ceiling_mm:
         raise MoveError(
-            f"{way.name} over {obstacle.name} needs {top - ceiling_mm:.0f} mm more height "
-            f"under the ceiling for the tray and {headroom_mm:g} mm of room over it."
+            f"{way.name} over {obstacle.name} needs "
+            f"{fmt(top - ceiling_mm, 'mm', places=0)} more height under the ceiling for the tray "
+            f"and {fmt(headroom_mm, 'mm')} of room over it."
         )
     return out
 
@@ -302,8 +304,9 @@ def go_under(way: Pathway, obstacle: Keepout, *, climb_deg: float = 45.0,
     out = _climb_over(way, obstacle, z, "under", climb_deg, clear_mm)
     if out[1].elevation_mm < lowest_mm:
         raise MoveError(
-            f"{way.name} under {obstacle.name} would be {out[1].elevation_mm:.0f} mm "
-            f"above the floor, and {lowest_mm:g} mm is the least."
+            f"{way.name} under {obstacle.name} would be "
+            f"{fmt(out[1].elevation_mm, 'mm', places=0)} above the floor, and "
+            f"{fmt(lowest_mm, 'mm')} is the least."
         )
     return out
 
@@ -372,8 +375,12 @@ def check_moves(layout: Layout, *, field_turns: Sequence[str] = FIELD_TURNS) -> 
                 "other level end to end and in line.", w.name)  # fmt: skip
     for key, name, rise, need in short:
         if key.startswith("riser:"):
-            say("tray-short", f"{name} changes level by {rise:.0f} mm, and its two bends take "
-                f"{need:.0f} mm: climb at a gentler angle, or farther.", key)  # fmt: skip
+            say(
+                "tray-short",
+                f"{name} changes level by {fmt(rise, 'mm', places=0)}, and its two bends take "
+                f"{fmt(need, 'mm', places=0)}: climb at a gentler angle, or farther.",
+                key,
+            )
     slabs = [k for k in layout.floor.keepouts if k.kind == "slab" and k.z_max_mm is not None]
     for lk in joined:
         (ax, ay), (bx, by) = lk.arms[lk.ends.name][0], lk.arms[lk.other.name][0]
@@ -398,8 +405,9 @@ def check_moves(layout: Layout, *, field_turns: Sequence[str] = FIELD_TURNS) -> 
         if tall and c.angle_deg == 90 and wall_by(layout, c) is None:
             reach = support_rules()["riser-wall"]["within_in"]
             tall_m = c.length_mm / 1000
-            say("tray-riser-support", f"The riser of {name} is {tall_m:.1f} m tall with no "
-                f"wall within {reach} in to fix it to: move it to a wall, or stand it in a frame.",
+            say("tray-riser-support", f"The riser of {name} is {fmt(tall_m, 'tall_m')} tall with "
+                f"no wall within {reach} in to fix it to: move it to a wall, or stand it in a "
+                "frame.",
                 c.key)  # fmt: skip
     return out
 

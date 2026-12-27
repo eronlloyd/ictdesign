@@ -41,14 +41,15 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from functools import cached_property
 from itertools import pairwise
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from ..errors import ICTDesignError
-from ..geometry.plan import inside
-from ..problems import Problem
+from ..geometry.plan import bounding_box, clip_to_box, inside
+from ..precision import fmt
+from ..problems import Placed, Problem
 from .components import (
     VERTICAL_KINDS,
     Component,
@@ -63,11 +64,13 @@ from .components import (
 )
 from .firestop import check as check_firestop
 from .firestop import penetrations
+from .joints import check_joints
 from .moves import check_moves
 from .trapezes import Spacing, check_trapezes, rated_kg_per_m, trapeze_spacing
 
 if TYPE_CHECKING:
     from ..draw import Drawing
+    from ..draw.sheets import Table
     from ..spaces.floor import Layout, Pathway
     from .routing import CablePlan
     from .tray import LoadInput
@@ -75,6 +78,7 @@ if TYPE_CHECKING:
 __all__ = ["Carried", "Issue", "Route", "RouteError", "TrayRoute", "issue_table", "mark",
            "route"]  # fmt: skip
 
+Point = tuple[float, float]
 Point3 = tuple[float, float, float]
 Shape = Literal["point", "line", "area"]
 WIDTH_TOLERANCE = 0.05  # a 12 in tray may be drawn 300 mm wide
@@ -253,14 +257,6 @@ def part_shape(c: Component) -> tuple[Shape, tuple[Point3, ...]]:
     return "point", ((x, y, z),)
 
 
-@dataclass(frozen=True, slots=True)
-class Placed(Problem):
-    """A problem that knows its own place: a point (``at_mm``) or an area (``area_mm``)."""
-
-    at_mm: Point3 | None = None
-    area_mm: tuple[Point3, ...] = ()
-
-
 def _whole(check: Callable[..., Sequence[Problem]]) -> Callable[[Route, Carried], Sequence]:
     """A check of a whole layout, as a check of a route."""
 
@@ -281,30 +277,42 @@ def _plan(_: Route, carried: Carried) -> list[Problem]:
 
 def _obstructed(r: Route, _: Carried) -> list[Problem]:
     """Where the route runs through a keepout that is in its way."""
-    from ..geometry.plan import bounding_box
-
     out: list[Problem] = []
     for w in r.pathways:
         prod = carrier_of(w)[1]
         z0, z1 = w.elevation_mm, w.elevation_mm + prod.depth_mm
-        wide = replace(w, width_mm=prod.outer_mm)
         for k in r.layout.floor.keepouts:
             if z1 <= k.z_min_mm or (k.z_max_mm is not None and z0 >= k.z_max_mm):
                 continue
-            kb = bounding_box(k.outline)
-            for box in wide.boxes():
-                x0, y0 = max(box[0], kb[0]), max(box[1], kb[1])
-                x1, y1 = min(box[2], kb[2]), min(box[3], kb[3])
-                if x1 - x0 <= 1 or y1 - y0 <= 1:
-                    continue
-                middle = ((x0 + x1) / 2, (y0 + y1) / 2)
-                if not inside(middle, k.outline) or any(inside(middle, o) for o in k.openings):
+            for a, b in pairwise(w.points):
+                shared = _shared(a, b, prod.outer_mm / 2, k.outline)
+                if shared is None or any(inside(shared[0], o) for o in k.openings):
                     continue
                 out.append(Placed("tray-obstructed", f"{w.name} runs through {k.name} "
                                   f"({k.kind}): go around, over or under it.", (w.name, k.name),
-                                  area_mm=((x0, y0, z1), (x1, y0, z1), (x1, y1, z1),
-                                           (x0, y1, z1))))  # fmt: skip
+                                  area_mm=tuple((x, y, z1) for x, y in shared[1])))  # fmt: skip
     return out
+
+
+def _shared(a: Point, b: Point, half: float, outline: Sequence[Point]
+            ) -> tuple[Point, list[Point]] | None:  # fmt: skip
+    """The part of an outline within ``half`` of the run from ``a`` to ``b``, with its middle;
+    None where they don't overlap by more than a millimeter."""
+    length = math.dist(a, b)
+    ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+    turned = [((x - a[0]) * ux + (y - a[1]) * uy, (y - a[1]) * ux - (x - a[0]) * uy)
+              for x, y in outline]  # fmt: skip
+    ring = clip_to_box(turned, (0.0, -half, length, half))
+    if len(ring) < 3:
+        return None
+    x0, y0, x1, y1 = bounding_box(ring)
+    if x1 - x0 <= 1 or y1 - y0 <= 1:
+        return None
+
+    def back(s: float, t: float) -> Point:
+        return a[0] + s * ux - t * uy, a[1] + s * uy + t * ux
+
+    return back((x0 + x1) / 2, (y0 + y1) / 2), [back(*q) for q in ring]
 
 
 def _firestop(r: Route, _: Carried) -> list[Problem]:
@@ -334,8 +342,10 @@ def _overloaded(r: Route, carried: Carried) -> list[Problem]:
         rated = _rated(c, carried.rating)
         most = rating_at_span(*rated, c.product.span_m) if rated else rated_kg_per_m(c)
         if most is not None and kg > most:
-            out.append(Problem("tray-load", f"{c.pathway} carries {kg:.0f} kg/m, over the "
-                               f"{most:.0f} kg/m it is rated for at a {c.product.span_m:.2f} m "
+            out.append(Problem("tray-load", f"{c.pathway} carries "
+                               f"{kg:.0f} kg/m, over the "
+                               f"{most:.0f} kg/m it is rated for at a "
+                               f"{fmt(c.product.span_m, 'span_m', places=2)} "
                                "span: use a heavier class, or a second tray.",
                                (w.name,)))  # fmt: skip
     return out
@@ -347,9 +357,10 @@ def _sized(r: Route, _: Carried) -> list[Problem]:
     for w in r.pathways:
         prod = carrier_of(w)[1]
         if w.product and abs(w.width_mm - prod.width_mm) > WIDTH_TOLERANCE * prod.width_mm:
-            out.append(Problem("tray-width", f"{w.name} is {w.width_mm:g} mm wide and its tray, "
-                               f"{prod.name}, is {prod.width_mm:g} mm: give the pathway its "
-                               "tray's width.", (w.name,), "warning"))  # fmt: skip
+            out.append(Problem("tray-width", f"{w.name} is {fmt(w.width_mm, 'mm')} wide "
+                               f"and its tray, {prod.name}, is {fmt(prod.width_mm, 'mm')}: "
+                               "give the pathway its tray's width.", (w.name,),
+                               "warning"))  # fmt: skip
     return out
 
 
@@ -383,11 +394,12 @@ class TrayRoute(Route):
     )
     checks: ClassVar[tuple] = (
         _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _whole(check_widths),
-        _supports, _whole(check_waterfalls), _firestop, _plan, _overloaded, _trapezes,
+        _supports, _whole(check_waterfalls), _whole(check_joints), _firestop, _plan, _overloaded,
+        _trapezes,
     )  # fmt: skip
 
     def spacing(self, kg_per_m: float, *, rating: LoadInput | None = None,
-                **parts) -> dict[str, Spacing]:  # fmt: skip
+                **parts: Any) -> dict[str, Spacing]:  # fmt: skip
         """The greatest distance between trapezes along each of its pathways, by name.
 
         Parameters
@@ -455,7 +467,7 @@ def route(layout: Layout, of: str | Sequence[str]) -> Route:
 
 def mark(drawing: Drawing, issues: Sequence[Issue], *,
          project: Callable[[Point3], tuple[float, float, float]] | None = None,
-         size: float = 130.0) -> Drawing:  # fmt: skip
+         text_mm: float = 130.0) -> Drawing:  # fmt: skip
     """The issues drawn over a view of the layout: a ring round a point, a band along a line, a
     tinted area, and each issue's number beside it, clear of the others.
 
@@ -468,8 +480,8 @@ def mark(drawing: Drawing, issues: Sequence[Issue], *,
         What ``Route.review`` found.
     project
         A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
-    size
-        The height of the numbers, in the drawing's units.
+    text_mm
+        The height of the numbers, on the floor.
 
     Returns
     -------
@@ -492,21 +504,21 @@ def mark(drawing: Drawing, issues: Sequence[Issue], *,
         pts = tuple(flat(p) for p in i.points)
         tip = f"{i.number}. {i.problem.message}"
         if i.shape == "point":
-            drawing.add(Circle(*pts[0], r=size * 0.9, stroke=color, width=size / 7, layer=layer,
-                               title=tip))  # fmt: skip
+            drawing.add(Circle(*pts[0], r=text_mm * 0.9, stroke=color, width=text_mm / 7,
+                               layer=layer, title=tip))  # fmt: skip
         elif i.shape == "line":
-            drawing.add(Polyline(pts, stroke=color, width=size / 3, layer=layer, title=tip))
+            drawing.add(Polyline(pts, stroke=color, width=text_mm / 3, layer=layer, title=tip))
         else:
-            drawing.add(Polygon(pts, fill=color + "33", stroke=color, width=size / 8, layer=layer,
-                                title=tip))  # fmt: skip
-    for p, i in zip(place(tags, size=size), issues, strict=True):
+            drawing.add(Polygon(pts, fill=color + "33", stroke=color, width=text_mm / 8,
+                                layer=layer, title=tip))  # fmt: skip
+    for p, i in zip(place(tags, size=text_mm), issues, strict=True):
         drawing.add(Circle(*p.center, r=p.half_w, fill="#ffffff", layer=layer,
-                           stroke=COLORS[i.problem.severity], width=size / 8))  # fmt: skip
+                           stroke=COLORS[i.problem.severity], width=text_mm / 8))  # fmt: skip
         drawing.add(*p.shapes())
     return drawing
 
 
-def issue_table(issues: Sequence[Issue]):
+def issue_table(issues: Sequence[Issue]) -> Table:
     """The issues as a table for a sheet: each number, how bad it is and what to do.
 
     Parameters

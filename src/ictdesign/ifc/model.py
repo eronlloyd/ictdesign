@@ -440,9 +440,9 @@ def _mesh_climb(c: Component) -> tuple[Geometry, ...]:
 
     [ring] = vertical_outline(replace(c, arms=c.arms[:1]))
     half = len(ring) // 2
-    low, high = ring[:half], ring[half:][::-1]  # its bottom and its top, from the level run
-    n = max(2, math.ceil(max(sum(map(math.dist, e, e[1:])) for e in (low, high)) / MESH_MM[1]))
-    low, high = _evenly(low, n), _evenly(high, n)
+    under, over = ring[:half], ring[half:][::-1]  # its bottom and its top, from the level run
+    n = max(2, math.ceil(max(sum(map(math.dist, e, e[1:])) for e in (under, over)) / MESH_MM[1]))
+    low, high = _evenly(under, n), _evenly(over, n)
     r, side = BASKET_WIRE_MM / 2, c.product.width_mm / 2 + BASKET_WIRE_MM / 2
 
     def at(i: int, y: float, f: float) -> Point3:
@@ -481,7 +481,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         wires = _mesh_bend(c)
         if wires:
             return wires
-    if detail == "fine" and c.carrier == "basket" and c.kind in ("tee", "cross") and c.reach_mm:
+    swept = c.kind in ("bend", "tee", "cross", "reducer") and c.reach_mm
+    if detail == "fine" and c.carrier == "basket" and c.kind != "bend" and swept:
         return _mesh_junction(c)
     h = c.width_mm / 2
     d = RAIL_MM[0] if c.carrier == "runway" else c.depth_mm  # walls as high as the rails
@@ -493,16 +494,34 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
             return (_elbow_shape(c, r),)
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
     if c.vertical:
-        if detail == "fine" and c.carrier == "basket" and c.kind != "vertical-tee":
-            return _mesh_climb(c)
+        if detail == "fine" and c.carrier == "basket":
+            climb = _mesh_climb(c)
+            if c.kind != "vertical-tee":
+                return climb
+            other = (replace(g, path=tuple((-x, y, z) for x, y, z in g.path)) for g in climb)
+            level = (replace(g, path=tuple((_r(x - c.reach_mm), y, z) for x, y, z in g.path))
+                     for g in _open_shape(c, 2 * c.reach_mm))  # fmt: skip
+            return (*climb, *other, *level)
         return _vertical_shape(c)
-    if c.kind in ("bend", "tee", "cross") and c.reach_mm:
+    if c.kind == "connector":
+        return _splice_plates(c, d)
+    if swept:
         shape = _swept_shape(c, d)
         if detail == "fine" and c.carrier == "ladder":
             return (*_turn_rungs(c), *shape[1:])  # rungs in place of a floor
         return shape
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _splice_plates(c: Component, d: float) -> tuple[Geometry, ...]:
+    """The plates that join two lengths of tray, one outside each side."""
+    from ..pathways.components import SPLICE_MM
+
+    half, t = SPLICE_MM / 2, SHEET_MM * 2
+    side = c.width_mm / 2 + SHEET_MM * 1.5
+    return tuple(Geometry("box", (_r(-half), _r(y), _r(d * 0.1), _r(2 * half), _r(t), _r(d * 0.8)))
+                 for y in (-side - t, side))  # fmt: skip
 
 
 def _across_ring(ring, x: float) -> list[tuple[float, float]]:

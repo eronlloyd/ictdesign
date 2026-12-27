@@ -262,7 +262,8 @@ def _rated(c: Component, rating: LoadInput | None = None) -> tuple[float, float]
 def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
     """The length of pathway each support carries, by its key: from halfway to the support
     before it to halfway to the next. The first and last carry to the run's end and on to the
-    center of a fitting there."""
+    center of a fitting there. A riser's supports share its length evenly with the two that
+    hold the bends at its ends."""
     supports: dict[str, list[Component]] = {}
     for c in parts:
         if c.kind == "support":
@@ -270,6 +271,9 @@ def tributaries_mm(parts: Sequence[Component]) -> dict[str, float]:
     fittings = [c for c in parts if c.reach_mm > 0]
     out: dict[str, float] = {}
     for run in runs(parts):
+        if run.kind == "riser":
+            held = supports.get(run.key, ())
+            out |= {c.key: round(run.length_mm / (len(held) + 1), 1) for c in held}
         if run.kind != "segment":
             continue
         a, b = run.points[0], run.points[1]

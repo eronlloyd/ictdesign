@@ -429,8 +429,8 @@ def _riser(c: Component, mat: str) -> list:
         off = c.width_mm / 2 + RADIUS_TEXT_MM
         mid = ((p[0] + q[0]) / 2 + n[0] * off, (p[1] + q[1]) / 2 + n[1] * off)
         head = [tuple(q[i] - u[i] * 80 + n[i] * side * 40 for i in (0, 1)) for side in (-1, 1)]
-        return [*_slope(c, mat, n), Line(*p, *q, style="riser-x"),
-                *(Line(*tail, *q, style="riser-x") for tail in head),
+        return [*_slope(c, mat, n), Line(p[0], p[1], q[0], q[1], style="riser-x"),
+                *(Line(t[0], t[1], q[0], q[1], style="riser-x") for t in head),
                 Text(*mid, f"UP {c.angle_deg:g}°", RADIUS_TEXT_MM, anchor="middle",
                      style="radius-note")]  # fmt: skip
     h, d = c.width_mm / 2, c.depth_mm / 2
