@@ -45,9 +45,9 @@ from ..errors import ICTDesignError
 from ..geometry.plan import Point, offset_curve
 from ..precision import EPS, PARALLEL, fmt
 from ..spaces.floor import Pathway
-from .components import carrier_of, sweep_radius
+from .components import Product, carrier_of, sweep_radius
 
-__all__ = ["ArrayError", "GAP_MM", "ROW_GAP_MM", "conduit_array"]
+__all__ = ["ArrayError", "GAP_MM", "ROW_GAP_MM", "conduit_array", "spacing"]
 
 GAP_MM = 45.0  # between conduits side by side, room for their strut clamps, a design default
 ROW_GAP_MM = 90.0  # between rows: a 41 mm strut and room for the clamps on it, a design default
@@ -76,6 +76,11 @@ def _turns(points: Sequence[Point]) -> list[int]:
                              "or turns back on itself: leave it out.")  # fmt: skip
         out.append(1 if cross > 0 else -1)
     return out
+
+
+def spacing(prod: Product, spacing_mm: float | None = None) -> float:
+    """Center to center across an array: ``spacing_mm``, or the usual one for the conduit."""
+    return prod.outer_mm + GAP_MM if spacing_mm is None else spacing_mm
 
 
 def conduit_array(way: Pathway, *, columns: int = 1, rows: int = 1,
@@ -117,7 +122,7 @@ def conduit_array(way: Pathway, *, columns: int = 1, rows: int = 1,
     if columns < 1 or rows < 1:
         raise ArrayError("An array has at least one column and one row.")
     od = prod.outer_mm
-    across = od + GAP_MM if spacing_mm is None else spacing_mm
+    across = spacing(prod, spacing_mm)
     up = od + ROW_GAP_MM if row_spacing_mm is None else row_spacing_mm
     for n, step, word in ((columns, across, "side by side"), (rows, abs(up), "above one another")):
         if n > 1 and step <= od:

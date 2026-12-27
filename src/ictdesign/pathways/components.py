@@ -77,6 +77,7 @@ section and a shorter one:
 from __future__ import annotations
 
 import math
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from functools import cache
 from itertools import pairwise
@@ -334,6 +335,12 @@ def section_length(w: Pathway, carrier: str | None = None,
         return None, ""
     if w.section_mm is not None:
         return w.section_mm, f"the pathway {w.name}"
+    return stock_length(carrier, prod)
+
+
+def stock_length(carrier: str, prod: Product) -> tuple[float | None, str]:
+    """The length in mm a product's straight sections come in, with its source, or else the
+    usual one for its carrier; None for flexible conduit."""
     if prod.section_m is not None:
         return prod.section_m * 1000, f"the product {prod.name}"
     if prod.conduit:
@@ -779,7 +786,7 @@ def _nodes(layout: Layout, carriers) -> dict[tuple, _Node]:
 
 
 VERTICAL_KINDS = ("vertical-outside-bend", "vertical-inside-bend", "vertical-tee")
-_NO_VERTICAL = ("conduit", "jhook")
+_NO_VERTICAL = ("jhook",)
 
 
 @dataclass
@@ -810,8 +817,10 @@ class _Link:
 
 def _links(layout: Layout, carriers) -> list[_Link]:
     """Every vertical link: a pathway's end over or under another pathway's run or end, the
-    nearest one in elevation, that no pathway at its own level meets there."""
-    ways = [w for w in layout.pathways if carriers[w.name][0] not in _NO_VERTICAL]
+    nearest one in elevation, that no pathway at its own level meets there. A conduit joins only
+    another conduit, end to end."""
+    ways = [w for w in layout.pathways if carriers[w.name][0] not in _NO_VERTICAL
+            and (carriers[w.name][0] != "conduit" or carriers[w.name][1].conduit)]  # fmt: skip
     out: dict[str, _Link] = {}
     for w in ways:
         for v, end, prev in ((0, w.points[0], w.points[1]),
@@ -820,6 +829,9 @@ def _links(layout: Layout, carriers) -> list[_Link]:
             for o in ways:
                 dz = abs(o.elevation_mm - w.elevation_mm)
                 if o is w or joins(o.service) != joins(w.service) or o.kind != w.kind or dz <= _EPS:
+                    continue
+                pipe = carriers[w.name][0] == "conduit"
+                if pipe != (carriers[o.name][0] == "conduit"):
                     continue
                 found = None
                 for r, (a, b) in enumerate(pairwise(o.points), 1):
@@ -837,6 +849,8 @@ def _links(layout: Layout, carriers) -> list[_Link]:
                         arms.append(_unit(end, b))
                     found = (_run_name(o, r, a, b, t), tuple(arms))
                     break
+                if pipe and found and len(found[1]) > 1:
+                    continue  # past the middle of another conduit, which has no tee
                 if found and any(_same_way(_unit(end, prev), arm) for arm in found[1]):
                     continue  # it runs on over or under this one: stacked tray tiers
                 if found and (best is None or dz < best[0]):
@@ -1227,6 +1241,35 @@ def _jhooks(w: Pathway, prod: Product, top_z: float) -> list[Component]:
     return out
 
 
+def _one_hook_each(layout: Layout, parts: list[Component]) -> list[Component]:
+    """The parts with one J-hook where the runs of two J-hook pathways meet end to end, not one
+    for each. Where one run is higher, by no more than the way to the next hook, the upper hook
+    stays: the cable climbs to it from the hook before."""
+    ends = {(w.name, p) for w in layout.pathways for p in (w.points[0], w.points[-1])}
+    kept: dict[str, Component] = {}
+    last: dict[tuple, str] = {}
+    left = Counter(c.pathway for c in parts if c.kind == "jhook")
+    for c in parts:
+        kept[c.key] = c
+        x, y, z = c.points[0]
+        if c.kind != "jhook" or not any(n == c.pathway and math.dist(p, (x, y)) <= SNAP_MM
+                                        for n, p in ends):  # fmt: skip
+            continue
+        spot = (round(x), round(y), c.product.name, c.service)
+        other = kept.get(last.get(spot, ""))
+        if other is None or other.pathway == c.pathway:
+            last[spot] = c.key
+            continue
+        if abs(z - other.points[0][2]) > (c.product.spacing_m or c.product.span_m) * 1000:
+            continue
+        drop, keep = (c, other) if z <= other.points[0][2] else (other, c)
+        if left[drop.pathway] > 1:
+            left[drop.pathway] -= 1
+            del kept[drop.key]
+            last[spot] = keep.key
+    return list(kept.values())
+
+
 def _ceiling(layout: Layout, p, z: float = 0.0) -> float:
     """What a support over ``p`` hangs from: the ceiling, or for a tray at ``z`` above a slab of
     the building over it (a ``slab`` keepout), the next slab up."""
@@ -1352,7 +1395,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     for w in layout.pathways:
         carrier, prod = carriers[w.name]
         if carrier == "jhook":
-            out += _jhooks(w, prod, _ceiling(layout, w.points[0]))
+            out += _jhooks(w, prod, _ceiling(layout, w.points[0], w.elevation_mm))
             continue
         size = prod.outer_mm
         section = section_length(w, carrier, prod)[0]
@@ -1519,7 +1562,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     for w in layout.pathways:
         if "blind-end" in fitted[w.name]:
             out += _blind_ends(w, *carriers[w.name], met)
-    return _clear_waterfalls(out), short
+    return _one_hook_each(layout, _clear_waterfalls(out)), short
 
 
 _PLAIN = (

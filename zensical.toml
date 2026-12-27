@@ -253,6 +253,7 @@ nav = [
       { "pathways.structure_details" = "reference/pathways/structure_details.md" },
       { "pathways.structures" = "reference/pathways/structures.md" },
       { "pathways.systems" = "reference/pathways/systems.md" },
+      { "pathways.transitions" = "reference/pathways/transitions.md" },
       { "pathways.trapezes" = "reference/pathways/trapezes.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
       { "pathways.underground" = "reference/pathways/underground.md" },

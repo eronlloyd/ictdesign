@@ -495,13 +495,24 @@ class ConduitRoute(Route):
 
 
 def _hooks(r: Route, carried: Carried) -> list[Problem]:
-    from .jhooks import check_hooks
+    from .jhooks import check_climbs, check_hooks
 
     hooks = {c.pathway for c in r.all_parts if c.kind == "jhook"}
     cables = {n: lines for n, lines in carried.cables.items() if n in hooks}
     found = check_hooks(r.layout, cables, parts=r.all_parts, maker=carried.maker,
                         fastener=carried.held_by or "beam-clamp")  # fmt: skip
-    return [p for one in found if one.name in r.names for p in one.problems]
+    ways = {w.name: w for w in r.pathways}
+    climbs = [Placed(p.kind, p.message, p.refs, p.severity, p.source,
+                     at_mm=_meeting(*(ways[str(n)] for n in p.refs)))
+              for p in check_climbs(r.layout, r.names)]  # fmt: skip
+    return [*(p for one in found if one.name in r.names for p in one.problems), *climbs]
+
+
+def _meeting(a: Pathway, b: Pathway) -> tuple[float, float, float]:
+    """Where two pathways' ends meet in plan, halfway up between them."""
+    ends = (b.points[0], b.points[-1])
+    x, y = min((a.points[0], a.points[-1]), key=lambda p: min(math.dist(p, q) for q in ends))
+    return (x, y, (a.elevation_mm + b.elevation_mm) / 2)
 
 
 @dataclass(frozen=True)

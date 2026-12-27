@@ -35,10 +35,10 @@ Every figure needs validation (pending) against the product bought.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
-from itertools import pairwise
+from itertools import combinations, pairwise
 from typing import TYPE_CHECKING
 
 from .. import data
@@ -54,7 +54,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = [
     "MAX_SPACING_M", "OTHER_FILL_PCT", "SPACING_M", "Fastener", "HookCheck", "HookError",
-    "HookRating", "OpenSupport", "Tree", "TreeCheck", "check_hook", "check_hooks", "check_open",
+    "HookRating", "OpenSupport", "Tree", "TreeCheck", "check_climbs", "check_hook",
+    "check_hooks", "check_open",
     "check_tree", "fastener", "fasteners", "holds", "holds_open", "hook_count", "hook_ratings",
     "makers", "open_supports", "size_text", "sizes_in", "trees",
 ]  # fmt: skip
@@ -582,6 +583,7 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
     unknown = sorted(set(cables) - set(hooks))
     if unknown:
         raise HookError(f"Not a J-hook pathway of the layout: {', '.join(unknown)}.")
+    _borrow_ends(layout, hooks)
     out = []
     kg_per_m = {n: sum(ln.weight_total_kg_per_m or 0.0 for ln in cables.get(n, ())) for n in hooks}
     reach = {n: _reaches(own) for n, own in hooks.items()}
@@ -600,11 +602,12 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
         worst, sharing = 0.0, []
         for i, c in enumerate(own):
             also = {n: j for n, others in hooks.items() if n != name
-                    for j, o in enumerate(others) if _stacked(c, o)}  # fmt: skip
+                    for j, o in enumerate(others) if o is c or _stacked(c, o)}  # fmt: skip
             kg = kg_per_m[name] * reach[name][i]
             kg += sum(kg_per_m[n] * reach[n][j] for n, j in also.items())
             if kg > worst + EPS:
-                worst, sharing = kg, sorted(also)
+                worst = kg
+                sharing = sorted(n for n, j in also.items() if hooks[n][j] is not c)
         most, on, source = held.load_kg, _lower(held.name), held.source
         shared = [t for t in trees().values() if t.fastener == slug] if sharing else []
         if shared:  # a tree's own bracket, in place of a single hook's fastener
@@ -619,6 +622,66 @@ def check_hooks(layout: Layout, cables: Mapping[str, Sequence[CableLine]], *,
                                     source=source))  # fmt: skip
         out.append(replace(one, problems=tuple(problems)))
     return sorted(out, key=lambda c: c.name)
+
+
+def _borrow_ends(layout: Layout, hooks: dict[str, list[Component]]) -> None:
+    """Give each pathway the hook at its end that belongs to the pathway it runs on into, so its
+    last span and that hook's load are counted."""
+    from .components import SNAP_MM
+
+    drawn = {n: list(own) for n, own in hooks.items()}
+
+    def there(p: Sequence[float], own: Sequence[Component]) -> Component | None:
+        return next((c for c in own if math.dist(c.points[0][:2], p) <= SNAP_MM), None)
+
+    for w in layout.pathways:
+        if w.name not in drawn:
+            continue
+        for p, at in ((w.points[0], 0), (w.points[-1], len(hooks[w.name]) + 1)):
+            if there(p, drawn[w.name]):
+                continue
+            lent = next((c for n, own in drawn.items() if n != w.name and (c := there(p, own))
+                         and c.product == drawn[w.name][0].product), None)  # fmt: skip
+            if lent is not None:
+                hooks[w.name].insert(at, lent)
+
+
+def check_climbs(layout: Layout, names: Collection[str]) -> list[Problem]:
+    """Every place where a J-hook pathway goes up or down to another one more steeply than
+    45°, taken over the way to the next hook. A hook holds a cable up from below; it does not
+    hold one that hangs down past it, so a vertical run needs a conduit, a tray or a cable grip.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    names
+        The J-hook pathways to check.
+
+    Returns
+    -------
+    list[Problem]
+        A ``climb`` problem for each such place.
+    """
+    from .components import SNAP_MM, carrier_of
+
+    ways = [w for w in layout.pathways if w.name in names and carrier_of(w)[0] == "jhook"]
+    out = []
+    for a, b in combinations(ways, 2):
+        prod = carrier_of(a)[1]
+        most = (prod.spacing_m or prod.span_m) * 1000
+        rise = abs(a.elevation_mm - b.elevation_mm)
+        if rise <= most + EPS:
+            continue
+        for p in (a.points[0], a.points[-1]):
+            if min(math.dist(p, b.points[0]), math.dist(p, b.points[-1])) <= SNAP_MM:
+                out.append(Problem(
+                    "climb", f"{a.name} to {b.name} goes straight up {fmt(rise, 'mm', places=0)}"
+                    ": a hook holds cable from below, not cable that hangs past it. Take the "
+                    "cables up in a conduit or a tray.", (a.name, b.name),
+                    source="Ours: no steeper than 45° between two hooks (needs validation)",
+                ))  # fmt: skip
+    return out
 
 
 def _reaches(own: Sequence[Component]) -> list[float]:

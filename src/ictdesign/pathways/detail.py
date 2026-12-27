@@ -349,6 +349,12 @@ def _vertical_fitting(c: Component, mat: str) -> list:
         f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, "
         f"{fmt(radius, 'length_mm', places=0)} inside radius"
     )
+    if c.carrier == "conduit":
+        u = c.arms[0]
+        a = c.mouth[:2] if c.sloped else p
+        b = (p[0] + u[0] * c.reach_mm, p[1] + u[1] * c.reach_mm)
+        return [Polygon(_quad(a, b, (u[1], -u[0]), -h, h), style=f"carrier-{mat}", title=tip,
+                        layer="pathways/carriers", meta=_kind(c.kind))]  # fmt: skip
     turn = 90.0
     if c.sloped:
         turn = c.angle_deg or 0.0
@@ -399,6 +405,9 @@ def _slope(c: Component, mat: str, n: tuple[float, float]) -> list:
     h = c.width_mm / 2
     closed = c.carrier in ("solid", "channel", "wireway")
     tip = f"{c.key}: riser sloping {c.angle_deg:g} degrees, {fmt(round(c.length_mm), 'length_mm')}"
+    if c.carrier == "conduit":
+        return [Polygon(_quad(a, b, n, -h, h), style=f"carrier-{mat}", title=tip,
+                        layer="pathways/carriers", meta=_kind("riser"))]  # fmt: skip
     out: list = [Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else "tray-open",
                          title=tip, layer="pathways/carriers", meta=_kind("riser"))]  # fmt: skip
     pitch = RUNG_PITCH_MM.get(c.carrier)
@@ -421,7 +430,7 @@ def _slope(c: Component, mat: str, n: tuple[float, float]) -> list:
 def _riser(c: Component, mat: str) -> list:
     """A riser seen from above: its box, crossed, as a vertical run is drawn in plan. One that
     climbs at a slope is a length of tray, with an arrow up it and its angle."""
-    from ..draw import Line, Polygon, Text
+    from ..draw import Circle, Line, Polygon, Text
 
     p, q = c.points[0][:2], c.points[1][:2]
     u = c.arms[0] if c.arms else (1.0, 0.0)
@@ -439,6 +448,9 @@ def _riser(c: Component, mat: str) -> list:
     a, b = (p[0] - u[0] * d, p[1] - u[1] * d), (p[0] + u[0] * d, p[1] + u[1] * d)
     box = _quad(a, b, n, -h, h)
     tip = f"{c.key}: riser, {fmt(c.length_mm, 'length_mm', places=0)}"
+    if c.carrier == "conduit":
+        return [Circle(p[0], p[1], h, style=f"riser-{mat}", title=tip, layer="pathways/carriers",
+                       meta=_kind("riser"))]  # fmt: skip
     return [Polygon(box, style=f"riser-{mat}", title=tip, layer="pathways/carriers",
                     meta=_kind("riser")),
             Line(*box[0], *box[2], style="riser-x"),

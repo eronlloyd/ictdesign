@@ -58,7 +58,8 @@ from .sizes import TRADE_SIZES
 __all__ = ["CONDUIT_BODIES", "DROP_KINDS", "SLEEVE_KINDS", "BARRIERS", "DropError",
            "PathwayRules", "rules",
            "Drop", "Sleeve", "SurfaceRaceway", "PullBox", "box_side_mm", "cables_of",
-           "pull_sections", "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
+           "pull_runs", "pull_sections", "Problem", "check",
+           "SCHEDULE_HEADER", "schedule", "schedule_csv",
            "schedule_table"]  # fmt: skip
 
 DROP_KINDS = ("in-wall", "conduit", "surface", "pole", "ceiling")
@@ -497,6 +498,83 @@ def pull_sections(layout: Layout, pathway: str) -> list[tuple[str, str, float, f
     return out
 
 
+def _conduit_ends(layout: Layout) -> list[tuple[tuple[str, int], tuple[str, int], float, float]]:
+    """Every place where two conduits, and no more, run on into one another: the end of each (its
+    name, and 0 for its start or 1 for its end), the climb between them in mm and its bends in
+    degrees."""
+    from .components import SNAP_MM, _links, carrier_of, components
+
+    carriers = {w.name: carrier_of(w) for w in layout.pathways}
+    pipes = [w for w in layout.pathways if carriers[w.name][0] == "conduit"]
+    out = []
+    ends = [(w, i, w.points[-i]) for w in pipes for i in (0, 1)]
+    for a, b in itertools.combinations(ends, 2):
+        if a[0] is b[0] or math.dist(a[2], b[2]) > SNAP_MM or a[0].service != b[0].service:
+            continue
+        if abs(a[0].elevation_mm - b[0].elevation_mm) > SNAP_MM:
+            continue
+        met = [e for e in ends if math.dist(e[2], a[2]) <= SNAP_MM
+               and abs(e[0].elevation_mm - a[0].elevation_mm) <= SNAP_MM]  # fmt: skip
+        if len(met) == 2:
+            before = {0: a[0].points[1], 1: a[0].points[-2]}[a[1]]
+            after = {0: b[0].points[1], 1: b[0].points[-2]}[b[1]]
+            out.append(((a[0].name, a[1]), (b[0].name, b[1]), 0.0, _turn_deg(before, a[2], after)))
+    climbs = {lk.base: lk for lk in _links(layout, carriers)
+              if carriers[lk.ends.name][0] == "conduit"}  # fmt: skip
+    if climbs:
+        turn = {c.key: c.angle_deg or 90.0 for c in components(layout) if c.vertical}
+        for base, lk in climbs.items():
+            one, two = ((w.name, int(math.dist(w.points[0], lk.point) > SNAP_MM))
+                        for w in (lk.ends, lk.other))  # fmt: skip
+            deg = turn.get(f"fitting:{base}:top", 90.0)
+            rise = abs(lk.ends.elevation_mm - lk.other.elevation_mm)
+            out.append((one, two, rise / math.sin(math.radians(deg)) - (
+                0.0 if deg == 90 else rise / math.tan(math.radians(deg))), 2 * deg))  # fmt: skip
+    return out
+
+
+def pull_runs(layout: Layout) -> list[tuple[tuple[str, ...], list[tuple[str, str, float, float]]]]:
+    """Every conduit run of a layout, end to end: the pathways it is made of, and its sections
+    between pull points, as ``pull_sections`` gives them. Where one conduit runs on into another,
+    on its own level or up or down to another one, a cable is pulled through both, so their
+    lengths and bends add up, with those of the climb."""
+    from .components import carrier_of
+
+    joined = {}
+    for a, b, length, turn in _conduit_ends(layout):
+        joined[a], joined[b] = (b, length, turn), (a, length, turn)
+    names = [w.name for w in layout.pathways if carrier_of(w)[0] == "conduit"]
+    out, done = [], set()
+    for name in names:
+        if name in done:
+            continue
+        end, seen = (name, 0), {name}  # back to where the run starts
+        while end in joined and joined[end][0][0] not in seen:
+            other, side = joined[end][0]
+            seen.add(other)
+            end = (other, 1 - side)
+        extra = bends = 0.0
+        run: list[str] = []
+        sections: list[tuple[str, str, float, float]] = []
+        while True:
+            one = pull_sections(layout, end[0])
+            if end[1]:  # drawn the other way
+                one = [(b, a, length, turn) for a, b, length, turn in reversed(one)]
+            if sections:
+                (a0, _, len0, turn0), (_, b1, len1, turn1) = sections.pop(), one.pop(0)
+                one.insert(0, (a0, b1, round(len0 + extra / 1000 + len1, 3),
+                               round(turn0 + bends + turn1, 1)))  # fmt: skip
+            sections += one
+            run.append(end[0])
+            done.add(end[0])
+            to = joined.get((end[0], 1 - end[1]))
+            if to is None or to[0][0] in done:
+                break
+            end, extra, bends = to
+        out.append((tuple(run), sections))
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with the horizontal pathway: its ``kind`` (``duplicate``, ``outlet``,
@@ -572,23 +650,25 @@ def check(layout: Layout, *, rules_slug: str = "tia-569",
                     "support", f"J-hooks on {w.name} are {spacing:g} m apart; an open cable "
                     f"pathway is supported at least every {r.max_support_m:g} m.", (w.name,),
                     source=r.source))  # fmt: skip
-        if carrier == "conduit":
-            for a, b, length, bends in pull_sections(layout, w.name):
-                if w.service == "power":
-                    if bends > NEC_MAX_BENDS_DEG:
-                        out.append(Problem(
-                            "pull", f"Conduit {w.name} has {bends:g}° of bends from {a} to {b}; "
-                            f"put a pull box in so each section has at most "
-                            f"{NEC_MAX_BENDS_DEG:g}°.", (w.name,),
-                            source="NEC 344.26, 352.26 and 358.26: bends between pull points "
-                                   "(needs validation, pending)"))  # fmt: skip
-                    continue
-                if length > r.max_pull_m or bends > r.max_bends_deg:
+    ways = {w.name: w for w in layout.pathways}
+    for run, sections in pull_runs(layout):
+        name = run[0]
+        for a, b, length, bends in sections:
+            if ways[name].service == "power":
+                if bends > NEC_MAX_BENDS_DEG:
                     out.append(Problem(
-                        "pull", f"Conduit {w.name} runs {length:g} m with {bends:g}° of bends "
-                        f"from {a} to {b}; put a pull box in so each section is at most "
-                        f"{r.max_pull_m:g} m and {r.max_bends_deg:g}°.", (w.name,),
-                        source=r.source))  # fmt: skip
+                        "pull", f"Conduit {name} has {bends:g}° of bends from {a} to {b}; "
+                        f"put a pull box in so each section has at most "
+                        f"{NEC_MAX_BENDS_DEG:g}°.", run,
+                        source="NEC 344.26, 352.26 and 358.26: bends between pull points "
+                               "(needs validation, pending)"))  # fmt: skip
+                continue
+            if length > r.max_pull_m or bends > r.max_bends_deg:
+                out.append(Problem(
+                    "pull", f"Conduit {name} runs {length:g} m with {bends:g}° of bends "
+                    f"from {a} to {b}; put a pull box in so each section is at most "
+                    f"{r.max_pull_m:g} m and {r.max_bends_deg:g}°.", run,
+                    source=r.source))  # fmt: skip
     names = {w.name: w for w in layout.pathways}
     for box in items:
         if not isinstance(box, PullBox):

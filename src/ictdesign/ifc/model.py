@@ -500,6 +500,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         r = c.product.outer_mm / 2
         if c.kind == "bend" and c.radius_mm:
             return (_elbow_shape(c, r),)
+        if c.vertical and c.radius_mm:
+            return (_climb_shape(c, r),)
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
     if c.vertical:
         if detail == "fine" and c.carrier == "basket":
@@ -710,6 +712,39 @@ def _elbow_shape(c: Component, r: float) -> Geometry:
     return Geometry("mesh", points=tuple(points), faces=tuple(faces))
 
 
+def _climb_shape(c: Component, r: float) -> Geometry:
+    """A conduit elbow that turns up or down, in the fitting's frame: x along its level arm."""
+    turn = math.radians(90.0 if c.angle_deg is None else c.angle_deg)
+    rc, way = (c.radius_mm or 0.0) + r, 1.0 if c.vertical == "up" else -1.0
+    n = max(4, math.ceil(math.degrees(turn) / 7.5))
+    path = [(c.reach_mm - rc * math.sin(turn * i / n), r + way * rc * (1 - math.cos(turn * i / n)))
+            for i in range(n + 1)]  # fmt: skip
+    ways = [(-math.cos(turn * i / n), way * math.sin(turn * i / n)) for i in range(n + 1)]
+    return _upright_tube(path, ways, r, c.product.width_mm / 2)
+
+
+def _upright_tube(path: Sequence[tuple[float, float]], ways: Sequence[tuple[float, float]],
+                  r: float, bore: float) -> Geometry:  # fmt: skip
+    """A tube of outside radius ``r`` along a path in the xz plane that heads each of ``ways``."""
+    from .write import _circle
+
+    loops = [_circle(r, 0.0, 0.0), _circle(bore, 0.0, 0.0)[::-1]]
+    ring = [p for loop in loops for p in loop]
+    n, k = len(ring), len(loops[0])
+    points = [(_r(px - q * dz), _r(y), _r(pz + q * dx))
+              for (px, pz), (dx, dz) in zip(path, ways, strict=True) for y, q in ring]  # fmt: skip
+    last = n * (len(path) - 1)
+    faces: list[tuple] = [(tuple(range(k)), (tuple(range(k, n)),)),
+             (tuple(reversed(range(last, last + k))),
+              (tuple(reversed(range(last + k, last + n))),))]  # fmt: skip
+    for b in range(0, last, n):
+        for lo, hi in ((0, k), (k, n)):
+            for i in range(lo, hi):
+                j = i + 1 if i + 1 < hi else lo
+                faces.append(((b + i, b + n + i, b + n + j, b + j), ()))
+    return Geometry("mesh", points=tuple(points), faces=tuple(faces))
+
+
 def _waterfall_shape(c: Component) -> Geometry:
     """A waterfall: a sheet that curves down from the tray's edge (x = 0, z = 0) round a
     quarter circle, out to its lip, swept across the tray's width."""
@@ -898,6 +933,10 @@ def _riser_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     t = SHEET_MM * 2
     turn = math.radians(90.0 if c.angle_deg is None else c.angle_deg)
     s, co = _r(math.sin(turn)), _r(math.cos(turn))
+    if c.carrier == "conduit":
+        (co, s), end = (math.cos(turn), math.sin(turn)), length
+        return (_upright_tube([(0.0, 0.0), (co * end, s * end)], [(co, s)] * 2,
+                              c.product.outer_mm / 2, w / 2),)  # fmt: skip
     if detail == "fine" and c.carrier == "basket":  # a level length of wires, turned up
 
         def up(q: Point3) -> Point3:
