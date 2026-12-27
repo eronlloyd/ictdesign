@@ -41,7 +41,8 @@ hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and say
 ``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
 and compares what they do to the trays, and ``planning.floor.cable_bom`` counts the cables to buy
 by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
-where busy flows cross in the trays.
+where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
+two MDAs run apart.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
 the open floor left. ``planning.floor.doors`` says what each door is for, checks it against the
 corridors and measures the walk from the check-in door to every pod.

@@ -111,7 +111,7 @@ class Measure:
 
 
 _MEASURES: dict[str, Measure] = {}
-_OF_CABLES = ("tray_fill_pct", "limit_used_pct", "cable_length_m")
+_OF_CABLES = ("tray_fill_pct", "limit_used_pct", "cable_length_m", "shared_tray_m")
 
 
 def measure(unit: str) -> Callable[[Callable[..., float]], Callable[..., float]]:
@@ -229,6 +229,28 @@ def cable_length_m(study: TrayStudy, assembly: str = "*", stat: str = "max") -> 
     if stat == "mean":
         return total / sum(n for _, n in runs) if runs else 0.0
     raise RuleError(f"cable_length_m: stat is max, mean or total, not {stat!r}.")
+
+
+@measure("m")
+def shared_tray_m(study: TrayStudy, a: str, b: str) -> float:
+    """The length of tray that carries cables of two groups of racks, such as the trunks of two
+    MDAs, in any tray tier (``planning.floor.diverse_paths``).
+
+    Parameters
+    ----------
+    study
+        The tray study.
+    a, b
+        The names of the racks in each group; ``*`` stands for any letters (``"MDA-A*"``).
+
+    Returns
+    -------
+    float
+        The length in meters; 0 when they share none.
+    """
+    from .diverse_paths import shared_m
+
+    return shared_m(study, a, b)
 
 
 @measure("racks")
