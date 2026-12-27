@@ -42,6 +42,7 @@ from ...spaces.floor import G, Keepout, Layout, PlacedRack, rect
 from ...spaces.keys import rack_name
 from ...units import UnitError, length_mm
 from .open_floor import _corridors, _rectangles
+from .outline import outside
 from .rules import RuleError
 from .walks import _doorstep, _merged, _outside, _whole, walks
 
@@ -753,8 +754,18 @@ def add_grid(d: Drawing, layout: Layout, grid: FloorGrid | None = None, *,
     size = min(max(0.008 * (x1 - x0), 140), 300)
     xs, ys = grid.lines()
     look: dict[str, Any] = {"stroke": "#c9ccd2", "width": 6, "layer": layer}
-    d.add(*(Line(x, y0, x, y1, **look) for x in xs[1:-1]))
-    d.add(*(Line(x0, y, x1, y, **look) for y in ys[1:-1]))
+    gone = outside(layout.floor.outline)
+
+    def pieces(at: float, axis: int, lo: float, hi: float) -> list[tuple[float, float]]:
+        """A line of the grid, across at ``at`` and along ``axis``, where there is floor."""
+        out, begin = [], lo
+        for g in sorted((g for g in gone if g[1 - axis] < at < g[3 - axis]), key=lambda g: g[axis]):
+            out.append((begin, g[axis]))
+            begin = g[axis + 2]
+        return [(a, b) for a, b in (*out, (begin, hi)) if a < b]
+
+    d.add(*(Line(x, a, x, b, **look) for x in xs[1:-1] for a, b in pieces(x, 1, y0, y1)))
+    d.add(*(Line(a, y, b, y, **look) for y in ys[1:-1] for a, b in pieces(y, 0, x0, x1)))
     step = next((n for n in (1, 2, 5, 10, 20, 50) if n * grid.tile_mm >= 2.6 * size), 100)
     text: dict[str, Any] = {"color": "#52514e", "layer": layer}
     walls = [bounding_box(k.outline) for k in layout.floor.keepouts if k.on_floor]

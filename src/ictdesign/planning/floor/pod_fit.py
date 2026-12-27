@@ -32,13 +32,26 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
-from itertools import pairwise
+from itertools import pairwise, product
 
 from .mirror import mirror_room
 from .pods import PodPlan, PodRacks, PodTrays, pod_plans
-from .rows import Room, Row, RowPlan, Spacing, Span, _gaps, _join, _less, _taken, _turns, fit_lines
+from .rows import (
+    Box,
+    Room,
+    Row,
+    RowPlan,
+    Spacing,
+    Span,
+    _gaps,
+    _join,
+    _less,
+    _taken,
+    _turns,
+    fit_lines,
+)
 from .rows import row_plans as _row_plans
 from .rules import RuleError
 
@@ -259,6 +272,43 @@ def _candidates(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int
     return sorted(out, key=lambda c: -c[0])
 
 
+def _part(room: Room, x0: int, x1: int) -> Room:
+    """The stretch of a room from ``x0`` to ``x1`` along the rows, as a room of its own."""
+
+    def boxes(every: Sequence[Box]) -> tuple[Box, ...]:
+        return tuple((max(a, x0) - x0, b, min(c, x1) - x0, d) for a, b, c, d in every
+                     if a < x1 and c > x0)  # fmt: skip
+
+    doors = [d if d.at_row_ends else replace(d, span_mm=(max(d.span_mm[0], x0) - x0,
+                                                         min(d.span_mm[1], x1) - x0))
+             for d in room.doors
+             if d.at_row_ends or (d.span_mm[0] < x1 and d.span_mm[1] > x0)]  # fmt: skip
+    return Room(x1 - x0, room.width_mm, boxes(room.columns), tuple(doors), room.turned)
+
+
+def _beside_walls(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int],
+                  ) -> list[tuple[int, RowPlan | None]]:  # fmt: skip
+    """Rows set out from each wall across the lines that stands inside the room's bounds, with a
+    corridor over it, so that the wall takes no part of a row."""
+    out: list[tuple[int, RowPlan | None]] = []
+    bare = replace(racks, mdas=0, areas=None)
+    for x in sorted({v for g in room.missing for v in (g[0], g[2]) if 0 < v < room.length_mm}):
+        halves = _Along(_part(room, 0, x), s), _Along(_part(room, x, room.length_mm), s)
+        for lines in fit_lines(room, s):
+            touched = sum(e.touched for e in lines)
+            most = _Most(bare, mda_lines, len(lines) - touched, touched)
+            one, two = (_corridors(half, bare, most) for half in halves)
+            for (n, a), (m, b) in product(one.items(), two.items()):
+                left, right = halves[0].settle(a), halves[1].settle(b)
+                if left is None or right is None:
+                    continue
+                rows = (*left, *(Row(r.x_mm + x, r.cabinets) for r in right))
+                wide = rows[len(left)].x_mm - left[-1].x_mm - s.long_mm(left[-1].cabinets)
+                if s.corridor_mm[0] <= wide <= s.corridor_mm[1]:
+                    out.append((n + m, RowPlan(room, s, lines, rows)))
+    return out
+
+
 def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | None = None, *,
              mda_lines: Sequence[int] = (1, 2)) -> PodFit:  # fmt: skip
     """Rows, pods, MDAs and trays for the most pods in a room, and the most it could ever hold.
@@ -293,6 +343,9 @@ def fit_pods(room: Room, spacing: Spacing, racks: PodRacks, trays: PodTrays | No
                         f"each in one row, {racks.network_racks} network racks and "
                         f"{racks.mdas} MDAs.")  # fmt: skip
     at_most = todo[0][0]
+    if room.missing:
+        todo = sorted([*_beside_walls(room, spacing, racks, mda_lines), *todo],
+                      key=lambda c: -c[0])  # fmt: skip
     found: list[PodPlan] = []
     why: RuleError | None = None
 

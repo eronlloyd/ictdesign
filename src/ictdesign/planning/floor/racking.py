@@ -172,7 +172,10 @@ class _Group:
     def racking(self, level_mm: float, post: str, beam: str) -> Racking:
         """Its posts and beams, with the building's columns left clear."""
         columns, half = self.plan.rows.room.columns, self.half
-        areas = self.plan.rows.room.areas  # no post stands in one; beams run over it
+        room = self.plan.rows.room
+        way = self.plan.rows.spacing.wall_mm  # no post stands in the way along a wall inside
+        along = [(a - way, b - way, c + way, d + way) for a, b, c, d in room.missing]
+        areas = (*room.areas, *along)  # no post stands in one; beams run over it
         extra: dict[float, set[float]] = {}  # posts beside a column in a line: x -> its ys
         for y0, y1 in self.lines:
             for c in columns:
@@ -195,7 +198,7 @@ class _Group:
         side = tube(beam).side_mm / 2 + CLEAR_MM
         broken = [(a, b) for a, b in _pairs(stand, xs, ys)
                   if any(boxes_overlap((a[0] - side, a[1] - side, b[0] + side, b[1] + side), c)
-                         for c in columns)]  # fmt: skip
+                         for c in (*columns, *room.missing))]  # fmt: skip
         without = [(x, y) for x in xs for y in ys if (x, y) not in stand]
         if self.plan.rows.room.turned:
             xs, ys = ys, xs
@@ -219,7 +222,11 @@ class _Group:
         box = (x - half, y0, x + half, y1)
         return not any(boxes_overlap(box, b) for *_, b in self.plan.rows.positions()) and not any(
             boxes_overlap(box, c)
-            for c in (*self.plan.rows.room.columns, *self.plan.rows.room.areas)
+            for c in (
+                *self.plan.rows.room.columns,
+                *self.plan.rows.room.areas,
+                *self.plan.rows.room.missing,
+            )
         )
 
 

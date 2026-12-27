@@ -82,12 +82,14 @@ from ...supports.makers_grids import GridCheck, choose
 from ...supports.strut import SupportError
 from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
 from .cameras import CameraNeeds, CameraPlan, place_cameras
+from .columns import HallColumnGrid, column_grid, columns_in, settle
 from .distribution import AreaRule, AreaRules
 from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .fabrics import ALL, Scenario
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
 from .lights import LightNeeds, LightPlan, place_lights
+from .outline import check_walls
 from .pod_cables import PodCable, _known
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
@@ -95,7 +97,7 @@ from .raised import HallRaisedFloor, RaisedHall, check_raised
 from .rows import Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
-from .search import OF_LAYOUT
+from .search import OF_LAYOUT, sizes, starts
 
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
            "HallCeiling", "HallContainment", "HallDistribution", "HallDoors", "HallEquipment",
@@ -124,7 +126,10 @@ class HallThing:
 @dataclass(frozen=True, slots=True)
 class HallRoom:
     """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or,
-    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. The
+    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. A room
+    that isn't a rectangle has an ``outline`` in place of the two sizes: its corners in order, with
+    every wall square to the building. When the columns aren't known, ``column_grid`` assumes some
+    from the longest span (``columns.HallColumnGrid``). The
     floor's rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
     ``distributed_kn_m2``, are the structural engineer's to give: a model doesn't have them."""
 
@@ -138,15 +143,29 @@ class HallRoom:
     door: tuple[HallThing, ...] = ()
     rolling_kn: float | None = None
     distributed_kn_m2: float | None = None
+    outline: tuple[tuple[float, float], ...] = ()
+    column_grid: HallColumnGrid | None = None
 
     def __post_init__(self):
         sized = self.length_mm is not None and self.width_mm is not None
+        if self.column_grid and (self.ifc or self.column):
+            known = "the model has the columns" if self.ifc else "the columns are listed"
+            raise RuleError(f"column_grid: {known}: leave one of the two out")
+        if self.outline:
+            if self.ifc or self.length_mm is not None or self.width_mm is not None:
+                raise RuleError("outline: give it in place of ifc, length_mm and width_mm")
+            try:
+                check_walls(self.outline)
+            except RuleError as e:
+                raise RuleError(f"outline: {e}") from None
+            sized = True
         if self.ifc and (self.length_mm, self.width_mm, self.column, self.door) != (
             None, None, (), ()):  # fmt: skip
             raise RuleError("the model gives the room's size, columns and doors: leave them out, "
                             "or leave out ifc")  # fmt: skip
         if not self.ifc and not sized:
-            raise RuleError("give the building model (ifc), or length_mm and width_mm")
+            raise RuleError("give the building model (ifc), or length_mm and width_mm, or an "
+                            "outline")  # fmt: skip
         if not self.ifc and (self.space or self.story):
             raise RuleError("space and story choose a part of a building model: give its ifc")
 
@@ -154,6 +173,11 @@ class HallRoom:
     def assumed(self) -> bool:
         """Whether the room is made up, with no model behind it."""
         return not self.ifc
+
+    @property
+    def corners(self) -> tuple[tuple[float, float], ...]:
+        """The corners of a room with no model behind it."""
+        return self.outline or rect(0, 0, self.length_mm or 0, self.width_mm or 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -381,8 +405,6 @@ class HallFile:
                 raise RuleError(f"room.ifc: {path} can't be used: {e}") from None
             read.floor.structure = self._carries(read.floor.structure)
             return read
-        assert r.length_mm is not None
-        assert r.width_mm is not None
         things = [
             Keepout(
                 t.name, rect(t.x_mm, t.y_mm, t.width_mm, t.depth_mm), kind, z_max_mm=t.height_mm
@@ -390,8 +412,9 @@ class HallFile:
             for kind, every in (("column", r.column), ("door", r.door))
             for t in every
         ]
-        floor = rect(0, 0, r.length_mm, r.width_mm)
-        return Layout(Floor(self.name, floor, things, self._carries(Structure()),
+        if r.column_grid:
+            things = [*columns_in(column_grid(r.column_grid, r.corners), r.corners), *things]
+        return Layout(Floor(self.name, r.corners, things, self._carries(Structure()),
                             ceiling_mm=r.ceiling_mm))  # fmt: skip
 
     def _carries(self, floor: Structure) -> Structure:
@@ -881,13 +904,19 @@ class HallFile:
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
         rules, room = rules or self.ruleset(), self.layout()
+        racks = PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas)
         if self.equipment:
             self._equipment_doors(room)
         if self.doors:
             DoorLimits.of(rules)
-        gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
-        return {"room": room, "rules": rules,
-                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas),
+        gaps: dict[str, Any] = (
+            {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
+        )
+        if self.room.column_grid and self.room.column_grid.move:
+            every = [x for size in sizes(rules, **gaps) for _, x in starts(size)]
+            room = settle(room, self.room.column_grid, every, racks, self.trays,
+                          rows_along=s.rows_along, mda_lines=s.mda_lines)  # fmt: skip
+        return {"room": room, "rules": rules, "racks": racks,
                 "cables": cables, "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps, **on}  # fmt: skip
