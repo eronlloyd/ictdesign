@@ -962,7 +962,7 @@ page for people."""
 "Standards" = ["standards/*.md"]
 "API reference" = ["reference/*.md"]
 "Design guides" = ["resources/design-guides/*.md"]
-"Reference sheets" = ["resources/index.md", "resources/reference-sheets.md"]
+"Reference sheets" = ["resources/*.md"]
 "Project" = ["roadmap.md", "contributing.md"]
 "Release notes" = ["releases/*.md"]
 

@@ -1,7 +1,8 @@
 # Resources
 
-Two kinds of reading go with the library: design guides, which teach a topic in depth over several
-pages, and reference sheets, which put one topic on one page to look up, print and pin up.
+Three kinds of reading go with the library: design guides, which teach a topic in depth over several
+pages; reference sheets, which put one topic on one page to look up, print and pin up; and cable
+sheets for NVIDIA's reference architectures.
 
 ## Design guides
 
