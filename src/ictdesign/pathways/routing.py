@@ -661,7 +661,7 @@ def fit_bends(layout: Layout, cables: Sequence[Cable]) -> Layout:
 def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                    kits: Mapping[str, float]) -> list[Problem]:  # fmt: skip
     """Bends tighter than the cables turning in them need, and drop-outs with no waterfall."""
-    from .components import OPEN_TRAYS, fitting_radius, sweep_radius
+    from .components import DROPS_OUT, fitting_radius, sweep_radius
 
     by_key = {c.key: c for c in parts}
     ways = {w.name: w for w in layout.pathways}
@@ -719,7 +719,7 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                 continue
             carrier = _carrier_of(parts, pathway)
             rk = rack_key(layout, layout.racks[rack])
-            if carrier in OPEN_TRAYS and (rk, pathway) not in falls:
+            if carrier in DROPS_OUT and (rk, pathway) not in falls:
                 bare.setdefault((rk, pathway), []).append(rc.cable.name)
                 x0, y0, x1, y1 = layout.racks[rack].box_mm
                 where[(rk, pathway)] = ((x0 + x1) / 2, (y0 + y1) / 2)

@@ -35,7 +35,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-16 rows.
+19 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -47,14 +47,17 @@ and installation guides and a project should confirm them against the product it
 | basket-field-bend-kit | Wire basket field bend hardware (bolted clamps) | bend-kit | hardware | each | [basket] | [6] |
 | basket-radius-kit | Wire basket radius kit (prefabricated turn) | radius-kit | accessory | each | [basket] | [7] |
 | hold-down-clip | Hold-down clip (tray to support) | hold-down | accessory | each | [ladder, ventilated, solid, basket, channel, wireway] | [8] |
-| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [9] |
-| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway] | [10] |
-| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [11] |
+| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [9] |
+| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [10] |
+| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [11] |
 | jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [12] |
 | waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [13] |
 | expansion-splice-kit | Expansion splice kit (two slotted plates) | splice-kit | accessory | each | [ladder, ventilated, solid, channel, basket] | [14] |
 | hinged-splice-kit | Hinged splice kit (two adjustable plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [15] |
 | bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [16] |
+| raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [17] |
+| raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [18] |
+| raceway-exit-tube | Flexible tube from an exit to the rack, 5 ft | tube | accessory | each | [raceway] | [19] |
 
 **Sources**
 
@@ -74,10 +77,13 @@ and installation guides and a project should confirm them against the product it
 14. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)
 15. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)
 16. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
+17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
+18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
+19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 7 and 27: tubes of 5, 10 and 15 ft fit the exits; a trumpet flare is the other way to finish one (needs validation, pending)
 
 ## `[[line]]`
 
-26 rows.
+31 rows.
 
 | `slug` | `on` | `part` | `quantity` | `widths_in` | `quantities` | `turns` | Source |
 |---|---|---|---|---|---|---|---|
@@ -107,6 +113,11 @@ and installation guides and a project should confirm them against the product it
 | jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [23] |
 | waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [24] |
 | hinged-turn-hinged-splice-kit | hinged-turn | hinged-splice-kit | 1 |  |  |  | [25] |
+| section-joint-raceway-junction | section-joint | raceway-junction | 1 |  |  |  | [26] |
+| fitting-arm-raceway-junction | fitting-arm | raceway-junction | 1 |  |  |  | [27] |
+| connector-raceway-junction | connector | raceway-junction | 1 |  |  |  | [26] |
+| trapeze-raceway-bracket | trapeze | raceway-bracket | 1 |  |  |  | [28] |
+| waterfall-raceway-exit-tube | waterfall | raceway-exit-tube | 1 |  |  |  | [29] |
 
 **Sources**
 
@@ -135,3 +146,7 @@ and installation guides and a project should confirm them against the product it
 23. One fastener a J-hook (needs validation, pending)
 24. Two bolts a waterfall (needs validation, pending)
 25. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)
+26. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)
+27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)
+28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)
+29. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one an exit, as our default (needs validation, pending)

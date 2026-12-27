@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
 from ..precision import IFC_DIGITS
+from ..units import in_to_mm
 from .guid import global_id
 from .mapping import resolve
 
@@ -303,6 +304,7 @@ _SEGMENT = {"ladder": ("CABLELADDERSEGMENT", ""), "runway": ("CABLELADDERSEGMENT
             "solid": ("CABLETRAYSEGMENT", "SOLID"),
             "basket": ("CABLETRAYSEGMENT", "BASKET"), "channel": ("CABLETRAYSEGMENT", "CHANNEL"),
             "wireway": ("CABLETRUNKINGSEGMENT", "WIREWAY"), "conduit": ("CONDUITSEGMENT", ""),
+            "raceway": ("CABLETRUNKINGSEGMENT", "FIBERRACEWAY"),
             "jhook": ("CABLEBRACKET", "JHOOK")}  # fmt: skip
 _FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
             "connector": ("CONNECTOR", ""), "reducer": ("REDUCER", ""),
@@ -491,6 +493,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     if c.kind == "waterfall":
         if "bottom-drop-out" in c.fitted:
             return _drop_out_shape(c)
+        if c.carrier == "raceway":
+            return _exit_shape(c)
         return (_waterfall_shape(c),)
     if c.kind == "blind-end":
         return (Geometry("box", (0.0, _r(-h), 0.0, SHEET_MM * 2, _r(2 * h), _r(d))),)
@@ -695,6 +699,24 @@ def _waterfall_shape(c: Component) -> Geometry:
     """A waterfall: a sheet that curves down from the tray's edge (x = 0, z = 0) round a
     quarter circle, out to its lip, swept across the tray's width."""
     return _across(_waterfall_ring(), -c.width_mm / 2, c.width_mm / 2)
+
+
+def _exit_shape(c: Component) -> tuple[Geometry, ...]:
+    """A fiber raceway's side exit: a hood that arches over the side wall (x = 0), closed at each
+    end, and a square tube down outside the wall."""
+    from ..pathways.components import accessories
+
+    wide, t, d = in_to_mm(accessories()[c.fitted[0]]["opening_in"]), SHEET_MM * 1.5, c.depth_mm
+    far, h = wide + 2 * t, wide / 2 + t
+    turns = [math.pi * i / 16 for i in range(17)]
+    outer = [(far * math.cos(a), d + far * math.sin(a)) for a in turns]
+    inner = [((far - t) * math.cos(a), d + (far - t) * math.sin(a)) for a in reversed(turns)]
+    ring = _loop(far, 2 * h, False)
+    tube = _hollow([(x + far / 2, y) for x, y in ring],
+                   [(x + far / 2, y) for x, y in _loop(wide, wide, False)],
+                   -wide, d, True)  # fmt: skip
+    return (_across([*outer, *inner], -h, h), _across(outer, -h, t - h), _across(outer, h - t, h),
+            tube)  # fmt: skip
 
 
 def _waterfall_ring(step_deg: float = 7.5) -> list[tuple[float, float]]:
@@ -1066,7 +1088,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
         system = "system:electrical" if c.service == "power" else "system:communication"
         named = sorted({k for w in (c.pathways or (c.pathway,)) for k in member_of.get(w, ())})
         look = "conduit" if c.carrier == "conduit" else style.get(c.service, "telecom-carrier")
-        if detail == "fine" and look == "telecom-carrier":  # close by, a tray shows its finish
+        # Close by, a tray shows its finish. Fiber raceway always does.
+        if look == "telecom-carrier" and (detail == "fine" or c.carrier == "raceway"):
             look = f"tray-{material_key(c.product)}"
         if c.kind == "segment":
             (x0, y0, z), (x1, y1, _) = c.points
@@ -1113,7 +1136,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
                     lx, ly = _local(ax, (mx - x, -(my - y)))
                     fports.append(port(c.key, len(c.arms) + 1, (_r(lx), _r(ly), _r(mz - z)),
                                        _xyz(mx, my, mz), c))  # fmt: skip
-            name = {"waterfall": f"Waterfall over {c.mount.removeprefix('rack:')}"}.get(
+            drop = "Exit" if c.carrier == "raceway" else "Waterfall"
+            name = {"waterfall": f"{drop} over {c.mount.removeprefix('rack:')}"}.get(
                 c.kind, f"{_kind_label(c.kind)}, {' and '.join(c.pathways or (c.pathway,))}"
             )
             props = [("Carrier", _label(c.carrier)), ("Pathway", _label(c.pathway)),
@@ -1450,7 +1474,7 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
         return [_pset("Pset_CableCarrierSegmentTypeCableLadderSegment", *sizes,
                       ("LadderConfiguration", ("IfcText", "straight run, rungs "
                        + ("9 in" if c.carrier == "runway" else "12 in") + " apart")))]  # fmt: skip
-    if c.carrier == "wireway":
+    if c.carrier in ("wireway", "raceway"):
         return [_pset("Pset_CableCarrierSegmentTypeCableTrunkingSegment", *sizes,
                       ("NumberOfCompartments", ("IfcInteger", 1)))]  # fmt: skip
     covered = any(a.startswith("cover") for a in c.fitted)

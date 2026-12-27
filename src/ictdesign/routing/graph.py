@@ -64,6 +64,7 @@ from ..spaces.floor import Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
+from ..units import in_to_mm
 
 ALGORITHM_VERSION = 11  # bumped whenever the same layout would give a different graph or route
 
@@ -620,7 +621,16 @@ def _drops(
         for here in heres:
             for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
-                          w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
+                          w.kind == "overhead", fall,
+                          _radius(fall, fall_radius), p.box_mm)  # fmt: skip
+
+
+def _radius(fall: Component | None, usual_mm: float) -> float:
+    """The radius cables fall over: a fiber raceway's exit has its own."""
+    from ..pathways.components import accessories
+
+    own = next((accessories()[a].get("radius_in") for a in fall.fitted), None) if fall else None
+    return usual_mm if own is None else in_to_mm(own)
 
 
 def _nearest_each_way(b: _Builder, w, point) -> list[str]:

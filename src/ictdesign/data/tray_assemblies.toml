@@ -107,7 +107,7 @@ name = "Floor stand (pedestal post and base plate)"
 kind = "stand"
 level = "accessory"
 unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit", "raceway"]
 source = "Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)"
 
 [[part]]
@@ -116,7 +116,7 @@ name = "Wall strut for a riser, with its anchors"
 kind = "strut"
 level = "accessory"
 unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "raceway"]
 source = "Ours: a riser fixed to a wall by a strut across its back at each support, cut to suit (needs validation)"
 
 [[part]]
@@ -125,7 +125,7 @@ name = "Slab anchor"
 kind = "anchor"
 level = "hardware"
 unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit", "raceway"]
 source = "A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)"
 
 [[part]]
@@ -174,6 +174,33 @@ level = "accessory"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "channel", "basket", "runway", "wireway"]
 source = "Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)"
+
+[[part]]
+slug = "raceway-junction"
+name = "Raceway junction kit"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["raceway"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)"
+
+[[part]]
+slug = "raceway-bracket"
+name = "Raceway support bracket"
+kind = "hold-down"
+level = "accessory"
+unit = "each"
+carriers = ["raceway"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)"
+
+[[part]]
+slug = "raceway-exit-tube"
+name = "Flexible tube from an exit to the rack, 5 ft"
+kind = "tube"
+level = "accessory"
+unit = "each"
+carriers = ["raceway"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 7 and 27: tubes of 5, 10 and 15 ft fit the exits; a trumpet flare is the other way to finish one (needs validation, pending)"
 
 [[line]]
 slug = "section-joint-splice-plate-kit"
@@ -367,3 +394,38 @@ on = "hinged-turn"
 part = "hinged-splice-kit"
 quantity = 1
 source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)"
+
+[[line]]
+slug = "section-joint-raceway-junction"
+on = "section-joint"
+part = "raceway-junction"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)"
+
+[[line]]
+slug = "fitting-arm-raceway-junction"
+on = "fitting-arm"
+part = "raceway-junction"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)"
+
+[[line]]
+slug = "connector-raceway-junction"
+on = "connector"
+part = "raceway-junction"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-raceway-bracket"
+on = "trapeze"
+part = "raceway-bracket"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)"
+
+[[line]]
+slug = "waterfall-raceway-exit-tube"
+on = "waterfall"
+part = "raceway-exit-tube"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one an exit, as our default (needs validation, pending)"

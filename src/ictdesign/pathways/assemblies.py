@@ -203,7 +203,7 @@ def _piece(c: Component) -> PartType:
     """The piece itself, sized by its product."""
     if c.kind in ("segment", "riser"):
         return _sized(c, "straight", "Straight section")
-    if c.kind == "blind-end" or "bottom-drop-out" in c.fitted:
+    if c.kind == "blind-end" or (c.kind == "waterfall" and c.fitted):
         slug = c.fitted[0] if c.fitted else c.kind
         return _sized(c, slug, accessories()[slug]["label"], "accessory")
     if c.kind in ("jhook", "waterfall"):

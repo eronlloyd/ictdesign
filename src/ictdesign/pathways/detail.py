@@ -104,7 +104,7 @@ def _segment(c: Component, mat: str) -> list:
         return out
     if c.carrier == "jhook":
         return out
-    closed = c.carrier in ("solid", "channel", "wireway")
+    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
     out.append(Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else "tray-open",
                        title=tip, layer="pathways/carriers"))  # fmt: skip
     pitch = RUNG_PITCH_MM.get(c.carrier)
@@ -154,7 +154,8 @@ REVIT_LINE = "#000000"  # Revit's Cable Tray object style: black, thin, at fine 
 REVIT_WIDTH = 8.0  # mm on the floor: a thin pen at a 1:50 room plan
 CARRIER_LABELS = {"ladder": "Ladder", "ventilated": "Ventilated trough", "solid": "Solid bottom",
                   "channel": "Channel", "basket": "Wire basket", "runway": "Cable runway",
-                  "wireway": "Wireway", "conduit": "Conduit"}  # fmt: skip
+                  "wireway": "Wireway", "raceway": "Fiber raceway",
+                  "conduit": "Conduit"}  # fmt: skip
 
 
 def _revit_styles(d: Drawing) -> None:
@@ -181,7 +182,7 @@ def _fitting(c: Component, mat: str) -> list:
 
     outline = fitting_outline(c)[0]
     edges = fitting_outline(_rail_line(c))[1] if c.carrier != "basket" else fitting_outline(c)[1]
-    closed = c.carrier in ("solid", "channel", "wireway")
+    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
     out: list = [Polygon(outline, style=f"bottom-{mat}" if closed else "tray-open",
                          title=f"{c.key}: "
                                f"{c.kind}" + (f", {fmt(c.radius_mm, 'radius_mm', places=0)} "
@@ -351,7 +352,7 @@ def _vertical_fitting(c: Component, mat: str) -> list:
     if c.sloped:
         turn = c.angle_deg or 0.0
         tip += f", {turn:g} degrees"
-    closed = c.carrier in ("solid", "channel", "wireway")
+    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
     pitch = RUNG_PITCH_MM.get(c.carrier)
     for i, u in enumerate(c.arms):
         n = (u[1], -u[0])
@@ -395,7 +396,7 @@ def _slope(c: Component, mat: str, n: tuple[float, float]) -> list:
 
     a, b = c.points[0][:2], c.points[1][:2]
     h = c.width_mm / 2
-    closed = c.carrier in ("solid", "channel", "wireway")
+    closed = c.carrier in ("solid", "channel", "wireway", "raceway")
     tip = f"{c.key}: riser sloping {c.angle_deg:g} degrees, {fmt(round(c.length_mm), 'length_mm')}"
     out: list = [Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else "tray-open",
                          title=tip, layer="pathways/carriers", meta=_kind("riser"))]  # fmt: skip
