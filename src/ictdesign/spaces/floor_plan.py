@@ -226,6 +226,15 @@ def _containment(d: Drawing, layout: Layout) -> None:
                            title=f"{c.label}: door"))  # fmt: skip
 
 
+def _racking(d: Drawing, layout: Layout) -> None:
+    """The beams of each racking overhead; its posts are keepouts of the floor."""
+    d.styles["racking-beam"] = Style(stroke="#495057", width=14.0, dash=True,
+                                     layer="spaces/racking")  # fmt: skip
+    for r in layout.racking:
+        for a, b in dict.fromkeys((a, b) for a, b, _ in r.beams):
+            d.add(Line(*a, *b, style="racking-beam", title=f"{r.name}: beams overhead"))
+
+
 def _swings(layout: Layout) -> dict[tuple[str, str], float]:
     """How far the doors of each aisle's containment swing out."""
     if not layout.containment:
@@ -262,6 +271,8 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
                    style="zone-label"))  # fmt: skip
     if layout.containment:
         _containment(d, layout)
+    if layout.racking:
+        _racking(d, layout)
     for sl in sections:
         (ax, ay), (bx_, by_) = sl.start, sl.end
         ux, uy = sl.direction
@@ -1186,6 +1197,9 @@ def floor_plan(
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
             ways[w.name] = d.items[at:]
+    if layout.racking:
+        d.styles["keepout-racking-post"] = Style(layer="spaces/racking", fill="#495057",
+                                                 stroke=INK, width=8.0)  # fmt: skip
     for k in sorted(fl.keepouts, key=lambda k: k.kind == "door"):  # doors go over their walls
         if k.kind == "door" and k.on_floor:
             _doorway(d, k, fl.bounds, ids.meta(keepout_key(k), "keepout"))
@@ -1466,8 +1480,10 @@ def floor_plan(
         keys.append(("keepout-working-space", "Electrical working space"))
     if any(k.on_floor and k.kind == "door" for k in fl.keepouts):
         keys.append(("door-mark", "Doorway"))
-    if any(k.on_floor and k.kind != "door" for k in fl.keepouts):
+    if any(k.on_floor and k.kind not in ("door", "racking-post") for k in fl.keepouts):
         keys.append(("keepout", "Keepout"))
+    if layout.racking:
+        keys += [("keepout-racking-post", "Racking post"), ("racking-beam", "Racking beam")]
     if any(not k.on_floor for k in fl.keepouts):
         keys.append(("keepout-overhead", "Overhead keepout"))
     for kind in dict.fromkeys(z.kind for z in layout.zones):

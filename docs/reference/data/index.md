@@ -114,6 +114,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
+| [`racking.toml`](racking.md) | tube, steel, rule | 17 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |

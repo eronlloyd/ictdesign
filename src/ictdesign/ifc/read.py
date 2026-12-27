@@ -666,9 +666,17 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
                                        tenant=rp.get("Tenant", ""), facility_id=e.tag,
                                        space=spaces.get(e.space)))  # fmt: skip
 
+    from ..pathways.racking import put_up
     from ..spaces.hall import Containment, CoordinationZone
+    from ..supports.racking import Racking
 
     for e in model.elements:
+        r = _props(e).get("ICT_Racking")
+        if r is not None:
+            xs, ys, levels, out_xy = (tuple(float(v) for v in r.get(k, "").split())
+                                      for k in ("Xs", "Ys", "Levels", "Without"))  # fmt: skip
+            without = tuple(zip(out_xy[::2], out_xy[1::2], strict=True))
+            layout = put_up(layout, Racking(e.name, xs, ys, levels, r["Post"], r["Beam"], without))
         c = _props(e).get("ICT_Containment")
         if c is not None:
             layout.containment.append(Containment(c["RowA"], c["RowB"], c.get("Kind", "cold"),

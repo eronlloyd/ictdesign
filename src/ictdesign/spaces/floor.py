@@ -53,6 +53,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.firestop import RatedBarrier
     from ..pathways.systems import PathwaySystem
     from ..routing.rules import Plenum
+    from ..supports.racking import Racking
     from .backbone import Riser
     from .bonding import Bond, Busbar
     from .entrance import Demarc, EntranceCable, EntranceConduit, Protector
@@ -527,6 +528,7 @@ class Layout:
     enclosures: list[Enclosure] = field(default_factory=list)  # closures, TEs, ZDAs
     risers: list[Riser] = field(default_factory=list)
     profile: str = ""  # a spaces.hall aisle profile, such as "ocp-ml"; "" checks none
+    racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else

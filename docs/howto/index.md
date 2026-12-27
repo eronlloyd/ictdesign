@@ -105,6 +105,9 @@ package covers.
 - [Compare two hall layouts](compare-hall-layouts.md): what a hall's layout yields, in GPUs,
   megawatts and white space used, what limited its count, and two layouts side by side: tray fill,
   cable lengths, walks and floor load, on sheets to hand over.
+- [Carry a pod's trays on racking](pod-racking.md): racking that stands on the floor over a pod,
+  holds every tray at its full rated load and frames the aisle containment: its checks, the load
+  under each post, a drawing, and its parts.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
