@@ -39,7 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -316,6 +316,7 @@ RAIL_MM = (38.0, 9.5)  # runway stringer, 1.5 by 3/8 in, for drawing
 RUNG_MM = 25.0
 
 
+BUSHING_MM = 12.0  # how thick and how far past a sleeve a bushing is, for drawing only
 BOX_MARGIN_MM = 25.0  # a pull box's depth past its conduit each side, for drawing only
 
 
@@ -1207,7 +1208,7 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
                        key=lambda c: min(math.dist(p[:2], at) for p in c.points))  # fmt: skip
             fitted.setdefault(held.key, []).append(end)
     result: list[Element] = []
-    for e in [*out, *_pull_boxes(layout, occ, schema)]:
+    for e in [*out, *_pull_boxes(layout, occ, schema), *_sleeves(layout, schema)]:
         o = occ.get(e.key) if not e.parent else None
         if o is None:
             result.append(e)
@@ -1289,6 +1290,94 @@ def _pull_boxes(layout: Layout, occ: dict, schema: str) -> list[Element]:
             psets=(_pset("ICT_PullBox", ("Pathway", _label(w.name)),
                          ("Size", ("IfcPositiveLengthMeasure", _r(side)))),),
             systems=("system:electrical" if power else "system:communication",)))  # fmt: skip
+    return out
+
+
+def _hollow(outer: Sequence[tuple[float, float]], inner: Sequence[tuple[float, float]],
+            start: float, stop: float, up: bool) -> Geometry:  # fmt: skip
+    """A solid with a way through it: two loops, both the same way round, swept along x (loops of y
+    and z), or up (loops of x and y)."""
+    ring = [*outer, *inner]
+    n, k = len(ring), len(outer)
+
+    def at(s: float, p: tuple[float, float]) -> Point3:
+        return (_r(p[0]), _r(p[1]), _r(s)) if up else (_r(s), _r(p[0]), _r(p[1]))
+
+    points = tuple(at(s, p) for s in (start, stop) for p in ring)
+    a, b = tuple(range(k)), tuple(range(k, n))
+    faces: list[tuple[tuple[int, ...], tuple[tuple[int, ...], ...]]] = [
+        (a[::-1], (b,)), (tuple(i + n for i in a), (tuple(i + n for i in b[::-1]),))]  # fmt: skip
+    for loop, out in ((a, True), (b, False)):
+        for i, j in zip(loop, (*loop[1:], loop[0]), strict=True):
+            side = (i, j, j + n, i + n)
+            faces.append((side if out else side[::-1], ()))
+    return Geometry("mesh", points=points, faces=tuple(faces))
+
+
+def _loop(wide: float, high: float, ring: bool, u: float = 0.0) -> list[tuple[float, float]]:
+    """A circle or a rectangle about a point, counterclockwise."""
+    if ring:
+        steps = [2 * math.pi * i / 32 for i in range(32)]
+        return [(u + wide / 2 * math.cos(t), wide / 2 * math.sin(t)) for t in steps]
+    w, h = wide / 2, high / 2
+    return [(u - w, -h), (u + w, -h), (u + w, h), (u - w, h)]
+
+
+def _sleeves(layout: Layout, schema: str) -> list[Element]:
+    """The layout's sleeves and firestop devices that name their product, each a carrier segment
+    through the barrier, with its plates against both faces."""
+    from ..pathways.components import product
+    from ..pathways.drops import Sleeve
+    from ..pathways.sleeves import cover_mm, device, length_mm, plate_of
+
+    out = []
+    for s in layout.pathway_items:
+        if not isinstance(s, Sleeve) or not s.product:
+            continue
+        long, up, shapes = length_mm(s), s.barrier == "floor", []
+        plain = s.product.startswith("conduit:")
+        pre, obj = resolve(schema, "IfcCableCarrierSegment",
+                           "CONDUITSEGMENT" if plain else "USERDEFINED",
+                           object_type="" if plain else "FIRESTOPDEVICE")  # fmt: skip
+        mid = -s.barrier_mm / 2 if up else 0.0  # a floor's top is at the sleeve's height
+        ends = mid - long / 2, mid + long / 2
+        opening = (_r(s.diameter_mm),) * 2
+        if plain:
+            p = product(s.product)
+            opening = (_r(p.outer_mm),) * 2
+            bore = _loop(p.width_mm, 0, True)
+            shapes.append(_hollow(_loop(p.outer_mm, 0, True), bore, *ends, up))
+            rim = _loop(p.outer_mm + BUSHING_MM, 0, True)
+            shapes += [_hollow(rim, bore, at, at + BUSHING_MM, up)
+                       for at in (ends[0] - BUSHING_MM / 2, ends[1] - BUSHING_MM / 2)]  # fmt: skip
+        else:
+            d, plate = device(s.product), plate_of(s)
+            (w, h), (iw, ih) = d.outer_mm, d.inner_mm
+            pitch = w + 1.0
+            for i in range(s.ways):
+                u = (i - (s.ways - 1) / 2) * pitch
+                shapes.append(
+                    _hollow(_loop(w, h, d.round, u), _loop(iw, ih, d.round, u), *ends, up)
+                )
+            whole = pitch * s.ways - 1.0
+            size = cover_mm(s.product, s.ways, s.barrier)
+            opening = plate.opening_mm if plate else (whole, h)
+            faces = mid - s.barrier_mm / 2 - SHEET_MM, mid + s.barrier_mm / 2
+            sheet, hole = _loop(*size, d.round), _loop(whole, h, d.round)
+            shapes += [_hollow(sheet, hole, at, at + SHEET_MM, up) for at in faces]
+        a = math.radians(s.facing_deg)
+        out.append(Element(
+            f"sleeve:{s.tag}", "IfcCableCarrierSegment", pre, obj, f"{s.kind.capitalize()} {s.tag}",
+            _xyz(s.x_mm, s.y_mm, s.elevation_mm or 0.0), (_r(math.cos(a)), _r(math.sin(a))),
+            tag=s.tag, geometry=tuple(shapes), style="conduit" if plain else "firestop",
+            psets=(_pset("ICT_Sleeve", ("Product", _label(s.product)),
+                         ("Ways", ("IfcInteger", s.ways)), ("Barrier", _label(s.barrier)),
+                         ("Rated", ("IfcBoolean", s.rated)),
+                         ("Length", ("IfcPositiveLengthMeasure", _r(long))),
+                         ("BarrierThickness", ("IfcLengthMeasure", _r(s.barrier_mm))),
+                         ("OpeningWidth", ("IfcPositiveLengthMeasure", _r(opening[0]))),
+                         ("OpeningHeight", ("IfcPositiveLengthMeasure", _r(opening[1])))),),
+            systems=("system:communication",)))  # fmt: skip
     return out
 
 

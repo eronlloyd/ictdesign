@@ -136,6 +136,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`security_mounting.toml`](security_mounting.md) | band, mounting | 18 |  |
 | [`security_perimeter.toml`](security_perimeter.md) | vehicle, penetration, legacy, detection, clear_zone | 17 |  |
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
+| [`sleeves.toml`](sleeves.md) | device, plate | 13 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`standards.toml`](standards.md) | topic | 24 |  |

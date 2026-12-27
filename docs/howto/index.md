@@ -67,6 +67,9 @@ package covers.
 - [Keep crossing cables apart with a cable bridge](cable-bridges.md): an optional plate over a cross
   fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a
   drawing to scale, and where in a hall one is worth a look.
+- [Take cables through a wall](cable-sleeves.md): conduit sleeves and firestop devices where cables
+  go through a wall or a floor: how many a count of cables takes with room to grow, a row of them in
+  the wall, the openings to cut, the parts to order and the 3D model.
 - [Carry a pod's trays on racking](pod-racking.md): racking that stands on the floor over a pod,
   holds every tray at its full rated load and frames the aisle containment: its checks, the load
   under each post, a drawing, and its parts.
