@@ -109,7 +109,7 @@ FS-2 T-2 east W-L-4xxx 1 h
 <!-- output: plan as firestop-plan.svg -->
 ![The trays out of TR-3 to the west and the east, each through a slot in a wall rated for one hour, with the two firestop penetrations marked](images/firestop-plan.svg)
 
-W-L-3xxx is a class of systems: cables through a wall of gypsum board. Pick a listed system from that
+W-L-4xxx is a class of systems: a cable tray through a wall of gypsum board. Pick a listed system from that
 class, follow its drawing exactly, and label it on both sides. A hole opened for one more cable and left open is
 the fault that inspectors find most often.
 
