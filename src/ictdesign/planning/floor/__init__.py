@@ -39,10 +39,11 @@ hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and say
 ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory, where busy flows
 cross in them.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
-the open floor left. ``planning.floor.search`` tries hundreds of layouts against a rule file and
-returns the best, and ``planning.floor.advice`` says which rule to change when that falls short of
-a goal (#994). ``planning.floor.hall_file`` reads all of that from one TOML file, for
-``ictutils hall-plan``.
+the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
+the doors to every row, and what stops it. ``planning.floor.search`` tries hundreds of layouts
+against a rule file and returns the best, and ``planning.floor.advice`` says which rule to change
+when that falls short of a goal (#994). ``planning.floor.hall_file`` reads all of that from one
+TOML file, for ``ictutils hall-plan``.
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

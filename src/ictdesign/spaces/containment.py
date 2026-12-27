@@ -88,20 +88,55 @@ class Closure:
 
     @property
     def leaf_mm(self) -> float:
-        """How far a door reaches out of the aisle when it swings open: half the aisle's width, as
-        it has two leaves. Nothing for sliding doors, or none."""
+        """How far a door reaches out of the aisle when it swings open: half its width, as it has
+        two leaves. Nothing for sliding doors, or none."""
         if not (self.containment.doors and self.containment.swing):
             return 0.0
+        return self.door_mm / 2
+
+    @property
+    def door_mm(self) -> float:
+        """How wide its doors are: the aisle's width, or less if the containment says so."""
         x0, y0, x1, y1 = self.box_mm
-        return ((x1 - x0) if self.upright else (y1 - y0)) / 2
+        wide = (x1 - x0) if self.upright else (y1 - y0)
+        return min(wide, self.containment.door_mm or wide)
 
     def ends(self) -> tuple[tuple[Point, Point, int], tuple[Point, Point, int]]:
-        """The line across each end, where a door stands, and which way is out: -1 is west or
-        north, 1 east or south."""
+        """The line across each end, where a door stands in the middle of it, and which way is out:
+        -1 is west or north, 1 east or south."""
         x0, y0, x1, y1 = self.box_mm
+        wide = (x1 - x0) if self.upright else (y1 - y0)
+        beside = (wide - self.door_mm) / 2
         if self.upright:
+            x0, x1 = x0 + beside, x1 - beside
             return ((x0, y0), (x1, y0), -1), ((x0, y1), (x1, y1), 1)
+        y0, y1 = y0 + beside, y1 - beside
         return ((x0, y0), (x0, y1), -1), ((x1, y0), (x1, y1), 1)
+
+    def barriers(self) -> list[tuple[Box, str]]:
+        """What it puts in the way of people and equipment, each with what it is: the wall beside
+        its doors, where they are narrower than the aisle, and its blanking."""
+        x0, y0, x1, y1 = self.box_mm
+        thick, out = 10.0, []
+        if self.containment.doors:
+            for (ax, ay), (bx, by), way in self.ends():
+                if self.upright:
+                    lo, hi = sorted((ay, ay - way * thick))
+                    parts = (x0, lo, ax, hi), (bx, lo, x1, hi)
+                else:
+                    lo, hi = sorted((ax, ax - way * thick))
+                    parts = (lo, y0, hi, ay), (lo, by, hi, y1)
+                out += [(p, f"the door of {self.label}") for p in parts
+                        if p[0] < p[2] and p[1] < p[3]]  # fmt: skip
+        for b in self.blanks:
+            (ax, ay), (bx, by) = b.start, b.end
+            if self.upright:
+                u0, u1 = (ax - thick, ax) if ax == x0 else (ax, ax + thick)
+                out.append(((u0, ay, u1, by), f"the blanking of {self.label}"))
+            else:
+                v0, v1 = (ay - thick, ay) if ay == y0 else (ay, ay + thick)
+                out.append(((ax, v0, bx, v1), f"the blanking of {self.label}"))
+        return out
 
 
 def _rows(layout: Layout) -> dict[str, list[PlacedRack]]:
@@ -125,7 +160,7 @@ def _checked(kind: str) -> str:
 
 def close_aisles(layout: Layout, kind: str = "cold", *, rows: str = "*",
                  height_mm: float | None = None, roof: bool = True, doors: bool = True,
-                 swing: bool = False) -> Layout:  # fmt: skip
+                 swing: bool = False, door_mm: float | None = None) -> Layout:  # fmt: skip
     """The layout with every hot, or every cold, aisle closed.
 
     Parameters
@@ -142,6 +177,8 @@ def close_aisles(layout: Layout, kind: str = "cold", *, rows: str = "*",
         Whether it has a roof, and doors at its ends.
     swing
         Whether the doors swing out into the corridor rather than slide.
+    door_mm
+        How wide the doors at each end are; as wide as the aisle when left out.
 
     Returns
     -------
@@ -160,7 +197,7 @@ def close_aisles(layout: Layout, kind: str = "cold", *, rows: str = "*",
            and fnmatchcase(names[a], rows) and fnmatchcase(names[b], rows)]  # fmt: skip
     title = f"{kind.capitalize()} aisle "
     first = 1 + sum(c.label.startswith(title) for c in layout.containment)
-    made = [Containment(a, b, kind, height_mm, roof, doors, f"{title}{i}", swing)
+    made = [Containment(a, b, kind, height_mm, roof, doors, f"{title}{i}", swing, door_mm)
             for i, (a, b) in enumerate(new, first)]  # fmt: skip
     return replace(layout, containment=[*layout.containment, *made])
 
