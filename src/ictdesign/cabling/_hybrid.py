@@ -65,6 +65,7 @@ from .assemblies import (
     Breakout,
     Conductors,
     End,
+    _ToScale,
     breakout_rows,
     power_row,
 )
@@ -721,7 +722,8 @@ def _legs(h: Hybrid, side: str) -> list[list[_Leg]]:
 
 
 def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
-                   slack_over_m: float | None = SLACK_OVER_M) -> Drawing:  # fmt: skip
+                   slack_over_m: float | None = SLACK_OVER_M,
+                   to_scale: _ToScale | None = None) -> Drawing:  # fmt: skip
     """The hybrid from the side, cable length not to scale: one shared jacket, its line and
     part number on it, breaking out at each end into the fiber unit's leg, splitting into its
     cords and plugs (drawn as ``assemblies.assembly_drawing`` draws them), and a leg for each
@@ -730,7 +732,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     resistance.
 
     ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly. A hybrid
-    longer than ``slack_over_m`` coils its jacket, as ``assembly_drawing`` coils a cable."""
+    longer than ``slack_over_m`` coils its jacket, as ``assembly_drawing`` coils a cable.
+    ``to_scale`` is how ``assembly_pages`` has the jacket drawn."""
     if detail not in ("detailed", "simple"):
         raise HybridError("detail is detailed or simple.")
     from ..draw import (
@@ -849,6 +852,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     coil_mm = (2 * rc_jacket + 8 + 14 + (loops - 1) * max(1.5 * jacket_w + 0.8, 0.25 * rc_jacket)
                if loops else 0.0)  # fmt: skip
     jacket_mm = max(JACKET_MM, coil_mm)
+    if to_scale:
+        jacket_mm = max(jacket_mm, to_scale.cable_mm(h.length_m))
     xa = 22.0  # end A's mating faces
     ea = xa + len_a  # its boots
     fa = ea + cord_mm + unit_run  # end A's furcation
@@ -856,10 +861,14 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     eb = fb + unit_run + cord_mm  # end B's boots
     xb = eb + len_b  # its mating faces
     width = xb + 22.0
+    text_w = width
+    if to_scale:
+        text_w = min(width, to_scale.text_width((fa + fb - coil_mm) / 2))
+    length_note = "cable to scale" if to_scale else "cable length not to scale"
 
     out = Drawing(units="mm", stroke=0.35, font=3.0, title=h.name,
                   desc=f"{describe(h)} ({h.part_number}). One jacket, broken out at each end "
-                  "into a leg for each unit. Cable length not to scale.")  # fmt: skip
+                  f"into a leg for each unit. {length_note.capitalize()}.")  # fmt: skip
     styles = {
         "label": Style(color=INK), "quiet": Style(color=MUTED),
         "jacket-edge": Style(stroke="#5f5e58", width=jacket_w),
@@ -882,13 +891,16 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     top = max(18.0, 2 * rc_jacket + jacket_w / 2 + 14 - mid) if loops else 18.0
     out.add(Text(0, 0, describe(h), 3.2, anchor="start", style="label"))
     out.add(Text(0, 6, f"{h.part_number} · one jacket, {h.length:g} {h.length_unit} · "
-                 "cable length not to scale", 2.6, anchor="start", style="quiet"))  # fmt: skip
+                 f"{length_note}", 2.6, anchor="start", style="quiet"))  # fmt: skip
 
     # (points, style, least bend radius, drawn OD), each drawn outline first
     runs: list[tuple[tuple, str, float, float]] = []
     meta = Meta(id=h.part_number, kind="hybrid",
                 data=(("line", describe(h)), ("part-number", h.part_number)))  # fmt: skip
-    runs.append((slack_coil(fa, fb, top + mid, loops, jacket_w, rc_jacket), "jacket",
+    coiled = slack_coil(fa, fb, top + mid, loops, jacket_w, rc_jacket)
+    if to_scale:
+        to_scale.drew(fa, fb, coiled, top + mid)
+    runs.append((coiled, "jacket",
                  jacket_bend.installed.radius_mm, jacket_w))  # fmt: skip
 
     def side_view(side: str) -> None:
@@ -999,14 +1011,14 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
     if power_bend is not None:
         parts.append(f"power conductors R {length_text(power_bend.installed.radius_mm)}")
     note = f"Least bend radius: {'; '.join(parts)}. Bends drawn 1:1, none tighter."
-    for line in wrap(note, 2.6, width):
+    for line in wrap(note, 2.6, text_w):
         out.add(Text(0, y, line, 2.6, anchor="start", style="quiet"))
         y += 4.5
     y += 3
     for kind, u in units.items():
         if fine[kind]:
             y = draw_faces(out, u, xa + 10, xb - 10, y)
-        y = draw_lane_map(out, u, 0, y, width, heading=f"{_KIND_NAMES[kind]} unit · ") + 8
+        y = draw_lane_map(out, u, 0, y, text_w, heading=f"{_KIND_NAMES[kind]} unit · ") + 8
     if h.conductors:
         out.add(Text(0, y, "DC power pairs, bare ends", 3.0, anchor="start", style="label"))
         y += 6

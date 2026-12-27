@@ -70,6 +70,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from typing import Literal
@@ -1085,7 +1086,8 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
                   scale: float = 10.0, dims: str | set[int] = "cables",
                   wavelength_nm: int | None = None, title: str = "", mhz: float | None = None,
                   overlap_mm: float = 6.0, coil_over_m: float = 15.0,
-                  min_cable_mm: float = 60.0) -> list[Drawing]:  # fmt: skip
+                  min_cable_mm: float = 60.0,
+                   sheets: Sequence[str] = ()) -> list[Drawing]:  # fmt: skip
     """The channel drawn at ``scale`` millimeters of paper per meter of cable (10: 1:100)
     and spread over pages of ``paper`` (``draw.paginate``), cut only along plain cable, never
     through a plug, a part, a label, a bend or a coil.
@@ -1125,6 +1127,8 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
         The length past which a run is coiled; ``math.inf`` for none.
     min_cable_mm
         The least length a cable is drawn, on paper.
+    sheets
+        The sheet numbers the pages go on in a sheet set, as ``draw.paginate`` takes them.
 
     Returns
     -------
@@ -1155,7 +1159,7 @@ def channel_pages(ch: Channel, paper: str = "letter", *, orientation: str = "lan
     return paginate(d, paper, orientation=orientation, at=at, keep=stretched,
                     title=title or ch.name or "Cable channel",
                     scale_label=_page_scale(scale, coil_over_m, min_cable_mm),
-                    overlap_mm=overlap_mm, anchor="channel")  # fmt: skip
+                    overlap_mm=overlap_mm, anchor="channel", sheets=sheets)  # fmt: skip
 
 
 def _ports(ports: list[int]) -> str:

@@ -33,7 +33,6 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from ..._compat import keywords
 from ...cabling.catalog import Vendor
 from ...data import rows
 from ...draw.sheets import Column, Table
@@ -160,7 +159,6 @@ def parts(kind: str = "") -> tuple[PonPart, ...]:
     return tuple(p for p in _parts().values() if kind in ("", p.kind))
 
 
-@keywords("part_number", "vendor", "vendor_part", "price", "currency", "lead_time_days")
 def part(slug: str, *, part_number: str = "", vendor: str = "", vendor_part: str = "",
          price: float | None = None, currency: str = "USD",
          lead_time_days: int | None = None) -> PonPart:  # fmt: skip
@@ -211,7 +209,6 @@ def _ratio(p: PonPart) -> str:
     return p.name.replace("PON splitter", "Splitter")
 
 
-@keywords("quantities")
 def order(odns: Mapping[str, Odn], chosen: Iterable[PonPart] = (), *,
           quantities: Mapping[str, int] | None = None) -> list[OrderLine]:  # fmt: skip
     """What to buy for a plan: ``schedules.bom`` with the parts you chose in it.
@@ -271,7 +268,6 @@ def order(odns: Mapping[str, Odn], chosen: Iterable[PonPart] = (), *,
     return lines
 
 
-@keywords("text_mm", "title")
 def order_table(lines: Iterable[OrderLine], *, text_mm: float = 2.0,
                 title: str = "Order list") -> Table:  # fmt: skip
     """An order as a ``draw.sheets.Table``, with your purchasing fields.

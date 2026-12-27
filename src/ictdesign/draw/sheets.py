@@ -512,32 +512,58 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
         return names[name]
 
     out: list = []
-    run: list = []  # the shapes of the linked group being folded
-    linked: Group | Use | None = None  # that group (or placed component)
-    for it, inner, layer, link in _walk_links(src, src.items, IDENTITY, "0", None):
-        if link is not linked:
-            if run and linked is not None:
-                out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
-            run, linked = [], link
-        if not _shown_at(src, it, (t @ inner).scale_factor / _unit_mm(src)):
+    run: list = []  # the shapes of the linked or clipped group being folded
+    linked: Group | Use | None = None  # the linked group (or placed component)
+    clipped: Box | None = None  # what shows of the clipped one, on the sheet
+
+    def close() -> None:
+        if not run:
+            return
+        if linked is not None:
+            out.append(Group(tuple(run), title=linked.title, meta=linked.meta, clip=clipped))
+        else:
+            out.append(Group(tuple(run), clip=clipped))
+
+    for it, inner, layer, link, shown in _walk_links(src, src.items, t, "0", None, None):
+        if link is not linked or shown != clipped:
+            close()
+            run, linked, clipped = [], link, shown
+        if not _shown_at(src, it, inner.scale_factor / _unit_mm(src)):
             continue
-        shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
-        (run if link is not None else out).extend(shapes)
-    if run and linked is not None:
-        out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
+        shapes = _fold_one(src, it, inner, layer, style_name, min_width)
+        (out if link is None and shown is None else run).extend(shapes)
+    close()
     return out
 
 
-def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
+def _shown_box(t: Transform, box: Box, outer: Box | None) -> Box | None:
+    """The clip ``box`` of a group placed by ``t``, less what ``outer`` hides; ``outer`` as it
+    is where the group is turned, as a clip can't be."""
+    if not _axis_aligned(t):
+        return outer
+    x, y, w, h = box
+    (ax, ay), (bx, by) = t.apply(x, y), t.apply(x + w, y + h)
+    x0, x1, y0, y1 = min(ax, bx), max(ax, bx), min(ay, by), max(ay, by)
+    if outer is not None:
+        ox, oy, ow, oh = outer
+        x0, x1, y0, y1 = max(x0, ox), min(x1, ox + ow), max(y0, oy), min(y1, oy + oh)
+    return (x0, y0, max(x1 - x0, 0.0), max(y1 - y0, 0.0))
+
+
+def _walk_links(src: Drawing, items, t: Transform, layer: str, link, shown: Box | None):
     """``src.walk()`` with the innermost group or placed component that links somewhere
-    (``Meta.href``) above each shape, so ``fold`` keeps the link round what it folds."""
+    (``Meta.href``) above each shape, so ``fold`` keeps the link round what it folds, and what
+    the clipped groups above it show (``Group.clip``), where ``t`` places it."""
     for it in items:
         if isinstance(it, (Group, Use)):
             inner = it.items if isinstance(it, Group) else it.component.items
             here = it if it.meta.href else link
-            yield from _walk_links(src, inner, t @ it.transform, src.layer_of(it, layer), here)
+            at = t @ it.transform
+            box = it.clip if isinstance(it, Group) else None
+            yield from _walk_links(src, inner, at, src.layer_of(it, layer), here,
+                                   _shown_box(at, box, shown) if box else shown)  # fmt: skip
         else:
-            yield it, t, src.layer_of(it, layer), link
+            yield it, t, src.layer_of(it, layer), link, shown
 
 
 def _fold_one(
