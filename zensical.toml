@@ -376,6 +376,7 @@ nav = [
       { "planning.floor.pod_cables" = "reference/planning/floor/pod_cables.md" },
       { "planning.floor.pod_fit" = "reference/planning/floor/pod_fit.md" },
       { "planning.floor.pods" = "reference/planning/floor/pods.md" },
+      { "planning.floor.racking" = "reference/planning/floor/racking.md" },
       { "planning.floor.rows" = "reference/planning/floor/rows.md" },
       { "planning.floor.rules" = "reference/planning/floor/rules.md" },
       { "planning.floor.search" = "reference/planning/floor/search.md" },

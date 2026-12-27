@@ -852,7 +852,7 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
     from time import monotonic
 
     from .planning.floor.hall_file import loads
-    from .planning.floor.hall_results import plan, results
+    from .planning.floor.hall_results import finish, plan, results
     from .planning.floor.rules import loads as rules_from
     from .planning.floor.search import search
 
@@ -874,7 +874,8 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
         by = rules_from(rules)
         until = monotonic() + SEARCH_SECONDS
         found = search(**file.request(by), stop=lambda: monotonic() > until)
-        said = results(file, by, found)
+        made = finish(file, found.designs)
+        said = results(file, by, found, made)
     except ApiError:
         raise
     except (ICTDesignError, ValueError) as e:
@@ -890,7 +891,7 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
     elif not found.designs:
         wrong.append(f"No layout found meets every limit. {found.why}".rstrip())
     if svg and found.designs:
-        racks = len(found.designs[0].layout.racks)
+        racks = len(made[0].layout.racks)
         if racks > MAX_HALL_RACKS:
             wrong.append(Problem("drawing", f"The best layout has {racks:,} cabinets, and a call "
                                  f"draws {MAX_HALL_RACKS:,} at most: ictutils hall-plan draws it.",
@@ -898,7 +899,7 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
         else:
             from .draw.svg import to_svg
 
-            said["svg"] = to_svg(plan(file, found.designs[0]), standalone=True)
+            said["svg"] = to_svg(plan(file, made[0].design, made[0]), standalone=True)
             if len(said["svg"]) > MAX_SVG_CHARS:
                 raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
                                f"{MAX_SVG_CHARS:,}: leave svg out.")  # fmt: skip

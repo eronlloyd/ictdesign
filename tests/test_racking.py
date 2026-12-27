@@ -33,6 +33,7 @@ from ictdesign.supports import racking as module
 from ictdesign.supports import racking_views
 from ictdesign.supports.racking import (
     Carried,
+    Joist,
     Racking,
     Resting,
     _frame,
@@ -189,10 +190,45 @@ def test_a_post_left_out_makes_longer_beams():
 @pytest.mark.parametrize("kw", [
     {"xs_mm": (0,)}, {"ys_mm": (1200, 0)}, {"levels_mm": ()}, {"levels_mm": (3100, 2700)},
     {"post": "hss-9x9"}, {"without": ((1, 1),)}, {"without": ((0, 0),)},
+    {"broken": (((0, 0), (4800, 0)),)}, {"joists": (Joist((1200, 0), (1200, 900)),)},
+    {"broken": (((0, 0), (2400, 0)),), "joists": (Joist((1200, 0), (1200, 1200)),)},
 ])  # fmt: skip
 def test_a_racking_that_makes_no_sense(kw):
     with pytest.raises(SupportError):
         grid(**kw)
+
+
+def test_a_joist_by_hand():
+    # A joist across the middle of a 2,400 mm bay holds 600 kg and puts half on each long beam.
+    j = Joist((1200, 0), (1200, 1200))
+    r = grid(xs_mm=(0, 2400), levels_mm=(2700,), joists=(j,))
+    q = analyze_racking(r, [Resting("T", (1200, 600), 1, 2700, 610, 600)])
+    assert not q.problems
+    w, own = 600 * G_N_PER_KG, BEAM.weight_kg_per_m * G_N_PER_KG
+    end = w / 2 + own * 1.2 / 2
+    by_hand = {"the joist": w / 2 * (0.6 - 0.61 / 4) + own * 1.2**2 / 8,
+               "the beam": end * 2.4 / 4 + own * 2.4**2 / 8}  # fmt: skip
+    bend = max(c.value for c in q.checks if c.kind == "bending")
+    assert bend == pytest.approx(max(by_hand.values()), rel=0.03)
+    steel = 4 * 2.7 * POST.weight_kg_per_m + (2 * 2.4 + 3 * 1.2) * BEAM.weight_kg_per_m
+    assert sum(p.down_kg for p in q.posts) == pytest.approx(600 + steel, abs=0.5)
+    assert {round(p.down_kg, 3) for p in q.posts} == {round(q.posts[0].down_kg, 3)}
+    assert r.crossed((0, 600), (2400, 600), 610) == [0, 1200, 2400]
+    assert sum(n for n, *_ in r.cut_list()) == 4 + 4 + 1
+    assert r.pieces[-1] == ((1200, 0), (1200, 1200), 2700)
+
+
+def test_a_beam_left_out():
+    gone = ((0, 0), (2400, 0))
+    r = grid(broken=(gone,))
+    assert len(r.beams) == len(grid().beams) - 2
+    assert not any((a, b) == gone for a, b, _ in r.beams)
+    assert r.crossed((1200, -100), (1200, 1300), 610) == [1200]
+    q = analyze_racking(r, [Carried("T", (0, 600), (4800, 600), 2700, 100, 610)])
+    assert not q.problems
+    steel = 6 * 3.1 * POST.weight_kg_per_m
+    steel += sum(math.dist(a, b) for a, b, _ in r.beams) / 1000 * BEAM.weight_kg_per_m
+    assert sum(p.down_kg for p in q.posts) == pytest.approx(480 + steel, abs=0.5)
 
 
 # --- in a layout ---------------------------------------------------------------------------------
@@ -304,10 +340,13 @@ def test_ifc_there_and_back(tmp_path):
     pytest.importorskip("ifcopenshell")
     from ictdesign.ifc import layout_from_ifc, to_ifc
 
-    room = put_up(pod(), replace(STEEL, without=((4460, 2050.8),)))
+    room = put_up(pod(), replace(STEEL, without=((4460, 2050.8),),
+                                joists=(Joist((3200, 3019.2), (3200, 4320.8)),),
+                                broken=(((1940, 2050.8), (1940, 3019.2)),)))  # fmt: skip
+    assert serialize.from_dict(serialize.to_dict(room)) == room
     f = to_ifc(room)
     assert len(f.by_type("IfcColumn")) == 11
-    assert len(f.by_type("IfcBeam")) == len(room.racking[0].beams)
+    assert len(f.by_type("IfcBeam")) == len(room.racking[0].pieces)
     f.write(str(tmp_path / "pod.ifc"))
     back = layout_from_ifc(str(tmp_path / "pod.ifc"))
     back = back[0] if isinstance(back, tuple) else back

@@ -79,7 +79,7 @@ def _plan(d: Drawing, r: Racking, result: RackingResult | None,
         d.add(Rect(box[0], box[1], box[2] - box[0], box[3] - box[1], fill=LOAD, stroke="none",
                    title=c.name))  # fmt: skip
     wide = tube(r.beam).side_mm
-    for (ax, ay), (bx, by) in dict.fromkeys((a, b) for a, b, _ in r.beams):
+    for (ax, ay), (bx, by) in dict.fromkeys((a, b) for a, b, _ in r.pieces):
         d.add(Rect(ax - wide / 2, ay - wide / 2, bx - ax + wide, by - ay + wide, fill="none",
                    stroke=STEEL, title="Beams overhead"))  # fmt: skip
     side = tube(r.post).side_mm

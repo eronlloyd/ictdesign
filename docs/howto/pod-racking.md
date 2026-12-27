@@ -164,3 +164,6 @@ This is a design aid. The structural engineer decides which code applies to rack
 trays, such as ANSI MH16.1 for storage racks, and designs it for earthquakes, with its joints, base
 plates and anchors. `result.joint_moment_n_m` is the moment each joint has to take. The parts list
 counts four anchors for each base plate, which is typical but not designed.
+
+[Stand a whole hall's trays on racking](hall-racking.md) lays out the posts and beams for every pod of a
+hall plan.
