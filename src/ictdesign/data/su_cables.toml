@@ -1,0 +1,1922 @@
+# What one scalable unit (SU) of each NVIDIA DGX SuperPOD reference architecture takes in cords
+# and optics, by fabric. Read by ictdesign.network.su_cables.
+#
+# [[architecture]]: one document: its number, version and dates (published, and updated, when
+# its web page last changed), the nodes in an SU and what a node is, whether it names cables and
+# optics (names_parts), and its fabric's row in superpods.toml (superpod).
+# [[part]]: a cord or an optic: media (mmf, smf or copper), connectors, an optic's ports and
+# reach, NVIDIA's part number and model, and a cord's assembly string for cabling.build.
+# [[length]]: the part number of a cord at each length NVIDIA lists.
+# [[count]]: how many of one item an SU takes. A cord is counted once, in the SU that holds its
+# lower end; spine and core optics are the SU's share. status says how the quantity is known
+# (published, calculated, inferred, assumed or not given), part_status how the part is (listed
+# in the document, equivalent to an older or unspecified part it lists, or inferred), and basis
+# says why. A count with no quantity, or no part, is one NVIDIA doesn't give.
+# [[total]]: a figure from NVIDIA's own table, for `sus` SUs, that the counts of `items` should
+# reproduce once `added` is added and `removed` taken away.
+# [[question]]: what the documents leave open or seem to have wrong. NVIDIA has confirmed none.
+#
+# Left out: storage arrays, control plane nodes, uplinks several SUs share, trunks, patch
+# panels, spares and slack. Part numbers are here only for what a reference architecture lists
+# or needs; confirm them with NVIDIA before ordering.
+
+[[architecture]]
+slug = "dgx-h100"
+superpod = "dgx-h100"
+name = "DGX SuperPOD with DGX H100"
+nodes_per_su = 32
+node = "node"
+document = "RA-11333-001"
+version = "V11"
+published = "2023-09-22"
+updated = "2025-11-19"
+names_parts = true
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/, read 2026-12-27"
+
+[[architecture]]
+slug = "dgx-h200"
+superpod = "dgx-h200"
+name = "DGX SuperPOD with DGX H200"
+nodes_per_su = 32
+node = "node"
+document = "RA-11336-001"
+version = "V2"
+published = "2025-04-14"
+updated = "2026-09-02"
+names_parts = true
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/, read 2026-12-27"
+
+[[architecture]]
+slug = "dgx-b200"
+superpod = "dgx-b200"
+name = "DGX SuperPOD with DGX B200"
+nodes_per_su = 32
+node = "node"
+document = "RA-11334-001"
+version = "V08"
+published = "2025-04-24"
+updated = "2026-09-02"
+names_parts = true
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/, read 2026-12-27"
+
+[[architecture]]
+slug = "dgx-b300-ethernet"
+superpod = "dgx-b300-ndr"
+name = "DGX SuperPOD with DGX B300, Spectrum-4 Ethernet"
+nodes_per_su = 64
+node = "node"
+document = "RA-11337-001"
+version = "V01"
+published = "2025-05-29"
+updated = "2025-11-19"
+names_parts = true
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/, read 2026-12-27"
+
+[[architecture]]
+slug = "dgx-b300-xdr"
+superpod = "dgx-b300-xdr"
+name = "DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand"
+nodes_per_su = 72
+node = "node"
+document = "RA-11339-001"
+version = "V01"
+published = "2025-07-23"
+updated = "2026-09-02"
+names_parts = true
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/, read 2026-12-27"
+
+[[architecture]]
+slug = "dgx-gb200"
+superpod = "dgx-gb200"
+name = "DGX SuperPOD with DGX GB200 NVL72"
+nodes_per_su = 144
+node = "compute tray"
+document = "RA-11338-001"
+version = "V01"
+published = "2025-06-16"
+updated = "2025-11-19"
+names_parts = false
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/, read 2026-12-27"
+
+[[architecture]]
+slug = "dgx-gb300"
+superpod = "dgx-gb300"
+name = "DGX SuperPOD with DGX GB300 NVL72"
+nodes_per_su = 144
+node = "compute tray"
+updated = "2025-11-07"
+names_parts = false
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[architecture]]
+slug = "dgx-vera-rubin-nvl72"
+superpod = "dgx-vera-rubin-nvl72"
+name = "DGX SuperPOD with DGX Vera Rubin NVL72"
+nodes_per_su = 144
+node = "compute tray"
+updated = "2026-09-15"
+names_parts = false
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, https://docs.nvidia.com/dgx-superpod-reference-architecture-with-dgx-vera-rubin-nvl72.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file"
+
+[[architecture]]
+slug = "dgx-rubin-nvl8"
+superpod = "dgx-rubin-nvl8"
+name = "DGX SuperPOD with DGX Rubin NVL8"
+nodes_per_su = 72
+node = "node"
+document = "SP-12834-001"
+version = "V01"
+published = "2026-04-20"
+updated = "2026-12-16"
+names_parts = true
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27"
+
+[[part]]
+slug = "mpo12-smf-cord"
+kind = "cord"
+name = "MPO-12 single-mode cord"
+media = "smf"
+connectors = "MPO-12/APC to MPO-12/APC"
+model = "MFP7E30"
+assembly = "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 30 m, type B, od 3 mm"
+source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "mpo12-mmf-cord"
+kind = "cord"
+name = "MPO-12 multimode cord"
+media = "mmf"
+connectors = "MPO-12/APC to MPO-12/APC"
+model = "MFP7E10"
+assembly = "MPO-12/APC/unpinned → MPO-12/APC/unpinned, OM4, 30 m, type B, od 3 mm"
+source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "mpo12-mmf-splitter"
+kind = "cord"
+name = "MPO-12 multimode splitter cord, one 400G port to two 200G ports"
+media = "mmf"
+connectors = "MPO-12/APC to 2 × MPO-12/APC"
+model = "MFP7E20"
+source = "NVIDIA ConnectX-8 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "cat6-cord"
+kind = "cord"
+name = "Cat 6 cord, 1G management"
+media = "copper"
+connectors = "RJ45 to RJ45"
+assembly = "RJ45 → RJ45, Cat6, 30 m, type A"
+source = "NVIDIA DGX SuperPOD with DGX B300 reference architectures (RA-11337-001, RA-11339-001), Major Components: Cat6. The H100, H200 and B200 documents say Cat5e"
+
+[[part]]
+slug = "osfp-2x400g-ndr-finned"
+kind = "optic"
+name = "2 × 400G NDR, twin-port OSFP, finned (switch)"
+media = "mmf"
+ports = 2
+connectors = "2 × MPO-12/APC"
+reach_m = 50
+part_number = "980-9I510-00NS00"
+model = "MMA4Z00-NS"
+source = "NVIDIA MMA4Z00-NS ordering page"
+
+[[part]]
+slug = "osfp-2x400g-ndr-flat"
+kind = "optic"
+name = "2 × 400G NDR, twin-port OSFP, flat (DGX)"
+media = "mmf"
+ports = 2
+connectors = "2 × MPO-12/APC"
+reach_m = 50
+part_number = "980-9I51A-00NS00"
+model = "MMA4Z00-NS-FLT"
+source = "NVIDIA MMA4Z00-NS ordering page"
+
+[[part]]
+slug = "osfp-400g-ndr-flat"
+kind = "optic"
+name = "400G NDR, single-port OSFP, flat (adapter)"
+media = "mmf"
+ports = 1
+connectors = "MPO-12/APC"
+reach_m = 50
+part_number = "980-9I51S-00NS00"
+model = "MMA4Z00-NS400"
+source = "NVIDIA MMA4Z00-NS400 ordering page"
+
+[[part]]
+slug = "qsfp112-400g-ndr"
+kind = "optic"
+name = "400G NDR, QSFP112, flat (BlueField-3, InfiniBand)"
+media = "mmf"
+ports = 1
+connectors = "MPO-12/APC"
+reach_m = 50
+part_number = "980-9I693-00NS00"
+model = "MMA1Z00-NS400"
+source = "NVIDIA ConnectX-9 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "qsfp112-400gbe"
+kind = "optic"
+name = "400GbE, QSFP112, flat (BlueField, Ethernet)"
+media = "mmf"
+ports = 1
+connectors = "MPO-12/APC"
+reach_m = 50
+part_number = "980-9I693-F4NS00"
+model = "MMA1Z00-NS400-T"
+source = "NVIDIA ConnectX-9 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "osfp-2x400gbe"
+kind = "optic"
+name = "2 × 400GbE, twin-port OSFP (switch)"
+media = "mmf"
+ports = 2
+connectors = "2 × MPO-12/APC"
+reach_m = 50
+part_number = "980-9I510-F4NS00"
+source = "NVIDIA DGX SuperPOD with DGX B300 reference architectures (RA-11337-001, RA-11339-001), Major Components"
+
+[[part]]
+slug = "osfp-800g-xdr-cx8"
+kind = "optic"
+name = "800G XDR, single-port OSFP, flat (ConnectX-8)"
+media = "smf"
+ports = 1
+connectors = "MPO-12/APC"
+reach_m = 500
+part_number = "980-9IAT0-00XM00"
+model = "MMS4A20"
+source = "NVIDIA ConnectX-9 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "osfp-800g-xdr-cx9"
+kind = "optic"
+name = "800G XDR, single-port OSFP, flat (ConnectX-9)"
+media = "smf"
+ports = 1
+connectors = "MPO-12/APC"
+reach_m = 500
+part_number = "980-9IAY0-00XM00"
+source = "NVIDIA ConnectX-9 firmware release notes, validated and supported cables"
+
+[[part]]
+slug = "osfp-2x800g-xdr-finned"
+kind = "optic"
+name = "2 × 800G XDR, twin-port OSFP, finned (Q3400 switch)"
+media = "smf"
+ports = 2
+connectors = "2 × MPO-12/APC"
+reach_m = 500
+part_number = "980-9IAH1-00XM00"
+model = "MMS4A00"
+source = "NVIDIA MMS4A00 ordering page"
+
+[[part]]
+slug = "osfp-2x800g-xdr-rubin"
+kind = "optic"
+name = "2 × 800G XDR, twin-port OSFP (switch, Rubin generation)"
+media = "smf"
+ports = 2
+connectors = "2 × MPO-12/APC"
+reach_m = 500
+part_number = "980-9IAU0-00XM01"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001), Major Components"
+
+[[part]]
+slug = "qsfp56-200g-aoc"
+kind = "cord"
+name = "200G active optical cable"
+media = "mmf"
+connectors = "QSFP56 to QSFP56"
+part_number = "980-9I440-00H030"
+assembly = "QSFP56 → QSFP56, AOC, 30 m"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components, Table 8"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 3
+part_number = "980-9I73U-000003"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 5
+part_number = "980-9I73V-000005"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 7
+part_number = "980-9I57W-000007"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 10
+part_number = "980-9I57X-00N010"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 15
+part_number = "980-9I57Y-000015"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 20
+part_number = "980-9I57Z-000020"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 25
+part_number = "980-9I573-00N025"
+source = "NVIDIA BlueField BSP 4.8.0, Validated and Supported Cables and Modules"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 30
+part_number = "980-9I570-00N030"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 35
+part_number = "980-9I570-00N035"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 40
+part_number = "980-9I570-00N040"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-cord"
+length_m = 50
+part_number = "980-9I57Y-00N050"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 3
+part_number = "980-9I571-00N003"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 5
+part_number = "980-9I572-00N005"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 7
+part_number = "980-9I573-00N007"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 10
+part_number = "980-9I554-00N010"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 15
+part_number = "980-9I555-00N015"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 20
+part_number = "980-9I556-00N020"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 30
+part_number = "980-9I557-00N030"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-mmf-splitter"
+length_m = 50
+part_number = "980-9I55Z-00N050"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 1
+part_number = "980-9I558-00N001"
+source = "NVIDIA BlueField BSP 4.8.0, Validated and Supported Cables and Modules"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 2
+part_number = "980-9I559-00N002"
+source = "NVIDIA BlueField BSP 4.8.0, Validated and Supported Cables and Modules"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 3
+part_number = "980-9I55A-00N003"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 5
+part_number = "980-9I55B-00N005"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 7
+part_number = "980-9I58C-00N007"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 10
+part_number = "980-9I58D-00N010"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 15
+part_number = "980-9I58E-00N015"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 20
+part_number = "980-9I58F-00N020"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 30
+part_number = "980-9I58G-00N030"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 40
+part_number = "980-9I580-00N030"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables; the number's ending does not match its length, printed the same in both lists"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 50
+part_number = "980-9I58H-00N050"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 60
+part_number = "980-9I581-00N050"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables; the number's ending does not match its length, printed the same in both lists"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 70
+part_number = "980-9I582-00N050"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables; the number's ending does not match its length, printed the same in both lists"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 100
+part_number = "980-9I58I-00N100"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[length]]
+part = "mpo12-smf-cord"
+length_m = 150
+part_number = "980-9I58J-00N150"
+source = "NVIDIA ConnectX-8 firmware release notes 40.50.1002, Validated and Supported Cables"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 256
+status = "calculated"
+part_status = "listed"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 256
+status = "calculated"
+part_status = "listed"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "compute"
+item = "node optic"
+part = "osfp-2x400g-ndr-flat"
+quantity = 128
+status = "published"
+part_status = "equivalent"
+basis = "2 ports each"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 256
+status = "published"
+part_status = "equivalent"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 128
+status = "published"
+part_status = "equivalent"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "storage"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 64
+status = "calculated"
+part_status = "listed"
+basis = "Two for each of 32 nodes"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "storage"
+item = "node optic"
+part = "qsfp112-400g-ndr"
+quantity = 64
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "storage"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 32
+status = "calculated"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 256
+status = "calculated"
+part_status = "listed"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 256
+status = "calculated"
+part_status = "listed"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "compute"
+item = "node optic"
+part = "osfp-2x400g-ndr-flat"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "2 ports each"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 256
+status = "published"
+part_status = "listed"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "storage"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 64
+status = "calculated"
+part_status = "listed"
+basis = "Two for each of 32 nodes"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "storage"
+item = "node optic"
+part = "qsfp112-400g-ndr"
+quantity = 64
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "storage"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 32
+status = "calculated"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 256
+status = "calculated"
+part_status = "listed"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 256
+status = "calculated"
+part_status = "listed"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "compute"
+item = "node optic"
+part = "osfp-2x400g-ndr-flat"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "2 ports each"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 256
+status = "published"
+part_status = "listed"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "storage"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 64
+status = "calculated"
+part_status = "listed"
+basis = "Two for each of 32 nodes"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "storage"
+item = "node optic"
+part = "qsfp112-400g-ndr"
+quantity = 64
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "storage"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 32
+status = "calculated"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "in-band"
+item = "node to leaf cord"
+quantity = 64
+status = "published"
+basis = "Two for each node. NVIDIA gives no part"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "in-band"
+item = "node to leaf cord"
+part = "qsfp56-200g-aoc"
+quantity = 64
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "in-band"
+item = "node to leaf cord"
+part = "mpo12-mmf-splitter"
+quantity = 32
+status = "inferred"
+part_status = "inferred"
+basis = "NVIDIA lists 254 node optics but 134 cords, so each cord must serve two ports"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "in-band"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 64
+status = "published"
+part_status = "inferred"
+basis = "Two for each node. NVIDIA lists the InfiniBand part, 980-9I693-00NS00"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "in-band"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 16
+status = "calculated"
+part_status = "listed"
+basis = "Two 400G ports each"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-h100"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 75
+status = "calculated"
+part_status = "equivalent"
+basis = "1 a node, 16 InfiniBand switches, 27 PDUs: a quarter of NVIDIA's 4-SU counts"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[count]]
+architecture = "dgx-h200"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 75
+status = "calculated"
+part_status = "equivalent"
+basis = "1 a node, 16 InfiniBand switches, 27 PDUs: a quarter of NVIDIA's 4-SU counts"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[count]]
+architecture = "dgx-b200"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 163
+status = "calculated"
+part_status = "equivalent"
+basis = "3 a node, 16 InfiniBand switches, 51 PDUs: a quarter of NVIDIA's 4-SU counts"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 1024
+status = "calculated"
+part_status = "listed"
+basis = "One for each node port: 16 for each of 64 nodes"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 1024
+status = "calculated"
+part_status = "listed"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "compute"
+item = "node optic"
+part = "osfp-2x400g-ndr-flat"
+quantity = 512
+status = "published"
+part_status = "listed"
+basis = "2 ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 1024
+status = "published"
+part_status = "listed"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x400gbe"
+quantity = 512
+status = "published"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-smf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-smf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "compute"
+item = "node optic"
+part = "osfp-800g-xdr-cx8"
+quantity = 576
+status = "published"
+part_status = "listed"
+basis = "1 port each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x800g-xdr-finned"
+quantity = 576
+status = "published"
+part_status = "listed"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x800g-xdr-finned"
+quantity = 288
+status = "published"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-smf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-smf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "compute"
+item = "node optic"
+part = "osfp-800g-xdr-cx9"
+quantity = 576
+status = "published"
+part_status = "listed"
+basis = "1 port each"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x800g-xdr-rubin"
+quantity = 576
+status = "published"
+part_status = "listed"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x800g-xdr-rubin"
+quantity = 288
+status = "published"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "storage"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "storage"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "Two for each node, Ethernet storage option"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "storage"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 64
+status = "calculated"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "in-band"
+item = "node to leaf cord"
+part = "mpo12-mmf-splitter"
+quantity = 64
+status = "published"
+part_status = "listed"
+basis = "One cord for two node ports"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "in-band"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 128
+status = "published"
+part_status = "listed"
+basis = "2 for each node"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "in-band"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 32
+status = "calculated"
+part_status = "listed"
+basis = "Two 400G ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "storage"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 144
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "storage"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 144
+status = "published"
+part_status = "listed"
+basis = "Two for each node, Ethernet storage option"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "storage"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 72
+status = "calculated"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "in-band"
+item = "node to leaf cord"
+part = "mpo12-mmf-splitter"
+quantity = 72
+status = "published"
+part_status = "listed"
+basis = "One cord for two node ports"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "in-band"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 144
+status = "published"
+part_status = "listed"
+basis = "2 for each node"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "in-band"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 36
+status = "calculated"
+part_status = "listed"
+basis = "Two 400G ports each"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "storage"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 144
+status = "published"
+part_status = "listed"
+basis = "Two for each node"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "storage"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 144
+status = "published"
+part_status = "listed"
+basis = "Two for each node, Ethernet storage option"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "storage"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 72
+status = "calculated"
+part_status = "listed"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "in-band"
+item = "node to leaf cord"
+part = "mpo12-mmf-splitter"
+quantity = 36
+status = "inferred"
+part_status = "listed"
+basis = "One cord for two node ports. NVIDIA's count of 589 doesn't fit its 148 leaf optics"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "in-band"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 72
+status = "published"
+part_status = "listed"
+basis = "1 for each node"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "in-band"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 18
+status = "calculated"
+part_status = "listed"
+basis = "Two 400G ports each"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-ethernet"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 385
+status = "calculated"
+part_status = "listed"
+basis = "A quarter of NVIDIA's 1,538 for 4 SUs"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-b300-xdr"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 412
+status = "calculated"
+part_status = "listed"
+basis = "An eighth of NVIDIA's 3,290 for 8 SUs, rounded up"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-rubin-nvl8"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+status = "not given"
+part_status = "inferred"
+basis = "NVIDIA lists no OOB counts"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "spine to core cord"
+part = "mpo12-mmf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "As many up as down; third switch tier"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "node optic"
+part = "osfp-400g-ndr-flat"
+quantity = 576
+status = "inferred"
+part_status = "inferred"
+basis = "1 port each"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 576
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 576
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "compute"
+item = "core optic"
+part = "osfp-2x400g-ndr-finned"
+quantity = 288
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-smf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "One for each node port"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-smf-cord"
+quantity = 576
+status = "calculated"
+part_status = "inferred"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "compute"
+item = "node optic"
+part = "osfp-800g-xdr-cx8"
+quantity = 576
+status = "inferred"
+part_status = "inferred"
+basis = "1 port each"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x800g-xdr-finned"
+quantity = 576
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x800g-xdr-finned"
+quantity = 288
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "compute"
+item = "node to leaf cord"
+part = "mpo12-smf-cord"
+quantity = 1152
+status = "calculated"
+part_status = "inferred"
+basis = "One for each node port: two planes"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "compute"
+item = "leaf to spine cord"
+part = "mpo12-smf-cord"
+quantity = 1152
+status = "calculated"
+part_status = "inferred"
+basis = "As many up as down"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "compute"
+item = "node optic"
+part = "osfp-800g-xdr-cx9"
+quantity = 1152
+status = "inferred"
+part_status = "inferred"
+basis = "1 port each"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "compute"
+item = "leaf optic"
+part = "osfp-2x800g-xdr-rubin"
+quantity = 1152
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each, down and up"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "compute"
+item = "spine optic"
+part = "osfp-2x800g-xdr-rubin"
+quantity = 576
+status = "inferred"
+part_status = "inferred"
+basis = "Two ports each"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "front end"
+item = "node to leaf cord"
+part = "mpo12-mmf-splitter"
+quantity = 288
+status = "inferred"
+part_status = "inferred"
+basis = "576 ports of 200G, one cord for two ports, as the B200 and B300 do"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "front end"
+item = "node optic"
+quantity = 576
+status = "inferred"
+basis = "Four 200G ports a tray. NVIDIA gives no part"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "front end"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 144
+status = "inferred"
+part_status = "inferred"
+basis = "Two 400G ports each"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "front end"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 288
+status = "calculated"
+part_status = "inferred"
+basis = "Two 400G ports for each of 144 trays"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "front end"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 288
+status = "inferred"
+part_status = "inferred"
+basis = "One a port. GB300 AI Factory reference architecture: 36 a rack"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics; NVIDIA AI Factory reference architecture, GB300 NVL72, appendix"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "front end"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 96
+status = "calculated"
+part_status = "inferred"
+basis = "Four leaves, 24 uplinks each"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "front end"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 192
+status = "inferred"
+part_status = "inferred"
+basis = "(288 down + 96 up) ÷ 2"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "front end"
+item = "spine optic"
+part = "osfp-2x400gbe"
+quantity = 48
+status = "inferred"
+part_status = "inferred"
+basis = "96 ÷ 2"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "front end"
+item = "node to leaf cord"
+part = "mpo12-mmf-cord"
+quantity = 288
+status = "calculated"
+part_status = "inferred"
+basis = "Two 400G ports for each of 144 trays"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "front end"
+item = "node optic"
+part = "qsfp112-400gbe"
+quantity = 288
+status = "inferred"
+part_status = "inferred"
+basis = "One a port. As the Rubin NVL8 lists for BlueField-4"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "front end"
+item = "leaf to spine cord"
+part = "mpo12-mmf-cord"
+quantity = 96
+status = "calculated"
+part_status = "inferred"
+basis = "Four leaves, 24 uplinks each"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "front end"
+item = "leaf optic"
+part = "osfp-2x400gbe"
+quantity = 192
+status = "inferred"
+part_status = "inferred"
+basis = "(288 down + 96 up) ÷ 2"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "front end"
+item = "spine optic"
+part = "osfp-2x400gbe"
+quantity = 48
+status = "inferred"
+part_status = "inferred"
+basis = "96 ÷ 2"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics"
+
+[[count]]
+architecture = "dgx-gb200"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 568
+status = "assumed"
+part_status = "inferred"
+basis = "71 a rack, from the GB300 AI Factory reference architecture; this one gives no count"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), Network Fabrics; NVIDIA AI Factory reference architecture, GB300 NVL72, appendix"
+
+[[count]]
+architecture = "dgx-gb300"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 568
+status = "published"
+part_status = "inferred"
+basis = "71 a rack, from the GB300 AI Factory reference architecture"
+source = "NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, Network Fabrics; NVIDIA AI Factory reference architecture, GB300 NVL72, appendix"
+
+[[count]]
+architecture = "dgx-vera-rubin-nvl72"
+fabric = "out-of-band"
+item = "management cord"
+part = "cat6-cord"
+quantity = 568
+status = "assumed"
+part_status = "inferred"
+basis = "71 a rack, from the GB300 AI Factory reference architecture; this one gives no count"
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, Network Fabrics; NVIDIA AI Factory reference architecture, GB300 NVL72, appendix"
+
+[[total]]
+architecture = "dgx-h100"
+name = "compute cords"
+fabric = "compute"
+items = ["node to leaf cord", "leaf to spine cord"]
+sus = 4
+removed = 8
+published = 2040
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[total]]
+architecture = "dgx-h100"
+name = "compute node optics"
+fabric = "compute"
+items = ["node optic"]
+sus = 4
+removed = 4
+published = 508
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[total]]
+architecture = "dgx-h100"
+name = "compute switch optics"
+fabric = "compute"
+items = ["leaf optic", "spine optic"]
+sus = 4
+published = 1536
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[total]]
+architecture = "dgx-h100"
+name = "storage node optics"
+fabric = "storage"
+items = ["node optic"]
+sus = 4
+removed = 2
+published = 254
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[total]]
+architecture = "dgx-h100"
+name = "in-band node cables"
+fabric = "in-band"
+items = ["node to leaf cord"]
+sus = 4
+removed = 2
+published = 254
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), Major Components"
+
+[[total]]
+architecture = "dgx-h200"
+name = "compute cords"
+fabric = "compute"
+items = ["node to leaf cord", "leaf to spine cord"]
+sus = 4
+removed = 8
+published = 2040
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[total]]
+architecture = "dgx-h200"
+name = "compute node optics"
+fabric = "compute"
+items = ["node optic"]
+sus = 4
+removed = 4
+published = 508
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[total]]
+architecture = "dgx-h200"
+name = "compute switch optics"
+fabric = "compute"
+items = ["leaf optic", "spine optic"]
+sus = 4
+published = 1536
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[total]]
+architecture = "dgx-h200"
+name = "storage node optics"
+fabric = "storage"
+items = ["node optic"]
+sus = 4
+removed = 2
+published = 254
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[total]]
+architecture = "dgx-h200"
+name = "in-band node cables"
+fabric = "in-band"
+items = ["node to leaf cord"]
+sus = 4
+removed = 2
+published = 254
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components"
+
+[[total]]
+architecture = "dgx-b200"
+name = "compute cords"
+fabric = "compute"
+items = ["node to leaf cord", "leaf to spine cord"]
+sus = 4
+removed = 4
+published = 2044
+note = "127 nodes, not 128: 8 fewer, and 4 more to the fabric manager"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[total]]
+architecture = "dgx-b200"
+name = "compute node optics"
+fabric = "compute"
+items = ["node optic"]
+sus = 4
+removed = 4
+published = 508
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[total]]
+architecture = "dgx-b200"
+name = "compute switch optics"
+fabric = "compute"
+items = ["leaf optic", "spine optic"]
+sus = 4
+published = 1536
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[total]]
+architecture = "dgx-b200"
+name = "storage node optics"
+fabric = "storage"
+items = ["node optic"]
+sus = 4
+removed = 2
+published = 254
+note = "127 nodes, not 128"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), Major Components"
+
+[[total]]
+architecture = "dgx-b300-ethernet"
+name = "compute node to leaf cords"
+fabric = "compute"
+items = ["node to leaf cord"]
+sus = 4
+published = 4096
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-ethernet"
+name = "compute node optics"
+fabric = "compute"
+items = ["node optic"]
+sus = 4
+published = 2048
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-ethernet"
+name = "compute switch optics"
+fabric = "compute"
+items = ["leaf optic", "spine optic"]
+sus = 4
+published = 6144
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-ethernet"
+name = "in-band cords"
+fabric = "in-band"
+items = ["node to leaf cord"]
+sus = 4
+added = 13
+published = 269
+note = "13 to management nodes"
+source = "NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-xdr"
+name = "compute cords"
+fabric = "compute"
+items = ["node to leaf cord", "leaf to spine cord"]
+sus = 8
+published = 9216
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-xdr"
+name = "compute node optics"
+fabric = "compute"
+items = ["node optic"]
+sus = 8
+published = 4608
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-xdr"
+name = "compute switch optics"
+fabric = "compute"
+items = ["leaf optic", "spine optic"]
+sus = 8
+published = 6642
+note = "NVIDIA lists 2,034 leaf optics; its cords, two to an optic, need 2,304"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-b300-xdr"
+name = "in-band cords"
+fabric = "in-band"
+items = ["node to leaf cord"]
+sus = 8
+added = 13
+published = 589
+note = "13 to management nodes"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-rubin-nvl8"
+name = "compute cords"
+fabric = "compute"
+items = ["node to leaf cord", "leaf to spine cord"]
+sus = 8
+published = 9216
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-rubin-nvl8"
+name = "compute switch optics"
+fabric = "compute"
+items = ["leaf optic", "spine optic"]
+sus = 8
+published = 6642
+note = "NVIDIA lists 2,034 leaf optics; its cords, two to an optic, need 2,304"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-rubin-nvl8"
+name = "in-band cords"
+fabric = "in-band"
+items = ["node to leaf cord"]
+sus = 8
+added = 13
+published = 589
+note = "589 is the B300 XDR figure, and Rubin NVL8 has half the in-band ports"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), Major Components"
+
+[[total]]
+architecture = "dgx-gb300"
+name = "front-end node optics"
+fabric = "front end"
+items = ["node optic"]
+sus = 1
+published = 288
+note = "Counted for 8 racks, one SU"
+source = "NVIDIA AI Factory reference architecture, GB300 NVL72, appendix"
+
+[[total]]
+architecture = "dgx-gb300"
+name = "front-end node cords"
+fabric = "front end"
+items = ["node to leaf cord"]
+sus = 1
+published = 288
+note = "Counted for 8 racks, one SU"
+source = "NVIDIA AI Factory reference architecture, GB300 NVL72, appendix"
+
+[[question]]
+architectures = ["dgx-b300-xdr", "dgx-rubin-nvl8"]
+text = "The table lists 2,034 leaf optics facing the nodes, but 4,608 cords at two to an optic need 2,304. The B300 Ethernet table follows that rule"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01); NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01)"
+
+[[question]]
+architectures = ["dgx-b300-xdr", "dgx-rubin-nvl8"]
+text = "The compute cord listed, 980-9I570-00N030, is multimode, but the optics are single-mode. The rows here give the single-mode cord"
+source = "NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01); NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01)"
+
+[[question]]
+architectures = ["dgx-rubin-nvl8"]
+text = "The table lists 589 in-band cords, the B300 XDR figure, but its 148 leaf optics serve 296 splitter cords"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01)"
+
+[[question]]
+architectures = ["dgx-b200"]
+text = "The table describes 980-9I570-00N030 as a 10 m splitter cord. NVIDIA's cable list has it as a 30 m straight cord, and the in-band counts need a splitter"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08)"
+
+[[question]]
+architectures = ["dgx-b200"]
+text = "The in-band table lists the InfiniBand optic 980-9I693-00NS00 for Ethernet ports. The rows here give the Ethernet one, which the Ethernet storage table lists"
+source = "NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08)"
+
+[[question]]
+architectures = ["dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"]
+text = "The document names no cables or optics, so every part is inferred from its port types"
+source = "NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01); NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture; NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture"
+
+[[question]]
+architectures = ["dgx-h100"]
+text = "The table doesn't say what its 100G in-band cable is"
+source = "NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11)"
+
+[[question]]
+architectures = ["dgx-rubin-nvl8"]
+text = "The document counts no management cords"
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01)"
