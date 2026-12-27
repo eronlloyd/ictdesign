@@ -150,4 +150,5 @@ def messenger_strand() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(strand_table(),),
         category="Outside plant",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

@@ -199,4 +199,5 @@ def busbar_and_liquid_loop() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(racks_table(),),
         category="Power",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

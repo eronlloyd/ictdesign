@@ -1,0 +1,150 @@
+---
+index: 125
+summary: "a grid of channel laid out around a room's columns and beams, what hangs from it, the load on every anchor for the structural engineer, and a bridge between beams where there is nothing to hang from."
+---
+
+# Hang a ceiling grid of strut
+
+A trapeze holds one route of trays. A **ceiling grid** holds everything over a room: main channels on
+threaded rods, with cross channels under them that a tray, a light, a camera or a containment panel can hang
+from anywhere. [`supports.grids`](../reference/supports/grids.md) lays one out from
+[the same channel, rods and anchors as a trapeze](pathway-assemblies.md), and
+[`pathways.grids`](../reference/pathways/grids.md) fits it to a room.
+
+## Lay it out in the room
+
+This equipment room has a column in the middle and a duct under the slab. The column and duct can come from
+[a building model](ifc.md) just as well:
+
+```pycon
+>>> from ictdesign.spaces.floor import Floor, Keepout, Layout, rect
+>>> room = Layout(Floor("ER 1", rect(0, 0, 6000, 5000), ceiling_mm=4200))
+>>> room.floor.keepouts += [
+...     Keepout("Column C1", rect(2300, 1500, 400, 400), "column"),
+...     Keepout("Duct 1", rect(0, 2700, 6000, 500), "duct", z_min_mm=3600, z_max_mm=4000),
+... ]
+>>> from ictdesign.pathways.grids import grid_in, in_the_way
+>>> box = (600, 600, 5400, 4200)
+>>> grid = grid_in(room, "Grid", box, z_mm=3000, anchor="spot-insert")
+>>> print(len(grid.members), "channels,", len(grid.hangers), "rods")
+9 channels, 20 rods
+```
+
+`z_mm` is the height of the underside that things hang from. The channels are 4 ft apart at most, or
+`main_mm` and `cross_mm`, and one that would run into a column moves beside it. `in_the_way` says what the
+channels and rods run into:
+
+```pycon
+>>> for problem in in_the_way(room, grid):
+...     print(problem)
+error (frame-clash): rod-3-1 of Grid runs into Duct 1 (duct).
+```
+
+The rods of one main go through the duct. A grid 900 mm narrower misses it:
+
+```pycon
+>>> box = (600, 600, 5400, 3300)
+>>> grid = grid_in(room, "Grid", box, z_mm=3000, anchor="spot-insert")
+>>> in_the_way(room, grid)
+[]
+```
+
+## Hang something from it
+
+`grid_loads` shares a weight among the cross channels it is under or between, spread over the rectangle it
+covers. Here are a run of tray with its cables, and a light at one point:
+
+```pycon
+>>> from ictdesign.supports.checks import analyze
+>>> from ictdesign.supports.grids import grid_loads
+>>> tray, light = (900, 900, 5100, 1300), (3300, 2600, 3300, 2600)
+>>> loads = grid_loads(grid, tray, 260, "Tray") + grid_loads(grid, light, 12, "Light")
+>>> result = analyze(grid, loads)
+>>> result.problems
+()
+>>> for check in sorted(result.checks, key=lambda c: -c.used_pct)[:3]:
+...     print(f"{check.part:<9}{check.kind:<13}{check.value:g} of {check.limit:g} {check.unit}")
+cross-2  bending      92.6 of 380 N·m
+cross-4  bending      84.3 of 380 N·m
+cross-3  bending      88.7 of 455.3 N·m
+```
+
+[`supports.checks`](../reference/supports/checks.md) works out each channel on all its supports, and checks
+its bending and sag, the channel nuts, the rods and the anchors. A support that would have to push a channel
+down goes slack, and the others hold it.
+
+## Give the structural engineer the loads
+
+The plan has the load on every anchor, and `anchor_schedule` has the same as a table:
+
+```pycon
+>>> from ictdesign.supports.frame_views import plan
+>>> d = plan(grid, result, columns=[(2300, 1500, 2700, 1900)], carried={"Tray": tray})
+```
+
+<!-- output: d as ceiling-grid.svg -->
+![The grid from above: three gray main channels with cross channels under them, one main beside the square column, the tray shaded across the top, and the kilograms on each of the anchors](images/ceiling-grid.svg)
+
+```pycon
+>>> from ictdesign.parts.assembly import Placement
+>>> from ictdesign.supports.checks import SCHEDULE_HEADER, anchor_schedule
+>>> rows = anchor_schedule([(result, Placement(0, 0))])
+>>> print(SCHEDULE_HEADER)
+('Frame', 'Anchor', 'Type', 'X (mm)', 'Y (mm)', 'Z (mm)', 'Load (kg)', 'Rated (kg)')
+>>> print(max(rows, key=lambda row: row[6]))
+('Grid', 'rod-2-4', 'Concrete spot insert, cast in', 4150, 1454, 4200, 58.6, 453.6)
+```
+
+The ratings are in [`data/strut.toml`](../reference/data/strut.md) with their sources and need validation.
+The slab, the anchors chosen and any seismic bracing stay with the structural engineer.
+
+## Hang it from the beams
+
+Under a roof there is often no slab to anchor to, only beams. With `hang_from="beams"` the rods go only
+where a main passes under a beam, as few as the spacing between rods, `rod_mm`, allows:
+
+```pycon
+>>> steel = Layout(Floor("ER 2", rect(0, 0, 6000, 5000), ceiling_mm=4500))
+>>> steel.floor.keepouts += [
+...     Keepout(f"Beam {i}", rect(x, 0, 200, 5000), "beam", z_min_mm=4100, z_max_mm=4500)
+...     for i, x in enumerate((700, 2100, 3500, 4900), 1)
+... ]
+>>> hung = grid_in(steel, "Grid", box, z_mm=3000, hang_from="beams", rod_mm=1500)
+>>> sorted({h.x_mm for h in hung.hangers})
+[800.0, 2200.0, 3600.0, 5000.0]
+```
+
+## Bridge between two beams
+
+When a tray runs along the beams, between them, there is nothing over it at all. `beam_bridge` puts a
+channel from one beam to the next and hangs a trapeze under it. This one spans 3 m, with a 600 mm tray
+nearer the first beam:
+
+```pycon
+>>> from ictdesign.supports.checks import Load
+>>> from ictdesign.supports.frames import Tier, cut_list
+>>> from ictdesign.supports.grids import beam_bridge
+>>> bridge = beam_bridge("Bridge 1", 3000, [Tier(3200, 600)], z_mm=4100, at_mm=1000)
+>>> held = analyze(bridge, [Load("tier-1", 90, 75, 675, "Tray")])
+>>> for problem in held.problems:
+...     print(problem)
+error (bending): bridge: bending reaches 552.0 N·m, over the 428.8 N·m rating.
+```
+
+A single channel is not strong enough over that length, so take two back to back:
+
+```pycon
+>>> bridge = beam_bridge(
+...     "Bridge 1", 3000, [Tier(3200, 600)], z_mm=4100, at_mm=1000, bridge="41x83-12ga-double"
+... )
+>>> held = analyze(bridge, [Load("tier-1", 90, 75, 675, "Tray")])
+>>> held.problems, [(a.name, a.load_kg) for a in held.anchors]
+((), [('seat-1', 76.2), ('seat-2', 45.2)])
+>>> for row in cut_list([bridge]):
+...     print(row)
+(1, 'Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted', 750)
+(1, 'Strut channel, 1-5/8 x 6-1/2 in, 12 gauge, back to back, slotted', 3150)
+(2, 'Threaded rod, 3/8 in', 827)
+```
+
+When the beams can't take the load either, [racking](pod-racking.md) carries the trays from the floor.

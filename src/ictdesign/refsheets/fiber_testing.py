@@ -158,6 +158,7 @@ def otdr_event_signatures() -> ReferenceSheet:
         formats=("letter", "a4"),
         data=(signature_table(),),
         category="Testing and OTDR",
+        revision=2,  # the ictdesign.dev logo in the footer
     )
 
 
@@ -321,6 +322,7 @@ def tier1_testing() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(limit_table(),),
         category="Testing and OTDR",
+        revision=2,  # the ictdesign.dev logo in the footer
     )
 
 
@@ -435,4 +437,5 @@ def end_face_zones() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(zone_table(),),
         category="Testing and OTDR",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

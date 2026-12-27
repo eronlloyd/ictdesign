@@ -71,8 +71,13 @@ def test_refuses_entities_and_unknown_endings():
 
 
 def test_endings_only_get_longer():
-    widths = [ictdesign_logo(e).view[2] for e in ("", "tools", "training")]
+    widths = [ictdesign_logo(e).view[2] for e in ("", "dev", "tools", "training")]
     assert widths == sorted(widths)
+
+
+def test_dark_logo_has_no_dark_ink():
+    fills = {it.fill for it in ictdesign_logo(dark=True).items}
+    assert fills == {"#ffffff", "#6aaef5"}
 
 
 def test_reads_a_file(tmp_path):

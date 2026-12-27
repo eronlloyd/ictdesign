@@ -140,7 +140,7 @@ def tray_fill_and_spans() -> ReferenceSheet:
            "3.66 m span and falling with the square of the span beyond.")  # fmt: skip
     return ReferenceSheet(
         slug="tray-fill-and-spans",
-        revision=2,  # NEMA BI 50015, the new number of VE 1
+        revision=3,  # the ictdesign.dev logo in the footer
         title="Cable tray fill and spans: how many cables, how far between supports",
         lede=(
             "A tray fills by area long before most communications cable gets heavy, but the "

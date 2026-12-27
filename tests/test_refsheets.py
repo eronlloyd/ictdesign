@@ -21,7 +21,7 @@ import pytest
 
 import ictdesign.refsheets as refsheets_package
 from ictdesign.copper.pinouts import pinout
-from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw import Drawing, Group, Rect, Text
 from ictdesign.parts.plugs import TONE_LABELS, plugs
 from ictdesign.refsheets import (
     FORMATS,
@@ -132,8 +132,9 @@ def test_the_same_sheet_gives_the_same_bytes():
 
 def test_the_sheet_credits_ictdesign_dev_and_its_license_in_its_footer_and_files():
     svg = _sheet().svg("wide", version="9.9", year="2031")
-    footer = "Drawn with ictdesign.dev 9.9  ·  © 2031 ictdesign.dev · CC BY 4.0"
+    footer = "9.9  ·  © 2031 ictdesign.dev · CC BY 4.0"
     assert f">{footer}</text>".encode() in svg
+    assert _footer_logo(_sheet().page("wide")) == "https://www.ictdesign.dev/"
     assert b"<dc:creator>Drawn with ictdesign.dev 9.9</dc:creator>" in svg
     assert b"<dc:rights>\xc2\xa9 2031 ictdesign.dev \xc2\xb7 CC BY 4.0</dc:rights>" in svg
     assert b'<cc:license rdf:resource="https://creativecommons.org/licenses/by/4.0/"/>' in svg
@@ -756,6 +757,14 @@ def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor()
     assert "gray" in s.notes[0]
 
 
+def _footer_logo(d) -> str:
+    """Where the logo in a sheet's or a card's footer links to."""
+    (logo,) = [
+        it for it in d.items if isinstance(it, Group) and it.title.startswith("ictdesign.dev:")
+    ]
+    return logo.meta.href
+
+
 def test_link_card_is_1200_by_630_with_the_notice_in_its_footer_and_metadata():
     from PIL import Image
 
@@ -768,7 +777,8 @@ def test_link_card_is_1200_by_630_with_the_notice_in_its_footer_and_metadata():
     assert d.view == (0.0, 0.0, 300.0, 157.5)
     texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
     assert "© 2025 ictdesign.dev · CC BY 4.0" in texts
-    assert {"ictdesign blog · Milestones", "A blue box", "www.ictdesign.dev"} <= set(texts)
+    assert {"ictdesign blog · Milestones", "A blue box"} <= set(texts)
+    assert _footer_logo(d) == "https://www.ictdesign.dev/"
     # the body is fitted to the right of the title, inside the card
     blue = [
         it for it, _, _ in d.walk() if isinstance(it, Rect) and it.fill == "#257de0" and it.y > 5
@@ -820,9 +830,7 @@ def test_release_card_shows_the_version_headline_and_every_highlight(layout):
     d = card.page()
     assert d.view == (0.0, 0.0, 300.0, 157.5)
     texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
-    assert {"0.6", "ictdesign", "© 2026 ictdesign.dev · CC BY 4.0", "www.ictdesign.dev"} <= set(
-        texts
-    )
+    assert {"0.6", "ictdesign", "© 2026 ictdesign.dev · CC BY 4.0"} <= set(texts)
     assert "IFC, pathways in 3D, security and A/V" in " ".join(texts)
     for tile in tiles:
         assert tile.label in " ".join(texts)
@@ -863,7 +871,7 @@ def test_release_card_crops_a_tile_and_rejects_what_it_cannot_lay_out():
     assert blue.w > clip[2] and blue.x < clip[0]
     # three tiles in a grid: the third takes the whole last row
     three = ReleaseCard("1.0", "Three boxes", _release_tiles(3), year="2026").page()
-    tiles_w = [it.w for it, _, _ in three.walk() if getattr(it, "fill", None) == "#ffffff"]
+    tiles_w = [it.w for it, _, _ in three.walk() if isinstance(it, Rect) and it.fill == "#ffffff"]
     assert len(tiles_w) == 3 and tiles_w[2] > 2 * tiles_w[0]
     with pytest.raises(ReferenceSheetError, match="2 to 4"):
         ReleaseCard("1.0", "One box", tiles[:1])

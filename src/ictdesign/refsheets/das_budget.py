@@ -260,7 +260,7 @@ def das_link_budget() -> ReferenceSheet:
            + "; ".join(" ".join(x for x in r if x) for r in uplink_rows()) + ".")  # fmt: skip
     return ReferenceSheet(
         slug="das-link-budget",
-        revision=2,  # r2: each part names itself on hover in the SVG; it prints the same
+        revision=3,  # the ictdesign.dev logo in the footer
         title="DAS link budget, worked: from the BDA to a radio and back",
         lede=(
             "One passive public safety tree at 800 MHz, followed in dB from the BDA through "

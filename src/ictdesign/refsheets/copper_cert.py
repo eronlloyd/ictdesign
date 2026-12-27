@@ -160,4 +160,5 @@ def copper_certification() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(spot_table(),),
         category="Testing and OTDR",
+        revision=2,  # the ictdesign.dev logo in the footer
     )
