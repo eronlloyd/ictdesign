@@ -1,7 +1,7 @@
 {
   "sheet": "tray-fill-and-spans",
   "title": "Cable tray fill and spans: how many cables, how far between supports",
-  "revision": 1,
+  "revision": 2,
   "pages": 1,
   "version": "0.6.0",
   "year": "2026",
@@ -11,10 +11,10 @@
   "sources": [
     "NEC 392.22(A), multiconductor control and/or signal cables only: 50% of the interior cross-section for ladder trays, 40% for solid-bottom trays, using at most 6 in of depth. Basket (wire mesh) trays are given the 50% open-tray limit; confirm this with the authority having jurisdiction.",
     "TIA-569 / BICSI design practice: 50% maximum fill, a 25% target for the initial installation, and at most 6 in of cable depth.",
-    "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+    "NEMA BI 50015 (formerly VE 1) load/span classes, data/nema_ve1.toml"
   ],
   "verify": [
-    "NEC 392.22(A), TIA-569 fill practice and NEMA VE 1 classes"
+    "NEC 392.22(A), TIA-569 fill practice and NEMA BI 50015 (formerly VE 1) classes"
   ],
   "tables": [
     {
@@ -98,7 +98,7 @@
           "load_at_5m_kg_per_m": 39.8,
           "load_at_5_5m_kg_per_m": 32.9,
           "load_at_6m_kg_per_m": 27.7,
-          "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+          "source": "NEMA BI 50015 (formerly VE 1) load/span classes, data/nema_ve1.toml"
         },
         {
           "id": "12b",
@@ -115,7 +115,7 @@
           "load_at_5m_kg_per_m": 59.7,
           "load_at_5_5m_kg_per_m": 49.4,
           "load_at_6m_kg_per_m": 41.5,
-          "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+          "source": "NEMA BI 50015 (formerly VE 1) load/span classes, data/nema_ve1.toml"
         },
         {
           "id": "12c",
@@ -132,7 +132,7 @@
           "load_at_5m_kg_per_m": 79.6,
           "load_at_5_5m_kg_per_m": 65.8,
           "load_at_6m_kg_per_m": 55.3,
-          "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+          "source": "NEMA BI 50015 (formerly VE 1) load/span classes, data/nema_ve1.toml"
         }
       ]
     }

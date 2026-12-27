@@ -15,9 +15,9 @@ component's own key, placed at its first point and turned along its first arm. I
   a stand's post and slab anchors; a J-hook's fastener and a waterfall's bolts.
 
 A wire basket turns in the field: a bend, tee or cross is cut from a straight section and closed
-with bolted clamps. ``field_turns`` lists the carriers made that way (basket by default); for
-any other, a turn is a prefabricated fitting, and basket's is its radius kit. Every count is a
-typical value and needs validation.
+with bolted clamps, more of them the wider the tray. ``field_turns`` lists the carriers made
+that way (basket by default); for any other, a turn is a prefabricated fitting, and basket's is
+its radius kit. Every count is a typical value and needs validation.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
@@ -58,6 +58,8 @@ from typing import TYPE_CHECKING
 from .. import data
 from ..parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ..parts.assembly import bom as _bom
+from ..precision import EPS
+from ..units import in_to_mm
 from .components import Component, components, fitting_kinds
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -70,6 +72,7 @@ __all__ = ["FIELD_TURNS", "TURNS", "part_types", "assembly_lines", "assembly_typ
 
 FIELD_TURNS = ("basket",)  # carriers whose turns are cut and bent in the field by default
 TURNS = ("bend", "tee", "cross")  # the fittings a field-made turn replaces
+USUAL_WIDTH_MM = in_to_mm(12.0)  # the tray width assembly_lines counts for when not given
 _SECTION = re.compile(r":s(\d+)$")
 
 
@@ -88,23 +91,58 @@ def _carriers() -> dict[str, tuple[str, ...]]:
             for r in data.rows("tray_assemblies", "part")}  # fmt: skip
 
 
-def assembly_lines(on: str, carrier: str) -> list[tuple[PartType, float]]:
+def assembly_lines(on: str, carrier: str, width_mm: float = USUAL_WIDTH_MM,
+                   turn: str = "bend") -> list[tuple[PartType, float]]:  # fmt: skip
     """The (part, quantity) lines ``data/tray_assemblies.toml`` puts on each piece of one sort
-    (``section-joint``, ``fitting-arm``, ``trapeze``…) for a carrier, in file order.
+    (``section-joint``, ``fitting-arm``, ``trapeze``…) for a carrier, in file order. Some counts
+    grow with the tray's width, or differ between a bend, a tee and a cross.
 
     >>> [(p.slug, n) for p, n in assembly_lines("section-joint", "basket")]
-    [('generic:basket-splice-kit', 2)]
+    [('generic:basket-splice-kit', 4)]
+    >>> [n for _, n in assembly_lines("section-joint", "basket", width_mm=152.4)]
+    [3]
+    >>> [n for _, n in assembly_lines("field-turn", "basket", turn="cross")]
+    [8]
+
+    Parameters
+    ----------
+    on
+        The sort of piece, as the data file lists them.
+    carrier
+        The tray's carrier.
+    width_mm
+        The tray's width; 12 in when not given.
+    turn
+        For a turn, its fitting kind: ``bend``, ``tee`` or ``cross``.
+
+    Returns
+    -------
+    list[tuple[PartType, float]]
+        Each part and how many of it one piece takes.
     """
     out = []
     for r in data.rows("tray_assemblies", "line"):
         slug = f"generic:{r['part']}"
-        if r["on"] == on and carrier in _carriers()[slug]:
-            out.append((part_types()[slug], r["quantity"]))
+        if r["on"] != on or carrier not in _carriers()[slug] or turn not in r.get("turns", TURNS):
+            continue
+        out.append((part_types()[slug], _quantity(r, width_mm)))
     return out
 
 
-def _lines(on: str, carrier: str, times: float = 1) -> list[Line]:
-    return [Line(p, _q(n * times)) for p, n in assembly_lines(on, carrier)]
+def _quantity(row: dict, width_mm: float) -> float:
+    """A line's count for a tray of ``width_mm``: its ``quantity``, or the one of ``quantities``
+    for the first of ``widths_in`` at least as wide (the last, for a wider tray)."""
+    if "quantities" not in row:
+        return row["quantity"]
+    for w, n in zip(row["widths_in"], row["quantities"], strict=True):
+        if width_mm <= in_to_mm(w) + EPS:
+            return n
+    return row["quantities"][-1]
+
+
+def _lines(on: str, c: Component, times: float = 1) -> list[Line]:
+    turn = c.kind if c.kind in TURNS else "bend"
+    return [Line(p, _q(n * times)) for p, n in assembly_lines(on, c.carrier, c.width_mm, turn)]
 
 
 def _q(v: float) -> float:
@@ -161,7 +199,7 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS) -> Ass
         lines.append(Line(_piece(c)))
         m = _SECTION.search(c.key)
         if m and int(m.group(1)) > 1:
-            lines += _lines("section-joint", carrier)
+            lines += _lines("section-joint", c)
         joint = len(lines) > 1
         slug = f"{_piece(c).slug}-assembly{'-joint' if joint else ''}"
         name = f"Straight section{' and joint' if joint else ''}"
@@ -180,10 +218,10 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS) -> Ass
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind in ("jhook", "waterfall"):
         lines = [Line(_piece(c))]
-        lines += _lines(kind, carrier)
+        lines += _lines(kind, c)
         return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, tuple(lines))
     if kind == "connector":
-        lines = _lines("connector", carrier)
+        lines = _lines("connector", c)
         if not lines:
             lines = [Line(_piece(c))]
         return AssemblyType(f"generic:connector-{carrier}", "Splice connector", "connector",
@@ -194,14 +232,14 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS) -> Ass
     if kind in TURNS and carrier in field_turns:
         method = "field"
         straight = _sized(c, "straight", "Straight section")
-        lines = [Line(straight, role=kind)] + _lines("field-turn", carrier)
+        lines = [Line(straight, role=kind)] + _lines("field-turn", c)
     elif kind in TURNS and assembly_lines("prefab-turn", carrier):
         method = "prefab"
-        lines = _lines("prefab-turn", carrier)
+        lines = _lines("prefab-turn", c)
     else:
         lines = [Line(_piece(c))]
     if kind != "riser":
-        lines += _lines("fitting-arm", carrier, arms)
+        lines += _lines("fitting-arm", c, arms)
     piece = _piece(c)
     slug = f"{piece.slug}-{method}" if method else f"{piece.slug}-assembly"
     name = f"{piece.name}{', made in the field' if method == 'field' else ''}"

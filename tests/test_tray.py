@@ -3,6 +3,7 @@ import math
 import pytest
 
 from ictdesign.cabling.cables import CableLine, FillError
+from ictdesign.pathways.components import components, fill
 from ictdesign.pathways.tray import (
     DEPTH_CAP_MM,
     LOAD_CLASSES,
@@ -12,8 +13,10 @@ from ictdesign.pathways.tray import (
     LoadInput,
     calculate,
     calculate_lanes,
+    channel_rating,
     rating_at_span,
 )
+from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 from ictdesign.units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 
 IN, IN2 = 25.4, 25.4**2
@@ -204,3 +207,46 @@ def test_a_tray_takes_at_most_eight_lanes():
     assert len(calculate_lanes("nec", "ladder", in_to_mm(36), 100, [lane] * 8).lanes) == 8
     with pytest.raises(FillError, match="at most 8 lanes"):
         calculate_lanes("nec", "ladder", in_to_mm(36), 100, [lane] * 9)
+
+
+# --- channel ----------------------------------------------------------------------------------
+
+
+def _lb_per_ft(load):
+    kg = rating_at_span(load.rating_kg_per_m, load.rating_span_m, load.span_m)
+    return kg / lb_per_ft_to_kg_per_m(1)
+
+
+def test_a_channel_segment_is_not_rated_as_a_ladder():
+    # B-Line CA302006EN p. E-19: a 4 in aluminum channel carries 32 lb/ft at 6 ft and 12 at 10 ft,
+    # so 32 x (6/8)^2 = 18 at 8 ft. It was rated class 12A, 50 lb/ft.
+    lay = Layout(Floor("Room", rect(0, 0, 8000, 4000), ceiling_mm=3000))
+    lay.pathways.append(Pathway("Drop", ((500, 500), (5500, 500)), product="generic:channel-4x2",
+                                elevation_mm=2400))  # fmt: skip
+    seg = next(c for c in components(lay) if c.kind == "segment")
+    result = fill(seg, [CableLine.of("cat6", 10)])
+    assert result.load_rating_kg_per_m / lb_per_ft_to_kg_per_m(1) == pytest.approx(18.0)
+    assert result.load_basis.startswith("b-line-aluminum-4 at a 6 ft")
+
+
+@pytest.mark.parametrize(("width_in", "span_ft", "material", "lb_per_ft"), [
+    (4, 6, None, 32), (4, 10, None, 12), (4, 12, None, 8),  # as listed
+    (4, 8, "steel", 36 * (6 / 8) ** 2),  # between listed spans: the square law from 6 ft
+    (4, 20, None, 8 * (12 / 20) ** 2),  # past the last one
+    (4, 3, None, 46),  # no credit for a span shorter than the first
+    (2, 5, None, 17), (8, 5, None, 59),  # the narrowest and the widest rated
+])  # fmt: skip
+def test_channel_rating(width_in, span_ft, material, lb_per_ft):
+    load = channel_rating(in_to_mm(width_in), ft_to_m(span_ft), material)
+    assert _lb_per_ft(load) == pytest.approx(lb_per_ft)
+
+
+def test_channel_rating_never_rises_with_the_span():
+    for w in (3, 4, 6):
+        got = [_lb_per_ft(channel_rating(in_to_mm(w), ft_to_m(s / 4))) for s in range(20, 90)]
+        assert got == sorted(got, reverse=True)
+
+
+def test_channel_rating_refuses_an_unrated_material():
+    with pytest.raises(FillError, match="fiberglass"):
+        channel_rating(in_to_mm(4), material="fiberglass")

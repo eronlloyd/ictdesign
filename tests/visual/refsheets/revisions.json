@@ -40,8 +40,8 @@
     "digest": "26d284d7665acca98f5a71561dfe97952153caaea9d4186f14044ebb592097e2"
   },
   "cable-tray-sizes": {
-    "revision": 2,
-    "digest": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42"
+    "revision": 3,
+    "digest": "6ec557ad6dc4c7050772ab01707b724b1ab9a0cf12824a33aa38f74e7c59c18e"
   },
   "common-equations": {
     "revision": 1,
@@ -284,8 +284,8 @@
     "digest": "2deaf2cfeb4fd4ce1d4a9e04487e9cbd10c2a4d0e4b5537cace173e2f7a472ee"
   },
   "tray-fill-and-spans": {
-    "revision": 1,
-    "digest": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635"
+    "revision": 2,
+    "digest": "e8600575f6c42dcb3286fb866ed29d36fc0c8d9f4fadbb117acc241eed2f86d2"
   },
   "units-for-ict": {
     "revision": 1,

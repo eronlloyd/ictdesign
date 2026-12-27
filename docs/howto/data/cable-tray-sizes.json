@@ -1,7 +1,7 @@
 {
   "sheet": "cable-tray-sizes",
   "title": "Cable tray sizes: widths, depths, cross-section and volume",
-  "revision": 2,
+  "revision": 3,
   "pages": 3,
   "version": "0.6.0",
   "year": "2026",
@@ -9,13 +9,13 @@
   "rights": "© 2026 ictdesign.dev · CC BY 4.0",
   "license": "https://creativecommons.org/licenses/by/4.0/",
   "sources": [
-    "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending)",
-    "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending)",
+    "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending)",
+    "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending)",
     "NEC 392.22(A), multiconductor control and/or signal cables only: 50% of the interior cross-section for ladder trays, 40% for solid-bottom trays, using at most 6 in of depth. Basket (wire mesh) trays are given the 50% open-tray limit; confirm this with the authority having jurisdiction",
     "TIA-569 / BICSI design practice: 50% maximum fill, a 25% target for the initial installation, and at most 6 in of cable depth"
   ],
   "verify": [
-    "NEMA VE 1 standard widths, loading depths and metric designations (#707)",
+    "NEMA BI 50015 (formerly VE 1) standard widths, loading depths and metric designations (#707)",
     "Wire basket sizes against makers' catalogs (#707)",
     "NEC 392.22(A) fill for basket tray, with the AHJ"
   ],
@@ -107,7 +107,7 @@
           "fill_40_in2": 7.2,
           "fill_50_cm2": 56.25,
           "fill_40_cm2": 45.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-6x4-in",
@@ -125,7 +125,7 @@
           "fill_40_in2": 9.6,
           "fill_50_cm2": 75.0,
           "fill_40_cm2": 60.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-6x5-in",
@@ -143,7 +143,7 @@
           "fill_40_in2": 12.0,
           "fill_50_cm2": 93.75,
           "fill_40_cm2": 75.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-6x6-in",
@@ -161,7 +161,7 @@
           "fill_40_in2": 14.4,
           "fill_50_cm2": 112.5,
           "fill_40_cm2": 90.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-6x8-in",
@@ -179,7 +179,7 @@
           "fill_40_in2": 14.4,
           "fill_50_cm2": 114.3,
           "fill_40_cm2": 91.44,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-9x3-in",
@@ -197,7 +197,7 @@
           "fill_40_in2": 10.8,
           "fill_50_cm2": 84.38,
           "fill_40_cm2": 67.5,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-9x4-in",
@@ -215,7 +215,7 @@
           "fill_40_in2": 14.4,
           "fill_50_cm2": 112.5,
           "fill_40_cm2": 90.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-9x5-in",
@@ -233,7 +233,7 @@
           "fill_40_in2": 18.0,
           "fill_50_cm2": 140.62,
           "fill_40_cm2": 112.5,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-9x6-in",
@@ -251,7 +251,7 @@
           "fill_40_in2": 21.6,
           "fill_50_cm2": 168.75,
           "fill_40_cm2": 135.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-9x8-in",
@@ -269,7 +269,7 @@
           "fill_40_in2": 21.6,
           "fill_50_cm2": 171.45,
           "fill_40_cm2": 137.16,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-12x3-in",
@@ -287,7 +287,7 @@
           "fill_40_in2": 14.4,
           "fill_50_cm2": 112.5,
           "fill_40_cm2": 90.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-12x4-in",
@@ -305,7 +305,7 @@
           "fill_40_in2": 19.2,
           "fill_50_cm2": 150.0,
           "fill_40_cm2": 120.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-12x5-in",
@@ -323,7 +323,7 @@
           "fill_40_in2": 24.0,
           "fill_50_cm2": 187.5,
           "fill_40_cm2": 150.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-12x6-in",
@@ -341,7 +341,7 @@
           "fill_40_in2": 28.8,
           "fill_50_cm2": 225.0,
           "fill_40_cm2": 180.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-12x8-in",
@@ -359,7 +359,7 @@
           "fill_40_in2": 28.8,
           "fill_50_cm2": 228.6,
           "fill_40_cm2": 182.88,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-18x3-in",
@@ -377,7 +377,7 @@
           "fill_40_in2": 21.6,
           "fill_50_cm2": 168.75,
           "fill_40_cm2": 135.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-18x4-in",
@@ -395,7 +395,7 @@
           "fill_40_in2": 28.8,
           "fill_50_cm2": 225.0,
           "fill_40_cm2": 180.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-18x5-in",
@@ -413,7 +413,7 @@
           "fill_40_in2": 36.0,
           "fill_50_cm2": 281.25,
           "fill_40_cm2": 225.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-18x6-in",
@@ -431,7 +431,7 @@
           "fill_40_in2": 43.2,
           "fill_50_cm2": 337.5,
           "fill_40_cm2": 270.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-18x8-in",
@@ -449,7 +449,7 @@
           "fill_40_in2": 43.2,
           "fill_50_cm2": 342.9,
           "fill_40_cm2": 274.32,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-24x3-in",
@@ -467,7 +467,7 @@
           "fill_40_in2": 28.8,
           "fill_50_cm2": 225.0,
           "fill_40_cm2": 180.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-24x4-in",
@@ -485,7 +485,7 @@
           "fill_40_in2": 38.4,
           "fill_50_cm2": 300.0,
           "fill_40_cm2": 240.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-24x5-in",
@@ -503,7 +503,7 @@
           "fill_40_in2": 48.0,
           "fill_50_cm2": 375.0,
           "fill_40_cm2": 300.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-24x6-in",
@@ -521,7 +521,7 @@
           "fill_40_in2": 57.6,
           "fill_50_cm2": 450.0,
           "fill_40_cm2": 360.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-24x8-in",
@@ -539,7 +539,7 @@
           "fill_40_in2": 57.6,
           "fill_50_cm2": 457.2,
           "fill_40_cm2": 365.76,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-30x3-in",
@@ -557,7 +557,7 @@
           "fill_40_in2": 36.0,
           "fill_50_cm2": 281.25,
           "fill_40_cm2": 225.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-30x4-in",
@@ -575,7 +575,7 @@
           "fill_40_in2": 48.0,
           "fill_50_cm2": 375.0,
           "fill_40_cm2": 300.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-30x5-in",
@@ -593,7 +593,7 @@
           "fill_40_in2": 60.0,
           "fill_50_cm2": 468.75,
           "fill_40_cm2": 375.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-30x6-in",
@@ -611,7 +611,7 @@
           "fill_40_in2": 72.0,
           "fill_50_cm2": 562.5,
           "fill_40_cm2": 450.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-30x8-in",
@@ -629,7 +629,7 @@
           "fill_40_in2": 72.0,
           "fill_50_cm2": 571.5,
           "fill_40_cm2": 457.2,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-36x3-in",
@@ -647,7 +647,7 @@
           "fill_40_in2": 43.2,
           "fill_50_cm2": 337.5,
           "fill_40_cm2": 270.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-36x4-in",
@@ -665,7 +665,7 @@
           "fill_40_in2": 57.6,
           "fill_50_cm2": 450.0,
           "fill_40_cm2": 360.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-36x5-in",
@@ -683,7 +683,7 @@
           "fill_40_in2": 72.0,
           "fill_50_cm2": 562.5,
           "fill_40_cm2": 450.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-36x6-in",
@@ -701,7 +701,7 @@
           "fill_40_in2": 86.4,
           "fill_50_cm2": 675.0,
           "fill_40_cm2": 540.0,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "tray-36x8-in",
@@ -719,7 +719,7 @@
           "fill_40_in2": 86.4,
           "fill_50_cm2": 685.8,
           "fill_40_cm2": 548.64,
-          "source": "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: standard inside widths and loading depths, with their metric designations (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         }
       ]
     },
@@ -798,7 +798,7 @@
           "volume_l_per_m": 2.5,
           "fill_50_in2": 2.0,
           "fill_50_cm2": 12.5,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-2x4-in",
@@ -814,7 +814,7 @@
           "volume_l_per_m": 5.0,
           "fill_50_in2": 4.0,
           "fill_50_cm2": 25.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-2x6-in",
@@ -830,7 +830,7 @@
           "volume_l_per_m": 7.5,
           "fill_50_in2": 6.0,
           "fill_50_cm2": 37.5,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-4x2-in",
@@ -846,7 +846,7 @@
           "volume_l_per_m": 5.0,
           "fill_50_in2": 4.0,
           "fill_50_cm2": 25.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-4x4-in",
@@ -862,7 +862,7 @@
           "volume_l_per_m": 10.0,
           "fill_50_in2": 8.0,
           "fill_50_cm2": 50.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-4x6-in",
@@ -878,7 +878,7 @@
           "volume_l_per_m": 15.0,
           "fill_50_in2": 12.0,
           "fill_50_cm2": 75.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-6x2-in",
@@ -894,7 +894,7 @@
           "volume_l_per_m": 7.5,
           "fill_50_in2": 6.0,
           "fill_50_cm2": 37.5,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-6x4-in",
@@ -910,7 +910,7 @@
           "volume_l_per_m": 15.0,
           "fill_50_in2": 12.0,
           "fill_50_cm2": 75.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-6x6-in",
@@ -926,7 +926,7 @@
           "volume_l_per_m": 22.5,
           "fill_50_in2": 18.0,
           "fill_50_cm2": 112.5,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-8x2-in",
@@ -942,7 +942,7 @@
           "volume_l_per_m": 10.0,
           "fill_50_in2": 8.0,
           "fill_50_cm2": 50.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-8x4-in",
@@ -958,7 +958,7 @@
           "volume_l_per_m": 20.0,
           "fill_50_in2": 16.0,
           "fill_50_cm2": 100.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-8x6-in",
@@ -974,7 +974,7 @@
           "volume_l_per_m": 30.0,
           "fill_50_in2": 24.0,
           "fill_50_cm2": 150.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-12x2-in",
@@ -990,7 +990,7 @@
           "volume_l_per_m": 15.0,
           "fill_50_in2": 12.0,
           "fill_50_cm2": 75.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-12x4-in",
@@ -1006,7 +1006,7 @@
           "volume_l_per_m": 30.0,
           "fill_50_in2": 24.0,
           "fill_50_cm2": 150.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-12x6-in",
@@ -1022,7 +1022,7 @@
           "volume_l_per_m": 45.0,
           "fill_50_in2": 36.0,
           "fill_50_cm2": 225.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-16x2-in",
@@ -1038,7 +1038,7 @@
           "volume_l_per_m": 20.0,
           "fill_50_in2": 16.0,
           "fill_50_cm2": 100.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-16x4-in",
@@ -1054,7 +1054,7 @@
           "volume_l_per_m": 40.0,
           "fill_50_in2": 32.0,
           "fill_50_cm2": 200.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-16x6-in",
@@ -1070,7 +1070,7 @@
           "volume_l_per_m": 60.0,
           "fill_50_in2": 48.0,
           "fill_50_cm2": 300.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-18x2-in",
@@ -1086,7 +1086,7 @@
           "volume_l_per_m": 22.5,
           "fill_50_in2": 18.0,
           "fill_50_cm2": 112.5,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-18x4-in",
@@ -1102,7 +1102,7 @@
           "volume_l_per_m": 45.0,
           "fill_50_in2": 36.0,
           "fill_50_cm2": 225.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-18x6-in",
@@ -1118,7 +1118,7 @@
           "volume_l_per_m": 67.5,
           "fill_50_in2": 54.0,
           "fill_50_cm2": 337.5,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-20x2-in",
@@ -1134,7 +1134,7 @@
           "volume_l_per_m": 25.0,
           "fill_50_in2": 20.0,
           "fill_50_cm2": 125.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-20x4-in",
@@ -1150,7 +1150,7 @@
           "volume_l_per_m": 50.0,
           "fill_50_in2": 40.0,
           "fill_50_cm2": 250.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-20x6-in",
@@ -1166,7 +1166,7 @@
           "volume_l_per_m": 75.0,
           "fill_50_in2": 60.0,
           "fill_50_cm2": 375.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-24x2-in",
@@ -1182,7 +1182,7 @@
           "volume_l_per_m": 30.0,
           "fill_50_in2": 24.0,
           "fill_50_cm2": 150.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-24x4-in",
@@ -1198,7 +1198,7 @@
           "volume_l_per_m": 60.0,
           "fill_50_in2": 48.0,
           "fill_50_cm2": 300.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         },
         {
           "id": "basket-24x6-in",
@@ -1214,7 +1214,151 @@
           "volume_l_per_m": 90.0,
           "fill_50_in2": 72.0,
           "fill_50_cm2": 450.0,
-          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-30x2-in",
+          "path": "cable-tray-sizes/basket-30x2-in",
+          "size": "30 × 2 in (750 × 50 mm)",
+          "width_in": 30,
+          "depth_in": 2,
+          "width_mm": 750,
+          "depth_mm": 50,
+          "area_in2": 60,
+          "volume_in3_per_ft": 720,
+          "area_cm2": 375.0,
+          "volume_l_per_m": 37.5,
+          "fill_50_in2": 30.0,
+          "fill_50_cm2": 187.5,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-30x4-in",
+          "path": "cable-tray-sizes/basket-30x4-in",
+          "size": "30 × 4 in (750 × 100 mm)",
+          "width_in": 30,
+          "depth_in": 4,
+          "width_mm": 750,
+          "depth_mm": 100,
+          "area_in2": 120,
+          "volume_in3_per_ft": 1440,
+          "area_cm2": 750.0,
+          "volume_l_per_m": 75.0,
+          "fill_50_in2": 60.0,
+          "fill_50_cm2": 375.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-30x6-in",
+          "path": "cable-tray-sizes/basket-30x6-in",
+          "size": "30 × 6 in (750 × 150 mm)",
+          "width_in": 30,
+          "depth_in": 6,
+          "width_mm": 750,
+          "depth_mm": 150,
+          "area_in2": 180,
+          "volume_in3_per_ft": 2160,
+          "area_cm2": 1125.0,
+          "volume_l_per_m": 112.5,
+          "fill_50_in2": 90.0,
+          "fill_50_cm2": 562.5,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-32x2-in",
+          "path": "cable-tray-sizes/basket-32x2-in",
+          "size": "32 × 2 in (800 × 50 mm)",
+          "width_in": 32,
+          "depth_in": 2,
+          "width_mm": 800,
+          "depth_mm": 50,
+          "area_in2": 64,
+          "volume_in3_per_ft": 768,
+          "area_cm2": 400.0,
+          "volume_l_per_m": 40.0,
+          "fill_50_in2": 32.0,
+          "fill_50_cm2": 200.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-32x4-in",
+          "path": "cable-tray-sizes/basket-32x4-in",
+          "size": "32 × 4 in (800 × 100 mm)",
+          "width_in": 32,
+          "depth_in": 4,
+          "width_mm": 800,
+          "depth_mm": 100,
+          "area_in2": 128,
+          "volume_in3_per_ft": 1536,
+          "area_cm2": 800.0,
+          "volume_l_per_m": 80.0,
+          "fill_50_in2": 64.0,
+          "fill_50_cm2": 400.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-32x6-in",
+          "path": "cable-tray-sizes/basket-32x6-in",
+          "size": "32 × 6 in (800 × 150 mm)",
+          "width_in": 32,
+          "depth_in": 6,
+          "width_mm": 800,
+          "depth_mm": 150,
+          "area_in2": 192,
+          "volume_in3_per_ft": 2304,
+          "area_cm2": 1200.0,
+          "volume_l_per_m": 120.0,
+          "fill_50_in2": 96.0,
+          "fill_50_cm2": 600.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-36x2-in",
+          "path": "cable-tray-sizes/basket-36x2-in",
+          "size": "36 × 2 in (900 × 50 mm)",
+          "width_in": 36,
+          "depth_in": 2,
+          "width_mm": 900,
+          "depth_mm": 50,
+          "area_in2": 72,
+          "volume_in3_per_ft": 864,
+          "area_cm2": 450.0,
+          "volume_l_per_m": 45.0,
+          "fill_50_in2": 36.0,
+          "fill_50_cm2": 225.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-36x4-in",
+          "path": "cable-tray-sizes/basket-36x4-in",
+          "size": "36 × 4 in (900 × 100 mm)",
+          "width_in": 36,
+          "depth_in": 4,
+          "width_mm": 900,
+          "depth_mm": 100,
+          "area_in2": 144,
+          "volume_in3_per_ft": 1728,
+          "area_cm2": 900.0,
+          "volume_l_per_m": 90.0,
+          "fill_50_in2": 72.0,
+          "fill_50_cm2": 450.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
+        },
+        {
+          "id": "basket-36x6-in",
+          "path": "cable-tray-sizes/basket-36x6-in",
+          "size": "36 × 6 in (900 × 150 mm)",
+          "width_in": 36,
+          "depth_in": 6,
+          "width_mm": 900,
+          "depth_mm": 150,
+          "area_in2": 216,
+          "volume_in3_per_ft": 2592,
+          "area_cm2": 1350.0,
+          "volume_l_per_m": 135.0,
+          "fill_50_in2": 108.0,
+          "fill_50_cm2": 675.0,
+          "source": "Wire mesh (basket) tray widths and depths typical of makers' catalogs, in inch and metric lines; not every depth is made in every width: 30 in, Eaton, B-Line series Cable Tray Systems catalog CA302006EN pp. D-5 and D-6, 32 in, p. D-5, both to 4 in deep or less; 36 in, Legrand, Cablofil catalog 2025-2026, 6 in deep (needs validation, pending); fill: NEC 392.22(A) (pathways.tray)"
         }
       ]
     }

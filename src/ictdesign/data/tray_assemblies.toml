@@ -6,7 +6,9 @@
 # `generic` catalog: its `kind`, its `level` (element, accessory or hardware, as in
 # ictdesign.parts.assembly), its `unit` (each, or m for parts bought by length) and the carriers
 # it is used with. A [[line]] (its slug the sort and the part) puts `quantity` of a part on
-# each piece of one sort (`on`):
+# each piece of one sort (`on`). A count that grows with the tray's width is `quantities`, one for
+# each of `widths_in` (trays up to that width), in place of `quantity`; `turns` limits a line to
+# some kinds of turn (bend, tee, cross):
 #
 #   section-joint  where two straight sections of one run meet (the second and later sections)
 #   fitting-arm    each arm of a fitting, where it meets a section or another fitting
@@ -33,7 +35,7 @@ kind = "splice-kit"
 level = "accessory"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "channel", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: straight sections and fittings joined by a pair of splice plates, one each side rail (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: straight sections and fittings joined by a pair of splice plates, one each side rail (needs validation, pending)"
 
 [[part]]
 slug = "splice-bolt"
@@ -42,7 +44,7 @@ kind = "bolt"
 level = "hardware"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "channel", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: four bolts a splice plate is typical, eight a joint (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: four bolts a splice plate is typical, eight a joint (needs validation, pending)"
 
 [[part]]
 slug = "basket-splice-kit"
@@ -51,7 +53,7 @@ kind = "splice-kit"
 level = "accessory"
 unit = "each"
 carriers = ["basket"]
-source = "Wire mesh (basket) tray sections joined by bolted clamp-washer splices, typically two to four a joint by tray width: typical of makers' catalogs (needs validation, pending)"
+source = "Wire mesh (basket) tray sections joined by bolted clamp-washer splices, two to five a joint by tray width: typical of makers' catalogs (needs validation, pending)"
 
 [[part]]
 slug = "runway-butt-splice"
@@ -96,7 +98,7 @@ kind = "strut"
 level = "accessory"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 2, Cable Tray Installation Guidelines: trapeze supports of strut channel hung on threaded rods (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: trapeze supports of strut channel hung on threaded rods (needs validation, pending)"
 
 [[part]]
 slug = "threaded-rod-m10"
@@ -105,7 +107,7 @@ kind = "rod"
 level = "accessory"
 unit = "m"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 2, Cable Tray Installation Guidelines: trapeze hung on two threaded rods; 3/8 in (M10) typical for light tray, larger for heavy loads (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: trapeze hung on two threaded rods; 3/8 in (M10) typical for light tray, larger for heavy loads (needs validation, pending)"
 
 [[part]]
 slug = "beam-clamp"
@@ -114,7 +116,7 @@ kind = "anchor"
 level = "hardware"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "jhook"]
-source = "NEMA VE 2, Cable Tray Installation Guidelines: each hanger rod fixed to the structure above (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: each hanger rod fixed to the structure above (needs validation, pending)"
 
 [[part]]
 slug = "rod-nut-washer"
@@ -132,7 +134,7 @@ kind = "hold-down"
 level = "accessory"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "wireway"]
-source = "NEMA VE 2, Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)"
 
 [[part]]
 slug = "floor-stand"
@@ -177,21 +179,22 @@ slug = "section-joint-splice-plate-kit"
 on = "section-joint"
 part = "splice-plate-kit"
 quantity = 1
-source = "NEMA VE 1: one pair of splice plates a joint (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1): one pair of splice plates a joint (needs validation, pending)"
 
 [[line]]
 slug = "section-joint-splice-bolt"
 on = "section-joint"
 part = "splice-bolt"
 quantity = 8
-source = "NEMA VE 1: four bolts a plate, two plates a joint (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1): four bolts a plate, two plates a joint (needs validation, pending)"
 
 [[line]]
 slug = "section-joint-basket-splice-kit"
 on = "section-joint"
 part = "basket-splice-kit"
-quantity = 2
-source = "Two splice kits a joint, one each side, typical for basket up to 12 in wide (needs validation, pending)"
+widths_in = [2, 8, 24, 32]
+quantities = [2, 3, 4, 5]
+source = "One splice kit on each side and the rest along the bottom, the larger count of two makers at each width: Legrand, Cablofil installation instructions p. 8, and Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. D-15 (needs validation, pending)"
 
 [[line]]
 slug = "section-joint-runway-butt-splice"
@@ -205,21 +208,22 @@ slug = "fitting-arm-splice-plate-kit"
 on = "fitting-arm"
 part = "splice-plate-kit"
 quantity = 1
-source = "NEMA VE 1: a fitting joined to each section by a pair of splice plates (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1): a fitting joined to each section by a pair of splice plates (needs validation, pending)"
 
 [[line]]
 slug = "fitting-arm-splice-bolt"
 on = "fitting-arm"
 part = "splice-bolt"
 quantity = 8
-source = "NEMA VE 1: four bolts a plate, two plates an arm (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1): four bolts a plate, two plates an arm (needs validation, pending)"
 
 [[line]]
 slug = "fitting-arm-basket-splice-kit"
 on = "fitting-arm"
 part = "basket-splice-kit"
-quantity = 2
-source = "Two splice kits where a basket turn meets each section (needs validation, pending)"
+widths_in = [2, 8, 24, 32]
+quantities = [2, 3, 4, 5]
+source = "Where a basket turn meets each section, as at a joint: the larger count of two makers at each width: Legrand, Cablofil installation instructions p. 8, and Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. D-15 (needs validation, pending)"
 
 [[line]]
 slug = "fitting-arm-runway-junction-kit"
@@ -233,21 +237,22 @@ slug = "connector-splice-plate-kit"
 on = "connector"
 part = "splice-plate-kit"
 quantity = 1
-source = "NEMA VE 1: two runs in line joined by a pair of splice plates (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1): two runs in line joined by a pair of splice plates (needs validation, pending)"
 
 [[line]]
 slug = "connector-splice-bolt"
 on = "connector"
 part = "splice-bolt"
 quantity = 8
-source = "NEMA VE 1: four bolts a plate (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1): four bolts a plate (needs validation, pending)"
 
 [[line]]
 slug = "connector-basket-splice-kit"
 on = "connector"
 part = "basket-splice-kit"
-quantity = 2
-source = "Two splice kits a joint (needs validation, pending)"
+widths_in = [2, 8, 24, 32]
+quantities = [2, 3, 4, 5]
+source = "Where two runs meet in line, as at a joint: the larger count of two makers at each width: Legrand, Cablofil installation instructions p. 8, and Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. D-15 (needs validation, pending)"
 
 [[line]]
 slug = "connector-runway-butt-splice"
@@ -257,18 +262,47 @@ quantity = 2
 source = "A butt splice on each stringer (needs validation, pending)"
 
 [[line]]
-slug = "field-turn-basket-field-bend-kit"
+slug = "field-bend-basket-field-bend-kit"
 on = "field-turn"
+turns = ["bend"]
 part = "basket-field-bend-kit"
-quantity = 4
-source = "Four bolted clamps to close the cuts of a field-made turn, typical (needs validation, pending)"
+widths_in = [4, 8, 12, 18, 20, 24, 32]
+quantities = [2, 4, 6, 8, 9, 11, 13]
+source = "Bolted clamps to close the cuts of a 90 degree bend swept in the field: Legrand, Cablofil installation instructions p. 9, to 24 in wide; Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. D-46, long radius, for wider (needs validation, pending)"
+
+[[line]]
+slug = "field-tee-basket-field-bend-kit"
+on = "field-turn"
+turns = ["tee"]
+part = "basket-field-bend-kit"
+widths_in = [4, 8, 24, 32]
+quantities = [2, 3, 4, 5]
+source = "Bolted clamps to close the cuts of a tee made in the field: Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. D-48 (needs validation, pending)"
+
+[[line]]
+slug = "field-cross-basket-field-bend-kit"
+on = "field-turn"
+turns = ["cross"]
+part = "basket-field-bend-kit"
+widths_in = [4, 8, 24, 32]
+quantities = [4, 6, 8, 10]
+source = "A cross made in the field is cut as a tee on both sides, so twice its clamps: Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. D-48 (needs validation, pending)"
 
 [[line]]
 slug = "prefab-turn-basket-radius-kit"
 on = "prefab-turn"
+turns = ["bend", "tee"]
 part = "basket-radius-kit"
 quantity = 1
-source = "One radius kit a turn (needs validation, pending)"
+source = "One radius kit a bend or tee: Legrand, Cablofil installation instructions p. 9; some kits hold the parts for two bends (needs validation, pending)"
+
+[[line]]
+slug = "prefab-cross-basket-radius-kit"
+on = "prefab-turn"
+turns = ["cross"]
+part = "basket-radius-kit"
+quantity = 2
+source = "Two radius kits a cross: Legrand, Cablofil catalog 2025-2026, 90 degree and tee radius kits (needs validation, pending)"
 
 [[line]]
 slug = "trapeze-strut-41"
@@ -303,7 +337,7 @@ slug = "trapeze-hold-down-clip"
 on = "trapeze"
 part = "hold-down-clip"
 quantity = 2
-source = "NEMA VE 2: a hold-down clamp each side of the tray at each support (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2): a hold-down clamp each side of the tray at each support (needs validation, pending)"
 
 [[line]]
 slug = "stand-floor-stand"
@@ -324,7 +358,7 @@ slug = "stand-hold-down-clip"
 on = "stand"
 part = "hold-down-clip"
 quantity = 2
-source = "NEMA VE 2: a hold-down clamp each side of the tray at each support (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2): a hold-down clamp each side of the tray at each support (needs validation, pending)"
 
 [[line]]
 slug = "jhook-jhook-fastener"

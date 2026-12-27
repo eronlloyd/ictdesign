@@ -42,7 +42,8 @@ under a 3 m ceiling:
 
 Each piece is an occurrence under its own key. The tee where the branch leaves the main run is
 cut from a straight section in the field, as wire basket usually is, closed with bolted
-clamps, and joined to each of its three runs with two splice kits:
+clamps, and joined to each of its three runs with four splice kits, one on each side and two
+along the bottom. Both counts grow with the tray's width:
 
 ```pycon
 >>> from ictdesign.parts.assembly import explode
@@ -60,6 +61,12 @@ fitting:Basket:r1+Branch:v0/splice-kit:3 1
 fitting:Basket:r1+Branch:v0/splice-kit:4 1
 fitting:Basket:r1+Branch:v0/splice-kit:5 1
 fitting:Basket:r1+Branch:v0/splice-kit:6 1
+fitting:Basket:r1+Branch:v0/splice-kit:7 1
+fitting:Basket:r1+Branch:v0/splice-kit:8 1
+fitting:Basket:r1+Branch:v0/splice-kit:9 1
+fitting:Basket:r1+Branch:v0/splice-kit:10 1
+fitting:Basket:r1+Branch:v0/splice-kit:11 1
+fitting:Basket:r1+Branch:v0/splice-kit:12 1
 ```
 
 ## The bill of materials
@@ -75,10 +82,10 @@ hardware. A trapeze's rods are counted by length, the drop from the ceiling to t
    14 each generic:strut-41
  16.8 m    generic:threaded-rod-m10
    28 each generic:hold-down-clip
-   16 each generic:basket-splice-kit
+   32 each generic:basket-splice-kit
    28 each generic:beam-clamp
    56 each generic:rod-nut-washer
-    8 each generic:basket-field-bend-kit
+   10 each generic:basket-field-bend-kit
 ```
 
 Bought as prefabricated radius kits instead, the turns no longer use up straight sections:

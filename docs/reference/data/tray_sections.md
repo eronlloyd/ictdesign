@@ -24,8 +24,8 @@ that a project should confirm against the product it buys (needs validation, pen
 
 **Sources**
 
-1. NEMA VE 1, Metal Cable Tray Systems: straight sections in standard lengths of 10, 12, 20 and 24 ft; 12 ft taken as typical (needs validation, pending)
-2. NEMA VE 1, Metal Cable Tray Systems: channel cable tray in 10 ft and 20 ft lengths; 10 ft taken as typical (needs validation, pending)
+1. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: straight sections in standard lengths of 10, 12, 20 and 24 ft; 12 ft taken as typical (needs validation, pending)
+2. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: channel cable tray in 10 ft and 20 ft lengths; 10 ft taken as typical (needs validation, pending)
 3. Wire mesh (basket) tray is sold in 3 m (118 in) sections: typical of makers' catalogs (needs validation, pending)
 4. Cable runway (ladder rack) straight sections of 10 ft: typical of makers' catalogs (needs validation, pending)
 5. Lay-in wireway straight sections of up to 10 ft: typical of makers' catalogs (needs validation, pending)

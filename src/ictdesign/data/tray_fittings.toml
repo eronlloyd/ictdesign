@@ -14,7 +14,7 @@ arms = 2
 angles_deg = [30, 45, 60, 90]
 ifc = "BEND"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
-source = "NEMA VE 1, Metal Cable Tray Systems: horizontal elbow fittings, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: horizontal elbow fittings, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
 
 [[kind]]
 slug = "tee"
@@ -24,7 +24,7 @@ arms = 3
 angles_deg = [90]
 ifc = "TEE"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: horizontal tee fittings (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: horizontal tee fittings (needs validation, pending)"
 
 [[kind]]
 slug = "cross"
@@ -34,7 +34,7 @@ arms = 4
 angles_deg = [90]
 ifc = "CROSS"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: horizontal cross fittings (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: horizontal cross fittings (needs validation, pending)"
 
 [[kind]]
 slug = "connector"
@@ -44,7 +44,7 @@ arms = 2
 angles_deg = [0]
 ifc = "CONNECTOR"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
-source = "NEMA VE 1, Metal Cable Tray Systems: splice plates join two runs in line (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: splice plates join two runs in line (needs validation, pending)"
 
 [[kind]]
 slug = "reducer"
@@ -54,7 +54,7 @@ arms = 2
 angles_deg = [0]
 ifc = "REDUCER"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
-source = "NEMA VE 1, Metal Cable Tray Systems: straight reducer fittings join runs of different widths (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: straight reducer fittings join runs of different widths (needs validation, pending)"
 
 [[kind]]
 slug = "vertical-outside-bend"
@@ -64,7 +64,7 @@ arms = 2
 angles_deg = [30, 45, 60, 90]
 ifc = "BEND"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: vertical outside elbow, turning a run down over an outside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: vertical outside elbow, turning a run down over an outside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
 
 [[kind]]
 slug = "vertical-inside-bend"
@@ -74,7 +74,7 @@ arms = 2
 angles_deg = [30, 45, 60, 90]
 ifc = "BEND"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: vertical inside elbow, turning a run up from an inside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: vertical inside elbow, turning a run up from an inside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
 
 [[kind]]
 slug = "vertical-tee"
@@ -84,7 +84,7 @@ arms = 3
 angles_deg = [90]
 ifc = "TEE"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 1, Metal Cable Tray Systems: vertical tee fittings, a branch rising or dropping from a run (needs validation, pending)"
+source = "NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: vertical tee fittings, a branch rising or dropping from a run (needs validation, pending)"
 
 [[kind]]
 slug = "riser"
@@ -94,7 +94,7 @@ arms = 2
 angles_deg = [90]
 ifc = "SEGMENT"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "NEMA VE 2, Cable Tray Installation Guidelines: vertical runs between vertical bends (needs validation, pending)"
+source = "NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: vertical runs between vertical bends (needs validation, pending)"
 
 [[kind]]
 slug = "waterfall"

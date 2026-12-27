@@ -20,8 +20,9 @@ Dimensions are in mm, areas in mm² and loads in kg per meter of tray. Tray size
 ratings are published in inches and lb/ft, and are converted exactly when this module loads.
 
 The cable load is the sum of the cable weights per meter of tray, compared with the tray's
-working load at the support span it is built to. A working load is given as a NEMA VE 1
-load/span class (``12B``: 75 lb/ft at a 12 ft span), as a manufacturer's rating at the span it
+working load at the support span it is built to. A working load is given as a NEMA load/span
+class (``12B``: 75 lb/ft at a 12 ft span; NEMA VE 1, which NEMA now publishes as BI 50015), as a
+manufacturer's rating at the span it
 was published for, or taken as a typical value for the tray type. A rating applies at its own
 span or any shorter one (no credit is taken for shorter spans, which a manufacturer's table may
 give). At a longer span it is reduced by the square of the spans, as the bending load of a
@@ -74,6 +75,7 @@ TRAY_TYPES = {
 }  # fmt: skip
 MAX_LOAD_KG_PER_M = lb_per_ft_to_kg_per_m(1000.0)
 BASKET_SPAN_M = ft_to_m(5.0)  # the support span a basket's typical rating is for
+CHANNEL_SPAN_M = ft_to_m(8.0)  # the support span usual for channel (data/pathway_components.toml)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +110,7 @@ class LoadInput:
     rating_kg_per_m: float | None = None
     rating_span_m: float | None = None
     tray_weight_kg_per_m: float | None = None
+    rating_basis: str = ""  # where the rating comes from, for the result's load_basis
 
     def __post_init__(self):
         for name, value in (("support span", self.span_m), ("rating span", self.rating_span_m)):
@@ -209,13 +212,86 @@ def basket_rating(width_mm: float, span_m: float = BASKET_SPAN_M) -> LoadInput |
     return LoadInput(span_m=span_m, rating_kg_per_m=b.load_kg_per_m, rating_span_m=b.span_m)
 
 
+@dataclass(frozen=True, slots=True)
+class ChannelRating:
+    """A maker's working loads for a channel tray of ``width_mm``: ``loads`` is each support span
+    it lists, in m, with the working load there in kg/m, shortest span first."""
+
+    slug: str
+    material: str  # aluminum or steel
+    width_mm: float
+    depth_mm: float
+    loads: tuple[tuple[float, float], ...]
+    source: str
+
+    def at_span(self, span_m: float) -> tuple[float, float]:
+        """The listed (span, load) to rate the channel by at ``span_m``: the next shorter span's,
+        whose load is reduced to ``span_m``, or the next longer one's where that carries more."""
+        shorter = [x for x in self.loads if x[0] <= span_m + EPS]
+        longer = [x for x in self.loads if x[0] > span_m + EPS]
+        return max(shorter[-1:] + longer[:1], key=lambda x: rating_at_span(x[1], x[0], span_m))
+
+
+def channel_ratings() -> tuple[ChannelRating, ...]:
+    """Every channel tray working load of ``data/channel_loads.toml``, narrowest first."""
+    out = [ChannelRating(r["slug"], r["material"], in_to_mm(r["width_in"]), in_to_mm(r["depth_in"]),
+                         tuple((ft_to_m(s), lb_per_ft_to_kg_per_m(w)) for s, w in
+                               zip(r["spans_ft"], r["loads_lb_per_ft"], strict=True)),
+                         r["source"])
+           for r in data.rows("channel_loads", "rating")]  # fmt: skip
+    return tuple(sorted(out, key=lambda c: c.width_mm))
+
+
+def channel_rating(width_mm: float, span_m: float = CHANNEL_SPAN_M,
+                   material: str | None = None) -> LoadInput:  # fmt: skip
+    """A maker's working load for a channel tray of ``width_mm`` at the support span ``span_m``
+    (8 ft by default), from the widest rated channel no wider than it (the narrowest, for a
+    narrower one). Between the spans the maker lists, ``calculate`` reduces the load at the next
+    shorter one by the square of the spans, and no lower than the load at the next longer one.
+
+    >>> r = channel_rating(in_to_mm(4))
+    >>> r.rating_basis
+    'b-line-aluminum-4 at a 6 ft support span (data/channel_loads.toml)'
+    >>> kg_per_m = rating_at_span(r.rating_kg_per_m, r.rating_span_m, r.span_m)
+    >>> round(kg_per_m / lb_per_ft_to_kg_per_m(1), 1)  # lb/ft; a class 12A ladder carries 50
+    18.0
+
+    Parameters
+    ----------
+    width_mm
+        The channel's width.
+    span_m
+        The support span.
+    material
+        ``aluminum`` or ``steel``; the weaker of the two when not given.
+
+    Returns
+    -------
+    LoadInput
+        The rating, to give ``calculate`` as ``load``.
+    """
+    rated = [c for c in channel_ratings() if material in (None, c.material)]
+    if not rated:
+        raise FillError(f"No channel is rated in “{material}” (use aluminum or steel).")
+    widest = max((c.width_mm for c in rated if c.width_mm <= width_mm * 1.02),
+                 default=rated[0].width_mm)  # fmt: skip
+    c = min(
+        (c for c in rated if c.width_mm == widest),
+        key=lambda c: rating_at_span(c.at_span(span_m)[1], c.at_span(span_m)[0], span_m),
+    )
+    rated_span, load = c.at_span(span_m)
+    return LoadInput(span_m=span_m, rating_kg_per_m=load, rating_span_m=rated_span,
+                     rating_basis=f"{c.slug} at a {rated_span / ft_to_m(1):.3g} ft support span "
+                                  "(data/channel_loads.toml)")  # fmt: skip
+
+
 def _rating(tray: TrayType, load: LoadInput) -> tuple[float, float, str, str | None]:
-    """Working load as published, the span it is for, its basis ("" if the user's), class."""
+    """Working load as published, the span it is for, its basis ("" if not given), class."""
     if load.load_class is not None:
         c = LOAD_CLASSES[load.load_class.upper()]
         return c.load_kg_per_m, c.span_m, f"NEMA VE 1 class {c.name}", c.name
     if load.rating_kg_per_m is not None:
-        return load.rating_kg_per_m, load.rating_span_m or load.span_m, "", None
+        return load.rating_kg_per_m, load.rating_span_m or load.span_m, load.rating_basis, None
     return tray.load_kg_per_m, tray.rated_span_m, tray.load_basis, None
 
 
@@ -337,7 +413,7 @@ class TrayFillResult:
     cable_weight_kg_per_m: float  # per meter of tray, from the cables whose weight is known
     unweighted_count: int  # cables with no weight (custom cables without one)
     load_rating_kg_per_m: float
-    load_basis: str  # "" when the user gave the rating, else the class or typical basis
+    load_basis: str  # the class or typical basis, or a given rating's rating_basis ("")
     pull: pulling.PullSummary | None = None  # pulling tension per lane, when a route was given
     span_m: float = DEFAULT_SPAN_M  # support span
     load_class: str | None = None  # NEMA VE 1 class, when one was chosen
