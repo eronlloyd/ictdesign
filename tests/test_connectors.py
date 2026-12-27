@@ -153,11 +153,14 @@ class TestElevationPorts:
     def test_each_port_has_a_meta_id(self):
         svg = to_svg(elevation(rack_with_ports(), ports=True))
         assert svg.count('data-kind="port"') == 24 + 48 + 3  # and the server's RJ45 interfaces
-        assert 'data-id="device-0-front-port-24"' in svg
-        assert 'data-id="device-1-front-port-48"' in svg and 'data-type="lc"' in svg
-        assert 'data-id="device-2-interface-port-bmc"' in svg and 'data-side="interface"' in svg
+        assert 'data-id="port:PP-A:front:24"' in svg
+        assert 'data-id="port:FE-1:front:48"' in svg and 'data-type="lc"' in svg
+        assert (
+            'data-id="port:#1:U20:front:server-2u:front:bmc"' in svg
+            and 'data-side="interface"' in svg
+        )
         # A copper panel's 110 punch-downs have no footprint, and it is not full depth.
-        assert "rear-port" not in svg
+        assert 'data-side="rear"' not in svg
 
     def test_pdf_and_dxf(self):
         d = elevation(rack_with_ports(), ports=True)
