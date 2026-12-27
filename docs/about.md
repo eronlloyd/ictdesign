@@ -13,7 +13,7 @@ becomes.
 When I worked in telecom utility operations, I did ICT engineering with open source tools: Python,
 pandas, Jupyter, QGIS, PostGIS, NetBox, LibreOffice, OpenStreetMap, GeoPackage and nmap. My team
 and I often outperformed the larger organizations we dealt with, most of which managed all their
-infrastructure in spreadsheets and Visio.
+infrastructure in spreadsheets, Visio and Google Earth.
 
 Then I moved into consulting in architecture, engineering and construction (AEC), and to tools
 like Autodesk Revit, Navisworks and Bluebeam Revu. I spent all my time on hyperscale data centers,
