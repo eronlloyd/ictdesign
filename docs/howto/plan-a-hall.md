@@ -64,6 +64,9 @@ processors and finds the same layouts. The folder then holds:
 - `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
+[Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
+cables, its walks and its floor load, on its own or beside another.
+
 The notes at the end are what to look at before you rely on a layout: a made-up room, or an assembly
 shorter than its longest run.
 

@@ -93,6 +93,9 @@ package covers.
 - [Keep crossing cables apart with a cable bridge](cable-bridges.md): an optional plate over a cross
   fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a
   drawing to scale, and where in a hall one is worth a look.
+- [Compare two hall layouts](compare-hall-layouts.md): what a hall's layout yields, in GPUs,
+  megawatts and white space used, what limited its count, and two layouts side by side: tray fill,
+  cable lengths, walks and floor load, on sheets to hand over.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
