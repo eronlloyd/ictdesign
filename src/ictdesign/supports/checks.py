@@ -7,19 +7,19 @@ support that would have to push down goes slack, and the member is worked out on
 
 >>> from ictdesign.supports.frames import Tier, trapeze
 >>> t = trapeze("T1", [Tier(3000, 600)], top_mm=4000)
->>> r = analyze(t, [Load("tier-1", 90, 75, 675)])
+>>> r = analyze(t, [Load("tier-1", 90, 127, 727)])
 >>> [(a.name, a.load_kg, a.rated_kg) for a in r.anchors]
-[('rod-1', 46.5, 149.7), ('rod-2', 46.5, 149.7)]
+[('rod-1', 46.7, 149.7), ('rod-2', 46.7, 149.7)]
 >>> r.problems
 ()
 
 An overloaded part is a ``Problem`` that says by how much:
 
->>> r = analyze(t, [Load("tier-1", 320, 75, 675)])
+>>> r = analyze(t, [Load("tier-1", 320, 127, 727)])
 >>> for p in r.problems:
 ...     print(p)
-error (anchor-load): rod-1: the beam clamp holds 161.5 kg, over its 149.7 kg rating.
-error (anchor-load): rod-2: the beam clamp holds 161.5 kg, over its 149.7 kg rating.
+error (anchor-load): rod-1: the beam clamp holds 161.7 kg, over its 149.7 kg rating.
+error (anchor-load): rod-2: the beam clamp holds 161.7 kg, over its 149.7 kg rating.
 
 Checked: each member's bending (with its holes and its length between supports, unless it is
 ``braced``), sag, and the welds of a double channel; channel nuts in pull-out; rods and anchors
@@ -379,11 +379,11 @@ def anchor_schedule(placed: Iterable[tuple[FrameResult, Placement]]) -> list[tup
     frame's anchors moved to where the frame is placed.
 
     >>> from ictdesign.supports.frames import Tier, trapeze
-    >>> r = analyze(trapeze("T1", [Tier(3000, 600)], 4000), [Load("tier-1", 90, 75, 675)])
+    >>> r = analyze(trapeze("T1", [Tier(3000, 600)], 4000), [Load("tier-1", 90, 127, 727)])
     >>> for row in anchor_schedule([(r, Placement(10000, 5000))]):
     ...     print(row)
-    ('T1', 'rod-1', 'Beam clamp', 9655, 5000, 4000, 46.5, 149.7)
-    ('T1', 'rod-2', 'Beam clamp', 10345, 5000, 4000, 46.5, 149.7)
+    ('T1', 'rod-1', 'Beam clamp', 9603, 5000, 4000, 46.7, 149.7)
+    ('T1', 'rod-2', 'Beam clamp', 10397, 5000, 4000, 46.7, 149.7)
     """
     out = []
     for r, at in placed:

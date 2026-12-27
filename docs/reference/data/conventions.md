@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-35 rows.
+38 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -45,16 +45,19 @@ design it checks, matched against applies_to.
 | vertical-bends | pathways | A tray that changes level gets vertical bends (and a riser where needed), nev… | convention | warning | [] | [] |  | [tests/test_pathways_detail.py::test_a_change_of_level_gets_vertical_bends_an… | [tray_fittings] | 2026-12-14 | [1] |
 | radius-tags-and-centerlines | pathways | Tray detail drawings show each fitting's radius tag and the centerlines, with… | convention | warning | [] | [] | radii=False or centerlines=False turns them off for a cleaner sheet. | [ictdesign.pathways.detail.add_pathways, tests/test_pathways_detail.py::test_… | [] | 2026-12-14 | [1] |
 | waterfall-front | pathways | A row tray sits over its cabinets with the waterfall on its front (patching) … | convention | warning | [waterfall-front] | [data-hall] | Rows with vertical cable managers land the waterfall over the manager. | [ictdesign.pathways.components.check_waterfalls, tests/test_pathways_detail.p… | [] | 2026-12-14 | [1] |
+| power-tray | pathways | A row's power tray runs below its telecom tray and over the rear of the cabin… | convention | warning | [power-tray-tier, power-tray-side] | [data-hall] | Its place varies by design: give check_power_trays the tier and the side your… | [ictdesign.pathways.components.check_power_trays, tests/test_power_trays.py::… | [] | 2026-12-27 | [1] |
+| model-view-order | drawings | In a 3D view, every part hides exactly what is behind it: faces are ordered w… | convention | error | [] | [] |  | [ictdesign.geometry.visible.paint_order, tests/test_visible.py::test_a_pod_on… | [] | 2026-12-27 | [1] |
+| trapeze-width | pathways | A trapeze's strut runs 5 in past each side of what it carries, with room for … | convention | warning | [] | [] |  | [ictdesign.supports.frames.trapeze, tests/test_supports.py::test_a_trapeze_is… | [] | 2026-12-27 | [2] |
 | junction-fittings | pathways | Where trays meet, draw one fitting (a 4-way cross, a 3-way tee, a bend), each… | convention | warning | [] | [] |  | [ictdesign.pathways.components.fitting_outline, tests/test_routing_branches.p… | [tray_fittings] | 2026-12-23 | [1] |
 | one-tray-width | pathways | A tray keeps one width through its whole run and round its bends; it changes … | convention | warning | [tray-reducer] | [] | Where a reducer is specified, override the convention with the reason. | [ictdesign.pathways.components.check_widths, tests/test_pathways_detail.py::t… | [] | 2026-12-26 | [1] |
-| tray-supports | pathways | Tray is supported at its ends, near every fitting and splice and within the s… | convention | warning | [support-clash, support-fitting, support-span, support-end, support-splice] | [] | Double hangers where a code or the load requires them. | [ictdesign.pathways.components.check_supports, tests/test_pathways_detail.py:… | [support_rules] | 2026-12-14 | [2] |
-| no-square-turns | routing | Every turn of a route is a bend at the cable's radius, J-hook runs included; … | standard | error | [] | [] |  | [ictdesign.routing.verify.verify, tests/test_routing_verify.py::test_the_chec… | [bend_radius] | 2026-12-14 | [3] |
+| tray-supports | pathways | Tray is supported at its ends, near every fitting and splice and within the s… | convention | warning | [support-clash, support-fitting, support-span, support-end, support-splice] | [] | Double hangers where a code or the load requires them. | [ictdesign.pathways.components.check_supports, tests/test_pathways_detail.py:… | [support_rules] | 2026-12-14 | [3] |
+| no-square-turns | routing | Every turn of a route is a bend at the cable's radius, J-hook runs included; … | standard | error | [] | [] |  | [ictdesign.routing.verify.verify, tests/test_routing_verify.py::test_the_chec… | [bend_radius] | 2026-12-14 | [4] |
 | deterministic-routes | routing | The same layout and cables always give the same routes and dressing, with a f… | convention | error | [] | [] |  | [tests/test_routing_golden.py::test_routes_match_their_goldens, tests/test_ro… | [routing_rules] | 2026-12-14 | [1] |
 | rules-name-validation | routing | Every routing rule row names the edition it cites and who validated it; rows … | convention | error | [] | [] |  | [ictdesign.routing.rules.unvalidated, tests/test_routing_rules_per_cable.py::… | [routing_rules] | 2026-12-14 | [1] |
 | tray-dressing | routing | Cables lie in tray on the side they drop from, in lanes sized by their share,… | convention | warning | [] | [] |  | [ictdesign.routing.dressing.dress, tests/test_routing_dressing.py::test_w1_ea… | [routing_rules] | 2026-12-15 | [1] |
 | structure-placement | outside-plant | Where vaults and hand holes may stand (behind the curb, or in the roadway wit… | convention | warning | [] | [outside-plant] |  | [ictdesign.underlay.placement.placement, tests/test_underlay_placement.py::te… | [underlay] | 2026-12-18 | [1] |
 | town-pattern | outside-plant | A fictional base map grows the way real towns did (a core grid with alleys, a… | convention | warning | [pattern] | [outside-plant] | A real base map from GIS is taken as it is. | [ictdesign.spaces.towns.check, tests/test_ftth.py::test_a_bent_grid_is_not_a_… | [towns] | 2026-12-18 | [1] |
-| erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [4] |
+| erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [5] |
 | hall-template | drawings | A hall study's room, rows, corridor, aisles, network row, rack size and trays… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.HallTemplate, tests/test_planning_floor.py::test_a_… | [] | 2026-12-18 | [1] |
 | su-annotation | drawings | A hall plan leaves unused rack positions blank and outlines, numbers and dime… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.annotate, tests/test_planning_floor.py::test_unused… | [] | 2026-12-18 | [1] |
 | hall-fill | pathways | Tray in a hall study is filled to 25 % at first and never past 50 %; cords pa… | convention | warning | [hall-fill] | [data-hall] | A code or owner rule may set a lower limit. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_fill_past… | [] | 2026-12-16 | [1] |
@@ -75,9 +78,10 @@ design it checks, matched against applies_to.
 **Sources**
 
 1. ictdesign design convention
-2. ictdesign design convention; spans and distances as cited in support_rules.toml
-3. Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
-4. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
+2. ictdesign convention, set in design review on 2026-12-27; as long as one maker's trapeze kits by tray width (Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-13; needs validation, pending)
+3. ictdesign design convention; spans and distances as cited in support_rules.toml
+4. Minimum bend radius by cable type as cited in bend_radius.toml (TIA-568.0, TIA-569); square turns are an ictdesign design convention
+5. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention
 
 ## `[[profile]]`
 

@@ -142,16 +142,16 @@ def test_a_grid_that_makes_no_sense():
 def test_a_bridge_by_hand():
     # 100 kg under the middle of a 3 m bridge: half on each beam, with half the bridge's weight.
     b = beam_bridge("B", 3000, [Tier(3200, 600)], z_mm=4000, bridge="41x83-12ga-double")
-    r = analyze(b, [Load("tier-1", 100, 75, 675)])
+    r = analyze(b, [Load("tier-1", 100, 127, 727)])
     assert not r.problems
     left, right = r.anchors
     assert left.load_kg == right.load_kg
     own = sum(m.length_mm * m.section.weight_kg_per_m for m in b.members) / 1000
     rods = sum(h.length_mm for h in b.hangers) / 1000 * 0.431
     assert left.load_kg + right.load_kg == pytest.approx(100 + own + rods, abs=0.5)
-    # two rods 690 mm apart: M = R x the way from a beam to its rod, and the bridge's own weight
+    # two rods 794 mm apart: M = R x the way from a beam to its rod, and the bridge's own weight
     [bend] = [c for c in r.checks if (c.part, c.kind) == ("bridge", "bending")]
-    arm = (3000 - 690) / 2 / 1000
+    arm = (3000 - 794) / 2 / 1000
     each = (100 + b.members[1].length_mm / 1000 * 2.813 + rods) / 2 * 9.80665
     w = b.members[0].section.weight_kg_per_m * 9.80665
     assert bend.value == pytest.approx(each * arm + w * 3**2 / 8 - w * 0.075**2 / 2, rel=0.01)

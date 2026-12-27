@@ -52,8 +52,8 @@ def test_ladder_counts_follow_the_data_rows():
     assert c["generic:ladder-12x4-bend-90"] == 1 and c["generic:ladder-12x4-tee"] == 1
     assert c["generic:splice-plate-kit"] == joints + arms
     assert c["generic:splice-bolt"] == 8 * (joints + arms)
-    # A strut 75 mm past the tray on each side.
-    strut_m = (304.8 + 150) / 1000
+    # A strut 127 mm (5 in) past the tray on each side.
+    strut_m = (304.8 + 254) / 1000
     assert c["generic:strut-41x41-12ga-slotted"] == pytest.approx(strut_m * supports)
     assert c["generic:hold-down-clip"] == 2 * supports
     # Two rods a trapeze: the 600 mm drop to the tray, the 41.3 mm strut and 50 mm for the nut.

@@ -178,6 +178,9 @@ package covers.
 - [Say which rows each area may use](area-rules.md): keep the MDA to the first rows of a pod, or any
   distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs
   a least distance apart.
+- [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
+  grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
+  panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

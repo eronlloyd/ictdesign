@@ -45,7 +45,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 39 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 42 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -116,6 +116,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 17 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 47 |  |
+| [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule | 18 | provisional |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band, wifi_channels | 27 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |

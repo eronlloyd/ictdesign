@@ -16,7 +16,7 @@ those at one height share its strut, and each other height is a tier of its own:
 >>> [(h.pathway, h.member) for h in t.holds]
 [('Data', 'tier-1'), ('Power', 'tier-1'), ('Fiber', 'tier-2')]
 >>> [m.length_mm for m in t.frame.members], len(t.frame.hangers)
-([904.8, 904.8], 2)
+([1008.8, 1008.8], 2)
 
 ``check_trapezes`` puts the load on them and checks every strut, rod and anchor. With no cable
 plan each tray counts at its full rated load, the most anyone may put in it:
@@ -24,7 +24,7 @@ plan each tray counts at its full rated load, the most anyone may put in it:
 >>> t, r = check_trapezes(lay, share=True)[0]
 >>> for p in r.problems:
 ...     print(p)
-error (anchor-load): rod-2: the beam clamp holds 200.2 kg, over its 149.7 kg rating.
+error (anchor-load): rod-2: the beam clamp holds 197.3 kg, over its 149.7 kg rating.
 
 ``pathways.assemblies.bom`` counts them, with ``share=True`` for shared ones.
 """

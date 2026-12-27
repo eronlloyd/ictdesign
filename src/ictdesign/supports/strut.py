@@ -78,7 +78,14 @@ class Rod:
     diameter_mm: float
     load_kg: float
     weight_kg_per_m: float
+    threads_per_in: int
     source: str
+
+    @property
+    def thread(self) -> str:
+        """Its thread, coarse as all-thread rod is unless asked for otherwise: ``3/8-16 UNC``.
+        Its nuts and anchors must have the same."""
+        return f"{self.size}-{self.threads_per_in} UNC"
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,7 +154,8 @@ def rods() -> dict[str, Rod]:
     return {
         s: Rod(s, r["name"], round(in_to_mm(r["diameter_in"]), 2),
                round(lb_to_kg(r["load_lb"]), 1),
-               round(lb_to_kg(r["weight_lb_per_100ft"]) / ft_to_m(100), 3), r["source"])
+               round(lb_to_kg(r["weight_lb_per_100ft"]) / ft_to_m(100), 3), r["threads_per_in"],
+               r["source"])
         for s, r in by_slug("strut", "rod").items()
     }  # fmt: skip
 

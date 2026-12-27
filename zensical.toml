@@ -114,6 +114,7 @@ nav = [
         { "Compare two hall layouts" = "howto/compare-hall-layouts.md" },
         { "Reserve areas of a hall's floor" = "howto/reserve-floor-areas.md" },
         { "Say which rows each area may use" = "howto/area-rules.md" },
+        { "Frame a raised floor and check its loads" = "howto/raised-floor.md" },
         { "Plan the services and the schedule of a small telecom building" = "howto/small-building.md" },
         { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
         { "Survey a hall for 120 kW racks" = "howto/hall-survey.md" },
@@ -380,6 +381,7 @@ nav = [
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },
       { "spaces.racks" = "reference/spaces/racks.md" },
       { "spaces.rails" = "reference/spaces/rails.md" },
+      { "spaces.raised_floor" = "reference/spaces/raised_floor.md" },
       { "spaces.reissue" = "reference/spaces/reissue.md" },
       { "spaces.routes" = "reference/spaces/routes.md" },
       { "spaces.site" = "reference/spaces/site.md" },
@@ -619,6 +621,7 @@ nav = [
       "reference/geometry/index.md",
       { "geometry.packing" = "reference/geometry/packing.md" },
       { "geometry.plan" = "reference/geometry/plan.md" },
+      { "geometry.visible" = "reference/geometry/visible.md" },
     ] },
     { "IFC models" = [
       "reference/ifc/index.md",
@@ -774,6 +777,7 @@ nav = [
       { "rack_rails.toml" = "reference/data/rack_rails.md" },
       { "racking.toml" = "reference/data/racking.md" },
       { "racks.toml" = "reference/data/racks.md" },
+      { "raised_floors.toml" = "reference/data/raised_floors.md" },
       { "references.toml" = "reference/data/references.md" },
       { "rf_bands.toml" = "reference/data/rf_bands.md" },
       { "rf_cables.toml" = "reference/data/rf_cables.md" },
@@ -889,6 +893,7 @@ nav = [
       ] },
     ] },
     { "Reference sheets" = "resources/reference-sheets.md" },
+    { "NVIDIA cable sheets" = "resources/nvidia-cable-sheets.md" },
   ] },
   { "Releases" = [
     "releases/index.md",
@@ -1018,7 +1023,7 @@ page for people."""
 "Standards" = ["standards/*.md"]
 "API reference" = ["reference/*.md"]
 "Design guides" = ["resources/design-guides/*.md"]
-"Reference sheets" = ["resources/index.md", "resources/reference-sheets.md"]
+"Reference sheets" = ["resources/*.md"]
 "Project" = ["about.md", "roadmap.md", "contributing.md"]
 "Release notes" = ["releases/*.md"]
 
