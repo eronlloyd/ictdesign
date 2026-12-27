@@ -171,4 +171,5 @@ def connector_variants() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(table,),
         category="Connectors and pluggables",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

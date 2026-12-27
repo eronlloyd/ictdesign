@@ -142,4 +142,5 @@ def ups_topologies() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(mode_table(),),
         category="Power",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

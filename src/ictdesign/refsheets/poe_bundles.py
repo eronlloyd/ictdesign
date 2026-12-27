@@ -133,4 +133,5 @@ def poe_bundle_limits() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(bundle_table(),),
         category="Copper",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

@@ -129,4 +129,5 @@ def handholes_and_vaults() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(structure_table(),),
         category="Outside plant",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

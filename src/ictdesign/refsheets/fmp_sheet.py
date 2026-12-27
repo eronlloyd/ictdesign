@@ -186,4 +186,5 @@ def fault_managed_power() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(power_table(),),
         category="Power",
+        revision=2,  # the ictdesign.dev logo in the footer
     )

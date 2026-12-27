@@ -5,8 +5,9 @@ The rows have to keep gaps for the posts (``rows.Spacing.post_gap_mm``). Posts s
 at the front and the back of each row, so they are out of the aisles and the corridors. Beams join
 them along the rows, over the aisles and over the main corridor. Where a column of the building
 stands in a row, a post stands on either side of it in the place it took, and no beam runs through
-it. A joist goes in wherever a tray needs a support between two beams, and over the end of a closed
-aisle with no beam near it, to hang the doors from.
+it. No post stands in a reserved area (``planning.floor.areas``), and beams run over it. A joist
+goes in wherever a tray needs a support between two beams, and over the end of a closed aisle with
+no beam near it, to hang the doors from.
 
 >>> from dataclasses import replace
 >>> from ictdesign.planning.floor.pods import PodRacks, PodTrays, pod_plans
@@ -170,6 +171,7 @@ class _Group:
     def racking(self, level_mm: float, post: str, beam: str) -> Racking:
         """Its posts and beams, with the building's columns left clear."""
         columns, half = self.plan.rows.room.columns, self.half
+        areas = self.plan.rows.room.areas  # no post stands in one; beams run over it
         extra: dict[float, set[float]] = {}  # posts beside a column in a line: x -> its ys
         for y0, y1 in self.lines:
             for c in columns:
@@ -179,7 +181,7 @@ class _Group:
                             extra.setdefault(x, set()).update((y0, y1))
         ys = [y for line in self.lines for y in line]
         stand = {(x, y) for x in self.xs for y in ys
-                 if not any(_near((x, y), c, half) for c in columns)}  # fmt: skip
+                 if not any(_near((x, y), c, half) for c in (*columns, *areas))}  # fmt: skip
         stand |= {(x, y) for x, at in extra.items() for y in at}
         xs = sorted({x for x, _ in stand})
         # A line across with one post left has no beam to hold it.
@@ -215,7 +217,8 @@ class _Group:
             return False
         box = (x - half, y0, x + half, y1)
         return not any(boxes_overlap(box, b) for *_, b in self.plan.rows.positions()) and not any(
-            boxes_overlap(box, c) for c in self.plan.rows.room.columns
+            boxes_overlap(box, c)
+            for c in (*self.plan.rows.room.columns, *self.plan.rows.room.areas)
         )
 
 

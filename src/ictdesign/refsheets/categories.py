@@ -159,4 +159,5 @@ def cable_categories() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(category_table(),),
         category="Copper",
+        revision=2,  # the ictdesign.dev logo in the footer
     )
