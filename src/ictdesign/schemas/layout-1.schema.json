@@ -1561,6 +1561,44 @@
       "required": [],
       "additionalProperties": false
     },
+    "Joist": {
+      "type": "object",
+      "title": "Joist",
+      "description": "A piece between two beams, along x or y from ``start`` to ``end``, for what spans less than a bay: trays of wire basket need a support about every 1.5 m. It is the beams' tube, level with them, and rests on them without holding them against turning.",
+      "properties": {
+        "start": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "end": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
     "Keepout": {
       "type": "object",
       "title": "Keepout",
@@ -2464,7 +2502,7 @@
     "Racking": {
       "type": "object",
       "title": "Racking",
-      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes.",
+      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes. ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam between them: a column of the building stands there. A post left with no beam along one way leans on those the other way.",
       "properties": {
         "name": {
           "type": "string"
@@ -2503,6 +2541,48 @@
               },
               {
                 "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "joists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Joist"
+          }
+        },
+        "broken": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
               }
             ],
             "minItems": 2,

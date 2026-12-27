@@ -108,6 +108,9 @@ package covers.
 - [Carry a pod's trays on racking](pod-racking.md): racking that stands on the floor over a pod,
   holds every tray at its full rated load and frames the aisle containment: its checks, the load
   under each post, a drawing, and its parts.
+- [Stand a whole hall's trays on racking](hall-racking.md): racking laid out for every pod of a hall
+  plan, clear of its aisles, cabinets and columns, the choices compared by posts and steel, and the
+  same from `ictutils hall-plan`.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
   latency (advanced).
 - [Reserve areas of a hall's floor](reserve-floor-areas.md): name a hall's floor tiles as a grid and

@@ -16,6 +16,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
   its tiles, by a corner and a size, or by a size and the door it is near
   (``planning.floor.areas``);
+* ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
+  (``planning.floor.racking``); leave it out and they hang from the building;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -52,7 +54,8 @@ from ...spaces.racks import Rack, rack_type
 from .areas import FloorGrid, ReservedArea, check_areas, place_near, reserve
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .pod_cables import PodCable
-from .pods import PodRacks, PodTrays
+from .pods import PodPlan, PodRacks, PodTrays
+from .racking import HallRacking, RackingFit, best_racking
 from .rows import Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
@@ -204,6 +207,7 @@ class HallFile:
     equipment: HallEquipment | None = None
     grid: HallGrid | None = None
     area: tuple[ReservedArea, ...] = ()
+    racking: HallRacking | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -287,10 +291,9 @@ class HallFile:
         except RuleError as e:
             raise RuleError(f"grid: {e}") from None
 
-    def finish(self, layout: Layout, rules: RuleSet | None = None
-               ) -> tuple[Layout, list[Problem]]:  # fmt: skip
-        """A layout with what goes in after its cabinets: the aisles closed that ``[containment]``
-        asks for, and a place for each area that is only near a door.
+    def place_areas(self, layout: Layout, rules: RuleSet | None = None
+                    ) -> tuple[Layout, list[Problem]]:  # fmt: skip
+        """A layout with a place for each area that is only near a door.
 
         Such an area takes the nearest place that keeps the rules' limits on where things stand
         and lets the ``[equipment]`` get to every cabinet it got to before.
@@ -298,7 +301,7 @@ class HallFile:
         Parameters
         ----------
         layout
-            A layout found for this hall.
+            A layout found for this hall, with its aisles closed and its racking up.
         rules
             The rules, when they were read already.
 
@@ -313,16 +316,15 @@ class HallFile:
         RuleError
             The rules can't be read.
         """
-        closed = self.close(layout)
         if not self.area:
-            return closed, []
+            return layout, []
         rules = rules or self.ruleset()
         spacing = Spacing.of(rules)
         sizes: dict[str, Any] = {"work_mm": spacing.beside_area_mm,
                                  "corridor_mm": spacing.corridor_mm,
                                  "distributed_kn_m2": self.room.distributed_kn_m2}  # fmt: skip
         limits = [x for x in rules.limits if x.measure in OF_LAYOUT]
-        stopped = [len(r.cut_off) for r in self.equipment_routes(closed)] if any(
+        stopped = [len(r.cut_off) for r in self.equipment_routes(layout)] if any(
             a.near for a in self.area) else []  # fmt: skip
 
         def keeps(made: Layout) -> bool:
@@ -334,7 +336,7 @@ class HallFile:
             now = [len(r.cut_off) for r in self.equipment_routes(made)]
             return all(a <= b for a, b in zip(now, stopped, strict=True))
 
-        placed, none = place_near(closed, self.area, keeps=keeps, **sizes)
+        placed, none = place_near(layout, self.area, keeps=keeps, **sizes)
         return placed, [*check_areas(placed, self.area, **sizes), *none]
 
     def close(self, layout: Layout) -> Layout:
@@ -401,6 +403,29 @@ class HallFile:
         e = self.equipment
         return [equipment_routes(layout, load, e.doors) for load in e.load] if e else []
 
+    def rack_up(self, plan: PodPlan, layout: Layout) -> RackingFit | None:
+        """The best racking that ``[racking]`` allows for a plan (``best_racking``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, closed or not.
+
+        Returns
+        -------
+        RackingFit | None
+            The racking and the layout with it up, or None when the file asks for none.
+
+        Raises
+        ------
+        RuleError
+            No racking works.
+        """
+        want = self.racking
+        return best_racking([plan], lambda _: layout, want)[0] if want else None
+
     def cables(self) -> list[PodCable]:
         """The cables, each with its assembly.
 
@@ -448,7 +473,8 @@ class HallFile:
         Returns
         -------
         dict
-            ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays`` and the ``[search]``.
+            ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays``, the ``[search]``, and
+            the gaps that ``[racking]`` needs in the rows.
 
         Raises
         ------
@@ -460,11 +486,13 @@ class HallFile:
             rack = Rack(rack_type(self.cabinet))
         except (KeyError, ValueError) as e:
             raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
+        r = self.racking
+        gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         return {"room": self.layout(), "rules": rules or self.ruleset(),
                 "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas),
                 "cables": self.cables(), "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
-                "standard": s.standard, "keep": s.keep}  # fmt: skip
+                "standard": s.standard, "keep": s.keep, **gaps}  # fmt: skip
 
 
 def load(path: str | Path) -> HallFile:

@@ -184,11 +184,12 @@ $ pip install "ictdesign[qr]"
 in every title block:
 
 ```pycon
+>>> from ictdesign.draw.logos import ictdesign_logo
 >>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 >>> from ictdesign.draw.stamp import DesignStamp, read_stamps
 >>> stamp = DesignStamp.of(new, "https://files.example.com/level-1")
 >>> ss = SheetSet(
-...     Project("Level 1", firm="Example firm"),
+...     Project("Level 1", firm="Example firm", logo=ictdesign_logo()),
 ...     [],
 ...     paper="ANSI B",
 ...     cover=False,

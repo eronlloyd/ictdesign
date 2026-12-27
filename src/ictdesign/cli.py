@@ -635,6 +635,7 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
     from .errors import ICTDesignError
     from .planning.floor.advice import advise
     from .planning.floor.hall_file import load, write_example
+    from .planning.floor.hall_results import finish
     from .planning.floor.search import search
 
     if args.workers < 1 or args.together < 1:
@@ -669,8 +670,9 @@ def cmd_hall_plan(args, out, err, stdin) -> int:
             found = advice.now
     except (ICTDesignError, OSError) as e:
         raise InputError(str(e)) from None
-    files = _hall_files(hall, how["rules"], found.designs, args) if args.out else []
-    data, text = _hall_data(hall, how["rules"], found, advice)
+    made = finish(hall, found.designs, how["rules"])
+    files = _hall_files(hall, made, args) if args.out else []
+    data, text = _hall_data(hall, how["rules"], found, made, advice)
     data["files"] = files
     if files:
         text += f"\nWritten: {', '.join(files)}"
@@ -682,7 +684,7 @@ def _goals(rules, got) -> str:
     return ", ".join(f"{g.name.lower()} {got[g.id]:g}" for g in rules.goals)
 
 
-def _hall_files(hall, rules, designs, args) -> list[str]:
+def _hall_files(hall, made, args) -> list[str]:
     """Each layout as a record, and a plan of the best with how full its trays are."""
     from .draw import svg_file
     from .planning.floor.hall_results import plan
@@ -693,35 +695,40 @@ def _hall_files(hall, rules, designs, args) -> list[str]:
         folder.mkdir(parents=True, exist_ok=True)
     except OSError as e:
         raise InputError(f"cannot write {folder}: {e.strerror}") from None
-    for n, d in enumerate(designs, 1):
+    for n, m in enumerate(made, 1):
         files.append(str(folder / f"layout-{n}.json"))
-        _write(files[-1], (dumps(hall.finish(d.layout, rules)[0]) + "\n").encode())
-    n = len(designs)
+        _write(files[-1], (dumps(m.layout) + "\n").encode())
+    n = len(made)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
-    if designs:
+    if made:
         files.append(str(folder / "layout-1.svg"))
-        _write(files[-1], svg_file(plan(hall, designs[0], rules)))
+        _write(files[-1], svg_file(plan(hall, made[0].design, made[0])))
     return files
 
 
-def _hall_data(hall, rules, found, advice) -> tuple[dict, str]:
+def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     """What a search found, as data and as text."""
     from .planning.floor.hall_results import results
     from .planning.floor.rules import measures
 
-    data = results(hall, rules, found)
+    data = results(hall, rules, found, made)
     unit = {m.name: "" if m.unit in ("areas", "racks") else f" ({m.unit})"
             for m in measures().values()}  # fmt: skip
     asked = [(g.measure, dict(g.args)) for g in rules.goals]
     more = [x for x in rules.limits if (x.measure, dict(x.args)) not in asked]  # each once
     rows = []
-    for n, d in enumerate(found.designs, 1):
+    for n, d in enumerate((m.design for m in made), 1):
         got = [d.goals[g.id] for g in rules.goals] + [d.limits[x.id] for x in more]
-        rows.append((n, *(f"{v:.5g}" for v in got), d.left_out))
+        row = [n, *(f"{v:.5g}" for v in got), d.left_out]
+        if hall.racking:
+            r = data["layouts"][n - 1]["racking"]
+            row += [r["posts"], f"{r['steel_kg']:.0f}"] if r else ["none works", ""]
+        rows.append(tuple(row))
     if rows:
         head = [x.name + unit[x.measure] for x in (*rules.goals, *more)]
-        text = _table(rows, ("Layout", *head, "Pods left out"))
+        steel = ("Posts", "Steel (kg)") if hall.racking else ()
+        text = _table(rows, ("Layout", *head, "Pods left out", *steel))
         text += (
             f"\n\nNo layout under these rules can hold more than {_count(found.at_most, 'pod')}."
         )

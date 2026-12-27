@@ -33,10 +33,10 @@ sequence: ``sheet_number("T", 1, 1)`` is ``"T-101"``. The set is ordered by the 
 order, then by number.
 
 **Title block.** A vertical strip on the right edge in the order of the UDS title block:
-designer (the firm), professional stamps (RCDD and PE by default), project, the issue and
-revision block, management (project number, date, drawn, checked, file), sheet title and the
-sheet number, with "sheet n of N". Revisions are ``draw.store.Revision``\\s, so the revision a
-sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compares.
+designer (the firm and its ``logo``), professional stamps (RCDD and PE by default), project, the
+issue and revision block, management (project number, date, drawn, checked, file), sheet title and
+the sheet number, with "sheet n of N". Revisions are ``draw.store.Revision``\\s, so the revision
+a sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compares.
 
 >>> s = scale("1:100")
 >>> s.ratio, s.label, s.paper(12000.0)
@@ -55,6 +55,7 @@ import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
@@ -89,6 +90,7 @@ from .keynotes import (
 )
 from .labels import scale_label
 from .lengths import SHEET_UNITS, column_in_feet, dim_text, unitless
+from .logos import ictdesign_logo
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -1570,6 +1572,16 @@ class Project:
     division: str = "Division 27 · Communications"
     notice: str = ""
     url: str = ""  # the designer's web page: the firm's name in the title block links to it
+    # Over the firm's name in the title block: yours, from ``draw.logos.read_logo``. None shows
+    # the ictdesign logo as an example until there is a firm; False shows none.
+    logo: Drawing | Literal[False] | None = None
+
+    def title_logo(self) -> Drawing | None:
+        """The logo the title block shows: the project's own; the ictdesign logo, as an
+        example, when the project names no firm; otherwise none."""
+        if self.logo is None:
+            return None if self.firm else ictdesign_logo()
+        return self.logo or None
 
 
 @dataclass
@@ -1606,6 +1618,7 @@ def _on(number: str, kind: str, message: str) -> Problem:
 
 
 TITLE_BLOCK_MM = 95.0  # the title block strip on ARCH D and larger; scaled down on smaller paper
+LOGO_MM = 16.0  # the tallest a logo is drawn in it, on ARCH D and larger
 NOTES_MM = 120.0  # the sheet notes column, left of the title block
 
 
@@ -1933,7 +1946,7 @@ class SheetSet:
                     desc=f"{self.project.name}: sheet {n} of {total}.")  # fmt: skip
         d.layers["frame"] = Layer(7, label="Frame and title block", locked=True)
         d.add(*self._border())
-        d.add(*self._title_block(sheet, n, total))
+        d.add(*self._title_block(sheet, n, total, styles))
         if n == 1 and self.cover:
             d.add(*self._cover(sheet, styles))
             return self._snapped(d)
@@ -2034,7 +2047,8 @@ class SheetSet:
                         Text(x + w + 2.6, cy, label, 2.0, color=INK, layer="frame")]  # fmt: skip
         return out
 
-    def _title_block(self, sheet: Sheet, n: int, total: int) -> list:
+    def _title_block(self, sheet: Sheet, n: int, total: int,
+                     styles: dict[str, Style]) -> list:  # fmt: skip
         """The title block down the right edge, top to bottom: designer, stamps, project,
         revisions, management, sheet title and sheet number."""
         pr = self.project
@@ -2065,6 +2079,15 @@ class SheetSet:
         # designer identification
         label("Designer", y + 3.5)
         start = len(out)
+        logo = pr.title_logo()
+        if logo is not None:
+            _, _, lw, lh = logo.view
+            k = min(tw * 0.75 / lw, LOGO_MM * w / TITLE_BLOCK_MM / lh)
+            box = (x + pad, y + 5.5, lw * k, lh * k)
+            shapes, _, _ = View(logo, box, "NTS").place("metric", styles)
+            out.append(Group(tuple(replace(it, layer=tb) for it in shapes),
+                             title=logo.title or f"{pr.firm} logo".strip()))  # fmt: skip
+            y += 5.5 + lh * k - (3.5 if pr.firm else 8.5)
         y = lines(pr.firm, y + 7.5, 3.2)
         if pr.url and len(out) > start:
             out[start:] = [Group(tuple(out[start:]), title=pr.firm or pr.url,

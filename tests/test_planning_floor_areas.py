@@ -9,6 +9,7 @@ import pytest
 
 from ictdesign.draw import Line, Text
 from ictdesign.geometry.plan import bounding_box, boxes_overlap
+from ictdesign.pathways.racking import in_the_way
 from ictdesign.planning.floor.areas import (
     RESERVED,
     FloorGrid,
@@ -20,7 +21,7 @@ from ictdesign.planning.floor.areas import (
 )
 from ictdesign.planning.floor.equipment import Load, equipment_routes
 from ictdesign.planning.floor.hall_file import example, example_texts, loads
-from ictdesign.planning.floor.hall_results import plan, results
+from ictdesign.planning.floor.hall_results import finish, plan, results
 from ictdesign.planning.floor.mirror import mirror_room
 from ictdesign.planning.floor.open_floor import floor_left_m2
 from ictdesign.planning.floor.pod_fit import fit_pods
@@ -539,12 +540,12 @@ def test_g12_a_hall_plan_says_and_shows_its_areas(plain, planned):
     assert "Staging: 3600 by 3600 mm at AK3.1.1:AP8.4.4." in notes
     assert "Test bench: 3000 by 1500 mm at P39.1.2:R44.2.2." in notes
     assert any(n.startswith("Open floor left: ") for n in notes)
-    d = plan(h, found.best, rules)
+    d = plan(h, found.best, finish(h, [found.best], rules)[0])
     assert list(d.layers)[-1] == "reserved-areas"
     assert any(i.layer == "grid/floor-tiles" for i in d.items)
     shown = [i.text for i in d.items if isinstance(i, Text)]
     assert {"Staging", "Test bench", "3,600 × 3,600 mm"} <= set(shown)
-    without = plan(plain[0], plain[2].best, plain[1])
+    without = plan(plain[0], plain[2].best, finish(plain[0], [plain[2].best], plain[1])[0])
     assert "reserved-areas" not in without.layers
     assert not any(i.layer == "grid/floor-tiles" for i in without.items)
 
@@ -553,12 +554,34 @@ def test_g11_a_hall_file_places_an_area_near_its_door():
     h, rules, found = look('[[area]]\nname = "Lift"\nsize = ["6 ft 3 in", "32 in"]\n'
                            'near = "Exit"\nweight_kg = 1500\n', target_value=7)  # fmt: skip
     assert not any(k.kind == RESERVED for k in found.best.layout.floor.keepouts)
-    done, wrong = h.finish(found.best.layout, rules)
+    done, wrong = h.place_areas(h.close(found.best.layout), rules)
     (kept,) = (k for k in done.floor.keepouts if k.kind == RESERVED)
     a, b, c, d = bounding_box(kept.outline)
     assert (c - a, d - b) == pytest.approx((1905, 812.8))
     assert c == 50_000  # on the exit's wall
     assert [p.severity for p in wrong] == ["warning"]  # the floor's rating is unknown
     rated = replace(h, room=replace(h.room, distributed_kn_m2=12))
-    assert rated.finish(found.best.layout, rules)[1] == []
+    assert rated.place_areas(rated.close(found.best.layout), rules)[1] == []
     assert rated.layout().floor.structure.distributed_kn_m2 == 12
+
+
+def test_racking_keeps_its_posts_off_reserved_areas():
+    lift = """
+[racking]
+bay_cabinets = [6]
+
+[[area]]
+name = "Lift"
+size = [1905, 813]
+near = "Exit"
+"""
+    h, rules, found = look(AREAS + lift, target_value=6)
+    (made,) = finish(h, [found.best], rules)
+    assert made.racking and not made.why and not made.problems
+    areas = [bounding_box(k.outline) for k in made.layout.floor.keepouts if k.kind == RESERVED]
+    posts = [bounding_box(k.outline) for k in made.layout.floor.keepouts
+             if k.kind == "racking-post"]  # fmt: skip
+    assert len(areas) == 3 and len(posts) == len(made.racking.posts)
+    assert not [1 for a in areas for p in posts if boxes_overlap(a, p)]
+    assert not [p for r in made.layout.racking for p in in_the_way(made.layout, r)
+                if "reserved" in p.message]  # fmt: skip

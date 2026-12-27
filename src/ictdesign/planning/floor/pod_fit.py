@@ -38,7 +38,7 @@ from itertools import pairwise
 
 from .mirror import mirror_room
 from .pods import PodPlan, PodRacks, PodTrays, pod_plans
-from .rows import Room, Row, RowPlan, Spacing, Span, _gaps, _join, _less, _taken, fit_lines
+from .rows import Room, Row, RowPlan, Spacing, Span, _gaps, _join, _less, _taken, _turns, fit_lines
 from .rows import row_plans as _row_plans
 from .rules import RuleError
 
@@ -81,7 +81,7 @@ class _Along:
     """Where rows can stand along the lines of a room."""
 
     def __init__(self, room: Room, s: Spacing):
-        self.s, self.wide = s, s.cabinet_mm[0]
+        self.s = s
         # every touched line loses at least what the columns common to all bands take
         bands: dict[Span, set[Span]] = {}
         for a, b, c, d in room.columns:
@@ -93,15 +93,13 @@ class _Along:
         self.first = ends[0][0] + s.wall_mm if ends else room.length_mm
         self.last = ends[-1][1] - s.wall_mm if ends else 0
         doors = [d.span_mm for d in room.doors if not d.at_row_ends]
-        wide, gap = self.wide, s.column_gap_mm
-        turns = sorted({t % wide for a, b in columns for t in (a - gap + 1, b + gap)})
-        many = range(room.length_mm // wide + 1)
-        cuts = [0, *(at for m in many for t in turns if (at := m * wide + t)), room.length_mm + 1]
         # spans[cabinets][loss]: the starts of a row that loses no more than that, off the doors
         self.spans: dict[int, dict[int, list[Span]]] = {}
         for k in range(max(1, s.row_cabinets[0]), s.row_cabinets[1] + 1):
-            free = _less([(self.first, self.last - k * wide)],
-                         [(a - k * wide + 1, b - 1) for a, b in doors])  # fmt: skip
+            long = s.long_mm(k)
+            free = _less([(self.first, self.last - long)],
+                         [(a - long + 1, b - 1) for a, b in doors])  # fmt: skip
+            cuts = [0, *(at for at in _turns(room, columns, s, k) if at), room.length_mm + 1]
             lost = [(a, b - 1, len(_taken(columns, s, a, k))) for a, b in pairwise(cuts)]
             self.spans[k] = {}
             for most in sorted({n for *_, n in lost}):
@@ -126,7 +124,7 @@ class _Along:
         least, most = self.s.corridor_mm
         out = [way.rows[-1]]
         for row, loss in zip(way.rows[-2::-1], way.losses[-2::-1], strict=True):
-            after, long = out[-1].x_mm, row.cabinets * self.wide
+            after, long = out[-1].x_mm, self.s.long_mm(row.cabinets)
             latest = max(min(b, after) - least for a, b in self.ways if a + least <= after) - long
             spans = self.spans[row.cabinets][loss]
             i = bisect_right(spans, latest, key=lambda s: s[0]) - 1
@@ -195,7 +193,7 @@ def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
         new: dict[tuple[int, int], _Way] = {}
         for (pods, mdas), way in todo.items():
             for one, l1 in _rows(along, way.start):
-                middle = along.past(one.x_mm + one.cabinets * along.wide)
+                middle = along.past(one.x_mm + along.s.long_mm(one.cabinets))
                 if middle is None:
                     continue
                 for two, l2 in _rows(along, middle):
@@ -204,7 +202,7 @@ def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
                     less = ((k1 - l1) // size + (k2 - l2) // size, k1 + k2 - l1 - l2)
                     plain, beside = most.pods(whole, less)
                     rows, losses = (*way.rows, one, two), (*way.losses, l1, l2)
-                    end = two.x_mm + k2 * along.wide
+                    end = two.x_mm + along.s.long_mm(k2)
                     start = along.past(end)
                     for more, m in ((plain, mdas), (beside, mdas + 1)):
                         if more is None or m > racks.mdas:
@@ -221,7 +219,7 @@ def _corridors(along: _Along, racks: PodRacks, most: _Most) -> dict[int, _Way]:
 
 
 def _end(way: _Way, along: _Along) -> int:
-    return way.rows[-1].x_mm + way.rows[-1].cabinets * along.wide
+    return way.rows[-1].x_mm + along.s.long_mm(way.rows[-1].cabinets)
 
 
 def _rows(along: _Along, start: int) -> Iterator[tuple[Row, int]]:
@@ -249,7 +247,7 @@ def _candidates(room: Room, s: Spacing, racks: PodRacks, mda_lines: Sequence[int
             for pods, way in _corridors(along, racks, most).items():
                 rows = along.settle(way)
                 if rows and back:
-                    rows = tuple(Row(room.length_mm - r.x_mm - r.cabinets * along.wide, r.cabinets)
+                    rows = tuple(Row(room.length_mm - r.x_mm - s.long_mm(r.cabinets), r.cabinets)
                                  for r in reversed(rows))  # fmt: skip
                 out.append((pods, RowPlan(room, s, lines, rows) if rows else None))
     return sorted(out, key=lambda c: -c[0])

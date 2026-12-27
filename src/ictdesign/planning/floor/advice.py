@@ -62,9 +62,9 @@ from ...spaces.racks import Rack
 from .pod_cables import PodCable
 from .pod_fit import fit_pods
 from .pods import PodRacks, PodTrays
-from .rows import Room, Spacing
+from .rows import Room
 from .rules import FIXED, Goal, Limit, RuleError, RuleSet, Setting
-from .search import Design, Found, Progress, search
+from .search import Design, Found, Progress, search, sizes
 
 __all__ = ["Advice", "Change", "Option", "Testing", "advise"]
 
@@ -249,10 +249,11 @@ def advise(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
 
     def most(under: RuleSet) -> tuple[int, str]:
         """The most pods any layout holds under some sizes, and why there are none."""
-        sizes, out, why = Spacing.of(under), 0, ""
-        for axis in dict.fromkeys(rows_along):
+        out, why = 0, ""
+        every = sizes(under, how.get("post_gap_mm", 0), how.get("bay_cabinets", (4,)))
+        for axis, spacing in product(dict.fromkeys(rows_along), every):
             try:
-                fit = fit_pods(Room.of(room, axis), sizes, racks, trays or PodTrays(),
+                fit = fit_pods(Room.of(room, axis), spacing, racks, trays or PodTrays(),
                                mda_lines=tuple(sorted(set(mda_lines))))  # fmt: skip
                 out = max(out, fit.at_most)
             except RuleError as e:  # no pod fits this way round

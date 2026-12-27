@@ -148,6 +148,38 @@ class Found:
         raise RuleError(f"No layout found meets every limit{said} {self.why}".rstrip())
 
 
+def sizes(rules: RuleSet, post_gap_mm: int = 0,
+          bay_cabinets: Sequence[int] = (4,)) -> list[Spacing]:  # fmt: skip
+    """The sizes the rules give, with the gaps for the posts of racking: one for each bay.
+
+    Parameters
+    ----------
+    rules
+        The rules.
+    post_gap_mm
+        The gap for each post; 0 for none.
+    bay_cabinets
+        How many cabinets stand between two gaps.
+
+    Returns
+    -------
+    list[Spacing]
+        One for each of ``bay_cabinets``, or one when there are no gaps.
+
+    Raises
+    ------
+    RuleError
+        A size is out of range, or there is no bay.
+    """
+    s = Spacing.of(rules)
+    if not post_gap_mm:
+        return [s]
+    if not bay_cabinets:
+        raise RuleError("bay_cabinets: a bay has a cabinet or more.")
+    return [replace(s, post_gap_mm=post_gap_mm, bay_cabinets=n)
+            for n in dict.fromkeys(bay_cabinets)]  # fmt: skip
+
+
 def starts(spacing: Spacing) -> list[tuple[str, Spacing]]:
     """The sizes a search starts from: those given, then some a little tighter, one at a time. A
     layout made under any of them keeps to the first.
@@ -186,6 +218,7 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            trays: PodTrays | None = None, *, rows_along: str = "xy",
            mda_lines: Sequence[int] = (1, 2), slack_mm: int = 0, standard: str = "tia",
            keep: int = 5, target_value: float | None = None,
+           post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
            workers: int = 1, folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -219,6 +252,10 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     target_value
         Look only for layouts whose first goal measures this or better. It is much faster, since
         no other plan has its cables laid.
+    post_gap_mm
+        The gap every row keeps for the posts of racking (``planning.floor.racking``); 0 for none.
+    bay_cabinets
+        How many cabinets stand between two of those gaps, each number tried.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -246,10 +283,12 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     if not any(k.kind == "door" for k in room.floor.keepouts):
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
-               tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value)  # fmt: skip
-    sizes = starts(Spacing.of(rules))
-    todo = [(f"rows along {axis}, {name}", axis, x) for axis in dict.fromkeys(rows_along)
-            for name, x in sizes]  # fmt: skip
+               tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
+               post_gap_mm)  # fmt: skip
+    bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
+            for s in sizes(rules, post_gap_mm, bay_cabinets)}  # fmt: skip
+    todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
+            for s, bay in bays.items() for name, x in starts(s)]  # fmt: skip
     kept = _Kept(Path(folder) if folder else None, ask)
     done: dict[str, dict] = {k: v for k, v in kept.read().items() if k in {t[0] for t in todo}}
     partial: dict[str, dict] = {}
@@ -296,6 +335,7 @@ class _Ask:
     standard: str
     keep: int
     target_value: float | None = None
+    post_gap_mm: int = 0
 
     @property
     def bar(self) -> tuple[float, ...] | None:

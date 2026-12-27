@@ -258,7 +258,7 @@ def _racking(d: Drawing, layout: Layout) -> None:
     d.styles["racking-beam"] = Style(stroke="#495057", width=14.0, dash=True,
                                      layer="spaces/racking")  # fmt: skip
     for r in layout.racking:
-        for a, b in dict.fromkeys((a, b) for a, b, _ in r.beams):
+        for a, b in dict.fromkeys((a, b) for a, b, _ in r.pieces):
             d.add(Line(*a, *b, style="racking-beam", title=f"{r.name}: beams overhead"))
 
 

@@ -149,9 +149,9 @@ def mirror(plan: RowPlan, room: Room, axis: str = "x") -> RowPlan:
         The rooms differ in size, their rows run along different axes, or ``axis`` is not an axis.
     """
     _alike(plan.room, room)
-    wide, depth = plan.spacing.cabinet_mm
+    s, depth = plan.spacing, plan.spacing.cabinet_mm[1]
     if _along(room, axis):
-        rows = tuple(Row(room.length_mm - r.x_mm - r.cabinets * wide, r.cabinets)
+        rows = tuple(Row(room.length_mm - r.x_mm - s.long_mm(r.cabinets), r.cabinets)
                      for r in reversed(plan.rows))  # fmt: skip
         new = replace(plan, rows=rows, rows_from_far=not plan.rows_from_far)
     else:
@@ -184,12 +184,12 @@ def misfits(plan: RowPlan) -> list[Problem]:
         column, and row outside the lengths allowed (``row``). ``refs`` holds the numbers of the
         lines or rows, from 1 as the plan numbers them. Empty when the plan fits.
     """
-    r, s, (wide, depth) = plan.room, plan.spacing, plan.spacing.cabinet_mm
+    r, s, depth = plan.room, plan.spacing, plan.spacing.cabinet_mm[1]
     count, cuts = len(plan.lines), len(plan.rows)
     line_no = [count - n if plan.lines_from_far else n + 1 for n in range(count)]
     row_no = [cuts - n if plan.rows_from_far else n + 1 for n in range(cuts)]
     ys = [(x.y_mm, x.y_mm + depth) for x in plan.lines]
-    xs = [(q.x_mm, q.x_mm + q.cabinets * wide) for q in plan.rows]
+    xs = [(q.x_mm, q.x_mm + s.long_mm(q.cabinets)) for q in plan.rows]
     out: list[Problem] = []
     for d in r.doors:
         kind, spans, numbers = ("Line", ys, line_no) if d.at_row_ends else ("Row", xs, row_no)

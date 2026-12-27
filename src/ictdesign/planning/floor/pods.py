@@ -380,8 +380,8 @@ def _tray_lines(plan: RowPlan) -> list[float]:
 
 def _row_spans(plan: RowPlan) -> list[Span]:
     """Where each row starts and ends along the lines."""
-    wide = plan.spacing.cabinet_mm[0]
-    out: list[Span] = [(r.x_mm, r.x_mm + r.cabinets * wide) for r in plan.rows]
+    long = plan.spacing.long_mm
+    out: list[Span] = [(r.x_mm, r.x_mm + long(r.cabinets)) for r in plan.rows]
     return out[::-1] if plan.rows_from_far else out
 
 
