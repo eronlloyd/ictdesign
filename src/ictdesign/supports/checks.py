@@ -1,0 +1,383 @@
+"""The loads on a strut frame, what is over its rating, and what the structure must hold.
+
+``analyze`` takes a ``Frame`` and the ``Load``s on its members, and follows them up through
+joints and rods to the structure. Each member is worked out as one continuous beam on all its
+supports, so a middle hanger gets its full share, and an end past a hanger is a cantilever:
+
+>>> from ictdesign.supports.frames import Tier, trapeze
+>>> t = trapeze("T1", [Tier(3000, 600)], top_mm=4000)
+>>> r = analyze(t, [Load("tier-1", 90, 75, 675)])
+>>> [(a.name, a.load_kg, a.rated_kg) for a in r.anchors]
+[('rod-1', 46.5, 149.7), ('rod-2', 46.5, 149.7)]
+>>> r.problems
+()
+
+An overloaded part is a ``Problem`` that says by how much:
+
+>>> r = analyze(t, [Load("tier-1", 320, 75, 675)])
+>>> for p in r.problems:
+...     print(p)
+error (anchor-load): rod-1: the beam clamp holds 161.5 kg, over its 149.7 kg rating.
+error (anchor-load): rod-2: the beam clamp holds 161.5 kg, over its 149.7 kg rating.
+
+Checked: each member's bending (with its holes and its length between supports, unless it is
+``braced``), sag, and the welds of a double channel; channel nuts in pull-out; rods and anchors
+in tension. Not checked: sideways and seismic loads, twisting, slip along the channel, the
+channel crushing at a rod's washer, prying in the anchor, and the building's own structure.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+
+from ..parts.assembly import Placement
+from ..precision import at_least, within
+from ..problems import Problem
+from .frames import Frame, Joint, Member
+from .strut import (
+    G_N_PER_KG,
+    SupportError,
+    anchor,
+    hole_factor,
+    lateral_factor,
+    modulus_mpa,
+    nut,
+    rod,
+    sag_ratio_default,
+)
+
+__all__ = ["Load", "Check", "AnchorLoad", "FrameResult", "SCHEDULE_HEADER", "analyze",
+           "anchor_schedule"]  # fmt: skip
+
+SCHEDULE_HEADER = ("Frame", "Anchor", "Type", "X (mm)", "Y (mm)", "Z (mm)", "Load (kg)",
+                   "Rated (kg)")  # fmt: skip
+_PIECES = 8  # beam elements between one support or load and the next
+
+
+@dataclass(frozen=True, slots=True)
+class Load:
+    """``kg`` on a member: at the point ``start_mm`` along it, or spread evenly from
+    ``start_mm`` to ``end_mm``. ``name`` says what it is."""
+
+    member: str
+    kg: float
+    start_mm: float
+    end_mm: float | None = None
+    name: str = ""
+
+    def __post_init__(self):
+        if self.kg < 0:
+            raise SupportError(f"{self.member}: a load must not be negative.")
+        if self.end_mm is not None and self.end_mm <= self.start_mm:
+            raise SupportError(f"{self.member}: a spread load must end after it starts.")
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    """One thing checked on a part: ``kind`` (``bending``, ``sag``, ``weld``, ``nut-pull-out``
+    or ``rod-load``), its ``value`` and ``limit`` in ``unit``."""
+
+    part: str
+    kind: str
+    value: float
+    limit: float
+    unit: str
+
+    @property
+    def used_pct(self) -> float:
+        """The value as a percentage of its limit."""
+        return round(self.value / self.limit * 100, 1)
+
+
+@dataclass(frozen=True, slots=True)
+class AnchorLoad:
+    """What one anchor holds, straight down, and what it is rated for: the hanger or seat it
+    is for, its anchor type, and where it is in the frame's coordinates."""
+
+    name: str
+    anchor: str
+    x_mm: float
+    y_mm: float
+    z_mm: float
+    load_kg: float
+    rated_kg: float
+
+
+@dataclass(frozen=True, slots=True)
+class FrameResult:
+    """A frame's loads worked out: every ``Check``, every ``AnchorLoad`` and the problems."""
+
+    frame: str
+    checks: tuple[Check, ...]
+    anchors: tuple[AnchorLoad, ...]
+    problems: tuple[Problem, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _Hold:
+    """A point ``at_mm`` along a member where the rod, seat or member named ``to`` holds it: for
+    a joint, ``on_at_mm`` along that member."""
+
+    at_mm: float
+    to: str
+    joint: Joint | None = None
+    on_at_mm: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class _Beam:
+    """A solved beam: node positions, downward sag and moments there, and its reactions."""
+
+    x_mm: list[float]
+    sag_mm: list[float]
+    moment_nmm: list[float]
+    reactions_n: list[float]
+
+
+def _solve(a: list[list[float]], b: list[float], band: int) -> list[float]:
+    """The solution of a symmetric positive definite banded system, by elimination."""
+    n = len(b)
+    for i in range(n):
+        for r in range(i + 1, min(n, i + band)):
+            f = a[r][i] / a[i][i]
+            if f:
+                for c in range(i, min(n, i + band)):
+                    a[r][c] -= f * a[i][c]
+                b[r] -= f * b[i]
+    out = [0.0] * n
+    for i in reversed(range(n)):
+        rest = sum(a[i][c] * out[c] for c in range(i + 1, min(n, i + band)))
+        out[i] = (b[i] - rest) / a[i][i]
+    return out
+
+
+def _beam(length_mm: float, ei_nmm2: float, supports_mm: Sequence[float],
+          points: Sequence[tuple[float, float]],
+          spreads: Sequence[tuple[float, float, float]]) -> _Beam:  # fmt: skip
+    """A continuous beam on rigid supports, by the stiffness method. ``points`` are (at, N) and
+    ``spreads`` (start, end, N per mm), both downward."""
+    marks = {0.0, length_mm, *supports_mm, *(at for at, _ in points)}
+    marks |= {v for s, e, _ in spreads for v in (s, e)}
+    stops: list[float] = []
+    for v in sorted(marks):
+        if not stops or v - stops[-1] > 0.01:
+            stops.append(v)
+    x = [stops[0]]
+    for s, e in pairwise(stops):
+        x += [s + (e - s) * k / _PIECES for k in range(1, _PIECES + 1)]
+
+    def node(at: float) -> int:
+        return min(range(len(x)), key=lambda i: abs(x[i] - at))
+
+    n = 2 * len(x)
+    stiff = [[0.0] * n for _ in range(n)]
+    force = [0.0] * n
+    elements = []
+    for i, (s, e) in enumerate(pairwise(x)):
+        h = e - s
+        k = ei_nmm2 / h**3
+        ke = [[12 * k, 6 * h * k, -12 * k, 6 * h * k],
+              [6 * h * k, 4 * h * h * k, -6 * h * k, 2 * h * h * k],
+              [-12 * k, -6 * h * k, 12 * k, -6 * h * k],
+              [6 * h * k, 2 * h * h * k, -6 * h * k, 4 * h * h * k]]  # fmt: skip
+        mid = (s + e) / 2
+        w = sum(q for a, b, q in spreads if a <= mid <= b)
+        fe = [w * h / 2, w * h * h / 12, w * h / 2, -w * h * h / 12]
+        elements.append((ke, fe))
+        for r in range(4):
+            force[2 * i + r] += fe[r]
+            for c in range(4):
+                stiff[2 * i + r][2 * i + c] += ke[r][c]
+    for at, p in points:
+        force[2 * node(at)] += p
+    held = [2 * node(at) for at in supports_mm]
+    a, b = [row[:] for row in stiff], force[:]
+    for d in held:
+        for c in range(max(0, d - 3), min(n, d + 4)):
+            a[d][c] = a[c][d] = 0.0
+        a[d][d], b[d] = stiff[d][d], 0.0
+    u = _solve(a, b, 4)
+    reactions = [force[d] - sum(stiff[d][c] * u[c] for c in range(max(0, d - 3), min(n, d + 4)))
+                 for d in held]  # fmt: skip
+    moment = []
+    for i, (ke, fe) in enumerate(elements):
+        ends = [sum(ke[r][c] * u[2 * i + c] for c in range(4)) - fe[r] for r in range(4)]
+        moment.append(abs(ends[1]))
+        if i == len(elements) - 1:
+            moment.append(abs(ends[3]))
+    return _Beam(x, u[::2], moment, reactions)
+
+
+def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = None,
+            anchor_kg: Mapping[str, float] | None = None) -> FrameResult:  # fmt: skip
+    """The loads on every part of a frame, its own weight included, and what is over.
+
+    Parameters
+    ----------
+    frame
+        The frame.
+    loads
+        What its members carry.
+    sag_ratio
+        The span over the most it may sag; 240 when left out. A cantilever counts as twice its
+        length.
+    anchor_kg
+        The rating of an anchor type, by slug, in place of the library's: the product bought.
+
+    Returns
+    -------
+    FrameResult
+        The checks, the load on each anchor, and the problems.
+    """
+    ratio = sag_ratio_default() if sag_ratio is None else sag_ratio
+    if ratio <= 0:
+        raise SupportError("The sag ratio must be more than 0.")
+    points: dict[str, list[tuple[float, float]]] = {m.name: [] for m in frame.members}
+    spreads: dict[str, list[tuple[float, float, float]]] = {m.name: [] for m in frame.members}
+    for ld in loads:
+        m = frame.member(ld.member)
+        end = ld.start_mm if ld.end_mm is None else ld.end_mm
+        if ld.start_mm < 0 or not within(end, m.length_mm):
+            raise SupportError(f"{ld.name or 'A load'} is off the end of {m.name}.")
+        if ld.end_mm is None:
+            points[m.name].append((ld.start_mm, ld.kg * G_N_PER_KG))
+        else:
+            spreads[m.name].append((ld.start_mm, end, ld.kg * G_N_PER_KG / (end - ld.start_mm)))
+    checks: list[Check] = []
+    problems: list[Problem] = []
+    # A rod's load is known once every member it holds is solved; then it goes to its holder.
+    tension = {h.name: rod(h.size).weight_kg_per_m * h.length_mm / 1000 * G_N_PER_KG
+               for h in frame.hangers}  # fmt: skip
+    seats: dict[str, float] = {}
+    pulls: list[tuple[str, str, int, str, float]] = []
+    for m in frame.order():
+        for h in frame.hangers:
+            if h.hung_from == m.name:
+                along = m.along(h.x_mm, h.y_mm) or 0.0
+                points[m.name].append((min(max(along, 0.0), m.length_mm), tension[h.name]))
+                pulls.append((h.name, m.name, 1, h.size, tension[h.name]))
+        holds = [_Hold(t, h.name) for t, h in frame.hung_on(m.name)]
+        for j in frame.joints:
+            if j.member == m.name:
+                here, there = frame.crossing(j)
+                holds.append(_Hold(here, j.on, j, there))
+        holds += [_Hold(st.at_mm, st.name) for st in frame.seats if st.member == m.name]
+        at = [min(max(float(h.at_mm), 0.0), m.length_mm) for h in holds]
+        if len(at) < 2 or max(at) - min(at) < 1:
+            raise SupportError(f"{frame.name}: {m.name} is held at {len(at)} point"
+                               f"{'' if len(at) == 1 else 's'}; it needs two apart.")  # fmt: skip
+        if any(b - a < 1 for a, b in pairwise(sorted(at))):
+            raise SupportError(f"{frame.name}: {m.name} is held twice at one point.")
+        s = m.section
+        own = (0.0, m.length_mm, s.weight_kg_per_m / 1000 * G_N_PER_KG)
+        beam = _beam(m.length_mm, modulus_mpa() * s.inertia_mm4, at, points[m.name],
+                     [own, *spreads[m.name]])  # fmt: skip
+        for hold, n in zip(holds, beam.reactions_n, strict=True):
+            name = hold.to
+            if not at_least(n / G_N_PER_KG, 0):
+                problems.append(Problem(
+                    "uplift", f"{m.name} lifts off {name} by {-n / G_N_PER_KG:.1f} kg: move the "
+                    "load or the support.", (m.name, name)))  # fmt: skip
+            if hold.joint is not None:
+                points[name].append((hold.on_at_mm, n))
+                pulls.append((m.name, name, hold.joint.nuts, hold.joint.size, n))
+            elif name in tension:
+                tension[name] += n
+            else:
+                seats[name] = n
+        _check_member(m, beam, sorted(at), [own, *spreads[m.name]], points[m.name], ratio,
+                      checks, problems)  # fmt: skip
+    for name, on, nuts, size, n in pulls:
+        rated = nut(size, frame.member(on).section.gauge)
+        _over(checks, problems, Check(name, "nut-pull-out", round(n / G_N_PER_KG, 1),
+                                      round(rated.pull_out_kg * nuts, 1), "kg"),
+              f"{name}: its channel nuts in {on} hold", rated.source)  # fmt: skip
+    held = []
+    for h in frame.hangers:
+        r, kg = rod(h.size), round(tension[h.name] / G_N_PER_KG, 1)
+        _over(checks, problems, Check(h.name, "rod-load", kg, r.load_kg, "kg"),
+              f"{h.name}: the {h.size} in rod holds", r.source)  # fmt: skip
+        if not h.hung_from:
+            held.append((h.name, h.anchor, h.size, (h.x_mm, h.y_mm), h.top_mm, kg))
+    for seat in frame.seats:
+        m = frame.member(seat.member)
+        kg = round(seats[seat.name] / G_N_PER_KG, 1)
+        held.append((seat.name, seat.anchor, seat.size, m.point(seat.at_mm), m.z_mm, kg))
+    out = []
+    for name, slug, size, (x, y), z, kg in held:
+        kind = anchor(slug)
+        limit = (anchor_kg or {}).get(slug, kind.load_kg(size))
+        out.append(AnchorLoad(name, slug, round(x, 1), round(y, 1), round(z, 1), kg, limit))
+        if not within(kg, limit):
+            problems.append(Problem(
+                "anchor-load", f"{name}: the {kind.name.lower()} holds {kg:.1f} kg, over its "
+                f"{limit:.1f} kg rating.", (name,), "error", kind.source))  # fmt: skip
+    return FrameResult(frame.name, tuple(checks), tuple(out), tuple(problems))
+
+
+def _over(checks: list[Check], problems: list[Problem], c: Check, what: str, source: str) -> None:
+    checks.append(c)
+    if not within(c.value, c.limit):
+        text = f"{what} {c.value:.1f} {c.unit}, over the {c.limit:.1f} {c.unit} rating."
+        problems.append(Problem(c.kind, text, (c.part,), "error", source))
+
+
+def _check_member(m: Member, beam: _Beam, at: list[float],
+                  spreads: list[tuple[float, float, float]], points: list[tuple[float, float]],
+                  ratio: float, checks: list[Check],
+                  problems: list[Problem]) -> None:  # fmt: skip
+    """A member's bending, sag and welds. Each stretch between supports, and each end past
+    one, has its own sag limit; bending uses the longest as the length not held sideways."""
+    s = m.section
+    stops = [(a, b, 1) for a, b in pairwise(at)]
+    stops += [(a, b, 2) for a, b in ((0.0, at[0]), (at[-1], m.length_mm)) if b - a > 1]
+    free = 0.0 if m.braced else max(b - a for a, b, _ in stops)
+    try:
+        share = hole_factor(m.hole) * (lateral_factor(s, free) if free else 1.0)
+    except SupportError as e:
+        problems.append(Problem("unbraced", str(e), (m.name,), "error", s.source))
+        share = hole_factor(m.hole)
+    _over(checks, problems, Check(m.name, "bending", round(max(beam.moment_nmm) / 1000, 1),
+                                  round(s.moment_n_m * share, 1), "N·m"),
+          f"{m.name}: bending reaches", s.source)  # fmt: skip
+    sags = []
+    for a, b, times in stops:
+        sag = max(abs(d) for x, d in zip(beam.x_mm, beam.sag_mm, strict=True)
+                  if a - 0.01 <= x <= b + 0.01)  # fmt: skip
+        sags.append(Check(m.name, "sag", round(sag, 2), round((b - a) * times / ratio, 3), "mm"))
+    worst = max(sags, key=lambda c: c.value / c.limit)
+    checks.append(worst)
+    if not within(worst.value, worst.limit):
+        problems.append(Problem(
+            "sag", f"{m.name}: sags {worst.value:.1f} mm, over the {worst.limit:.1f} mm limit "
+            f"of span/{ratio:g}.", (m.name,), "warning", s.source))  # fmt: skip
+    if s.weld_kg is not None:
+        most = 0.0
+        for a, b, _ in stops:
+            total = sum(p for x, p in points if a <= x <= b)
+            total += sum(q * max(0.0, min(b, e) - max(a, st)) for st, e, q in spreads)
+            most = max(most, total / G_N_PER_KG)
+        _over(checks, problems, Check(m.name, "weld", round(most, 1), s.weld_kg, "kg"),
+              f"{m.name}: one span's load on its welds is", s.source)  # fmt: skip
+
+
+def anchor_schedule(placed: Iterable[tuple[FrameResult, Placement]]) -> list[tuple]:
+    """Every anchor's load for the structural engineer, under ``SCHEDULE_HEADER``, with each
+    frame's anchors moved to where the frame is placed.
+
+    >>> from ictdesign.supports.frames import Tier, trapeze
+    >>> r = analyze(trapeze("T1", [Tier(3000, 600)], 4000), [Load("tier-1", 90, 75, 675)])
+    >>> for row in anchor_schedule([(r, Placement(10000, 5000))]):
+    ...     print(row)
+    ('T1', 'rod-1', 'Beam clamp', 9655, 5000, 4000, 46.5, 149.7)
+    ('T1', 'rod-2', 'Beam clamp', 10345, 5000, 4000, 46.5, 149.7)
+    """
+    out = []
+    for r, at in placed:
+        for a in r.anchors:
+            x, y = at.point(a.x_mm, a.y_mm)
+            out.append((r.frame, a.name, anchor(a.anchor).name, round(x), round(y),
+                        round(at.z_mm + a.z_mm), a.load_kg, a.rated_kg))  # fmt: skip
+    return out

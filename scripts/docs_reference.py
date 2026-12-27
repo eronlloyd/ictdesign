@@ -23,10 +23,12 @@ START, END = "# reference: start", "# reference: end"
 SKIP = {"ictdesign.data"}  # data files have their own reference pages
 
 # The order the areas appear in, as the package docstring introduces them.
-AREAS = ["pathways", "cabling", "optical", "copper", "power", "spaces", "modules", "planning",
-         "parts", "network", "security", "av", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
+AREAS = ["pathways", "supports", "cabling", "optical", "copper", "power", "spaces", "modules",
+         "planning", "parts", "network", "security", "av", "draw", "schematic", "geometry",
+         "ifc"]  # fmt: skip
 TITLES = {
-    "pathways": "Pathways", "cabling": "Cabling", "optical": "Optical links",
+    "pathways": "Pathways", "supports": "Supports", "cabling": "Cabling",
+    "optical": "Optical links",
     "copper": "Copper links", "power": "Power", "spaces": "Spaces", "modules": "Modules",
     "planning": "Planning", "parts": "Parts", "network": "Networks", "security": "Security",
     "av": "Audiovisual",
@@ -40,6 +42,11 @@ CARDS = {
         "Twelve Category 6A cables and two outside plant fiber cables packed in a 2 in EMT,"
         " its fill shown under it",
         "conduit, tray and duct bank fill, trade sizes, pulling tensions and microtrenches.",
+    ),
+    "supports": (
+        "A two-tier strut trapeze on a pair of threaded rods, with the load on each anchor",
+        "strut channel framing for overhead mounting: parts, frames, load checks and the anchor "
+        "load schedule.",
     ),
     "cabling": (
         "An MPO-8 to eight LC breakout: the MPO plug, the cable, a furcation and eight LC "

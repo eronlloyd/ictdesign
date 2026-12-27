@@ -93,11 +93,17 @@ package covers.
 - [Keep crossing cables apart with a cable bridge](cable-bridges.md): an optional plate over a cross
   fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a
   drawing to scale, and where in a hall one is worth a look.
+- [Close the cold or hot aisles](close-the-aisles.md): contain a floor plan's cold or hot aisles:
+  the doors at each end, the blanking panels every open position needs, and checks against the
+  corridors, room doors, trays, ceiling, sprinklers and columns.
+- [Check equipment routes](equipment-routes.md): find how a crated cabinet or a lift gets from a
+  hall's door to every rack: the longest route, its tightest place, and the racks it can't get to,
+  with the door, column, tray or turn that stops it.
+- [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
+  latency (advanced).
 - [Compare two hall layouts](compare-hall-layouts.md): what a hall's layout yields, in GPUs,
   megawatts and white space used, what limited its count, and two layouts side by side: tray fill,
   cable lengths, walks and floor load, on sheets to hand over.
-- [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing, OSNR and
-  latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
   the design, event by event, with bends told from splices and both directions averaged, in Python
   or with `ictutils otdr`.

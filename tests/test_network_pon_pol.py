@@ -130,3 +130,71 @@ def test_lookups_and_rooms():
     assert pol.plan(floor(), room="TR-3").room == "TR-3"
     assert pol.plan(Layout(Floor("Empty", rect(0, 0, 1000, 1000)), spaces=[
         Space("telecommunications-room", "TR", rect(0, 0, 500, 500))])).onts == ()  # fmt: skip
+
+
+# --- the POL on the site model, for the PON's drawings (#1100) -----------------------------
+
+
+def test_to_site_pon_keeps_the_plans_budgets():
+    from ictdesign.network.pon.osp import budgets, check, ladder
+
+    lay = floor()
+    p = pol.plan(lay, pon_class="xgs-pon-n1")
+    site, pon = pol.to_site_pon(lay, p)
+    assert check(site, pon) == []
+    assert [o.name for o in pon.olts] == ["OLT-1"] and pon.olts[0].at == "TR-3"
+    [sp] = pon.splitters
+    assert (sp.at, sp.feed, sp.cables, sp.attenuator_db) == ("TR-3", "OLT-1/1", (), 1.0)
+    assert [o.at for o in pon.onts] == [f"Office {i}" for i in range(10)]
+    assert pon.onts[0].feed == "SP-1/1" and pon.onts[0].cables == ("F-ONT-01",)
+    found = budgets(site, pon)
+    for o in p.onts:
+        b = found[o.name]
+        assert b.max_loss_db == pytest.approx(o.optical.max_loss_db)
+        assert b.min_loss_db == pytest.approx(o.optical.min_loss_db)
+        assert b.length_m == pytest.approx(o.fiber_m)
+    # The ladder shows the pad as its own step and sums to the budget.
+    steps = ladder(site, pon, "ONT-01")
+    assert [e.kind for e in steps].count("attenuator") == 1
+    assert steps[-1].total_db == pytest.approx(found["ONT-01"].link("downstream").max_loss_db)
+    assert not [e for e in steps if e.kind == "fiber" and e.length_m == 0]
+
+
+def test_to_site_pon_draws_the_tree_ladder_and_fibers():
+    from ictdesign.draw.svg import to_svg
+    from ictdesign.network.pon.osp_views import assignment_diagram, loss_ladder, pon_tree
+
+    lay = floor(4)
+    p = pol.plan(lay)
+    site, pon = pol.to_site_pon(lay, p)
+    assert "ONT-04" in to_svg(pon_tree(site, pon))
+    assert "1 dB attenuator" in to_svg(loss_ladder(site, pon, "ONT-01"))
+    assert "F-ONT-02" in to_svg(assignment_diagram(site, pon))
+
+
+def test_to_site_pon_gives_zones_a_space_and_refuses_a_feeder():
+    lay = floor()
+    zoned = pol.plan(lay, ont="enclosure-24", zone_mm=20000)
+    site, pon = pol.to_site_pon(lay, zoned)
+    from ictdesign.network.pon.osp import check
+
+    assert check(site, pon) == []
+    assert {o.at for o in pon.onts} <= set(site.rooms())
+    assert all(o.at.startswith("Zone ") for o in pon.onts)
+    with pytest.raises(PonError, match="no feeder"):
+        pol.to_site_pon(lay, pol.plan(lay, feeder_m=30))
+
+
+def test_site_rooms_are_places_and_stations():
+    from ictdesign.cabling.osp import Placement
+    from ictdesign.cabling.osp import check as cable_check
+    from ictdesign.network.pon.osp import places
+    from ictdesign.spaces.site import Site, SiteBuilding
+
+    lay = floor(2)
+    site = Site("Campus", buildings=[SiteBuilding("HQ", lay.floor.outline, layouts=[lay])])
+    assert site.rooms() == {"TR-3": "HQ", "Office 0": "HQ", "Office 1": "HQ"}
+    assert places(site)["TR-3"] == "room" and places(site)["HQ"] == "building"
+    site.cables.append(Placement.from_length("F-1", "drop-flat-12", "TR-3", "Office 1", 20))
+    site.cables.append(Placement.from_length("F-2", "drop-flat-12", "TR-3", "Nowhere", 20))
+    assert [p.refs for p in cable_check(site)] == [("F-2", "Nowhere")]

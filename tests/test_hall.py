@@ -203,7 +203,7 @@ def test_views():
     b = SectionLine("B", (0, 1865), (12000, 1865))  # along row A
     assert "AF04" in to_svg(section(lay, b))
     plan = to_svg(floor_plan(lay, sections=[a, b]))
-    for text in ("ICT pathway zone", "Aisle containment", "Overhead keepout"):
+    for text in ("ICT pathway zone", "Contained cold aisle", "Overhead keepout"):
         assert text in plan, text
     with pytest.raises(ValueError):
         row_elevation(lay, "zz")

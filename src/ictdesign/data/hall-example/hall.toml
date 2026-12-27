@@ -76,5 +76,23 @@ within = "hall"
 in_turn = true
 tray_tier = 2
 
+# To close the hot or the cold aisles, take the marks off these lines. The search is the same.
+# [containment]
+# aisle = "cold"                            # or "hot"
+# height_mm = 2400                          # the roof; the tallest cabinet's height when left out
+# swing = true                              # doors that swing into the corridor; they slide if not
+
+# What has to get to every cabinet, and by which doors: made-up sizes, so put your own in.
+# [equipment]
+# doors = ["Way in"]
+#
+# [[equipment.load]]
+# name = "Crated cabinet"
+# length_mm = 1300
+# width_mm = 1000
+# height_mm = 2200
+# weight_kg = 1200
+# side_mm = 100                             # the room to keep on each side of it
+
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

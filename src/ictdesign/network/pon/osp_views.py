@@ -597,8 +597,8 @@ def loss_ladder(
     verdict = f"{high - total:.1f} dB under the class maximum" if ok else "outside the class window"
     rx = link.sensitivity_margin_db
     notes = [
-        f"Most loss {total:.2f} dB, {verdict}; the ONT's receiver has {rx:.1f} dB above "
-        "its sensitivity after the path penalty.",
+        f"Most loss {total:.2f} dB, {verdict}.",
+        f"The ONT's receiver has {rx:.1f} dB above its sensitivity after the path penalty.",
         f"Least loss (G.671 minimum splitters, no fiber loss) {link.min_loss_db:.2f} dB "
         f"against the class minimum of {low:g} dB.",
         "Each step's loss in dB is written above it. Not to scale.",
@@ -612,7 +612,7 @@ def loss_ladder(
                 y,
                 n,
                 SMALL_MM * (0.9 if k == len(notes) - 1 else 1.0),
-                color=INK if k < 2 else MUTED,
+                color=INK if k < 3 else MUTED,
                 layer="legend",
             )
         )

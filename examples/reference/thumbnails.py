@@ -48,6 +48,9 @@ from ictdesign.refsheets.layout import CREDIT, LICENSE_URL, YEAR, notice
 from ictdesign.schematic.models import from_dc_plant
 from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, floor_plan, rect
 from ictdesign.spaces.rackbuild import parse as parse_rack
+from ictdesign.supports.checks import Load as FrameLoad
+from ictdesign.supports.checks import analyze
+from ictdesign.supports.frames import Tier, trapeze
 
 WIDTH_MM, HEIGHT_MM, PAD_MM = 160.0, 100.0, 6.0  # every thumbnail, 16:10
 INK, BLUE, YELLOW, ORANGE = "#1f2933", "#2f6fb0", "#e3b505", "#d9822b"
@@ -97,6 +100,27 @@ def pathways() -> Drawing:
     d.add(Text(0, r + 9, f"{fill.trade_size} {fill.conduit_label}: {fill.fill_pct:.1f}% fill",
                4.5, color=INK))  # fmt: skip
     return d.fit(4)
+
+
+def supports() -> Drawing:
+    """A two-tier strut trapeze on its pair of rods, with the load on each anchor."""
+    top = 1000
+    t = trapeze("T1", (Tier(550, 750), Tier(200, 750)), top)
+    r = analyze(t, [FrameLoad(m.name, 60, 75, 825) for m in t.members])
+    d = Drawing(view=(-620.0, -130.0, 1240.0, 1110.0), title="Strut trapeze",
+                desc="A two-tier strut trapeze on a pair of rods")  # fmt: skip
+    d.add(Rect(-560, -40, 1120, 40, fill="#d9dee3", stroke=INK, width=3))
+    for h in t.hangers:
+        w = 14.0
+        d.add(Rect(h.x_mm - w / 2, top - h.top_mm, w, h.length_mm, fill="#8a949e", stroke=INK,
+                   width=2))  # fmt: skip
+    for m in t.members:
+        d.add(Rect(m.start[0], top - m.z_mm, m.length_mm, m.section.height_mm, fill=BLUE,
+                   stroke=INK, width=3))  # fmt: skip
+        d.add(Rect(-375, top - m.z_mm - 100, 750, 100, fill="none", stroke=ORANGE, width=6))
+    for a in r.anchors:
+        d.add(Text(a.x_mm, -78, f"{a.load_kg:.0f} kg", size=46, anchor="middle", color=INK))
+    return d
 
 
 def cabling() -> Drawing:
@@ -256,6 +280,7 @@ def ifc() -> Drawing:
 
 AREAS = {
     "pathways": pathways,
+    "supports": supports,
     "cabling": cabling,
     "optical": optical,
     "copper": copper,

@@ -93,8 +93,9 @@ class Olt:
 @dataclass(frozen=True, slots=True)
 class Splitter:
     """A splitter at a place of the site (``at``: a structure or pole with a closure, a site
-    space or a building), fed from ``feed`` (``"OLT-1/3"``: port 3 of OLT-1, or ``"SP-1/5"``:
-    output 5 of splitter SP-1) over the site ``cables`` from the feed's place to here, in order;
+    space, a building or a room inside one), fed from ``feed`` (``"OLT-1/3"``: port 3 of OLT-1,
+    or ``"SP-1/5"``: output 5 of splitter SP-1) over the site ``cables`` from the feed's place
+    to here, in order (none when it stands in its feed's place, patched to it);
     its balanced ``split`` (``"1:32"``), the mated ``connectors`` on its leg besides the
     splitters' own, and a fixed attenuator on its feed leg (``attenuator_db``, as at an OLT
     port whose shortest path would lose less than its class's floor)."""
@@ -173,7 +174,8 @@ class Problem(BaseProblem):
 
 def places(site: Site) -> dict[str, str]:
     """Every place a PON part can stand at on the site, by name: ``building``, ``space``,
-    ``structure`` and ``pole``.
+    ``structure``, ``pole`` and ``room`` (a space of a building's floor layouts,
+    ``Site.rooms``).
 
     Parameters
     ----------
@@ -189,6 +191,8 @@ def places(site: Site) -> dict[str, str]:
     out |= {s.name: "space" for s in site.spaces}
     out |= {s.tag: "structure" for s in site.structures}
     out |= {p.tag: "pole" for p in site.poles}
+    for name in site.rooms():
+        out.setdefault(name, "room")
     return out
 
 
@@ -261,7 +265,10 @@ def _junction(site: Site, here: str, cable: str, after: str) -> str:
 
 
 def _legs(site: Site, part: Splitter | Ont, a: str) -> list[tuple[str, str, str]]:
-    """The run to ``part`` from place ``a``, cable by cable: (cable, from, to)."""
+    """The run to ``part`` from place ``a``, cable by cable: (cable, from, to); none for a part
+    patched to its feed in the same place."""
+    if not part.cables and part.at == a:
+        return []
     if not part.cables:
         raise PonError(f"{part.name} names no cable to its feed {part.feed}.")
     out, here = [], a
@@ -369,7 +376,7 @@ def check(site: Site, pon: SitePon) -> list[Problem]:
     for p in pon.parts():
         if p.at not in where:
             out.append(Problem("place", f"{p.name} is at {p.at}, which is not a building, "
-                               "site space, structure or pole of the site.",
+                               "site space, structure, pole or room of the site.",
                                (p.name, p.at)))  # fmt: skip
     named = pon.named()
     used: dict[str, str] = {}
@@ -426,10 +433,10 @@ def _root(pon: SitePon, part: Splitter | Ont) -> tuple[Olt, int]:
 def _kind(where: dict[str, str], site: Site, at: str, ont: bool = False) -> str:
     kind = where.get(at, "")
     if ont:
-        return "premises" if kind == "building" else "terminal"
+        return "premises" if kind in ("building", "room") else "terminal"
     if kind == "space":
         return "cabinet"
-    if kind == "building":
+    if kind in ("building", "room"):
         return "telecom-room"
     return "closure"
 
@@ -485,7 +492,8 @@ def odns(site: Site, pon: SitePon) -> dict[str, Odn]:
         lit = sorted({parse_feed(p.feed)[1] for p in children.get(olt.name, [])})
         for port in lit:
             root = f"{olt.name}/{port}"
-            odn = Odn(root, site=olt.at, kind="co", name=root)
+            odn = Odn(root, site=olt.at, kind="telecom-room" if where.get(olt.at) == "room"
+                      else "co", name=root)  # fmt: skip
             for p in sorted(children.get(olt.name, []), key=lambda q: q.feed):
                 if parse_feed(p.feed)[1] != port or not isinstance(p, Splitter):
                     continue
@@ -664,7 +672,8 @@ def ladder(site: Site, pon: SitePon, ont: str, *, direction: str = "downstream",
             add("splice", place, each["splices"], f"splice at a {why}")
             here = place
         span = cable_m - (at - start)
-        add("fiber", here, alpha * span / 1000, f"{round(span, 3):g} m of fiber", span)
+        if part.cables or span:
+            add("fiber", here, alpha * span / 1000, f"{round(span, 3):g} m of fiber", span)
         at = start + cable_m
         add("splice", part.at, each["splices"], "splice at the end of the run")
         if isinstance(part, Splitter):

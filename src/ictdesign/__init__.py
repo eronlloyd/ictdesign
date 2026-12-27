@@ -3,6 +3,8 @@
 Subpackages:
 
 * ``pathways``: conduit fill, cable tray fill and load, pulling tension, duct banks, microtrenches
+* ``supports``: strut channel framing that hangs trays, conduit and equipment overhead, with its
+  load checks and anchor loads
 * ``cabling``: cable types and lines, assemblies and channels, connectors and panels, polarity,
   fiber splices
 * ``optical``: fiber classes and optical loss and power budgets

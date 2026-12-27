@@ -111,7 +111,8 @@ A `SectionLine` cuts across the plan, and `floor_plan(sections=[...])` marks it 
 and arrows that show the way it looks. An `ElevationMark("1", "row-b", "front", "A-401")`
 marks a row elevation in front of its row with `floor_plan(elevations=[...])`. Give either a
 `sheet`, and its bubble shows the sheet under the name, as construction documents do. Aisle
-containment is outlined in plan with its doors at each end:
+containment is outlined in plan with its doors at each end, and
+[Close the cold or hot aisles](close-the-aisles.md) shows how to close and check every one:
 
 ![The hall in plan with its ICT pathway zones, containment and section lines A and B](images/hall-plan.svg)
 

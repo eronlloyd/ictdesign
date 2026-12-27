@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -149,7 +150,10 @@ class CoordinationZone:
 class Containment:
     """Hot or cold aisle containment over the aisle between rack groups ``a`` and ``b`` (as
     ``Layout.aisles()`` names them, north or west one first): doors at its ends and a roof at
-    ``height_mm`` above the floor (the tallest rack's top when None)."""
+    ``height_mm`` above the floor (the tallest rack's top when None). Its doors slide, or ``swing``
+    out into the corridor in two leaves, and leave ``door_mm`` clear: the aisle's whole width when
+    None. ``spaces.containment`` closes every aisle of a kind and
+    checks the floor around them."""
 
     a: str
     b: str
@@ -158,6 +162,8 @@ class Containment:
     roof: bool = True
     doors: bool = True
     name: str = ""
+    swing: bool = False
+    door_mm: float | None = None
 
     @property
     def label(self) -> str:
@@ -341,6 +347,25 @@ def stacked(a: Pathway, b: Pathway) -> bool:
     return False
 
 
+def _over_aisle(layout: Layout, c: Containment, box: Box, roof: float,
+                over: Sequence[Pathway]) -> list:  # fmt: skip
+    """The trays that run through a containment, and the heads and lights its roof covers."""
+    from .floor import Problem
+
+    out = []
+    for w in over:
+        if w.elevation_mm < roof - COINCIDENT_MM and _plan_hits(w, box):
+            out.append(Problem("height", f"{c.label} is {roof:g} mm tall and {w.name} runs across "
+                               f"it at {w.elevation_mm:g} mm."))  # fmt: skip
+    for kind, what in (("sprinkler", "the water"), ("lighting", "the light")):
+        names = [k.name for k in layout.floor.keepouts if c.roof and k.kind == kind
+                 and not k.on_floor and boxes_overlap(bounding_box(k.outline), box)]  # fmt: skip
+        if names:
+            out.append(Problem("height", f"{c.label} has a roof under {', '.join(names)}: it "
+                               f"keeps {what} out of the aisle.", (), "warning"))  # fmt: skip
+    return out
+
+
 def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     """Racks over the clear height or their containment, pathways clashing with racks,
     the ceiling, lights, sprinklers or each other, and coordination zones holding what they
@@ -380,9 +405,9 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
                 what = "clashes with" if gap < 0 else f"is {gap:g} mm over"
                 want = f"; keep {need:g} mm" if need else ""
                 out.append(Problem("height", f"{w.name} {what} {names[i]}{want}.", (i,)))
-    aisles = {(a, b): kind for a, b, kind, _, _ in layout.aisles()}
+    aisles = {(a, b): (kind, box) for a, b, kind, _, box in layout.aisles()}
     for c in layout.containment:
-        kind = aisles.get((c.a, c.b))
+        kind, box = aisles.get((c.a, c.b), (None, None))
         if kind is None:
             out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) has no aisle between its "
                                "rows."))  # fmt: skip
@@ -400,8 +425,10 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
                                f"{'is' if len(tall) == 1 else 'are'} taller than the "
                                f"{c.label.lower()} ({roof:g} mm).", tuple(tall)))  # fmt: skip
         if roof > fl.ceiling_mm:
-            out.append(Problem("height", f"{c.label} is over the {fl.ceiling_mm:g} mm "
-                               "clear height."))  # fmt: skip
+            out.append(Problem("height", f"{c.label} is {roof:g} mm tall, over the "
+                               f"{fl.ceiling_mm:g} mm clear height."))  # fmt: skip
+        if box:
+            out += _over_aisle(layout, c, box, roof, over)
     for w in over:
         lid = w.elevation_mm + w.depth_mm
         if w.service != "power" and lid + h.above_pathway_mm > fl.ceiling_mm:
