@@ -83,9 +83,9 @@ export a function of that model. The full argument is in
 
 I believe design engineering is facing the same disruption that software engineering has been
 through, and that our work will soon begin to shift quickly. Coding by hand in an IDE is giving way
-to AI-assisted development. In the same way, AEC work will move on from manual input in
-spreadsheets and legacy CAD and BIM applications, and ICT design will become agentic first,
-directed by human judgment.
+to AI-assisted development. In the same way, AEC work will move on from manual input in spreadsheets
+and legacy CAD and BIM applications, and design engineering will become agentic first, directed by
+human judgment.
 
 In a nutshell, modeling, clash coordination and sheet markup collapse into one constant stream of
 incremental interactions, informed more and more by data from reality capture.
