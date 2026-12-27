@@ -1,0 +1,411 @@
+# Strut channel framing for overhead mounting: channel profiles, hole patterns, hanger rods,
+# channel nuts, and what holds a hanger to the structure. Read by ictdesign.supports.
+#
+# [[profile]]: a 1-5/8 in wide steel channel by height and gauge, its section about the axis it
+# bends on with the open side up or down, its allowable bending moment, and for channels welded
+# back to back the most total uniform load their welds take (weld_load_lb).
+# `lateral_factors` multiply the beam load where the channel is not braced sideways, for each
+# unbraced length of [[lateral]] `spans_in`.
+# [[hole]]: the share of a solid channel's beam load a pierced one carries.
+# [[rod]]: threaded rod by nominal size, with its load at a safety factor of 5.
+# [[nut]]: a channel nut's pull-out and slip by rod size and channel gauge, the lower of two makers
+# where both were read, else the one its source names.
+# [[anchor]]: what holds a hanger rod to the structure, by rod size.
+# [[deflection]]: how far a member may sag, as a share of its span.
+#
+# Generic names; the maker whose rating a row records is in its source. The makers' pages were
+# read through a text extractor, and a project confirms every rating against the product it buys
+# and the code in force (needs validation, pending).
+
+[[profile]]
+slug = "41x41-12ga"
+name = "Strut channel, 1-5/8 x 1-5/8 in, 12 gauge"
+height_in = 1.625
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = false
+weight_lb_per_ft = 1.89
+area_in2 = 0.555
+inertia_in4 = 0.185
+section_modulus_in3 = 0.202
+moment_lb_in = 5070
+lateral_factors = [1, 0.94, 0.88, 0.82, 0.78, 0.75, 0.71, 0.69, 0.66, 0.61, 0.55, 0.51, 0.47, 0.44]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P1000; lateral factors from the P1000 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x41-14ga"
+name = "Strut channel, 1-5/8 x 1-5/8 in, 14 gauge"
+height_in = 1.625
+width_in = 1.625
+thickness_in = 0.075
+gauge = 14
+double = false
+weight_lb_per_ft = 1.42
+area_in2 = 0.418
+inertia_in4 = 0.145
+section_modulus_in3 = 0.162
+moment_lb_in = 4060
+lateral_factors = [1, 0.89, 0.78, 0.68, 0.59, 0.52, 0.47, 0.43, 0.4, 0.36, 0.32, 0.3, 0.28, 0.26]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P1100; lateral factors from the P1100 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x35-12ga"
+name = "Strut channel, 1-5/8 x 1-3/8 in, 12 gauge"
+height_in = 1.375
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = false
+weight_lb_per_ft = 1.7
+area_in2 = 0.5
+inertia_in4 = 0.12
+section_modulus_in3 = 0.153
+moment_lb_in = 3850
+lateral_factors = [1, 0.96, 0.91, 0.88, 0.84, 0.82, 0.79, 0.77, 0.75, 0.7, 0.66, 0.62, 0.58, 0.54]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P3000; lateral factors from the P3000 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x22-12ga"
+name = "Strut channel, 1-5/8 x 7/8 in, 12 gauge"
+height_in = 0.875
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = false
+weight_lb_per_ft = 1.34
+area_in2 = 0.395
+inertia_in4 = 0.037
+section_modulus_in3 = 0.072
+moment_lb_in = 1800
+lateral_factors = [1, 1, 1, 0.98, 0.97, 0.96, 0.94, 0.93, 0.92]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P3300; lateral factors from the P3300 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x62-12ga"
+name = "Strut channel, 1-5/8 x 2-7/16 in, 12 gauge"
+height_in = 2.4375
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = false
+weight_lb_per_ft = 2.47
+area_in2 = 0.726
+inertia_in4 = 0.522
+section_modulus_in3 = 0.39
+moment_lb_in = 9820
+lateral_factors = [0.99, 0.89, 0.77, 0.67, 0.58, 0.51, 0.46, 0.42, 0.4, 0.36, 0.32, 0.3, 0.28, 0.26]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P5500; lateral factors from the P5500 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x83-12ga"
+name = "Strut channel, 1-5/8 x 3-1/4 in, 12 gauge"
+height_in = 3.25
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = false
+weight_lb_per_ft = 3.05
+area_in2 = 0.897
+inertia_in4 = 1.098
+section_modulus_in3 = 0.627
+moment_lb_in = 15770
+lateral_factors = [0.98, 0.85, 0.7, 0.55, 0.44, 0.38, 0.33, 0.3, 0.28, 0.24, 0.22, 0.21, 0.19, 0.18]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P5000; lateral factors from the P5000 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x41-12ga-double"
+name = "Strut channel, 1-5/8 x 3-1/4 in, 12 gauge, back to back"
+height_in = 3.25
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = true
+weight_lb_per_ft = 3.78
+area_in2 = 1.111
+inertia_in4 = 0.928
+section_modulus_in3 = 0.571
+moment_lb_in = 14360
+weld_load_lb = 3500
+lateral_factors = [1, 1, 1, 0.97, 0.93, 0.89, 0.85, 0.81, 0.78, 0.7, 0.63, 0.56, 0.49, 0.44]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P1001; lateral factors from the P1001 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x35-12ga-double"
+name = "Strut channel, 1-5/8 x 2-3/4 in, 12 gauge, back to back"
+height_in = 2.75
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = true
+weight_lb_per_ft = 3.4
+area_in2 = 1.0
+inertia_in4 = 0.591
+section_modulus_in3 = 0.43
+moment_lb_in = 10810
+weld_load_lb = 2960
+lateral_factors = [1, 1, 1, 0.98, 0.95, 0.92, 0.88, 0.85, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P3001; lateral factors from the P3001 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x22-12ga-double"
+name = "Strut channel, 1-5/8 x 1-3/4 in, 12 gauge, back to back"
+height_in = 1.75
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = true
+weight_lb_per_ft = 2.69
+area_in2 = 0.79
+inertia_in4 = 0.176
+section_modulus_in3 = 0.201
+moment_lb_in = 5060
+lateral_factors = [1, 1, 1, 1, 0.97, 0.95, 0.92, 0.9, 0.87, 0.82]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P3301; lateral factors from the P3301 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[profile]]
+slug = "41x83-12ga-double"
+name = "Strut channel, 1-5/8 x 6-1/2 in, 12 gauge, back to back"
+height_in = 6.5
+width_in = 1.625
+thickness_in = 0.105
+gauge = 12
+double = true
+weight_lb_per_ft = 6.1
+area_in2 = 1.793
+inertia_in4 = 6.227
+section_modulus_in3 = 1.916
+moment_lb_in = 48180
+weld_load_lb = 6890
+lateral_factors = [1, 1, 0.97, 0.9, 0.83, 0.76, 0.68, 0.61, 0.54, 0.43, 0.35, 0.3, 0.27, 0.24]
+source = "Atkore Unistrut, General Engineering Catalog No. 17, channel selection chart p. 23 and elements of section pp. 25-37, profile P5001; lateral factors from the P5001 load table, unistrutohio.com product page (needs validation, pending)"
+
+[[lateral]]
+slug = "unbraced-length"
+spans_in = [24, 36, 48, 60, 72, 84, 96, 108, 120, 144, 168, 192, 216, 240]
+source = "unistrutohio.com product pages, beam loading tables: the spans the lateral bracing reduction factors are given for (needs validation, pending)"
+
+[[material]]
+slug = "steel"
+modulus_psi = 29500000
+source = "AISI S100, North American Specification for the Design of Cold-Formed Steel Structural Members: modulus of elasticity of steel; it gives back the deflections of Atkore Unistrut, General Engineering Catalog No. 17 (needs validation, pending)"
+
+[[hole]]
+slug = "solid"
+name = "Solid channel"
+factor = 1
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25: beam loads of solid channel (needs validation, pending)"
+
+[[hole]]
+slug = "slotted"
+name = "Slots along the back"
+factor = 0.85
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25 notes: beam loads of pierced channel, pattern T (needs validation, pending)"
+
+[[hole]]
+slug = "half-slots"
+name = "Half slots"
+factor = 0.9
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25 notes: beam loads of pierced channel, pattern HS (needs validation, pending)"
+
+[[hole]]
+slug = "round-holes"
+name = "Round holes"
+factor = 0.9
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25 notes: beam loads of pierced channel, pattern H3 (needs validation, pending)"
+
+[[hole]]
+slug = "knockouts"
+name = "Knockouts"
+factor = 0.95
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25 notes: beam loads of pierced channel, pattern KO (needs validation, pending)"
+
+[[hole]]
+slug = "long-slots"
+name = "Long slots"
+factor = 0.85
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25 notes: beam loads of pierced channel, pattern SL (needs validation, pending)"
+
+[[hole]]
+slug = "double-slots"
+name = "Double slots"
+factor = 0.7
+source = "Atkore Unistrut, General Engineering Catalog No. 17, p. 25 notes: beam loads of pierced channel, pattern DS (needs validation, pending)"
+
+[[rod]]
+slug = "1/4"
+name = "Threaded rod, 1/4 in"
+diameter_in = 0.25
+threads_per_in = 20
+load_lb = 240
+weight_lb_per_100ft = 12
+safety_factor = 5
+source = "Cooper B-Line, all threaded rod data sheet (ATR); Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. H-9 gives the same for 3/8 and 1/2 in (needs validation, pending)"
+
+[[rod]]
+slug = "3/8"
+name = "Threaded rod, 3/8 in"
+diameter_in = 0.375
+threads_per_in = 16
+load_lb = 730
+weight_lb_per_100ft = 29
+safety_factor = 5
+source = "Cooper B-Line, all threaded rod data sheet (ATR); Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. H-9 gives the same for 3/8 and 1/2 in (needs validation, pending)"
+
+[[rod]]
+slug = "1/2"
+name = "Threaded rod, 1/2 in"
+diameter_in = 0.5
+threads_per_in = 13
+load_lb = 1350
+weight_lb_per_100ft = 53
+safety_factor = 5
+source = "Cooper B-Line, all threaded rod data sheet (ATR); Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. H-9 gives the same for 3/8 and 1/2 in (needs validation, pending)"
+
+[[rod]]
+slug = "5/8"
+name = "Threaded rod, 5/8 in"
+diameter_in = 0.625
+threads_per_in = 11
+load_lb = 2160
+weight_lb_per_100ft = 89
+safety_factor = 5
+source = "Cooper B-Line, all threaded rod data sheet (ATR); Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. H-9 gives the same for 3/8 and 1/2 in (needs validation, pending)"
+
+[[rod]]
+slug = "3/4"
+name = "Threaded rod, 3/4 in"
+diameter_in = 0.75
+threads_per_in = 10
+load_lb = 3230
+weight_lb_per_100ft = 123
+safety_factor = 5
+source = "Cooper B-Line, all threaded rod data sheet (ATR); Eaton, B-Line series Cable Tray Systems catalog CA302006EN p. H-9 gives the same for 3/8 and 1/2 in (needs validation, pending)"
+
+[[nut]]
+slug = "1/4-12ga"
+rod = "1/4"
+gauge = 12
+pull_out_lb = 450
+slip_lb = 300
+torque_lb_ft = 6
+safety_factor = 3
+source = "The lower of Atkore Unistrut, channel nut loads p. 77, and Eaton, B-Line series Strut Systems catalog, pp. 45, 51 and 52 (needs validation, pending)"
+
+[[nut]]
+slug = "3/8-12ga"
+rod = "3/8"
+gauge = 12
+pull_out_lb = 1000
+slip_lb = 800
+torque_lb_ft = 19
+safety_factor = 3
+source = "The lower of Atkore Unistrut, channel nut loads p. 77, and Eaton, B-Line series Strut Systems catalog, pp. 45, 51 and 52 (needs validation, pending)"
+
+[[nut]]
+slug = "1/2-12ga"
+rod = "1/2"
+gauge = 12
+pull_out_lb = 1500
+slip_lb = 1500
+torque_lb_ft = 50
+safety_factor = 3
+source = "The lower of Atkore Unistrut, channel nut loads p. 77, and Eaton, B-Line series Strut Systems catalog, pp. 45, 51 and 52 (needs validation, pending)"
+
+[[nut]]
+slug = "5/8-12ga"
+rod = "5/8"
+gauge = 12
+pull_out_lb = 2500
+slip_lb = 1500
+torque_lb_ft = 100
+safety_factor = 3
+source = "Atkore Unistrut, channel nut loads p. 77; its torque may need a 3/8 or 1/2 in thick fitting (needs validation, pending)"
+
+[[nut]]
+slug = "3/4-12ga"
+rod = "3/4"
+gauge = 12
+pull_out_lb = 2500
+slip_lb = 1700
+torque_lb_ft = 125
+safety_factor = 3
+source = "Atkore Unistrut, channel nut loads p. 77; its torque may need a 3/8 or 1/2 in thick fitting (needs validation, pending)"
+
+[[nut]]
+slug = "1/4-14ga"
+rod = "1/4"
+gauge = 14
+pull_out_lb = 450
+slip_lb = 300
+torque_lb_ft = 6
+safety_factor = 3
+source = "The lower of Atkore Unistrut, channel nut loads p. 77, and Eaton, B-Line series Strut Systems catalog, pp. 45, 51 and 52 (needs validation, pending)"
+
+[[nut]]
+slug = "3/8-14ga"
+rod = "3/8"
+gauge = 14
+pull_out_lb = 1000
+slip_lb = 600
+torque_lb_ft = 19
+safety_factor = 3
+source = "The lower of Atkore Unistrut, channel nut loads p. 77, and Eaton, B-Line series Strut Systems catalog, pp. 45, 51 and 52 (needs validation, pending)"
+
+[[nut]]
+slug = "1/2-14ga"
+rod = "1/2"
+gauge = 14
+pull_out_lb = 1400
+slip_lb = 1000
+torque_lb_ft = 50
+safety_factor = 3
+source = "The lower of Atkore Unistrut, channel nut loads p. 77, and Eaton, B-Line series Strut Systems catalog, pp. 45, 51 and 52 (needs validation, pending)"
+
+[[anchor]]
+slug = "beam-clamp"
+name = "Beam clamp"
+structure = "steel"
+rods = ["1/4", "3/8", "1/2", "5/8", "3/4"]
+loads_lb = [75, 330, 380, 450, 500]
+source = "Atkore Unistrut, beam clamp catalog, p. 99: steel clamps P2893 (1/4 in rod) and P2895 (3/8 to 3/4 in); no safety factor given; other clamps in the catalog are rated from 270 lb at 3/8 in, so use the rating of the clamp bought (needs validation, pending)"
+
+[[anchor]]
+slug = "deck-insert"
+name = "Metal deck insert, cast in"
+structure = "deck"
+rods = ["3/8", "1/2", "5/8"]
+loads_lb = [850, 1380, 1920]
+safety_factor = 5
+source = "Atkore Unistrut, concrete inserts brochure, p. 7: inserts P3700, tension in 20 gauge metal deck; no concrete strength given (needs validation, pending)"
+
+[[anchor]]
+slug = "spot-insert"
+name = "Concrete spot insert, cast in"
+structure = "concrete"
+rods = ["3/8", "1/2"]
+loads_lb = [1000, 1000]
+safety_factor = 3
+source = "Atkore Unistrut, concrete inserts brochure, p. 5: insert P3245, most point load; no concrete strength given, and the rod sizes are an assumption (needs validation, pending)"
+
+[[anchor]]
+slug = "channel-insert"
+name = "Concrete channel insert, cast in"
+structure = "concrete"
+rods = ["3/8", "1/2", "5/8"]
+loads_lb = [2000, 2000, 2000]
+safety_factor = 3
+source = "Atkore Unistrut, concrete inserts brochure, p. 4: inserts P3254 to P3270, 16 in or longer, point loads 12 in or more apart; 3,000 psi concrete by the notes on pp. 8-9; the rod sizes are an assumption, and the channel nut may govern (needs validation, pending)"
+
+[[anchor]]
+slug = "beam-seat"
+name = "Window beam clamps, a pair"
+structure = "steel"
+rods = ["1/2"]
+loads_lb = [1000]
+source = "Atkore Unistrut, beam clamp catalog, p. 100: clamps P1386 and P1379S, used in pairs only, 500 lb each on 14 gauge channel P1100 and 600 lb each on 12 gauge P1000; the 1/2 in size is the set screw (needs validation, pending)"
+
+[[deflection]]
+slug = "span-over"
+ratio = 240
+source = "Atkore Unistrut, General Engineering Catalog No. 17, beam loading tables list loads at a deflection of span/180, span/240 and span/360; 240 taken as the default (needs validation, pending)"
