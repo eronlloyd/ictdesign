@@ -71,7 +71,7 @@ MPO cord   routed                18.09            55296
 MPO trunk  routed                37.39            768
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
-Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8.
+Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
 Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv
 ```
 
@@ -119,7 +119,7 @@ Pods: 8 under the rules as they are; 9 asked for.
 - Widest aisle from 2440 to 3050 mm: no layout found reaches it, and none can pass 9.
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
-Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8.
+Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
 Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv
 ```
 
