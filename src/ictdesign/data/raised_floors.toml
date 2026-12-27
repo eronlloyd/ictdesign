@@ -198,3 +198,33 @@ slug = "foot-inset-mm"
 value = 75
 basis = "ours"
 source = "Our own: a cabinet stands on four feet, 75 mm in from each side. Give the feet of the real cabinet when they are known"
+
+[[rule]]
+slug = "ramp-slope"
+value = 12
+basis = "published"
+source = "2010 ADA Standards for Accessible Design, 405.2: at least 12 long for each 1 of rise; IBM, Power Systems site preparation, Access, gives the same for ramps to a computer room's floor (needs validation, #1140)"
+
+[[rule]]
+slug = "ramp-landing-mm"
+value = 1525
+basis = "published"
+source = "2010 ADA Standards for Accessible Design, 405.7.3: the least length of the level floor at each end of a ramp (needs validation, #1140)"
+
+[[rule]]
+slug = "ramp-rise-mm"
+value = 760
+basis = "published"
+source = "2010 ADA Standards for Accessible Design, 405.6: the most a ramp rises before a level landing (needs validation, #1140)"
+
+[[rule]]
+slug = "ramp-rail-mm"
+value = 50
+basis = "ours"
+source = "Our own: the room for a curb or rail along each side of a ramp"
+
+[[rule]]
+slug = "least-cut-mm"
+value = 150
+basis = "ours"
+source = "Our own: a strip of panel narrower than this along a wall is hard to cut and to hold, so the tile grid is moved to avoid it"

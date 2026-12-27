@@ -726,7 +726,8 @@ def check_move(floor: RaisedFloor, name: str, weight_kg: float, *, passes: int =
     weight_kg
         Its weight on the way, with its pallet jack or cart.
     passes
-        How often a wheel crosses the same panel. A row of cabinets is one pass each.
+        How often a wheel crosses the same panel: twice for each cabinet, as its rear wheels
+        follow its front ones.
     wheel_share
         The share of the weight one wheel may carry; None for the ``wheel-share`` rule, a half.
 
