@@ -29,10 +29,11 @@ from ...supports.racking import tube
 from .areas import RESERVED, add_grid
 from .cameras import add_cameras
 from .equipment import add_route
+from .fabrics import add_fabrics, compare
 from .hall_wifi import add_access_points
 from .lights import add_lights
 from .open_floor import floor_left_m2
-from .pod_cables import add_fills
+from .pod_cables import add_fills, cabling
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
     from .rules import RuleSet
     from .search import Design, Found
 
-__all__ = ["Finished", "device_plans", "finish", "plan", "results"]
+__all__ = ["Finished", "device_plans", "every_cable", "finish", "plan", "results"]
 
 ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
 
@@ -157,6 +158,10 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         (``covered_pct``), and where each one hangs and looks (``places``).
         ``wireless`` says the same of its access points, with each one's ``channel``, and ``lights``
         how many there are, what they draw and how bright each aisle and corridor is (``lanes``).
+        When the hall has fabrics, ``scenarios`` compares them on the best layout: each
+        ``scenario`` with its ``fabrics``, how many ``cables``, the ``tray`` nearest its limit with
+        its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
+        and the fabric that ``adds_most`` to that tray.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes = []
@@ -183,12 +188,14 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                          **({"wireless": _wireless(m.wireless)} if m.wireless else {}),
                          **({"lights": _lights(m.lights)} if m.lights else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
+            **_scenarios(hall, rules, made),
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
 def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
-    """A layout as a floor plan, with how full its trays are, its closed aisles, its racking, its
-    reserved areas and floor grid, and the longest route of each load of equipment.
+    """A layout as a floor plan, with how full its trays are, the fabrics in them, its closed
+    aisles, its racking, its reserved areas and floor grid, and the longest route of each load of
+    equipment.
 
     Parameters
     ----------
@@ -207,6 +214,8 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     made = finished or finish(hall, [design])[0]
     closed = made.layout
     d = add_fills(_bare(made), design.cabling)
+    if planned := hall.planned():
+        add_fabrics(d, design.cabling, planned.name, order=hall.fabrics())
     if hall.grid or hall.area:
         add_grid(d, closed, hall.floor_grid(closed) if hall.grid else None)
     for n, routes in enumerate(hall.equipment_routes(closed)):
@@ -304,6 +313,39 @@ def _hung(made: Finished) -> list[str]:
                       else "every aisle and corridor has its level."))  # fmt: skip
     return out + [p.message for plan in (made.cameras, made.wireless, made.lights) if plan
                   for p in plan.problems]  # fmt: skip
+
+
+def every_cable(hall: HallFile, design: Design) -> PodCabling:
+    """The cables of every fabric in a layout, also those the search left off.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    design
+        One of the search's ``designs``.
+
+    Returns
+    -------
+    PodCabling
+        The cables, each the way it had in the search.
+    """
+    got = design.cabling
+    return cabling(got.plan, got.layout, hall.cables(), slack_mm=got.slack_mm,
+                   standard=got.standard, fill_limit_pct=got.fill_limit_pct)  # fmt: skip
+
+
+def _scenarios(hall: HallFile, rules: RuleSet, made: Sequence[Finished]) -> dict[str, Any]:
+    """The hall's scenarios side by side on the best layout."""
+    planned = hall.planned()
+    if not made or planned is None:
+        return {}
+    every = compare(every_cable(hall, made[0].design), hall.scenarios(), rules)
+    return {"planned_for": planned.name,
+            "scenarios": [{"scenario": x.scenario.name, "fabrics": list(x.scenario.fabrics),
+                           "cables": x.cables, "tray": x.tray, "tray_tier": x.at.fill.tier,
+                           "fill_pct": x.fill_pct, "limit_pct": x.limit_pct, "keeps": x.keeps,
+                           "adds_most": x.adds_most} for x in every]}  # fmt: skip
 
 
 def _count(n: int, one: str) -> str:

@@ -1,5 +1,5 @@
 ---
-index: 129
+index: 131
 group: "Spaces and data halls"
 summary: "security cameras, Wi-Fi access points and lights over a planned hall: how many, where each can hang, and what they leave uncovered, too weak or too dark."
 ---

@@ -181,6 +181,9 @@ package covers.
 - [Say which rows each area may use](area-rules.md): keep the MDA to the first rows of a pod, or any
   distribution area to rows you choose, compare the hall with and without the rule, and set two MDAs
   a least distance apart.
+- [Lay several fabrics over one hall](fabric-maps.md): lay the cables of several networks over one
+  hall, keep each in a file that halls share, turn them on and off in scenarios, and see which one
+  fills a tray.
 - [Hang cameras, access points and lights](hall-devices.md): security cameras, Wi-Fi access points
   and lights over a planned hall: how many, where each can hang, and what they leave uncovered, too
   weak or too dark.
