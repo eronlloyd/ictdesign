@@ -37,8 +37,9 @@ another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto 
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
 ``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
-and compares what they do to the trays. ``planning.floor.pod_bridges`` suggests a cable bridge, an
-optional accessory, where busy flows cross in them.
+and compares what they do to the trays, and ``planning.floor.cable_bom`` counts the cables to buy
+by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
+where busy flows cross in the trays.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
 the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
 the doors to every row, and what stops it. ``planning.floor.raised`` lays a hall's raised floor

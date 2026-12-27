@@ -7,7 +7,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[room]``: a building model to read (``ifc``, and the ``space`` of a building with several
   rooms), or a made-up rectangle with its columns and doors while there is no model;
 * ``[pods]``: what an SU, a pod and an MDA are made of;
-* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``);
+* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``), and the
+  stock lengths it comes in, for the bill of materials (``planning.floor.cable_bom``);
 * ``[[cable]]``: which cabinets send how many of them to which, and in which ``fabric`` when the
   hall has several (``planning.floor.fabrics``);
 * ``fabric_maps``: files beside it, each with the assemblies and cables of one fabric
@@ -86,10 +87,10 @@ from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT
 
-__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallCable", "HallContainment",
-           "HallDistribution", "HallEquipment", "HallFile", "HallGrid", "HallPods",
-           "HallRoom", "HallSearch", "HallThing", "example", "example_texts", "load",
-           "load_map", "loads", "write_example"]  # fmt: skip
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
+           "HallContainment", "HallDistribution", "HallEquipment", "HallFile",
+           "HallGrid", "HallPods", "HallRoom", "HallSearch", "HallThing", "example",
+           "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
 MAP_FORMAT = "ictdesign.fabric-map"
@@ -158,6 +159,14 @@ class HallPods:
 
 
 @dataclass(frozen=True, slots=True)
+class HallAssembly(StudyAssembly):
+    """A cable assembly, as ``routing.tray_records.StudyAssembly`` has it, and the stock lengths it
+    comes in (``lengths_m``). With none, the bill of materials lists its routed lengths."""
+
+    lengths_m: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HallCable:
     """What cabinets ``a`` send to cabinets ``b``, as ``planning.floor.pod_cables.PodCable`` has
     it, with the name of its ``assembly``. In a fabric map, ``fabric`` is the map's."""
@@ -178,7 +187,7 @@ class FabricMap:
     ``name``, each ``assembly`` and each ``cable``, as a hall's file has them."""
 
     name: str
-    assembly: tuple[StudyAssembly, ...]
+    assembly: tuple[HallAssembly, ...]
     cable: tuple[HallCable, ...]
 
 
@@ -247,7 +256,7 @@ class HallFile:
     rules: str
     room: HallRoom
     pods: HallPods
-    assembly: tuple[StudyAssembly, ...] = ()
+    assembly: tuple[HallAssembly, ...] = ()
     cable: tuple[HallCable, ...] = ()
     fabric_maps: tuple[str, ...] = ()
     scenario: tuple[Scenario, ...] = ()
@@ -591,7 +600,7 @@ class HallFile:
             raise RuleError("\n".join(wrong))
         return out
 
-    def _cables(self, assemblies: Sequence[StudyAssembly], cables: Sequence[HallCable],
+    def _cables(self, assemblies: Sequence[HallAssembly], cables: Sequence[HallCable],
                 fabric: str) -> tuple[list[PodCable], list[str]]:  # fmt: skip
         """The cables of this file, or of one fabric's map, and what is wrong with them."""
         wrong: list[str] = []
@@ -625,6 +634,36 @@ class HallFile:
                 except RuleError as e:
                     wrong.append(f"cable[{i}]: {e}")
         return out, wrong
+
+    def assemblies(self) -> dict[str, HallAssembly]:
+        """Every assembly by its name, its own and its fabric maps'.
+
+        Raises
+        ------
+        RuleError
+            A fabric map can't be read, or two assemblies share a name and differ.
+        """
+        out: dict[str, HallAssembly] = {}
+        maps = [load_map(Path(self.folder) / file) for file in self.fabric_maps]
+        for a in (*self.assembly, *(a for m in maps for a in m.assembly)):
+            if out.setdefault(a.name, a) != a:
+                raise RuleError(f"Two assemblies are named {a.name}, and they differ.")
+        return out
+
+    def stock_lengths(self) -> dict[str, tuple[float, ...]]:
+        """The stock lengths of each assembly that has some, for ``cable_bom.cable_bill``.
+
+        Raises
+        ------
+        RuleError
+            As ``assemblies``, or a length isn't over 0.
+        """
+        out = {name: a.lengths_m for name, a in self.assemblies().items() if a.lengths_m}
+        for name, lengths in out.items():
+            if not min(lengths) > 0:
+                raise RuleError(f"assembly {name}: a stock length is over 0 m, "
+                                f"not {min(lengths):g} m.")  # fmt: skip
+        return out
 
     def _kinds(self) -> list[str]:
         """Every kind of rack the hall has."""
@@ -724,6 +763,7 @@ class HallFile:
         d = self.distribution
         areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
         cables, planned = self.cables(), self.planned()
+        self.stock_lengths()  # say what is wrong with them before the search
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
         gaps = {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}

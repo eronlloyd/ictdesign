@@ -1,9 +1,9 @@
 """What a hall plan's search found, as plain data and as a drawing (#994).
 
 ``results`` gives each layout with what its rules measure, the most pods the room could hold, and
-notes on the best layout: cables too short for their run, what closing its aisles takes, where its
-reserved areas are, and how far each load of equipment goes. ``plan`` draws a layout with how full
-its trays are.
+notes on the best layout: cables too short for their run or with no stock lengths, what closing its
+aisles takes, where its reserved areas are, and how far each load of equipment goes. ``plan`` draws
+a layout with how full its trays are.
 ``ictutils hall-plan`` and the MCP server's ``hall_plan`` tool say the same, from here.
 
 >>> from ictdesign.planning.floor.hall_file import example
@@ -13,12 +13,12 @@ its trays are.
 >>> found = search(**request, target_value=8)
 >>> said = results(hall, request["rules"], found)
 >>> said["layouts"][0]["goals"]["pods"], said["most_pods_possible"], len(said["notes"])
-(8, 9, 1)
+(8, 9, 2)
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
@@ -28,6 +28,7 @@ from ...spaces.floor import floor_plan
 from ...spaces.raised_floor import load_text
 from ...supports.racking import tube
 from .areas import RESERVED, add_grid
+from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
@@ -39,7 +40,7 @@ from .raised import add_raised
 from .rules import RuleError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from ...draw import Drawing
     from ...problems import Problem
@@ -56,7 +57,15 @@ if TYPE_CHECKING:
     from .rules import RuleSet
     from .search import Design, Found
 
-__all__ = ["Finished", "device_plans", "every_cable", "finish", "plan", "results"]
+__all__ = [
+    "Finished",
+    "bill",
+    "device_plans",
+    "every_cable",
+    "finish",
+    "plan",
+    "results",
+]
 
 ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
 
@@ -165,13 +174,16 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         When the hall has fabrics, ``scenarios`` compares them on the best layout: each
         ``scenario`` with its ``fabrics``, how many ``cables``, the ``tray`` nearest its limit with
         its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
-        and the fabric that ``adds_most`` to that tray. When it has a raised
-        floor, ``raised_floor`` says of the best layout: how many tiles take each of its ``panels``,
-        the ``stronger`` panel of each tile that needs one, the tiles that need ``support``, the
-        ``pedestals`` and what the heaviest puts on the slab, and whether it is ``ok``.
+        and the fabric that ``adds_most`` to that tray. When it has cables, ``bill`` is the best
+        layout's bill of materials for every fabric (``bill``), with one line for all the cables of
+        an assembly that have no stock length. When it has a raised floor, ``raised_floor`` says of
+        the best layout: how many tiles take each of its ``panels``, the ``stronger`` panel of each
+        tile that needs one, the tiles that need ``support``, the ``pedestals`` and what the
+        heaviest puts on the slab, and whether it is ``ok``.
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
-    notes = []
+    notes: list[str] = []
+    billed = None
     floor: dict[str, Any] = {}
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
@@ -180,7 +192,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
     if found.designs:
         best = made[0].design
         closed = made[0].layout
-        notes += _too_short(best.cabling)
+        billed = bill(hall, best) if hall.cables() else None
+        notes += _too_short(best.cabling, hall.stock_lengths())
+        notes += billed.notes() if billed else []
         notes += _closed(hall, rules, closed)
         notes += _racked(made)
         notes += _distribution(best.plan)
@@ -201,6 +215,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                          **({"lights": _lights(m.lights)} if m.lights else {})}
                         for n, m in enumerate(made, 1) for d in [m.design]],
             **_scenarios(hall, rules, made), **floor,
+            **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
@@ -349,6 +364,24 @@ def every_cable(hall: HallFile, design: Design) -> PodCabling:
                    standard=got.standard, fill_limit_pct=got.fill_limit_pct)  # fmt: skip
 
 
+def bill(hall: HallFile, design: Design) -> CableBill:
+    """A layout's bill of materials, for the cables of every fabric.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    design
+        One of the search's ``designs``.
+
+    Returns
+    -------
+    CableBill
+        The bill, by the stock lengths the hall's file gives.
+    """
+    return cable_bill(every_cable(hall, design), hall.stock_lengths())
+
+
 def _scenarios(hall: HallFile, rules: RuleSet, made: Sequence[Finished]) -> dict[str, Any]:
     """The hall's scenarios side by side on the best layout."""
     planned = hall.planned()
@@ -366,14 +399,15 @@ def _count(n: int, one: str) -> str:
     return f"{n:,} {one if n == 1 else one + 's'}"
 
 
-def _too_short(cabling: PodCabling) -> list[str]:
-    """The assemblies that don't reach where the best layout runs them."""
+def _too_short(cabling: PodCabling, stock: Mapping[str, object]) -> list[str]:
+    """The assemblies of one length that don't reach where the best layout runs them."""
     need: dict[str, float] = {}
     for x in cabling.loads:
         need[x.assembly] = max(need.get(x.assembly, 0), cabling.routes[x.route].length_mm / 1000)
     return [f"{name} is {a.length_m:g} m long, and its longest run is {need[name]:.1f} m."
             for name, a in cabling.assemblies.items()
-            if a.length_m is not None and need.get(name, 0) > a.length_m]  # fmt: skip
+            if name not in stock and a.length_m is not None
+            and need.get(name, 0) > a.length_m]  # fmt: skip
 
 
 def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
