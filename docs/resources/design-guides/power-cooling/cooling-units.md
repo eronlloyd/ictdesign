@@ -154,7 +154,8 @@ The pressure the pumps have to overcome isn't checked here. It can lower a unit'
 
 ## Sources
 
-The cooling unit is the 2 MW unit of the Open Compute Project's *Project Deschutes*, version 1.0.0, sections
+The cooling unit is the 2 MW unit of the Open Compute Project's [Project
+Deschutes](https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf), version 1.0.0, sections
 3.1 and 3.2, in [`rack_equipment.toml`](../../../reference/data/rack_equipment.md). The coolant's properties
 and the couplings' limit are rows of [`cooling.toml`](../../../reference/data/cooling.md), from the project's
 *Thermal Boundaries in AI Infrastructure* and its Universal Quick Disconnect specification, version 2.0.0.

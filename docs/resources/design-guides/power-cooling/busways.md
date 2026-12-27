@@ -168,9 +168,12 @@ one of GPU racks alone, so moving racks between rows can take a layer off the ce
 
 ## Sources
 
-The sizes are rows of [`busway.toml`](../../../reference/data/busway.md), which names the data sheet. The
-80 % rule is that of the NEC for continuous loads (NFPA 70, 210.20(A) and 215.3). Four feeds of which three
-carry the load is also how the Open Compute Project's *Project Deschutes*, version 1.0.0, feeds a rack.
+The sizes are rows of [`busway.toml`](../../../reference/data/busway.md), from [Vertiv's Powerbar
+iMPB data sheet](https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf).
+The 80 % rule is that of the NEC for continuous loads (NFPA 70, 210.20(A) and 215.3). Four feeds of which three
+carry the load is also how the Open Compute Project's [Project
+Deschutes](https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf), version 1.0.0, feeds a
+rack.
 
 ---
 

@@ -36,9 +36,12 @@ there.
 
 ## What it is based on
 
-The racks' power is NVIDIA's figure. The cooling unit is the one that the Open Compute Project's
-Project Deschutes specifies, and the busway sizes come from one maker's data sheet. Each page ends with its
-sources and with the values nobody has confirmed yet. Get the final numbers from the makers of what you buy,
+The racks' power is [NVIDIA's figure](https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html).
+The cooling unit is the one that the Open Compute Project's
+[Project Deschutes](https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf) specifies, and
+the busway sizes come from [one maker's data
+sheet](https://www.vertiv.com/4ad770/globalassets/shared/vertiv-powerbar-impb-data-sheet-sl-70397_en_na.pdf).
+Each page ends with its sources and with the values nobody has confirmed yet. Get the final numbers from the makers of what you buy,
 and check your local codes: this is a worked example, not a construction document.
 
 ---

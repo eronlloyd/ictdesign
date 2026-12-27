@@ -137,7 +137,8 @@ The GPU rack is from NVIDIA's [DGX GB rack scale systems user
 guide](https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html), and its operating range from
 Supermicro's data sheet for the GB200 NVL72. Both are in
 [`planning.toml`](../../../reference/data/planning.md) with the planning defaults. The cooling unit's 74 kW is
-from the Open Compute Project's *Project Deschutes*, version 1.0.0.
+from the Open Compute Project's [Project
+Deschutes](https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf), version 1.0.0.
 
 ---
 
