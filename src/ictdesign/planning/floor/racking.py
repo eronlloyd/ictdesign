@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Literal
 from ...geometry.plan import bounding_box, boxes_overlap
 from ...pathways.components import Component, components
 from ...pathways.racking import DOOR_REACH_MM, in_the_way, loads_on, put_up
+from ...precision import PARALLEL
 from ...problems import Problem
 from ...spaces.containment import closures
 from ...supports.racking import (
@@ -296,7 +297,7 @@ def _joists(racking: Racking, hung: Sequence[Component], solid: Sequence[Box]) -
     out: list[Joist] = []
     for c in hung:
         (x, y, z), (ux, uy) = c.points[1], c.arms[0]
-        if racking.level_under(z) is None or min(abs(ux), abs(uy)) > 1e-9:
+        if racking.level_under(z) is None or min(abs(ux), abs(uy)) > PARALLEL:
             continue
         axis = 1 if abs(ux) > 0.5 else 0  # the way the joist runs, across the tray
         at, mid = (x, y) if axis == 1 else (y, x)
