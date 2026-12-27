@@ -184,6 +184,9 @@ package covers.
 - [Lay several fabrics over one hall](fabric-maps.md): lay the cables of several networks over one
   hall, keep each in a file that halls share, turn them on and off in scenarios, and see which one
   fills a tray.
+- [Hang cameras, access points and lights](hall-devices.md): security cameras, Wi-Fi access points
+  and lights over a planned hall: how many, where each can hang, and what they leave uncovered, too
+  weak or too dark.
 - [Frame a raised floor and check its loads](raised-floor.md): frame a raised floor from its tile
   grid and check it: the pedestals, stringers and cut panels it takes, what the cabinets put on each
   panel and pedestal, whether a heavy rack may roll in, and which tiles need a stronger panel.
