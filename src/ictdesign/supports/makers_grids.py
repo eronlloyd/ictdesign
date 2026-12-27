@@ -7,7 +7,7 @@ safety factor:
 
 >>> for r in ratings():
 ...     if r.along_ft == r.across_ft == 4:
-...         print(f"{r.system.name:<23}{r.uniform_psf:>6g} lb/ft2 {r.point_lb:>6g} lb")
+...         print(f"{r.system.name:<23}{r.uniform_lb_per_ft2:>6g} lb/ft2 {r.point_lb:>6g} lb")
 Tate Strut                219 lb/ft2   1750 lb
 Tate Grid                  50 lb/ft2    380 lb
 Tate Grid+ LEC             75 lb/ft2    475 lb
@@ -53,7 +53,7 @@ Box = tuple[float, float, float, float]
 @dataclass(frozen=True, slots=True)
 class GridSystem:
     """A structural ceiling a maker sells: its ``maker`` and ``material``, the ``modules_in``
-    between its members, its own weight ``own_psf`` (0 where the maker prints none), and the
+    between its members, its own weight ``own_lb_per_ft2`` (0 where the maker prints none), and the
     ``safety_factor`` its ratings already have, taken off what ``safety_on`` says: ``load`` (the
     maker doesn't say which), ``yield``, or ``none`` for ultimate loads."""
 
@@ -62,7 +62,7 @@ class GridSystem:
     maker: str
     material: str
     modules_in: tuple[tuple[float, float], ...]
-    own_psf: float
+    own_lb_per_ft2: float
     safety_factor: float
     safety_on: str
     source: str
@@ -77,7 +77,7 @@ class Rating:
     system: GridSystem
     along_ft: float
     across_ft: float
-    uniform_psf: float
+    uniform_lb_per_ft2: float
     point_lb: float
     hanger_lb: float | None
     safety_factor: float
@@ -147,7 +147,7 @@ def systems() -> tuple[GridSystem, ...]:
 
 def _system(row: dict[str, Any]) -> GridSystem:
     return GridSystem(row["slug"], row["name"], row["maker"], row["material"],
-                      tuple((a, b) for a, b in row["modules_in"]), row.get("own_psf", 0.0),
+                      tuple((a, b) for a, b in row["modules_in"]), row.get("own_lb_per_ft2", 0.0),
                       row["safety_factor"], row["safety_on"], row["source"])  # fmt: skip
 
 
@@ -187,7 +187,7 @@ def ratings(slug: str | None = None, safety_factor: float | None = SAFETY_FACTOR
         for r in row["span"]:
             point = min(r.get("point_lb", math.inf) * share, r.get("point_sag_lb", math.inf))
             out.append(Rating(system, r["along_ft"], r["across_ft"],
-                              round(r["uniform_psf"] * share, 1), round(point, 1),
+                              round(r["uniform_lb_per_ft2"] * share, 1), round(point, 1),
                               None if most is None else round(most * share, 1),
                               max(want, system.safety_factor)))  # fmt: skip
     return tuple(out)
@@ -236,7 +236,7 @@ def check_grid(rating: Rating, loads: Iterable[Hung], room: Box) -> GridCheck:
     dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
     spread_kg = dict.fromkeys(product(range(nx), range(ny)), 0.0)
     post_kg = dict.fromkeys(product(range(nx + 1), range(ny + 1)), 0.0)
-    own_kg = _kg_per_m2(rating.system.own_psf) * dx * dy / 1e6
+    own_kg = _kg_per_m2(rating.system.own_lb_per_ft2) * dx * dy / 1e6
     for i, j in spread_kg:
         _to_hangers(post_kg, i, j, 0.5, 0.5, own_kg)
     points = [h for h in loads if h.is_point]
@@ -245,7 +245,7 @@ def check_grid(rating: Rating, loads: Iterable[Hung], room: Box) -> GridCheck:
             if not h.is_point:
                 spread_kg[i, j] += kg
             _to_hangers(post_kg, i, j, u, v, kg)
-    allowed_kg = _kg_per_m2(rating.uniform_psf) * dx * dy / 1e6
+    allowed_kg = _kg_per_m2(rating.uniform_lb_per_ft2) * dx * dy / 1e6
     uniform = {bay: kg / allowed_kg for bay, kg in spread_kg.items()}
     point_kg = lb_to_kg(rating.point_lb)
     worst: tuple[float, str, float] | None = None

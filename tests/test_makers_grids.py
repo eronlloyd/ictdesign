@@ -37,14 +37,14 @@ def test_every_row_says_where_it_is_from():
 def test_ratings_at_one_safety_factor():
     # Gordon prints an ultimate load of 69 lb/ft2, so half of it at a factor of 2. Its point load is
     # set by the sag, which stays.
-    assert at("gordon-grid-pro").uniform_psf == 34.5
+    assert at("gordon-grid-pro").uniform_lb_per_ft2 == 34.5
     assert at("gordon-grid-pro").point_lb == 357
-    assert at("gordon-grid-pro", safety_factor=None).uniform_psf == 69
+    assert at("gordon-grid-pro", safety_factor=None).uniform_lb_per_ft2 == 69
     # Armstrong takes 1.67 off the load at yield: 75 x 1.67 / 2 = 62.6.
-    assert at("armstrong-dynamax").uniform_psf == 62.6
+    assert at("armstrong-dynamax").uniform_lb_per_ft2 == 62.6
     # A lower factor never raises what the maker prints.
     low = at("tate-strut", safety_factor=1)
-    assert (low.uniform_psf, low.point_lb, low.safety_factor) == (219, 1750, 2)
+    assert (low.uniform_lb_per_ft2, low.point_lb, low.safety_factor) == (219, 1750, 2)
 
 
 def test_a_factor_or_a_system_that_cannot_be():

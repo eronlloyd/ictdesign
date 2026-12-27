@@ -162,7 +162,7 @@ otherwise:
 >>> from ictdesign.supports.makers_grids import ratings
 >>> for r in ratings():
 ...     if r.along_ft == r.across_ft == 4:
-...         print(f"{r.name:<34}{r.uniform_psf:>6g} lb/ft2{r.point_lb:>6g} lb")
+...         print(f"{r.name:<34}{r.uniform_lb_per_ft2:>6g} lb/ft2{r.point_lb:>6g} lb")
 Tate Strut at 4 x 4 ft               219 lb/ft2  1750 lb
 Tate Grid at 4 x 4 ft                 50 lb/ft2   380 lb
 Tate Grid+ LEC at 4 x 4 ft            75 lb/ft2   475 lb

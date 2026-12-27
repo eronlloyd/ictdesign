@@ -7,12 +7,12 @@ Structural ceiling grids sold as a system, with what their makers say they hold.
 ictdesign.supports.makers_grids.
 
 [[grid]]: a system: its maker, material, `modules_in` between its members, and its own weight
-in lb/ft2 (`own_psf`) where the maker prints one. `hanger_lb` is the most one hanger's
+in lb/ft2 (`own_lb_per_ft2`) where the maker prints one. `hanger_lb` is the most one hanger's
 turnbuckle holds. `safety_factor` is what the maker already took off, and `safety_on` what it was
 taken off: `load`, the maker doesn't say from what; `yield`, the load the grid starts to bend for
 good at; `none`, the figures are ultimate loads.
 `span`, for hangers `along_ft` apart on the main runners and `across_ft` from one runner to the
-next: the most spread load (`uniform_psf`) and the most load at one point in midspan
+next: the most spread load (`uniform_lb_per_ft2`) and the most load at one point in midspan
 (`point_lb`). `point_sag_lb` is the point load that bends the grid by 1/360 of its span, where the
 maker prints it: a safety factor doesn't change it.
 
@@ -24,14 +24,14 @@ rating with the maker and its structural engineer (needs validation, pending).
 
 6 rows.
 
-| `slug` | `name` | `maker` | `material` | `modules_in` | `safety_factor` | `safety_on` | `hanger_lb` | `span` | `own_psf` | Source |
+| `slug` | `name` | `maker` | `material` | `modules_in` | `safety_factor` | `safety_on` | `hanger_lb` | `span` | `own_lb_per_ft2` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|
-| tate-strut | Tate Strut | Tate | galvanized steel | [[48, 48], [48, 72], [72, 72]] | 2 | load | 3500 | [{along_ft = 4, across_ft = 4, uniform_psf = 219, point_lb = 1750}, {along_ft… |  | [1] |
-| tate-grid | Tate Grid | Tate | aluminum | [[24, 24], [24, 48]] | 2 | load | 1200 | [{along_ft = 4, across_ft = 4, uniform_psf = 50, point_lb = 380}] | 0.9 | [2] |
-| tate-grid-plus-lec | Tate Grid+ LEC | Tate | aluminum | [[24, 24], [24, 48]] | 2 | load |  | [{along_ft = 4, across_ft = 4, uniform_psf = 75, point_lb = 475}, {along_ft =… | 0.93 | [3] |
-| gordon-grid-pro | Gordon Grid Pro | Gordon | aluminum | [[48, 48]] | 1 | none | 1200 | [{along_ft = 4, across_ft = 4, uniform_psf = 69, point_sag_lb = 357}] |  | [4] |
-| armstrong-dynamax | Armstrong DynaMax | Armstrong | aluminum | [[24, 24], [24, 48], [48, 48]] | 1.67 | yield | 1200 | [{along_ft = 4, across_ft = 4, uniform_psf = 75, point_lb = 630, point_sag_lb …] |  | [5] |
-| armstrong-dynamax-plus | Armstrong DynaMax Plus | Armstrong | aluminum | [[24, 24], [24, 48], [48, 48], [96, 96]] | 1.67 | yield | 2200 | [{along_ft = 4, across_ft = 4, uniform_psf = 97.3, point_lb = 1557, point_sag… |  | [6] |
+| tate-strut | Tate Strut | Tate | galvanized steel | [[48, 48], [48, 72], [72, 72]] | 2 | load | 3500 | [{along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 219, point_lb = 1750}, {a… |  | [1] |
+| tate-grid | Tate Grid | Tate | aluminum | [[24, 24], [24, 48]] | 2 | load | 1200 | [{along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 50, point_lb = 380}] | 0.9 | [2] |
+| tate-grid-plus-lec | Tate Grid+ LEC | Tate | aluminum | [[24, 24], [24, 48]] | 2 | load |  | [{along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 75, point_lb = 475}, {alo… | 0.93 | [3] |
+| gordon-grid-pro | Gordon Grid Pro | Gordon | aluminum | [[48, 48]] | 1 | none | 1200 | [{along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 69, point_sag_lb = 357}] |  | [4] |
+| armstrong-dynamax | Armstrong DynaMax | Armstrong | aluminum | [[24, 24], [24, 48], [48, 48]] | 1.67 | yield | 1200 | [{along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 75, point_lb = 630, point_…] |  | [5] |
+| armstrong-dynamax-plus | Armstrong DynaMax Plus | Armstrong | aluminum | [[24, 24], [24, 48], [48, 48], [96, 96]] | 1.67 | yield | 2200 | [{along_ft = 4, across_ft = 4, uniform_lb_per_ft2 = 97.3, point_lb = 1557, po… |  | [6] |
 
 **Sources**
 
