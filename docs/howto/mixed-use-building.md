@@ -1,6 +1,6 @@
 ---
 index: 403
-summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, each room served from a telecom room within reach, a first set of outlets for each room, and a connection for each tenant."
+summary: "every floor of an architect's IFC model read at once, with what each room is for and whose it is: floor plans colored by use or tenant, an area schedule, each room served from a telecom room within reach, a first set of outlets for each room, a connection for each tenant, the riser and a drawing set."
 ---
 
 # Read a mixed-use building floor by floor
@@ -267,6 +267,88 @@ strand goes on from the telecom room. With a home run from each, 20 would:
 The drops are starting values of ours in [`tenant_drops.toml`](../reference/data/tenant_drops.md), to
 agree with the owner and the access providers. A shop gets four strands, two of them spare. Where
 you want the point in another room, name it: `connect(ground, rooms={"Corner Table": "103"})`.
+
+## Run the riser
+
+Everything that goes on from the telecom rooms goes to the equipment room in the basement. `propose`
+([`cabling.risers`](../reference/cabling/risers.md)) adds up the strands each room needs, for its
+tenants and for the switches its outlets take, and picks a fiber cable with a quarter of it spare:
+
+```pycon
+>>> from ictdesign.cabling.risers import place, propose, schedule_csv
+>>> riser = propose(building)
+>>> riser.main
+'B04'
+>>> print(schedule_csv(riser), end="")
+Floor,Room,Tenant strands,Ports,Switches,Own strands,Working,Cable strands
+Basement,B05,12,0,0,4,16,24
+Basement,BT1,0,0,0,4,4,12
+Level 1,1T1,6,0,0,4,10,24
+Level 2,2T1,4,2,1,4,8,12
+Level 3,3T1,1,0,0,4,5,12
+Level 4,4T1,1,0,0,4,5,12
+```
+
+Only Level 2 has outlets so far, and a tenant's outlets go to the tenant's own switches, so few ports
+count here. Where the building's switches serve the tenants too, use `propose(building,
+tenant_ports=True)`. The entrance room B05 gets strands for every tenant, so a provider that comes in
+there can reach them all.
+
+`place` puts the sleeves on the floor plans, in line through the telecom rooms, and gives a backbone
+that [`spaces.backbone`](../reference/spaces/backbone.md) checks for length, fill and alignment:
+
+```pycon
+>>> from ictdesign.schematic.models import from_backbone
+>>> from ictdesign.spaces.backbone import check as check_backbone
+>>> from ictdesign.spaces.backbone import plan_check
+>>> backbone = place("Mixed-use building", building, riser)
+>>> check_backbone(backbone).problems, plan_check(building)
+((), [])
+>>> for c in backbone.cables[2:]:
+...     print(c.b, c.count, c.length_m, c.pathways[0])
+1T1 24 27.0 R1-1
+2T1 12 30.6 R1-1
+3T1 12 34.4 R1-1
+4T1 12 37.5 R1-1
+>>> d = from_backbone(backbone)
+```
+
+<!-- output: d as mixed-use-riser.svg -->
+![The riser diagram: the equipment room, the entrance room and a telecom room in the basement, a telecom room on each floor above, and a fiber cable to each from the equipment room](images/mixed-use-riser.svg)
+
+The switch, spare and sleeve counts are starting values of ours in
+[`riser_rules.toml`](../reference/data/riser_rules.md), and so are the cables' diameters: use the
+data sheet of the cable you choose.
+
+## Put the building on sheets
+
+`sheet_set` ([`cabling.building_sheets`](../reference/cabling/building_sheets.md)) makes the drawing
+set: a plan of each floor with its outlets, demarcation points and sleeves, the riser, and the
+schedules:
+
+```pycon
+>>> from ictdesign.cabling.building_sheets import sheet_set
+>>> sheets = sheet_set(building, backbone, riser=riser)
+>>> for sheet in sheets.sheets:
+...     print(sheet.number, sheet.title)
+T-101 Basement telecommunications plan
+T-102 Level 1 telecommunications plan
+T-103 Level 2 telecommunications plan
+T-104 Level 3 telecommunications plan
+T-105 Level 4 telecommunications plan
+T-601 Backbone riser diagram
+T-602 Telecommunications schedules
+>>> sheets.check()
+[]
+>>> pages = sheets.pages()
+```
+
+<!-- output: pages[4] as mixed-use-sheet.svg -->
+![Sheet T-103: the Level 2 plan with its outlets, demarcation points and riser sleeves, sheet notes, a legend and the title block](images/mixed-use-sheet.svg)
+
+`sheets.pdf()` gives the set as one PDF, a page a sheet. Name the project, its number and the firm
+with a [`Project`](drawing-sets.md), and add an area schedule with
+`tables=[schedule_table(building, by="tenant")]` from `spaces.uses`.
 
 ## See what the next issue changed
 

@@ -1,0 +1,67 @@
+# How a building's riser is started: the strands each telecommunications room needs from the main
+# equipment, the fiber cable that carries them and the sleeves it goes up in. Read by
+# ictdesign.cabling.risers.
+#
+# [[rule]]: a switch for each ports_per_switch outlet ports, with strands_per_switch strands back to
+# the main equipment and never fewer than least_strands for a room; the share of each cable kept
+# spare (spare_pct); the cable's media; slack at each end (slack_m); the sleeves of a stack of rooms,
+# their conduit type and metric size (pathways.conduit), how many at least (sleeves) and how many of
+# them stay empty (empty_sleeves); and where they go: wall_mm from a wall and spacing_mm apart, to
+# their centers.
+#
+# [[cable]]: the strand counts to choose from, with the outside diameter to fill a sleeve with.
+#
+# These are starting values of ours, to agree with the owner and check against the edition of
+# ANSI/TIA-569 the project names. Change one with dataclasses.replace and give it to risers.propose.
+
+[[rule]]
+slug = "fiber"
+media = "smf-os2"
+ports_per_switch = 48
+strands_per_switch = 2
+least_strands = 4
+spare_pct = 25
+slack_m = 3
+conduit = "emt"
+size = 103
+sleeves = 3
+empty_sleeves = 1
+wall_mm = 150
+spacing_mm = 200
+source = "Ours: a pair for each switch, a quarter spare, and three 103 mm (trade size 4) sleeves as a common starting point; the number of sleeves is to be checked against ANSI/TIA-569 (needs validation)"
+
+[[cable]]
+slug = "riser-12"
+strands = 12
+od_mm = 7
+source = "Ours: an allowance for an indoor tight-buffered cable; use the chosen cable's data sheet"
+
+[[cable]]
+slug = "riser-24"
+strands = 24
+od_mm = 10
+source = "Ours: an allowance for an indoor tight-buffered cable; use the chosen cable's data sheet"
+
+[[cable]]
+slug = "riser-48"
+strands = 48
+od_mm = 16
+source = "Ours: an allowance for an indoor tight-buffered cable; use the chosen cable's data sheet"
+
+[[cable]]
+slug = "riser-72"
+strands = 72
+od_mm = 20
+source = "Ours: an allowance for an indoor tight-buffered cable; use the chosen cable's data sheet"
+
+[[cable]]
+slug = "riser-96"
+strands = 96
+od_mm = 23
+source = "Ours: an allowance for an indoor tight-buffered cable; use the chosen cable's data sheet"
+
+[[cable]]
+slug = "riser-144"
+strands = 144
+od_mm = 27
+source = "Ours: an allowance for an indoor tight-buffered cable; use the chosen cable's data sheet"
