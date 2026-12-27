@@ -1,5 +1,5 @@
 ---
-index: 143
+index: 142
 group: "Spaces and data halls"
 summary: "cool racks through a raised floor: the air through a panel at a pressure, enough airflow panels in each cold aisle for the heat of its racks, what leaks, and how much of the space under the floor the trays take."
 ---
