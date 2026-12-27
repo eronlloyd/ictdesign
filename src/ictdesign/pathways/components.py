@@ -1005,7 +1005,50 @@ def _near_splices(
                 break
         else:
             at = sorted([*at, pos])
-    return at
+    return _off_splices(at, section, length, span, reach)
+
+
+SPLICE_CLEAR_MM = 125.0  # from a splice to a support: half its plates, and the strut's half width
+
+
+def _off_splices(at: list[float], section: float, length: float, span: float,
+                 reach: tuple[float, float]) -> list[float]:  # fmt: skip
+    """The same number of supports or fewer, moved so that as few as can be stand on a splice, where
+    the strut would be in the way of its plates: all of them evenly from one end, in step with the
+    sections, or only the ones that do, by the least that clears it."""
+    splices = [k * section for k in range(1, math.ceil((length - _EPS) / section))]
+
+    def on(places: list[float]) -> int:
+        return sum(any(abs(p - s) < SPLICE_CLEAR_MM - _EPS for s in splices) for p in places)
+
+    def holds(places: list[float]) -> bool:
+        quarter = span * _support_rules()["splice"]["fraction_of_span"]
+        return (all(q - p <= span + _EPS for p, q in pairwise(places))
+                and places[0] <= reach[0] + _EPS and places[-1] >= length - reach[1] - _EPS
+                and all(min(abs(p - s) for p in places) <= quarter + _EPS
+                        for s in splices))  # fmt: skip
+
+    if not splices or not on(at):
+        return at
+    tries = []
+    moved = list(at)
+    for i, p in enumerate(at):
+        near = min(splices, key=lambda s: abs(s - p))
+        if abs(near - p) < SPLICE_CLEAR_MM - _EPS:
+            ways = sorted(
+                (near - SPLICE_CLEAR_MM, near + SPLICE_CLEAR_MM), key=lambda q: abs(q - p)
+            )
+            for q in ways:
+                if holds([*moved[:i], q, *moved[i + 1 :]]):
+                    moved[i] = q
+                    break
+    tries.append(moved)
+    step = section / math.ceil((section - _EPS) / span)
+    first, last = at[0], at[-1]
+    even = [first + i * step for i in range(math.ceil((last - first - _EPS) / step))]
+    tries.append([*even, last])
+    fit = [t for t in tries if len(t) <= len(at) and holds(t)]
+    return min([at, *fit], key=on)
 
 
 def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Product,
@@ -1016,7 +1059,8 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
     tray; 3 ft of a conduit's end), and the rest spread evenly between at most a span apart.
     A run short enough for one support within reach of both ends gets one, not two. Where
     the run comes in ``section`` lengths, each splice gets a support within a quarter span
-    of it: the nearest one moved onto it where the spans either side allow, else one more."""
+    of it: the nearest one moved up to it where the spans either side allow, else one more. None
+    stands on a splice where the spans leave room to move it."""
     (x0, y0, z), (x1, y1, _) = seg.points
     length = seg.length_mm
     span = prod.span_m * 1000

@@ -12,7 +12,12 @@ from ictdesign.draw import Group, Polygon, Rect
 from ictdesign.ifc.model import ifc_model
 from ictdesign.pathways import joints as module
 from ictdesign.pathways.assemblies import bom
-from ictdesign.pathways.components import check_waterfalls, components
+from ictdesign.pathways.components import (
+    SPLICE_CLEAR_MM,
+    check_supports,
+    check_waterfalls,
+    components,
+)
 from ictdesign.pathways.drops import Sleeve
 from ictdesign.pathways.firestop import RatedBarrier, penetrations
 from ictdesign.pathways.joints import (
@@ -282,3 +287,16 @@ def test_the_gallery_draws_every_fitting():
     with pytest.raises(ValueError, match="cross"):
         figures.gallery("ladder")
     figures.MOVES = kept
+
+
+# --- a splice and the supports beside it ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("length_mm", [6000, 14630.4, 25000, 99000])
+def test_no_support_stands_on_a_splice(length_mm):
+    lay = hall(tray("A", (500, 1000), (500 + length_mm, 1000)), size=(length_mm + 1000, 3000))
+    splices = [j.at[0] for j in joints(lay) if j.kind in ("splice", "expansion")]
+    held = [c.points[0][0] for c in components(lay) if c.kind == "support"]
+    assert splices
+    assert min(abs(s - x) for s in splices for x in held) >= SPLICE_CLEAR_MM - 0.1
+    assert check_supports(lay) == []
