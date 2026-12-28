@@ -404,3 +404,28 @@ def test_a_markups_words_read_upright_on_a_turned_page(rotate, kind):
     size = (279.4, 215.9) if rotate == 180 else (215.9, 279.4)
     turned = shown(edit(blank(*size), lambda w: w.pages[0].rotate(rotate))).resize(upright.size)
     assert ImageStat.Stat(ImageChops.difference(upright, turned)).mean[0] < 0.05
+
+
+def test_a_flattened_highlight_is_found_by_its_color():
+    pdf = add_markup(sample_pdf(marked=False), kind="highlight", box_mm=(30, 80, 200, 8))
+    [m] = find_flattened(flatten(pdf))
+    assert m.box_mm == pytest.approx((30, 80, 200, 8), abs=1.5)
+
+
+@pytest.mark.parametrize("fill", ["#fff7e0", "#fffbe6", "#eef6e8", "#e8f1fb"])
+def test_a_pale_tint_or_a_thin_yellow_line_is_not_a_highlight(fill):
+    d = Drawing(view=(0, 0, 279.4, 215.9), units="mm")
+    d.add(Rect(20, 20, 100, 60, fill=fill), Rect(20, 100, 100, 0.4, fill="#ffff99"))
+    assert find_flattened(pdf_pages([d])) == []
+
+
+def test_a_dimension_can_carry_its_scale():
+    pdf = add_markup(blank(), kind="dimension", points_mm=[(20, 20), (100, 20)], scale=50)
+    [m] = read_markups(pdf)
+    assert (m.kind, m.text) == ("measurement", "4.00 m")
+    a = PdfReader(io.BytesIO(pdf)).pages[0]["/Annots"][0].get_object()
+    x0, _, x1, _ = (float(v) for v in a["/L"])
+    assert (x1 - x0) * float(a["/Measure"]["/X"][0]["/C"]) == pytest.approx(4, rel=1e-4)
+    for bad in ({"kind": "line", "scale": 50}, {"kind": "dimension", "scale": -1}):
+        with pytest.raises(MarkupError, match="scale"):
+            add_markup(blank(), points_mm=[(20, 20), (100, 20)], **bad)

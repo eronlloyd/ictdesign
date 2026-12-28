@@ -22,7 +22,7 @@ import hashlib
 import io
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from math import atan2, cos, pi, sin
+from math import atan2, cos, dist, pi, sin
 from pathlib import Path
 from typing import Any
 
@@ -198,14 +198,38 @@ def _wrap(text: str, width_pt: float, size_pt: float = 9.0) -> list[str]:
     return lines or [""]
 
 
+def _measure(m_per_pt: float, scale: float) -> Any:
+    """The scale a measurement carries (ISO 32000-2, 12.9): meters for each point of the page."""
+    from pypdf.generic import (
+        ArrayObject,
+        DictionaryObject,
+        FloatObject,
+        NameObject,
+        NumberObject,
+        TextStringObject,
+    )
+
+    def steps(unit: str, factor: float) -> ArrayObject:
+        return ArrayObject([DictionaryObject({
+            NameObject("/Type"): NameObject("/NumberFormat"),
+            NameObject("/U"): TextStringObject(unit),
+            NameObject("/C"): FloatObject(f"{factor:.9f}"),
+            NameObject("/D"): NumberObject(100)})])  # fmt: skip
+
+    return DictionaryObject({
+        NameObject("/Type"): NameObject("/Measure"), NameObject("/Subtype"): NameObject("/RL"),
+        NameObject("/R"): TextStringObject(f"1:{scale:g}"), NameObject("/X"): steps("m", m_per_pt),
+        NameObject("/D"): steps("m", 1), NameObject("/A"): steps("m\u00b2", 1)})  # fmt: skip
+
+
 def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
                box_mm: tuple[float, float, float, float] | None = None, text: str = "",
                author: str = "", subject: str = "", status: str = "", status_by: str = "",
                color: str = "red", columns: tuple[str, ...] = (), id: str = "",
                created: datetime | None = None, wrap: bool = False,
                points_mm: Sequence[tuple[float, float]] = (), weight: float = 1.0,
-               fill: str = "", opacity: float = 0.25, replies: Sequence[Reply] = ()
-               ) -> bytes:  # fmt: skip
+               fill: str = "", opacity: float = 0.25, replies: Sequence[Reply] = (),
+               scale: float = 0.0) -> bytes:  # fmt: skip
     """The PDF with one markup added on ``page`` (from 0), over ``box_mm`` (x, y, width, height
     on the sheet as shown, mm, y down), of ``kind`` (one of ``KINDS``), saying ``text``, in
     ``color``. A line, arrow, dimension, polyline, polygon or pen goes through ``points_mm``
@@ -257,6 +281,10 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         The opacity of the fill, from 0 to 1.
     replies
         The replies to it, in order. One with a ``state`` sets the review status.
+    scale
+        For a dimension, how many times larger the real thing is than on the sheet: 50 on a sheet
+        at 1:50. The dimension then carries its scale, as a viewer's own measurement does, and
+        says its length in meters when it has no ``text``.
 
     Returns
     -------
@@ -266,8 +294,8 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     Raises
     ------
     MarkupError
-        If the kind isn't one of ``KINDS``, the page isn't in the file, the box is empty or there
-        are too few points.
+        If the kind isn't one of ``KINDS``, the page isn't in the file, the box is empty, there
+        are too few points, or ``scale`` is negative or given for another kind.
 
     Examples
     --------
@@ -283,7 +311,7 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     add_to(writer, page, kind=kind, box_mm=box_mm, text=text, author=author, subject=subject,
            status=status, status_by=status_by, color=color, columns=columns, id=id,
            created=created, wrap=wrap, points_mm=points_mm, weight=weight, fill=fill,
-           opacity=opacity, replies=replies)  # fmt: skip
+           opacity=opacity, replies=replies, scale=scale)  # fmt: skip
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
@@ -295,7 +323,8 @@ def add_to(writer: Any, page: int = 0, *, kind: str = "cloud",
            color: str = "red", columns: tuple[str, ...] = (), id: str = "",
            created: datetime | None = None, wrap: bool = False,
            points_mm: Sequence[tuple[float, float]] = (), weight: float = 1.0, fill: str = "",
-           opacity: float = 0.25, replies: Sequence[Reply] = ()) -> None:  # fmt: skip
+           opacity: float = 0.25, replies: Sequence[Reply] = (), scale: float = 0.0
+           ) -> None:  # fmt: skip
     """`add_markup` on a page of an open ``pypdf.PdfWriter``, for a file that gets many."""
     from pypdf.generic import (
         ArrayObject,
@@ -316,6 +345,10 @@ def add_to(writer: Any, page: int = 0, *, kind: str = "cloud",
         box_mm = (min(xs_mm), min(ys_mm), max(xs_mm) - min(xs_mm), max(ys_mm) - min(ys_mm))
     elif box_mm is None or box_mm[2] <= 0 or box_mm[3] <= 0:
         raise MarkupError(f"A markup needs a box with width and height, not {box_mm}.")
+    if scale < 0 or (scale and kind != "dimension"):
+        raise MarkupError(f"Only a dimension takes a scale, above 0, not a {kind} of {scale:g}.")
+    if scale and not text:
+        text = f"{dist(points_mm[0], points_mm[-1]) * scale / 1000:.2f} m"
     x, y, w, h = box_mm
     if not 0 <= page < len(writer.pages):
         raise MarkupError(f"The PDF has no page {page + 1}.")
@@ -359,6 +392,8 @@ def add_to(writer: Any, page: int = 0, *, kind: str = "cloud",
         ends = _ENDS.get(kind)
         if ends:
             a[NameObject("/LE")] = ArrayObject(NameObject(e) for e in ends)
+        if scale:
+            a[NameObject("/Measure")] = _measure(frame.k * scale / 1000, scale)
     elif kind in ("polyline", "polygon"):
         a[NameObject("/Vertices")] = flat(through)
     elif kind == "pen":
