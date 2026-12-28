@@ -61,6 +61,13 @@ so 16 are kept:
 
 Every pod has its three units and a spare. But there are **five pods, not eight**.
 
+!!! mep "MEP for ICT: the basis of design"
+
+    Before any calculation, engineers write a **basis of design**: the loads, temperatures, redundancy and codes that they will design to. The coolant rise is one line in it.
+    That document is where a whole pod is won or lost, months before a plan is drawn, and ICT is often not asked to read it.
+
+    Ask for it by name. Look for four lines: the load of a rack, the coolant rise, the spares, and the clear height under the structure.
+
 ## Buy one back
 
 At a 14 °C rise a pod needs two units and a spare, in nine positions. Ten are enough to keep:
@@ -95,6 +102,15 @@ At a 14 °C rise a pod needs two units and a spare, in nine positions. Ten are e
 
 Four degrees are worth 2,304 GPUs in this room. No drawing shows that, and nobody who settles the rise
 alone would know it.
+
+## What it means for the network
+
+A pod more or less isn't a matter of a few cables. The core switches are sized for the number of pods, and so are the trunks to them and the
+MDA's cabinets. If the rise is still open, design the core for six pods and the hall for five, and say so on the drawing. Port counts are cheap to keep in
+reserve. A second row of core switches isn't.
+
+Positions kept for cooling also pay you back if they aren't used. A run of three open positions beside a pod's network racks is the best place there is for the next
+generation's switches.
 
 ## Could six work at 10 °C?
 
