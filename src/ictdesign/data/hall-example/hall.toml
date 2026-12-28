@@ -39,6 +39,7 @@ mdas = 2
 name = "MPO cord"
 build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 30 m"
 od_mm = 3.0
+# lengths_m = [5, 10, 15, 20, 30]           # the stock lengths it comes in, for the cables to buy
 
 [[assembly]]
 name = "MPO trunk"
@@ -82,13 +83,26 @@ tray_tier = 2
 #
 # [[scenario]]
 # name = "Day one"
-# fabrics = ["Production"]                  # [search] scenario = "Day one" plans for it; all are on if not
+# fabrics = ["Production"]                  # the search can plan for one by its name; all are on if not
 
 # To close the hot or the cold aisles, take the marks off these lines. The search is the same.
 # [containment]
 # aisle = "cold"                            # or "hot"
 # height_mm = 2400                          # the roof; the tallest cabinet's height when left out
 # swing = true                              # doors that swing into the corridor; they slide if not
+
+# What each door is for: its place is the room's. Each is restricted (locked from outside, free to
+# leave from inside) unless you give access = "open".
+# [doors]
+# no_doors_on = ["north", "south"]          # walls that should have no door
+#
+# [[doors.door]]
+# name = "Way in"
+# use = ["check-in", "equipment"]           # one door for people; cabinets may come in by it too
+#
+# [[doors.door]]
+# name = "*"                                # every other door
+# use = ["emergency"]
 
 # What has to get to every cabinet, and by which doors: made-up sizes, so put your own in.
 # [equipment]
@@ -171,6 +185,26 @@ tray_tier = 2
 # size = ["6 ft 3 in", "32 in"]
 # near = "Exit"                             # the nearest place that breaks no rule
 # weight_kg = 1500                          # checked if the room has distributed_kn_m2
+
+# To stand the cabinets on a raised floor, take the marks off these lines. Its tiles are those of
+# [grid], and every height in this file is then over its panels.
+# [raised_floor]
+# height = 600                              # slab to the top of the panels: mm, or text: "24 in"
+# panel = "concrete-1250"                   # the usual one; tiles that need more get a stronger one
+# weight_kg = {"GPU*" = 1470, "*" = 900}    # each kind of cabinet, full; the first that fits counts
+
+# To check the structural loads, take the marks off these lines. Each rating left out is assumed, and
+# going over an assumed one only warns. The spread and wheel ratings, distributed_kn_m2 and
+# rolling_kn, go under [room]. What rolls in is under [equipment].
+# [structure]
+# floor = "suspended-slab"                  # or "slab-on-grade": it decides which ratings govern
+# rack_systems = {"GPU*" = "dgx-gb200"}     # cabinets that are a known system, for its weight
+# weight_kg = {"*" = 900}                   # the others, full; the first that fits counts
+# concentrated_kn = 9                       # on one foot or post: the structural engineer's
+# hanging_kn_m2 = 1.2                       # hung from the structure above: theirs too
+# source = "Drawing S-001"                  # where their ratings are
+# impact_factor = 1.25                      # on what rolls in, over joints and sills
+# loads = {snow = "0.96 kN/m2"}             # what they gave for dead, live, wind, seismic and so on
 
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

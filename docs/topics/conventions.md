@@ -114,6 +114,17 @@ A column grid's first lines are A and 1: letters and numbers start at the first 
 - **Enforced by:** `tests/test_structural.py::test_the_first_column_lines_are_a_and_1`
 - **Source:** ictdesign design convention
 
+## Spaces
+
+### hall-doors-on-corridors
+
+A data hall has one check-in door for people; its other doors are emergency exits or for equipment. Each door opens onto a corridor, in line with its middle, and access is restricted.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** The check-in door may bring equipment in too. How far off the middle a door may stand is a rule of the hall.
+- **Enforced by:** `tests/test_planning_floor_doors.py::test_w4_one_way_in`, `tests/test_planning_floor_doors.py::test_w5_a_door_in_line_with_its_corridor`, `tests/test_planning_floor_doors.py::test_w6_a_door_that_opens_onto_an_aisle`
+- **Source:** ictdesign design convention
+
 ## Trays and pathways
 
 ### swept-fittings

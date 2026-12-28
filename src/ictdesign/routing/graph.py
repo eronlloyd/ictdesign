@@ -60,13 +60,13 @@ from typing import Any
 from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
-from ..spaces.floor import Layout, polygon_area
+from ..spaces.floor import Keepout, Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 from ..units import in_to_mm
 
-ALGORITHM_VERSION = 11  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 12  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -217,8 +217,13 @@ def inputs(layout: Layout) -> str:
     facts = {k: sorted(json.dumps(x, default=repr) if not dataclasses.is_dataclass(x)
                        else row(x) for x in getattr(layout, k, ()))
              for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
-    keep = [json.dumps(dataclasses.asdict(k), sort_keys=True, default=repr)
-            for k in layout.floor.keepouts]  # fmt: skip
+
+    def kept(k: Keepout) -> str:  # what a door is for and who may use it change no route
+        said = dataclasses.asdict(k)
+        del said["uses"], said["access"]
+        return json.dumps(said, sort_keys=True, default=repr)
+
+    keep = [kept(k) for k in layout.floor.keepouts]
     return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
@@ -782,16 +787,19 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
             start = found
             nx, ny, sz = b.nodes[start].at
             px, py = nx + hx * ahead, ny + hy * ahead
-            want = (x + hx * (along - r), y + hy * (along - r))
-            if not ahead and math.dist((px, py), want) > SNAP_MM / 2:
-                # the sweep snapped to a node (a joint) up to SNAP_MM short of where it
-                # starts: start it there anyway, or it leaves a kink at the lip that no
-                # cable can turn, and reach it straight along the run
-                (px, py), ahead = want, math.dist((px, py), want)
-            lead = [(px + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
-                     py + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), sz)
-                    for t in _quarter()]  # fmt: skip
-            if ahead:
+            lead = _sweep(px, py, sz, heading, (ux, uy), r)
+            # where it has to end: on the waterfall's line, or it leaves a kink at the lip that
+            # no cable can turn. ``start`` is in whole mm, and may be a joint up to SNAP_MM away,
+            # so a sweep set out from it can end a whole mm to the side (#951)
+            qx, qy = ex - ux * (side - r), ey - uy * (side - r)
+            if _i(lead[-1]) != _i((qx, qy, sz)):
+                cx, cy = qx - (hx + ux) * r, qy - (hy + uy) * r
+                lead = [*_sweep(cx, cy, sz, heading, (ux, uy), r)[:-1], (qx, qy, sz)]
+                ahead = (cx - nx) * hx + (cy - ny) * hy
+                if ahead <= 0:  # it begins behind ``start``: from there on, never back to it
+                    ahead = 0.0
+                    lead.pop(0)
+            if _i(lead[0]) != b.nodes[start].at:
                 lead.insert(0, b.nodes[start].at)
             sweep = r
         lip = f"{name}/lip"
@@ -813,6 +821,21 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
            pathway=pathway,
            turn_deg=90, radius_mm=math.floor(radius), plane="vertical",
            points=[*lead, *arc, end], rise_mm=round(vertical))  # fmt: skip
+
+
+def _sweep(
+    x: float,
+    y: float,
+    z: float,
+    heading: tuple[float, float],
+    toward: tuple[float, float],
+    radius_mm: float,
+) -> list[tuple[float, float, float]]:
+    """A level quarter sweep from (``x``, ``y``), along ``heading`` and round ``toward``."""
+    (hx, hy), (ux, uy), r = heading, toward, radius_mm
+    return [(x + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
+             y + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), z)
+            for t in _quarter()]  # fmt: skip
 
 
 def _quarter():

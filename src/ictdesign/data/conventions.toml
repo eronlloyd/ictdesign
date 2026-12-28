@@ -845,6 +845,24 @@ data = ["device_poles"]
 source = "ictdesign design convention"
 captured = "2026-12-27"
 
+[[convention]]
+slug = "hall-doors-on-corridors"
+area = "spaces"
+rule = "A data hall has one check-in door for people; its other doors are emergency exits or for equipment. Each door opens onto a corridor, in line with its middle, and access is restricted."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "The check-in door may bring equipment in too. How far off the middle a door may stand is a rule of the hall."
+enforced_by = [
+  "tests/test_planning_floor_doors.py::test_w4_one_way_in",
+  "tests/test_planning_floor_doors.py::test_w5_a_door_in_line_with_its_corridor",
+  "tests/test_planning_floor_doors.py::test_w6_a_door_that_opens_onto_an_aisle",
+]
+data = []
+captured = "2026-12-24"
+source = "ictdesign design convention"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

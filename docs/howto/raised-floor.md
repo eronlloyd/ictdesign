@@ -161,9 +161,14 @@ Where the maker gives no uniform load, `structure` keeps the layout's own defaul
 
 ## Learn more
 
+- [Cool a room through a raised floor](raised-floor-airflow.md): airflow panels for each cold aisle.
 - [Run trays under a raised floor](underfloor-pathways.md): trays clear of the pedestals, crossings and
   cable cutouts.
 - [Move equipment through a hall](equipment-routes.md): the way a cabinet takes from the door.
 - [Lay out a data hall](floor-plan.md): floors, tile grids and rows of racks.
 - [Carry a pod's pathways on a floor-supported racking](pod-racking.md): its posts need a way
-  through a raised floor to the slab, which isn't checked yet.
+  through a raised floor to the slab.
+- [Put a hall plan on a raised floor](raised-floor-hall.md): a planned hall's cabinets, way in and racking
+  posts, checked tile by tile.
+- [Fit a cage onto an existing raised floor](raised-floor-retrofit.md): all of these checks on one job, with an
+  IFC model of the floor.

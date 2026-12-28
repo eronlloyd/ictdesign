@@ -46,7 +46,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 52 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 53 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -119,7 +119,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racking.toml`](racking.md) | tube, steel, rule | 18 |  |
 | [`racks.toml`](racks.md) | role, openings, managers, rack_type, device_type, module_type | 52 |  |
-| [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout, conductor | 37 | provisional |
+| [`raised_floors.toml`](raised_floors.md) | panel, understructure, rule, bracket, cutout, conductor | 41 | provisional |
 | [`references.toml`](references.md) | reference | 6 |  |
 | [`rf_bands.toml`](rf_bands.md) | band, wifi_channels | 27 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
@@ -146,6 +146,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
+| [`structural_loads.toml`](structural_loads.md) | load, floor_type, rating, rack, rule | 21 | provisional |
 | [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 43 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |

@@ -37,17 +37,24 @@ another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto 
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
 ``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
-and compares what they do to the trays. ``planning.floor.pod_bridges`` suggests a cable bridge, an
-optional accessory, where busy flows cross in them.
+and compares what they do to the trays, and ``planning.floor.cable_bom`` counts the cables to buy
+by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
+where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
+two MDAs run apart.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
-the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
-the doors to every row, and what stops it. ``planning.floor.search`` tries hundreds of layouts
-against a rule file and returns the best, and ``planning.floor.advice`` says which rule to change
-when that falls short of a goal (#994). ``planning.floor.hall_file`` reads all of that from one
-TOML file, for ``ictutils hall-plan``, and ``planning.floor.hall_results`` says and draws what a
-search found. ``planning.floor.hang`` finds where a device can hang over a hall:
-``planning.floor.cameras`` places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access
-points and ``planning.floor.lights`` lights (#1155).
+the open floor left. ``planning.floor.doors`` says what each door is for, checks it against the
+corridors and measures the walk from the check-in door to every pod.
+``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
+the doors to every row, and what stops it. ``planning.floor.raised`` lays a hall's raised floor
+and checks it under the cabinets, the equipment and the racking. ``planning.floor.structure``
+checks the slab and what hangs above, from the ratings in the hall's file.
+``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
+``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
+``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and
+``planning.floor.hall_results`` says and draws what a search found.
+``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
+places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and
+``planning.floor.lights`` lights (#1155).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.

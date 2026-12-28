@@ -194,7 +194,7 @@ def _tiles_under(floor: RaisedFloor, box: Box) -> Iterator[str]:
     hi = g.cell(min(box[2], x1) - e, min(box[3], y1) - e)
     for j in range(lo[1], hi[1] + 1):
         for i in range(lo[0], hi[0] + 1):
-            t = floor._by_name.get(f"{g.x_label(i)}{g.y_label(j)}")
+            t = floor._by_name.get(g.tile_name(i, j))
             if t is not None and boxes_overlap(t.box, box, tol=e):
                 yield t.name
 

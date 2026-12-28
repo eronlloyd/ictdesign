@@ -631,6 +631,15 @@
               "maxItems": 2
             }
           }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "access": {
+          "type": "string"
         }
       },
       "required": [

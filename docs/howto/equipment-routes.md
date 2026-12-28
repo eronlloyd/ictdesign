@@ -152,4 +152,8 @@ What stops a load is a note, and doesn't rule a layout out.
 
 The check above compares a load with one rolling load for the whole floor.
 [Bring racks in over a raised floor](raised-floor-access.md) follows the routes over a raised floor's
-panels, and finds the ones that have to be stronger.
+panels, and finds the ones that have to be stronger. [Put a hall plan on a raised floor](raised-floor-hall.md)
+does so for every cabinet of a planned hall.
+
+[Check a hall's structural loads](structural-loads.md) checks the floor and the structure above it for
+everything else in the hall.

@@ -4,7 +4,10 @@
 # [[panel]]: a panel and what its maker says it carries. design_lb is the load on one square inch
 # anywhere on the panel (its concentrated load), ultimate_lb the least it takes before it fails,
 # rolling_10_lb and rolling_10000_lb the load on one wheel for that many passes, uniform_psf the load
-# spread over the whole panel, impact_lb a dropped weight, open_percent its open area. A figure the
+# spread over the whole panel, impact_lb a dropped weight, open_percent its open area, needs what has
+# to be under it for those figures, when that is not the usual understructure. An airflow panel has
+# airflow_cfm, what comes through at 0.1 in of water under it, damper_cfm, the same with its damper
+# wide open, and capture_percent, the share of its air that the cabinet beside it takes in. A figure the
 # maker's document doesn't give is left out, and the checks then say it is unknown. Ratings are for
 # whole panels on their own understructure: makers say they don't hold for cut ones.
 # [[understructure]]: what one pedestal and one stringer carry.
@@ -72,6 +75,7 @@ ultimate_lb = 6000
 rolling_10_lb = 2700
 rolling_10000_lb = 2400
 impact_lb = 300
+needs = "2 in deep stringers"
 source = "Tate, ConCore 2500/3000 data sheet, 24 in, ECN 16454, on 2 in deep, 4 ft bolted stringers, which it needs for these figures (needs validation, #1140)"
 
 [[panel]]
@@ -119,7 +123,10 @@ ultimate_lb = 2500
 impact_lb = 150
 weight_psf = 6.85
 open_percent = 25
-source = "Tate, DirectPerf 25% cut sheet, 02/2020, on bolted stringers; it gives no rolling load (needs validation, #1140)"
+airflow_cfm = 765
+damper_cfm = 574
+capture_percent = 93
+source = "Tate, DirectPerf 25% cut sheet, 02/2020, on bolted stringers, its airflow from the table at 0.10 in of water; the capture index is from the same maker's ConCore 2000 HPL specification, Section 2.3.E; the cut sheet gives no rolling load (needs validation, #1140)"
 
 [[panel]]
 slug = "grate-1000"
@@ -132,7 +139,9 @@ rolling_10000_lb = 800
 impact_lb = 100
 weight_psf = 6.25
 open_percent = 56
-source = "Tate, GrateAire brochure, load chart, on bolted stringers (needs validation, #1140)"
+airflow_cfm = 2100
+capture_percent = 50
+source = "Tate, GrateAire brochure, load chart, on bolted stringers; its ConCore 2000 HPL specification, Section 2.3.F, gives 2,340 cfm (needs validation, #1140)"
 
 [[panel]]
 slug = "directional-grate-1500"
@@ -144,6 +153,8 @@ rolling_10_lb = 1250
 rolling_10000_lb = 1000
 impact_lb = 150
 open_percent = 60
+airflow_cfm = 2775
+capture_percent = 93
 source = "Tate, ConCore 2000 HPL specification, 24 in, Section 2.3.H, DirectAire Al; its safety factor is 1.66 (needs validation, #1140)"
 
 [[panel]]
@@ -156,6 +167,8 @@ rolling_10_lb = 1500
 rolling_10000_lb = 1500
 impact_lb = 200
 open_percent = 68
+airflow_cfm = 2850
+capture_percent = 93
 source = "Tate, ConCore 2000 HPL specification, 24 in, Section 2.3.G, DirectAire; its safety factor is 1.6 (needs validation, #1140)"
 
 [[understructure]]
@@ -261,6 +274,30 @@ slug = "cutout-edge-mm"
 value = 103.5
 basis = "published"
 source = "Tate, ConCore 2000 HPL bolted stringer specification, 24 in, Section 2.4.A, option A: where it puts a cutout inside a panel, 4.075 in from the edge; used here as the least (needs validation, #1140)"
+
+[[rule]]
+slug = "plenum-pressure-pa"
+value = 12.5
+basis = "ours"
+source = "Our own: the pressure under a floor when none is given, about 0.05 in of water, in the middle of the 5 to 25 Pa of Tate's DirectPerf 25% cut sheet"
+
+[[rule]]
+slug = "plenum-clear-mm"
+value = 609.6
+basis = "published"
+source = "US Department of Energy, Best Practices Guide for Energy-Efficient Data Center Design (July 2024), Section 4.1: an effective clear height of at least 24 in under a raised floor (needs validation, #1140)"
+
+[[rule]]
+slug = "joint-open-share"
+value = 0.004
+basis = "published"
+source = "US patent 10,102,313, Raised floor plenum tool: about 0.4 % open area through the joints of a typical floor, 0.02 % when bolted and gasketed and 0.5 % for a poor one (needs validation, #1140)"
+
+[[rule]]
+slug = "sealed-open-share"
+value = 0.1
+basis = "published"
+source = "US patent 10,102,313, Raised floor plenum tool: a well-sealed cable cutout leaks as if a tenth of it were open (needs validation, #1140)"
 
 [[bracket]]
 slug = "basket-bracket"
