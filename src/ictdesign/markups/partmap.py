@@ -141,7 +141,8 @@ def _tips(markup: Markup) -> tuple[tuple[float, float], ...]:
 
     A callout's leader (``CL``) starts at what it points to and ends at its text box, so its
     tip is the first point, and so are those of its other leaders. A line's arrowheads are
-    where its line endings (``LE``, start then end) aren't ``None``; with none recorded, the last point, as ``add_markup`` draws arrows.
+    where its line endings (``LE``, start then end) aren't ``None``; with none recorded, the
+    last point, as ``add_markup`` draws arrows.
 
     Parameters
     ----------

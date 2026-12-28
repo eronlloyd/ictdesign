@@ -270,7 +270,7 @@ is lines and text in the drawing, with no author, dates or status, so `read_mark
 nothing. [`find_flattened`](../reference/markups/flat.md) finds them from the page itself.
 Given a clean copy of the set (the PDF ictdesign wrote, which it writes the same every time),
 it compares each page with it, and what differs is markup, in any color. Without one it takes
-colored ink on a black-and-gray drawing as markup.
+colored ink on a black-and-gray drawing as markup, and patches of highlighter yellow.
 
 [`flatten`](../reference/markups/flat.md) burns the markups in, so this example has a
 flattened set to read. The callout is drawn in black here, so only the clean copy finds it:
@@ -428,7 +428,8 @@ To test a pipeline, or train a model, on sets with known answers,
 [`synth`](../reference/markups/synth.md) draws a made-up telecom room and marks it up as
 reviewers do: clouds, rectangles, ellipses and highlights round racks, trays, the backboard,
 the ground bar and the door; callouts, text boxes and notes beside them; some with nothing
-written, some about no part, and a quarter flattened into the page. The same seed gives the
+written, some about no part, and a quarter flattened into the page. `drawn=0.2` makes a fifth of those on parts
+arrows and pen strokes with nothing written. The same seed gives the
 same file, with its answer key:
 
 ```pycon

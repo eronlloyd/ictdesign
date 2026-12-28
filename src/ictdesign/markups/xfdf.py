@@ -26,6 +26,7 @@ document type, which is where XML hides its entities, or over ``MAX_BYTES`` is r
 Needs ``pypdf`` (``pip install ictdesign[markups]``).
 """
 
+import io
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -320,7 +321,8 @@ def to_xfdf(markups: Iterable[Markup], pdf: bytes | str | Path, *, name: str = "
                 ET.SubElement(e, "contents").text = _clean(r.text)
     if name:
         ET.SubElement(root, "f", {"href": _clean(name)})
-    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    ET.ElementTree(root).write(out := io.BytesIO(), encoding="utf-8", xml_declaration=True)
+    return out.getvalue()
 
 
 @dataclass(frozen=True, slots=True)

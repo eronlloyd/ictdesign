@@ -72,7 +72,7 @@ class MarkupError(ICTDesignError):
     """A file that can't be read as a PDF, or a markup that isn't in it."""
 
 
-def _pypdf():
+def _pypdf() -> Any:
     try:
         import pypdf
     except ImportError as e:  # pragma: no cover - depends on the environment
@@ -271,7 +271,7 @@ def _rich_text(rc: str) -> str:
     return re.sub(r"[ \t]+", " ", "".join(p.parts)).strip()
 
 
-def _str(v) -> str:
+def _str(v: Any) -> str:
     if v is None:
         return ""
     v = v.get_object() if hasattr(v, "get_object") else v
@@ -292,7 +292,7 @@ def _color(c) -> str:
     return "#" + "".join(f"{round(max(0.0, min(1.0, v)) * 255):02x}" for v in vals)
 
 
-def _layer(oc) -> str:
+def _layer(oc: Any) -> str:
     if oc is None:
         return ""
     oc = oc.get_object()
@@ -309,7 +309,7 @@ def _layer(oc) -> str:
 class _Frame:
     """From the page's own coordinates (points, y up) to the sheet as shown (mm, y down)."""
 
-    def __init__(self, page):
+    def __init__(self, page: Any) -> None:
         box = page.cropbox
         self.x0, self.y0 = float(box.left), float(box.bottom)
         self.w, self.h = float(box.width), float(box.height)
@@ -349,7 +349,7 @@ class _Frame:
         return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
 
 
-def _numbers(v) -> list[float]:
+def _numbers(v: Any) -> list[float]:
     out = []
     for x in v.get_object() if v is not None else []:
         x = x.get_object()
@@ -368,7 +368,7 @@ def _points(a, frame: _Frame) -> tuple[tuple[float, float], ...]:
     return ()
 
 
-def _open(source):
+def _open(source: bytes | str | Path) -> tuple[Any, bytes]:
     pypdf = _pypdf()
     import io
 
@@ -385,7 +385,7 @@ def _open(source):
         raise MarkupError(f"Not a PDF that can be read: {e}") from None
 
 
-def _sheet_names(reader) -> list[str]:
+def _sheet_names(reader: Any) -> list[str]:
     """Each page's name: a named destination on it, then its page label, then an outline
     entry for it that starts with a UDS sheet number, then its number."""
     from ..draw.links import LinkError, check_anchor
