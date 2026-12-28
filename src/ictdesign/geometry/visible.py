@@ -257,10 +257,17 @@ def _face(index: int, s: Surface) -> _Face | None:
         outer.reverse()
     holes = [h if _area2(h) < 0 else h[::-1] for h in holes]
     parts = _convex(_bridged(outer, holes) if holes else [(p, True) for p in outer])
-    if not parts:
+    if all(_thin(p) for p, _ in parts):
         return None
     a, b, _ = plane
     return _Face(index, parts, plane, math.sqrt(1 + a * a + b * b), _box(parts))
+
+
+def _thin(p: Sequence[Point]) -> bool:
+    """Whether a part is too thin on the page to say what it hides, as a pipe's side is when it is
+    seen almost on edge. Its lines would show over what is in front of it, so it is not painted."""
+    xs, ys = [x for x, _ in p], [y for _, y in p]
+    return abs(_area2(p)) <= 2 * TOUCH_MM * max(max(xs) - min(xs), max(ys) - min(ys))
 
 
 def _overlap(p: list[Point], q: list[Point]) -> list[tuple[float, float]]:
@@ -285,9 +292,7 @@ def _overlap(p: list[Point], q: list[Point]) -> list[tuple[float, float]]:
                 out.append(src[j])
         if len(out) < 3:
             return []
-    xs, ys = [x for x, _ in out], [y for _, y in out]
-    reach = max(max(xs) - min(xs), max(ys) - min(ys))
-    return out if abs(_area2(out)) > 2 * TOUCH_MM * reach else []
+    return [] if _thin(out) else out
 
 
 def _compare(f: _Face, g: _Face) -> tuple[bool, bool]:
@@ -481,8 +486,8 @@ def _split(faces: list[_Face], ring: list[int]) -> tuple[list[int], list[int], l
 def paint_order(surfaces: Iterable[Surface]) -> list[Piece]:
     """The surfaces from the back to the front, cut only where no order exists without.
 
-    Surfaces seen on edge cover nothing and are left out. Two in one plane may come in either
-    order.
+    Surfaces seen on edge, or so nearly that nothing shows of them, are left out. Two in one plane
+    may come in either order.
 
     Parameters
     ----------
@@ -503,9 +508,12 @@ def paint_order(surfaces: Iterable[Surface]) -> list[Piece]:
         if done or len(members) == 1:
             for i in members:
                 f = found[i]
-                parts = (f.line,) if f.line else tuple(tuple(p) for p, _ in f.parts)
+                shown = f.parts if f.whole else [(p, e) for p, e in f.parts if not _thin(p)]
+                if not shown:
+                    continue
+                parts = (f.line,) if f.line else tuple(tuple(p) for p, _ in shown)
                 edges = tuple((p[k], p[(k + 1) % len(p)])
-                              for p, edge in f.parts for k in range(len(p)) if edge[k])  # fmt: skip
+                              for p, edge in shown for k in range(len(p)) if edge[k])  # fmt: skip
                 out.append(Piece(f.index, f.whole, parts, edges))
             continue
         rings = _rings(found, members)

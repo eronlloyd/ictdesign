@@ -193,3 +193,14 @@ def test_our_trapeze_agrees_with_a_makers_kits():
         load = Load("tier-1", size.load_kg, start, start + size.tray_mm)
         used += [c.used_pct for c in analyze(frame, [load]).checks if c.kind == "bending"]
     assert len(used) == 8 and min(used) > 80 and max(used) < 100, used
+
+
+def test_a_brace_runs_from_the_wall_to_the_underside_of_its_arm():
+    model = ifc_model(room("wall-arm-braced"), detail="fine")
+    parts = {k: next(e for e in model.elements if e.key.endswith(k)) for k in (":strut", ":brace")}
+    [arm], [brace] = parts[":strut"].geometry, parts[":brace"].geometry
+    assert max(z for *_, z in brace.points) == pytest.approx(arm.box[2])  # flat under the arm
+    at_wall = [z for _, y, z in brace.points if y == pytest.approx(230)]
+    middle = (min(at_wall) + max(at_wall)) / 2
+    assert len(at_wall) == 4 and middle == pytest.approx(-41.3 - in_to_mm(8.75), abs=0.1)
+    assert {round(abs(x), 2) for x, *_ in brace.points} == {20.65}

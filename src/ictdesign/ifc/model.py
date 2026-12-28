@@ -1558,6 +1558,23 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
                   ("HasCover", ("IfcBoolean", covered)))]  # fmt: skip
 
 
+def _brace(wall: float, low: float, out_y: float) -> Geometry:
+    """A strut from the wall at the height ``low`` up to the underside of an arm at ``out_y``, cut
+    to fit both."""
+    from .write import _extrude
+
+    run, rise = out_y - wall, -STRUT_MM - low
+    slant = math.hypot(run, rise)
+    up, along = STRUT_MM / 2 * slant / abs(run), math.copysign(STRUT_MM / 2 * slant / rise, run)
+    ends = [(wall, low - up), (out_y + along, -STRUT_MM), (out_y - along, -STRUT_MM),
+            (wall, low + up)]  # fmt: skip
+    half = STRUT_MM / 2
+    points, faces = _extrude(ends, [], lambda p, t: (
+        _r(half * (2 * t - 1)), _r(p[0]), _r(p[1])))  # fmt: skip
+    return Geometry("mesh", points=tuple(points),
+                    faces=tuple((tuple(outer), ()) for outer, _ in faces))  # fmt: skip
+
+
 def _support(c: Component, schema: str) -> list[Element]:
     from ..pathways.trapezes import trapeze_of
     from ..supports.strut import rod
@@ -1597,8 +1614,7 @@ def _support(c: Component, schema: str) -> list[Element]:
             wall = _local(ax, (wx - x, y - wy))[1]
             tip = y0 if abs(y1 - wall) < abs(y0 - wall) else y1
             out_y, low = wall + (tip - wall) * 0.75, -STRUT_MM - size.brace_mm
-            parts.append(("brace", "Brace", Geometry("disk", radius=_r(half), path=(
-                (0.0, _r(wall), _r(low)), (0.0, _r(out_y), _r(-half))))))  # fmt: skip
+            parts.append(("brace", "Brace", _brace(wall, low, out_y)))
         origin = _xyz(x, y, bottom)
     else:
         name, rise = "Pedestal stand", top - bottom

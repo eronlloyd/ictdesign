@@ -65,7 +65,7 @@ A legend sits in an open corner (bottom right preferred) with whitespace round i
 In a 3D view, every part hides exactly what is behind it: faces are ordered where they cover each other, never by their middles.
 
 - **Basis:** convention, reported as error by default
-- **Enforced by:** `ictdesign.geometry.visible.paint_order`, `tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it`
+- **Enforced by:** `ictdesign.geometry.visible.paint_order`, `tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it`, `tests/test_visible.py::test_no_line_of_a_conduit_shows_through_a_pull_box`
 - **Source:** ictdesign design convention
 
 ### model-view-true-size
