@@ -80,8 +80,8 @@ package covers.
   columns and beams, what hangs from it, the load on every anchor for the structural engineer, and a
   bridge between beams where there is nothing to hang from.
 - [Run patch cords in fiber raceway](fiber-raceway.md): the closed plastic duct that carries patch
-  cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what
-  it takes, the parts list and the 3D model.
+  cords over cabinets: the size for a count of cords, adapters between sizes, an exit over each rack
+  and what it takes, the parts list, an order by a maker's part numbers and the 3D model.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
@@ -259,6 +259,9 @@ package covers.
   building file and hall, listed by hall with their pods and fullest tray, and checked when the
   architect sends a newer model: what changed in the hall and which cabinets, trays and doors it
   affects.
+- [Size each tray tier of a planned hall](tray-tier-sizes.md): give each stacked tray tier of a
+  planned hall its own width and depth, lay one for later growth, and send the hall's cables to a
+  tray study with one option.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

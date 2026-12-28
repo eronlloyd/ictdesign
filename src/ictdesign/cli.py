@@ -655,10 +655,13 @@ def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
             return PASS
         if not args.hall:
             raise InputError("give the hall's file, or --example FOLDER to write one to start from")
+        for option in ("model", "assemblies", "study"):
+            if getattr(args, option) and not args.out:
+                raise InputError(f"--{option} needs --out FOLDER to write to")
         if args.model:
-            if not args.out:
-                raise InputError("--model needs --out FOLDER to write to")
             _needs_ifc()
+        if args.assemblies:
+            _needs_pdf()
         hall = load(args.hall)
         how: dict[str, Any] = hall.request() | {"workers": args.workers}
         if args.out:
@@ -725,7 +728,13 @@ def _hall_files(hall, made, args) -> list[str]:
     n = len(made)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
-    for name in ("layout-1-cables.csv", "layout-1-bom.csv"):  # an earlier search's
+    for name in (
+        "layout-1-cables.csv",
+        "layout-1-bom.csv",
+        "layout-1-assemblies.pdf",
+        "layout-1-study.json",
+        "layout-1-study-underfloor.json",
+    ):  # an earlier search's
         (folder / name).unlink(missing_ok=True)
     if made:
         files.append(str(folder / "layout-1.svg"))
@@ -748,9 +757,42 @@ def _hall_files(hall, made, args) -> list[str]:
             _write(files[-1], table.getvalue().encode())
         files.append(str(folder / "layout-1-overhead.svg"))
         _write(files[-1], svg_file(overhead_section(made[0].layout)))
+        files += _hall_cabling(hall, made[0].design, args, folder)
         if args.model:
             files += _hall_model(folder, made[0])
     return files
+
+
+def _hall_cabling(hall, design, args, folder: Path) -> list[str]:
+    """The best layout's schedule of cable assemblies, and its cables for a tray study."""
+    from .planning.floor.assembly_schedule import schedule_pdf
+    from .planning.floor.hall_results import every_cable
+    from .planning.floor.rules import RuleError
+    from .planning.floor.study_file import OVERHEAD, study_files
+    from .serialize import dumps
+
+    files = []
+    if args.assemblies and hall.cables():
+        files.append(str(folder / "layout-1-assemblies.pdf"))
+        _write(files[-1], schedule_pdf(hall, every_cable(hall, design)))
+    if args.study:
+        try:
+            studies = study_files(hall, design.cabling, args.study)
+        except RuleError as e:
+            raise InputError(str(e)) from None
+        for where, records in studies.items():
+            end = "" if where == OVERHEAD else f"-{where}"
+            files.append(str(folder / f"layout-1-study{end}.json"))
+            _write(files[-1], (dumps(records) + "\n").encode())
+    return files
+
+
+def _needs_pdf() -> None:
+    """Stop before a long search when the PDF asked for can't be written."""
+    from importlib.util import find_spec
+
+    if find_spec("reportlab") is None:
+        raise InputError("PDF output needs reportlab: pip install ictdesign[pdf]")
 
 
 def _needs_ifc() -> None:
@@ -1807,6 +1849,14 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--model", action="store_true",
                    help="with --out, also write the best layout's parts list (CSV) and building "
                    "model (IFC), with the cameras, access points and lights")  # fmt: skip
+    p.add_argument(
+        "--assemblies",
+        action="store_true",
+        help="with --out, also write the schedule of cable assemblies, by fabric (PDF)",
+    )
+    p.add_argument("--study", metavar="CABINETS",
+                   help="with --out, also write the best layout as the file tray-study reads, with "
+                   "the cables of these cabinets: 'P01-*' for pod 1, '*' for all")  # fmt: skip
     p.add_argument("--quiet", action="store_true", help="don't say how far the search is")
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip

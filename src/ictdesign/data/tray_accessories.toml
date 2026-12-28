@@ -5,8 +5,11 @@
 #
 # `on` is where it goes: `top`, `bottom`, `sides` or `middle` along the tray, `ends` on each end that
 # meets nothing, `turns` at each turn of an angle no fitting is made at, or `drops` where cables leave
-# the tray over a rack. A fiber raceway's drop also gives its `opening_in` and `radius_in`, and
-# `cords`, the most cords of up to so many mm across that the maker says it takes. `solid_bottom` marks the one that
+# the tray over a rack. A fiber raceway's drop also gives its `opening_in` along the raceway (or
+# `openings_in`, one for each raceway size), `opening_out_in` across it where that differs, its
+# `radius_in`, `hood_in`, how far it stands over the side wall, `sizes`, the raceways it is made
+# for, `junctions`, the junction kits it takes where it is a section of its own, and `cords`, the
+# most cords of up to so many mm across that the maker says it takes. `solid_bottom` marks the one that
 # makes the tray's fill count as a solid tray's. `carriers` lists the trays it is made for. Generic
 # names only (needs validation, pending).
 
@@ -73,9 +76,11 @@ label = "Side exit, 2 in"
 on = "drops"
 carriers = ["raceway"]
 opening_in = 2
+hood_in = 4
+sizes = ["4x4", "6x4", "12x4", "24x4"]
 radius_in = 2
 cords = [[2.0, 350], [3.0, 150]]
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 2 in: clips over the side wall with no cutting, 2 x 2 in opening (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 2 in: clips over the side wall with no cutting, 2 x 2 in opening, 4 in over the wall; Panduit, FiberRunner specification sheets (06/2026): spill-over with 2x2 exit (needs validation, pending)"
 
 [[accessory]]
 slug = "side-exit-4"
@@ -83,6 +88,67 @@ label = "Side exit, 4 in"
 on = "drops"
 carriers = ["raceway"]
 opening_in = 4
+hood_in = 4
+sizes = ["4x4", "6x4", "12x4", "24x4"]
 radius_in = 2
 cords = [[2.0, 700], [3.0, 300]]
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 4 in: clips over the side wall with no cutting, 4 x 4 in opening (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 26, Express Exit, 4 in: clips over the side wall with no cutting, 4 x 4 in opening, 4 in over the wall; Panduit, FiberRunner specification sheets (06/2026): spill-over with 4x4 exit (needs validation, pending)"
+
+[[accessory]]
+slug = "side-exit-2-low"
+label = "Side exit, 2 in, low profile"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 2
+hood_in = 2
+sizes = ["6x2", "4x4", "6x4", "12x4"]
+radius_in = 2
+cords = [[2.0, 350], [3.0, 150]]
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 59 to 61, Low-Profile Express Exit: 2 in over the wall, 2 x 2 in opening (needs validation, pending)"
+
+[[accessory]]
+slug = "side-exit-12"
+label = "Side exit, 12 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 12
+opening_out_in = 4
+hood_in = 4
+sizes = ["12x4", "24x4"]
+radius_in = 2
+source = "Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 12 x 4 in spill-over, 2 in bend radius; no count of cords and no height given, so its height is taken as the smaller exits' (needs validation, pending)"
+
+[[accessory]]
+slug = "downspout"
+label = "Downspout"
+on = "drops"
+carriers = ["raceway"]
+openings_in = [["2x2", 2, 2], ["6x2", 2, 2], ["4x4", 4, 4], ["6x4", 4, 4], ["12x4", 6, 4]]
+sizes = ["2x2", "6x2", "4x4", "6x4", "12x4"]
+radius_in = 2
+junctions = 2
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 6 to 20: a section with an opening down, 4 x 4 in from 4 x 4 and 6 x 4 in raceway and 6 x 4 in from 12 x 4 in; Panduit's vertical tees are the same (needs validation, pending)"
+
+[[accessory]]
+slug = "side-downspout-12"
+label = "Side downspout, 12 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 12
+opening_out_in = 4
+sizes = ["24x4"]
+radius_in = 3
+junctions = 2
+source = "Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 3 in bend radius, open to the side of 24 x 4 in channel; CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 24: island T with a 12 in exit. How far it opens out is ours (needs validation, pending)"
+
+[[accessory]]
+slug = "side-downspout-24"
+label = "Side downspout, 24 in"
+on = "drops"
+carriers = ["raceway"]
+opening_in = 24
+opening_out_in = 4
+sizes = ["24x4"]
+radius_in = 3
+junctions = 2
+source = "Panduit, FiberRunner High-Capacity Cable Exits (FRFL55-SA-ENG, 10/2026): 3 in bend radius, open to the side of 24 x 4 in channel. How far it opens out is ours (needs validation, pending)"

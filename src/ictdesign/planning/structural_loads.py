@@ -405,11 +405,14 @@ def _on_the_move(routes: Iterable[EquipmentRoutes], impact_factor: float) -> lis
     return out
 
 
-def _cables(cabling: PodCabling | None) -> tuple[dict[str, tuple[int, float, float]], list[str]]:
+def _cables(
+    cabling: PodCabling | None,
+) -> tuple[dict[str, tuple[int, float, float]], list[str], dict[tuple[str, int], float]]:
     """For each tray, its tray tiers, the most its cables weigh now in kg/m, all tray tiers
-    together, and in one tray tier filled to its limit; and the assemblies with no weight given."""
+    together, and in one tray tier filled to its limit; the assemblies with no weight given; and
+    each tray tier filled to its limit where they are of several sizes."""
     if cabling is None:
-        return {}, []
+        return {}, [], {}
     kg: dict[str, float] = {}
     guessed = []
     for name, a in cabling.assemblies.items():
@@ -420,11 +423,14 @@ def _cables(cabling: PodCabling | None) -> tuple[dict[str, tuple[int, float, flo
             kg[name] = a.cable.weight_kg_per_m
     area = {n: math.pi / 4 * a.cable.od_mm**2 for n, a in cabling.assemblies.items()}
     # what all of a tray's section is, from its fullest place, where rounding counts the least
-    section: dict[str, float] = {}
+    sized = {w.name for w in cabling.layout.pathways if w.upper}
+    each: dict[tuple[str, int], float] = defaultdict(float)
+    section: dict[tuple[str, int], float] = {}
     for s in sorted(cabling.stretches(), key=lambda s: s.fill.fill_pct):
         if s.fill.fill_pct:
             taken = sum(area[c] * n for c, n in s.fill.loads)
-            section[s.fill.pathway] = taken / s.fill.fill_pct * 100
+            tier = s.fill.tier if s.fill.pathway in sized else 0
+            section[s.fill.pathway, tier] = taken / s.fill.fill_pct * 100
     tiers: dict[str, set[int]] = defaultdict(set)
     step: dict[str, dict[float, float]] = defaultdict(lambda: defaultdict(float))
     full: dict[str, float] = defaultdict(float)
@@ -434,9 +440,13 @@ def _cables(cabling: PodCabling | None) -> tuple[dict[str, tuple[int, float, flo
         step[f.pathway][s.start_mm] += w
         step[f.pathway][s.end_mm] -= w
         filled = sum(area[c] * n for c, n in f.loads)
-        most = (f.limit_pct or 0) / 100 * section.get(f.pathway, 0.0)
+        most = (f.limit_pct or 0) / 100 * section.get(
+            (f.pathway, f.tier if f.pathway in sized else 0), 0.0)  # fmt: skip
         # a tray over its limit stays as heavy as it is
         full[f.pathway] = max(full[f.pathway], w * max(most / filled, 1.0))
+        if f.pathway in sized:
+            k = (f.pathway, f.tier)
+            each[k] = max(each[k], w * max(most / filled, 1.0))
     out = {}
     for tray, at in step.items():
         now = most = 0.0
@@ -444,7 +454,7 @@ def _cables(cabling: PodCabling | None) -> tuple[dict[str, tuple[int, float, flo
             now += at[x]
             most = max(most, now)
         out[tray] = (len(tiers[tray]), most, full[tray])
-    return out, sorted(guessed)
+    return out, sorted(guessed), each
 
 
 def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, float],
@@ -453,7 +463,7 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
     """The trays and services overhead, and the strips of them that hang, each with its weight."""
     parts = components(layout)
     length = tributaries_mm(parts)
-    cables, guessed = _cables(cabling)
+    cables, guessed, each = _cables(cabling)
     if guessed:
         assumed["cable_kg_per_m"] = Parameter(
             _rule("cable-density-kg-m3"), "telecom", "assumed",
@@ -483,7 +493,13 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
             own = load_kg_per_m(first, given) - (rated or 0.0)
             unweighed |= given is None
             one = rated or 0.0 if one is None else one
-        total = tiers * (own + one)
+        own, whole = tiers * own, tiers * one
+        if w.upper:  # a tray's own weight goes with its width; an empty one may be filled
+            stack = [w.tray_tier(n) for n in range(1, max(tiers, len(w.upper) + 1) + 1)]
+            own *= sum(t.width_mm for t in stack) / w.width_mm / tiers
+            whole = sum(each.get((w.name, n), one) for n in range(1, len(stack) + 1))
+            tiers = len(stack)
+        total = own + whole
         most, hung = 0.0, False
         for c in by[w.name]:
             m = length.get(c.key, 0.0) / 1000
@@ -497,7 +513,7 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
             strips.append(((x - dx, y - dy, x + dx, y + dy), total * m))
         if rated is not None and not within(one, rated):
             weak.append((one / rated, w.name, one, rated))
-        out.append(OverheadLoad(w.name, tiers, round(tiers * own, 1), round(now, 1),
+        out.append(OverheadLoad(w.name, tiers, round(own, 1), round(now, 1),
                                 round(total, 1), None if rated is None else round(rated, 1),
                                 round(_kn(most), 2), hung))  # fmt: skip
     for r in layout.service_runs:

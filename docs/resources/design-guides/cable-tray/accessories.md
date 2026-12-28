@@ -29,6 +29,11 @@ hinged-splice: Hinged splice, on ladder, ventilated, solid
 bottom-drop-out: Drop-out through the bottom, on ladder, ventilated, solid, basket
 side-exit-2: Side exit, 2 in, on raceway
 side-exit-4: Side exit, 4 in, on raceway
+side-exit-2-low: Side exit, 2 in, low profile, on raceway
+side-exit-12: Side exit, 12 in, on raceway
+downspout: Downspout, on raceway
+side-downspout-12: Side downspout, 12 in, on raceway
+side-downspout-24: Side downspout, 24 in, on raceway
 >>> room = Layout(Floor("Room", rect(0, 0, 4000, 6200), ceiling_mm=3500))
 >>> for n, (carrier, fitted) in enumerate(
 ...     (

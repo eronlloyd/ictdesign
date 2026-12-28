@@ -60,7 +60,7 @@ from typing import Any
 from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
-from ..spaces.floor import Keepout, Layout, polygon_area
+from ..spaces.floor import Keepout, Layout, Pathway, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
@@ -223,8 +223,14 @@ def inputs(layout: Layout) -> str:
         del said["uses"], said["access"]
         return json.dumps(said, sort_keys=True, default=repr)
 
+    def tray(w: Pathway) -> str:  # one without tray tiers of their own size reads as before
+        said = dataclasses.asdict(w)
+        if not w.upper:
+            del said["upper"]
+        return json.dumps(said, sort_keys=True, default=repr)
+
     keep = [kept(k) for k in layout.floor.keepouts]
-    return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
+    return digest({"pathways": sorted(tray(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
 

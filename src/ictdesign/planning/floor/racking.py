@@ -40,6 +40,7 @@ from ...pathways.racking import DOOR_REACH_MM, from_slab, in_the_way, loads_on, 
 from ...precision import PARALLEL
 from ...problems import Problem
 from ...spaces.containment import closures
+from ...spaces.floor import TIER_MM
 from ...supports.racking import (
     Joist,
     PostLoad,
@@ -173,7 +174,7 @@ class _Group:
         self.lines.sort()
         self.half = half
 
-    def racking(self, level_mm: float, post: str, beam: str) -> Racking:
+    def racking(self, levels_mm: Sequence[float], post: str, beam: str) -> Racking:
         """Its posts and beams, with the building's columns left clear."""
         columns, half = self.plan.rows.room.columns, self.half
         room = self.plan.rows.room
@@ -213,8 +214,8 @@ class _Group:
         def at(p: Point) -> Point:
             return p[0] + dx, p[1] + dy
 
-        return Racking(self.name, tuple(x + dx for x in xs), tuple(y + dy for y in ys), (level_mm,),
-                       post, beam, tuple(at(p) for p in without), (),
+        return Racking(self.name, tuple(x + dx for x in xs), tuple(y + dy for y in ys),
+                       tuple(levels_mm), post, beam, tuple(at(p) for p in without), (),
                        tuple((at(a), at(b)) for a, b in broken))  # fmt: skip
 
     def _free(self, x: float, y0: float, y1: float) -> bool:
@@ -294,13 +295,14 @@ def rackings(plan: PodPlan, layout: Layout, *, frame: Literal["pod", "corridor"]
         raise RuleError("The rows keep no gaps for posts: give their Spacing a post_gap_mm.")
     if (trays := plan.trays.overhead) is None:
         raise RuleError("Racking carries trays overhead, and this plan has none there.")
-    level = trays.elevation_mm
+    highest = max((t.tray_tier for t in trays.tier), default=1)
+    levels = [trays.elevation_mm + TIER_MM * n for n in range(highest)]
     out = [replace(r, name=prefix + r.name) for g in _groups(plan, frame)
-           for r in [g.racking(level, post, beam)]]  # fmt: skip
+           for r in [g.racking(levels, post, beam)]]  # fmt: skip
     solid = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]
     out = [replace(r, joists=tuple(_headers(r, layout, solid))) for r in out]
     for _ in range(ROUNDS):
-        parts = components(put_up(layout, *out))
+        parts = components(put_up(layout, *out).unstacked())
         hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"]
         more = [_joists(r, hung, solid) for r in out]
         if not any(more):
@@ -404,8 +406,8 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
     post, beam = pairs[0]
     frames = [replace(r, footing=want.footing) for r in
               rackings(plan, layout, frame=frame, post=post, beam=beam, prefix=prefix)]  # fmt: skip
-    parts = components(put_up(layout, *frames))
-    up = put_up(layout, *frames)
+    up = put_up(layout, *frames).unstacked()
+    parts = components(up)
     loads = [loads_on(up, r, parts) for r in frames]
     results: list[RackingResult] = []
     for i, (post, beam) in enumerate(pairs):

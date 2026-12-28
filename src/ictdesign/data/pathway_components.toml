@@ -205,6 +205,14 @@ span_ft = 4
 source = "Typical 1-5/16 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
 
 [[generic.products]]
+slug = "raceway-2x2"
+carrier = "raceway"
+width_in = 2
+depth_in = 2
+span_ft = 3
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 14 to 22: size 2 x 2 in, supported every 2 to 3 ft; Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026) (needs validation, pending)"
+
+[[generic.products]]
 slug = "raceway-6x2"
 carrier = "raceway"
 width_in = 6

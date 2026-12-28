@@ -199,7 +199,7 @@ def _sized(c: Component, what: str, label: str, level: str = "element") -> PartT
 
 
 def _kind(what: str) -> str:
-    return re.sub(r"-\d+$", "", what) or "part"
+    return re.sub(r"-\d+(x\d+)?$", "", what) or "part"
 
 
 def _angle(c: Component) -> int:
@@ -220,6 +220,8 @@ def _piece(c: Component) -> PartType:
         label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
         return _sized(c, "" if c.kind == "jhook" else "waterfall", label)
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
+    if c.carrier == "raceway" and c.kind in ("tee", "cross", "reducer"):
+        return _duct_piece(c, label)
     if c.carrier == "conduit" and c.kind in ("bend", *VERTICAL_BENDS) and c.radius_mm:
         return _elbow(c)
     if c.kind in ("bend", *VERTICAL_BENDS):
@@ -228,6 +230,17 @@ def _piece(c: Component) -> PartType:
     if c.carrier == "conduit" and c.kind in ("tee", "cross"):  # conduits branch in a box
         return _sized(c, f"junction-box-{_arms(c)}", f"Junction box for {_arms(c)} conduits")
     return _sized(c, c.kind, label)
+
+
+def _duct_piece(c: Component, label: str) -> PartType:
+    """A fiber raceway's tee, cross or adapter, by the smaller size it takes."""
+    from .raceway_parts import piece
+
+    what = piece(c)
+    small = what.partition("-")[2].replace("x", " x ")
+    if c.kind == "reducer":
+        return _sized(c, what, f"Adapter to {small} in" if small else "Adapter")
+    return _sized(c, what, f"{label} with a {small} in branch" if small else label)
 
 
 def _elbow(c: Component) -> PartType:
@@ -254,6 +267,8 @@ VERTICAL_BENDS = ("vertical-outside-bend", "vertical-inside-bend")
 
 
 def _arms(c: Component) -> int:
+    if c.carrier == "raceway" and c.kind == "reducer" and ":reducer" in c.key:
+        return 1  # the piece before it counts the joint they share
     return len(c.arms) or fitting_kinds().get(c.kind, {}).get("arms", 2)
 
 
@@ -316,6 +331,9 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
     if kind in ("jhook", "waterfall"):
         lines = [Line(_piece(c))]
         lines += _lines(kind, c)
+        section = accessories()[c.fitted[0]].get("junctions", 0) if c.fitted else 0
+        if section:  # a downspout is a section of its own, joined at each end
+            lines += _lines("fitting-arm", c, section)
         return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, tuple(lines))
     if kind == "blind-end":
         return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, (Line(_piece(c)),),
@@ -475,6 +493,8 @@ def _along(c: Component) -> list[Line]:
         if row["on"] not in ALONG:
             continue
         what = f"{slug}-straight" if straight else f"{slug}-{c.kind}"
+        if c.carrier == "raceway" and c.kind in ("tee", "cross", "reducer"):
+            what = f"{slug}-{_duct_piece(c, '').slug.rpartition(c.product.slug + '-')[2]}"
         turn = f"-{_angle(c)}" if c.kind == "bend" or c.vertical else ""
         piece = _piece(c).name
         label = f"{row['label']}, " + (c.product.name if straight else piece[0].lower() + piece[1:])
