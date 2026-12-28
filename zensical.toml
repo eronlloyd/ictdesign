@@ -215,6 +215,7 @@ nav = [
         { "Draw equipment for a live page" = "howto/live-equipment.md" },
       ] },
       { "Automation and agents" = [
+        { "Run the commands from a web page" = "howto/web-page.md" },
         { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
         { "Design with an agent through MCP" = "howto/mcp-server.md" },
         { "Write cabling and racks as text" = "howto/text.md" },
@@ -734,6 +735,7 @@ nav = [
     { "routing" = "reference/routing.md" },
     { "serialize" = "reference/serialize.md" },
     { "takeoff" = "reference/takeoff.md" },
+    { "ui" = "reference/ui.md" },
     { "underlay" = "reference/underlay.md" },
     { "units" = "reference/units.md" },
     { "versions" = "reference/versions.md" },
@@ -1196,5 +1198,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 tags_allowed = [
     "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "modules",
     "network", "optical", "parts", "pathways", "planning", "power", "refsheets", "routing",
-    "schematic", "security", "spaces", "supports", "takeoff", "underlay",
+    "schematic", "security", "spaces", "supports", "takeoff", "ui", "underlay",
 ]

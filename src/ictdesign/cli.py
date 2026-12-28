@@ -22,6 +22,7 @@ package is installed, or as ``python -m ictdesign``.
 """
 
 import argparse
+import contextlib
 import csv
 import datetime as _dt
 import io
@@ -1717,6 +1718,29 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
     return FAIL if args.fail_on_clearance and count["met"] < len(clears) else PASS
 
 
+# --- ui ----------------------------------------------------------------------------------------
+
+
+def cmd_ui(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    import webbrowser
+
+    from .ui import LocalPage
+
+    try:
+        page = LocalPage(args.port)
+    except (OSError, OverflowError) as e:
+        raise InputError(f"cannot use port {args.port}: {e}") from None
+    with page:
+        text = f"The commands are at {page.url}\nPress Quit there, or Ctrl+C here, to stop."
+        _emit(out, {"url": page.url}, args.json, text)
+        out.flush()
+        if not args.no_browser:
+            webbrowser.open(page.url)
+        with contextlib.suppress(KeyboardInterrupt):
+            page.serve_forever()
+    return PASS
+
+
 def _budget_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--margin", type=float, help="system margin, dB (default: the preset's)")
     p.add_argument("--penalty", type=float, help="optical path penalty, dB (default: the preset's)")
@@ -2148,6 +2172,12 @@ def parser() -> argparse.ArgumentParser:
         help="exit 1 if a rack is short of clearance, or it can't be told",
     )
     p.set_defaults(run=cmd_takeoff)
+
+    p = command("ui", "Open the commands as a web page on this computer, with forms to fill in.")
+    p.add_argument("--port", type=int, default=0, help="the port to use (default: a free one)")
+    p.add_argument("--no-browser", action="store_true",
+                   help="print the address and leave the browser alone")  # fmt: skip
+    p.set_defaults(run=cmd_ui)
     return top
 
 

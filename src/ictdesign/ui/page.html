@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ictutils</title>
+<link rel="stylesheet" href="page.css">
+<script src="page.js" defer></script>
+</head>
+<body>
+<header>
+  <picture>
+    <source srcset="logo-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="logo.svg" alt="ictdesign.dev">
+  </picture>
+  <span id="version"></span>
+  <button type="button" id="quit" class="quiet">Quit</button>
+</header>
+<div id="columns">
+  <nav aria-label="Commands"><ul id="commands"></ul></nav>
+  <main id="main" aria-live="polite">
+    <p id="loading">Loading the commands.</p>
+    <noscript>This page needs JavaScript.</noscript>
+  </main>
+</div>
+<footer>Your files stay on this computer. Copies made for a run are deleted when it ends.</footer>
+</body>
+</html>

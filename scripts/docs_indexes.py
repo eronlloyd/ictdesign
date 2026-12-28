@@ -71,6 +71,7 @@ PROPOSED = {
     "#718)",
     "markups": "Comments that know what they point at: markups tied to sheets and parts (#445)",
     "modules": "Stamp a pod: modules of repeatable infrastructure (#548, content plan #549)",
+    "ui": "Run the commands from a web page, with nothing to type (#1228)",
     "underlay": "Reading a civil sheet: from Civil 3D linework to a site model (#743, "
     "content plan #745)",
 }

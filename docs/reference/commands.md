@@ -405,3 +405,13 @@ Count what a room holds on a bare PDF plan, from one example rack.
 | `--csv` *CSV* | write the quantities as CSV (- to print them instead of the table) |
 | `--markup` *MARKUP* | write the sheet with the takeoff marked up |
 | `--fail-on-clearance` | exit 1 if a rack is short of clearance, or it can't be told |
+
+## `ictutils ui`
+
+Open the commands as a web page on this computer, with forms to fill in.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `--port` *PORT* | the port to use (default: a free one) |
+| `--no-browser` | print the address and leave the browser alone |

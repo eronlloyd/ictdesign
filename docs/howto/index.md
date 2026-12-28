@@ -449,6 +449,8 @@ package covers.
 
 ## :ict-terminal: Automation and agents
 
+- [Run the commands from a web page](web-page.md): the `ictutils` commands as forms on a page that
+  runs on your own computer: pick files, press Run and download the results.
 - [Check designs in a pipeline with `ictutils`](command-line.md): channel budgets, SKU checks and
   catalog builds from the command line, and in CI.
 - [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected to a

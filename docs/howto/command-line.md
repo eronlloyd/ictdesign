@@ -10,7 +10,8 @@ summary: "channel budgets, SKU checks and catalog builds from the command line, 
 use it without any Python of its own. This guide checks a channel's budget, validates a SKU
 list and builds a catalog, then runs the same checks in GitHub Actions. The full list of
 commands and options is in the [command-line reference](../reference/commands.md), and the
-[`ictutils` post](../blog/posts/2026-12-07-ictutils.md) on the blog tours what it can do.
+[`ictutils` post](../blog/posts/2026-12-07-ictutils.md) on the blog tours what it can do. To fill in
+forms instead of typing commands, [open them as a web page](web-page.md).
 
 ## Check a channel
 
