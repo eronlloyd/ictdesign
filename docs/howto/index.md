@@ -252,6 +252,9 @@ package covers.
 - [Count a planned hall and load it into NetBox](hall-netbox.md): a planned hall's cabinets, trays,
   supports and cables counted in one list with your own prices, and its pods, rows and cabinets as
   files that NetBox's import reads.
+- [Plan what runs under a hall's raised floor](plan-underfloor.md): plan a hall with some or all of
+  its cables under the raised floor: trays between the pedestals, an opening at every cabinet,
+  airflow panels for its heat, and the bonding grid.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

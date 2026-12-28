@@ -185,6 +185,7 @@ as the cabinets is a question for the floor's maker.
 
 ## Learn more
 
+- [Plan what runs under a hall's raised floor](plan-underfloor.md): these trays laid by the hall planner.
 - [Bond a raised floor](raised-floor-bonding.md): the grid that bonds the pedestals, racks and trays.
 - [Frame a raised floor and check its loads](raised-floor.md): pedestals, stringers and panels.
 - [Bring racks in over a raised floor](raised-floor-access.md): ramps, doors and stronger panels.

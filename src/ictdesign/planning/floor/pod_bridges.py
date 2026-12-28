@@ -110,8 +110,8 @@ def _places(cabling: PodCabling) -> Iterator[
         tuple[str, tuple[float, float], tuple[str, ...], str]]:  # fmt: skip
     """Where trays meet a backbone: the place's name, where it is in the rows' frame, the trays
     that run along the rows there, and the backbone."""
-    tray = next(iter(cabling._runs), None)
-    found = tray and _TRAY.fullmatch(tray[0])
+    # bridges are for trays overhead: those under a floor have other names
+    found = next(filter(None, (_TRAY.fullmatch(name) for name, _ in cabling._runs)), None)
     if not found:
         return
     prefix = found[1]

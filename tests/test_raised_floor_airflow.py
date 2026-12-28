@@ -2,6 +2,7 @@
 leaks and what trays leave of the space under the floor."""
 
 import doctest
+from dataclasses import replace
 
 import pytest
 
@@ -212,3 +213,38 @@ def test_the_plan_says_what_each_aisle_gets(upright):
     floor = lay_airflow(RaisedFloor.of(layout), layout, {"*": 5})
     svg = to_svg(airflow_plan(floor, check_airflow(floor, layout, {"*": 5})))
     assert "40 kW: " in svg and "9,940 m³/h" in svg and "Airflow panel" in svg
+
+
+@pytest.mark.parametrize("upright", [False, True])
+def test_a_row_that_faces_no_other_can_have_air_in_front_of_it(upright):
+    layout = suite(upright, rows=((1, 1330, "south"),))
+    floor = RaisedFloor.of(layout)
+    heat = {f"R1-{i}": 2 for i in range(1, 5)}
+    assert not lay_airflow(floor, layout, heat).changed
+    laid = lay_airflow(floor, layout, heat, front_mm=1200)
+    found = check_airflow(laid, layout, heat, front_mm=1200)
+    assert [a.name for a in found.aisles] == ["Row 1"] and found.ok
+    k = 0 if upright else 1
+    front = max(r.box_mm[k + 2] for r in layout.racks)
+    for t in laid.tiles:
+        if t.panel.kind == "airflow":
+            assert front <= t.box[k] and t.box[k + 2] <= front + 1200 + 1
+
+
+def test_a_stretch_of_a_row_broken_by_a_corridor_has_air_of_its_own():
+    layout = suite(rows=((1, 1330, "south"),))
+    first, *others = layout.racks
+    layout = replace(layout, racks=[first, *(replace(r, x_mm=r.x_mm + 1200) for r in others)])
+    heat = {f"R1-{i}": 2 for i in range(1, 5)}
+    found = check_airflow(RaisedFloor.of(layout), layout, heat, front_mm=1200)
+    assert [a.name for a in found.aisles] == ["Row 1, part 1", "Row 1, part 2"]
+
+
+def test_no_airflow_panel_goes_on_a_tile_to_skip():
+    layout = suite()
+    floor = RaisedFloor.of(layout)
+    heat = {r.rack.name: 2 for r in layout.racks}
+    first = set(lay_airflow(floor, layout, heat).changed)
+    shut = set(sorted(first)[:2])
+    again = set(lay_airflow(floor, layout, heat, skip=shut).changed)
+    assert first and again and not again & shut
