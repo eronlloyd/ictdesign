@@ -166,7 +166,7 @@ Leave out the gas block, or blow in a cable that is too large, and the check say
 >>> for problem in check(wrong):
 ...     print(problem.message)
 OSP, microduct 1 and T1, microduct 1 meet at Entrance, where the path comes in from outdoors: use a gas block there, not a straight coupler.
-F-01 takes 83% of the diameter of its 8.5/6 mm microduct, too large for the air to carry it: use a larger microduct or a smaller cable.
+F-01 takes 83.3 % of the diameter of its 8.5/6 mm microduct, too large for the air to carry it: use a larger microduct or a smaller cable.
 ```
 
 ## Count the spares and the parts
