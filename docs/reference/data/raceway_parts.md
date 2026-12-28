@@ -16,7 +16,8 @@ we could find.
 
 [length]: how fittings are drawn where no maker gives a length, and how far a fitting goes on
 past its curve, worked out from the sizes that are published. An adapter with no published length
-is drawn as long as its wider end is wide.
+is drawn as long as its wider end is wide. `expandable_mm` is the shortest and longest gap an
+expandable section closes.
 
 Facts from makers' public documents, and no text or pictures from them (needs validation,
 pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
@@ -28,6 +29,7 @@ pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 |---|---|
 | `tee_leg_mm` | 63.5 |
 | `elbow_leg_mm` | 84.6 |
+| `expandable_mm` | [356, 559] |
 | `source` | Ours, from CommScope's product pages: tees and crosses of 6 x 4, 12 x 4 and 2… |
 
 ## `[[maker]]`

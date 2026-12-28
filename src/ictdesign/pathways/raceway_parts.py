@@ -39,10 +39,10 @@ import math
 from collections import Counter, deque
 from dataclasses import dataclass, replace
 from functools import cache
-from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from .. import data
+from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import EPS, PARALLEL
 from ..units import ft_to_m
@@ -54,8 +54,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .components import Component
 
 __all__ = ["RacewayPartError", "Maker", "RacewayPart", "Junction", "OrderLine", "makers", "parts",
-           "part", "fittings", "adapters", "adapter_length_mm", "leg_mm", "junction", "size_slug",
-           "piece", "order_list"]  # fmt: skip
+           "part", "fittings", "adapters", "adapter_length_mm", "leg_mm", "cut_in", "junction",
+           "size_slug", "piece", "order_list"]  # fmt: skip
 
 
 class RacewayPartError(ICTDesignError):
@@ -325,8 +325,35 @@ def _exit(kind: str, body: str, need: str) -> str:
     return min(fit, key=_area, default=body)
 
 
+def cut_in(size: str, branch: str, maker: str = "") -> RacewayPart | None:
+    """The tee that is cut into the side of a raceway already in place.
+
+    Parameters
+    ----------
+    size
+        The raceway it is cut into.
+    branch
+        The raceway that leaves it. One this size fits every raceway as wide, except where a maker
+        sells one for ``size`` alone.
+    maker
+        Only this maker's.
+
+    Returns
+    -------
+    RacewayPart | None
+        The part, or None where no one makes it.
+    """
+    own = part(f"{size}-cut-in-tee-{branch}", maker)
+    if own is not None or any(p.size == size and p.piece.startswith("cut-in-tee-")
+                              for p in parts(maker)):  # fmt: skip
+        return own
+    (wide, deep), (across, down) = _inches(size), _inches(branch)
+    return part(f"{branch}-cut-in-tee", maker) if across <= wide and down <= deep else None
+
+
+@keywords("cut_in")
 def junction(
-    kind: str, arms: Sequence[tuple[float, float]], sizes: Sequence[str]
+    kind: str, arms: Sequence[tuple[float, float]], sizes: Sequence[str], *, cut_in: bool = False
 ) -> Junction | None:
     """What is made where raceways of these sizes meet.
 
@@ -338,6 +365,9 @@ def junction(
         The direction of each run from the point, as unit vectors.
     sizes
         The size of each run.
+    cut_in
+        Whether a tee is cut into the side of the run through it, so that its branch has the size of
+        the raceway it takes.
 
     Returns
     -------
@@ -357,7 +387,7 @@ def junction(
         body = big
         across = _branches(arms, sizes, big)
         need = max((sizes[i] for i in across), key=_area, default=big)
-        branch = _exit(kind, body, need)
+        branch = need if cut_in else _exit(kind, body, need)
         mouths = tuple(branch if i in across else body for i in range(len(sizes)))
     chains = []
     for mouth, size in zip(mouths, sizes, strict=True):
@@ -426,10 +456,15 @@ def piece(c: Component) -> str:
         return f"{c.kind}-{90 if c.angle_deg is None else round(c.angle_deg)}"
     if c.kind not in ("tee", "cross", "reducer"):
         return c.kind
+    if "cut-in-tee" in c.fitted:
+        return f"cut-in-tee-{min((s for s in _mouths(c) if s), key=_area)}"
+    side = ""
+    if c.arm_offsets_mm:
+        side = "-dual" if len(c.arms) > 2 else "-right" if c.arm_offsets_mm[0] > 0 else "-left"
     known = [s for s in _mouths(c) if s]
     small = min(known, key=_area, default="")
     own = size_slug(c.product.width_mm, c.product.depth_mm)
-    return f"{c.kind}-{small}" if small and small != own else c.kind
+    return f"{c.kind}-{small}{side}" if small and small != own else c.kind
 
 
 def _joints(c: Component, slug: str, count: int) -> list[str]:
@@ -439,7 +474,8 @@ def _joints(c: Component, slug: str, count: int) -> list[str]:
     return [mouths[i] if i < len(mouths) else slug for i in range(count)]
 
 
-def order_list(layout: Layout, maker: str) -> tuple[OrderLine, ...]:
+@keywords("expandable")
+def order_list(layout: Layout, maker: str, *, expandable: bool = False) -> tuple[OrderLine, ...]:
     """A layout's fiber raceway as an order from one maker. Its straight runs are cut at that
     maker's length, except on a pathway that sets its own (``Pathway.section_mm``). The brackets
     that hold it and the tubes under its exits have no number, since that depends on what the
@@ -451,6 +487,9 @@ def order_list(layout: Layout, maker: str) -> tuple[OrderLine, ...]:
         The layout.
     maker
         The maker's slug.
+    expandable
+        Whether a run's last length, where it is one the maker's expandable section covers, is that
+        section and not a straight one cut on site.
 
     Returns
     -------
@@ -494,14 +533,24 @@ def order_list(layout: Layout, maker: str) -> tuple[OrderLine, ...]:
                 for at in _joints(c, name, round(line.quantity)):
                     count[f"{at}-junction", "Raceway junction kit"] += 1
                 continue
+            if expandable and slug.endswith("-straight") and c.kind == "segment" and _expands(
+                    size, maker, c.length_mm):  # fmt: skip
+                count[f"{size}-expandable", "Expandable section"] += 1
+                continue
             each = 1 if line.part.unit != "each" else math.ceil(line.quantity - EPS)
             label = line.part.name.partition(", generic:")[0]
             count[slug, label] += each
     lines = []
     for (slug, label), n in count.items():
-        found = part(slug, maker)
+        size, _, branch = slug.partition("-cut-in-tee-")
+        found = cut_in(size, branch, maker) if branch else part(slug, maker)
         lines.append(OrderLine(n, found.number if found else "", slug, label))
     return tuple(sorted(lines, key=lambda x: (not x.number, _order(x.slug))))
+
+
+def _expands(size: str, maker: str, length_mm: float) -> bool:
+    given = data.load("raceway_parts")["length"]["expandable_mm"]
+    return given[0] <= length_mm <= given[1] and part(f"{size}-expandable", maker) is not None
 
 
 def _order(slug: str) -> tuple[int, str]:
@@ -512,8 +561,3 @@ def _order(slug: str) -> tuple[int, str]:
 def _with_types(comps: Sequence[Component], made: Sequence[Any]) -> list[tuple[Component, Any]]:
     types = {o.key: o.type for o in made}
     return [(c, types[c.key]) for c in comps if c.carrier == "raceway" and c.key in types]
-
-
-def _spread(chain: Sequence[str]) -> list[tuple[str, str, float]]:
-    """A chain's adapters: each one's two sizes and its length."""
-    return [(a, b, adapter_length_mm(a, b)) for a, b in pairwise(chain)]

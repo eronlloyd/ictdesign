@@ -313,6 +313,8 @@ _FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
             "connector": ("CONNECTOR", ""), "reducer": ("REDUCER", ""),
             "waterfall": ("TRANSITION", "WATERFALL"),
             "blind-end": ("USERDEFINED", "BLINDEND"),
+            "trumpet-flare": ("USERDEFINED", "TRUMPETFLARE"),
+            "end-elbow": ("BEND", "VERTICALOUTSIDE"),
             "vertical-outside-bend": ("BEND", "VERTICALOUTSIDE"),
             "vertical-inside-bend": ("BEND", "VERTICALINSIDE"),
             "vertical-tee": ("TEE", "VERTICAL")}  # fmt: skip
@@ -493,6 +495,11 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         return _mesh_junction(c)
     h = c.width_mm / 2
     d = RAIL_MM[0] if c.carrier == "runway" else c.depth_mm  # walls as high as the rails
+    end = c.fitted[0] if c.kind == "waterfall" and c.fitted else c.kind
+    if end == "trumpet-flare":
+        return _flare_shape(c)
+    if end == "end-elbow":
+        return _end_elbow_shape(c)
     if c.kind == "waterfall":
         if "bottom-drop-out" in c.fitted:
             return _drop_out_shape(c)
@@ -733,18 +740,69 @@ def _exit_shape(c: Component) -> tuple[Geometry, ...]:
             tube)  # fmt: skip
 
 
+def _flare_curve(n: int = 6) -> list[tuple[float, float]]:
+    """How a trumpet flare opens: how far along it, and how far out each side is there."""
+    from ..pathways.components import accessories
+
+    long, out = accessories()["trumpet-flare"]["flare_mm"]
+    turns = [math.pi / 2 * i / n for i in range(n + 1)]
+    return [(long * math.sin(a), out * (1 - math.cos(a))) for a in turns]
+
+
+def _flare_shape(c: Component) -> tuple[Geometry, ...]:
+    """A trumpet flare on a raceway's end: its floor curves down and its sides curve out."""
+    t, h, d = SHEET_MM * 2, c.width_mm / 2, c.depth_mm
+    line = _flare_curve()
+    floor = [(x, -y) for x, y in line] + [(x, t - y) for x, y in reversed(line)]
+    out = [_across(floor, -h, h)]
+    for side in (1.0, -1.0):
+        ring = [(x, side * (h + y)) for x, y in line]
+        ring += [(x, side * (h + y - t)) for x, y in reversed(line)]
+        out.append(Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in ring), z0=0.0,
+                            dz=_r(d)))  # fmt: skip
+    return tuple(out)
+
+
+def _end_elbow_shape(c: Component) -> tuple[Geometry, ...]:
+    """A down elbow past a raceway's end, and the flare under it, open all the way round."""
+    t, h, d = SHEET_MM * 2, c.width_mm / 2, c.depth_mm
+    r = c.radius_mm or 0.0
+    turns = [math.pi / 2 * i / 8 for i in range(9)]
+
+    def sweep(inner: float, outer: float) -> list[tuple[float, float]]:
+        at = [(inner * math.sin(a), inner * math.cos(a) - r) for a in turns]
+        return at + [(outer * math.sin(a), outer * math.cos(a) - r) for a in reversed(turns)]
+
+    out = [_across(sweep(r, r + d), -h, t - h), _across(sweep(r, r + d), h - t, h),
+           _across(sweep(r, r + t), -h, h), _across(sweep(r + d - t, r + d), -h, h)]  # fmt: skip
+    line = [(-r - s, o) for s, o in _flare_curve()]
+    near = [(r - o, z) for z, o in line] + [(r - o + t, z) for z, o in reversed(line)]
+    far = [(r + d + o, z) for z, o in line] + [(r + d + o - t, z) for z, o in reversed(line)]
+    out += [_across(near, -h, h), _across(far, -h, h)]
+    for side in (1.0, -1.0):
+        for (z0, o0), (z1, o1) in pairwise(line):
+            low, high = sorted((side * (h + o0), side * (h + o1)))
+            out.append(Geometry("box", (_r(r), _r(low - t / 2), _r(z1), _r(d),
+                                        _r(high - low + t), _r(z0 - z1))))  # fmt: skip
+    return tuple(out)
+
+
 def _adapter_shape(c: Component) -> tuple[Geometry, ...]:
     """An adapter between two sizes of raceway: a floor and two side walls that run straight from
-    one size to the other. Its first arm is along x."""
+    one size to the other. Its first arm is along x. One that is off the centerline runs to where
+    its narrower raceways are."""
     from .write import _extrude
 
-    (w1, w0), (d1, d0) = c.arm_widths_mm, c.arm_depths_mm
+    (w1, *_, w0), (d1, *_, d0) = c.arm_widths_mm, c.arm_depths_mm
+    offs = [-off for off in c.arm_offsets_mm[:-1]] or [0.0]  # plan y runs south, a model's north
+    lo, hi = min(offs) - w1 / 2, max(offs) + w1 / 2
     r, t = c.reach_mm, SHEET_MM * 2
 
     def wall(side: float) -> Geometry:
         def at(p: tuple[float, float], f: float) -> Point3:
-            half, deep = (w0 + (w1 - w0) * f) / 2, d0 + (d1 - d0) * f
-            y = half - t * (1 - p[0]) if side > 0 else t * p[0] - half
+            deep = d0 + (d1 - d0) * f
+            y = (w0 / 2 + (hi - w0 / 2) * f - t * (1 - p[0]) if side > 0
+                 else t * p[0] - w0 / 2 + (lo + w0 / 2) * f)  # fmt: skip
             return _r(r * (2 * f - 1)), _r(y), _r(deep * p[1])
 
         points, faces = _extrude([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], [], at)
@@ -752,7 +810,7 @@ def _adapter_shape(c: Component) -> tuple[Geometry, ...]:
                         faces=tuple((tuple(o), tuple(tuple(h) for h in hs))
                                     for o, hs in faces))  # fmt: skip
 
-    floor = [(-r, -w0 / 2), (r, -w1 / 2), (r, w1 / 2), (-r, w0 / 2)]
+    floor = [(-r, -w0 / 2), (r, lo), (r, hi), (-r, w0 / 2)]
     return (Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in floor), z0=0.0,
                      dz=_r(SHEET_MM * 3)), wall(1.0), wall(-1.0))  # fmt: skip
 
@@ -1111,7 +1169,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
                                      tuple(psets))  # fmt: skip
         return key
 
-    from ..pathways.components import material_key
+    from ..pathways.components import END_PIECES, material_key
 
     def port(host: str, n: int, at: Point3, world: Point3, c: Component) -> Port:
         k = f"{host}:port:{n}"
@@ -1162,7 +1220,11 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
             p, o = resolve(schema, "IfcCableCarrierFitting", pre, object_type=obj)
             ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
             fports = []
-            if c.kind not in ("waterfall", "blind-end"):
+            if c.arm_offsets_mm:
+                for n, (wx, wy) in enumerate(c.mouths(), 1):
+                    lx, ly = _local(ax, (wx - x, -(wy - y)))
+                    fports.append(port(c.key, n, (_r(lx), _r(ly), 0.0), _xyz(wx, wy, z), c))
+            elif c.kind not in ("waterfall", *END_PIECES):
                 h = c.reach_mm if c.vertical or c.arm_depths_mm else max(c.reach_mm, c.width_mm / 2)
                 # h: each arm's mouth, where a segment joins
                 for n, (ux, uy) in enumerate(c.arms, 1):

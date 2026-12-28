@@ -11,7 +11,8 @@
 #
 # [length]: how fittings are drawn where no maker gives a length, and how far a fitting goes on
 # past its curve, worked out from the sizes that are published. An adapter with no published length
-# is drawn as long as its wider end is wide.
+# is drawn as long as its wider end is wide. `expandable_mm` is the shortest and longest gap an
+# expandable section closes.
 #
 # Facts from makers' public documents, and no text or pictures from them (needs validation,
 # pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
@@ -19,7 +20,8 @@
 [length]
 tee_leg_mm = 63.5
 elbow_leg_mm = 84.6
-source = "Ours, from CommScope's product pages: tees and crosses of 6 x 4, 12 x 4 and 24 x 4 in are 229 mm longer than they are wide (381, 533 and 838 mm), so each end goes 114.3 mm past the side, 63.5 mm more than a 2 in curve; 90 degree elbows of 6 x 4 and 12 x 4 in reach 135.4 mm past it (288 and 440 mm), 84.6 mm more (needs validation, pending)"
+expandable_mm = [356, 559]
+source = "Ours, from CommScope's product pages: tees and crosses of 6 x 4, 12 x 4 and 24 x 4 in are 229 mm longer than they are wide (381, 533 and 838 mm), so each end goes 114.3 mm past the side, 63.5 mm more than a 2 in curve; 90 degree elbows of 6 x 4 and 12 x 4 in reach 135.4 mm past it (288 and 440 mm), 84.6 mm more. The expandable sections are published at 356 mm (6 x 4 in) and 559 mm (12 x 4 in) with no range, so we take each to go from one to the other (needs validation, pending)"
 
 [[maker]]
 slug = "fiberguide"

@@ -18,6 +18,7 @@ from ictdesign.pathways.raceway_parts import (
     RacewayPartError,
     adapter_length_mm,
     adapters,
+    cut_in,
     fittings,
     junction,
     makers,
@@ -275,3 +276,148 @@ def test_adapters_in_the_model_are_closed_and_meet_their_raceways():
     tall = {x: max(p[2] for g in walls for p in g.points if p[0] == x)
             for x in {p[0] for g in walls for p in g.points}}  # fmt: skip
     assert sorted(tall.values()) == [50.8, 101.6]
+
+
+def test_a_flare_or_an_elbow_goes_on_an_open_end():
+    layout = hall(("A", "12x4", ((500, 1000), (5000, 1000)), 2500, ("trumpet-flare",)),
+                  ("B", "6x4", ((500, 3000), (5000, 3000)), 2500, ("end-elbow",)),
+                  racks=((4700, 5000),))  # fmt: skip
+    got = pieces(layout)
+    assert [k for k in got if k.startswith("trumpet")] == ["trumpet-flare:A:start",
+                                                           "trumpet-flare:A:end"]  # fmt: skip
+    assert got["end-elbow:B:end"].arms == (EAST,)
+    count = {p.removeprefix("generic:raceway-"): n for n, _, p, *_ in bom(layout)}
+    assert count["12x4-trumpet-flare"] == 2
+    assert count["6x4-trumpet-flare"] == count["6x4-vertical-outside-bend-90"] == 2
+    assert not check(layout)
+    flare = modeled(layout, "trumpet-flare:A:end")
+    wide = [y for g in flare.geometry for _, y in g.outline]
+    assert max(wide) - min(wide) == pytest.approx(304.8 + 2 * 54, abs=1)  # published: 414 mm
+    elbow = modeled(layout, "end-elbow:B:end")
+    low = min(p[2] for g in elbow.geometry for p in g.points)
+    assert low == pytest.approx(-(50.8 + 63), abs=1)  # its 2 in curve, then the flare
+
+
+def test_cords_leave_an_open_end_by_its_flare():
+    layout = hall(
+        ("A", "4x4", ((500, 1000), (5300, 1000)), 2500, ("end-elbow",)), racks=((5300, 700),)
+    )
+    layout.racks[0] = PlacedRack(layout.racks[0].rack, 5300, 700, "east")
+    [drop] = [c for c in components(layout) if c.kind == "waterfall"]
+    assert drop.fitted == ("end-elbow",)
+    assert "end-elbow:A:end" not in pieces(layout)
+    assert not check(layout)
+    assert modeled(layout, "waterfall:")
+
+
+def test_an_island_tee_is_a_section_with_its_exit():
+    layout = hall(("A", "12x4", ((500, 1500), (6000, 1500)), 2500, ("island-tee",)),
+                  racks=((1000, 1200),))  # fmt: skip
+    assert not check(layout)
+    order = {x.slug: x.number for x in order_list(layout, "fiberguide")}
+    assert order["12x4-island-tee"] == "FGS-ISLAND-F"
+    assert check(layout, maker="fiberrunner")
+
+
+def test_a_cut_in_tee_leaves_the_run_through_it_whole():
+    main = ("M", "12x4", ((500, 1000), (6500, 1000)))
+    branch = ("B", "4x4", ((3000, 1000), (3000, 4000)), 2500, ("cut-in-tee",))
+    layout = hall(main, branch)
+    [tee] = [c for c in components(layout) if c.kind == "tee"]
+    assert piece(tee) == "cut-in-tee-4x4"
+    assert min(tee.arm_widths_mm) == pytest.approx(101.6)
+    assert not [c for c in components(layout) if c.kind == "reducer"]  # the branch's own size
+    order = {x.slug: x for x in order_list(layout, "fiberguide")}
+    assert order["12x4-cut-in-tee-4x4"].number == "FGS-MHIS-A"
+    plain = hall(main, branch[:3])
+    kits = {x.slug: x.quantity for x in order_list(plain, "fiberguide")}
+    assert order["12x4-junction"].quantity == kits["12x4-junction"] - 2
+    assert not check(layout, maker="fiberguide")
+    [said] = check(layout, maker="fiberrunner")
+    assert "a cut-in tee with a 4 x 4 in branch" in said.message
+
+
+def test_which_cut_in_tees_are_made():
+    assert cut_in("6x4", "4x4").number == "FGS-MHIS-A"
+    assert cut_in("4x4", "6x4") is None  # wider than the raceway it is cut into
+    assert cut_in("24x4", "6x4").number == "FGS-MHIS-B/H"
+    assert cut_in("24x4", "2x2") is None
+    assert cut_in("12x4", "4x4", "fiberrunner") is None
+
+
+def test_a_turn_or_an_end_does_not_take_a_cut_in_tee():
+    layout = hall(("M", "6x4", ((500, 1000), (3000, 1000))),
+                  ("N", "6x4", ((3000, 1000), (6000, 1000))),
+                  ("B", "6x4", ((3000, 1000), (3000, 4000)), 2500, ("cut-in-tee",)))  # fmt: skip
+    [tee] = [c for c in components(layout) if c.kind == "tee"]
+    assert piece(tee) == "tee"
+
+
+@pytest.mark.parametrize(("dy", "side"), [(76.2, "right"), (-76.2, "left")])
+@pytest.mark.parametrize("flip", [False, True])
+def test_an_adapter_keeps_one_side_in_line(dy, side, flip):
+    points = ((3000, 1000 + dy), (6000, 1000 + dy))
+    layout = hall(("A", "12x4", ((500, 1000), (3000, 1000))),
+                  ("B", "6x4", points[::-1] if flip else points))  # fmt: skip
+    [got] = pieces(layout).values()
+    assert piece(got) == f"reducer-6x4-{side}"
+    assert not check(layout) + check_supports(layout) + check_fittings(layout)
+    run = [c for c in components(layout) if c.kind == "segment" and c.pathway == "B"]
+    assert min(p[0] for c in run for p in c.points) == pytest.approx(3000 + got.reach_mm)
+    outline = fitting_outline(got)[0]
+    flush = 1000 + (152.4 if dy > 0 else -152.4)
+    assert sum(abs(y - flush) < 0.1 for _, y in outline) == 2  # one side is straight
+    order = {x.number for x in order_list(layout, "fiberrunner")}
+    assert ("FRRF126RLYL" if side == "right" else "FRRF126LLYL") in order
+
+
+def test_one_adapter_takes_two_raceways_side_by_side_and_cables_through_it():
+    from ictdesign.routing.graph import build
+
+    layout = hall(("A", "12x4", ((500, 1000), (3000, 1000))),
+                  ("B", "6x4", ((3000, 923.8), (6000, 923.8))),
+                  ("C", "6x4", ((3000, 1076.2), (6000, 1076.2))))  # fmt: skip
+    [got] = pieces(layout).values()
+    assert piece(got) == "reducer-6x4-dual"
+    assert 2 * got.reach_mm == pytest.approx(279)  # as CommScope publishes it
+    assert not check(layout)
+    graph = build(layout)
+    through = [e for e in graph.edges if e.kind == "fitting"]
+    assert len(through) == 2  # from the wide one to each narrow one, and not between those
+    runs = {n for e in graph.edges if e.kind == "run" for n in (e.a, e.b)}
+    assert all({e.a, e.b} <= runs for e in through)
+    order = {x.slug: x.quantity for x in order_list(layout, "fiberguide")}
+    assert order["12x4-reducer-6x4-dual"] == 1
+    assert [round(p[1]) for p in got.mouths()] == [924, 1076, 1000]
+    ports = [p for e in ifc_model(layout).elements if e.key == got.key for p in e.ports]
+    assert len(ports) == 3
+
+
+def test_raceways_that_only_pass_near_each_other_are_not_joined():
+    layout = hall(
+        ("A", "12x4", ((500, 1000), (3000, 1000))),
+        ("B", "6x4", ((3000, 1040), (6000, 1040))),  # off by neither side's width
+        ("C", "4x4", ((3000, 1101.6), (6000, 1101.6))),
+    )  # no such adapter is made
+    assert not pieces(layout)
+
+
+def test_an_expandable_section_closes_a_short_gap():
+    layout = hall(("S", "6x4", ((500, 1500), (500 + 1828.8 * 2 + 450, 1500))))
+    plain = {x.slug: x.quantity for x in order_list(layout, "fiberguide")}
+    closed = {x.slug: x for x in order_list(layout, "fiberguide", expandable=True)}
+    assert plain["6x4-straight"] == 3
+    assert closed["6x4-straight"].quantity == 2
+    assert (closed["6x4-expandable"].quantity, closed["6x4-expandable"].number) == (1, "FGS-MVAR-B")
+    kept = {x.slug for x in order_list(layout, "fiberrunner", expandable=True)}
+    assert "6x4-expandable" not in kept
+
+
+def test_the_planner_leaves_room_for_a_raceways_tees():
+    from ictdesign.planning.floor.pods import PodTrays
+
+    lengths = {c: PodTrays((12, 4), (24, 4), (24, 4), c).fittings_mm((12, 4), (12, 4))
+               for c in ("solid", "raceway")}  # fmt: skip
+    tee = junction("tee", (EAST, WEST, SOUTH), ("24x4", "24x4", "24x4"))
+    assert tee is not None
+    assert lengths["raceway"] == pytest.approx(838.2 + 50)  # two halves of a 24 x 4 in tee

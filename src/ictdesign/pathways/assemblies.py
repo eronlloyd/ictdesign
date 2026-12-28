@@ -88,6 +88,7 @@ from ..precision import EPS
 from ..units import in_to_mm
 from .components import (
     ALONG,
+    END_PIECES,
     SNAP_MM,
     Component,
     ComponentError,
@@ -211,7 +212,7 @@ def _piece(c: Component) -> PartType:
     """The piece itself, sized by its product."""
     if c.kind in ("segment", "riser"):
         return _sized(c, "straight", "Straight section")
-    if c.kind == "blind-end" or (c.kind == "waterfall" and c.fitted):
+    if c.kind in END_PIECES or (c.kind == "waterfall" and c.fitted):
         slug = c.fitted[0] if c.fitted else c.kind
         return _sized(c, slug, accessories()[slug]["label"], "accessory")
     if c.kind in ("jhook", "waterfall"):
@@ -234,10 +235,25 @@ def _duct_piece(c: Component, label: str) -> PartType:
     from .raceway_parts import piece
 
     what = piece(c)
-    small = what.partition("-")[2].replace("x", " x ")
+    if "cut-in-tee" in c.fitted:
+        small = what.removeprefix("cut-in-tee-").replace("x", " x ")
+        return _sized(c, what, f"Cut-in tee with a {small} in branch")
+    small, _, side = what.partition("-")[2].partition("-")
+    small = small.replace("x", " x ")
     if c.kind == "reducer":
-        return _sized(c, what, f"Adapter to {small} in" if small else "Adapter")
+        to = {"": "Adapter to", "dual": "Adapter to two"}.get(
+            side, f"{side.capitalize()} adapter to"
+        )
+        return _sized(c, what, f"{to} {small} in" if small else "Adapter")
     return _sized(c, what, f"{label} with a {small} in branch" if small else label)
+
+
+def _end_elbow(c: Component) -> list[Line]:
+    """The down elbow at a raceway's end and the flare under it."""
+    label = fitting_kinds()["vertical-outside-bend"]["label"]
+    flare = accessories()["trumpet-flare"]["label"]
+    return [Line(_sized(c, "vertical-outside-bend-90", f"{label} 90°")),
+            Line(_sized(c, "trumpet-flare", flare, "accessory"))]  # fmt: skip
 
 
 def _elbow(c: Component) -> PartType:
@@ -328,12 +344,17 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
     if kind in ("jhook", "waterfall"):
         lines = [Line(_piece(c))]
         lines += _lines(kind, c)
+        if c.fitted and c.fitted[0] == "end-elbow":
+            lines = _end_elbow(c)
         section = accessories()[c.fitted[0]].get("junctions", 0) if c.fitted else 0
         if section:  # a downspout is a section of its own, joined at each end
             lines += _lines("fitting-arm", c, section)
         return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, tuple(lines))
-    if kind == "blind-end":
-        return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, (Line(_piece(c)),),
+    if kind in END_PIECES:
+        lines = [Line(_piece(c))]
+        if kind == "end-elbow":
+            lines = _end_elbow(c) + _lines("fitting-arm", c)
+        return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, kind, tuple(lines),
                             level="accessory")  # fmt: skip
     if "hinged-splice" in c.fitted:
         return AssemblyType(f"generic:hinged-turn-{c.product.slug}-{_angle(c)}",
@@ -348,6 +369,10 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         return AssemblyType(f"generic:connector-{what}", "Splice connector", "connector",
                             tuple(lines), ifc_class="IfcCableCarrierFitting",
                             ifc_predefined="CONNECTOR")  # fmt: skip
+    if "cut-in-tee" in c.fitted:  # the run goes on through it, and only its branch is joined
+        return AssemblyType(f"{_piece(c).slug}-assembly", _piece(c).name, "tee",
+                            (Line(_piece(c)), Line(_sized(c, "straight", "Straight section")),
+                             *_lines("fitting-arm", c)))  # fmt: skip
     arms = _arms(c)
     method = ""
     if kind in TURNS and carrier in field_turns:

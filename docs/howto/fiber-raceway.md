@@ -1,7 +1,7 @@
 ---
 index: 143
 group: "Pathways"
-summary: "the closed plastic duct that carries patch cords over cabinets: the size for a count of cords, adapters between sizes, an exit over each rack and what it takes, the parts list, an order by a maker's part numbers and the 3D model."
+summary: "the closed plastic duct that carries patch cords over cabinets: the size for a count of cords, adapters between sizes, flares and cut-in tees, an exit over each rack and what it takes, the parts list, an order by a maker's part numbers and the 3D model."
 ---
 
 # Run patch cords in fiber raceway
@@ -124,6 +124,47 @@ No one makes a 12 x 4 in tee with a 4 x 4 in branch, so the library takes the 6 
 an adapter after it. [`raceway_parts.adapters`](../reference/pathways/raceway_parts.md) finds the way
 between any two sizes.
 
+## Split it, cut into it and end it
+
+Two runs can also meet off each other's centerline. Where a raceway's side lines up with the side of
+a wider one that ends there, a left or right adapter joins them, and a dual adapter splits a 12 x 4 in
+raceway into two of 6 x 4 in side by side. `fitted` names the rest: `cut-in-tee` on a branch that is cut
+into the side of a raceway already in place, and `trumpet-flare` or `end-elbow` on an end that cords
+leave by.
+
+```pycon
+>>> split = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
+>>> for name, size, width_mm, points, fitted in (
+...     ("Main", "12x4", 304.8, ((500, 1000), (5000, 1000)), ("trumpet-flare",)),
+...     ("North", "6x4", 152.4, ((5000, 923.8), (8000, 923.8)), ("end-elbow",)),
+...     ("South", "6x4", 152.4, ((5000, 1076.2), (6500, 1076.2), (6500, 3400)), ("end-elbow",)),
+...     ("Late", "4x4", 101.6, ((2500, 1000), (2500, 3400)), ("cut-in-tee", "trumpet-flare")),
+... ):
+...     product = f"generic:raceway-{size}"
+...     run = Pathway(name, points, width_mm, 2500, product=product, fitted=fitted)
+...     split.pathways.append(run)
+>>> for part in components(split):
+...     if part.kind not in ("segment", "support"):
+...         print(part.product.slug, piece(part))
+raceway-12x4 cut-in-tee-4x4
+raceway-6x4 bend-90
+raceway-12x4 reducer-6x4-dual
+raceway-12x4 trumpet-flare
+raceway-6x4 end-elbow
+raceway-6x4 end-elbow
+raceway-4x4 trumpet-flare
+>>> from ictdesign.ifc import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> parts = model_view(ifc_model(split), azimuth_deg=25, elevation_deg=35, labels=False)
+```
+
+<!-- output: parts as fiber-raceway-split.svg -->
+![A 3D view of a wide yellow raceway that opens in a flare at one end and splits into two narrower ones at the other, each ending in an elbow down, with a thin branch cut into its side](images/fiber-raceway-split.svg)
+
+A flush offset is half the difference of the two widths: 76.2 mm between 12 x 4 and 6 x 4 in. A run
+through a cut-in tee stays whole, so it takes one junction kit in place of three. Panduit sells no
+cut-in tee, and `check(split, maker="fiberrunner")` says so.
+
 ## Order and model it
 
 Every joint takes a junction kit, so an elbow takes two:
@@ -162,11 +203,11 @@ validation before you order:
 8 (no number) Flexible tube from an exit to the rack, 5 ft
 ```
 
-`check(hall, maker="fiberrunner")` finds what that maker does not make.
+`check(hall, maker="fiberrunner")` finds what that maker does not make. With `expandable=True`, a run's
+last piece is an expandable section where its length allows one and the maker sells it, so no straight
+section is cut on site.
 
 ```pycon
->>> from ictdesign.ifc import ifc_model
->>> from ictdesign.ifc.view import model_view
 >>> view = model_view(ifc_model(hall), azimuth_deg=25, elevation_deg=30, labels=False)
 ```
 
@@ -186,12 +227,14 @@ backbone_in = [24, 4]
 cross_in = [24, 4]
 ```
 
+The trays can have different sizes. The planner's rows meet its backbone at tees with a smaller branch,
+and where no one makes one that small, an adapter follows it.
+
 ## What it leaves out
 
 The hangers are trapezes, as for a tray. Makers also sell brackets for a single rod, a ladder rack
 or a raised floor, which are not drawn. The tube from an exit down to its rack is counted at 5 ft
 and not drawn. An adapter with no published length is drawn as long as its wider end is wide.
 
-Trumpet flares, tees cut into a raceway in place, island tees, expandable sections, sections that
-hold slack and adapters that keep one side in line are in the data with their part numbers, but a
-layout cannot place them yet.
+Sections that hold slack are in the data with their part numbers, but a layout cannot place them yet.
+We read an island tee as a side exit with a spool in it, from its name and its published size.
