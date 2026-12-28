@@ -413,6 +413,17 @@ def test_commands_in_the_scorecard_guide_print_what_they_show(tmp_path, monkeypa
     run_commands(CONSOLE.findall(page.read_text()))
 
 
+def test_commands_in_the_hall_ifc_guide_print_what_they_show(tmp_path, monkeypatch):
+    """The page writes the building's file and the two layouts that its command reads."""
+    pytest.importorskip("ifcopenshell")
+    page = ROOT / "docs" / "howto" / "hall-ifc.md"
+    monkeypatch.chdir(tmp_path)
+    text = "\n".join(PYCON.findall(page.read_text()))
+    test = doctest.DocTestParser().get_doctest(text, {}, page.name, str(page), 0)
+    assert doctest.DocTestRunner(optionflags=doctest.ELLIPSIS).run(test).failed == 0
+    run_commands(CONSOLE.findall(page.read_text()))
+
+
 def run_commands(blocks) -> None:
     """Run the console blocks' commands in the current folder and check what they print."""
     import contextlib

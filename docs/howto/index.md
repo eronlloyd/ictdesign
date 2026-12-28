@@ -182,8 +182,8 @@ package covers.
   racks and busways on a hall's layout, each row and pod checked against its feed, and the heat
   density of each pod.
 - [Compare two hall layouts](compare-hall-layouts.md): what a hall's layout yields, in GPUs,
-  megawatts and white space used, what limited its count, and two layouts side by side: tray fill,
-  cable lengths, walks and floor load, on sheets to hand over.
+  megawatts and where the floor goes, what limited its count, and two layouts side by side: tray
+  fill, cable lengths, walks and floor load, on sheets to hand over.
 - [Reserve areas of a hall's floor](reserve-floor-areas.md): name a hall's floor tiles as a grid and
   keep areas free for a parked lift, staging or later growth: by tiles, by an exact corner and size,
   or near a door, checked against cabinets, corridors, walks and floor load.
@@ -230,6 +230,9 @@ package covers.
 - [Check a hall's structural loads](structural-loads.md): what a planned hall puts on its floor and
   roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
   engineer's ratings or assumed ones.
+- [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
+  exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
+  the next, and a list of what changed between two layouts.
 - [Start a hall from a short brief](hall-brief.md): the size of a room, its doors and a GPU system
   turned into the two files the hall planner reads, with every value nobody gave listed, its reason
   and who should confirm it.

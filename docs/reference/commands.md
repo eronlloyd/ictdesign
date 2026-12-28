@@ -200,6 +200,24 @@ Write a data hall's file from a short brief.
 | `--name` *NAME* | the hall's name (default: Hall 1) (default `Hall 1`) |
 | `--another-door` | also search the hall with one more door in each wall |
 
+## `ictutils hall ifc`
+
+Write a hall's layout as an IFC file that lies on the architect's.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `layout` | the layout, JSON, as hall-plan writes it |
+| `--building` *BUILDING* | the architect's IFC file that the hall was read from; it is only read |
+| `-o`, `--out` *OUT* | the IFC file to write |
+| `--since` *SINCE* | the layout as it was last issued, JSON: say what changed, and mark it in the model |
+| `--changes` *CHANGES* | with --since, write the changes, CSV |
+| `--story` *STORY* | the story it is on, by name or GlobalId (default: the one its room is on) |
+| `--scope` *SCOPE* | make its GlobalIds with this one and not the room's, for a second layout to open in the same room (default ``) |
+| `--schema` *SCHEMA* | the IFC schema (default: the building's) (one of `IFC4`, `IFC4X3_ADD2`) |
+| `--date` *DATE* | the date of issue (default: now) |
+| `--notice` *NOTICE* | a copyright notice of your own (default ``) |
+
 ## `ictutils hall score`
 
 Say what a hall's layout yields, or compare two layouts.

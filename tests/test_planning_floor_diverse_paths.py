@@ -10,7 +10,7 @@ from ictdesign.planning.floor.pod_cables import PodCable, cabling
 from ictdesign.planning.floor.pod_fit import fit_pods
 from ictdesign.planning.floor.pods import PodRacks, pod_plans
 from ictdesign.planning.floor.rows import Line, Room, Row, RowPlan, Spacing
-from ictdesign.planning.floor.rules import loads
+from ictdesign.planning.floor.rules import Limit, loads
 from ictdesign.routing.diverse import shared
 from ictdesign.spaces.floor import floor_plan
 
@@ -95,6 +95,16 @@ def test_trunks_that_share_nothing_pass(hall):
     assert found.problems() == []
 
 
+def test_shared_paths_warn_unless_they_are_required():
+    [found] = diverse_paths(small())
+    found = dataclasses.replace(found, fittings=(("Pod 1", "Corridor 1 backbone tray"),))
+    asked = found.problems(required=True)
+    assert {p.kind for p in asked} == {"mda-corridor", "mda-tray", "mda-fitting"}
+    assert {p.severity for p in asked} == {"error"}
+    # diverse paths are preferred: the same findings, as advice
+    assert found.problems() == [dataclasses.replace(p, severity="warning") for p in asked]
+
+
 def test_a_corridor_can_be_shared_with_no_tray(hall):
     # B's trunks from corridor 1 only, A's from corridor 2 only: they cross over each other
     mda = {m.letter: m.corridor for m in hall.plan.mdas}
@@ -111,6 +121,7 @@ def test_an_mda_with_no_trunks_is_not_passed(hall):
     assert not found.diverse
     [p] = found.problems()
     assert (p.kind, p.severity, p.refs) == ("mda-trunks", "warning", ("MDA B",))
+    assert found.problems(required=True)[0].severity == "error"  # not shown to be diverse
 
 
 def test_cables_between_the_mdas_count_for_neither():
@@ -184,3 +195,11 @@ def test_the_hall_plan_says_it():
     [note] = [n for n in said["notes"] if "MDA B" in n]
     assert f"{path['shared_tray_m']:.1f} m of tray" in note
     assert all(p in note for p in path["cut_off"])
+    assert "Diverse paths are preferred" in note
+    # a limit on the shared tray settles it, so the note doesn't say it
+    limit = Limit("apart", "Shared", "shared_tray_m", "owner", "asked", "owner", at_most=500,
+                  args={"a": "MDA-A*", "b": "MDA-B*"})  # fmt: skip
+    limited = dataclasses.replace(request["rules"], limits=(*request["rules"].limits, limit))
+    said = results(hall, limited, search(**request | {"rules": limited}, target_value=8))
+    [note] = [n for n in said["notes"] if "MDA B" in n]
+    assert "preferred" not in note

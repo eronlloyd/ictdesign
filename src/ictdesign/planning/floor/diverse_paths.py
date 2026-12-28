@@ -9,6 +9,10 @@ trunks of both lie side by side in it, in any tray tier, since the tiers hang fr
 They **share a corridor** when each stands beside it or has trunks over it. A pod is **cut off**
 by a stretch of tray, or by one fitting, that all its trunks to both MDAs go through.
 
+Diverse paths are preferred. The hall's availability requirement says whether they are required, so
+what two MDAs share is a warning, and an error only when ``SharedPaths.problems`` is told that they
+are.
+
 The trays are compared by arithmetic, in milliseconds. ``PodCabling.study`` finds the same routes
 with the routing engine, and ``routing.diverse.shared`` names what those share, the fittings among
 them. A rule file limits or ranks the shared length with the measure ``shared_tray_m``
@@ -35,7 +39,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from itertools import combinations, pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from ...draw import Drawing, Layer, Rect, Text, text_width
 from ...precision import EPS, fmt
@@ -108,31 +112,44 @@ class SharedPaths:
         pods = {p for t in self.trays for p in t.cut_off} | {p for p, _ in self.fittings}
         return tuple(sorted(pods, key=_by_number))
 
-    def problems(self) -> list[Problem]:
-        """What the two share: a problem for the corridors they share and one for
-        each tray and fitting, or a warning when an MDA has no trunks to compare."""
+    def problems(self, *, required: bool = False) -> list[Problem]:
+        """What the two share: a problem for the corridors they share and one for each tray and
+        fitting, or one when an MDA has no trunks to compare.
+
+        Parameters
+        ----------
+        required
+            Whether the hall's availability requirement asks for diverse paths. Each problem is
+            then an error; otherwise they are a preference, and each is a warning.
+
+        Returns
+        -------
+        list[Problem]
+            The problems; empty when the two are diverse.
+        """
+        severity: Literal["error", "warning"] = "error" if required else "warning"
         both = f"{self.a} and {self.b}"
         for name, n in ((self.a, self.a_trunks), (self.b, self.b_trunks)):
             if not n:
                 return [Problem("mda-trunks", f"{name} has no trunks, so nothing says whether "
-                                f"{both} are on diverse paths.", (name,), "warning")]  # fmt: skip
+                                f"{both} are on diverse paths.", (name,), severity)]  # fmt: skip
         out = []
         if self.corridors:
             one = len(self.corridors) == 1
             said = _listed([str(n) for n in self.corridors])
             out.append(Problem("mda-corridor", f"{both} share main corridor{'' if one else 's'} "
                                f"{said}: each stands beside {'it' if one else 'them'} or has "
-                               "trunks there.", (self.a, self.b)))  # fmt: skip
+                               "trunks there.", (self.a, self.b), severity))  # fmt: skip
         for t in self.trays:
             takes = (f"One cut there takes {_listed(t.cut_off)} off both." if t.cut_off
                      else "No pod loses both to a cut there.")  # fmt: skip
             out.append(Problem("mda-tray", f"{t.tray} carries trunks of both {both} for "
                                f"{fmt(t.length_m, "length_m", places=1)}. {takes}",
-                               (self.a, self.b, t.tray)))  # fmt: skip
+                               (self.a, self.b, t.tray), severity))  # fmt: skip
         for pod, tray in self.fittings:
             out.append(Problem("mda-fitting", f"Every trunk of {pod} to {both} goes through one "
                                f"fitting of {tray}: losing it takes the pod off both.",
-                               (self.a, self.b, tray, pod)))  # fmt: skip
+                               (self.a, self.b, tray, pod), severity))  # fmt: skip
         return out
 
 
