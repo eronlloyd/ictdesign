@@ -237,3 +237,22 @@
 [data-md-color-scheme="slate"] .md-typeset .mep > .admonition-title::before {
   background-color: #2dd4bf;
 }
+
+/* Python sessions (`pycon`). The source keeps its `>>>`, which the tests run, and the page hides
+   it, so what a reader sees and copies is plain Python. Output stands apart on its own ground.
+   The copy button takes a block's visible text, so output is hidden while it copies. */
+.language-pycon .gp {
+  display: none;
+}
+.language-pycon :is(.go, .gt, .gr) {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 100%;
+  padding-left: 0.7rem;
+  border-left: 0.15rem solid var(--md-default-fg-color--lighter);
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color--light);
+}
+.highlight code[data-md-copying] :is(.gp, .go, .gt, .gr) {
+  display: none;
+}
