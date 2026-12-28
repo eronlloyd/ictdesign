@@ -213,7 +213,8 @@ Find your discipline:
   any drawing by its data and color 3D model views and IFC files.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
-  report with crops, in Python or with `ictutils markups`, flattened markups included.
+  report with crops, in Python or with `ictutils markups`, flattened markups included; and the
+  markups on one set cloned onto others like it.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page) and line
   charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and units set
