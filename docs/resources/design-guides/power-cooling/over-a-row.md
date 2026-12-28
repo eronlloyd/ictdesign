@@ -163,3 +163,7 @@ A section of a whole hall is planned in the library, and so are tap boxes.
 The services are placed with [`pathways.services`](../../../reference/pathways/services.md) and joined to the cabinets with
 [`pathways.connections`](../../../reference/pathways/connections.md). [The recipe for a row](../../../howto/services-over-a-row.md) shows
 how to set other openings and links.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

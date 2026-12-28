@@ -6,7 +6,7 @@ whether the rows you draw today could take it.
 
 ## The idea
 
-The power shelves of the last page take rack units, and at 50 V the busbar is close to its limit. So the
+The power shelves [inside the rack](inside-the-rack.md) take rack units, and at 50 V the busbar is close to its limit. So the
 conversion moves out of the rack. A **power rack** beside the GPU racks takes AC from the busways and gives out ±400 V
 DC, which is 800 V between its two conductors:
 
@@ -107,3 +107,7 @@ one needs in front.
 The power rack is from the Open Compute Project's Mt. Diablo Disaggregated Power Rack Specification, version 1.0.0,
 in [`rack_equipment.toml`](../../../reference/data/rack_equipment.md). The planning defaults are in
 [`planning.toml`](../../../reference/data/planning.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

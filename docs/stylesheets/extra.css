@@ -217,3 +217,23 @@
   width: 1.4rem;
   max-height: none;
 }
+
+/* "MEP for ICT" sidebars (`!!! mep`): background on power and cooling for network designers. */
+.md-typeset .admonition.mep {
+  border-color: #0f766e;
+}
+.md-typeset .mep > .admonition-title {
+  background-color: rgba(15, 118, 110, 0.12);
+}
+.md-typeset .mep > .admonition-title::before {
+  background-color: #0f766e;
+}
+[data-md-color-scheme="slate"] .md-typeset .admonition.mep {
+  border-color: #2dd4bf;
+}
+[data-md-color-scheme="slate"] .md-typeset .mep > .admonition-title {
+  background-color: rgba(45, 212, 191, 0.14);
+}
+[data-md-color-scheme="slate"] .md-typeset .mep > .admonition-title::before {
+  background-color: #2dd4bf;
+}

@@ -132,3 +132,7 @@ the Open Compute Project's white paper on a modular technology cooling system, s
 [Universal Quick Disconnect
 specification](https://www.opencompute.org/wp-content/uploads/2026/10/OCP-Design-Spec_UQD_v2.0.0.pdf), version 2.0.0, both in
 [`cooling.toml`](../../../reference/data/cooling.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

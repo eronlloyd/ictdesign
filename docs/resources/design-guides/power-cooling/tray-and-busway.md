@@ -114,3 +114,7 @@ each.
 
 The crossings are found by [`pathways.services`](../../../reference/pathways/services.md). What hangs over a whole hall is checked tray
 against tray today, and tray against the busways of every row is planned.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

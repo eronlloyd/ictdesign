@@ -105,3 +105,7 @@ Check them against the library:
 ## Sources
 
 The formulas are those of the pages before this one. The units are standard conversions, rounded.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

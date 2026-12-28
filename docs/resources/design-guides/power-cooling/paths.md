@@ -29,7 +29,9 @@ A 120 kW rack on two paths, and on four:
 >>> def each(load_kw, paths, lost=0):
 ...     return load_kw / (paths - lost)
 >>> for paths in (2, 4):
-...     print(paths, "paths:", each(120, paths), "kW each, and", each(120, paths, lost=1), "with one lost")
+...     print(
+...         paths, "paths:", each(120, paths), "kW each, and", each(120, paths, lost=1), "with one lost"
+...     )
 2 paths: 60.0 kW each, and 120.0 with one lost
 4 paths: 30.0 kW each, and 40.0 with one lost
 ```
@@ -151,3 +153,7 @@ that stay up.
 Four paths of which three carry the load is how the Open Compute Project's [Project
 Deschutes](https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf), version 1.0.0, feeds a row
 (sections 18.7 and 18.8). The graph is [`planning.graphs`](../../../reference/planning/graphs.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

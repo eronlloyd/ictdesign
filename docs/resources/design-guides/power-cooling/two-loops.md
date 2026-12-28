@@ -70,7 +70,7 @@ anything else can cost the warranty of every rack on the loop, so nobody tops it
 ## Warm on purpose
 
 Coolant at 40 °C sounds like a mistake. It is the point: a chip runs far hotter than that, and water that comes back at
-45 °C can lose its heat to outdoor air nearly everywhere on earth without a chiller.
+45 °C can lose its heat to outdoor air in most climates without a chiller.
 
 It also decides whether a pipe sweats. Water condenses on any surface colder than the air's **dew point**:
 
@@ -129,3 +129,7 @@ The fluids are rows of [`cooling.toml`](../../../reference/data/cooling.md). PG2
 Infrastructure](https://www.opencompute.org/wp-content/uploads/2026/10/Thermal-Boundaries-in-AI-Infrastructure.pdf). The
 dew point is the Magnus formula with the constants the World Meteorological Organization uses. The highest air
 temperature, 27 °C, is the top of ASHRAE's recommended intake range as the US Department of Energy's guide gives it.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

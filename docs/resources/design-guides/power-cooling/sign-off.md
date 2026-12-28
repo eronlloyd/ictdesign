@@ -90,3 +90,7 @@ look again when it changes.
 ## Sources
 
 The planning defaults are rows of [`planning.toml`](../../../reference/data/planning.md). Rows of the library's data that a person still has to check are marked *needs validation* in their source.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

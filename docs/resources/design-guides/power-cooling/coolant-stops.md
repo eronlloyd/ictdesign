@@ -103,3 +103,7 @@ The coolant's properties are from the Open Compute Project's [Thermal Boundaries
 Infrastructure](https://www.opencompute.org/wp-content/uploads/2026/10/Thermal-Boundaries-in-AI-Infrastructure.pdf), in
 [`cooling.toml`](../../../reference/data/cooling.md). The volume of the headers is that of the 6 in pipe on [the page before
 this one](pipes.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

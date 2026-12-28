@@ -75,7 +75,9 @@ and lets the battery age before it answers. `from_ups` draws the single line tha
 
 ```pycon
 >>> from ictdesign.schematic.models import from_ups
->>> single_line = from_ups(ups, loads, result=result, names=("Core switches", "Firewalls", "Management"))
+>>> single_line = from_ups(
+...     ups, loads, result=result, names=("Core switches", "Firewalls", "Management")
+... )
 ```
 
 <!-- output: single_line as mda-ups.svg -->
@@ -124,3 +126,7 @@ The UPS check is [`power.ups`](../../../reference/power/ups.md), and [the recipe
 room](../../../howto/idf-ups.md) works through a smaller one. The module size is a planning default of
 [`planning.toml`](../../../reference/data/planning.md). The times to start a generator and to ride through are common
 planning figures, to be confirmed by the electrical engineer.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

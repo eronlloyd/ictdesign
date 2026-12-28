@@ -123,3 +123,7 @@ nobody asks before the next pull. Put the greatest cable weight on the drawing, 
 The frame is checked with [`pathways.racking`](../../../reference/pathways/racking.md), as in [the guide to racking for a
 pod](../../../howto/pod-racking.md). Pipes and busways are rows of [`row_services.toml`](../../../reference/data/row_services.md) and
 [`busway.toml`](../../../reference/data/busway.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

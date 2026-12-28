@@ -31,7 +31,9 @@ Two rows of eight network cabinets at 5 kW, two of them at 12 kW, on a floor 750
 >>> for n, y_mm, facing in ((1, 1330, "south"), (2, 4200, "north")):
 ...     group = RackGroup(f"row-{n}", f"Row {n}")
 ...     for i in range(8):
-...         racks.append(PlacedRack(Rack(kind, name=f"R{n}-{i + 1}"), 1200 + 600 * i, y_mm, facing, group))
+...         racks.append(
+...             PlacedRack(Rack(kind, name=f"R{n}-{i + 1}"), 1200 + 600 * i, y_mm, facing, group)
+...         )
 >>> def tray(name, start, end, height_mm):
 ...     return Pathway(name, (start, end), 304.8, height_mm, "underfloor", depth_mm=101.6)
 >>> trays = [
@@ -126,3 +128,7 @@ The check takes the pressure as the same everywhere. Near a cooling unit it isn'
 The panels are rows of [`raised_floors.toml`](../../../reference/data/raised_floors.md). The clear height of 24 in is the US Department of
 Energy's advice for data centers. [The recipe on airflow](../../../howto/raised-floor-airflow.md) has more on choosing a panel, and
 [trays under a raised floor](../../../howto/underfloor-pathways.md) covers the trays themselves.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

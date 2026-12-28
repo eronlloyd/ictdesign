@@ -53,7 +53,7 @@ maker what the rack does then.
 
 At 50 V the busbar carries 2,400 A in the rack that stands beside your patch panels. That is why nothing is ever
 stored, tied or dressed at the back of these racks. It is also why the next generation moves to 800 V, on
-[the next page](power-racks.md).
+[the page on DC power racks](power-racks.md).
 
 ## Three phases, evenly
 
@@ -142,3 +142,7 @@ network that the facilities team may use and that is kept apart from the servers
 The shelf, its modules and the monitoring module are from the Open Compute Project's Open Rack V3 HPR V2
 specifications, revision 1.0.0, in [`rack_equipment.toml`](../../../reference/data/rack_equipment.md). A maker's GB200
 rack may have other shelves. The loads per phase are from [`power.phases`](../../../reference/power/phases.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

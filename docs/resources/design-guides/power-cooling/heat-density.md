@@ -91,3 +91,7 @@ the MDA's corner and fails where the money is.
 
 The shading is made by [`planning.power_cooling`](../../../reference/planning/power_cooling.md). The older densities are from general
 experience of the trade and not from a survey.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

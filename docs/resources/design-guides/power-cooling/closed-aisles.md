@@ -12,7 +12,7 @@ air comes back round to the front. **Containment** closes one kind of aisle so t
 | --- | --- | --- |
 | The rest of the room is | Hot | Cool |
 | People and other equipment stand in | Warm air | Cool air |
-| Works best with | Air from a raised floor or along the row | A ceiling plenum or coolers in the row |
+| Works best with | Cold air from a raised floor | A ceiling plenum or coolers in the row |
 | Your cables at the back of the rack are in | The open room | A closed space that may pass 45 °C |
 
 With the hot aisle closed, check the rated temperature of every cord and transceiver at the back of the rack. With the cold aisle
@@ -115,3 +115,7 @@ underside, and the tallest rack in the row.
 
 The aisles are closed with [`spaces.containment`](../../../reference/spaces/containment.md). [The recipe for it](../../../howto/close-the-aisles.md)
 covers columns inside an aisle, sprinklers over it and the way out through its doors.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

@@ -122,3 +122,7 @@ The library takes away paths and spares. A study of a whole hall, one failure af
 ## Sources
 
 The loads and spares are those of [the price of cooling](price-in-pods.md). ANSI/TIA-942 and the Uptime Institute are named only for their terms.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

@@ -51,7 +51,7 @@ GPU rack alone is over the 15 kW that a closed aisle handles well.
 ```
 
 Behind each rack the door takes 427 mm, its gap included. With one on both sides, the example hall's hot aisle shrinks from
-1,829 to 975 mm. That is before a door is opened, or a hose bends. If rear doors are possible, the hall needs wider hot
+1,829 to 976 mm. That is before a door is opened, or a hose bends. If rear doors are possible, the hall needs wider hot
 aisles from the first sketch, and that costs rows.
 
 For your cabling it means this. Nothing may come out of the back of the rack, nothing may hang in front of the coil, and rear
@@ -104,3 +104,7 @@ The library says how much air has to move. It doesn't place air handlers in the 
 The 15 kW is from Legrand's data center cooling guide, and the rear door from the Open Compute Project's [Project
 Deschutes](https://www.opencompute.org/documents/ocp-specification-deschutes-v1-0-pdf), version 1.0.0, section 18.10. Both are in
 [`cooling.toml`](../../../reference/data/cooling.md).
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

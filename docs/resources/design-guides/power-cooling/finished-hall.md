@@ -60,7 +60,9 @@ The busways are of the 800 A size, which are as many as the 1,000 A ones and [54
 20,730 L/min of coolant
 >>> print(f"{sum(pod.air_kw for pod in plan.pods):,.0f} kW left to the air")
 4,864 kW left to the air
->>> print(f"{sum(row.paths * row.busways_per_path for row in plan.rows)} busways over {len(plan.rows)} rows")
+>>> print(
+...     f"{sum(row.paths * row.busways_per_path for row in plan.rows)} busways over {len(plan.rows)} rows"
+... )
 148 busways over 28 rows
 ```
 
@@ -94,3 +96,7 @@ The busways are of the 800 A size, which are as many as the 1,000 A ones and [54
 ## Still to confirm
 
 All of [the list](sign-off.md). The library doesn't place air handlers, tap boxes or the pipes between the rows yet, so the plan here is short of them.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

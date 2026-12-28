@@ -119,3 +119,7 @@ length until steps 3 and 4 are both signed.
 
 The order is this guide's own, from what the calculations above depend on. The planning defaults are rows of
 [`planning.toml`](../../../reference/data/planning.md), each with its source.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.

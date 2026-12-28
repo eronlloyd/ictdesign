@@ -25,7 +25,9 @@ The library holds the load of three generations. Here they are on the five-pod l
 ...         row = max(plan.rows, key=lambda r: r.load_kw)
 ...         over = row.paths * row.busways_per_path
 ...         positions = plan.pods[-1].places_needed
-...         print(f"{system:<21}{rise_c} °C: {positions} positions, {over:>2} busways up to {row.top_mm:,.0f} mm")
+...         print(
+...             f"{system:<21}{rise_c} °C: {positions} positions, {over:>2} busways up to {row.top_mm:,.0f} mm"
+...         )
 dgx-gb200            10 °C: 12 positions,  8 busways up to 3,721 mm
 dgx-gb200            14 °C: 9 positions,  8 busways up to 3,721 mm
 dgx-gb300            10 °C: 15 positions,  8 busways up to 3,721 mm
@@ -97,3 +99,7 @@ different. Leave the pitch of the rows open to a change where you can, and don't
 
 The loads are rows of [`planning.toml`](../../../reference/data/planning.md), from NVIDIA's DGX SuperPOD reference architectures. A rack of double width is in
 the Open Compute Project's Open Rack Wide specifications.
+
+---
+
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. It is not written, reviewed or endorsed by NVIDIA.
