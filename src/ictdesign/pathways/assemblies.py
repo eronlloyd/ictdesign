@@ -96,6 +96,7 @@ from .components import (
     components,
     fitting_kinds,
 )
+from .jhooks import open_supports
 from .trapezes import trapeze_of, trapezes
 from .tray_supports import lines as support_lines
 from .tray_supports import support, supports
@@ -214,7 +215,8 @@ def _piece(c: Component) -> PartType:
         slug = c.fitted[0] if c.fitted else c.kind
         return _sized(c, slug, accessories()[slug]["label"], "accessory")
     if c.kind in ("jhook", "waterfall"):
-        label = fitting_kinds().get(c.kind, {}).get("label", "J-hook")
+        other = open_supports().get(c.product.slug)
+        label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
         return _sized(c, "" if c.kind == "jhook" else "waterfall", label)
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
     if c.carrier == "conduit" and c.kind == "bend" and c.radius_mm:

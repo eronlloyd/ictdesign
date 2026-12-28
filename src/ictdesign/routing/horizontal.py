@@ -59,7 +59,7 @@ from dataclasses import dataclass, field
 from .. import data
 from ..geometry.plan import inside
 from ..pathways.components import carrier_of
-from ..pathways.jhooks import check_hook, holds, sizes_in
+from ..pathways.jhooks import check_hook, check_open, holds, holds_open, open_supports, sizes_in
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Keepout, Layout, Point, Space
 from ..units import in_to_mm
@@ -714,9 +714,12 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
                                     (pr.name,)))  # fmt: skip
         gaps = [math.dist((a.x_mm, a.y_mm), (b.x_mm, b.y_mm)) for a, b
                 in itertools.pairwise(pr.hooks)]  # fmt: skip
-        found = check_hook(_size_in(pr.product), lines, max(gaps, default=0) / 1000, name=pr.name)
-        problems += [Problem(p.kind, p.message, p.refs, source=p.source)
-                     for p in found.problems if p.kind == "hook-load"]  # fmt: skip
+        slug, gap_m = _product(pr.product).slug, max(gaps, default=0) / 1000
+        found = (check_open(slug, lines, gap_m, name=pr.name) if slug in open_supports()
+                 else check_hook(_size_in(pr.product), lines, gap_m, name=pr.name))  # fmt: skip
+        problems += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
+                     for p in found.problems
+                     if p.kind in ("hook-load", "load-unknown")]  # fmt: skip
     assumed = tuple(z.assumption(slug) for z in grid.zones if z.name in used_zones
                     for slug in sorted(assumption_rows()))  # fmt: skip
     stamp = digest({
@@ -753,6 +756,9 @@ def _capacity(r: PlacedRun, lines, grid: _Grid) -> int:
     file (``pathways.jhooks``), or by area where the zone gives its own ``hook-fill``."""
     z = grid.zone_at(*r.points[0])
     fill = z.number("hook-fill") if z and "hook-fill" in z.values else None
+    slug = _product(r.product).slug
+    if slug in open_supports():
+        return holds_open(slug, lines, fill_pct=fill)
     return holds(_size_in(r.product), lines, fill_pct=fill)
 
 

@@ -3,16 +3,19 @@
 import pytest
 
 from ictdesign.cabling.cables import CableLine
-from ictdesign.pathways.components import products
+from ictdesign.pathways.components import product, products
 from ictdesign.pathways.jhooks import (
     HookError,
     check_hook,
     check_hooks,
+    check_open,
     check_tree,
     fastener,
     holds,
+    holds_open,
     hook_count,
     hook_ratings,
+    open_supports,
     sizes_in,
     trees,
 )
@@ -29,7 +32,7 @@ def kinds(found) -> list[str]:
 
 
 def test_every_size_on_file_is_a_product_and_the_other_way_round():
-    widths = {p.width_mm for p in products().values() if p.carrier == "jhook"}
+    widths = {p.width_mm for p in products().values() if p.slug.startswith("jhook-")}
     assert widths == {round(in_to_mm(s), 3) for s in sizes_in()}
 
 
@@ -128,8 +131,8 @@ def test_a_tree_no_one_makes():
 
 def room(*runs) -> Layout:
     lay = Layout(Floor("Office", rect(0, 0, 20000, 6000), ceiling_mm=3500))
-    for name, y, z, product in runs:
-        lay.pathways.append(Pathway(name, ((1000, y), (13192, y)), product=product,
+    for name, y, z, made in runs:
+        lay.pathways.append(Pathway(name, ((1000, y), (13192, y)), product=made,
                                     elevation_mm=z))  # fmt: skip
     return lay
 
@@ -160,3 +163,57 @@ def test_a_fastener_for_each_pathway():
     load = {"A": cables("cat5e", 200), "B": cables("cat5e", 200)}
     a, b = check_hooks(lay, load, fastener={"B": "pedestal-clamp"})
     assert (kinds(a), kinds(b)) == ([], ["fastener-load"])
+
+
+# --- loops, U-hooks, slings and bridle rings (#1095) --------------------------------------------
+
+
+def _run(slug: str, name: str = "A", y: float = 3000) -> Pathway:
+    return Pathway(name, ((1000, y), (9000, y)), product=f"generic:{slug}", elevation_mm=2700)
+
+
+def test_every_open_support_is_a_product():
+    for slug, one in open_supports().items():
+        p = product(f"generic:{slug}")
+        assert p.carrier == "jhook" and p.width_mm == pytest.approx(one.width_in * 25.4)
+        assert one.load_kg is None or one.load_kg > 0
+
+
+def test_a_sling_by_hand():
+    # 210 Cat 6A at 0.0595 kg/m over 4 ft is 15.2 kg: 100 lb holds it; past 50 lb on a pedestal
+    # only with heavier cable
+    full = [CableLine.of("cat6a", 210)]
+    each = full[0].weight_kg_per_m
+    ok = check_open("sling-6x4", full)
+    assert ok.cable_kg == pytest.approx(210 * each * 1.2192, abs=0.01) and not ok.problems
+    heavy = [CableLine.custom(6.0, 180, weight_kg_per_m=0.12)]
+    assert not check_open("sling-6x4", heavy).problems
+    assert [p.kind for p in check_open("sling-6x4-pedestal", heavy).problems] == ["hook-load"]
+    assert [p.kind for p in check_open("sling-6x4", [CableLine.of("cat6a", 211)]).problems] == [
+        "hook-count"
+    ]
+
+
+def test_no_published_load_is_said():
+    (p,) = check_open("u-hook-12", [CableLine.of("cat6", 470)], name="U-1").problems
+    assert p.kind == "load-unknown" and p.warning and p.refs == ("U-1",)
+    assert not check_open("u-hook-12", []).problems
+
+
+def test_a_ring_with_no_count_fills_by_area():
+    # a 2 in ring at 40 %: 0.4 x 2027 mm2 over a 6.0 mm cable's 28.3 mm2 is 28
+    assert holds_open("bridle-ring-2", [CableLine.custom(6.0, 1)]) == 28
+    over = check_open("bridle-ring-2", [CableLine.custom(6.0, 40)])
+    assert kinds(over) == ["cable-weight", "hook-count"]
+    with pytest.raises(HookError, match="No open cable support"):
+        check_open("rope", [])
+
+
+def test_a_layout_with_hooks_and_loops_side_by_side():
+    lay = Layout(Floor("TR", rect(0, 0, 10000, 6000), ceiling_mm=3500))
+    lay.pathways += [_run("jhook-4", "Hooks"), _run("loop-2", "Loops")]
+    cables = {"Hooks": [CableLine.of("cat6a", 98)], "Loops": [CableLine.of("cat5e", 61)]}
+    hooks, loops = check_hooks(lay, cables, maker="eaton")
+    assert (hooks.name, hooks.holds, hooks.problems) == ("Hooks", 98, ())
+    assert (loops.name, loops.holds) == ("Loops", 60)
+    assert [p.kind for p in loops.problems] == ["hook-count"]

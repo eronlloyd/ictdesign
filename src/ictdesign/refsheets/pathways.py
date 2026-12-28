@@ -74,7 +74,7 @@ def support_rows() -> list[tuple[str, ...]]:
     """
     out: list[tuple[str, ...]] = []
     for p in products().values():
-        if p.carrier == "jhook" and p.spacing_m:
+        if p.slug.startswith("jhook-") and p.spacing_m:
             size = min(sizes_in(), key=lambda s: abs(in_to_mm(s) - p.width_mm))
             rated = hook_ratings(size)
             out.append((f"{size_text(size)} J-hook",
