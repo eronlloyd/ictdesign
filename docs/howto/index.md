@@ -258,6 +258,9 @@ package covers.
   building file and hall, listed by hall with their pods and fullest tray, and checked when the
   architect sends a newer model: what changed in the hall and which cabinets, trays and doors it
   affects.
+- [Size each tray tier of a planned hall](tray-tier-sizes.md): give each stacked tray tier of a
+  planned hall its own width and depth, lay one for later growth, and send the hall's cables to a
+  tray study with one option.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
