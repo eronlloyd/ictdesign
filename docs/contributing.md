@@ -428,6 +428,8 @@ uv run zensical serve
   `sys.path`, and name a file the docs offer to download by its bare name (`hall-rev-A.json`),
   as it lands in the reader's folder. A `python` block runs on its own, so give it its
   imports, including around a `--8<--` snippet. Show output exactly as Python prints it.
+  The site hides the `>>>` of a `pycon` block and leaves its output out when a reader copies it, so
+  keep both in the source.
 - The tests run them: `pycon` sessions page by page, and `python` blocks one at a time (with
   their snippets filled in), each in an empty folder holding the files in
   `docs/blog/files/`. A block that shows another library (schemdraw, on its topic page) is

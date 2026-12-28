@@ -36,6 +36,15 @@ fitter, and the 18 kW that leaves by air is cubic meters an hour to whoever move
 All three have the same form: the load divided by what each unit of flow carries. Raise the voltage or
 the temperature difference and less has to move. Most of this guide is about those two choices.
 
+!!! mep "MEP for ICT: power is a link budget turned around"
+
+    A link budget starts with what the transmitter gives and takes the losses away. A power budget starts at the load and adds: the rack's
+    120 kW, then the pumps, the fans, and what the transformers and the UPS lose. So the utility's figure is always larger than the hall's. The building's total
+    divided by its IT load is called **PUE** (power usage effectiveness). At 1.2, a hall of 20 MW needs 24 MW from the utility.
+
+    Two units look alike. **kW** is what does the work and becomes heat. **kVA** is volts times amps, which is what cables and transformers have to carry. The ratio
+    between them is the **power factor**. Modern power supplies are close to 1, so the two are nearly the same here. In an old building they may not be.
+
 ## Two ways out for the heat
 
 Air can't cool a rack like this one alone. If it took all of the heat, this much would have to pass through
@@ -65,6 +74,16 @@ forget, and is more than many whole racks used to draw.
 | **Containment** | Doors and panels that close an aisle, so cold and hot air don't mix |
 | **Pod** | Here, 32 GPU racks and their network racks, which share one compute network |
 
+## What reaches your drawing
+
+| Of the chain | What you draw because of it |
+| --- | --- |
+| Busway and tap boxes | A tray that keeps clear of them, and cords from two paths to each switch |
+| Cooling units | Fewer cabinet positions, and network ports for their controls |
+| Pipes and hoses | Trays beside them or over them, never where a leak would run |
+| Air | Closed aisles, sealed cable openings, blanking panels |
+| Meters, sensors and breakers | A network of its own, which has to work when the power doesn't |
+
 ## Who settles what
 
 | Decision | Who | What it changes |
@@ -72,7 +91,7 @@ forget, and is more than many whole racks used to draw.
 | The rack and its load | Owner | Everything after it |
 | Voltage, paths and spares | Electrical engineer | Busways, their weight and their height |
 | Coolant, its rise and spares | Mechanical engineer, with the rack's maker | Cooling units, pipes and the pods that fit |
-| Which positions stay open | Whoever draws the layout | Whether the cooling units have a place to stand |
+| Which positions stay open | You, if you draw the layout | Whether the cooling units have a place to stand |
 | What hangs over a row, and where | All of them, together | Whether it fits under the ceiling |
 
 ## What goes wrong
@@ -94,7 +113,7 @@ rule for every step in the picture is to take away what may fail, and only then 
 
 The coolant's properties are from the Open Compute Project's *Thermal Boundaries in AI Infrastructure*
 and are rows of [`cooling.toml`](../../../reference/data/cooling.md), as are those of air. The rack's
-120 kW is NVIDIA's, and [the next page](load.md) says where it comes from.
+120 kW is NVIDIA's, and [the page on the load](load.md) says where it comes from.
 
 ---
 
