@@ -136,9 +136,8 @@ has to be. How the posts are fixed to the panels, and what the floor takes sidew
 ## What this doesn't check
 
 - The slab under the pedestals. The notes give the heaviest load for the structural engineer.
-- Trays under the floor. See [Run trays under a raised floor](underfloor-pathways.md).
-- Airflow panels. The plan lays none; see
-  [Cool a room through a raised floor](raised-floor-airflow.md).
+- What runs under the floor. Trays, airflow panels and the bonding grid come with `[underfloor]`: see
+  [Plan what runs under a hall's raised floor](plan-underfloor.md).
 - Earthquake bracing of the floor.
 
 ## Learn more

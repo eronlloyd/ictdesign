@@ -156,6 +156,7 @@ page take two conductors from 6 AWG to 1/0 AWG.
 
 ## Learn more
 
+- [Plan what runs under a hall's raised floor](plan-underfloor.md): this grid laid by the hall planner.
 - [Design a building's telecom bonding](bonding.md): the busbars, backbones and their sizes.
 - [Frame a raised floor and check its loads](raised-floor.md).
 - [Run trays under a raised floor](underfloor-pathways.md).
