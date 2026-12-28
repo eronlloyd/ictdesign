@@ -520,6 +520,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         return _vertical_shape(c)
     if c.kind == "connector":
         return _splice_plates(c, d)
+    if c.kind == "reducer" and c.arm_depths_mm:
+        return _adapter_shape(c)
     if swept:
         shape = _swept_shape(c, d)
         if detail == "fine" and c.carrier == "ladder":
@@ -705,21 +707,54 @@ def _waterfall_shape(c: Component) -> Geometry:
 
 
 def _exit_shape(c: Component) -> tuple[Geometry, ...]:
-    """A fiber raceway's side exit: a hood that arches over the side wall (x = 0), closed at each
-    end, and a square tube down outside the wall."""
+    """How cords leave a fiber raceway. A side exit is a hood that arches over the side wall
+    (x = 0), closed at each end, and a tube down outside the wall. A side downspout has a flat lid
+    in the hood's place, and a downspout is a tube down from the middle of the raceway's floor."""
     from ..pathways.components import accessories
+    from ..pathways.raceways import opening_mm
 
-    wide, t, d = in_to_mm(accessories()[c.fitted[0]]["opening_in"]), SHEET_MM * 1.5, c.depth_mm
-    far, h = wide + 2 * t, wide / 2 + t
+    row, t, d = accessories()[c.fitted[0]], SHEET_MM * 1.5, c.depth_mm
+    long, across = opening_mm(c.fitted[0], c.product.width_mm, c.product.depth_mm)
+    far, h = across + 2 * t, long / 2 + t
+    under = "hood_in" not in row and c.fitted[0] == "downspout"
+    mid = 0.0 if under else far / 2
+    tube = _hollow([(x + mid, y) for x, y in _loop(far, 2 * h, False)],
+                   [(x + mid, y) for x, y in _loop(across, long, False)],
+                   -across, 0.0 if under else d, True)  # fmt: skip
+    if under:
+        return (tube,)
+    if "hood_in" not in row:
+        return (_across([(0.0, d), (far, d), (far, d + t), (0.0, d + t)], -h, h), tube)
+    high = in_to_mm(row["hood_in"])
     turns = [math.pi * i / 16 for i in range(17)]
-    outer = [(far * math.cos(a), d + far * math.sin(a)) for a in turns]
-    inner = [((far - t) * math.cos(a), d + (far - t) * math.sin(a)) for a in reversed(turns)]
-    ring = _loop(far, 2 * h, False)
-    tube = _hollow([(x + far / 2, y) for x, y in ring],
-                   [(x + far / 2, y) for x, y in _loop(wide, wide, False)],
-                   -wide, d, True)  # fmt: skip
+    outer = [(far * math.cos(a), d + high * math.sin(a)) for a in turns]
+    inner = [((far - t) * math.cos(a), d + (high - t) * math.sin(a)) for a in reversed(turns)]
     return (_across([*outer, *inner], -h, h), _across(outer, -h, t - h), _across(outer, h - t, h),
             tube)  # fmt: skip
+
+
+def _adapter_shape(c: Component) -> tuple[Geometry, ...]:
+    """An adapter between two sizes of raceway: a floor and two side walls that run straight from
+    one size to the other. Its first arm is along x."""
+    from .write import _extrude
+
+    (w1, w0), (d1, d0) = c.arm_widths_mm, c.arm_depths_mm
+    r, t = c.reach_mm, SHEET_MM * 2
+
+    def wall(side: float) -> Geometry:
+        def at(p: tuple[float, float], f: float) -> Point3:
+            half, deep = (w0 + (w1 - w0) * f) / 2, d0 + (d1 - d0) * f
+            y = half - t * (1 - p[0]) if side > 0 else t * p[0] - half
+            return _r(r * (2 * f - 1)), _r(y), _r(deep * p[1])
+
+        points, faces = _extrude([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], [], at)
+        return Geometry("mesh", points=tuple(points),
+                        faces=tuple((tuple(o), tuple(tuple(h) for h in hs))
+                                    for o, hs in faces))  # fmt: skip
+
+    floor = [(-r, -w0 / 2), (r, -w1 / 2), (r, w1 / 2), (-r, w0 / 2)]
+    return (Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in floor), z0=0.0,
+                     dz=_r(SHEET_MM * 3)), wall(1.0), wall(-1.0))  # fmt: skip
 
 
 def _waterfall_ring(step_deg: float = 7.5) -> list[tuple[float, float]]:
@@ -1128,9 +1163,10 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
             ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
             fports = []
             if c.kind not in ("waterfall", "blind-end"):
-                h = c.reach_mm if c.vertical else max(c.reach_mm, c.width_mm / 2)
+                h = c.reach_mm if c.vertical or c.arm_depths_mm else max(c.reach_mm, c.width_mm / 2)
                 # h: each arm's mouth, where a segment joins
                 for n, (ux, uy) in enumerate(c.arms, 1):
+                    h = c.reach_along((ux, uy)) if c.arm_reaches_mm else h
                     wx, wy = x + ux * h, y + uy * h
                     lx, ly = _local(ax, (ux * h, -uy * h))
                     fports.append(port(c.key, n, (_r(lx), _r(ly), 0.0), _xyz(wx, wy, z), c))
