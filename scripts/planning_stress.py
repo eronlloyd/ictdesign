@@ -194,16 +194,16 @@ CASES = [
     ),
     Case(
         "I11",
-        "18,432 GB200 GPUs: past the reference fabric",
+        "73,728 GB200 GPUs: past three tiers",
         "Twice the largest GB200 "
-        "SuperPOD the fabric data describes. The package should refuse it with a reason, not "
+        "fabric three tiers of its switches hold. The package should refuse it with a reason, not "
         "crash or return a wrong plan.",
         Requirement(
-            "I11 GB200 18432 F3",
+            "I11 GB200 73728 F3",
             system="dgx-gb200",
-            gpus=18432,
+            gpus=73728,
             availability="F3",
-            utility_kw=90000,
+            utility_kw=360000,
             phases=4,
         ),
         limit=True,

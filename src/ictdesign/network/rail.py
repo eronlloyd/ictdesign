@@ -10,7 +10,13 @@ repeats all of it once per plane, each GPU with a port in each.
 
 Two tiers put every leaf under one set of spines. Three tiers, as the DGX GB200 SuperPOD
 does, give each rail of each SU its own spine-leaf group (SLG) and join the SLGs through core
-groups: core group *g* holds the *g*-th spine of every SLG.
+groups: core group *g* holds the *g*-th spine of every SLG. NVIDIA publishes that design up to
+16 SUs. Past the largest size a generation is published for, ``superpod(…, extend=True)`` keeps
+the same scheme and lets an SLG take one rail of several SUs (``sus_per_group``), which leaves
+the core groups fewer SLGs to join. That is this library's extension, not NVIDIA's design:
+
+>>> fabric_counts(superpod("dgx-b200", 32, extend=True)).cores
+128
 
 ``rail_optimized`` builds it as a ``network.topology.Topology``, each device in a rack, so
 ``topology.fiber_runs`` can add up the fiber between racks and ``topology.group`` (with
@@ -27,7 +33,7 @@ the UFM, which takes one node's place):
 
 from dataclasses import dataclass
 from math import ceil
-from typing import Any
+from typing import Any, NamedTuple
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -75,10 +81,43 @@ def spine_count(leaves: int, uplinks: int, spine_ports: int) -> int:
     return s
 
 
+class _Groups(NamedTuple):
+    """How a three-tier fabric is grouped, in one plane."""
+
+    sus: int  # the SUs whose leaves on one rail an SLG takes
+    slgs: int  # on each rail
+    spines: int  # in each SLG, and so the core groups
+    cores: int  # in each core group
+
+
+def _grouped(sus: int, per_group: int, *, rails: int, leaves_per_rail: int, per_leaf: int,
+             spine_ports: int) -> _Groups:  # fmt: skip
+    """The fewest spines and cores for SLGs of ``per_group`` SUs."""
+    leaves = leaves_per_rail * per_group
+    spines = spine_count(leaves, per_leaf, spine_ports // 2)
+    slgs = ceil(sus / per_group)
+    cores = spine_count(slgs * rails, leaves * per_leaf // spines, spine_ports)
+    return _Groups(per_group, slgs, spines, cores)
+
+
+def _fewest_switches(sus: int, **sizes: int) -> _Groups | None:
+    """The grouping of ``sus`` SUs with the fewest spines and cores, then the smallest SLGs;
+    None when no grouping holds them."""
+    found = []
+    for per_group in range(1, min(sus, sizes["spine_ports"]) + 1):
+        try:
+            g = _grouped(sus, per_group, **sizes)
+        except RailError:
+            continue
+        found.append((g.spines * (sizes["rails"] * g.slgs + g.cores), per_group, g))
+    return min(found)[2] if found else None
+
+
 def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float = 400,
                    leaf_ports: int = 64, spine_ports: int | None = None,
                    leaves_per_rail: int = 1, planes: int = 1, tiers: int = 2,
-                   spines: int | None = None, optic: str = "", media: str = "mmf-om4",
+                   sus_per_group: int = 1, spines: int | None = None, optic: str = "",
+                   media: str = "mmf-om4",
                    management_links: int = 0, nodes_per_rack: int = 4,
                    name: str = "Compute fabric") -> Topology:  # fmt: skip
     """A rail-optimized, non-blocking fabric of ``nodes``, ``nodes_per_su`` to a scalable
@@ -86,13 +125,15 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
     ``leaves_per_rail`` leaves on each rail, of ``leaf_ports``, each taking its share of the
     SU's nodes and as many uplinks; the spines (and core switches) have ``spine_ports``, the
     leaves' by default. ``tiers=3`` gives each rail of each SU its own spines, joined by core
-    groups. ``spines`` sets the spines per plane of a two-tier fabric instead of the fewest.
-    Links carry ``optic`` (a port of ``data/transceivers.toml``) and ``media``.
+    groups; ``sus_per_group`` lets that many SUs share them. ``spines`` sets the spines per
+    plane of a two-tier fabric instead of the fewest. Links carry ``optic`` (a port of
+    ``data/transceivers.toml``) and ``media``.
 
     ``management_links`` links a fabric manager (NVIDIA's UFM) to the last SU's leaves, one
     rail each. Devices stand in racks: nodes ``nodes_per_rack`` to a rack (``SU1-R01`` …),
     each SU's leaves in its network rack (``SU1-NET``), a three-tier SU's spines in
-    ``SU1-SPINE``, and the spines or cores in ``SPINE`` or ``CORE`` (one per plane, ``-P1``).
+    ``SU1-SPINE`` (``SLG1-SPINE`` where SUs share them), and the spines or cores in ``SPINE``
+    or ``CORE`` (one per plane, ``-P1``).
     Raises ValueError when a leaf cannot take its nodes and uplinks, or the manager has no
     free port.
 
@@ -116,6 +157,8 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
         How many parallel planes.
     tiers
         2, or 3 for spines per rail of each SU joined by core groups.
+    sus_per_group
+        The SUs that share each rail's spines in three tiers. The last group may have fewer.
     spines
         The spines per plane of a two-tier fabric; None for the fewest.
     optic
@@ -141,6 +184,8 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
                          "leaves per rail.")  # fmt: skip
     if tiers not in (2, 3):
         raise RailError("A rail-optimized fabric has two tiers or three.")
+    if sus_per_group < 1 or (sus_per_group > 1 and tiers == 2):
+        raise RailError("sus_per_group is 1 or more, and more than 1 only in three tiers.")
     per_leaf = nodes_per_su // leaves_per_rail
     if 2 * per_leaf > leaf_ports:
         raise RailError(f"A non-blocking leaf of {leaf_ports} ports takes at most "
@@ -171,20 +216,27 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
             t.devices += [Device(n, "spine", location=f"SPINE{tag}") for n in names]
             t.links += [link(leaf, sp, per_leaf // s) for leaf in leaves.values() for sp in names]
         else:
-            s = spine_count(leaves_per_rail, per_leaf, spine_ports // 2)
-            down = leaves_per_rail * per_leaf // s  # each spine's links down, and as many up
-            cores = spine_count(sus * rails, down, spine_ports)
+            _, slgs, s, cores = _grouped(
+                sus, sus_per_group, rails=rails, leaves_per_rail=leaves_per_rail,
+                per_leaf=per_leaf, spine_ports=spine_ports)  # fmt: skip
             for g in range(1, s + 1):
                 t.devices += [Device(f"{pre}core{g}-{c}", "super-spine", location=f"CORE{tag}")
                               for c in range(1, cores + 1)]  # fmt: skip
-            for su in range(1, sus + 1):
+            unit = "su" if sus_per_group == 1 else "slg"
+            for slg in range(1, slgs + 1):
+                last = min(slg * sus_per_group, sus)
+                members = range((slg - 1) * sus_per_group + 1, last + 1)
+                down = len(members) * leaves_per_rail * per_leaf // s  # each spine's links down
+                place = f"{unit.upper()}{slg}-SPINE{tag}"
+                up = ceil(down / cores)  # to each core: as many up in all, or more
                 for r in range(1, rails + 1):
                     for g in range(1, s + 1):
-                        sp = f"{pre}su{su}-r{r}-spine{g}"
-                        t.devices.append(Device(sp, "spine", location=f"SU{su}-SPINE{tag}"))
+                        sp = f"{pre}{unit}{slg}-r{r}-spine{g}"
+                        t.devices.append(Device(sp, "spine", location=place))
                         t.links += [link(leaves[(su, r, k)], sp, per_leaf // s)
+                                    for su in members
                                     for k in range(1, leaves_per_rail + 1)]  # fmt: skip
-                        t.links += [link(sp, f"{pre}core{g}-{c}", down // cores)
+                        t.links += [link(sp, f"{pre}core{g}-{c}", up)
                                     for c in range(1, cores + 1)]  # fmt: skip
 
     for su in range(1, sus + 1):
@@ -211,11 +263,34 @@ def superpods() -> dict[str, dict]:
     return by_slug("superpods", "superpod")
 
 
-def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw: Any) -> Topology:
+def _published_sus(row: dict) -> int:
+    """The most SUs a row's own tiers hold, with one SU to an SLG."""
+    per_leaf = row["nodes_per_su"] // row["leaves_per_rail"]
+    sus = 0
+    while True:
+        try:
+            if row["tiers"] == 2:
+                leaves = (sus + 1) * row["rails"] * row["leaves_per_rail"]
+                spine_count(leaves, per_leaf, row["switch_ports"])
+            else:
+                _grouped(sus + 1, 1, rails=row["rails"], leaves_per_rail=row["leaves_per_rail"],
+                         per_leaf=per_leaf, spine_ports=row["switch_ports"])  # fmt: skip
+        except RailError:
+            return sus
+        sus += 1
+
+
+def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, extend: bool = False,
+             **kw: Any) -> Topology:  # fmt: skip
     """The compute fabric of an NVIDIA DGX SuperPOD generation (a row of
     ``data/superpods.toml``) at ``sus`` scalable units, or at ``nodes`` nodes; ``**kw``
     overrides the row (``spines=9``, ``nodes_per_rack=4``). Where the generation has a UFM,
     it takes one node's place, as NVIDIA's designs do.
+
+    A generation's tiers hold only so many SUs. ``extend=True`` builds larger ones in three
+    tiers, with one rail of several SUs to a spine-leaf group: the grouping with the fewest
+    switches. No reference architecture gives counts for those sizes, so have the network's
+    designer confirm them. Sizes the generation holds are built the same either way.
 
     Parameters
     ----------
@@ -225,6 +300,8 @@ def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw: Any) ->
         How many scalable units.
     nodes
         How many nodes, instead of ``sus``.
+    extend
+        Whether to go past the size the generation's own tiers hold.
     **kw
         Fields of the row to override.
 
@@ -232,6 +309,11 @@ def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw: Any) ->
     -------
     Topology
         The compute fabric.
+
+    Raises
+    ------
+    RailError
+        When the fabric can't hold that many nodes; the message says how many it holds.
 
     Examples
     --------
@@ -249,7 +331,25 @@ def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw: Any) ->
     args.update(kw)
     if nodes is None:
         nodes = sus * row["nodes_per_su"] - (1 if args["management_links"] else 0)
-    return rail_optimized(nodes, name=f"{row['name']}, compute fabric", **args)
+    name = f"{row['name']}, compute fabric"
+    own = {"tiers", "sus_per_group", "nodes_per_su", "rails", "leaves_per_rail", "leaf_ports",
+           "spine_ports", "spines"}  # fmt: skip
+    sus, most = ceil(nodes / args["nodes_per_su"]), 0 if own & kw.keys() else _published_sus(row)
+    if most and sus > most:
+        holds = f"{row['name']} holds {most} SUs ({most * row['nodes_per_su']:,} nodes)"
+        if not extend:
+            raise RailError(f"{holds} in {args['tiers']} tiers, not {sus}: no spine count spreads "
+                            "more uplinks evenly.")  # fmt: skip
+        groups = _fewest_switches(
+            sus, rails=args["rails"], leaves_per_rail=args["leaves_per_rail"],
+            per_leaf=args["nodes_per_su"] // args["leaves_per_rail"],
+            spine_ports=args["leaf_ports"])  # fmt: skip
+        if groups is None:
+            raise RailError(f"{sus} SUs of {row['name']} are too many for three tiers of "
+                            f"{args['leaf_ports']}-port switches.")  # fmt: skip
+        args.update(tiers=3, sus_per_group=groups.sus)
+        name += ", extended"
+    return rail_optimized(nodes, name=name, **args)
 
 
 @dataclass(frozen=True, slots=True)
@@ -319,8 +419,8 @@ def fabric_counts(t: Topology, ports_per_module: int = 2,
 
 def by_su(device: Device) -> str:
     """A ``topology.group`` key for a fabric from ``rail_optimized``: each SU's nodes, each
-    SU's leaves (and, in three tiers, spines), the spines or cores, the fabric manager, and
-    each plane apart.
+    SU's leaves (and, in three tiers, spines, or a spine-leaf group's), the spines or cores,
+    the fabric manager, and each plane apart.
 
     Parameters
     ----------
@@ -343,7 +443,7 @@ def by_su(device: Device) -> str:
         return "UFM"
     plane = device.location.rsplit("-P", 1)[1] if "-P" in device.location else ""
     pre = f"P{plane} " if plane else ""
-    su = device.location.split("-")[0] if device.location.startswith("SU") else ""
+    su = device.location.split("-")[0] if device.location.startswith(("SU", "SLG")) else ""
     kind = {"leaf": "leaves", "spine": "spines", "super-spine": "cores"}.get(device.tier,
                                                                             "nodes")  # fmt: skip
     label = f"{pre}{su} {kind}".strip() if su else f"{pre}{kind}"

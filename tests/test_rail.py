@@ -99,6 +99,58 @@ def test_every_superpod_builds_and_is_non_blocking():
         assert row["source"]
 
 
+# Extended past the published sizes: SUs, leaves, spines, cores. By hand, a full three-tier fat
+# tree of k-port switches has a leaf for every k/2 node ports, as many spines and half as many
+# cores: 32 SUs of 32 nodes and 8 rails are 8,192 ports, so 256, 256 and 128 at k = 64.
+EXTENDED = [("dgx-b200", 32, 256, 256, 128), ("dgx-b200", 256, 2048, 2048, 1024),
+            ("dgx-gb200", 32, 1024, 576, 288), ("dgx-gb300", 32, 256, 256, 144)]  # fmt: skip
+
+
+@pytest.mark.parametrize(("slug", "sus", "leaves", "spines", "cores"), EXTENDED)
+def test_extended_past_the_published_sizes(slug, sus, leaves, spines, cores):
+    t = superpod(slug, sus, extend=True)
+    c = fabric_counts(t)
+    assert (c.leaves, c.spines, c.cores) == (leaves, spines, cores)
+    assert c.spine_links == c.core_links  # non-blocking, and no port spare
+    assert t.name.endswith("extended")
+
+
+def test_sus_that_share_spines_group_together():
+    names = {d.name for d in group(superpod("dgx-gb200", 32, extend=True), by_su).devices}
+    assert {"Cores", "SLG1 spines", "SU1 leaves", "SU32 nodes"} <= names
+
+
+@pytest.mark.parametrize("slug", superpods())
+@pytest.mark.parametrize("sus", [19, 21, 37, 64])
+def test_extended_fabrics_are_non_blocking_and_fit_their_switches(slug, sus):
+    t = superpod(slug, sus, extend=True)
+    tier = {d.name: ("server", "leaf", "spine", "super-spine").index(d.tier) for d in t.devices}
+    up, down = dict.fromkeys(tier, 0), dict.fromkeys(tier, 0)
+    for k in t.links:
+        low, high = sorted((k.a, k.b), key=tier.get)
+        up[low] += k.count
+        down[high] += k.count
+    for name, level in tier.items():
+        if level:
+            assert up[name] + down[name] <= superpods()[slug]["switch_ports"], name
+        if level in (1, 2):
+            assert up[name] >= down[name] > 0, name
+
+
+def test_extend_leaves_the_published_sizes_alone():
+    for slug, sus in (("dgx-b200", 4), ("dgx-b200", 8), ("dgx-gb200", 16), ("dgx-gb300", 18)):
+        assert superpod(slug, sus, extend=True) == superpod(slug, sus)
+
+
+def test_too_large_says_how_many_it_holds():
+    with pytest.raises(ValueError, match=r"holds 8 SUs \(256 nodes\) in 2 tiers, not 9"):
+        superpod("dgx-b200", 9)
+    with pytest.raises(ValueError, match="too many for three tiers of 64-port"):
+        superpod("dgx-b200", 257, extend=True)
+    with pytest.raises(ValueError, match="sus_per_group"):
+        rail_optimized(64, nodes_per_su=32, sus_per_group=2)
+
+
 def test_superpod_unknown_and_too_big():
     with pytest.raises(KeyError, match="No SuperPOD"):
         superpod("dgx-a100")
