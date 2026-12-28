@@ -22,6 +22,7 @@ from ictdesign.planning.floor.pods import PodRacks, pod_plans
 from ictdesign.planning.floor.racking import fit_racking
 from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 from ictdesign.planning.floor.rules import RuleError
+from ictdesign.planning.power_cooling import RackLoad, Services, power_and_cooling
 from ictdesign.spaces.containment import close_aisles
 from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, RackGroup, rect
 from ictdesign.spaces.racks import Rack, rack_type
@@ -143,6 +144,23 @@ def test_rods_through_a_busway_are_a_warning():
         room.floor, keepouts=[bar]))) if p.kind == "overhead-clash"]  # fmt: skip
     assert (found.severity, found.refs) == ("warning", ("Trapeze under Tray", "Main"))
     assert "Hang it elsewhere" in found.message
+
+
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize("paths", [4, 8])
+@pytest.mark.parametrize("off_mm", [130, -130])
+def test_a_planned_rows_rods_pass_its_busways(turned, paths, off_mm):
+    room = hall(turned=turned)
+    # The planner lays a tray off the cabinets' center, over which it centers the busways.
+    for n, center in enumerate((2035, 4905), 1):
+        ends = ((700, center + off_mm), (5700, center + off_mm))
+        room.pathways.append(Pathway(f"Row {n} tray", tuple((y, x) for x, y in ends) if turned
+                                     else ends, 609.6, 2700))  # fmt: skip
+    made = power_and_cooling(room, [RackLoad("*", 30)], [], services=Services(paths=paths)).layout
+    assert sum(w.service == "power" for w in made.pathways) == 2 * paths
+    alone = [o for o in over_floor(made) if o.kind == "support" and len(o.holds) == 1]
+    assert alone  # some trapezes hold the tray by itself, under the busways
+    assert not [p for p in check_overhead(made) if p.kind == "overhead-clash"]
 
 
 @pytest.mark.parametrize(("low", "warned"), [(3400, False), (2900, True)])

@@ -52,11 +52,11 @@ Row 7:
 ```
 
 <!-- output: d as overhead-section.svg -->
-![Rows 3, 7 and 11 from the side: a tray on trapezes over each with four busways above it, two coolant pipes under the tray of Row 7, the closed cold aisle's roof, clear heights as dimensions, and tables of what is there, the clear heights and three problems](images/overhead-section.svg)
+![Rows 3, 7 and 11 from the side: a tray on trapezes over each with four busways above it, two coolant pipes under the tray of Row 7, the closed cold aisle's roof, clear heights as dimensions, and tables of what is there and the clear heights](images/overhead-section.svg)
 
 What the cut goes through is solid. What stands behind it is pale, up to `beyond_mm` back: here, the trapezes
 that hold the trays and the busways. Each number is a line in the table below, with heights over the
-finished floor. What a check found is outlined in red.
+finished floor. What a check finds is outlined in red; here it finds nothing.
 
 Leave `row` out to cut the row with the most over it.
 
@@ -85,15 +85,28 @@ into. Over an aisle it is measured from the floor. A trapeze counts too: its rod
 
 ```pycon
 >>> from ictdesign.planning.floor.overhead import check_overhead
->>> problems = check_overhead(hall)
->>> len(problems)
-18
->>> print(problems[0])
-warning (overhead-clash): Trapeze under Row 1 tray runs into Row 1 busway D1. Hang it elsewhere, or hold them from one.
+>>> check_overhead(hall)
+[]
 ```
 
-The planner places a row's tray and its busways separately. Where a trapeze holds the tray alone, one of its
-rods comes up through a busway. Hold both from one wider trapeze there, or shift one of them.
+Nothing does here. The planner places a row's tray and its busways separately, and their supports don't
+always line up, so some trapezes hold the tray alone, under the busways. Where a rod of one would go up
+through a busway, its strut is [wide enough to pass it](pathway-assemblies.md#trays-that-share-a-trapeze).
+
+Now hang a light over Row 7, at the height of its pipes:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.spaces.floor import Keepout, rect
+>>> light = Keepout(
+...     "Light 1", rect(20000, 5800, 1200, 300), kind="lighting", z_min_mm=2300, z_max_mm=2400
+... )
+>>> lit = replace(hall, floor=replace(hall.floor, keepouts=[*hall.floor.keepouts, light]))
+>>> for problem in check_overhead(lit):
+...     print(problem)
+error (overhead-clash): Row 7 coolant supply runs into Light 1.
+error (overhead-clash): Row 7 coolant return runs into Light 1.
+```
 
 A trapeze in the way is a warning, because it can move. A run through a duct, a light or a pipe is an error.
 `tray-access` warns of anything over a tray that leaves too little room to lay cables in it.
