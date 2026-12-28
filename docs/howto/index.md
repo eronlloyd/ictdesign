@@ -262,6 +262,9 @@ package covers.
 - [Size each tray tier of a planned hall](tray-tier-sizes.md): give each stacked tray tier of a
   planned hall its own width and depth, lay one for later growth, and send the hall's cables to a
   tray study with one option.
+- [Open a hall in phases](open-a-hall-in-phases.md): say which pods of a planned hall go in when,
+  then get the tray fills, the cables to buy, the power and the way in for each phase, and one plan
+  of each side by side.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

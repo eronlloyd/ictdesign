@@ -45,6 +45,7 @@ from .hall_wifi import add_access_points
 from .lights import add_lights
 from .open_floor import floor_left_m2
 from .overhead import check_overhead, clear_heights, over_floor
+from .phases import buildout
 from .pod_cables import add_fills, cabling
 from .raised import add_raised
 from .rows import Spacing
@@ -70,6 +71,7 @@ if TYPE_CHECKING:
     from .hall_file import HallFile
     from .hall_wifi import WirelessPlan
     from .lights import LightPlan
+    from .phases import Buildout, PhaseEnd
     from .pod_cables import PodCabling
     from .pods import PodPlan
     from .racking import RackingFit
@@ -99,7 +101,8 @@ class Finished:
     for none or, with the reason in ``why``, when none works. ``problems`` are what is wrong with
     its reserved areas. ``cameras``, ``wireless`` and ``lights`` are None when it asks
     for none, and on every layout but the best, the only one they are worked out for. So are
-    ``raised``, the raised floor to lay, and ``under``, what runs under it."""
+    ``raised``, the raised floor to lay, ``under``, what runs under it, and ``buildout``, the phases
+    it opens in."""
 
     design: Design
     layout: Layout
@@ -111,6 +114,7 @@ class Finished:
     lights: LightPlan | None = None
     raised: RaisedHall | None = None
     under: UnderfloorHall | None = None
+    buildout: Buildout | None = None
 
 
 def finish(hall: HallFile, designs: Iterable[Design],
@@ -153,7 +157,10 @@ def finish(hall: HallFile, designs: Iterable[Design],
     if hall.racking:
         alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
         out = [m for _, tied in alike for m in sorted(tied, key=by_racking)]
-    return [_with_floor(hall, _with_devices(hall, m)) for m in out[:1]] + out[1:]
+    best = [_with_floor(hall, _with_devices(hall, m)) for m in out[:1]]
+    if hall.buildout:
+        best = [replace(m, buildout=buildout(hall, m, rules)) for m in best]
+    return best + out[1:]
 
 
 def _with_floor(hall: HallFile, made: Finished,
@@ -231,7 +238,11 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
         layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
         the ``corridors`` and the ``shared_tray_m``, and the pods that losing one tray or fitting
-        ``cut_off`` from both. ``overhead`` is the ``row`` of the best layout with the least room
+        ``cut_off`` from both. When it opens in phases, ``phases`` says how the best layout stands
+        at the end of each: ``pods``, ``cabinets`` and ``cables`` with the ``new_`` ones among them,
+        the ``tray`` nearest its limit, the ``cables_to_buy``, the power and the heat when the file
+        gives loads, the ``average_kn_m2`` on the floor when it has a structure, the ``ways`` in
+        and the ``problems``. ``overhead`` is the ``row`` of the best layout with the least room
         over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
@@ -273,7 +284,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if hall.ceiling:
             ceilings = hall.ceilings(closed)
             notes += _ceiling(ceilings)
-        routes = hall.equipment_routes(closed)
+        built = made[0].buildout
+        routes = built.routes if built else hall.equipment_routes(closed)
         notes += _moved(hall, routes)
         floored = _with_floor(hall, made[0], routes)
         if up := floored.raised:
@@ -288,6 +300,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         doors, said = _doors(hall, rules, closed)
         notes += said
         notes += _hung(made[0])
+        if built:
+            floor["phases"] = [_phase(built, end) for end in built.ends]
+            notes += [p.message for p in built.problems]
     return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
             "most_pods_possible": found.at_most,
             "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
@@ -352,6 +367,28 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     if made.wireless:
         add_access_points(d, made.wireless, signal=False)
     return d
+
+
+def _phase(built: Buildout, end: PhaseEnd) -> dict[str, Any]:
+    """How the hall stands at the end of a phase, as plain data."""
+    f, p = end.fullest, end.power
+    return {
+        "phase": end.number, "name": end.name, "date": end.date, "pods": list(end.pods),
+        "new_pods": list(end.new_pods), "cabinets": end.cabinets,
+        "new_cabinets": end.new_cabinets, "cables": end.cables, "new_cables": end.new_cables,
+        **({"tray": f.pathway, "tray_tier": f.tier, "fill_pct": f.fill_pct,
+            "limit_pct": f.limit_pct} if f else {}),
+        "trays_laid": list(end.trays),
+        "cables_to_buy": [asdict(x) for x in built.bill(end.number).summary()],
+        **({"it_kw": p.it_kw, "liquid_kw": p.liquid_kw, "air_kw": p.air_kw,
+            "without_load": len(p.unknown)} if p else {}),
+        **({"average_kn_m2": end.loads.average_kn_m2, "loads_ok": end.loads.ok}
+           if end.loads else {}),
+        "ways": [{"load": w.load, "door": w.route.door if w.route else None,
+                  "length_m": round(w.route.length_m, 2) if w.route else None,
+                  "past_live_pods": list(w.pods)} for w in end.ways],
+        "problems": [x.message for x in end.problems],
+    }  # fmt: skip
 
 
 def _under(d: Drawing, said: str) -> None:
