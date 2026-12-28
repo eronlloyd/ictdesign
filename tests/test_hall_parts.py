@@ -152,3 +152,16 @@ def test_the_command_writes_both(folder, made, capsys):
 def test_the_command_needs_a_folder_for_them(folder, capsys):
     assert main(["hall-plan", str(folder / "hall.toml"), "--model"]) == 2
     assert "--model needs --out" in capsys.readouterr().err
+
+
+def test_the_model_draws_the_shared_trapezes_that_the_list_counts(made):
+    m = model(made[0], share=True)
+    drawn = collections.Counter()
+    for e in m.elements:
+        hardware = dict(dict(e.psets).get("ICT_Hardware", ()))
+        for part, (_, n) in hardware.items():
+            drawn[part] += n
+    listed = {row[2]: row[0] for row in materials(made[0], share=True)}
+    on_rods = sum(2 for h in hung(made[0]) if h.frame)  # a device's rods have no hardware counted
+    assert drawn["generic:beam-clamp-3-8"] + on_rods == listed["generic:beam-clamp-3-8"]
+    assert any(e.key.startswith("trapeze:") for e in m.elements)
