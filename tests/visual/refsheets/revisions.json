@@ -4,8 +4,8 @@
     "digest": "8a0cc34c22eec428ba7bc4470eb042e48655ed95747a06a61ab8c418db72997b"
   },
   "a-door-wired": {
-    "revision": 3,
-    "digest": "f868eab18ab8853313253d41341fb18d87aa73d9eff9ec261517127756d2eec6"
+    "revision": 4,
+    "digest": "335566b56ee235936edbc5b6f8d1123a527b9249a2451f5dd78780628f960bb6"
   },
   "aerial-clearances": {
     "revision": 3,
@@ -20,8 +20,8 @@
     "digest": "3d170cd455b60fc97e6a168d961d72ff82e36c86f6293f7ff339f6b90cd2a43e"
   },
   "bend-radius": {
-    "revision": 4,
-    "digest": "8243fa7087790580db5cf77c6d934c575ab271a2a3b1f5bb652a023aff688e18"
+    "revision": 5,
+    "digest": "35deb161940dafc548795a063e94d432fb9bb76327b9569a09838dfc81119296"
   },
   "bonding-riser": {
     "revision": 4,
@@ -108,12 +108,12 @@
     "digest": "94824dd1ee3a96d7d0c457f7a47bef059bb0568d6577dd7612d3491f59776e8d"
   },
   "duct-banks": {
-    "revision": 3,
-    "digest": "7a840b0774a18a0614011c3ae83845aa36642d9305be5471ae0955773f5c6c97"
+    "revision": 4,
+    "digest": "bd26a0d92dfc616e2239d9df0d05ffd34becc437398ca29362d2531f9c210fb3"
   },
   "dwdm-grids": {
-    "revision": 4,
-    "digest": "a57e93a30aef5dfc66ffcaac9ee084df774e9f8cb22ee5e7a640b19584bf0b24"
+    "revision": 5,
+    "digest": "945d0719fe6469b3f1f3a23d0c6664f6a5da93857b0ae2599b7c570cc61b2094"
   },
   "end-face-zones": {
     "revision": 3,
@@ -148,8 +148,8 @@
     "digest": "7cb90c48e1a83403b490548d2c417f86350ae8933e87c17e644e16ee207c4225"
   },
   "horizontal-cabling": {
-    "revision": 3,
-    "digest": "e47e081179f09278b41086c9c4d1952ca0560145d19f45a843931f6bfa0825a2"
+    "revision": 4,
+    "digest": "99cd546e85ac083daa0aec6367298a5f39b2a1c286d13688810f21ffc64f04f9"
   },
   "horizontal-pathways": {
     "revision": 4,
@@ -220,8 +220,8 @@
     "digest": "f23ae9072f1fa629e1a92a5bb9ba2e4c0462cf7231718506734a325ebd266867"
   },
   "rack-anatomy": {
-    "revision": 3,
-    "digest": "6c63a41a4e4480d1b1527c7e089435d3e64dce9f19a85ab4ff937f51dc2198af"
+    "revision": 4,
+    "digest": "24ef0d65017597edfaa075feb65b65ec217a9cb02bed0962108251cd7fd7085a"
   },
   "radio-bands": {
     "revision": 3,

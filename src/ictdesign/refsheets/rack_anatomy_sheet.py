@@ -307,5 +307,5 @@ def rack_anatomy() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(dimension_table(),),
         category="Pathways and spaces",
-        revision=3,  # r3: IBM Plex and the new logo
+        revision=4,  # r4: lines end inside their arrowheads
     )

@@ -2,6 +2,7 @@
 
 import doctest
 from collections import Counter
+from dataclasses import replace
 
 import pytest
 
@@ -127,6 +128,11 @@ def test_racking_posts_go_through_to_the_slab():
         post = next(e for e in model.elements if e.ifc_class == "IfcColumn")
         assert post.geometry[0].box[2] == -600
         assert post.geometry[0].box[5] == 3200
+    room.racking[:] = [replace(steel, footing="panels")]
+    post = next(
+        e for e in ifc_model(room, raised_floor=floor).elements if e.ifc_class == "IfcColumn"
+    )
+    assert post.geometry[0].box[2] == 0 and post.geometry[0].box[5] == 2600
 
 
 def test_a_floor_of_another_height_is_refused():
