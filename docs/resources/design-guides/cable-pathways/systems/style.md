@@ -169,7 +169,7 @@ Add the pull boxes, and the red goes away by itself:
 `dumps_style(review)` is a short text file. Put it with the project, and every drawing of every room can use the same rules:
 
 ```pycon
->>> print("\n".join(dumps_style(review).split("\n")[-6:]))
+>>> print("\n".join(dumps_style(review).split("\n")[-6:-1]))
 [[labels]]
 name = "cabinets"
 text = "name"

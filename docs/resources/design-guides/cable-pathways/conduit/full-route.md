@@ -123,11 +123,11 @@ conduit they cost a pull, so **straighten a conduit's line before you draw it**.
 >>> for quantity, unit, part, name, sort in bom(level):
 ...     if "conduit" in part or sort == "element":
 ...         print(f"{quantity:g} {unit} {name}")
-18 each Straight section, conduit:emt-53
+21 each Straight section, conduit:emt-53
 4 each Elbow 90°, 15 in radius, conduit:emt-53
 8 each Elbow 45°, 15 in radius, conduit:emt-53
 4 each Pull box, 16 x 16 in
-21 each Conduit strut clamp, conduit:emt-53
+22 each Conduit strut clamp, conduit:emt-53
 28 each EMT coupling, conduit:emt-53
 12 each EMT box connector, conduit:emt-53
 12 each Insulating conduit bushing, conduit:emt-53

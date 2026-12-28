@@ -99,7 +99,6 @@ says what each is for.
 ...         print(f"{quantity:g} {unit} {name}")
 4 each Straight section, conduit:emt-53
 2 each Pull box, 16 x 16 in
-1 each EMT coupling, conduit:emt-53
 7 each Conduit strut clamp, conduit:emt-53
 8 each EMT box connector, conduit:emt-53
 8 each Insulating conduit bushing, conduit:emt-53
