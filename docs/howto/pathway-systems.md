@@ -164,3 +164,6 @@ the change of level becomes vertical bends:
 
 <!-- output: d as pathway-systems-edited.svg -->
 ![The same room after the edits: the Row A branch moved 1.2 m east and the Main drop to the MDA lowered to 2400 mm as its own piece, still blue as part of T-1](images/pathway-systems-edited.svg)
+
+A system with no branches can also say how many degrees its bends add up to:
+[Add up the bends of a conduit run](total-bend.md).

@@ -94,6 +94,9 @@ package covers.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.
+- [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
+  points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
+  and put in a table.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.

@@ -50,6 +50,9 @@ system, and the change of level between them becomes the vertical fittings
 >>> t1.pathway_names
 ('Main', 'Main~2', 'Row A')
 
+**Bends**: ``System.total_bend_deg`` adds up every bend from one end of a system to the other, on
+the plan and up or down, and ``System.bends`` lists them, for a system with no branches.
+
 **Styling**: ``style_sheet`` gives a style file (``draw.styles``) that draws each system in
 its own style and any selections highlighted, for ``draw.styles.apply_style`` over a floor
 plan; drawn pathways carry ``system`` and ``service`` in their data, so any style file can
@@ -80,6 +83,7 @@ if TYPE_CHECKING:
     from ..draw import Style
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout, Pathway
+    from .bends import Bend
 
 __all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "SystemError",
            "check", "connected", "create", "delete", "discover", "get", "rename",
@@ -706,6 +710,66 @@ class System(Sequence[Section]):
         names = set(self.record.pathways)
         return [c for c in components(self.layout)
                 if c.pathway in names or names & set(c.pathways)]  # fmt: skip
+
+    def bends(self, start: str | tuple[float, float] | None = None,
+              end: str | tuple[float, float] | None = None) -> tuple[Bend, ...]:  # fmt: skip
+        """Every bend from one end of the system to the other, on the plan and up or down, in the
+        order a cable meets them (``pathways.bends``), or those between two points of it.
+
+        >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+        >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
+        >>> lay.pathways.append(Pathway("C-1", ((500, 500), (6000, 500), (6000, 3000),
+        ...                                     (8000, 5000)), 55.8, product="conduit:emt-53"))
+        >>> run = create(lay, "Backbone", ["C-1"])
+        >>> [(b.way, b.turn_deg) for b in run.bends()], run.total_bend_deg()
+        ([('right', 90.0), ('left', 45.0)], 135.0)
+
+        Parameters
+        ----------
+        start
+            A pull box's tag or a plan point (x, y) to start from; its first end when None.
+        end
+            Where to stop, given the same way; its other end when None.
+
+        Returns
+        -------
+        tuple[Bend, ...]
+            The bends.
+
+        Raises
+        ------
+        BendError
+            The system branches, or its pathways don't run on into one another.
+        """
+        from .bends import bends
+
+        return bends(self.layout, self.name, start=start, end=end)
+
+    def total_bend_deg(self, start: str | tuple[float, float] | None = None,
+                       end: str | tuple[float, float] | None = None) -> float:  # fmt: skip
+        """What the system's bends add up to from end to end, or between two points of it, in
+        degrees.
+
+        Parameters
+        ----------
+        start
+            As for ``bends``.
+        end
+            As for ``bends``.
+
+        Returns
+        -------
+        float
+            The total.
+
+        Raises
+        ------
+        BendError
+            The system branches, or its pathways don't run on into one another.
+        """
+        from .bends import total_bend_deg
+
+        return total_bend_deg(self.layout, self.name, start=start, end=end)
 
     def add(self, *pathways: str) -> System:
         """Add pathways to the system, at its end."""

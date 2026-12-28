@@ -51,6 +51,7 @@ from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Layout
 from ..units import in_to_mm
+from .bends import _turn_deg
 from .conduit_parts import BOX_RULE, box_length_mm, box_rules, box_size_mm, conduit_bodies
 from .pull import NEC_MAX_BENDS_DEG
 from .sizes import TRADE_SIZES
@@ -475,16 +476,6 @@ def _on(a, b, p, tol: float = 1.0) -> float | None:
     return t if math.hypot(p[0] - qx, p[1] - qy) <= tol else None
 
 
-def _turn_deg(a, b, c) -> float:
-    u = (b[0] - a[0], b[1] - a[1])
-    v = (c[0] - b[0], c[1] - b[1])
-    nu, nv = math.hypot(*u), math.hypot(*v)
-    if nu == 0 or nv == 0:
-        return 0.0
-    cos = max(-1.0, min(1.0, (u[0] * v[0] + u[1] * v[1]) / (nu * nv)))
-    return math.degrees(math.acos(cos))
-
-
 def pull_sections(layout: Layout, pathway: str) -> list[tuple[str, str, float, float]]:
     """A conduit pathway cut at its pull boxes: each section between pull points (its ends and
     the pull boxes on it), as (from, to, length in meters, bends in degrees).
@@ -535,52 +526,19 @@ def pull_sections(layout: Layout, pathway: str) -> list[tuple[str, str, float, f
     return out
 
 
-def _conduit_ends(layout: Layout) -> list[tuple[tuple[str, int], tuple[str, int], float, float]]:
-    """Every place where two conduits, and no more, run on into one another: the end of each (its
-    name, and 0 for its start or 1 for its end), the climb between them in mm and its bends in
-    degrees."""
-    from .components import SNAP_MM, _links, carrier_of, components
-
-    carriers = {w.name: carrier_of(w) for w in layout.pathways}
-    pipes = [w for w in layout.pathways if carriers[w.name][0] == "conduit"]
-    out = []
-    ends = [(w, i, w.points[-i]) for w in pipes for i in (0, 1)]
-    for a, b in itertools.combinations(ends, 2):
-        if a[0] is b[0] or math.dist(a[2], b[2]) > SNAP_MM or a[0].service != b[0].service:
-            continue
-        if abs(a[0].elevation_mm - b[0].elevation_mm) > SNAP_MM:
-            continue
-        met = [e for e in ends if math.dist(e[2], a[2]) <= SNAP_MM
-               and abs(e[0].elevation_mm - a[0].elevation_mm) <= SNAP_MM]  # fmt: skip
-        if len(met) == 2:
-            before = {0: a[0].points[1], 1: a[0].points[-2]}[a[1]]
-            after = {0: b[0].points[1], 1: b[0].points[-2]}[b[1]]
-            out.append(((a[0].name, a[1]), (b[0].name, b[1]), 0.0, _turn_deg(before, a[2], after)))
-    climbs = {lk.base: lk for lk in _links(layout, carriers)
-              if carriers[lk.ends.name][0] == "conduit"}  # fmt: skip
-    if climbs:
-        turn = {c.key: c.angle_deg or 90.0 for c in components(layout) if c.vertical}
-        for base, lk in climbs.items():
-            one, two = ((w.name, int(math.dist(w.points[0], lk.point) > SNAP_MM))
-                        for w in (lk.ends, lk.other))  # fmt: skip
-            deg = turn.get(f"fitting:{base}:top", 90.0)
-            rise = abs(lk.ends.elevation_mm - lk.other.elevation_mm)
-            out.append((one, two, rise / math.sin(math.radians(deg)) - (
-                0.0 if deg == 90 else rise / math.tan(math.radians(deg))), 2 * deg))  # fmt: skip
-    return out
-
-
 def pull_runs(layout: Layout) -> list[tuple[tuple[str, ...], list[tuple[str, str, float, float]]]]:
     """Every conduit run of a layout, end to end: the pathways it is made of, and its sections
     between pull points, as ``pull_sections`` gives them. Where one conduit runs on into another,
     on its own level or up or down to another one, a cable is pulled through both, so their
     lengths and bends add up, with those of the climb."""
+    from .bends import _joints
     from .components import carrier_of
 
-    joined = {}
-    for a, b, length, turn in _conduit_ends(layout):
-        joined[a], joined[b] = (b, length, turn), (a, length, turn)
     names = [w.name for w in layout.pathways if carrier_of(w)[0] == "conduit"]
+    joined = {}
+    for j in _joints(layout, names):
+        turn = sum(deg for deg, _ in j.turns)
+        joined[j.one], joined[j.two] = (j.two, j.extra_mm, turn), (j.one, j.extra_mm, turn)
     out, done = [], set()
     for name in names:
         if name in done:
