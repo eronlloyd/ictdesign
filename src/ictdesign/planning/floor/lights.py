@@ -40,6 +40,7 @@ from ...spaces.containment import closures
 from ...spaces.floor import Keepout, Layout
 from .hang import Body, Overhead, Spot, check_drops, open_points
 from .open_floor import _corridors
+from .outline import along_inner_walls, inside_parts, outside
 from .rules import RuleError
 from .walks import _merged, _whole
 
@@ -270,6 +271,11 @@ def _lanes(layout: Layout) -> list[_Lane]:
     between = [(max(p, a), max(q, b), min(r, c), min(s, d))
                for p, q, r, s in _corridors(layout, room, math.inf)]  # fmt: skip
     around += [(f"corridor {n}", box) for n, box in enumerate(dict.fromkeys(between), 1)]
+    if gone := outside(layout.floor.outline):
+        around += [(f"the inner {side} side", box)
+                   for side, _, box in along_inner_walls(gone, room, boxes)]  # fmt: skip
+        around = [(name, part) for name, box in around for part in inside_parts(
+            box, gone, 0 if box[2] - box[0] > box[3] - box[1] else 1)]  # fmt: skip
     for name, box in around:
         if min(box[2] - box[0], box[3] - box[1]) < NARROW_MM or any(
                 e.faces and _shares(e.box, box) > 0.5 for e in out):  # fmt: skip

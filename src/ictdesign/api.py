@@ -793,6 +793,7 @@ def ip_check(subnets: list[dict], parent: str = "") -> dict:
 
 MAX_HALL_M = 150  # the longest side of a hall to plan in one call
 MAX_HALL_RACKS = 800  # the most cabinets a plan is drawn for in one call
+MAX_MOVE_M2 = 3_000  # the largest room whose estimated columns are moved to fit more pods
 SEARCH_SECONDS = 15.0  # how long a hall's search may go on; the rest of the call takes what is left
 
 
@@ -851,10 +852,12 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
     """
     from time import monotonic
 
+    from .geometry.plan import polygon_area
     from .planning.floor.hall_file import loads
     from .planning.floor.hall_results import finish, plan, results
     from .planning.floor.rules import loads as rules_from
     from .planning.floor.search import search
+    from .precision import fmt
 
     hall, rules = _text(hall, "hall"), _text(rules, "rules")
     try:
@@ -871,10 +874,20 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                 "cables in the hall's own text, each cable with its fabric, or use ictutils "
                 "hall-plan."
             )
-        longest_m = max(room.length_mm or 0, room.width_mm or 0) / 1000
+        sides = [[p[k] for p in room.corners] for k in (0, 1)]
+        longest_m = max(max(s) - min(s) for s in sides) / 1000
         if not longest_m <= MAX_HALL_M:
             raise ApiError(f"The hall is {longest_m:g} m long; the limit is {MAX_HALL_M} m. "
                            "Use ictutils hall-plan for a larger one.")  # fmt: skip
+        area_m2 = polygon_area(room.corners) / 1e6
+        if room.column_grid and room.column_grid.move and area_m2 > MAX_MOVE_M2:
+            size = fmt(area_m2, "area_m2", commas=True, places=0)
+            raise ApiError(f"room.column_grid: moving the columns of a room of {size} takes too "
+                           f"long here; the limit is {MAX_MOVE_M2:,} m². Leave move out, or use "
+                           "ictutils hall-plan.")  # fmt: skip
+        if room.column_grid and longest_m * 1000 / room.column_grid.longest_span_mm > 50:
+            raise ApiError("room.column_grid: the longest span leaves more than 50 columns in a "
+                           "line: give a longer one.")  # fmt: skip
         _items([*room.column, *room.door], "The columns and doors")
         _items(list(file.cable), "cable")
         _items(list(file.scenario), "scenario")

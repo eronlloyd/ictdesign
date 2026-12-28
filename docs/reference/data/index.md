@@ -46,7 +46,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 54 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 55 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -58,6 +58,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_faces.toml`](device_faces.md) | slot | 93 |  |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
+| [`device_poles.toml`](device_poles.md) | pole | 2 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
 | [`dressing.toml`](dressing.md) | rule | 7 |  |
 | [`drops.toml`](drops.md) | rule, media_cable | 6 |  |

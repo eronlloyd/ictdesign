@@ -1,0 +1,279 @@
+"""What hangs over a planned hall, as parts to buy and as a building model (#1155).
+
+``hall_results.finish`` hangs the cameras, access points and lights that the hall's file asks for.
+Here each is a part on its pole, or its strut and rods, for the bill of materials and for IFC,
+beside the trays, the racking and the cabinets of its layout:
+
+>>> from ictdesign.planning.floor.hang import Body, Spot
+>>> camera = Hung("CAM-01", "camera", Body("camera", 150, 150, 150, 2.0, "pole"),
+...               Spot((3000, 2000), 2600, rod_mm=1250), rack="MDA-1", cable_m=21.5)
+>>> for quantity, unit, part, name, _ in parts([camera]):
+...     print(quantity, unit, name)
+1 each Camera
+21.5 m Category 6A cable, from a device to its rack
+1 each Telescopic ceiling pole
+4 each Anchor for a ceiling pole's plate
+>>> [e.name for e in elements([camera])]
+['CAM-01', 'Support, CAM-01', 'Pole', 'Ceiling plate']
+
+``materials`` and ``model`` do it for a whole layout. ``ictutils hall-plan --model`` writes both.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any
+
+from ...parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
+from ...parts.assembly import bom as _bom
+from ...supports.poles import Pole, choose, poles
+from ...units import in_to_mm
+from .hang import Body, Spot, drop
+
+if TYPE_CHECKING:
+    from ...ifc.model import Element, IfcModel
+    from ...supports.frames import Frame
+    from .hall_results import Finished
+
+__all__ = ["Hung", "elements", "hung", "materials", "model", "parts"]
+
+# kind: its name, its IFC class, predefined type and object type
+_KINDS = {
+    "camera": ("Camera", "IfcAudioVisualAppliance", "CAMERA", ""),
+    "access-point": ("Access point", "IfcCommunicationsAppliance", "NETWORKAPPLIANCE",
+                     "WIRELESSACCESSPOINT"),
+    "light": ("Light", "IfcLightFixture", "DIRECTIONSOURCE", ""),
+}  # fmt: skip
+_PLATE_MM = 150.0, 150.0, 10.0  # a pole's ceiling plate as drawn: the makers' sheets give no size
+_POLE_ANCHOR = PartType("generic:pole-anchor", "Anchor for a ceiling pole's plate", "anchor",
+                        "hardware", source="Four a pole, as our default: the ceiling and the "
+                                           "maker decide (needs validation, pending)")  # fmt: skip
+_CABLE = PartType("generic:cat6a-device-cable", "Category 6A cable, from a device to its rack",
+                  "cable", "accessory", "m",
+                  source="Our default for a camera or an access point; the project decides "
+                         "(needs validation, pending)")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Hung:
+    """A device over the hall: its ``name``, its ``kind`` (``camera``, ``access-point`` or
+    ``light``), what hangs, where, and the ``rack`` its cable goes to, ``cable_m`` away."""
+
+    name: str
+    kind: str
+    body: Body
+    spot: Spot
+    anchor: str = "beam-clamp"
+    rack: str = ""
+    cable_m: float = 0.0
+
+    @property
+    def frame(self) -> Frame | None:
+        """The strut and rods that hold it; None for one on a pole or a closed aisle's roof."""
+        return drop(f"{self.name} support", self.body, self.spot, anchor=self.anchor)
+
+    @property
+    def on_pole(self) -> bool:
+        """Whether a pole from the building holds it."""
+        return self.body.hold == "pole" and self.spot.on == "structure"
+
+    @property
+    def pole(self) -> Pole | None:
+        """The pole that holds it; None when it is not on one, or none is made for it
+        (``hang.check_drops`` says why)."""
+        return choose(self.spot.rod_mm, self.body.weight_kg) if self.on_pole else None
+
+
+def hung(made: Finished) -> list[Hung]:
+    """The cameras, access points and lights of a finished layout.
+
+    Parameters
+    ----------
+    made
+        The layout, from ``hall_results.finish``: the best has them, when the hall's file asks.
+
+    Returns
+    -------
+    list[Hung]
+        The cameras, then the access points, then the lights.
+    """
+    out = []
+    if c := made.cameras:
+        out += [Hung(k.name, "camera", c.needs.body(), k.spot, rack=k.rack, cable_m=k.cable_m)
+                for k in c.cameras]  # fmt: skip
+    if w := made.wireless:
+        out += [Hung(k.name, "access-point", w.needs.body(), k.spot, w.needs.anchor, k.rack,
+                     k.cable_m) for k in w.points]  # fmt: skip
+    if n := made.lights:
+        out += [Hung(k.name, "light", n.needs.body(k.along_x), k.spot, n.needs.anchor)
+                for k in n.lights]  # fmt: skip
+    return out
+
+
+def _occurrences(devices: Iterable[Hung]) -> list[Occurrence]:
+    out = []
+    for h in devices:
+        lines = [Line(PartType(f"generic:{h.kind}", _KINDS[h.kind][0], h.kind))]
+        if h.cable_m:
+            lines.append(Line(_CABLE, h.cable_m))
+        if frame := h.frame:
+            lines += frame.parts()
+        if pole := h.pole:
+            lines += [Line(PartType(f"generic:{pole.slug}", pole.name, "pole", "accessory",
+                                    source=pole.source)), Line(_POLE_ANCHOR, 4)]  # fmt: skip
+        out.append(Occurrence(f"hung:{h.name}", AssemblyType(f"hung:{h.name}", h.name, h.kind,
+                                                             tuple(lines)),
+                              Placement(*h.spot.at, h.spot.z_mm)))  # fmt: skip
+    return out
+
+
+def parts(devices: Iterable[Hung]) -> list[tuple[Any, ...]]:
+    """The bill of materials of the devices and what holds them.
+
+    Parameters
+    ----------
+    devices
+        The devices, from ``hung``.
+
+    Returns
+    -------
+    list[tuple]
+        Its lines, as ``parts.assembly.bom`` gives them: quantity, unit, part, name and level.
+    """
+    return _bom(_occurrences(devices))
+
+
+def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
+    """The bill of materials over a hall's floor: trays, supports, racking and devices.
+
+    Parameters
+    ----------
+    made
+        The layout, from ``hall_results.finish``.
+    share
+        Hang pathways that line up from shared trapezes (``pathways.trapezes``).
+
+    Returns
+    -------
+    list[tuple]
+        Its lines, as ``parts.assembly.bom`` gives them. A part of a tray's support and of a
+        device's is one line, and so are the pieces of all trays of one size.
+    """
+    from ...pathways.assemblies import occurrences
+
+    sizes = {f"pathway:{w.name}": f"{w.carrier or 'ladder'} tray {round(w.width_mm / in_to_mm(1))} "
+             f"x {round(w.depth_mm / in_to_mm(1))} in"
+             for w in made.layout.pathways if not w.product}  # fmt: skip
+    longest = sorted(sizes, key=len, reverse=True)  # so that Row 1 is not taken for Row 12
+    lines: dict[str, list[Any]] = {}
+    for quantity, unit, part, name, level in _bom(
+            [*occurrences(made.layout, share=share), *_occurrences(hung(made))]):  # fmt: skip
+        if way := next((k for k in longest if part.startswith(f"{k}-")), ""):
+            part = f"generic:{sizes[way].replace(' x ', 'x').replace(' ', '-')}{part[len(way) :]}"
+            name = name.replace(way, sizes[way])
+        line = lines.setdefault(part, [0, unit, part, name, level])
+        line[0] += quantity
+    return [tuple(line) for line in lines.values()]
+
+
+def elements(devices: Iterable[Hung], *, schema: str = "IFC4X3_ADD2") -> list[Element]:
+    """The devices as IFC elements, each followed by its support: an assembly of a pole and its
+    plate, or of strut and rods.
+
+    Parameters
+    ----------
+    devices
+        The devices, from ``hung``.
+    schema
+        The IFC schema.
+
+    Returns
+    -------
+    list[Element]
+        The elements, to add to an ``ifc.model.IfcModel``.
+    """
+    from ...ifc.mapping import resolve
+    from ...ifc.model import Element, Geometry
+    from ...supports.strut import rod
+
+    ap, ao = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", object_type="")
+    mp, mo = resolve(schema, "IfcMember", "MEMBER", object_type="")
+    out = []
+    for h in devices:
+        b, (x, y) = h.body, h.spot.at
+        label, cls, predefined, object_type = _KINDS[h.kind]
+        predefined, object_type = resolve(schema, cls, predefined, object_type=object_type)
+        psets = (("ICT_HungDevice", (("Kind", ("IfcLabel", label)),
+                                     ("Weight", ("IfcMassMeasure", b.weight_kg)),
+                                     ("HangsFrom", ("IfcLabel", h.spot.under or h.spot.on)),
+                                     *((("CableTo", ("IfcLabel", h.rack)),) if h.rack else ()))),
+                 )  # fmt: skip
+        box = (-b.width_mm / 2, -b.depth_mm / 2, 0.0, b.width_mm, b.depth_mm, b.height_mm)
+        out.append(Element(f"hung:{h.name}", cls, predefined, object_type, h.name,
+                           (x, -y, h.spot.z_mm), tag=h.name, style=h.kind, psets=psets,
+                           geometry=(Geometry("box", box),)))  # fmt: skip
+        if h.on_pole:
+            out += _pole(h, (ap, ao), (mp, mo))
+        if not (frame := h.frame):
+            continue
+        [bar] = frame.members
+        sec, key, at = bar.section, f"hung:{h.name}:support", (x, -y, bar.z_mm)
+        along = (1.0, 0.0) if b.width_mm >= b.depth_mm else (0.0, 1.0)
+        out.append(Element(key, "IfcElementAssembly", ap, ao, f"Support, {h.name}", at, along))
+        shapes = [("strut", "Strut channel", (
+            bar.start[0], -sec.width_mm / 2, -sec.height_mm, bar.length_mm, sec.width_mm,
+            sec.height_mm))]  # fmt: skip
+        for i, r in enumerate(frame.hangers, 1):
+            d = rod(r.size).diameter_mm
+            shapes.append((f"rod:{i}", "Threaded rod", (
+                r.x_mm - d / 2, -d / 2, r.bottom_mm - bar.z_mm, d, d, r.length_mm)))  # fmt: skip
+        for k, name, shape in shapes:
+            x0, y0, z0, wide, deep, high = (round(v, 4) for v in shape)
+            box = x0, y0, z0, wide, deep, high
+            out.append(Element(f"{key}:{k}", "IfcMember", mp, mo, name, at, along, parent=key,
+                               style="support", geometry=(Geometry("box", box),)))  # fmt: skip
+    return out
+
+
+def _pole(h: Hung, assembly: tuple[str, str], member: tuple[str, str]) -> list[Element]:
+    """A device's pole, from its top up to a plate at the ceiling."""
+    from ...ifc.model import Element, Geometry
+
+    (x, y), key, long = h.spot.at, f"hung:{h.name}:support", h.spot.rod_mm
+    radius = (h.pole or poles()[0]).od_mm / 2
+    at = x, -y, h.spot.z_mm + h.body.height_mm
+    w, d, thick = _PLATE_MM
+    shapes = [("pole", "Pole", Geometry("disk", radius=radius,
+                                        path=((0.0, 0.0, 0.0), (0.0, 0.0, long - thick)))),
+              ("plate", "Ceiling plate", Geometry("box", (-w / 2, -d / 2, long - thick, w, d,
+                                                          thick)))]  # fmt: skip
+    return [Element(key, "IfcElementAssembly", *assembly, f"Support, {h.name}", at),
+            *(Element(f"{key}:{k}", "IfcMember", *member, name, at, parent=key, style="support",
+                      geometry=(shape,)) for k, name, shape in shapes)]  # fmt: skip
+
+
+def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel:
+    """The building model of a finished layout with its devices, for ``ifc.write.model_to_ifc``.
+
+    Parameters
+    ----------
+    made
+        The layout, from ``hall_results.finish``.
+    schema
+        The IFC schema.
+    **kw
+        Other arguments of ``ifc.ifc_model``.
+
+    Returns
+    -------
+    IfcModel
+        The model.
+    """
+    from ...ifc import ifc_model
+
+    devices, floor = hung(made), made.layout.floor
+    names = {h.name for h in devices}  # a light is a keepout of the layout too: draw it once
+    clear = replace(floor, keepouts=[k for k in floor.keepouts if k.name not in names])
+    m = ifc_model(replace(made.layout, floor=clear), schema=schema, **kw)
+    return replace(m, elements=[*m.elements, *elements(devices, schema=schema)])

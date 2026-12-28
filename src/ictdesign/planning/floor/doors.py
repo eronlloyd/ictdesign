@@ -45,6 +45,7 @@ from ...problems import Problem
 from ...spaces.floor import Keepout, Layout, PlacedRack
 from ...spaces.keys import rack_name
 from .open_floor import _corridors
+from .outline import along_inner_walls, inside_parts, outside
 from .rules import RuleError, RuleSet
 from .walks import Walk, _doorstep, _whole, walks
 
@@ -271,12 +272,17 @@ def _lanes(layout: Layout) -> list[_Lane]:
     every: list[tuple[str, int, Box]] = [
         ("the north wall", 0, (x0, y0, x1, b)), ("the south wall", 0, (x0, d, x1, y1)),
         ("the west wall", 1, (x0, y0, a, y1)), ("the east wall", 1, (c, y0, x1, y1))]  # fmt: skip
-    out = [_Lane("corridor", f"the corridor along {name}", axis, box)
-           for name, axis, box in every if box[3 - axis] > box[1 - axis]]  # fmt: skip
+    gone = outside(layout.floor.outline)
+    every += [(f"the inner {side} wall", axis, box)
+              for side, axis, box in along_inner_walls(gone, room, boxes)]  # fmt: skip
+    out = [_Lane("corridor", f"the corridor along {name}", axis, part)
+           for name, axis, box in every if box[3 - axis] > box[1 - axis]
+           for part in inside_parts(box, gone, axis)]  # fmt: skip
     for n, box in enumerate(dict.fromkeys(_corridors(layout, room, math.inf)), 1):
         # one between rows side by side along x runs along y
-        out.append(_Lane("corridor", f"corridor {n}", 1 if box[1] == y0 and box[3] == y1 else 0,
-                         box))  # fmt: skip
+        axis = 1 if box[1] == y0 and box[3] == y1 else 0
+        out += [_Lane("corridor", f"corridor {n}", axis, part)
+                for part in inside_parts(box, gone, axis)]  # fmt: skip
     rows = {r.group.slug: (r.group.name, 0 if r.facing in ("north", "south") else 1)
             for r in layout.racks if r.group}  # fmt: skip
     out += [_Lane("aisle", f"{rows[p][0]} and {rows[q][0]}", rows[p][1], box)

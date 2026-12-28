@@ -504,6 +504,20 @@ Bend radius drawings are to scale and dimension every bend, so a technician can 
 - **Data:** `data/bend_radius.toml`
 - **Source:** ictdesign design convention
 
+## Physical security
+
+### camera-pole
+
+A security camera hangs from the ceiling on one rigid support pole, never on the rods and strut of a trapeze.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** data-hall
+- **Exceptions:** In a closed aisle a camera is fixed to the aisle's roof.
+- **Problem kinds:** `pole-length`, `pole-load`
+- **Enforced by:** `ictdesign.planning.floor.hang.check_drops`, `tests/test_hall_parts.py::test_a_camera_is_on_a_pole_and_never_on_rods`, `tests/test_hall_parts.py::test_a_pole_too_long_or_too_weak_is_an_error`
+- **Data:** `data/device_poles.toml`
+- **Source:** ictdesign design convention
+
 ## Terms
 
 ### erces-term

@@ -99,7 +99,8 @@ def mirror_room(room: Room, axis: str = "x") -> Room:
              for d in room.doors]  # fmt: skip
     doors.sort(key=lambda d: (d.at_row_ends, d.span_mm, d.name))
     return replace(room, columns=tuple(sorted(box(c) for c in room.columns)), doors=tuple(doors),
-                   areas=tuple(sorted(box(c) for c in room.areas)))  # fmt: skip
+                   areas=tuple(sorted(box(c) for c in room.areas)),
+                   missing=tuple(sorted(box(c) for c in room.missing)))  # fmt: skip
 
 
 def _alike(one: Room, two: Room) -> None:
@@ -290,6 +291,7 @@ def row_plans_for_both(one: Room, two: Room, spacing: Spacing, axis: str = "x", 
                    width_mm=min(one.width_mm, two.width_mm),
                    columns=tuple(sorted({*one.columns, *other.columns})),
                    areas=tuple(sorted({*one.areas, *other.areas})),
+                   missing=tuple(sorted({*one.missing, *other.missing})),
                    doors=tuple(doors.values()))  # fmt: skip
     out = []
     for plan in row_plans(both, spacing, pairs=pairs, worth=worth):

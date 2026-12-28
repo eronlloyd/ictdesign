@@ -48,7 +48,8 @@ __all__ = [
     "Term", "glossary",
 ]  # fmt: skip
 
-AREAS = ("drawings", "spaces", "pathways", "routing", "outside-plant", "cabling", "terms")
+AREAS = ("drawings", "spaces", "pathways", "routing", "outside-plant", "cabling", "security",
+         "terms")  # fmt: skip
 BASES = ("standard", "convention")
 LEVELS = ("error", "warning", "off")
 Level = Literal["error", "warning", "off"]

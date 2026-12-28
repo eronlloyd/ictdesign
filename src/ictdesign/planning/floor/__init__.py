@@ -34,6 +34,8 @@ they share) overall width and depth, the spine zone, the row pitch and the corri
 to judge several designs and rank them (#980). ``planning.floor.rows`` fits lines and rows of
 cabinets around a room's columns, doors and walls, ``planning.floor.mirror`` mirrors them into
 another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto them.
+``planning.floor.outline`` keeps all of it inside the walls of an L-shaped or stepped room, and
+``planning.floor.columns`` estimates columns from a longest span while the real ones aren't known.
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
 ``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
@@ -43,6 +45,8 @@ where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks
 two MDAs run apart.
 ``planning.floor.floor_use`` splits the floor by what it is used for, and says how much longer a
 room must be to hold more pods.
+``planning.floor.overhead`` cuts through a row to show what hangs over it, measures the clear
+heights and checks what runs into what.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
 the open floor left. ``planning.floor.doors`` says what each door is for, checks it against the
 corridors and measures the walk from the check-in door to every pod.

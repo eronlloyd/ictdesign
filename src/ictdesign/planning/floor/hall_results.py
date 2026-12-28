@@ -23,6 +23,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
+from ...draw import Layer, Text
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
 from ...pathways.tray_supports import check as check_tray_supports
@@ -35,6 +36,7 @@ from ..structural_loads import add_loads
 from .areas import RESERVED, add_grid
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
+from .columns import assumed_note
 from .diverse_paths import diverse_paths
 from .doors import door_ways, pod_walks
 from .equipment import add_route
@@ -42,6 +44,7 @@ from .fabrics import add_fabrics, compare
 from .hall_wifi import add_access_points
 from .lights import add_lights
 from .open_floor import floor_left_m2
+from .overhead import check_overhead, clear_heights, over_floor
 from .pod_cables import add_fills, cabling
 from .raised import add_raised
 from .rows import Spacing
@@ -203,11 +206,13 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         layout and their checks (``structure.said``). When it asks for a ceiling, ``ceilings`` are
         the makers' grids that hold the best layout's trays: each ``system``, its hangers
         ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of its
-        rating.
+        rating. When its columns are assumed, ``columns`` is where each one stands in the best
+        layout, by its center.
         When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
         layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
         the ``corridors`` and the ``shared_tray_m``, and the pods that losing one tray or fitting
-        ``cut_off`` from both.
+        ``cut_off`` from both. ``overhead`` is the ``row`` of the best layout with the least room
+        over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
@@ -215,9 +220,18 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
     billed = None
     doors: dict[str, Any] = {}
     floor: dict[str, Any] = {}
+    overhead: dict[str, Any] = {}
     paths: tuple[SharedPaths, ...] = ()
     if hall.room.assumed:
         notes.append("the room is made up: give a building model (ifc) before relying on it.")
+    columns: dict[str, Any] = {}
+    if hall.room.column_grid:
+        room = made[0].layout if made else hall.layout()
+        notes.append(assumed_note(room))
+        columns = {"columns": [
+            {"name": k.name, "x_mm": (a + c) / 2, "y_mm": (b + e) / 2, "size_mm": c - a}
+            for k in room.floor.keepouts if k.kind == "column"
+            for a, b, c, e in [bounding_box(k.outline)]]}  # fmt: skip
     if found.crowded and found.designs:
         notes.append(found.crowded + " The layouts listed keep the limit.")
     if found.designs:
@@ -234,6 +248,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
         notes += _first(check_raceways(closed)) + _first(check_tray_supports(closed))
+        overhead, said = _overhead(closed)
+        notes += said
         if hall.ceiling:
             ceilings = hall.ceilings(closed)
             notes += _ceiling(ceilings)
@@ -259,9 +275,10 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
                         for n, m in enumerate(made, 1) for d in [m.design]],
             **({"ceilings": [_grid(c) for c in ceilings]} if hall.ceiling else {}),
             **_scenarios(hall, rules, made), **floor,
+            **({"overhead": overhead} if overhead else {}),
             **({"paths": [_shared(x) for x in paths]} if paths else {}),
             **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
-            **doors,
+            **doors, **columns,
             "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
 
 
@@ -287,6 +304,9 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     made = finished or finish(hall, [design])[0]
     closed = made.layout
     d = add_fills(_bare(made), design.cabling)
+    if hall.room.column_grid:
+        said = assumed_note(closed)
+        _under(d, said[0].upper() + said[1:])
     if planned := hall.planned():
         add_fabrics(d, design.cabling, planned.name, order=hall.fabrics())
     if up := hall.check_floor(design.plan, closed):
@@ -305,6 +325,14 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     if made.wireless:
         add_access_points(d, made.wireless, signal=False)
     return d
+
+
+def _under(d: Drawing, said: str) -> None:
+    """Words under a plan, on its notes layer."""
+    if box := d.bounds():
+        size = max((box[2] - box[0]) / 140, 150)
+        d.layers.setdefault("notes", Layer(label="Notes"))
+        d.add(Text(box[0], box[3] + size * 1.5, said, size, anchor="start", layer="notes"))
 
 
 def _add_walks(d: Drawing, layout: Layout) -> None:
@@ -411,6 +439,15 @@ def _lights(plan: LightPlan) -> dict[str, Any]:
             "lanes": [{"name": e.name, "lights": e.count, "lux": e.lux, "least_lux": e.least_lux,
                        **({} if e.face_lux is None else {"face_lux": e.face_lux})}
                       for e in plan.lanes]}  # fmt: skip
+
+
+def _overhead(layout: Layout) -> tuple[dict[str, Any], list[str]]:
+    """The room over the row that has the least, as data, and what runs into what."""
+    over = over_floor(layout)
+    least = min((c for c in clear_heights(layout, over) if c.kind == "row"),
+                key=lambda c: c.clear_mm)  # fmt: skip
+    return ({"row": least.place, "clear_mm": least.clear_mm, "lowest": least.lowest},
+            _first(check_overhead(layout, over)))  # fmt: skip
 
 
 def _hung(made: Finished) -> list[str]:
