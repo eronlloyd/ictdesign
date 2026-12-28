@@ -427,7 +427,7 @@ def _cable(c: Blown, p: Path, tubes: dict[str, Tube]) -> list[Problem]:
             why = ("too large for the air to carry it: use a larger microduct or a smaller cable"
                    if found.status == "high" else
                    "loose enough to buckle: use a smaller microduct")  # fmt: skip
-            out.append(Problem("jetting-fill", f"{c.name} takes {found.ratio * 100:.0f}% of the "
+            out.append(Problem("jetting-fill", f"{c.name} takes {fmt(found.ratio * 100, 'fill_pct')} of the "
                                f"diameter of its {MICRODUCTS[size].label} microduct, {why}.",
                                (c.name,), source=JETTING_SOURCE))  # fmt: skip
     if p.length_m > MAX_BLOWN_M + EPS:
