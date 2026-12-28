@@ -390,7 +390,8 @@ def test_ifc_there_and_back(tmp_path):
 
     room = put_up(pod(), replace(STEEL, without=((4460, 2050.8),),
                                 joists=(Joist((3200, 3019.2), (3200, 4320.8)),),
-                                broken=(((1940, 2050.8), (1940, 3019.2)),)))  # fmt: skip
+                                broken=(((1940, 2050.8), (1940, 3019.2)),),
+                                footing="panels"))  # fmt: skip
     assert serialize.from_dict(serialize.to_dict(room)) == room
     f = to_ifc(room)
     assert len(f.by_type("IfcColumn")) == 11

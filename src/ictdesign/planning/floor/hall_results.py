@@ -2,8 +2,9 @@
 
 ``results`` gives each layout with what its rules measure, the most pods the room could hold, and
 notes on the best layout: cables too short for their run or with no stock lengths, what the trunks
-of its MDAs share, what closing its aisles takes, where its reserved areas are, and how far each
-load of equipment goes. ``plan`` draws a layout with how full its trays are.
+of its MDAs share, what closing its aisles takes, where its reserved areas are, how far each load of
+equipment goes, and what it puts on the structure. ``plan`` draws a layout with how full its trays
+are.
 ``ictutils hall-plan`` and the MCP server's ``hall_plan`` tool say the same, from here.
 
 >>> from ictdesign.planning.floor.hall_file import example
@@ -25,11 +26,13 @@ from typing import TYPE_CHECKING, Any
 from ...draw import Layer, Text
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
+from ...pathways.tray_supports import check as check_tray_supports
 from ...precision import fmt
 from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...spaces.raised_floor import load_text
 from ...supports.racking import tube
+from ..structural_loads import add_loads
 from .areas import RESERVED, add_grid
 from .cable_bom import CableBill, cable_bill
 from .cameras import add_cameras
@@ -45,6 +48,8 @@ from .pod_cables import add_fills, cabling
 from .raised import add_raised
 from .rows import Spacing
 from .rules import RuleError
+from .structure import notes as load_notes
+from .structure import said as loads_said
 from .walks import Walk, add_walk, walks
 
 if TYPE_CHECKING:
@@ -54,6 +59,7 @@ if TYPE_CHECKING:
     from ...problems import Problem
     from ...spaces.floor import Layout
     from ...supports.makers_grids import GridCheck
+    from ..structural_loads import HallLoads
     from .cameras import CameraPlan
     from .diverse_paths import SharedPaths
     from .equipment import EquipmentRoutes
@@ -73,6 +79,7 @@ __all__ = [
     "device_plans",
     "every_cable",
     "finish",
+    "loads_plan",
     "plan",
     "results",
 ]
@@ -194,10 +201,12 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         When it has a raised floor, ``raised_floor`` says of the best layout: how many tiles take
         each of its ``panels``, the ``stronger`` panel of each tile that needs one, the tiles that
         need ``support``, the ``pedestals`` and what the heaviest puts on the slab, and whether it
-        is ``ok``. When it asks for a ceiling, ``ceilings`` are the makers' grids that hold the best
-        layout's trays: each ``system``, its hangers ``along_ft`` and ``across_ft`` apart, how many
-        ``hangers``, and the ``used_pct`` of its rating. When its columns are assumed, ``columns``
-        is where each one stands in the best layout, by its center.
+        is ``ok``. When it says what carries it, ``structure`` has the structural loads of the best
+        layout and their checks (``structure.said``). When it asks for a ceiling, ``ceilings`` are
+        the makers' grids that hold the best layout's trays: each ``system``, its hangers
+        ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of its
+        rating. When its columns are assumed, ``columns`` is where each one stands in the best
+        layout, by its center.
         When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
         layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
         the ``corridors`` and the ``shared_tray_m``, and the pods that losing one tray or fitting
@@ -234,7 +243,7 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _racked(made)
         notes += _distribution(best.plan)
         notes += _areas(hall, closed, made[0].problems)
-        notes += _first(check_raceways(closed))
+        notes += _first(check_raceways(closed)) + _first(check_tray_supports(closed))
         if hall.ceiling:
             ceilings = hall.ceilings(closed)
             notes += _ceiling(ceilings)
@@ -243,6 +252,9 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if up := hall.check_floor(best.plan, closed, routes):
             notes += _raised(up)
             floor = {"raised_floor": _floor(up)}
+        if hall.structure and (loads := _loads(hall, made[0], routes, up)):
+            notes += load_notes(loads)
+            floor["structure"] = loads_said(hall.structure, loads)
         doors, said = _doors(hall, rules, closed)
         notes += said
         notes += _hung(made[0])
@@ -328,6 +340,35 @@ def _add_walks(d: Drawing, layout: Layout) -> None:
     add_walk(d, far, color="#1c5aa3", layer="walks/check-in", label="Longest walk from check-in",
              said=f"{pod}: {fmt(far.length_m, 'walk_m', places=1)} from {far.door}",
              visible=False)  # fmt: skip
+
+
+def _loads(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None,
+           up: RaisedHall | None = None) -> HallLoads | None:  # fmt: skip
+    """What a layout puts on the structure, with the cables of every fabric in its trays."""
+    if hall.structure is None:
+        return None
+    return hall.check_loads(made.design.plan, made.layout, routes=routes, raised=up,
+                            cabling=every_cable(hall, made.design) if hall.cables() else None,
+                            racking=made.racking)  # fmt: skip
+
+
+def loads_plan(hall: HallFile, made: Finished) -> Drawing | None:
+    """A layout's structural loads on its plan (``planning.structural_loads.add_loads``).
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    made
+        A design, as ``finish`` made it.
+
+    Returns
+    -------
+    Drawing | None
+        The plan, or None when the hall's file has no ``[structure]``.
+    """
+    found = _loads(hall, made)
+    return add_loads(_bare(made), found) if found else None
 
 
 def _bare(made: Finished) -> Drawing:
@@ -687,6 +728,11 @@ def _raised(up: RaisedHall) -> list[str]:
             notes.append(f"{_count(len(posts), 'racking post')} {stand} where {what} is "
                          f"({posts[0]} first): the floor's maker has to frame around "
                          f"{'it' if len(posts) == 1 else 'them'}.")  # fmt: skip
+    if up.on_panels:
+        most = max(up.on_panels, key=lambda f: f.weight_kg)
+        notes.append(f"{_count(len(up.on_panels), 'racking post')} on the panels, each a load on "
+                     f"them, {load_text(most.weight_kn)} at most ({most.name}). Ask the floor's "
+                     "maker how to fix them, and what the floor takes sideways.")  # fmt: skip
     if up.unweighed:
         notes.append(
             f"No weight is given for {_count(len(up.unweighed), 'cabinet')} "

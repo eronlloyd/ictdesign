@@ -70,15 +70,19 @@ class HallRacking:
     between two gaps (``bay_cabinets``) and the ``frames``: one racking for each ``pod``, or one for
     all the lines along a main ``corridor``, which also has beams over the aisles between pods. Each
     bay and each frame is tried. ``posts`` and ``beams`` are the tubes to choose from
-    (``supports.racking.tubes``), all that fit the gap when left out."""
+    (``supports.racking.tubes``), all that fit the gap when left out. On a raised floor the posts
+    go through to the ``"slab"``; ``footing`` is ``"panels"`` where a site doesn't allow that."""
 
     gap_mm: int = 120
     bay_cabinets: tuple[int, ...] = (4, 6)
     frames: tuple[Literal["corridor", "pod"], ...] = ("corridor", "pod")
     posts: tuple[str, ...] = ()
     beams: tuple[str, ...] = ()
+    footing: Literal["slab", "panels"] = "slab"
 
     def __post_init__(self):
+        if self.footing not in ("slab", "panels"):
+            raise RuleError('footing: racking stands on the "slab" or the "panels".')
         if not self.bay_cabinets or min(self.bay_cabinets) < 1:
             raise RuleError("bay_cabinets: a bay has a cabinet or more.")
         if not self.frames or set(self.frames) - {"corridor", "pod"}:
@@ -119,7 +123,7 @@ class RackingFit:
 
     @property
     def steel_kg(self) -> float:
-        """What the posts, beams and joists weigh, the posts from the slab up."""
+        """What the posts, beams and joists weigh, the posts from where they stand."""
         return round(sum(from_slab(self.layout, r, ())[0].weight_kg
                          for r in self.layout.racking), 1)  # fmt: skip
 
@@ -396,7 +400,8 @@ def fit_racking(plan: PodPlan, layout: Layout, want: HallRacking | None = None, 
     want = want or HallRacking()
     pairs = want.pairs()
     post, beam = pairs[0]
-    frames = rackings(plan, layout, frame=frame, post=post, beam=beam, prefix=prefix)
+    frames = [replace(r, footing=want.footing) for r in
+              rackings(plan, layout, frame=frame, post=post, beam=beam, prefix=prefix)]  # fmt: skip
     parts = components(put_up(layout, *frames))
     up = put_up(layout, *frames)
     loads = [loads_on(up, r, parts) for r in frames]

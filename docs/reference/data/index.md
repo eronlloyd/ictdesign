@@ -46,7 +46,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
 | [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 52 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 53 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
@@ -145,6 +145,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`structural.toml`](structural.md) | member, bay, floor_load, combination, steel, hss, concrete | 29 |  |
+| [`structural_loads.toml`](structural_loads.md) | load, floor_type, rating, rack, rule | 21 | provisional |
 | [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 43 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
@@ -162,6 +163,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 8 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
+| [`tray_supports.toml`](tray_supports.md) | support | 5 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |

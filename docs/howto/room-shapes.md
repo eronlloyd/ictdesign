@@ -1,5 +1,5 @@
 ---
-index: 147
+index: 149
 group: "Spaces and data halls"
 summary: "plan a data hall in an L-shaped or stepped room, and estimate its columns from a longest span while there is no building model."
 ---

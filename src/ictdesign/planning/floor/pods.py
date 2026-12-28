@@ -40,6 +40,7 @@ from string import ascii_uppercase
 
 from ...geometry.plan import boxes_overlap
 from ...pathways.components import sweep_radius
+from ...pathways.tray_supports import support
 from ...precision import COINCIDENT_MM, fmt
 from ...spaces.floor import Layout, Pathway, PlacedRack, RackGroup, RackRole, Space
 from ...spaces.rack_views import frame
@@ -130,7 +131,8 @@ class PodTrays:
     """The trays to lay: the width and depth in inches of the row, backbone and cross trays, what
     they are made of (``carrier``, as ``spaces.floor.Pathway`` takes it) and the height of their
     undersides. ``cross_trays`` is how many have to join the backbone trays, ``straight_mm`` the
-    straight piece kept between two fittings, and ``gap_mm`` what a tray keeps from a column."""
+    straight piece kept between two fittings, and ``gap_mm`` what a tray keeps from a column.
+    ``held_by`` hangs them from another support than a trapeze (``pathways.tray_supports``)."""
 
     row_in: tuple[float, float] = (24, 6)
     backbone_in: tuple[float, float] = (30, 6)
@@ -140,10 +142,14 @@ class PodTrays:
     cross_trays: int = AISLES
     straight_mm: float = 50.0
     gap_mm: float = 50.0
+    held_by: str = ""
 
     def __post_init__(self):
         if self.cross_trays not in (1, 2):
             raise RuleError("One or two cross trays join the backbone trays.")
+        if self.held_by and support(self.held_by).mount != "center":
+            raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
+                            "cannot hold them: use center-hanger.")  # fmt: skip
 
     def fittings_mm(self, one_in: tuple[float, float], two_in: tuple[float, float]) -> float:
         """The least distance between the centers of two trays that meet a third, wider or as
@@ -292,7 +298,7 @@ class PodPlan:
         x1, y1, *_ = self.rows.room.in_building((*b, *b))
         return Pathway(name, ((x0, y0), (x1, y1)), round(size_in[0] * IN, 1),
                        elevation_mm=self.trays.elevation_mm, depth_mm=round(size_in[1] * IN, 1),
-                       carrier=self.trays.carrier)  # fmt: skip
+                       carrier=self.trays.carrier, held_by=self.trays.held_by)  # fmt: skip
 
     def with_row_crossing(self, pod: int, side: int) -> PodPlan:
         """The plan with a tray across a pod's rows on one side of its main corridor, as near the

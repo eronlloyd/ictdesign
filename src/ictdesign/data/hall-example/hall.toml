@@ -125,6 +125,7 @@ tray_tier = 2
 # [racking]
 # gap_mm = 120                              # in the row, for each post
 # bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
+# footing = "slab"                          # on a raised floor: "panels" where posts can't go through it
 
 # When the trays hang from the building, the makers' ceiling grids that would hold them.
 # [ceiling]
@@ -196,6 +197,19 @@ tray_tier = 2
 # height = 600                              # slab to the top of the panels: mm, or text: "24 in"
 # panel = "concrete-1250"                   # the usual one; tiles that need more get a stronger one
 # weight_kg = {"GPU*" = 1470, "*" = 900}    # each kind of cabinet, full; the first that fits counts
+
+# To check the structural loads, take the marks off these lines. Each rating left out is assumed, and
+# going over an assumed one only warns. The spread and wheel ratings, distributed_kn_m2 and
+# rolling_kn, go under [room]. What rolls in is under [equipment].
+# [structure]
+# floor = "suspended-slab"                  # or "slab-on-grade": it decides which ratings govern
+# rack_systems = {"GPU*" = "dgx-gb200"}     # cabinets that are a known system, for its weight
+# weight_kg = {"*" = 900}                   # the others, full; the first that fits counts
+# concentrated_kn = 9                       # on one foot or post: the structural engineer's
+# hanging_kn_m2 = 1.2                       # hung from the structure above: theirs too
+# source = "Drawing S-001"                  # where their ratings are
+# impact_factor = 1.25                      # on what rolls in, over joints and sills
+# loads = {snow = "0.96 kN/m2"}             # what they gave for dead, live, wind, seismic and so on
 
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

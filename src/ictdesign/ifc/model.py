@@ -45,6 +45,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
+from ..pathways import tray_supports
 from ..precision import COINCIDENT_MM, IFC_DIGITS
 from ..units import in_to_mm
 from .guid import global_id
@@ -1490,7 +1491,7 @@ def _support(c: Component, schema: str) -> list[Element]:
 
     if c.mount.startswith("racking:"):
         return []  # its beam is an element of the racking, ``_racking_elements``
-    (x, y, top), (_, _, bottom) = c.points
+    (x, y, top), (wx, wy, bottom) = c.points
     seg = c.key.rsplit(":support:", 1)[0]
     ax = _dir(*c.arms[0])
     p, o = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", object_type="")
@@ -1507,6 +1508,24 @@ def _support(c: Component, schema: str) -> list[Element]:
             parts.append((f"rod:{i}", "Threaded rod", Geometry("box", (
                 _r(-d / 2), _r(h.x_mm - d / 2), _r(h.bottom_mm - bottom), _r(d), _r(d),
                 _r(h.length_mm)))))  # fmt: skip
+        origin = _xyz(x, y, bottom)
+    elif c.mount in {s.slug for s in tray_supports.supports()}:
+        size, a, b = tray_supports.reach(c)
+        name, half = tray_supports.support(c.mount).name, STRUT_MM / 2
+        y0, y1 = sorted(_local(ax, (q[0] - x, y - q[1]))[1] for q in (a, b))
+        parts = [("strut", "Strut channel", Geometry("box", (
+            _r(-half), _r(y0), _r(-STRUT_MM), STRUT_MM, _r(y1 - y0), STRUT_MM)))]  # fmt: skip
+        if top - bottom > 1:
+            d = rod("1/2").diameter_mm
+            parts.append(("rod:1", "Threaded rod", Geometry("box", (
+                _r(-d / 2), _r(-d / 2), _r(-STRUT_MM), _r(d), _r(d),
+                _r(top - bottom + STRUT_MM)))))  # fmt: skip
+        if size.brace_mm:  # from the wall, that far down, to three quarters of the way out
+            wall = _local(ax, (wx - x, y - wy))[1]
+            tip = y0 if abs(y1 - wall) < abs(y0 - wall) else y1
+            out_y, low = wall + (tip - wall) * 0.75, -STRUT_MM - size.brace_mm
+            parts.append(("brace", "Brace", Geometry("disk", radius=_r(half), path=(
+                (0.0, _r(wall), _r(low)), (0.0, _r(out_y), _r(-half))))))  # fmt: skip
         origin = _xyz(x, y, bottom)
     else:
         name, rise = "Pedestal stand", top - bottom
@@ -2150,7 +2169,7 @@ def _holed(k: Keepout, top: float) -> Geometry:
 def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]:
     """Each racking (``supports.racking``) as an assembly of its posts, as columns, and beams, with
     what rebuilds it in ``ICT_Racking``. Its posts start ``down`` mm under the finished
-    floor, on the slab."""
+    floor, on the slab, or on the panels where their ``footing`` is."""
     from ..supports.racking import tube
 
     out = []
@@ -2174,16 +2193,19 @@ def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]
                                         ("Joists", told(v for j in r.joists
                                                         for v in (*j.start, *j.end))),
                                         ("Broken", told(v for a, b in r.broken
-                                                        for v in (*a, *b)))),
+                                                        for v in (*a, *b))),
+                                        ("Footing", _label(r.footing) if r.footing != "slab"
+                                                    else None)),
                                   )))  # fmt: skip
         half = post.side_mm / 2
+        low = down if r.footing == "slab" else 0.0
         for x, y in r.posts:
             name = r.label((x, y))
             out.append(Element(f"{key}/post:{name.rsplit(' ', 1)[1]}", "IfcColumn", cp, co, name,
                                _xyz(x, y, 0.0), description=post.name, style="support", parent=key,
                                geometry=(Geometry("box", (
-                                   _r(-half), _r(-half), 0.0 - down, post.side_mm, post.side_mm,
-                                   _r(r.levels_mm[-1] + down))),)))  # fmt: skip
+                                   _r(-half), _r(-half), 0.0 - low, post.side_mm, post.side_mm,
+                                   _r(r.levels_mm[-1] + low))),)))  # fmt: skip
         beams = len(r.beams)
         for n, ((ax, ay), (bx, by), z) in enumerate(r.pieces, 1):
             what, no = ("beam", n) if n <= beams else ("joist", n - beams)

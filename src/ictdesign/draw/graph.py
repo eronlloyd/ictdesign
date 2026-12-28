@@ -798,9 +798,10 @@ def topology(
         if len(pts) == 2:
             out.append(Line(*pts[0], *pts[1], arrow=arrow, style=style, width=width, meta=meta))
         else:
-            out.append(Polyline(pts, style=style, width=width, title=tip, meta=meta))
-            if arrow:
-                (ax, ay), (bx, by) = pts[-2], pts[-1]
+            (ax, ay), (bx, by) = pts[-2], pts[-1]
+            path = (*pts[:-1], ((ax + bx) / 2, (ay + by) / 2)) if arrow else pts
+            out.append(Polyline(path, style=style, width=width, title=tip, meta=meta))
+            if arrow:  # the last stretch again, with the arrowhead over the line's end
                 out.append(Line(ax, ay, bx, by, arrow="end", style=style, width=width))
         return out
 

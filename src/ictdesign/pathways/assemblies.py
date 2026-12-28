@@ -93,6 +93,8 @@ from .components import (
     fitting_kinds,
 )
 from .trapezes import trapeze_of, trapezes
+from .tray_supports import lines as support_lines
+from .tray_supports import support, supports
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
@@ -268,6 +270,14 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         return AssemblyType(f"generic:racking-place-{what}-{_q(c.width_mm)}mm", "Place on racking",
                             "support", tuple(lines) or (Line(_piece(c)),),
                             ifc_class="IfcElementAssembly",
+                            ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
+    if kind == "support" and c.mount in {s.slug for s in supports()}:
+        lines = support_lines(c) + _lines("trapeze", c) + sized
+        drop_mm = abs(c.points[0][2] - c.points[1][2])
+        what = f"{carrier}-{c.product.slug}" if sized else carrier
+        size = f"{_q(c.width_mm)}{f'x{_q(drop_mm)}' if drop_mm else ''}mm"
+        return AssemblyType(f"generic:{c.mount}-place-{what}-{size}", support(c.mount).name,
+                            "support", tuple(lines), ifc_class="IfcElementAssembly",
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind == "support":
         on = "stand" if c.mount == "stand" else "trapeze"

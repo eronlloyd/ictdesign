@@ -183,6 +183,20 @@ class Keepout:
     access: str = ""  # who may use a door, such as "restricted"
 
     @property
+    def leads_out(self) -> bool:
+        """Whether it is a door people only leave by, which a plan's arrow points out of: its use
+        is ``"emergency"``, or, when its ``uses`` aren't given, its name has the word exit or egress
+        in it.
+
+        >>> [Keepout(n, (), "door").leads_out for n in ("Exit", "Fire exit 2", "Way in")]
+        [True, True, False]
+        """
+        if self.uses:
+            return self.kind == "door" and self.uses == ("emergency",)
+        words = self.name.lower().replace("-", " ").split()
+        return self.kind == "door" and ("exit" in words or "egress" in words)
+
+    @property
     def on_floor(self) -> bool:
         return self.z_min_mm <= 0 and (self.z_max_mm is None or self.z_max_mm > 0)
 
@@ -484,6 +498,7 @@ class Pathway:
     climb_deg: float | None = None  # the slope to a level in line with it; None for 90
     finish: str = ""  # a key of pathways.components.MATERIALS; "" for the usual one
     fitted: tuple[str, ...] = ()  # what runs along it, of data/tray_accessories.toml: a cover...
+    held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
