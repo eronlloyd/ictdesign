@@ -6,9 +6,9 @@ bottom on optional sand bedding, backfilled (flowable fill or grout) and sealed 
 with a cap. Products are stacked from the bottom of the trench up.
 
 Dimensions are in mm, weights in kg/m, pull strengths in N and quantities in m³ and liters.
-Product data is from Dura-Line's FuturePath (DL.FP-9.21), FuturePath Flex 2-way and FuturePath
+Product data is from Dura-Line's FuturePath (DL.FP-10.22), FuturePath Flex 2-way and FuturePath
 Hybrid 10-way data sheets; the bundle figures are published in inches, lb/ft and lb, and are
-converted when this module loads.
+converted when they are read (``pathways.microducts``, which has the products themselves).
 """
 
 from __future__ import annotations
@@ -17,217 +17,35 @@ import math
 from dataclasses import dataclass, field
 
 from .. import data
-from .._compat import keywords
 from ..cabling.cables import FillError
 from ..precision import at_least, fmt, within
-from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n, mm_to_in
+from ..units import in_to_mm
+from .microducts import (  # noqa: F401 (the names this module had before pathways.microducts)
+    FLAT,
+    FLEX,
+    HYBRID,
+    HYBRID_CONDUIT_MM,
+    HYBRID_WIDTH_MM,
+    JETTING_RATIO,
+    JETTING_SOURCE,
+    KINDS,
+    MAX_STACK,
+    MICRO_CABLES,
+    MICRODUCTS,
+    ROUND,
+    JettingCheck,
+    MicroCable,
+    MicroCableLine,
+    MicroCableType,
+    MicroDuct,
+    MicroDuctFill,
+    Product,
+    Spec,
+    catalog,
+    options_for,
+)
 
-
-@dataclass(frozen=True, slots=True)
-class MicroDuct:
-    """A MicroDuct size: its outside diameter, nominal and least inside diameters."""
-
-    od_mm: float
-    id_mm: float  # nominal
-    min_id_mm: float
-
-    @property
-    def label(self) -> str:
-        return f"{self.od_mm:g}/{self.id_mm:g} mm"
-
-
-MICRODUCTS = {
-    row["slug"]: MicroDuct(row["od_mm"], row["id_mm"], in_to_mm(row["min_id_in"]))
-    for row in data.rows("duraline", "microduct")
-}
-
-
-@dataclass(frozen=True, slots=True)
-class Spec:
-    """Published figures for one bundle: nominal OD (or width), weight, bend radii, SWPS."""
-
-    od_mm: float  # the width for flat bundles
-    weight_kg_per_m: float
-    bend_supported_mm: float  # post-installation
-    bend_unsupported_mm: float  # during installation
-    swps_n: float  # safe working pull strength
-    height_mm: float | None = None  # flat and web bundles
-
-
-def _spec(od_in, weight_lb_per_ft, bend_sup_in, bend_unsup_in, swps_lb, height_in=None) -> Spec:
-    """A bundle as published: inches, lb/ft and lb (force)."""
-    return Spec(in_to_mm(od_in), lb_per_ft_to_kg_per_m(weight_lb_per_ft), in_to_mm(bend_sup_in),
-                in_to_mm(bend_unsup_in), lbf_to_n(swps_lb),
-                None if height_in is None else in_to_mm(height_in))  # fmt: skip
-
-
-def _row_spec(row: dict, od_key: str, height_in: float | None = None) -> Spec:
-    return _spec(row[od_key], row["weight_lb_per_ft"], row["bend_supported_in"],
-                 row["bend_unsupported_in"], row["swps_lb"], height_in)  # fmt: skip
-
-
-# Product data from data/duraline.toml (each row cites its data sheet).
-# FuturePath round bundles, (ways, microduct) -> Spec.
-ROUND = {(r["ways"], r["microduct"]): _row_spec(r, "od_in")
-         for r in data.rows("duraline", "round")}  # fmt: skip
-# Flat bundles (microducts side by side in one row): the height is the microduct OD plus the
-# oversheath twice.
-FLAT = {
-    (r["ways"], r["microduct"]): _row_spec(
-        r, "width_in", mm_to_in(MICRODUCTS[r["microduct"]].od_mm) + 2 * r["oversheath_in"]
-    )
-    for r in data.rows("duraline", "flat")
-}
-# FuturePath Flex: microducts joined by an HDPE web.
-FLEX = {(r["ways"], r["microduct"]): _row_spec(r, "width_in", r["height_in"])
-        for r in data.rows("duraline", "flex")}  # fmt: skip
-# FuturePath Hybrid 10-way: 2 x 1-1/2" TSDR 11 conduit + 8 x 18/14 mm.
-_HY = data.load("duraline")["hybrid"]
-HYBRID = _row_spec(_HY, "od_in", _HY["height_in"])
-HYBRID_WIDTH_MM = in_to_mm(_HY["width_in"])
-HYBRID_CONDUIT_MM = (
-    in_to_mm(_HY["conduit_od_in"]),
-    in_to_mm(_HY["conduit_min_id_in"]),
-)  # OD, min ID
-
-KINDS = {
-    "md": "MicroDuct",
-    "fp": "FuturePath",
-    "flat": "FuturePath flat",
-    "flex": "FuturePath Flex",
-    "hybrid": "FuturePath Hybrid 10-way",
-}
 MAX_ITEMS = 8
-MAX_STACK = 6  # of one product
-
-
-@dataclass(frozen=True, slots=True)
-class Product:
-    """One product, ``count`` of them stacked. Make one with ``Product.make`` to check that it
-    is offered."""
-
-    kind: str  # a key of KINDS
-    ways: int
-    microduct: str  # a key of MICRODUCTS ("18-14" for the hybrid)
-    count: int = 1  # stacked one above another
-    on_edge: bool = False  # flat and Flex bundles stood on their long side
-
-    @classmethod
-    @keywords("microduct", "count", "on_edge")
-    def make(cls, kind: str, ways: int = 1, *, microduct: str = "", count: int = 1,
-             on_edge: bool = False) -> Product:  # fmt: skip
-        if kind not in KINDS:
-            raise FillError(f"“{kind}” is not a product; use {', '.join(KINDS)}.")
-        if not 1 <= count <= MAX_STACK:
-            raise FillError(f"Stack 1 to {MAX_STACK} of one product.")
-        if on_edge and kind not in ("flat", "flex"):
-            raise FillError("Only flat and Flex bundles can be stood on edge.")
-        if kind == "hybrid":
-            return cls("hybrid", 10, "18-14", count)
-        if kind == "md":
-            if microduct not in MICRODUCTS:
-                raise FillError(
-                    f"Give a MicroDuct size: one of {', '.join(MICRODUCTS)} (OD-ID, mm)."
-                )
-            return cls("md", 1, microduct, count)
-        sizes = options_for(kind)
-        if microduct not in sizes.get(ways, []):
-            offered = "; ".join(f"{w}-way: {', '.join(m)}" for w, m in sizes.items())
-            raise FillError(
-                f"{KINDS[kind]} does not come as {ways}-way {microduct}. Offered: {offered}."
-            )
-        return cls(kind, ways, microduct, count, on_edge)
-
-    @property
-    def spec(self) -> Spec | None:
-        """Published bundle figures; None for a single MicroDuct."""
-        if self.kind == "fp":
-            return ROUND[(self.ways, self.microduct)]
-        if self.kind == "flat":
-            return FLAT[(self.ways, self.microduct)]
-        if self.kind == "flex":
-            return FLEX[(self.ways, self.microduct)]
-        if self.kind == "hybrid":
-            return HYBRID
-        return None
-
-    @property
-    def label(self) -> str:
-        md = MICRODUCTS[self.microduct].label
-        if self.kind == "md":
-            return f"MicroDuct {md}"
-        if self.kind == "hybrid":
-            return 'FuturePath Hybrid 10-way (2 × 1-1/2" TSDR 11 + 8 × 18/14 mm)'
-        text = f"{KINDS[self.kind]} {self.ways}-way {md}"
-        return text + (", on edge" if self.on_edge else "")
-
-    @property
-    def pathways(self) -> int:
-        return 1 if self.kind == "md" else self.ways
-
-    @property
-    def microducts(self) -> int:
-        """MicroDucts across all ``count`` stacked copies (the hybrid's conduits don't count)."""
-        per = 8 if self.kind == "hybrid" else self.pathways
-        return per * self.count
-
-    @property
-    def size_mm(self) -> tuple[float, float]:
-        """Width and height as placed in the trench."""
-        if self.kind == "md":
-            d = MICRODUCTS[self.microduct].od_mm
-            return d, d
-        spec = self.spec
-        assert spec is not None
-        if self.kind == "fp":
-            return spec.od_mm, spec.od_mm
-        width = HYBRID_WIDTH_MM if self.kind == "hybrid" else spec.od_mm
-        height = spec.height_mm or spec.od_mm
-        return (height, width) if self.on_edge else (width, height)
-
-    @property
-    def area_mm2(self) -> float:
-        """Cross-section it takes up, for the fill volume."""
-        w, h = self.size_mm
-        if self.kind in ("md", "fp", "hybrid"):  # the hybrid is roughly round
-            return math.pi / 4 * w * h
-        # a row of round ducts in a stadium-shaped sheath
-        short, long = min(w, h), max(w, h)
-        return short * (long - short) + math.pi / 4 * short**2
-
-    @property
-    def weight_kg_per_m(self) -> float | None:
-        """One of it; None for a bare MicroDuct (not in these data sheets)."""
-        return self.spec.weight_kg_per_m if self.spec else None
-
-
-def options_for(kind: str) -> dict[int, list[str]]:
-    """Ways → microduct sizes available for a bundle kind.
-
-    Parameters
-    ----------
-    kind
-        ``fp``, ``flat`` or ``flex``.
-
-    Returns
-    -------
-    dict[int, list[str]]
-        The microduct sizes, by ways.
-    """
-    table = {"fp": ROUND, "flat": FLAT, "flex": FLEX}.get(kind, {})
-    out: dict[int, list[str]] = {}
-    for ways, md in table:
-        out.setdefault(ways, []).append(md)
-    return out
-
-
-def catalog() -> dict:
-    """What each product kind comes in: kind -> {ways: [microducts]}."""
-    out = {kind: {str(w): mds for w, mds in options_for(kind).items()}
-           for kind in ("fp", "flat", "flex")}  # fmt: skip
-    out["md"] = {"1": list(MICRODUCTS)}
-    out["hybrid"] = {"10": ["18-14"]}
-    return out
 
 
 # --- trench ------------------------------------------------------------------------------------
@@ -263,34 +81,6 @@ COVER_REQUIREMENTS = {
         row["label"], data.required(row, "min_cover", data.LENGTH_MM), row["source"]
     )  # fmt: skip
     for row in data.rows("microtrench_cover", "cover")
-}
-_JET = data.load("duraline")["jetting"]
-JETTING_RATIO = (_JET["min_ratio"], _JET["max_ratio"])  # cable OD / MicroDuct ID
-JETTING_SOURCE = _JET["source"]
-
-
-@dataclass(frozen=True, slots=True)
-class MicroCableType:
-    """A typical micro cable, from data/micro_cables.toml."""
-
-    label: str
-    fibers: int
-    od_mm: float
-    weight_kg_per_m: float
-    max_tension_n: float  # short-term, installation
-    source: str
-
-
-MICRO_CABLES = {
-    row["slug"]: MicroCableType(
-        row["label"],
-        int(row["fibers"]),
-        data.required(row, "od", data.LENGTH_MM),
-        data.required(row, "weight", data.WEIGHT_KG_PER_M),
-        data.required(row, "max_tension", data.FORCE_N),
-        row["source"],
-    )
-    for row in data.rows("micro_cables", "micro_cable")
 }
 
 
@@ -358,127 +148,6 @@ class TrenchInput:
                     "one cable per MicroDuct."
                 )
             seen.add((cable.product, cable.way))
-
-
-@dataclass(frozen=True, slots=True)
-class MicroCable:
-    """A cable jetted into MicroDuct ``way`` (1, 2, …, across the stacked copies too) of the
-    ``product``-th product (1, 2, … in input order)."""
-
-    product: int
-    way: int
-    od_mm: float
-    label: str = ""
-    fibers: int | None = None
-    cable_type: str | None = None  # a key of MICRO_CABLES, or None for a custom cable
-
-    @classmethod
-    def of(cls, product: int, way: int, cable_type: str) -> MicroCable:
-        """A typical micro cable from MICRO_CABLES, in MicroDuct ``way`` of ``product``."""
-        if cable_type not in MICRO_CABLES:
-            raise FillError(f"“{cable_type}” is not a micro cable; use {', '.join(MICRO_CABLES)}.")
-        t = MICRO_CABLES[cable_type]
-        return cls(product, way, t.od_mm, t.label, t.fibers, cable_type)
-
-    @property
-    def type(self) -> MicroCableType | None:
-        return MICRO_CABLES.get(self.cable_type) if self.cable_type else None
-
-    @property
-    def name(self) -> str:
-        """For reports: the label, else the fiber count and OD."""
-        if self.label:
-            return self.label
-        fibers = f"{self.fibers}F " if self.fibers else ""
-        return f"{fibers}{self.od_mm:g} mm cable"
-
-    @property
-    def weight_kg_per_m(self) -> float | None:
-        return self.type.weight_kg_per_m if self.type else None
-
-    @property
-    def max_tension_n(self) -> float | None:
-        return self.type.max_tension_n if self.type else None
-
-    def __post_init__(self):
-        if self.cable_type is not None and self.cable_type not in MICRO_CABLES:
-            raise FillError(
-                f"“{self.cable_type}” is not a micro cable; use {', '.join(MICRO_CABLES)}."
-            )
-        if not (math.isfinite(self.od_mm) and 1.0 <= self.od_mm <= 30.0):
-            raise FillError("A MicroDuct cable's OD must be between 1 and 30 mm.")
-        if self.fibers is not None and not 1 <= self.fibers <= 1728:
-            raise FillError("A fiber count must be between 1 and 1728.")
-
-
-@dataclass(frozen=True, slots=True)
-class JettingCheck:
-    """A cable against the MicroDuct it is blown into: the ratio of the cable's OD to the duct's
-    ID, and the area fill that follows."""
-
-    cable: MicroCable
-    microduct: str  # key of MICRODUCTS
-    ratio: float  # cable OD / MicroDuct ID
-
-    @property
-    def id_mm(self) -> float:
-        return MICRODUCTS[self.microduct].id_mm
-
-    @property
-    def area_ratio(self) -> float:
-        """Cable area / MicroDuct inside area: the fill by area, (OD / ID)²."""
-        return self.ratio**2
-
-    @property
-    def status(self) -> str:
-        """The fill against the jetting ratio range: ``"low"``, ``"ok"`` or ``"high"``."""
-        low, high = JETTING_RATIO
-        if not at_least(self.ratio, low):
-            return "low"
-        return "high" if not within(self.ratio, high) else "ok"
-
-    @property
-    def passes(self) -> bool:
-        return self.status == "ok"
-
-
-@dataclass(frozen=True, slots=True)
-class MicroDuctFill:
-    """One MicroDuct of the trench and the cable in it, if any."""
-
-    product: int  # 1, 2, … in input order
-    way: int  # 1, 2, … across the product's stacked copies
-    microduct: str  # key of MICRODUCTS
-    check: JettingCheck | None  # None: empty, a spare
-
-    @property
-    def id_mm(self) -> float:
-        return MICRODUCTS[self.microduct].id_mm
-
-    @property
-    def cable(self) -> MicroCable | None:
-        return self.check.cable if self.check else None
-
-    @property
-    def status(self) -> str:
-        """``"spare"``, or the jetting check's ``"low"``, ``"ok"`` or ``"high"``."""
-        return self.check.status if self.check else "spare"
-
-
-@dataclass(frozen=True, slots=True)
-class MicroCableLine:
-    """Identical cables in the trench, counted: an itemised line for a bill of materials."""
-
-    cable: MicroCable  # the first of them; product and way are not meaningful here
-    count: int
-
-    @property
-    def fibers_total(self) -> int | None:
-        return self.cable.fibers * self.count if self.cable.fibers else None
-
-    def weight_kg(self, length_m: float) -> float | None:
-        w = self.cable.weight_kg_per_m
-        return w * self.count * length_m if w is not None else None
 
 
 @dataclass(frozen=True, slots=True)

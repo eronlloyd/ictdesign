@@ -4,10 +4,13 @@
 
 ```text
 Dura-Line microduct products, as published (inches, lb/ft, lb force), except MicroDuct
-OD/ID, which are metric product names. Read by ictdesign.pathways.microtrench.
+OD/ID, which are metric product names. Read by ictdesign.pathways.microducts.
 
 Sources:
-DL.FP-9.21        FuturePath data sheet (round and flat bundles)
+DL.FP-10.22       FuturePath HDPE specifications, US (round and flat bundles), read 2026-12-28;
+it replaces DL.FP-9.21
+MicroDuct HDPE 20/16 mm data sheet (2026-12-28)
+Enterprise brochure (7.2023), pp. 12-20: indoor and armored bundles
 FuturePath Flex 2-way data sheet
 DL.FP-HY-10WAY.6.22  FuturePath Hybrid 10-way data sheet
 MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
@@ -15,29 +18,33 @@ MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
 
 ## `[[microduct]]`
 
-11 rows.
+13 rows.
 
-| `slug` | `od_mm` | `id_mm` | `min_id_in` | Source |
-|---|---|---|---|---|
-| 5-3.5 | 5 | 3.5 | 0.13 | [1] |
-| 7-5.5 | 7 | 5.5 | 0.22 | [1] |
-| 8.5-6 | 8.5 | 6 | 0.23 | [1] |
-| 10-8 | 10 | 8 | 0.32 | [1] |
-| 12.7-10 | 12.7 | 10 | 0.39 | [1] |
-| 14-10 | 14 | 10 | 0.39 | [1] |
-| 16-12 | 16 | 12 | 0.46 | [1] |
-| 16-13 | 16 | 13 | 0.5 | [1] |
-| 18-14 | 18 | 14 | 0.54 | [1] |
-| 22-16 | 22 | 16 | 0.61 | [1] |
-| 27-20 | 27 | 20 | 0.81 | [1] |
+| `slug` | `od_mm` | `id_mm` | `min_id_in` | `weight_lb_per_ft` | `bend_supported_in` | `bend_unsupported_in` | `swps_lb` | Source |
+|---|---|---|---|---|---|---|---|---|
+| 5-3.5 | 5 | 3.5 | 0.13 |  |  |  |  | [1] |
+| 7-5.5 | 7 | 5.5 | 0.22 |  |  |  |  | [1] |
+| 8.5-6 | 8.5 | 6 | 0.23 |  |  |  |  | [1] |
+| 10-8 | 10 | 8 | 0.32 |  |  |  |  | [1] |
+| 12.7-10 | 12.7 | 10 | 0.39 |  |  |  |  | [1] |
+| 14-10 | 14 | 10 | 0.39 |  |  |  |  | [1] |
+| 16-12 | 16 | 12 | 0.46 |  |  |  |  | [1] |
+| 16-13 | 16 | 13 | 0.5 |  |  |  |  | [1] |
+| 18-14 | 18 | 14 | 0.54 |  |  |  |  | [1] |
+| 22-16 | 22 | 16 | 0.61 |  |  |  |  | [1] |
+| 20-16 | 20 | 16 | 0.606 | 0.075 | 12 | 20 | 395 | [2] |
+| 22-18 | 22 | 18 | 0.709 |  |  |  |  | [3] |
+| 27-20 | 27 | 20 | 0.81 |  |  |  |  | [1] |
 
 **Sources**
 
 1. Dura-Line MicroDuct data sheet
+2. Dura-Line MicroDuct HDPE 20/16 mm data sheet (2026-12-28): 15.4 mm least inside. It prints an outside diameter of 0.28 in, which is 7 mm; 20 mm is from the name (needs validation, pending)
+3. DL.FP-10.22: 18.0 mm least inside (needs validation, pending)
 
 ## `[[round]]`
 
-51 rows.
+54 rows.
 
 | `ways` | `microduct` | `od_in` | `weight_lb_per_ft` | `bend_supported_in` | `bend_unsupported_in` | `swps_lb` | Source |
 |---|---|---|---|---|---|---|---|
@@ -50,12 +57,12 @@ MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
 | 2 | 16-13 | 1.35 | 0.153 | 14 | 27 | 824 | [1] |
 | 2 | 18-14 | 1.56 | 0.244 | 16 | 31 | 1316 | [1] |
 | 2 | 22-16 | 1.82 | 0.333 | 18 | 36 | 1788 | [1] |
-| 2 | 27-20 | 2.27 | 0.374 | 17 | 29 | 2042 | [1] |
+| 2 | 27-20 | 2.27 | 0.374 | 33 | 55 | 2042 | [1] |
 | 3 | 5-3.5 | 0.51 | 0.04 | 7 | 11 | 220 | [1] |
 | 3 | 8.5-6 | 0.85 | 0.11 | 11 | 19 | 593 | [1] |
-| 3 | 10-8 | 0.99 | 0.128 | 10 | 20 | 684 | [1] |
+| 3 | 10-8 | 0.99 | 0.128 | 9 | 18 | 684 | [1] |
 | 3 | 12.7-10 | 1.14 | 0.191 | 12 | 24 | 1021 | [1] |
-| 3 | 14-10 | 1.17 | 0.193 | 19 | 31 | 1026 | [1] |
+| 3 | 14-10 | 1.25 | 0.193 | 19 | 31 | 1026 | [1] |
 | 3 | 16-12 | 1.49 | 0.292 | 15 | 30 | 1559 | [1] |
 | 3 | 16-13 | 1.49 | 0.247 | 20 | 33 | 1331 | [1] |
 | 3 | 18-14 | 1.67 | 0.33 | 22 | 37 | 1776 | [1] |
@@ -63,7 +70,7 @@ MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
 | 3 | 27-20 | 2.37 | 0.532 | 31 | 52 | 2847 | [1] |
 | 4 | 5-3.5 | 0.56 | 0.05 | 7 | 12 | 276 | [1] |
 | 4 | 8.5-6 | 0.93 | 0.136 | 12 | 20 | 733 | [1] |
-| 4 | 10-8 | 1.04 | 0.12 | 11 | 17 | 635 | [1] |
+| 4 | 10-8 | 1.04 | 0.12 | 9 | 17 | 635 | [1] |
 | 4 | 12.7-10 | 1.34 | 0.236 | 13 | 27 | 1260 | [1] |
 | 4 | 14-10 | 1.47 | 0.32 | 13 | 25 | 1709 | [1] |
 | 4 | 16-12 | 1.66 | 0.368 | 17 | 33 | 1963 | [1] |
@@ -83,19 +90,65 @@ MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
 | 7 | 22-16 | 2.74 | 1.047 | 38 | 63 | 5588 | [1] |
 | 7 | 27-20 | 2.97 | 1.126 | 49 | 81 | 6013 | [1] |
 | 12 | 5-3.5 | 0.89 | 0.123 | 9 | 18 | 674 | [1] |
-| 12 | 8.5-6 | 1.48 | 0.322 | 26 | 33 | 1727 | [1] |
+| 12 | 8.5-6 | 1.48 | 0.322 | 20 | 33 | 1727 | [1] |
 | 12 | 10-8 | 1.7 | 0.314 | 17 | 34 | 1655 | [1] |
-| 12 | 12.7-10 | 2.14 | 0.566 | 20 | 40 | 3004 | [1] |
-| 19 | 5-3.5 | 1.07 | 0.168 | 14 | 24 | 920 | [1] |
+| 12 | 12.7-10 | 2.14 | 0.566 | 20 | 39 | 3004 | [1] |
+| 19 | 5-3.5 | 1.07 | 0.168 | 16 | 27 | 920 | [1] |
 | 19 | 8.5-6 | 1.8 | 0.472 | 24 | 41 | 2528 | [1] |
 | 19 | 10-8 | 2.09 | 0.489 | 21 | 42 | 2577 | [1] |
 | 19 | 12.7-10 | 2.64 | 0.826 | 24 | 47 | 4373 | [1] |
 | 24 | 5-3.5 | 1.27 | 0.202 | 14 | 24 | 1120 | [1] |
 | 24 | 8.5-6 | 2.13 | 0.579 | 24 | 41 | 3099 | [1] |
+| 8 | 16-12 | 2.98 | 0.673 | 45 | 76 | 3580 | [2] |
+| 10 | 22-18 | 3.6 | 1.114 | 54 | 90 | 5946 | [2] |
+| 12 | 14-10 | 2.38 | 0.8 | 32 | 53 | 4255 | [2] |
 
 **Sources**
 
-1. DL.FP-9.21
+1. DL.FP-10.22
+2. DL.FP-10.22 (needs validation, pending)
+
+## `[[indoor]]`
+
+27 rows.
+
+| `jacket` | `ways` | `microduct` | `od_in` | `weight_lb_per_ft` | `bend_supported_in` | `bend_unsupported_in` | `swps_lb` | Source |
+|---|---|---|---|---|---|---|---|---|
+| riser | 1 | 8.5-6 | 0.34 | 0.022 | 3 | 7 | 89 | [1] |
+| riser | 2 | 8.5-6 | 0.77 | 0.091 | 12 | 19 | 419 | [1] |
+| riser | 3 | 8.5-6 | 0.85 | 0.134 | 11 | 19 | 165 | [2] |
+| riser | 4 | 8.5-6 | 0.93 | 0.165 | 12 | 20 | 749 | [1] |
+| riser | 7 | 8.5-6 | 1.13 | 0.251 | 16 | 26 | 1119 | [1] |
+| riser | 12 | 8.5-6 | 1.48 | 0.392 | 20 | 33 | 1724 | [1] |
+| riser | 19 | 8.5-6 | 1.8 | 0.576 | 24 | 41 | 2502 | [1] |
+| riser | 24 | 8.5-6 | 2.13 | 0.706 | 32 | 53 | 3050 | [1] |
+| plenum | 1 | 8.5-6 | 0.34 | 0.024 | 3 | 7 | 89 | [3] |
+| plenum | 2 | 8.5-6 | 0.71 | 0.076 | 11 | 18 | 377 | [3] |
+| plenum | 3 | 8.5-6 | 0.77 | 0.106 | 10 | 17 | 508 | [3] |
+| plenum | 4 | 8.5-6 | 0.85 | 0.134 | 11 | 18 | 626 | [3] |
+| plenum | 7 | 8.5-6 | 1.06 | 0.229 | 15 | 24 | 1057 | [3] |
+| plenum | 12 | 8.5-6 | 1.41 | 0.369 | 19 | 32 | 1644 | [3] |
+| plenum | 19 | 8.5-6 | 1.74 | 0.577 | 23 | 39 | 2552 | [3] |
+| plenum | 24 | 8.5-6 | 2.07 | 0.713 | 23 | 38 | 3111 | [3] |
+| lszh | 1 | 8.5-6 | 0.34 | 0.022 | 3 | 7 | 89 | [4] |
+| lszh | 2 | 8.5-6 | 0.77 | 0.088 | 12 | 19 | 354 | [4] |
+| lszh | 3 | 8.5-6 | 0.85 | 0.129 | 11 | 19 | 518 | [4] |
+| lszh | 4 | 8.5-6 | 0.93 | 0.159 | 12 | 20 | 634 | [4] |
+| lszh | 7 | 8.5-6 | 1.13 | 0.242 | 16 | 26 | 951 | [4] |
+| lszh | 12 | 8.5-6 | 1.48 | 0.376 | 20 | 33 | 1461 | [4] |
+| lszh | 19 | 8.5-6 | 1.8 | 0.553 | 24 | 41 | 2127 | [4] |
+| lszh | 24 | 8.5-6 | 2.13 | 0.647 | 21 | 43 | 2567 | [4] |
+| armored | 4 | 8.5-6 | 1.11 | 0.23 | 11 | 22 | 1246 | [5] |
+| armored | 7 | 8.5-6 | 1.31 | 0.319 | 13 | 26 | 1724 | [5] |
+| armored | 19 | 8.5-6 | 1.98 | 0.645 | 20 | 40 | 3473 | [5] |
+
+**Sources**
+
+1. Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)
+2. Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers; its safe pull is out of line with its neighbors: ask the maker (needs validation, pending)
+3. Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)
+4. Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)
+5. Dura-Line, Enterprise brochure (7.2023), p. 16: armored (needs validation, pending)
 
 ## `[[flat]]`
 
@@ -112,7 +165,7 @@ MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
 
 **Sources**
 
-1. DL.FP-9.21
+1. DL.FP-10.22
 
 ## `[[flex]]`
 
@@ -149,6 +202,15 @@ MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
 | `conduit_od_in` | 1.89 |
 | `conduit_min_id_in` | 1.48 |
 | `source` | DL.FP-HY-10WAY.6.22 |
+
+## `[blowing]`
+
+| Key | Value |
+|---|---|
+| `max_length_ft` | 3000 |
+| `speed_ft_per_min` | [150, 200] |
+| `max_cable_od_mm` | 4.5 |
+| `source` | Dura-Line, Enterprise brochure (7.2023): microduct indoors, cables of 2 to 96… |
 
 ## `[jetting]`
 

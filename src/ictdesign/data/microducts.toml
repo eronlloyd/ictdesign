@@ -1,0 +1,49 @@
+# Where each tube cable jacket may go, and the parts that join and close microducts. Read by
+# ictdesign.pathways.blown_fiber. The tubes themselves are in duraline.toml.
+
+# [[space]]: the jackets that may be installed in it, best first.
+[[space]]
+slug = "outdoor"
+name = "outdoors or underground"
+jackets = ["hdpe", "armored"]
+source = "Ours, by the maker's use of each jacket: HDPE for trench, duct and aerial runs (needs validation, pending)"
+
+[[space]]
+slug = "general"
+name = "an ordinary space inside a building"
+jackets = ["lszh", "riser", "plenum"]
+source = "NEC 770.110 and 770.154 (listed raceways and cables, by where they go). Taking a low-smoke jacket verified to UL 1685-4 for an ordinary space is ours: ask the authority having jurisdiction (needs validation, pending)"
+
+[[space]]
+slug = "riser"
+name = "a riser"
+jackets = ["riser", "plenum"]
+source = "NEC 770.110 and 770.154: a riser listed raceway, or one listed for a plenum in its place (needs validation, pending)"
+
+[[space]]
+slug = "plenum"
+name = "a plenum"
+jackets = ["plenum"]
+source = "NEC 770.110 and 770.154, with 300.22 for the air space: listed for plenums only (needs validation, pending)"
+
+# [[part]]: what stands where two microducts meet, or on an end. joins: it carries a path on.
+[[part]]
+slug = "coupler"
+name = "Straight coupler"
+joins = true
+blocks_gas = false
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20 (needs validation, pending)"
+
+[[part]]
+slug = "gas-block"
+name = "Gas block connector"
+joins = true
+blocks_gas = true
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20: seals a path against gas and water (needs validation, pending)"
+
+[[part]]
+slug = "end-cap"
+name = "End cap"
+joins = false
+blocks_gas = false
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20 (needs validation, pending)"

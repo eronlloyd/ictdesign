@@ -1,8 +1,11 @@
 # Dura-Line microduct products, as published (inches, lb/ft, lb force), except MicroDuct
-# OD/ID, which are metric product names. Read by ictdesign.pathways.microtrench.
+# OD/ID, which are metric product names. Read by ictdesign.pathways.microducts.
 #
 # Sources:
-#   DL.FP-9.21        FuturePath data sheet (round and flat bundles)
+#   DL.FP-10.22       FuturePath HDPE specifications, US (round and flat bundles), read 2026-12-28;
+#                     it replaces DL.FP-9.21
+#   MicroDuct HDPE 20/16 mm data sheet (2026-12-28)
+#   Enterprise brochure (7.2023), pp. 12-20: indoor and armored bundles
 #   FuturePath Flex 2-way data sheet
 #   DL.FP-HY-10WAY.6.22  FuturePath Hybrid 10-way data sheet
 #   MicroDuct minimum IDs: Dura-Line MicroDuct data sheet
@@ -79,6 +82,24 @@ min_id_in = 0.61
 source = "Dura-Line MicroDuct data sheet"
 
 [[microduct]]
+slug = "20-16"
+od_mm = 20
+id_mm = 16
+min_id_in = 0.606
+weight_lb_per_ft = 0.075
+bend_supported_in = 12
+bend_unsupported_in = 20
+swps_lb = 395
+source = "Dura-Line MicroDuct HDPE 20/16 mm data sheet (2026-12-28): 15.4 mm least inside. It prints an outside diameter of 0.28 in, which is 7 mm; 20 mm is from the name (needs validation, pending)"
+
+[[microduct]]
+slug = "22-18"
+od_mm = 22
+id_mm = 18
+min_id_in = 0.709
+source = "DL.FP-10.22: 18.0 mm least inside (needs validation, pending)"
+
+[[microduct]]
 slug = "27-20"
 od_mm = 27
 id_mm = 20
@@ -96,7 +117,7 @@ weight_lb_per_ft = 0.025
 bend_supported_in = 7
 bend_unsupported_in = 11
 swps_lb = 133
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -106,7 +127,7 @@ weight_lb_per_ft = 0.075
 bend_supported_in = 12
 bend_unsupported_in = 19
 swps_lb = 404
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -116,7 +137,7 @@ weight_lb_per_ft = 0.07
 bend_supported_in = 9
 bend_unsupported_in = 17
 swps_lb = 373
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -126,7 +147,7 @@ weight_lb_per_ft = 0.119
 bend_supported_in = 11
 bend_unsupported_in = 22
 swps_lb = 635
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -136,7 +157,7 @@ weight_lb_per_ft = 0.149
 bend_supported_in = 12
 bend_unsupported_in = 24
 swps_lb = 795
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -146,7 +167,7 @@ weight_lb_per_ft = 0.183
 bend_supported_in = 14
 bend_unsupported_in = 27
 swps_lb = 976
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -156,7 +177,7 @@ weight_lb_per_ft = 0.153
 bend_supported_in = 14
 bend_unsupported_in = 27
 swps_lb = 824
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -166,7 +187,7 @@ weight_lb_per_ft = 0.244
 bend_supported_in = 16
 bend_unsupported_in = 31
 swps_lb = 1316
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
@@ -176,17 +197,17 @@ weight_lb_per_ft = 0.333
 bend_supported_in = 18
 bend_unsupported_in = 36
 swps_lb = 1788
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 2
 microduct = "27-20"
 od_in = 2.27
 weight_lb_per_ft = 0.374
-bend_supported_in = 17
-bend_unsupported_in = 29
+bend_supported_in = 33
+bend_unsupported_in = 55
 swps_lb = 2042
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -196,7 +217,7 @@ weight_lb_per_ft = 0.04
 bend_supported_in = 7
 bend_unsupported_in = 11
 swps_lb = 220
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -206,17 +227,17 @@ weight_lb_per_ft = 0.11
 bend_supported_in = 11
 bend_unsupported_in = 19
 swps_lb = 593
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
 microduct = "10-8"
 od_in = 0.99
 weight_lb_per_ft = 0.128
-bend_supported_in = 10
-bend_unsupported_in = 20
+bend_supported_in = 9
+bend_unsupported_in = 18
 swps_lb = 684
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -226,17 +247,17 @@ weight_lb_per_ft = 0.191
 bend_supported_in = 12
 bend_unsupported_in = 24
 swps_lb = 1021
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
 microduct = "14-10"
-od_in = 1.17
+od_in = 1.25
 weight_lb_per_ft = 0.193
 bend_supported_in = 19
 bend_unsupported_in = 31
 swps_lb = 1026
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -246,7 +267,7 @@ weight_lb_per_ft = 0.292
 bend_supported_in = 15
 bend_unsupported_in = 30
 swps_lb = 1559
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -256,7 +277,7 @@ weight_lb_per_ft = 0.247
 bend_supported_in = 20
 bend_unsupported_in = 33
 swps_lb = 1331
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -266,7 +287,7 @@ weight_lb_per_ft = 0.33
 bend_supported_in = 22
 bend_unsupported_in = 37
 swps_lb = 1776
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -276,7 +297,7 @@ weight_lb_per_ft = 0.413
 bend_supported_in = 18
 bend_unsupported_in = 36
 swps_lb = 2111
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 3
@@ -286,7 +307,7 @@ weight_lb_per_ft = 0.532
 bend_supported_in = 31
 bend_unsupported_in = 52
 swps_lb = 2847
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -296,7 +317,7 @@ weight_lb_per_ft = 0.05
 bend_supported_in = 7
 bend_unsupported_in = 12
 swps_lb = 276
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -306,17 +327,17 @@ weight_lb_per_ft = 0.136
 bend_supported_in = 12
 bend_unsupported_in = 20
 swps_lb = 733
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
 microduct = "10-8"
 od_in = 1.04
 weight_lb_per_ft = 0.12
-bend_supported_in = 11
+bend_supported_in = 9
 bend_unsupported_in = 17
 swps_lb = 635
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -326,7 +347,7 @@ weight_lb_per_ft = 0.236
 bend_supported_in = 13
 bend_unsupported_in = 27
 swps_lb = 1260
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -336,7 +357,7 @@ weight_lb_per_ft = 0.32
 bend_supported_in = 13
 bend_unsupported_in = 25
 swps_lb = 1709
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -346,7 +367,7 @@ weight_lb_per_ft = 0.368
 bend_supported_in = 17
 bend_unsupported_in = 33
 swps_lb = 1963
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -356,7 +377,7 @@ weight_lb_per_ft = 0.308
 bend_supported_in = 25
 bend_unsupported_in = 41
 swps_lb = 1658
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -366,7 +387,7 @@ weight_lb_per_ft = 0.417
 bend_supported_in = 19
 bend_unsupported_in = 37
 swps_lb = 2243
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -376,7 +397,7 @@ weight_lb_per_ft = 0.613
 bend_supported_in = 28
 bend_unsupported_in = 47
 swps_lb = 2840
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 4
@@ -386,7 +407,7 @@ weight_lb_per_ft = 0.751
 bend_supported_in = 40
 bend_unsupported_in = 67
 swps_lb = 4024
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -396,7 +417,7 @@ weight_lb_per_ft = 0.075
 bend_supported_in = 7
 bend_unsupported_in = 13
 swps_lb = 409
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -406,7 +427,7 @@ weight_lb_per_ft = 0.116
 bend_supported_in = 9
 bend_unsupported_in = 19
 swps_lb = 633
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -416,7 +437,7 @@ weight_lb_per_ft = 0.207
 bend_supported_in = 16
 bend_unsupported_in = 26
 swps_lb = 1112
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -426,7 +447,7 @@ weight_lb_per_ft = 0.204
 bend_supported_in = 13
 bend_unsupported_in = 26
 swps_lb = 1080
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -436,7 +457,7 @@ weight_lb_per_ft = 0.36
 bend_supported_in = 16
 bend_unsupported_in = 33
 swps_lb = 1926
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -446,7 +467,7 @@ weight_lb_per_ft = 0.465
 bend_supported_in = 18
 bend_unsupported_in = 35
 swps_lb = 2474
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -456,7 +477,7 @@ weight_lb_per_ft = 0.579
 bend_supported_in = 20
 bend_unsupported_in = 40
 swps_lb = 3079
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -466,7 +487,7 @@ weight_lb_per_ft = 0.471
 bend_supported_in = 20
 bend_unsupported_in = 41
 swps_lb = 2530
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -476,7 +497,7 @@ weight_lb_per_ft = 0.656
 bend_supported_in = 31
 bend_unsupported_in = 52
 swps_lb = 3522
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -486,7 +507,7 @@ weight_lb_per_ft = 1.047
 bend_supported_in = 38
 bend_unsupported_in = 63
 swps_lb = 5588
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 7
@@ -496,7 +517,7 @@ weight_lb_per_ft = 1.126
 bend_supported_in = 49
 bend_unsupported_in = 81
 swps_lb = 6013
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 12
@@ -506,17 +527,17 @@ weight_lb_per_ft = 0.123
 bend_supported_in = 9
 bend_unsupported_in = 18
 swps_lb = 674
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 12
 microduct = "8.5-6"
 od_in = 1.48
 weight_lb_per_ft = 0.322
-bend_supported_in = 26
+bend_supported_in = 20
 bend_unsupported_in = 33
 swps_lb = 1727
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 12
@@ -526,7 +547,7 @@ weight_lb_per_ft = 0.314
 bend_supported_in = 17
 bend_unsupported_in = 34
 swps_lb = 1655
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 12
@@ -534,19 +555,19 @@ microduct = "12.7-10"
 od_in = 2.14
 weight_lb_per_ft = 0.566
 bend_supported_in = 20
-bend_unsupported_in = 40
+bend_unsupported_in = 39
 swps_lb = 3004
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 19
 microduct = "5-3.5"
 od_in = 1.07
 weight_lb_per_ft = 0.168
-bend_supported_in = 14
-bend_unsupported_in = 24
+bend_supported_in = 16
+bend_unsupported_in = 27
 swps_lb = 920
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 19
@@ -556,7 +577,7 @@ weight_lb_per_ft = 0.472
 bend_supported_in = 24
 bend_unsupported_in = 41
 swps_lb = 2528
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 19
@@ -566,7 +587,7 @@ weight_lb_per_ft = 0.489
 bend_supported_in = 21
 bend_unsupported_in = 42
 swps_lb = 2577
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 19
@@ -576,7 +597,7 @@ weight_lb_per_ft = 0.826
 bend_supported_in = 24
 bend_unsupported_in = 47
 swps_lb = 4373
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 24
@@ -586,7 +607,7 @@ weight_lb_per_ft = 0.202
 bend_supported_in = 14
 bend_unsupported_in = 24
 swps_lb = 1120
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[round]]
 ways = 24
@@ -596,7 +617,337 @@ weight_lb_per_ft = 0.579
 bend_supported_in = 24
 bend_unsupported_in = 41
 swps_lb = 3099
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
+
+[[round]]
+ways = 8
+microduct = "16-12"
+od_in = 2.98
+weight_lb_per_ft = 0.673
+bend_supported_in = 45
+bend_unsupported_in = 76
+swps_lb = 3580
+source = "DL.FP-10.22 (needs validation, pending)"
+
+[[round]]
+ways = 10
+microduct = "22-18"
+od_in = 3.6
+weight_lb_per_ft = 1.114
+bend_supported_in = 54
+bend_unsupported_in = 90
+swps_lb = 5946
+source = "DL.FP-10.22 (needs validation, pending)"
+
+[[round]]
+ways = 12
+microduct = "14-10"
+od_in = 2.38
+weight_lb_per_ft = 0.8
+bend_supported_in = 32
+bend_unsupported_in = 53
+swps_lb = 4255
+source = "DL.FP-10.22 (needs validation, pending)"
+
+# Bundles for indoors and armored ones, from the Enterprise brochure, in 8.5/6 mm only. One way is a
+# single MicroDuct in that material. jacket: riser, plenum, lszh or armored (HDPE under steel).
+
+[[indoor]]
+jacket = "riser"
+ways = 1
+microduct = "8.5-6"
+od_in = 0.34
+weight_lb_per_ft = 0.022
+bend_supported_in = 3
+bend_unsupported_in = 7
+swps_lb = 89
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 2
+microduct = "8.5-6"
+od_in = 0.77
+weight_lb_per_ft = 0.091
+bend_supported_in = 12
+bend_unsupported_in = 19
+swps_lb = 419
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 3
+microduct = "8.5-6"
+od_in = 0.85
+weight_lb_per_ft = 0.134
+bend_supported_in = 11
+bend_unsupported_in = 19
+swps_lb = 165
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers; its safe pull is out of line with its neighbors: ask the maker (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 4
+microduct = "8.5-6"
+od_in = 0.93
+weight_lb_per_ft = 0.165
+bend_supported_in = 12
+bend_unsupported_in = 20
+swps_lb = 749
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 7
+microduct = "8.5-6"
+od_in = 1.13
+weight_lb_per_ft = 0.251
+bend_supported_in = 16
+bend_unsupported_in = 26
+swps_lb = 1119
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 12
+microduct = "8.5-6"
+od_in = 1.48
+weight_lb_per_ft = 0.392
+bend_supported_in = 20
+bend_unsupported_in = 33
+swps_lb = 1724
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 19
+microduct = "8.5-6"
+od_in = 1.8
+weight_lb_per_ft = 0.576
+bend_supported_in = 24
+bend_unsupported_in = 41
+swps_lb = 2502
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "riser"
+ways = 24
+microduct = "8.5-6"
+od_in = 2.13
+weight_lb_per_ft = 0.706
+bend_supported_in = 32
+bend_unsupported_in = 53
+swps_lb = 3050
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for risers (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 1
+microduct = "8.5-6"
+od_in = 0.34
+weight_lb_per_ft = 0.024
+bend_supported_in = 3
+bend_unsupported_in = 7
+swps_lb = 89
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 2
+microduct = "8.5-6"
+od_in = 0.71
+weight_lb_per_ft = 0.076
+bend_supported_in = 11
+bend_unsupported_in = 18
+swps_lb = 377
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 3
+microduct = "8.5-6"
+od_in = 0.77
+weight_lb_per_ft = 0.106
+bend_supported_in = 10
+bend_unsupported_in = 17
+swps_lb = 508
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 4
+microduct = "8.5-6"
+od_in = 0.85
+weight_lb_per_ft = 0.134
+bend_supported_in = 11
+bend_unsupported_in = 18
+swps_lb = 626
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 7
+microduct = "8.5-6"
+od_in = 1.06
+weight_lb_per_ft = 0.229
+bend_supported_in = 15
+bend_unsupported_in = 24
+swps_lb = 1057
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 12
+microduct = "8.5-6"
+od_in = 1.41
+weight_lb_per_ft = 0.369
+bend_supported_in = 19
+bend_unsupported_in = 32
+swps_lb = 1644
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 19
+microduct = "8.5-6"
+od_in = 1.74
+weight_lb_per_ft = 0.577
+bend_supported_in = 23
+bend_unsupported_in = 39
+swps_lb = 2552
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "plenum"
+ways = 24
+microduct = "8.5-6"
+od_in = 2.07
+weight_lb_per_ft = 0.713
+bend_supported_in = 23
+bend_unsupported_in = 38
+swps_lb = 3111
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: listed to UL 2024 for plenums (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 1
+microduct = "8.5-6"
+od_in = 0.34
+weight_lb_per_ft = 0.022
+bend_supported_in = 3
+bend_unsupported_in = 7
+swps_lb = 89
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 2
+microduct = "8.5-6"
+od_in = 0.77
+weight_lb_per_ft = 0.088
+bend_supported_in = 12
+bend_unsupported_in = 19
+swps_lb = 354
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 3
+microduct = "8.5-6"
+od_in = 0.85
+weight_lb_per_ft = 0.129
+bend_supported_in = 11
+bend_unsupported_in = 19
+swps_lb = 518
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 4
+microduct = "8.5-6"
+od_in = 0.93
+weight_lb_per_ft = 0.159
+bend_supported_in = 12
+bend_unsupported_in = 20
+swps_lb = 634
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 7
+microduct = "8.5-6"
+od_in = 1.13
+weight_lb_per_ft = 0.242
+bend_supported_in = 16
+bend_unsupported_in = 26
+swps_lb = 951
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 12
+microduct = "8.5-6"
+od_in = 1.48
+weight_lb_per_ft = 0.376
+bend_supported_in = 20
+bend_unsupported_in = 33
+swps_lb = 1461
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 19
+microduct = "8.5-6"
+od_in = 1.8
+weight_lb_per_ft = 0.553
+bend_supported_in = 24
+bend_unsupported_in = 41
+swps_lb = 2127
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "lszh"
+ways = 24
+microduct = "8.5-6"
+od_in = 2.13
+weight_lb_per_ft = 0.647
+bend_supported_in = 21
+bend_unsupported_in = 43
+swps_lb = 2567
+source = "Dura-Line, Enterprise brochure (7.2023), pp. 12-15: low smoke, zero halogen, verified to UL 1685-4 and IEC 60754-1 (needs validation, pending)"
+
+[[indoor]]
+jacket = "armored"
+ways = 4
+microduct = "8.5-6"
+od_in = 1.11
+weight_lb_per_ft = 0.23
+bend_supported_in = 11
+bend_unsupported_in = 22
+swps_lb = 1246
+source = "Dura-Line, Enterprise brochure (7.2023), p. 16: armored (needs validation, pending)"
+
+[[indoor]]
+jacket = "armored"
+ways = 7
+microduct = "8.5-6"
+od_in = 1.31
+weight_lb_per_ft = 0.319
+bend_supported_in = 13
+bend_unsupported_in = 26
+swps_lb = 1724
+source = "Dura-Line, Enterprise brochure (7.2023), p. 16: armored (needs validation, pending)"
+
+[[indoor]]
+jacket = "armored"
+ways = 19
+microduct = "8.5-6"
+od_in = 1.98
+weight_lb_per_ft = 0.645
+bend_supported_in = 20
+bend_unsupported_in = 40
+swps_lb = 3473
+source = "Dura-Line, Enterprise brochure (7.2023), p. 16: armored (needs validation, pending)"
 
 # FuturePath flat bundles: microducts side by side; width_in is the bundle width, and
 # its height is the microduct OD plus the oversheath on both sides.
@@ -609,7 +960,7 @@ bend_supported_in = 19
 bend_unsupported_in = 32
 swps_lb = 619
 oversheath_in = 0.05
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[flat]]
 ways = 3
@@ -620,7 +971,7 @@ bend_supported_in = 20
 bend_unsupported_in = 40
 swps_lb = 1412
 oversheath_in = 0.05
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[flat]]
 ways = 3
@@ -631,7 +982,7 @@ bend_supported_in = 20
 bend_unsupported_in = 40
 swps_lb = 1184
 oversheath_in = 0.05
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[flat]]
 ways = 3
@@ -642,7 +993,7 @@ bend_supported_in = 22
 bend_unsupported_in = 45
 swps_lb = 1645
 oversheath_in = 0.05
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[flat]]
 ways = 4
@@ -653,7 +1004,7 @@ bend_supported_in = 21
 bend_unsupported_in = 42
 swps_lb = 1189
 oversheath_in = 0.05
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 [[flat]]
 ways = 4
@@ -664,7 +1015,7 @@ bend_supported_in = 39
 bend_unsupported_in = 66
 swps_lb = 1516
 oversheath_in = 0.05
-source = "DL.FP-9.21"
+source = "DL.FP-10.22"
 
 # FuturePath Flex: microducts joined by an HDPE web.
 [[flex]]
@@ -758,6 +1109,14 @@ swps_lb = 8783
 conduit_od_in = 1.89
 conduit_min_id_in = 1.48
 source = "DL.FP-HY-10WAY.6.22"
+
+# How far a micro cable is blown in one go, and how fast, as the brochure gives them: typical
+# figures for a sound path, not a limit of the products.
+[blowing]
+max_length_ft = 3000
+speed_ft_per_min = [150, 200]
+max_cable_od_mm = 4.5
+source = "Dura-Line, Enterprise brochure (7.2023): microduct indoors, cables of 2 to 96 fibers up to 4.5 mm, jetted up to 3,000 ft at 150 to 200 ft a minute (needs validation, pending)"
 
 # Jetting (blowing) fill ratio: cable OD divided by MicroDuct ID, by diameter, not area.
 # Too high limits airflow and jetting distance; too low lets the cable buckle or kink.
