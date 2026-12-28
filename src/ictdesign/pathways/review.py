@@ -2,7 +2,8 @@
 
 ``route(layout, name)`` wraps a pathway, a list of pathways or a whole pathway system
 (``pathways.systems``) in the class for its type: a ``TrayRoute`` for ladder, basket, solid,
-ventilated and channel tray and for runway. The route knows every piece it is made of
+ventilated and channel tray and for runway, a ``ConduitRoute`` for conduit, or a ``HookRoute`` for
+J-hooks, loops and the other open supports. The route knows every piece it is made of
 (``parts``), how long it is, what it weighs at most and how far apart its trapezes may stand,
 and ``review`` runs every check the library has for that type.
 
@@ -69,14 +70,15 @@ from .moves import check_moves
 from .trapezes import Spacing, check_trapezes, rated_kg_per_m, trapeze_spacing
 
 if TYPE_CHECKING:
+    from ..cabling.cables import CableLine
     from ..draw import Drawing
     from ..draw.sheets import Table
     from ..spaces.floor import Layout, Pathway
     from .routing import CablePlan
     from .tray import LoadInput
 
-__all__ = ["Carried", "Issue", "Route", "RacewayRoute", "RouteError", "TrayRoute",
-           "issue_table", "mark", "route"]  # fmt: skip
+__all__ = ["Carried", "ConduitRoute", "HookRoute", "Issue", "RacewayRoute", "Route",
+           "RouteError", "TrayRoute", "issue_table", "mark", "route"]  # fmt: skip
 
 Point = tuple[float, float]
 Point3 = tuple[float, float, float]
@@ -93,11 +95,21 @@ class RouteError(ICTDesignError):
 class Carried:
     """What a route is checked for: a routed cable ``plan``, or ``kg_per_m`` along each pathway
     by its name, or nothing, where each tray counts at its full rated load. ``rating`` is the
-    tray's rating from its data sheet, where that isn't its type's typical one."""
+    tray's rating from its data sheet, where that isn't its type's typical one.
+
+    For conduits and J-hooks, ``cables`` lists what is in each pathway, by its name, and
+    ``held_by`` names what holds them up: one of ``conduit_supports.supports_for`` or of
+    ``jhooks.fasteners``. ``maker`` is whose J-hooks they are, and ``low_c`` and ``high_c`` are the
+    coldest and the hottest a PVC conduit will be."""
 
     plan: CablePlan | None = None
     kg_per_m: Mapping[str, float] = field(default_factory=dict)
     rating: LoadInput | None = None
+    cables: Mapping[str, Sequence[CableLine]] = field(default_factory=dict)
+    held_by: str = ""
+    maker: str = ""
+    low_c: float = 10.0
+    high_c: float = 32.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,7 +302,7 @@ def _obstructed(r: Route, _: Carried) -> list[Problem]:
                 shared = _shared(a, b, prod.outer_mm / 2, k.outline)
                 if shared is None or any(inside(shared[0], o) for o in k.openings):
                     continue
-                out.append(Placed("tray-obstructed", f"{w.name} runs through {k.name} "
+                out.append(Placed(f"{r.family}-obstructed", f"{w.name} runs through {k.name} "
                                   f"({k.kind}): go around, over or under it.", (w.name, k.name),
                                   area_mm=tuple((x, y, z1) for x, y in shared[1])))  # fmt: skip
     return out
@@ -441,7 +453,99 @@ class RacewayRoute(Route):
     )  # fmt: skip
 
 
-FAMILIES: tuple[type[Route], ...] = (TrayRoute, RacewayRoute)
+def _cables(r: Route, carried: Carried) -> dict[str, Sequence[CableLine]]:
+    return {n: lines for n, lines in carried.cables.items() if n in r.names}
+
+
+def _filled(r: Route, carried: Carried) -> list[Problem]:
+    """Conduits with more cable than the fill limit."""
+    from .conduit import calculate
+
+    out: list[Problem] = []
+    for w in r.pathways:
+        lines, prod = carried.cables.get(w.name), carrier_of(w)[1]
+        if not lines or not prod.conduit or prod.size is None:
+            continue
+        got = calculate(prod.conduit, prod.size, lines)
+        if not got.passes:
+            fits = (f"use {prod.conduit.upper()} {got.min_size}" if got.min_size
+                    else "split the cables between two conduits")  # fmt: skip
+            fill, most = (fmt(v, "pct", places=0) for v in (got.fill_pct, got.limit_pct))
+            out.append(Problem("conduit-fill", f"{w.name} is {fill} full, over the {most} limit "
+                               f"for {got.total_count} cables: {fits}.", (w.name,),
+                               source=got.reference))  # fmt: skip
+    return out
+
+
+def _conduit_held(r: Route, carried: Carried) -> list[Problem]:
+    from .conduit_supports import check_conduits
+
+    found = check_conduits(r.layout, _cables(r, carried), parts=r.parts,
+                           support=carried.held_by or "strut-clamp")  # fmt: skip
+    return [p for one in found for p in one.problems]
+
+
+def _moves(r: Route, carried: Carried) -> list[Problem]:
+    from .conduit_supports import check_expansion
+
+    return check_expansion(r.layout, low_c=carried.low_c, high_c=carried.high_c)
+
+
+def _pulls(r: Route, _: Carried) -> list[Problem]:
+    """The length and the bends between pull points, and the pull boxes."""
+    from .drops import PullBox, check
+
+    height = {w.name: w.elevation_mm for w in r.pathways}
+    at = {i.tag: (i.x_mm, i.y_mm, height[i.pathway]) for i in r.layout.pathway_items
+          if isinstance(i, PullBox) and i.pathway in height}  # fmt: skip
+    return [Placed(p.kind, p.message, p.refs, p.severity, p.source, at_mm=at[p.refs[0]])
+            if p.refs and p.refs[0] in at else p for p in check(r.layout)]  # fmt: skip
+
+
+@dataclass(frozen=True)
+class ConduitRoute(Route):
+    """A route of conduit, of any type."""
+
+    family: ClassVar[str] = "conduit"
+    carriers: ClassVar[frozenset[str]] = frozenset(("conduit",))
+    checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
+        _obstructed, _filled, _pulls, _supports, _conduit_held, _moves, _firestop,
+    )  # fmt: skip
+
+
+def _hooks(r: Route, carried: Carried) -> list[Problem]:
+    from .jhooks import check_climbs, check_hooks
+
+    hooks = {c.pathway for c in r.all_parts if c.kind == "jhook"}
+    cables = {n: lines for n, lines in carried.cables.items() if n in hooks}
+    found = check_hooks(r.layout, cables, parts=r.all_parts, maker=carried.maker,
+                        fastener=carried.held_by or "beam-clamp")  # fmt: skip
+    ways = {w.name: w for w in r.pathways}
+    climbs = [Placed(p.kind, p.message, p.refs, p.severity, p.source,
+                     at_mm=_meeting(*(ways[str(n)] for n in p.refs)))
+              for p in check_climbs(r.layout, r.names)]  # fmt: skip
+    return [*(p for one in found if one.name in r.names for p in one.problems), *climbs]
+
+
+def _meeting(a: Pathway, b: Pathway) -> tuple[float, float, float]:
+    """Where two pathways' ends meet in plan, halfway up between them."""
+    ends = (b.points[0], b.points[-1])
+    x, y = min((a.points[0], a.points[-1]), key=lambda p: min(math.dist(p, q) for q in ends))
+    return (x, y, (a.elevation_mm + b.elevation_mm) / 2)
+
+
+@dataclass(frozen=True)
+class HookRoute(Route):
+    """A route of J-hooks, loops, U-hooks, slings or bridle rings: cable with no tray."""
+
+    family: ClassVar[str] = "hook"
+    carriers: ClassVar[frozenset[str]] = frozenset(("jhook",))
+    checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
+        _obstructed, _hooks, _firestop,
+    )  # fmt: skip
+
+
+FAMILIES: tuple[type[Route], ...] = (TrayRoute, RacewayRoute, ConduitRoute, HookRoute)
 
 
 def route(layout: Layout, of: str | Sequence[str]) -> Route:

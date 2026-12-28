@@ -322,9 +322,7 @@ def test_a_flare_or_an_elbow_goes_on_an_open_end():
     assert max(wide) - min(wide) == pytest.approx(304.8 + 2 * 54, abs=1)  # published: 414 mm
     elbow = modeled(layout, "end-elbow:B:end")
     low = min(p[2] for g in elbow.geometry for p in g.points)
-    assert low == pytest.approx(
-        -(50.8 + 55.5 + 51), abs=1
-    )  # curve, leg, flare
+    assert low == pytest.approx(-(50.8 + 55.5 + 51), abs=1)  # curve, leg, flare
 
 
 def test_cords_leave_an_open_end_by_its_flare():

@@ -203,6 +203,9 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
             for w in layout.pathways for i, j in ((0, 1), (-1, -2))
             if any(c.pathway == w.name for c in straight)]  # fmt: skip
     together, seen = _joined(parts), set()
+    ends = [e for e in ends if not any(frozenset((e[0].name, o.name)) in together
+                                       and math.dist(e[1], q) <= 1
+                                       for o, q, _ in ends if o is not e[0])]  # fmt: skip
     for i, (a, p, way) in enumerate(ends):
         for b, q, back in ends[i + 1 :]:
             pair = frozenset((a.name, b.name))
