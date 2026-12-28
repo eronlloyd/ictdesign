@@ -35,6 +35,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[raised_floor]``: the raised floor the cabinets stand on, its panel and what each kind of
   cabinet weighs when full (``planning.floor.raised``); its tiles are those of ``[grid]``. Leave it
   out and they stand on the slab. Every height in the file is over the raised floor;
+* ``[underfloor]``: which cables run under that floor and which stay overhead, the airflow panels
+  for the cabinets' heat, and the bonding grid (``planning.floor.underfloor``); leave it out and
+  there is nothing under the floor;
 * ``[structure]``: the kind of slab, the structural engineer's ratings, what the cabinets weigh when
   full and the other loads on the building (``planning.floor.structure``); leave it out and the
   structural loads aren't checked;
@@ -104,6 +107,7 @@ from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT, sizes, starts
 from .structure import HallStructure, check_structure
+from .underfloor import HallUnderfloor, UnderfloorHall, check_under
 
 if TYPE_CHECKING:
     from ..structural_loads import HallLoads
@@ -339,12 +343,18 @@ class HallFile:
     racking: HallRacking | None = None
     ceiling: HallCeiling | None = None
     raised_floor: HallRaisedFloor | None = None
+    underfloor: HallUnderfloor | None = None
     structure: HallStructure | None = None
     cameras: CameraNeeds | None = None
     wireless: WirelessNeeds | None = None
     lights: LightNeeds | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
+
+    def __post_init__(self) -> None:
+        if self.underfloor and not self.raised_floor:
+            raise RuleError("underfloor: there is no raised floor to run anything under: give "
+                            "[raised_floor] too.")  # fmt: skip
 
     def ruleset(self) -> RuleSet:
         """The rules in its rule file.
@@ -688,8 +698,8 @@ class HallFile:
         return best_racking([plan], lambda _: layout, want)[0] if want else None
 
     def check_floor(self, plan: PodPlan, layout: Layout,
-                    routes: Sequence[EquipmentRoutes] | None = None
-                    ) -> RaisedHall | None:  # fmt: skip
+                    routes: Sequence[EquipmentRoutes] | None = None, *,
+                    cabling: PodCabling | None = None) -> RaisedHall | None:  # fmt: skip
         """The raised floor of ``[raised_floor]`` under a layout (``raised.check_raised``).
 
         Parameters
@@ -700,11 +710,14 @@ class HallFile:
             It in the room, with its racking up and its areas in place.
         routes
             Its ``equipment_routes``, when they were found already.
+        cabling
+            Its cables: those under the floor need openings in the panels.
 
         Returns
         -------
         RaisedHall | None
-            The floor to lay and what is wrong with it, or None when the file has none.
+            The floor to lay and what is wrong with it, or None when the file has none. With an
+            ``[underfloor]`` it has the openings and airflow panels of ``check_under``.
 
         Raises
         ------
@@ -713,10 +726,53 @@ class HallFile:
         """
         if self.raised_floor is None:
             return None
+        if under := self.check_under(plan, layout, routes, cabling=cabling):
+            return under.raised
         return check_raised(layout, self.floor_grid(layout), self.raised_floor,
                             kinds={c.name: c.kind for c in plan.cabinets()}, areas=self.area,
                             routes=self.equipment_routes(layout) if routes is None else routes
                             )  # fmt: skip
+
+    def check_under(self, plan: PodPlan, layout: Layout,
+                    routes: Sequence[EquipmentRoutes] | None = None, *,
+                    cabling: PodCabling | None = None) -> UnderfloorHall | None:  # fmt: skip
+        """What ``[underfloor]`` puts under a layout's raised floor (``underfloor.check_under``).
+
+        Parameters
+        ----------
+        plan, layout, routes, cabling
+            As for ``check_floor``.
+
+        Returns
+        -------
+        UnderfloorHall | None
+            The floor with what is under it, and what is wrong with it, or None when the file asks
+            for nothing there.
+
+        Raises
+        ------
+        RuleError
+            The floor can't be laid, or the bonding grid can't be tied to the busbar.
+        """
+        if self.raised_floor is None or self.underfloor is None:
+            return None
+        return check_under(layout, self.floor_grid(layout), self.raised_floor, self.underfloor,
+                           cabling=cabling, kinds={c.name: c.kind for c in plan.cabinets()},
+                           areas=self.area, routes=self.equipment_routes(layout)
+                           if routes is None else routes)  # fmt: skip
+
+    def _trays(self, room: Layout, cables: Sequence[PodCable]) -> PodTrays:
+        """The trays to lay in a room: those of ``[trays]``, or some or all of them under its
+        floor."""
+        if self.raised_floor is None or self.underfloor is None:
+            return self.trays
+        g = self.floor_grid(room)
+        trays = self.underfloor.trays(self.trays, cables, height_mm=self.raised_floor.height_mm,
+                                      tile_mm=g.tile_mm, start_mm=g.origin_mm)  # fmt: skip
+        if self.racking and trays.overhead is None:
+            raise RuleError("racking: it carries trays overhead, and every cable is under "
+                            "the floor. Leave [racking] out, or keep some overhead.")  # fmt: skip
+        return trays
 
     def check_loads(self, plan: PodPlan, layout: Layout, *, cabling: PodCabling | None = None,
                     routes: Sequence[EquipmentRoutes] | None = None,
@@ -764,14 +820,16 @@ class HallFile:
                                )  # fmt: skip
 
     def cables(self) -> list[PodCable]:
-        """The cables, its own and its fabric maps', each with its assembly and its fabric.
+        """The cables, its own and its fabric maps', each with its assembly, its fabric and whether
+        ``[underfloor]`` has it run under the floor.
 
         Raises
         ------
         RuleError
             A fabric map can't be read, an assembly's line can't be, a name is used twice, or a
             cable names an assembly the file doesn't have, a kind of rack the hall doesn't have or,
-            in a hall with fabrics, no fabric. The message lists every one.
+            in a hall with fabrics, no fabric. The message lists every one. ``[underfloor]`` may
+            also name cables there are none of.
         """
         out, wrong = self._cables(self.assembly, self.cable, "")
         fabrics = [c.fabric for c in self.cable]
@@ -791,7 +849,7 @@ class HallFile:
             wrong += [f"{file}: {w}" for w in bad]
         if wrong:
             raise RuleError("\n".join(wrong))
-        return out
+        return self.underfloor.split(out) if self.underfloor else out
 
     def _cables(self, assemblies: Sequence[HallAssembly], cables: Sequence[HallCable],
                 fabric: str) -> tuple[list[PodCable], list[str]]:  # fmt: skip
@@ -965,15 +1023,16 @@ class HallFile:
             self._equipment_doors(room)
         if self.doors:
             DoorLimits.of(rules)
+        trays = self._trays(room, cables)
         gaps: dict[str, Any] = (
             {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
         )
         if self.room.column_grid and self.room.column_grid.move:
             every = [x for size in sizes(rules, **gaps) for _, x in starts(size)]
-            room = settle(room, self.room.column_grid, every, racks, self.trays,
+            room = settle(room, self.room.column_grid, every, racks, trays,
                           rows_along=s.rows_along, mda_lines=s.mda_lines)  # fmt: skip
         return {"room": room, "rules": rules, "racks": racks,
-                "cables": cables, "rack": rack, "trays": self.trays,
+                "cables": cables, "rack": rack, "trays": trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
                 "standard": s.standard, "keep": s.keep, **gaps, **on}  # fmt: skip
 

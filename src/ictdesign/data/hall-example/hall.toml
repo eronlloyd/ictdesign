@@ -198,6 +198,13 @@ tray_tier = 2
 # panel = "concrete-1250"                   # the usual one; tiles that need more get a stronger one
 # weight_kg = {"GPU*" = 1470, "*" = 900}    # each kind of cabinet, full; the first that fits counts
 
+# To run cables under that floor, between its pedestals, take the marks off these lines as well. The
+# bonding grid comes with them. The heat is what goes to the air: leave out what liquid takes.
+# [underfloor]
+# cables = ["*"]                            # all, or some by assembly or fabric, such as ["MPO trunk"]
+# heat_kw = {"GPU*" = 10, "*" = 5}          # airflow panels are laid for it; none when left out
+# busbar_mm = [300, 300]                    # the room's bonding busbar, to tie the grid to
+
 # To check the structural loads, take the marks off these lines. Each rating left out is assumed, and
 # going over an assumed one only warns. The spread and wheel ratings, distributed_kn_m2 and
 # rolling_kn, go under [room]. What rolls in is under [equipment].

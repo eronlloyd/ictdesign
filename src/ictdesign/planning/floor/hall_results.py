@@ -51,6 +51,9 @@ from .rows import Spacing
 from .rules import RuleError
 from .structure import notes as load_notes
 from .structure import said as loads_said
+from .underfloor import add_underfloor
+from .underfloor import notes as under_notes
+from .underfloor import said as under_said
 from .walks import Walk, add_walk, walks
 
 if TYPE_CHECKING:
@@ -73,6 +76,7 @@ if TYPE_CHECKING:
     from .raised import RaisedHall
     from .rules import RuleSet
     from .search import Design, Found
+    from .underfloor import UnderfloorHall
 
 __all__ = [
     "Finished",
@@ -94,7 +98,8 @@ class Finished:
     and the areas near a door in place, as the hall's file asks. ``racking`` is None when it asks
     for none or, with the reason in ``why``, when none works. ``problems`` are what is wrong with
     its reserved areas. ``cameras``, ``wireless`` and ``lights`` are None when it asks
-    for none, and on every layout but the best, the only one they are worked out for."""
+    for none, and on every layout but the best, the only one they are worked out for. So are
+    ``raised``, the raised floor to lay, and ``under``, what runs under it."""
 
     design: Design
     layout: Layout
@@ -104,6 +109,8 @@ class Finished:
     cameras: CameraPlan | None = None
     wireless: WirelessPlan | None = None
     lights: LightPlan | None = None
+    raised: RaisedHall | None = None
+    under: UnderfloorHall | None = None
 
 
 def finish(hall: HallFile, designs: Iterable[Design],
@@ -146,7 +153,19 @@ def finish(hall: HallFile, designs: Iterable[Design],
     if hall.racking:
         alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
         out = [m for _, tied in alike for m in sorted(tied, key=by_racking)]
-    return [_with_devices(hall, m) for m in out[:1]] + out[1:]
+    return [_with_floor(hall, _with_devices(hall, m)) for m in out[:1]] + out[1:]
+
+
+def _with_floor(hall: HallFile, made: Finished,
+                routes: Sequence[EquipmentRoutes] | None = None) -> Finished:  # fmt: skip
+    """A layout with its raised floor and what runs under it, if the hall has them and they aren't
+    worked out yet."""
+    if made.raised or not hall.raised_floor:
+        return made
+    plan, cabling = made.design.plan, made.design.cabling
+    if under := hall.check_under(plan, made.layout, routes, cabling=cabling):
+        return replace(made, raised=under.raised, under=under)
+    return replace(made, raised=hall.check_floor(plan, made.layout, routes))
 
 
 def _with_devices(hall: HallFile, made: Finished) -> Finished:
@@ -202,11 +221,12 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         When it has a raised floor, ``raised_floor`` says of the best layout: how many tiles take
         each of its ``panels``, the ``stronger`` panel of each tile that needs one, the tiles that
         need ``support``, the ``pedestals`` and what the heaviest puts on the slab, and whether it
-        is ``ok``. When it says what carries it, ``structure`` has the structural loads of the best
-        layout and their checks (``structure.said``). When it asks for a ceiling, ``ceilings`` are
-        the makers' grids that hold the best layout's trays: each ``system``, its hangers
-        ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of its
-        rating. When its columns are assumed, ``columns`` is where each one stands in the best
+        is ``ok``. When it has something under that floor, ``underfloor`` says what
+        (``underfloor.said``). When it says what carries it, ``structure`` has the structural loads
+        of the best layout and their checks (``structure.said``). When it asks for a ceiling,
+        ``ceilings`` are the makers' grids that hold the best layout's trays: each ``system``, its
+        hangers ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of
+        its rating. When its columns are assumed, ``columns`` is where each one stands in the best
         layout, by its center.
         When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
         layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
@@ -255,9 +275,13 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
             notes += _ceiling(ceilings)
         routes = hall.equipment_routes(closed)
         notes += _moved(hall, routes)
-        if up := hall.check_floor(best.plan, closed, routes):
+        floored = _with_floor(hall, made[0], routes)
+        if up := floored.raised:
             notes += _raised(up)
             floor = {"raised_floor": _floor(up)}
+        if under := floored.under:
+            notes += under_notes(under) + _first(under.problems)
+            floor["underfloor"] = under_said(under)
         if hall.structure and (loads := _loads(hall, made[0], routes, up)):
             notes += load_notes(loads)
             floor["structure"] = loads_said(hall.structure, loads)
@@ -284,8 +308,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
 
 def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
     """A layout as a floor plan, with how full its trays are, the fabrics in them, its closed
-    aisles, its racking, its reserved areas, floor grid and raised floor, and the longest route of
-    each load of equipment.
+    aisles, its racking, its reserved areas, floor grid and raised floor with what is under it, and
+    the longest route of each load of equipment.
 
     Parameters
     ----------
@@ -309,8 +333,11 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
         _under(d, said[0].upper() + said[1:])
     if planned := hall.planned():
         add_fabrics(d, design.cabling, planned.name, order=hall.fabrics())
-    if up := hall.check_floor(design.plan, closed):
+    made = _with_floor(hall, made)
+    if up := made.raised:
         add_raised(d, up)
+    if made.under:
+        add_underfloor(d, made.under)
     if hall.grid or hall.area or up:
         add_grid(d, closed, hall.floor_grid(closed) if hall.grid or up else None)
     for n, routes in enumerate(hall.equipment_routes(closed)):

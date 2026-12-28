@@ -1,5 +1,7 @@
 """The bonding grid under a raised floor: its lines, clamps, ties, bonds and checks."""
 
+import math
+import random
 from dataclasses import replace
 from itertools import pairwise
 
@@ -144,3 +146,17 @@ def test_parts_and_plan():
     assert parts["Two-hole lug"] == 4
     said = [i.text for i in bonding_plan(grid, layout, title="Grid").items if isinstance(i, Text)]
     assert {"Grid", "SBB-1", "Tie to the busbar"} <= set(said)
+
+
+def test_the_nearest_place_is_the_nearest_of_all():
+    grid = bonding_grid(RaisedFloor.of(suite()))
+    rng = random.Random(5)
+    for _ in range(300):
+        at = rng.uniform(-2000, 9000), rng.uniform(-2000, 8000)
+        found = grid.nearest(at)
+        far = []
+        for a, b in grid.conductors:  # each one runs along x or y
+            x = min(max(at[0], min(a[0], b[0])), max(a[0], b[0]))
+            y = min(max(at[1], min(a[1], b[1])), max(a[1], b[1]))
+            far.append(math.dist(at, (x, y)))
+        assert math.dist(found, at) == pytest.approx(min(far), abs=1)
