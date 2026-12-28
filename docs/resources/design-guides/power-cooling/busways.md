@@ -11,6 +11,15 @@ panels, and every change to the row would mean pulling more. A **busway** is one
 runs the length of the row. Each rack takes its power from a **tap box** plugged into it, and a tap box can be
 added while the row runs, if its maker and the site's safety rules allow it.
 
+!!! mep "MEP for ICT: the parts of a busway"
+
+    - The **end feed** is the box where the busway's supply cables arrive. It is much larger than the bars, and it needs a place at the end of the row, where your cross trays run.
+    - **Tap boxes** hang under or beside the bars and stick out 200 mm or more. They can be opened, so someone needs to reach them.
+    - **Joints** join the lengths, and are checked for heat with a camera. They have to be seen.
+    - A **meter** sits in the end feed, and often in every tap box. Each one is a device on your management network.
+
+    For ICT, the nearest relative is a fiber raceway with exits where you want them. The difference is that this one can kill.
+
 ## Paths first
 
 The first choice isn't the size. It is how many paths there are, and how many of them can be lost:
@@ -128,8 +137,17 @@ layers:
 ![Five cabinets with a ladder tray over them and, above it, eight red busways in two layers of four](images/eight-busways.svg)
 
 They fill the width of the cabinets, and the tops of the upper layer are at 3.7 m, under a ceiling of 4 m.
-Nothing else fits over this row: no pipes, no sprinkler main and no second tray. The drawing leaves out the
-tap boxes and the busways' own hangers, which need still more room.
+With the tray in the middle of the row, nothing else fits: no pipes and no second tray. The drawing leaves out the tap
+boxes and the busways' own hangers, which need still more room. [Services over a row](over-a-row.md) moves the tray to make
+place for the pipes.
+
+## What it does to your design
+
+- **There is one level left for trays along the row**, under the busways. Trays that cross the row have to pass below the busways too, or above
+  all of them ([tray against busway](tray-and-busway.md)).
+- **The tap boxes come before your drops.** They hang where cables want to come down. Agree a side for each: power at the rear of the cabinet, say, and data at the front.
+- **Every busway is metered.** Eight for a row, over the whole hall, is well over a hundred meters that want a port.
+- **The count can change late.** A different rating turns 8 busways into 12. Ask for the outside size of the whole bundle, and draw that as a box.
 
 The weight adds up as well:
 
