@@ -129,7 +129,7 @@ The three conduits run straight through the duct. On a plan they only cross it.
 >>> from ictdesign.spaces.attributes import attributes, where
 >>> table = attributes(hall, cables=cables)
 >>> where(table, "part = 'segment' and fill_pct > 25")
-['pathway:Main:1', 'pathway:Main:1:1', 'pathway:Main:1:2:s1', 'pathway:Main:1:2:s2', 'pathway:Main:1:3', 'pathway:Main:1:2']
+['pathway:Main:1', 'pathway:Main:1:1']
 >>> sum(row["length_m"] for row in table.values() if row["part"] == "pathway" and row["carrier"] == "conduit")
 37.68
 ```
