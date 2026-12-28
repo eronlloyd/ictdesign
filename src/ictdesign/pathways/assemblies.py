@@ -91,6 +91,7 @@ from .components import (
     carrier_of,
     components,
     fitting_kinds,
+    stock_length,
 )
 from .jhooks import open_supports
 from .trapezes import trapeze_of, trapezes
@@ -214,11 +215,13 @@ def _piece(c: Component) -> PartType:
         label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
         return _sized(c, "" if c.kind == "jhook" else "waterfall", label)
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
-    if c.carrier == "conduit" and c.kind == "bend" and c.radius_mm:
+    if c.carrier == "conduit" and c.kind in ("bend", *VERTICAL_BENDS) and c.radius_mm:
         return _elbow(c)
     if c.kind in ("bend", *VERTICAL_BENDS):
         a = _angle(c)
         return _sized(c, f"{c.kind}-{a}", f"{label} {a}°")
+    if c.carrier == "conduit" and c.kind in ("tee", "cross"):  # conduits branch in a box
+        return _sized(c, f"junction-box-{_arms(c)}", f"Junction box for {_arms(c)} conduits")
     return _sized(c, c.kind, label)
 
 
@@ -302,7 +305,7 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind == "riser-support":
         return AssemblyType(f"generic:wall-support-{carrier}-{_q(c.width_mm)}mm", "Wall support",
-                            "support", tuple(_lines("riser-support", c)),
+                            "support", tuple(_lines("riser-support", c)) + tuple(sized),
                             ifc_class="IfcElementAssembly",
                             ifc_predefined="SUPPORTINGASSEMBLY")  # fmt: skip
     if kind in ("jhook", "waterfall"):
@@ -336,13 +339,22 @@ def assembly_type(c: Component, field_turns: Sequence[str] = FIELD_TURNS, *,
         lines = _lines("prefab-turn", c)
     else:
         lines = [Line(_piece(c))]
+    lines += sized
     if kind != "riser":
-        lines += _lines("fitting-arm", c, arms) + sized
+        lines += _lines("fitting-arm", c, arms)
     piece = _piece(c)
     slug = f"{piece.slug}-{method}" if method else f"{piece.slug}-assembly"
+    if kind == "riser" and sized:
+        slug += f"-{_riser_joints(c)}-joint"
     name = f"{piece.name}{', made in the field' if method == 'field' else ''}"
     ifc = "IfcCableCarrierSegment" if kind == "riser" else "IfcCableCarrierFitting"
     return AssemblyType(slug, name, _kind(piece.kind), tuple(lines), ifc_class=ifc)
+
+
+def _riser_joints(c: Component) -> int:
+    """How many joints a riser of conduit has: one where each stick ends and the next begins."""
+    stock, _ = stock_length(c.carrier, c.product)
+    return max(0, math.ceil(c.length_mm / stock - EPS) - 1) if stock else 0
 
 
 def _conduit_lines(c: Component) -> list[Line]:
@@ -351,9 +363,13 @@ def _conduit_lines(c: Component) -> list[Line]:
     from .conduit_parts import part_lines
 
     on = {"segment": "section-joint", "support": "support", "connector": "connector",
-          "bend": "elbow", "tee": "end", "cross": "end"}.get(c.kind)  # fmt: skip
+          "bend": "elbow", "tee": "end", "cross": "end", "riser": "section-joint",
+          "riser-support": "support",
+          **dict.fromkeys(VERTICAL_BENDS, "elbow")}.get(c.kind)  # fmt: skip
     times = _arms(c) if on == "end" else 1
-    return [Line(p, n * times) for p, n in part_lines(on, c.product)] if on else []
+    if c.kind == "riser":  # a coupling where one stick of conduit ends and the next begins
+        times = _riser_joints(c)
+    return [Line(p, n * times) for p, n in part_lines(on, c.product)] if on and times else []
 
 
 def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence]:
@@ -364,6 +380,7 @@ def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence
 
     drawn = {c.pathway for c in parts if c.carrier == "conduit" and c.kind == "segment"}
     joints = [c for c in parts if c.carrier == "conduit" and c.kind in ("connector", *TURNS)]
+    climbs = [c for c in parts if c.carrier == "conduit" and c.kind in VERTICAL_BENDS]
     out: list[Occurrence] = []
     for w in layout.pathways:
         if w.name not in drawn:
@@ -377,6 +394,10 @@ def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence
             if any(w.name in (c.pathways or (c.pathway,))
                    and math.dist(c.points[0][:2], (x, y)) <= SNAP_MM for c in joints):  # fmt: skip
                 continue
+            far = w.points[-1] if which == "start" else w.points[0]
+            if any(c.pathway == w.name and math.dist(c.points[0][:2], (x, y))
+                   < math.dist(c.points[0][:2], far) for c in climbs):  # fmt: skip
+                continue  # it climbs from here to another level
             out.append(Occurrence(
                 f"conduit-end:{w.name}:{which}",
                 AssemblyType(f"{prod.name}-end", f"Conduit end, {prod.name}", "conduit-end",
@@ -400,10 +421,12 @@ def _conduit_ends(layout: Layout, parts: Sequence[Component]) -> list[Occurrence
                                  (Line(body),)),
                     Placement(_q(box.x_mm), _q(box.y_mm), _q(w.elevation_mm))))  # fmt: skip
                 continue
+            branched = any(_branches_in(c, box) for c in parts)  # its ends are the branch's
+            ends = () if branched else tuple(Line(p, n * 2) for p, n in end)
             out.append(Occurrence(
                 f"pull-box:{box.tag}",
-                AssemblyType(f"{piece.slug}-{prod.slug}", piece.name, "pull-box",
-                             (Line(piece), *(Line(p, n * 2) for p, n in end))),
+                AssemblyType(f"{piece.slug}-{prod.slug}{'-branched' if branched else ''}",
+                             piece.name, "pull-box", (Line(piece), *ends)),
                 Placement(_q(box.x_mm), _q(box.y_mm), _q(w.elevation_mm))))  # fmt: skip
     return out
 
@@ -478,6 +501,7 @@ def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
     parts = components(layout) if parts is None else parts
     out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=not share), c),
                       _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
+    out = _in_boxes(layout, parts, out)
     if share:
         out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
                 for t in trapezes(layout, parts, share=True)]  # fmt: skip
@@ -496,6 +520,25 @@ def _sleeves(layout: Layout) -> list[Occurrence]:
                        Placement(_q(s.x_mm), _q(s.y_mm), _q(s.elevation_mm or 0.0),
                                  _q(s.facing_deg) % 360))
             for s in layout.pathway_items if isinstance(s, Sleeve) and s.product]  # fmt: skip
+
+
+def _in_boxes(layout: Layout, parts: Sequence[Component],
+              out: list[Occurrence]) -> list[Occurrence]:  # fmt: skip
+    """``out`` with only the conduits' ends left of a branch made in one of the layout's pull
+    boxes, which are counted by themselves."""
+    at = {c.key for c in parts for b in layout.pathway_items if _branches_in(c, b)}
+    return [replace(o, type=replace(o.type, slug=f"{o.type.slug}-in-pull-box",
+                                    name="Conduit ends in a pull box", lines=o.type.lines[1:]))
+            if o.key in at and isinstance(o.type, AssemblyType) and len(o.type.lines) > 1
+            else o for o in out]  # fmt: skip
+
+
+def _branches_in(c: Component, box: object) -> bool:
+    from .drops import PullBox
+
+    return (c.carrier == "conduit" and c.kind in ("tee", "cross") and isinstance(box, PullBox)
+            and not box.body and box.pathway in (c.pathways or (c.pathway,))
+            and math.dist((box.x_mm, box.y_mm), c.points[0][:2]) <= SNAP_MM)  # fmt: skip
 
 
 def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:

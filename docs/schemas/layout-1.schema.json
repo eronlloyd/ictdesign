@@ -2134,6 +2134,12 @@
         },
         "held_by": {
           "type": "string"
+        },
+        "corner_radii_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
         }
       },
       "required": [
