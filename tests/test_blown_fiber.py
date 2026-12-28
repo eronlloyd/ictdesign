@@ -13,6 +13,7 @@ from ictdesign.pathways.blown_fiber import (
     BlownFiberError,
     Join,
     Network,
+    Stop,
     Tube,
     bom,
     check,
@@ -21,8 +22,9 @@ from ictdesign.pathways.blown_fiber import (
     schedule,
     spares,
 )
-from ictdesign.pathways.blown_fiber_views import _radii, _rings, diagram, section, sections
+from ictdesign.pathways.blown_fiber_views import diagram, section, sections
 from ictdesign.pathways.microducts import INDOOR, MICRODUCTS, ROUND, Product, check_jetting
+from ictdesign.pathways.tube_shapes import extent, outline, places, tube_look
 from ictdesign.routing import build
 from ictdesign.routing.search import shortest
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
@@ -189,21 +191,28 @@ def test_a_tube_cable_is_measured_along_a_route_through_a_tray():
 
 @pytest.mark.parametrize("ways", [2, 3, 4, 7, 8, 10, 12, 19, 24])
 def test_tubes_in_a_section_never_overlap(ways):
-    rings = _rings(ways)
-    assert sum(rings) == ways
-    at = [(r * math.cos(2 * math.pi * i / k), r * math.sin(2 * math.pi * i / k))
-          for k, r in zip(rings, _radii(rings), strict=True) for i in range(k)]  # fmt: skip
-    assert min(math.dist(a, b) for n, a in enumerate(at) for b in at[:n]) > 0.999
+    size = {8: "16-12", 10: "22-18"}.get(ways, "8.5-6")
+    product = Product.make("fp", ways, microduct=size)
+    od = product.size_mm[0]
+    at = list(places(product).values())
+    assert list(places(product)) == list(range(1, ways + 1))
+    assert min(math.dist(a, b) for n, a in enumerate(at) for b in at[:n]) == pytest.approx(
+        MICRODUCTS[size].od_mm
+    )
+    reach = max(math.hypot(x, y) for x, y in outline(product))
+    assert 2 * reach == pytest.approx(od, rel=0.025)  # the published diameter
 
 
-def test_a_section_is_drawn_to_scale():
+def test_a_section_is_drawn_to_scale_in_its_true_shape():
     d = section(tubes(7, "plenum"), cables={2: 3.9})
     radii = sorted({round(c.r, 2) for c in d.items if isinstance(c, Circle)})
-    assert radii == [1.95, 3.0, 4.25, 13.46]
+    assert radii == [1.95, 3.0, 4.25, 13.46]  # the cable, the bore, the tube and the published size
+    wide, tall = extent(tubes(7, "plenum"))
+    assert wide > tall > 24  # a rounded hexagon, not a circle
     numbers = {t.text for t in d.items if isinstance(t, Text)}
     assert {"1", "3", "7"} <= numbers and "2" not in numbers
     with pytest.raises(FillError):
-        section(Product.make("flat", 2, microduct="8.5-6"))
+        section(Product.make("flex", 2, microduct="18-14"))
 
 
 def test_the_diagram_draws_every_path_or_only_the_used_ones():
@@ -216,10 +225,47 @@ def test_the_diagram_draws_every_path_or_only_the_used_ones():
 def test_tube_cables_are_drawn_side_by_side_at_one_scale():
     small = Product.make("fp", 4, microduct="8.5-6", jacket="riser")
     large = Product.make("fp", 24, microduct="8.5-6", jacket="riser")
-    jackets = [i for i in sections([small, large], columns=2).items
-               if getattr(i, "style", "") == "jacket"]  # fmt: skip
-    assert [round(2 * c.r, 1) for c in jackets] == [23.6, 54.1]
-    assert jackets[1].cx - jackets[0].cx > (23.6 + 54.1) / 2
+    across = [i for i in sections([small, large], columns=2).items
+              if getattr(i, "style", "") == "across"]  # fmt: skip
+    assert [round(2 * c.r, 1) for c in across] == [23.6, 54.1]
+    assert across[1].cx - across[0].cx > (23.6 + 54.1) / 2
+
+
+@pytest.mark.parametrize("jacket", ["riser", "plenum", "lszh"])
+def test_the_microducts_of_an_indoor_tube_cable_are_all_one_color(jacket):
+    assert len({tube_look(tubes(7, jacket), n) for n in range(1, 8)}) == 1
+    code = [tube_look(tubes(24, "hdpe"), n) for n in range(1, 25)]
+    assert len(set(code)) == 24  # outdoors, the color code, with a stripe from 13 on
+
+
+LONG = Tube("R1", tubes(12), "TR", "Floor 3", 20, space="riser", turns_deg=90,
+            stops=(Stop("Floor 1", 8), Stop("Floor 2", 14, 90)))  # fmt: skip
+UNITS = (Tube("D1", tubes(), "Floor 1", "101", 12), Tube("D2", tubes(), "Floor 2", "201", 11))
+
+
+def test_a_microduct_leaves_a_tube_cable_at_a_stop_and_the_rest_go_by():
+    net = Network((LONG, *UNITS), (Join("Floor 1", ("R1", 1), ("D1", 1)),
+                                   Join("Floor 2", ("R1", 2), ("D2", 1))))  # fmt: skip
+    one, two = path(net, ("D1", 1)), path(net, ("R1", 2))
+    assert (one.places, one.length_m, one.turns_deg) == (("TR", "Floor 1", "101"), 8 + 12, 0)
+    assert (two.places, two.length_m, two.turns_deg) == (("TR", "Floor 2", "201"), 14 + 11, 90)
+    whole = path(net, ("R1", 3))
+    assert (whole.places, whole.length_m) == (("TR", "Floor 3"), 20)
+    assert check(net) == []
+    assert len(spares(net)) == 12  # no fiber yet
+
+
+def test_a_cut_microduct_cant_be_joined_again_further_on():
+    net = Network((LONG, *UNITS), (Join("Floor 1", ("R1", 1), ("D1", 1)),
+                                   Join("Floor 2", ("R1", 1), ("D2", 1))))  # fmt: skip
+    assert kinds(net) == ["tube-cut"]
+
+
+@pytest.mark.parametrize("stops", [(Stop("X", 25),), (Stop("X", 9), Stop("Y", 5)),
+                                   (Stop("TR", 5),), (Stop("X", 5), Stop("X", 9))])  # fmt: skip
+def test_stops_are_in_order_and_each_place_is_passed_once(stops):
+    with pytest.raises(BlownFiberError):
+        replace(LONG, stops=stops)
 
 
 def test_the_largest_tube_cable_can_be_laid_in_a_tray():

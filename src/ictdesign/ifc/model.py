@@ -1838,7 +1838,8 @@ def surface(record: Mapping[str, str], sheet: StyleSheet | None = None,
             ) -> tuple[float, float, float, float]:  # fmt: skip
     """The surface color (red, green, blue, transparency) of a part with fields ``record``
     (``element_record``): the ``material`` that ``sheet`` gives it (``draw.styles.material_of``)
-    or else its ``kind``'s color in ``STYLES``, gray for a kind it lacks.
+    or else its ``kind``'s color in ``STYLES``, gray for a kind it lacks. A ``kind`` that is a
+    color itself, such as ``#ff8200``, is that color.
 
     Parameters
     ----------
@@ -1868,7 +1869,10 @@ def surface(record: Mapping[str, str], sheet: StyleSheet | None = None,
         m = material_of(sheet, record)
         if m is not None:
             return (*m.rgb(), m.transparency)
-    return STYLES.get(record.get("kind", ""), _GRAY)
+    from ..draw import Material
+
+    kind = record.get("kind", "")
+    return (*Material(kind).rgb(), 0.0) if kind.startswith("#") else STYLES.get(kind, _GRAY)
 
 
 _GRAY = (0.6, 0.6, 0.6, 0.0)

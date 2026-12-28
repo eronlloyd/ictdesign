@@ -26,6 +26,101 @@ name = "a plenum"
 jackets = ["plenum"]
 source = "NEC 770.110 and 770.154, with 300.22 for the air space: listed for plenums only (needs validation, pending)"
 
+# [[arrangement]]: how a tube cable's microducts lie in its oversheath, by their numbers: rows from
+# the top down, or columns from the left when "columns" is given. Each row sits in the hollows of the
+# one before it ("hex"), straight under it ("square"), or half a tube to one side ("shifted").
+[[arrangement]]
+ways = 1
+rows = [[1]]
+packing = "hex"
+source = "A single microduct"
+
+[[arrangement]]
+ways = 2
+rows = [[1, 2]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 2-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 3
+rows = [[1], [3, 2]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 3-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 4
+rows = [[1, 2], [4, 3]]
+packing = "square"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 4-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 7
+rows = [[7, 2], [6, 1, 3], [5, 4]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 7-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 8
+columns = [[1, 2, 3, 4], [8, 7, 6, 5]]
+packing = "shifted"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 8-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 10
+rows = [[1, 2, 3], [4, 5, 6, 7], [8, 9, 10]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 10-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 12
+rows = [[1, 2], [9, 10, 3], [8, 12, 11, 4], [7, 6, 5]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 12-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 19
+rows = [[1, 2, 3], [12, 13, 14, 4], [11, 18, 19, 15, 5], [10, 17, 16, 6], [9, 8, 7]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 19-way cross section (needs validation, pending)"
+
+[[arrangement]]
+ways = 24
+columns = [[4, 3, 2, 1], [5, 17, 16, 15, 14], [6, 18, 24, 23, 22, 13], [7, 19, 20, 21, 12], [8, 9, 10, 11]]
+packing = "hex"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US), 24-way cross section (needs validation, pending)"
+
+# [[look]]: the colors of a jacket and of the tubes in it. "code" gives the tubes the fiber color
+# code's order, and from the thirteenth on a stripe. The hex values are ours.
+[[look]]
+jacket = "hdpe"
+sheath = "#f08c2e"
+tubes = "code"
+source = "Dura-Line, FuturePath specifications (DL.FP-10.22 US): orange oversheath, colored microducts; other colors are made (needs validation, pending)"
+
+[[look]]
+jacket = "riser"
+sheath = "#eae2a8"
+tubes = "#f4efcf"
+source = "Dura-Line, Enterprise brochure (7.2023), p. 13: dull yellow, oversheath and microducts (needs validation, pending)"
+
+[[look]]
+jacket = "plenum"
+sheath = "#e9ecef"
+tubes = "#f8f9fa"
+source = "Dura-Line, Enterprise brochure (7.2023), p. 14: opaque white, oversheath and microducts (needs validation, pending)"
+
+[[look]]
+jacket = "lszh"
+sheath = "#e8e6df"
+tubes = "#f5f4ef"
+source = "Dura-Line, Enterprise brochure (7.2023), p. 15: chalky white, oversheath and microducts (needs validation, pending)"
+
+[[look]]
+jacket = "armored"
+sheath = "#343a40"
+tubes = "#f1f3f5"
+source = "Dura-Line, Enterprise brochure (7.2023), p. 16 (needs validation, pending)"
+
 # [[part]]: what stands where two microducts meet, or on an end. joins: it carries a path on.
 [[part]]
 slug = "coupler"
