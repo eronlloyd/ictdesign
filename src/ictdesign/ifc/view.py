@@ -21,17 +21,21 @@ is cut only where it has to be, so the picture stays a small vector drawing.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from itertools import pairwise
 
 from ..draw import Drawing, Polygon, Polyline, Style, Text
+from ..draw.expressions import joined
+from ..draw.label_rules import Thing, place
 from ..draw.styles import StyleSheet, material_of
+from ..geometry.plan import convex_hull
 from ..geometry.visible import Piece, Surface, paint_order
 from .model import Element, Geometry, IfcModel, element_record, surface
 
 __all__ = ["model_view", "projection"]
 
 _OUTLINED = {"IfcSpace", "IfcBuildingElementProxy", "IfcSpatialZone"}
+TEXT_MM = 130.0  # the height of a label's text where its rule gives none
 _LIGHT = (-0.35, -0.5, 0.8)  # from the south-west, high
 
 
@@ -112,7 +116,8 @@ def projection(
 
 def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
                title: str = "", labels: bool = True,
-               style: StyleSheet | None = None) -> Drawing:  # fmt: skip
+               style: StyleSheet | None = None,
+               data: Mapping[str, Mapping[str, object]] | None = None) -> Drawing:  # fmt: skip
     """An axonometric view of ``model``: seen from ``azimuth_deg`` east of south and
     ``elevation_deg`` above the floor, in millimeters at the model's scale.
 
@@ -132,7 +137,10 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
         A style sheet whose styles' ``material`` color the elements (``draw.styles
         .material_of``, by ``ifc.model.element_record``): its color, its transparency (the
         faces drawn see-through) and its edges' color. Elements it gives no material keep the
-        library's colors.
+        library's colors. The labels its ``labels`` rules ask for are drawn too.
+    data
+        More attributes of the elements for those rules to test, by key: those of a layout are
+        ``spaces.attributes.attributes(layout)``.
 
     Returns
     -------
@@ -150,19 +158,23 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     looks: list[tuple[str, str, str]] = []  # each face's fill, edge and style
     lines: list[Polygon | Polyline] = []
     see_through: dict[str, Style] = {}
+    parts: list[tuple[dict[str, object], list[tuple[float, float]]]] = []  # for the label rules
     for e in model.spaces + model.zones + model.elements:
         geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
-        record = element_record(e, types)
-        red, green, blue, _ = surface(record, style)
+        record = joined(element_record(e, types), data)
+        red, green, blue, _ = surface({k: str(v) for k, v in record.items()}, style)
         rgb = (red, green, blue)
         mat = material_of(style, record) if style is not None else None
         look = ""
         if mat is not None and mat.transparency > 0:
             look = f"see-through-{round(mat.transparency * 100)}"
             see_through[look] = Style(opacity=round(1 - mat.transparency, 6))
+        seen: list[tuple[float, float]] = []
+        parts.append((record, seen))
         for g in geometry:
             if g.kind == "disk":
                 pts = [project(_world(e, p)) for p in g.path]
+                seen += [p[:2] for p in pts]
                 width = max(2 * g.radius, 4.0)
                 faces.extend(Surface(ends, width=width) for ends in _joined(pts, width))
                 looks.extend([("", _hex(rgb, 1.0), "")] * (len(pts) - 1))
@@ -171,6 +183,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
             bottom = min(p[2] for f, _ in all_faces for p in f)
             for face, holes in all_faces:
                 world = [_world(e, p) for p in face]
+                seen += [project(p)[:2] for p in world]
                 if e.ifc_class in _OUTLINED and e.style not in ("opening", "structure"):
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
                         continue  # a space: only its floor outline
@@ -209,6 +222,11 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 d.add(Text(u, v, e.name, 140.0, color="#111111", halo="#ffffff",
                            halo_width=18.0))  # fmt: skip
         _label_site(d, model, project)
+    if style is not None and style.labels:
+        d.fit(200.0)
+        d.font = TEXT_MM
+        marked = [Thing(record, (convex_hull(seen),)) for record, seen in parts if seen]
+        d = place(d, style.labels, parts=marked)[0]
     return d.fit(200.0)
 
 

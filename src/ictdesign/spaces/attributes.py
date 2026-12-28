@@ -1,0 +1,319 @@
+"""The attributes of everything on a floor layout, by key, for style and label rules to test.
+
+QGIS gives every feature a row in an attribute table, and its style and label rules are expressions
+over that row. ``attributes(layout)`` is that table for a layout: a row for each rack, space and
+pathway, for each piece of a pathway (its sections, fittings and supports), and for each cable once
+the cables are routed. Drawings and models name their parts by the same keys (``spaces.keys``), so
+one table serves every view of the layout:
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
+>>> lay.pathways.append(Pathway("Main", ((500, 1500), (8000, 1500)), 304.8, 2700,
+...                             product="generic:ladder-12x4"))
+>>> table = attributes(lay)
+>>> row = table["pathway:Main:1"]
+>>> row["part"], row["pathway"], row["carrier"], row["width_mm"], row["length_m"]
+('segment', 'Main', 'ladder', 304.8, 7.5)
+
+``part`` says what a row is about: ``rack``, ``space``, ``pathway``, ``segment``, ``bend``, ``tee``,
+``support``, ``cable`` and so on. It is the same in every view, where a drawing or a model has a
+``kind`` of its own. Every quantity's name ends in its unit. A field that says nothing about a part
+isn't in its row, and reads as ``null`` in an expression.
+
+**What fills it**: the layout itself, always. ``cables``, a routed ``pathways.routing.CablePlan``,
+adds a row for each cable and the fill of each section. ``problems``, the results of any checks,
+adds ``problem`` (the worst: ``error`` or ``warning``), ``problems`` (how many) and
+``problem_kinds`` to the parts they are about. ``own`` adds attributes of your own, by a part's key
+or by its name.
+
+``draw.styles.apply_style``, ``draw.label_rules.label`` and ``ifc.view.model_view`` take the table.
+``draw.label_rules.fields`` lists what is in it.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterable, Mapping
+from typing import TYPE_CHECKING
+
+from ..errors import ICTDesignError
+from .keys import pathway_key, rack_key, rack_name, run_key, space_key
+
+if TYPE_CHECKING:
+    from ..pathways.components import Component
+    from ..pathways.routing import CablePlan, RoutedCable
+    from ..problems import Problem
+    from .floor import Layout, Pathway, PlacedRack, Space
+
+__all__ = ["AttributesError", "attributes", "where"]
+
+Row = dict[str, object]
+
+
+class AttributesError(ICTDesignError, ValueError):
+    """Attributes given for something that isn't on the layout."""
+
+
+def attributes(layout: Layout, *, cables: CablePlan | None = None,
+               problems: Iterable[Problem] = (),
+               own: Mapping[str, Mapping[str, object]] | None = None
+               ) -> dict[str, Row]:  # fmt: skip
+    """The table of a layout's attributes.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    cables
+        Its routed cables (``pathways.routing.route_cables``).
+    problems
+        What checks found, to mark the parts they are about.
+    own
+        Attributes of your own, by a part's key or name. They win over the library's.
+
+    Returns
+    -------
+    dict[str, dict[str, object]]
+        A row for each part, by its key.
+
+    Raises
+    ------
+    AttributesError
+        ``own`` names something that isn't on the layout.
+    """
+    from ..pathways.components import components
+
+    table: dict[str, Row] = {}
+    for p in layout.racks:
+        table[rack_key(layout, p)] = _rack(layout, p)
+    for s in layout.spaces:
+        table[space_key(s)] = _space(s)
+    named = {m: s for s in layout.systems for m in s.pathways}
+    whole: dict[str, Row] = {}
+    for w in layout.pathways:
+        whole[w.name] = _pathway(w)
+        if (system := named.get(w.name)) is not None:
+            whole[w.name]["system"] = system.name
+        table[pathway_key(w)] = {**_is(pathway_key(w), "pathway"), **whole[w.name],
+                                 "length_m": _m(_length(w))}  # fmt: skip
+        for n, (a, b) in enumerate(zip(w.points, w.points[1:], strict=False), 1):
+            table[run_key(w, n)] = {**_is(run_key(w, n), "segment"), **whole[w.name],
+                                    "length_m": _m(math.dist(a, b))}  # fmt: skip
+    parts = components(layout) if layout.pathways else []
+    _pieces(table, layout, parts, whole)
+    if cables is not None:
+        _fill(table, cables)
+        for c in cables.cables:
+            table[f"cable:{c.name}"] = _cable(layout, c)
+    _found(table, problems)
+    _own(table, own or {})
+    return table
+
+
+def where(table: Mapping[str, Mapping[str, object]], condition: str) -> list[str]:
+    """The keys of the parts a condition holds for, as QGIS selects features by expression.
+
+    >>> table = {"rack:A1": {"units": 42}, "rack:A2": {"units": 48}}
+    >>> where(table, "units > 42")
+    ['rack:A2']
+
+    Parameters
+    ----------
+    table
+        The attributes (``attributes``).
+    condition
+        An expression over them (``draw.expressions``).
+
+    Returns
+    -------
+    list[str]
+        The keys, in the table's order.
+    """
+    from ..draw.expressions import parse
+
+    test = parse(condition)
+    return [key for key, row in table.items() if test.test(row)]
+
+
+def _is(key: str, part: str) -> Row:
+    """What a row is about."""
+    return {"id": key, "kind": part, "part": part}
+
+
+def _m(mm: float) -> float:
+    return round(mm / 1000, 3)
+
+
+def _length(w: Pathway) -> float:
+    return sum(math.dist(a, b) for a, b in zip(w.points, w.points[1:], strict=False))
+
+
+def _said(row: Row) -> Row:
+    """A row without the fields that say nothing."""
+    return {k: v for k, v in row.items() if v is not None and v != ""}
+
+
+def _rack(layout: Layout, p: PlacedRack) -> Row:
+    t = p.rack.rack_type
+    devices = p.rack.devices
+    x0, y0, x1, y1 = p.box_mm
+    return _said({
+        **_is(rack_key(layout, p), "rack"), "name": rack_name(layout, p),
+        "type": t.model, "status": p.status, "tenant": p.tenant,
+        "role": p.role.name if p.role is not None else "",
+        "row": p.group.name if p.group is not None else "",
+        "space": p.space.name if p.space is not None else "", "facing": p.facing,
+        "units": t.u_height, "devices": len(devices),
+        "width_mm": x1 - x0 if p.facing in ("north", "south") else y1 - y0,
+        "depth_mm": y1 - y0 if p.facing in ("north", "south") else x1 - x0,
+        "power_w": sum(d.device_type.draw_w for d in devices) or None,
+        "power_budget_w": p.rack.power_budget_w,
+        "tags": ", ".join(p.tags),
+    })  # fmt: skip
+
+
+def _space(s: Space) -> Row:
+    from ..geometry.plan import area_and_centroid
+
+    return _said({**_is(space_key(s), "space"), "name": s.name, "use": s.kind,
+                  "area_m2": round(abs(area_and_centroid(s.outline)[0]) / 1e6, 2)})  # fmt: skip
+
+
+def _pathway(w: Pathway) -> Row:
+    from ..pathways.components import carrier_of, material_key
+
+    carrier, made = carrier_of(w)
+    return _said({"name": w.name, "pathway": w.name, "carrier": carrier, "product": w.product,
+                  "material": material_key(made), "service": w.service,
+                  "under_floor": w.kind == "underfloor", "elevation_mm": w.elevation_mm,
+                  "width_mm": made.width_mm, "outer_mm": made.outer_mm,
+                  "depth_mm": made.depth_mm})  # fmt: skip
+
+
+def _pieces(table: dict[str, Row], layout: Layout, parts: list[Component],
+            whole: Mapping[str, Row]) -> None:  # fmt: skip
+    """The rows of what each pathway is built from, and what a section of conduit comes to."""
+    from ..pathways.pull_status import pull_data
+
+    pulls = pull_data(layout, parts)
+    for c in parts:
+        row = {**whole.get(c.pathway, {}), **_is(c.key, c.kind)}
+        if c.kind == "segment":
+            row["length_m"] = _m(c.length_mm)
+        elif c.points:
+            row["elevation_mm"] = c.points[0][2]
+        row |= _said({"angle_deg": c.angle_deg, "radius_mm": c.radius_mm, "mount": c.mount,
+                      "joins": ", ".join(c.pathways) if len(c.pathways) > 1 else "",
+                      "fitted": ", ".join(c.fitted)})  # fmt: skip
+        if (p := pulls.get(c.key)) is not None:
+            row |= {"pull_status": p.status, "pull_bends_deg": p.bends_deg,
+                    "pull_length_m": p.length_m, "pull_from": p.start,
+                    "pull_to": p.end}  # fmt: skip
+        table[c.key] = row
+        if c.kind == "segment":  # and the straight it is part of, as a floor plan draws it
+            for key in _within(c.key, table):
+                table[key] = {**{k: v for k, v in row.items() if k.startswith("pull_")},
+                              **table[key]}  # fmt: skip
+
+
+def _within(key: str, table: Mapping[str, Row]) -> list[str]:
+    """The keys of the straights a section is a piece of, nearest first: ``pathway:Main:1:2:s1``
+    is a piece of ``pathway:Main:1:2`` and of ``pathway:Main:1``."""
+    out = []
+    while key := key.rpartition(":")[0]:
+        if key in table and table[key]["part"] == "segment":
+            out.append(key)
+    return out
+
+
+def _fill(table: dict[str, Row], cables: CablePlan) -> None:
+    for s in cables.segments:
+        said = _said({"cables": s.count, "fill_pct": _round(s.fill_pct),
+                      "limit_pct": _round(s.limit_pct), "fill_status": s.status})  # fmt: skip
+        if s.key not in table:  # a stretch between two branches
+            whole = next(iter(_within(s.key, table)), "")
+            table[s.key] = {**table.get(whole, {}), **_is(s.key, "segment"),
+                            "length_m": _m(s.component.length_mm)}  # fmt: skip
+        for key in (s.key, *_within(s.key, table)):  # a straight is as full as its fullest piece
+            if _number(table[key].get("fill_pct")) <= _number(said.get("fill_pct")):
+                table[key].update(said)
+    filled: dict[str, Row] = {k: {f: v for f, v in row.items() if f in _FILL} for k, row in table.items()
+              if "cables" in row}  # fmt: skip
+    for key, row in table.items():
+        if key not in filled:
+            near = [filled[k] for k in _within(key, table) or _joined(key) if k in filled]
+            if near:
+                fullest: Row = max(near, key=lambda r: _number(r.get("fill_pct")))
+                row.update(fullest)
+
+
+_FILL = ("cables", "fill_pct", "limit_pct", "fill_status")
+_ARM = re.compile(r"(?:^fitting:|\+)(.+?):([vr])(\d+)(?=\+|$)")
+
+
+def _joined(key: str) -> list[str]:
+    """The straights a fitting joins, by its key: a turn at point 1 of a pathway joins its first
+    and second, and a branch meets one."""
+    return [f"pathway:{name}:{n}" for name, at, number in _ARM.findall(key)
+            for n in ((int(number), int(number) + 1) if at == "v" else (int(number),))]  # fmt: skip
+
+
+def _round(v: float | None) -> float | None:
+    return None if v is None else round(v, 1)
+
+
+def _number(v: object) -> float:
+    return float(v) if isinstance(v, int | float) else -1.0
+
+
+def _cable(layout: Layout, c: RoutedCable) -> Row:
+    line = c.cable.line
+    row: Row = {**_is(f"cable:{c.name}", "cable"), "name": c.name,
+                "type": line.label, "count": line.count, "od_mm": line.od_mm,
+                "a": rack_name(layout, layout.racks[c.route.a]),
+                "b": rack_name(layout, layout.racks[c.route.b]),
+                "length_m": round(c.length_m, 2)}  # fmt: skip
+    if c.path is not None:
+        found = c.bend_points()
+        radii = [b.radius_mm for b in found if b.radius_mm is not None]
+        risks = {b.risk for b in found}
+        row |= _said({
+            "bends": len(found), "total_bend_deg": c.total_bend_deg(),
+            "tightest_mm": min(radii, default=None),
+            "least_mm": max((b.need_mm for b in found), default=None) or None,
+            "bend_risk": next((r for r in ("square", "tight", "unknown", "near", "ok")
+                               if r in risks), "ok"),
+        })  # fmt: skip
+    return row
+
+
+def _found(table: dict[str, Row], problems: Iterable[Problem]) -> None:
+    """Mark the parts that checks found something about."""
+    for p in problems:
+        for ref in dict.fromkeys(str(r) for r in p.refs):
+            for key in _keys(table, ref):
+                row = table[key]
+                row["problems"] = int(_number(row.get("problems", 0))) + 1
+                if row.get("problem") != "error":
+                    row["problem"] = p.severity
+                kinds = str(row["problem_kinds"]).split(", ") if "problem_kinds" in row else []
+                row["problem_kinds"] = ", ".join(dict.fromkeys([*kinds, p.kind]))
+
+
+def _keys(table: Mapping[str, Row], ref: str) -> list[str]:
+    """The parts a key or a name stands for: a pathway's name is its sections too."""
+    if ref in table:
+        return [ref]
+    return [k for k, row in table.items()
+            if row.get("name") == ref and row["kind"] in ("rack", "space", "pathway", "segment",
+                                                          "cable")]  # fmt: skip
+
+
+def _own(table: dict[str, Row], own: Mapping[str, Mapping[str, object]]) -> None:
+    for ref, values in own.items():
+        keys = _keys(table, ref)
+        if not keys:
+            raise AttributesError(f"Nothing on the layout is called {ref!r}.")
+        for key in keys:
+            table[key].update(values)

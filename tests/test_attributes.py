@@ -1,0 +1,132 @@
+"""The attribute table of a layout, and the drawings and models that use it (#1222)."""
+
+import pytest
+
+from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import Style, Text
+from ictdesign.draw.label_rules import LabelRule, fields, label, things
+from ictdesign.draw.styles import Material, Rule, RuleBased, StyleSheet
+from ictdesign.ifc.model import ifc_model
+from ictdesign.ifc.view import model_view
+from ictdesign.pathways import systems
+from ictdesign.pathways.detail import pathway_plan
+from ictdesign.pathways.drops import PullBox, check
+from ictdesign.pathways.routing import Cable, fill_plan, route_cables
+from ictdesign.spaces.attributes import AttributesError, attributes, where
+from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.racks import Rack, rack_type
+
+ZIGZAG = ((500, 4000), (4000, 4000), (4000, 5000), (7000, 5000), (7000, 5800))
+
+
+@pytest.fixture
+def room():
+    lay = Layout(Floor("Room", rect(0, 0, 9000, 6000), ceiling_mm=3600))
+    cabinet = rack_type("generic-cabinet-42u-600x1070")
+    lay.place(Rack(cabinet, name="A1"), 1800, 1330)
+    lay.place(Rack(cabinet, name="B1"), 7200, 4800)
+    lay.pathways += [
+        Pathway("Tray", ((1200, 1865), (7000, 1865), (7000, 5600)), 304.8, 2700,
+                product="generic:ladder-12x4"),
+        Pathway("C-1", ZIGZAG, 55.8, 3200, product="conduit:emt-53"),
+    ]  # fmt: skip
+    systems.create(lay, "Trays", ["Tray"])
+    return lay
+
+
+def test_racks_pathways_and_their_pieces_have_a_row(room):
+    table = attributes(room)
+    assert table["rack:A1"]["units"] == 42
+    assert (table["rack:A1"]["width_mm"], table["rack:A1"]["depth_mm"]) == (600, 1070)
+    assert table["pathway:Tray"]["length_m"] == 9.535
+    run = table["pathway:Tray:1"]
+    assert (run["part"], run["system"], run["elevation_mm"]) == ("segment", "Trays", 2700)
+    bend = next(row for row in table.values() if row["part"] == "bend" and row["pathway"] == "Tray")
+    assert (bend["angle_deg"], bend["radius_mm"]) == (90, 304.8)
+    assert [table[k]["part"] for k in table if ":support:" in k][:1] == ["support"]
+
+
+def test_a_section_of_conduit_says_how_hard_its_pull_is(room):
+    assert attributes(room)["pathway:C-1:1"]["pull_status"] == "too-many-bends"
+    room.pathway_items.append(PullBox("PB-1", 5500, 5000, "C-1"))
+    table = attributes(room)
+    sections = where(table, "part = 'segment' and carrier = 'conduit'")
+    assert {table[k]["pull_status"] for k in sections} == {"ok"}
+
+
+def test_routed_cables_add_themselves_and_the_fill(room):
+    line = CableLine.custom(14.0, 1, min_bend_radius_mm=140)
+    copper = Cable("Copper", "A1", "B1", CableLine.of("cat6a", 200))
+    plan = route_cables(room, [Cable("OSP", "A1", "B1", line), copper])
+    table = attributes(room, cables=plan)
+    osp = table["cable:OSP"]
+    assert (osp["a"], osp["b"], osp["total_bend_deg"], osp["bend_risk"]) == (
+        "A1",
+        "B1",
+        450,
+        "tight",
+    )
+    assert osp["tightest_mm"] < osp["least_mm"] == 140
+    assert table["pathway:Tray:1"]["cables"] == 201
+    assert table["pathway:Tray:1"]["fill_pct"] > 20
+    assert where(table, "bend_risk = 'tight'") == ["cable:OSP"]
+    assert "cable:OSP" in {t.record["id"] for t in things(fill_plan(room, plan))}
+
+
+def test_every_piece_and_fitting_of_a_tray_says_how_full_it_is(room):
+    room.pathways.append(Pathway("Branch", ((4000, 1865), (4000, 3500)), 304.8, 2700,
+                                 product="generic:ladder-12x4"))  # fmt: skip
+    plan = route_cables(room, [Cable("Copper", "A1", "B1", CableLine.of("cat6a", 200))])
+    table = attributes(room, cables=plan)
+    tray = [r for r in table.values() if r.get("pathway") == "Tray"]
+    fills = {r["part"]: r.get("fill_pct") for r in tray}
+    assert fills["segment"] == fills["bend"] == table["pathway:Tray:1"]["fill_pct"]
+    assert all("fill_pct" in r for r in tray if r["part"] == "segment")
+    assert {s.key for s in plan.segments} <= table.keys()
+    assert all(table[s.key]["pathway"] == s.pathway for s in plan.segments)
+    assert "fill_pct" not in table["pathway:Branch:1"]
+
+
+def test_what_checks_found_marks_the_parts(room):
+    table = attributes(room, problems=check(room))
+    assert table["pathway:C-1"]["problem"] == "error"
+    assert table["pathway:C-1"]["problem_kinds"] == "pull"
+    assert "problem" not in table["pathway:Tray"]
+
+
+def test_attributes_of_your_own_by_key_or_name(room):
+    table = attributes(room, own={"rack:A1": {"owner": "Network"}, "Tray": {"phase": 2}})
+    assert table["rack:A1"]["owner"] == "Network"
+    assert table["pathway:Tray:2"]["phase"] == 2
+    with pytest.raises(AttributesError, match="called 'A9'"):
+        attributes(room, own={"A9": {"owner": "Network"}})
+
+
+def test_one_rule_labels_a_floor_plan_a_detail_plan_and_a_model(room):
+    table = attributes(room)
+    rule = LabelRule("tray", "pathway || ' at ' || elevation_mm", per="pathway",
+                     when="part = 'segment' and carrier = 'ladder'")  # fmt: skip
+    model = ifc_model(room, detail="fine")
+    views = [
+        label(floor_plan(room), [rule], table),
+        label(pathway_plan(room), [rule], table),
+        model_view(model, labels=False, style=StyleSheet("L", labels=(rule,)), data=table),
+    ]
+    for d in views:
+        assert [it.text for it in d.items if isinstance(it, Text)].count("Tray at 2700") == 1
+
+
+def test_a_table_colors_a_model(room):
+    red = Style(material=Material("#ff0000"))
+    rules = RuleBased("r", (Rule("conduit", red, "carrier = 'conduit'"),))
+    model = ifc_model(room, detail="fine")
+    sheet = StyleSheet("Red", renderers=(rules,))
+    plain = model_view(model, labels=False, style=sheet)
+    told = model_view(model, labels=False, style=sheet, data=attributes(room))
+    assert plain.items != told.items
+
+
+def test_the_fields_of_a_table(room):
+    found = fields(attributes(room))
+    assert found["carrier"] == ("conduit", "ladder")
+    assert set(found["part"]) >= {"rack", "pathway", "segment", "bend", "support"}

@@ -12,6 +12,7 @@ A drawing says *what* each part is, and a style says *how* it looks. This guide 
 - Expressions, the small language that renderers test parts with: [`draw.expressions`](../reference/draw/expressions.md).
 - Style files and renderers: [`draw.styles`](../reference/draw/styles.md).
 - Label placement and text along a line: [`draw.labels`](../reference/draw/labels.md).
+- Rules on a layout's racks, trays, conduit and cables: [color and label a layout by rules](style-rules.md).
 - 3D model views: [`ifc.view`](../reference/ifc/view.md).
 
 Each code block is run as a test, so the output shown here is what you'll see.

@@ -46,8 +46,8 @@ from functools import lru_cache
 from ..errors import ICTDesignError
 from .shapes import Meta
 
-__all__ = ["Expression", "ExpressionError", "evaluate", "functions", "meta_record", "parse",
-           "truthy"]  # fmt: skip
+__all__ = ["Expression", "ExpressionError", "evaluate", "functions", "joined", "meta_record",
+           "parse", "truthy"]  # fmt: skip
 
 Value = float | int | str | bool | None
 
@@ -644,6 +644,34 @@ def evaluate(text: str, record: Mapping[str, object] | Meta | None = None,
     0.95
     """
     return parse(text).evaluate(record, variables)
+
+
+def joined(part: Meta | Mapping[str, str], data: Mapping[str, Mapping[str, object]] | None = None
+           ) -> dict[str, object]:  # fmt: skip
+    """A part's fields with those a table has for its id. The table's win, but for what the drawing
+    says the part is: its ``id``, ``kind`` and ``state``.
+
+    >>> joined(Meta.of("T-12", "tray"), {"T-12": {"kind": "segment", "fill_pct": 41}})
+    {'id': 'T-12', 'kind': 'tray', 'state': '', 'fill_pct': 41}
+
+    Parameters
+    ----------
+    part
+        The part's meta, or its fields.
+    data
+        The table: attributes by id (``spaces.attributes``).
+
+    Returns
+    -------
+    dict[str, object]
+        The fields.
+    """
+    own: dict[str, object] = {**(meta_record(part) if isinstance(part, Meta) else part)}
+    key = str(own.get("id", ""))
+    if not data or not key or key not in data:
+        return own
+    kept = {k: v for k in ("id", "kind", "state") if (v := own.get(k))}
+    return {**own, **data[key], **kept}
 
 
 def meta_record(meta: Meta) -> dict[str, str]:

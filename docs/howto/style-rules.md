@@ -1,0 +1,245 @@
+---
+index: 167
+group: "Drawings and sheets"
+summary: "color and label a layout by rules on its attributes, as QGIS does: list every rack, tray, conduit, support and cable with its attributes, select by an expression, and use the same rules on plans, in 3D and in a style file."
+---
+
+# Color and label a layout by rules
+
+In QGIS you color a layer by a rule, such as `"diameter" > 100`, and label it with an expression. The features' attributes
+do the work, and the map follows when they change. A layout can be read the same way. Every rack, tray, conduit,
+support and cable has attributes, a rule tests them, and the same rule works on a plan and in 3D.
+
+- The attribute table: [`spaces.attributes`](../reference/spaces/attributes.md).
+- The expressions: [`draw.expressions`](../reference/draw/expressions.md).
+- Label rules: [`draw.label_rules`](../reference/draw/label_rules.md).
+- Style files, which hold both kinds of rule: [style drawings and models with style files](style-files.md).
+
+## A room to ask about
+
+An equipment room has four cabinets, a ladder rack with a branch, and a conduit that dodges its way across:
+
+```pycon
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways import systems
+>>> from ictdesign.pathways.routing import Cable, route_cables
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> room = Layout(Floor("Equipment room", rect(0, 0, 9000, 6000), ceiling_mm=3600))
+>>> cabinet = rack_type("generic-cabinet-42u-600x1070")
+>>> for name, x, y in (("A1", 1800, 1330), ("A2", 2400, 1330), ("B1", 7200, 4800), ("B2", 7800, 4800)):
+...     _ = room.place(Rack(cabinet, name=name), x, y)
+>>> ladder = "generic:ladder-12x4"
+>>> room.pathways += [
+...     Pathway("Main", ((1200, 1865), (7900, 1865)), 304.8, 2700, product=ladder),
+...     Pathway("Row B", ((6300, 1865), (6300, 5335), (8700, 5335)), 304.8, 2700, product=ladder),
+...     Pathway(
+...         "C-1",
+...         ((500, 4000), (3000, 4000), (3000, 5200), (5200, 5200), (5200, 3000), (8600, 3000)),
+...         55.8,
+...         3200,
+...         product="conduit:emt-53",
+...     ),
+... ]
+>>> trays = systems.create(room, "Trays", ["Main", "Row B"])
+>>> cables = route_cables(
+...     room,
+...     [
+...         Cable("Copper", "A1", "B1", CableLine.of("cat6a", 190)),
+...         Cable("Row A", "A1", "A2", CableLine.of("cat6a", 120)),
+...         Cable("Backbone", "A2", "B2", CableLine.custom(14.0, 1, min_bend_radius_mm=140)),
+...     ],
+... )
+```
+
+## The attribute table
+
+[`attributes`](../reference/spaces/attributes.md) gives every part of the layout a row, by its key. Give it the routed
+cables, and the trays also know what is in them:
+
+```pycon
+>>> from ictdesign.spaces.attributes import attributes, where
+>>> table = attributes(room, cables=cables)
+>>> table["rack:A1"]
+{'id': 'rack:A1', 'kind': 'rack', 'part': 'rack', 'name': 'A1', 'type': 'Cabinet, 42U, 600 × 1070 mm', 'status': 'planned', 'facing': 'south', 'units': 42, 'devices': 0, 'width_mm': 600.0, 'depth_mm': 1070.0}
+>>> table["cable:Backbone"]
+{'id': 'cable:Backbone', 'kind': 'cable', 'part': 'cable', 'name': 'Backbone', 'type': 'Custom 14 mm OD', 'count': 1, 'od_mm': 14.0, 'a': 'A2', 'b': 'B2', 'length_m': 10.17, 'bends': 6, 'total_bend_deg': 540, 'tightest_mm': 101, 'least_mm': 140, 'bend_risk': 'tight'}
+```
+
+`fields` lists what a rule can ask for, with the values each field takes:
+
+```pycon
+>>> from ictdesign.draw.label_rules import fields
+>>> known = fields(table)
+>>> known["part"]
+('bend', 'cable', 'pathway', 'rack', 'segment', 'support', 'tee', 'waterfall')
+>>> known["pull_bends_deg"], known["bend_risk"]
+((360.0,), ('ok', 'tight'))
+```
+
+## Select by an expression
+
+`where` gives the parts a condition holds for. Which pieces of tray are more than 40 % full, and which conduit
+turns through more than 180 degrees between two pull points?
+
+```pycon
+>>> where(table, "part = 'segment' and fill_pct > 40")
+['pathway:Main:1', 'pathway:Main:1:1:s1', 'pathway:Main:1:1:s2', 'pathway:Main:1:2', 'pathway:Main:1:1']
+>>> where(table, "part = 'segment' and pull_bends_deg > 180")
+['pathway:C-1:1', 'pathway:C-1:2', 'pathway:C-1:3', 'pathway:C-1:4', 'pathway:C-1:5']
+>>> where(table, "part = 'cable' and tightest_mm < least_mm")
+['cable:Backbone']
+```
+
+## Color what a condition holds for
+
+`highlight` lays a style over those parts and leaves the rest of the drawing alone. The rule for this conduit is a
+condition on its bends, so it goes back to its own color once the design is put right:
+
+```pycon
+>>> from ictdesign.draw import Style, TextBackground
+>>> from ictdesign.draw.styles import highlight
+>>> from ictdesign.pathways.detail import pathway_plan
+>>> plan = pathway_plan(room, radii=False)
+>>> red = Style(fill="#ffa8a8", stroke="#c92a2a")
+>>> flagged = highlight(plan, "carrier = 'conduit' and pull_bends_deg > 180", red, table)
+```
+
+<!-- output: flagged as style-rules-highlight.svg -->
+![A plan of the room with the conduit that has too many bends filled in red](images/style-rules-highlight.svg)
+
+## Label by rules
+
+A `LabelRule` says which parts get a label (`when`), what it says (`text`), and how it looks. Both are expressions, and
+`||` joins text. `per` gives one label to all the parts that share a field, such as the pieces of one pathway. Each label is
+placed clear of the others and of the parts, and one with no room beside its part points to it with a line:
+
+```pycon
+>>> from ictdesign.draw.label_rules import LabelRule
+>>> tray = LabelRule(
+...     "tray",
+...     "pathway || ' · ' || round(width_mm) || ' mm · ' || fill_pct || ' % full'",
+...     when="part = 'segment' and carrier = 'ladder'",
+...     per="pathway",
+... )
+>>> warning = LabelRule(
+...     "too many bends",
+...     "pathway || ': ' || pull_bends_deg || '° in one pull'",
+...     when="part = 'segment' and pull_bends_deg > 180",
+...     per="pathway",
+...     style=Style(color="#c92a2a", background=TextBackground(fill="#fff5f5", stroke="#c92a2a")),
+... )
+>>> rack = LabelRule("rack", "name || '\n' || units || 'U'", when="part = 'rack'", place="inside")
+```
+
+## Keep the look in a style file
+
+A [`StyleSheet`](../reference/draw/styles.md) holds the color rules and the label rules together. `clear_labels` takes away the
+plan's own labels on those layers, and `renderers_merge="over"` keeps each part's outline where a rule only sets a fill:
+
+```pycon
+>>> from ictdesign.draw.styles import (
+...     Graduated,
+...     Material,
+...     Range,
+...     Rule,
+...     RuleBased,
+...     StyleSheet,
+...     apply_style,
+...     dumps_style,
+...     loads_style,
+... )
+>>> review = StyleSheet(
+...     "Pathway review",
+...     renderers=(
+...         Graduated(
+...             "fill",
+...             "fill_pct",
+...             (
+...                 Range(None, 40, Style(fill="#d3f9d8", material=Material("#8ce99a")), "under 40 %"),
+...                 Range(
+...                     40, None, Style(fill="#ffe8cc", material=Material("#ffa94d")), "40 % and over"
+...                 ),
+...             ),
+...             applies="carrier = 'ladder' and part <> 'support'",
+...         ),
+...         RuleBased(
+...             "bends",
+...             (
+...                 Rule(
+...                     "over 180",
+...                     Style(fill="#ffa8a8", material=Material("#e03131")),
+...                     "carrier = 'conduit' and pull_bends_deg > 180",
+...                 ),
+...             ),
+...         ),
+...     ),
+...     labels=(tray, warning, rack),
+...     clear_labels=("*/labels",),
+...     renderers_merge="over",
+... )
+>>> loads_style(dumps_style(review)) == review
+True
+>>> styled = apply_style(plan, review, table)
+```
+
+<!-- output: styled as style-rules-plan.svg -->
+![The plan with trays colored by how full they are, the conduit in red, and labels written by the rules](images/style-rules-plan.svg)
+
+Save the text of `dumps_style(review)` as a file, and any layout can be drawn in that look. In the file, a label rule reads:
+
+```pycon
+>>> print(dumps_style(StyleSheet("Labels", labels=(rack,))).split("\n\n")[-1])
+[[labels]]
+name = "rack"
+text = "name || '\n' || units || 'U'"
+when = "part = 'rack'"
+place = "inside"
+```
+
+## The same rules in 3D
+
+`model_view` takes the same style file and the same table. The rules' `material` colors the solids, and the labels
+follow the parts into the view:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> model = ifc_model(room, detail="fine", share=True)
+>>> model.spaces = []
+>>> view = model_view(model, azimuth_deg=30, elevation_deg=35, labels=False, style=review, data=table)
+```
+
+<!-- output: view as style-rules-3d.svg -->
+![The room in 3D with the same colors and labels as the plan](images/style-rules-3d.svg)
+
+## Attributes of your own
+
+A rule can test anything you know about a part. Give `own` a row by the part's key or by its name. A name passes
+to every piece of that pathway:
+
+```pycon
+>>> own = {"Row B": {"phase": 2}, "rack:B1": {"phase": 2}, "rack:B2": {"phase": 2}}
+>>> phased = attributes(room, own=own)
+>>> later = highlight(plan, "phase = 2", Style(fill="#d0ebff", stroke="#1971c2"), phased)
+```
+
+<!-- output: later as style-rules-phase.svg -->
+![The plan with the second phase's branch and cabinets in blue](images/style-rules-phase.svg)
+
+## What each part can be asked
+
+Every row has `id`, `kind` and `part`. Rules should test `part`, which is the same in every view. A field that says
+nothing about a part isn't in its row, and an expression reads it as `null`, so the condition doesn't hold.
+
+| Part | Some of its fields |
+| --- | --- |
+| `rack` | `name`, `units`, `width_mm`, `depth_mm`, `height_mm` |
+| `space` | `name`, `area_m2` |
+| `pathway` | `name`, `system`, `service`, `carrier`, `product`, `width_mm`, `elevation_mm`, `length_m`, `total_bend_deg` |
+| `segment` | the pathway's own, and `length_m`, `fill_pct`, `cables`, `pull_bends_deg`, `pull_length_m`, `pull_status` |
+| `bend` and other fittings | `pathway`, `angle_deg`, `radius_mm`, `joins` |
+| `support` | `pathway`, `mount` |
+| `cable` | `name`, `a`, `b`, `length_m`, `total_bend_deg`, `tightest_mm`, `least_mm`, `bend_risk` |
+
+Pass `problems=` what a check found, and the parts it is about also have `problem` and `problem_kinds`.

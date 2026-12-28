@@ -178,9 +178,17 @@ def _kind(kind: str):
     return Meta(kind=kind)
 
 
-def _told(item, p: Pull):
+def _keyed(item, c: Component):
+    """A shape with the key of the piece it is of, for a style or a label to find what it is."""
+    return replace(item, meta=replace(item.meta or _kind(""), id=c.key))
+
+
+def _told(item, p: Pull | None):
     """A shape of a conduit with the figures of the section it is in, for a style to pick by."""
-    meta = item.meta or _kind("segment")
+    if p is None:
+        return item
+    meta = item.meta if item.meta and item.meta.kind else _kind("segment")
+    meta = replace(meta, id=item.meta.id if item.meta else "")
     said = (("pull_status", p.status), ("pull_bends_deg", f"{p.bends_deg:g}"),
             ("pull_length_m", f"{p.length_m:g}"))  # fmt: skip
     return replace(item, meta=replace(meta, data=(*meta.data, *said)))
@@ -733,17 +741,19 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     told = pull_data(layout, parts)
 
     def with_pull(c: Component, items: list) -> list:
-        """The shapes of a piece of conduit, each with the section between pull points it is in."""
+        """The shapes of a piece: its body with its key, so that a style colors the body and
+        leaves its rungs and rails, and for conduit all with the section between pull points."""
         p = told.get(c.key)
-        return items if p is None else [_told(i, p) if isinstance(i, Polygon | Circle) else i
-                                        for i in items]  # fmt: skip
+        body = next((n for n, i in enumerate(items) if isinstance(i, Polygon | Circle)), None)
+        return [_told(_keyed(i, c) if n == body else i, p) if isinstance(i, Polygon | Circle)
+                else i for n, i in enumerate(items)]  # fmt: skip
 
     for c in parts:
         mat = key_of[material_of(c.product)]
         if c.kind == "segment":
             d.add(*with_pull(c, _segment(c, mat)))
         elif c.kind == "jhook":
-            d.add(*_jhook(c, mat))
+            d.add(*with_pull(c, _jhook(c, mat)))
         elif c.kind == "bend" and c.carrier == "conduit":
             elbow = Polygon(fitting_outline(c)[0], style=f"carrier-{mat}", title=f"{c.key}: elbow",
                             layer="pathways/carriers", meta=_kind("bend"))  # fmt: skip
@@ -752,7 +762,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             "conduit",
             "jhook",
         ):
-            d.add(*_fitting(c, mat))
+            d.add(*with_pull(c, _fitting(c, mat)))
             kit = kits.get(c.key, kits.get(c.pathway))
             if kit is not None:
                 d.add(*_radius(c, kit, "radius-kit"))
@@ -773,19 +783,19 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         if c.kind == "riser":
             d.add(*with_pull(c, _riser(c, key_of[material_of(c.product)])))
         elif c.kind == "blind-end":
-            d.add(_blind_end(c, key_of[material_of(c.product)]))
+            d.add(*with_pull(c, [_blind_end(c, key_of[material_of(c.product)])]))
     hung = [t for t in trapezes(layout, parts, share=True) if len(t.holds) > 1] if share else []
     rods_of = {h.key: t.rods for t in hung for h in t.holds}
     if supports:
         for c in parts:
             if c.kind == "support" and c.key not in rods_of:
-                d.add(*_support(c))
+                d.add(*with_pull(c, _support(c)))
         for t in hung:
             d.add(*_shared_trapeze(t))
     if waterfalls:
         for c in parts:
             if c.kind == "waterfall":
-                d.add(*_waterfall(c, key_of[material_of(c.product)]))
+                d.add(*with_pull(c, _waterfall(c, key_of[material_of(c.product)])))
     flagged = check_supports(layout, parts, share=share) if problems and supports else []
     by_key = {c.key: c for c in parts}
     by_key |= {c.key: c for c in runs(parts) if c.key not in by_key}  # run-level problems
