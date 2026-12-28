@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from itertools import pairwise
@@ -61,17 +61,18 @@ from ..precision import EPS, within
 from ..problems import Problem
 from ..spaces.capacity import Parameter
 from ..spaces.cooling import Fluid, flow_lpm, fluid, limit
-from ..spaces.floor import Keepout, Layout, Pathway, PlacedRack, rect
+from ..spaces.floor import Floor, Keepout, Layout, Pathway, PlacedRack, RackGroup, rect
 from ..spaces.hall import rack_kw
 from ..spaces.rack_equipment import Equipment, equipment
+from ..spaces.racks import Rack, rack_type
 from ..supports.checks import FrameResult
 from .reference import PlanningError, default, system
 
 if TYPE_CHECKING:
     from .floor.pods import PodPlan
 
-__all__ = ["Gear", "OpenPlace", "PodService", "PowerCooling", "RackLoad", "RowPower", "Services",
-           "add_heat", "open_places", "power_and_cooling"]  # fmt: skip
+__all__ = ["Gear", "OpenPlace", "PodService", "PowerCooling", "RackLoad", "RowBusways", "RowPower",
+           "Services", "add_heat", "open_places", "places_needed", "power_and_cooling"]  # fmt: skip
 
 
 TOUCH_MM = 1.0  # two positions this close stand side by side
@@ -195,6 +196,17 @@ class OpenPlace:
     pod: str
     box_mm: Box
     kept_by: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class RowBusways:
+    """The busways a row has already: how many (``count``) of one ``size``, a slug of
+    ``busway.toml``, and the top of the highest. With none, something else feeds the row, such as a
+    power tray: it gets no busways, and what feeds it isn't checked."""
+
+    size: str
+    count: int
+    top_mm: float
 
 
 def open_places(plan: PodPlan, *, kept: str = "", prefix: str = "") -> list[OpenPlace]:
@@ -542,10 +554,12 @@ def _settle(s: Services) -> tuple[Services, dict[str, Parameter]]:
     return s, out
 
 
-def _draws(layout: Layout, loads: Sequence[RackLoad]) -> tuple[list[_Draw], list[str]]:
+def _draws(layout: Layout, loads: Sequence[RackLoad],
+           kinds: Mapping[str, str]) -> tuple[list[_Draw], list[str]]:  # fmt: skip
     draws, without = [], []
     for p in layout.racks:
-        load = next((x for x in loads if fnmatchcase(p.rack.name, x.racks)), None)
+        called = p.rack.name, kinds.get(p.rack.name, p.rack.name)
+        load = next((x for x in loads if any(fnmatchcase(c, x.racks) for c in called)), None)
         if load:
             draws.append(_Draw(p, load.it_kw, load.it_kw * load.liquid_fraction, load.supply))
             continue
@@ -557,7 +571,9 @@ def _draws(layout: Layout, loads: Sequence[RackLoad]) -> tuple[list[_Draw], list
 
 def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
                       places: Iterable[OpenPlace] = (),
-                      services: Services | None = None) -> PowerCooling:  # fmt: skip
+                      services: Services | None = None, *,
+                      kinds: Mapping[str, str] | None = None,
+                      own: Mapping[str, RowBusways] | None = None) -> PowerCooling:  # fmt: skip
     """Put CDUs, power racks and busways on a hall's plan, and work out each row's and pod's load.
 
     Parameters
@@ -574,6 +590,11 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
         check says how many positions to keep open.
     services
         How the hall is powered and cooled; planning defaults when left out.
+    kinds
+        The kind of each rack, by its name; ``loads`` may then name kinds.
+    own
+        The busways some rows have already, by the row's name. Those rows get no others, and their
+        load is checked against these.
 
     Returns
     -------
@@ -604,7 +625,7 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
     places = list(places)
     kept = {p.kept_by for p in places if p.kept_by}
     layout = replace(layout, racks=[p for p in layout.racks if p.rack.name not in kept])
-    draws, without = _draws(layout, loads)
+    draws, without = _draws(layout, loads, kinds or {})
     if any(x.supply == "dc" for x in loads):
         d = default("power-rack-efficiency-pct")
         assumed["power_rack_efficiency_pct"] = Parameter(
@@ -635,7 +656,7 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
     made = [_service(n, s, cdu, power_rack, bays) for n in needs]
     pods, gear = [p for p, _ in made], [g for _, every in made for g in every]
     trays = [w for w in layout.pathways if w.service != "power" and w.kind == "overhead"]
-    rows, busways = _busways(layout, draws, gear, trays, s, track, assumed)
+    rows, busways = _busways(layout, draws, gear, trays, s, track, assumed, own or {})
     things = [Keepout(g.name, _outline(g.box_mm),
                     "equipment" if g.item is cdu else "electrical", 0.0, g.item.size_mm()[1])
             for g in gear]  # fmt: skip
@@ -649,6 +670,36 @@ def power_and_cooling(layout: Layout, loads: Sequence[RackLoad],
     )
     air = tuple((d_.rack.rack.name, round(d_.it_kw - d_.liquid_kw, 2)) for d_ in draws)
     return PowerCooling(out, s, tuple(gear), rows, tuple(pods), assumed, air, tuple(without))
+
+
+def places_needed(racks: Sequence[str], loads: Sequence[RackLoad],
+                  services: Services | None = None, *,
+                  kinds: Mapping[str, str] | None = None) -> int:  # fmt: skip
+    """The cabinet positions, 600 mm wide, that the CDUs and power racks of one pod take, spares
+    included, before anything is placed.
+
+    >>> gpus = [f"GPU{i}" for i in range(16)]
+    >>> places_needed(gpus, [RackLoad.of_system("GPU*", "dgx-gb200")])
+    9
+
+    Parameters
+    ----------
+    racks
+        The pod's racks, by name.
+    loads, services, kinds
+        As for ``power_and_cooling``.
+
+    Returns
+    -------
+    int
+        The positions; 0 for a pod that air cools and the busways feed.
+    """
+    kind = rack_type("generic-cabinet-42u-600x1070")
+    floor = Floor("Pod", rect(0, 0, len(racks) * 600, 5000))
+    row = RackGroup("row", "Row 1")
+    pod = Layout(floor, racks=[PlacedRack(Rack(kind, name=n), i * 600, 1200, group=row)
+                               for i, n in enumerate(racks)])  # fmt: skip
+    return power_and_cooling(pod, loads, (), services, kinds=kinds).pods[0].places_needed
 
 
 def _outline(b: Box) -> tuple[tuple[float, float], ...]:
@@ -769,7 +820,8 @@ def _center(b: Box) -> tuple[float, float]:
 
 
 def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[Pathway],
-             s: Services, track: dict[str, Any], assumed: dict[str, Parameter]
+             s: Services, track: dict[str, Any], assumed: dict[str, Parameter],
+             own: Mapping[str, RowBusways]
              ) -> tuple[tuple[RowPower, ...], list[Pathway]]:  # fmt: skip
     """The busways over each row: side by side across the cabinets, one layer above another, over
     whatever tray crosses the row."""
@@ -777,9 +829,14 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
     assert s.spare_paths is not None
     assert s.voltage_v is not None
     assert s.utilization_pct is not None
-    feed = Feed("Busway", voltage_v=s.voltage_v, amperage_a=track["amperage_a"],
-                phase="three-phase", max_utilization_pct=s.utilization_pct)  # fmt: skip
-    each = feed.available_w / 1000
+    volts, loaded = s.voltage_v, s.utilization_pct
+
+    def carries(row: Mapping[str, Any]) -> float:
+        feed = Feed("Busway", voltage_v=volts, amperage_a=row["amperage_a"],
+                    phase="three-phase", max_utilization_pct=loaded)  # fmt: skip
+        return feed.available_w / 1000
+
+    each = carries(track)
     gap = default("busway-gap-mm")
     above = by_slug("clearances", "overhead")["tray-access"]
     clear = required(above, "distance", LENGTH_MM)
@@ -810,6 +867,15 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
     for name, kw in load.items():
         if kw <= 0:
             continue
+        if has := own.get(name):
+            if has.count:
+                there = by_slug("busway", "busway")[has.size]
+                rows.append(RowPower(name, round(kw, 1), s.paths, s.spare_paths,
+                                     has.count // s.paths, round(carries(there), 1),
+                                     round(has.count * required(there, "weight",
+                                                                WEIGHT_KG_PER_M), 1),
+                                     round(has.top_mm, 1)))  # fmt: skip
+            continue
         box = _around(boxes[name])
         way = facing.get(name)
         along = (0 if way in ("north", "south") else 1) if way else (
@@ -818,6 +884,8 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
         many = s.busways_per_path or max(1, math.ceil(share / each - EPS))
         over = [w.elevation_mm + w.depth_mm for w in trays
                 if any(boxes_overlap(b, box) for b in w.boxes())]  # fmt: skip
+        over += [r.elevation_mm + r.height_mm for r in layout.service_runs
+                 if boxes_overlap(r.box_mm, box)]  # fmt: skip
         base = max([*over, tall[name]]) + clear
         lo, hi = box[1 - along], box[3 - along]
         step = wide + gap.value

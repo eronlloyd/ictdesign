@@ -3,8 +3,10 @@
 # ictdesign.pathways.connections. AC busways are in busway.toml, trays in tray_sizes.toml.
 #
 # [[pipe]]: a row header, by its outside diameter od_in and wall wall_in. Its weight is worked out
-# from them, full of coolant.
-# [[busbar]]: a DC busbar's housing: width_in across the row, height_in, weight_lb_per_ft.
+# from them, full of coolant. nominal_lpm is the flow it is meant for and max_lpm the most it takes;
+# supports are at most span_ft apart.
+# [[busbar]]: a DC busbar's housing: width_in across the row, height_in, weight_lb_per_ft, and the
+# span_ft between its supports.
 # [[link]]: what joins a service to a cabinet, by the service it is for: od_mm and the least
 # bend_radius_mm.
 # [[rule]]: a number a check uses.
@@ -17,16 +19,22 @@ slug = "dn100"
 name = "4 in / DN100 stainless pipe, schedule 10S"
 od_in = 4.5
 wall_in = 0.12
+nominal_lpm = 1300
+max_lpm = 2600
+span_ft = 14
 basis = "published"
-source = "ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel (needs validation, pending)"
+source = "ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel, with their nominal and maximum flows; supports: the spacing for steel pipe full of water in MSS SP-58 (needs validation, pending)"
 
 [[pipe]]
 slug = "dn150"
 name = "6 in / DN150 stainless pipe, schedule 10S"
 od_in = 6.625
 wall_in = 0.134
+nominal_lpm = 3000
+max_lpm = 6000
+span_ft = 17
 basis = "published"
-source = "ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel (needs validation, pending)"
+source = "ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel, with their nominal and maximum flows; supports: the spacing for steel pipe full of water in MSS SP-58 (needs validation, pending)"
 
 [[busbar]]
 slug = "dc-busbar"
@@ -34,8 +42,9 @@ name = "DC busbar, stand-in size"
 width_in = 4.09
 height_in = 9.13
 weight_lb_per_ft = 18.62
+span_ft = 5
 basis = "ours"
-source = "ictdesign.dev stand-in: no data sheet with sizes for an 800 V DC row busbar was found, so it has the housing of the 1,000 A track busway in busway.toml (needs validation, pending)"
+source = "ictdesign.dev stand-in: no data sheet with sizes for an 800 V DC row busbar was found, so it has the housing and the supports of the 1,000 A track busway in busway.toml (needs validation, pending)"
 
 [[link]]
 slug = "telecom"

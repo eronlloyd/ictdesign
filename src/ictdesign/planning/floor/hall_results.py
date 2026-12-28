@@ -3,8 +3,8 @@
 ``results`` gives each layout with what its rules measure, the most pods the room could hold, and
 notes on the best layout: cables too short for their run or with no stock lengths, what the trunks
 of its MDAs share, what closing its aisles takes, where its reserved areas are, how far each load of
-equipment goes, and what it puts on the structure. ``plan`` draws a layout with how full its trays
-are.
+equipment goes, what its cabinets draw, and what it puts on the structure. ``plan`` draws a
+layout with how full its trays are.
 ``ictutils hall-plan`` and the MCP server's ``hall_plan`` tool say the same, from here.
 
 >>> from ictdesign.planning.floor.hall_file import example
@@ -23,7 +23,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING, Any
 
-from ...draw import Layer, Text
+from ...draw import Layer, Rect, Text, text_width
 from ...geometry.plan import bounding_box
 from ...pathways.raceways import check as check_raceways
 from ...pathways.tray_supports import check as check_tray_supports
@@ -32,6 +32,7 @@ from ...spaces.containment import closures, open_rows
 from ...spaces.floor import floor_plan
 from ...spaces.raised_floor import load_text
 from ...supports.racking import tube
+from ..power_cooling import GEAR_COLORS, TAGS
 from ..structural_loads import add_loads
 from .areas import RESERVED, add_grid
 from .cable_bom import CableBill, cable_bill
@@ -41,12 +42,15 @@ from .diverse_paths import diverse_paths
 from .doors import door_ways, pod_walks
 from .equipment import add_route
 from .fabrics import add_fabrics, compare
+from .hall_services import KEPT
 from .hall_wifi import add_access_points
 from .lights import add_lights
 from .open_floor import floor_left_m2
 from .overhead import check_overhead, clear_heights, over_floor
 from .phases import buildout
 from .pod_cables import add_fills, cabling
+from .power_sheet import notes as power_notes
+from .power_sheet import said as power_said
 from .raised import add_raised
 from .rows import Spacing
 from .rules import RuleError
@@ -64,11 +68,13 @@ if TYPE_CHECKING:
     from ...problems import Problem
     from ...spaces.floor import Layout
     from ...supports.makers_grids import GridCheck
+    from ..power_cooling import Gear
     from ..structural_loads import HallLoads
     from .cameras import CameraPlan
     from .diverse_paths import SharedPaths
     from .equipment import EquipmentRoutes
     from .hall_file import HallFile
+    from .hall_services import Served
     from .hall_wifi import WirelessPlan
     from .lights import LightPlan
     from .phases import Buildout, PhaseEnd
@@ -102,7 +108,8 @@ class Finished:
     its reserved areas. ``cameras``, ``wireless`` and ``lights`` are None when it asks
     for none, and on every layout but the best, the only one they are worked out for. So are
     ``raised``, the raised floor to lay, ``under``, what runs under it, and ``buildout``, the phases
-    it opens in."""
+    it opens in. ``served`` has the power, cooling and services over the rows, None when it asks for
+    none; only on the best are they ``joined`` to its cabinets."""
 
     design: Design
     layout: Layout
@@ -115,10 +122,12 @@ class Finished:
     raised: RaisedHall | None = None
     under: UnderfloorHall | None = None
     buildout: Buildout | None = None
+    served: Served | None = None
+    joined: bool = False
 
 
-def finish(hall: HallFile, designs: Iterable[Design],
-           rules: RuleSet | None = None) -> list[Finished]:  # fmt: skip
+def finish(hall: HallFile, designs: Iterable[Design], rules: RuleSet | None = None, *,
+           joins: bool = True) -> list[Finished]:  # fmt: skip
     """Each layout with its aisles closed, its racking up and every reserved area in its place.
     ``results`` and ``plan`` take them, so that the steel is sized once. Layouts that the rules
     can't tell apart are put in the order of their racking (``RackingFit.order``): the fewest posts
@@ -132,6 +141,9 @@ def finish(hall: HallFile, designs: Iterable[Design],
         The search's ``designs``.
     rules
         The rules, when they were read already.
+    joins
+        Join the services over the rows to each cabinet of the best layout, with a hose, a whip or
+        a bundle of cables. That takes a second for every ten cabinets.
 
     Returns
     -------
@@ -146,18 +158,23 @@ def finish(hall: HallFile, designs: Iterable[Design],
         rules = hall.ruleset()
     out = []
     for d in designs:
-        layout, fit, why = hall.close(d.layout), None, ""
+        served = hall.serve(d.plan, d.layout)
+        layout, fit, why = hall.close(served.layout if served else d.layout), None, ""
         try:
             fit = hall.rack_up(d.plan, layout)
         except RuleError as e:
             why = str(e)
         # The areas go in last, so that none takes the place of a post.
         layout, wrong = hall.place_areas(fit.layout if fit else layout, rules)
-        out.append(Finished(d, layout, fit, why, tuple(wrong)))
+        out.append(Finished(d, layout, fit, why, tuple(wrong), served=served))
     if hall.racking:
         alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
         out = [m for _, tied in alike for m in sorted(tied, key=by_racking)]
-    best = [_with_floor(hall, _with_devices(hall, m)) for m in out[:1]]
+    best = [_with_devices(hall, m) for m in out[:1]]
+    if joins:
+        best = [replace(m, layout=m.served.connect(m.layout, m.design.cabling), joined=True)
+                if m.served else m for m in best]  # fmt: skip
+    best = [_with_floor(hall, m) for m in best]
     if hall.buildout:
         best = [replace(m, buildout=buildout(hall, m, rules)) for m in best]
     return best + out[1:]
@@ -244,6 +261,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         gives loads, the ``average_kn_m2`` on the floor when it has a structure, the ``ways`` in
         and the ``problems``. ``overhead`` is the ``row`` of the best layout with the least room
         over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
+        When the file has a ``[power]`` or a ``[[service]]``, ``power`` says what the best layout
+        draws, how it is cooled and what runs over its rows (``power_sheet.said``).
     """
     made = finish(hall, found.designs, rules) if finished is None else finished
     notes: list[str] = []
@@ -297,6 +316,10 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         if hall.structure and (loads := _loads(hall, made[0], routes, up)):
             notes += load_notes(loads)
             floor["structure"] = loads_said(hall.structure, loads)
+        if served := made[0].served:
+            floor["power"] = power_said(served, closed)
+            notes += power_notes(served) + _kept(hall, rules)
+            notes += _first(served.check(closed, best.cabling, joins=made[0].joined))
         doors, said = _doors(hall, rules, closed)
         notes += said
         notes += _hung(made[0])
@@ -343,6 +366,8 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     made = finished or finish(hall, [design])[0]
     closed = made.layout
     d = add_fills(_bare(made), design.cabling)
+    if made.served:
+        _add_gear(d, made.served.gear)
     if hall.room.column_grid:
         said = assumed_note(closed)
         _under(d, said[0].upper() + said[1:])
@@ -369,6 +394,23 @@ def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Dr
     return d
 
 
+def _add_gear(d: Drawing, gear: Sequence[Gear]) -> None:
+    """The cooling units and power racks over the trays, by name. The tags of the pathways are
+    hidden: several busways over a row have no room for theirs, and keep them as titles."""
+    d.layers[TAGS] = replace(d.layers.get(TAGS, Layer()), visible=False)
+    d.layers.setdefault("gear", Layer(label="Cooling units and power racks"))
+    for g in gear:
+        x0, y0, x1, y1 = g.box_mm
+        color, _ = GEAR_COLORS[g.item.kind]
+        says = g.name.partition(f"{g.pod} ")[2]
+        wide, deep = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
+        size = min(0.8 * wide * 100 / text_width(says, 100), 0.35 * deep)
+        d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=color, stroke="#ffffff", width=20,
+                   layer="gear", title=f"{g.name}: {g.item.name}"),
+              Text((x0 + x1) / 2, (y0 + y1) / 2, says, size, color="#ffffff", layer="gear",
+                   rotate=90.0 if y1 - y0 > x1 - x0 else 0.0))  # fmt: skip
+
+
 def _phase(built: Buildout, end: PhaseEnd) -> dict[str, Any]:
     """How the hall stands at the end of a phase, as plain data."""
     f, p = end.fullest, end.power
@@ -379,6 +421,8 @@ def _phase(built: Buildout, end: PhaseEnd) -> dict[str, Any]:
         **({"tray": f.pathway, "tray_tier": f.tier, "fill_pct": f.fill_pct,
             "limit_pct": f.limit_pct} if f else {}),
         "trays_laid": list(end.trays),
+        **({"services": list(end.services)} if end.services else {}),
+        **({"gear": list(end.gear)} if end.gear else {}),
         "cables_to_buy": [asdict(x) for x in built.bill(end.number).summary()],
         **({"it_kw": p.it_kw, "liquid_kw": p.liquid_kw, "air_kw": p.air_kw,
             "without_load": len(p.unknown)} if p else {}),
@@ -420,7 +464,8 @@ def _loads(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | N
         return None
     return hall.check_loads(made.design.plan, made.layout, routes=routes, raised=up,
                             cabling=every_cable(hall, made.design) if hall.cables() else None,
-                            racking=made.racking)  # fmt: skip
+                            racking=made.racking,
+                            gear=made.served.gear if made.served else ())  # fmt: skip
 
 
 def loads_plan(hall: HallFile, made: Finished) -> Drawing | None:
@@ -654,12 +699,13 @@ def _distribution(plan: PodPlan) -> list[str]:
         return []
     rows: dict[str, set[int]] = {}
     for c in plan.cabinets():
-        rows.setdefault(racks.area(c.kind), set()).add(plan.rows.row_number(c.line, c.row))
+        if c.kind != KEPT:
+            rows.setdefault(racks.area(c.kind), set()).add(plan.rows.row_number(c.line, c.row))
     notes = [f"{a} racks stand in rows {', '.join(map(str, sorted(rows[a])))} "
              f"(asked for: {' and '.join(r.name for r in areas.of(a))})."
              for a in dict.fromkeys(r.area for r in areas.rule)]  # fmt: skip
     given = {k for k, _ in areas.racks}
-    kinds = [k for k in (*racks.su, *(k for k, _ in racks.network)) if k not in given]
+    kinds = [k for k in (*racks.su, *(k for k, _ in racks.network)) if k not in given | {KEPT}]
     if kinds:
         said = ", ".join(f"{k} {racks.area(k)}" for k in kinds)
         notes.append(f"no area is given for some racks, so they have the usual one: {said}.")
@@ -719,6 +765,17 @@ def _first(problems: Iterable[Problem]) -> list[str]:
     for p in problems:
         kinds.setdefault(p.kind, []).append(p.message)
     return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
+
+
+def _kept(hall: HallFile, rules: RuleSet) -> list[str]:
+    """What the places kept for cooling units cost, when that is a pod."""
+    kept, without = hall.pods_on_floor(rules)
+    if kept >= without:
+        return []
+    n = _count(hall.kept_positions(), "position")
+    return [f"the {n} each pod keeps for its cooling units and power racks cost the hall "
+            f"{_count(without - kept, 'pod')}: {without} fit on the floor without them, "
+            f"and {kept} with them."]  # fmt: skip
 
 
 def _doors(hall: HallFile, rules: RuleSet, closed: Layout) -> tuple[dict[str, Any], list[str]]:

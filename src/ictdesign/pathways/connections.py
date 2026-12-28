@@ -50,14 +50,15 @@ with those of the products chosen.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from functools import partial
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..geometry.plan import boxes_overlap, grow_box
-from ..precision import EPS, at_least
+from ..precision import EPS, at_least, fmt
 from ..problems import Problem
 from ..routing.core import search
 from .managers import PANEL_WIDTH_MM
@@ -68,7 +69,10 @@ if TYPE_CHECKING:
     from ..spaces.racks import Opening, VerticalManager
     from .components import Component
 
-__all__ = ["Link", "Connection", "OVER_FRONT", "link", "connect", "check_connections"]
+__all__ = ["Link", "Connection", "Feeds", "OVER_FRONT", "link", "connect", "check_connections"]
+
+Feeds = Callable[[str, str], "Link | None"]
+"""What joins a cabinet, by its name, to a run overhead, by its name; None when nothing does."""
 
 Point3 = tuple[float, float, float]
 Box3 = tuple[float, float, float, float, float, float]
@@ -83,6 +87,7 @@ FRONT_DEEP_MM = 150.0  # the room in front of a cabinet for the bundles that com
 MOST_BUNDLES = 12  # a run's cables are split into no more bundles than this at one cabinet
 LEAST_SIDE_MM = 55.0  # the least width beside the equipment for bundles down the front
 OVER_FRONT = "over the front"  # the way into a cabinet with no vertical managers
+BESIDE_MM = 1000.0  # how much longer one may be to stay out of the way of cables over the front
 SIDE_MM = 1000.0  # how much longer a route may be to keep a cabinet's two sides even
 _ARC_STEPS = 6
 _ORDER = {"coolant": 0, "power": 1, "telecom": 2}
@@ -299,17 +304,24 @@ class _Way:
     solids: list[Box3]
     link: Link
     sides: tuple[float, float]  # how far across it may go: over the cabinet, and to its run
+    beside: dict[float, list[tuple[float, float, float, float]]] = field(default_factory=dict)
+
+    def _near(self, a: float) -> list[tuple[float, float, float, float]]:
+        """Where the middle of the connection can't be in the plane at ``a`` along the run, for the
+        solids there: across from and to, and up."""
+        if a not in self.beside:
+            k, r = self.source.along, self.link.od_mm / 2 + CLEAR_MM - 0.01
+            self.beside[a] = [(s[1 - k] - r, s[4 - k] + r, s[2] - r, s[5] + r) for s in self.solids
+                              if s[k] < a + r and s[k + 3] > a - r]  # fmt: skip
+        return self.beside[a]
 
     def _hit(self, a: float, p: tuple[float, float], q: tuple[float, float]) -> bool:
         """Whether a stretch at ``a`` along the run, from (across, z) ``p`` to ``q``, meets a
         solid."""
-        r = self.link.od_mm / 2 + CLEAR_MM - 0.01
-        lo_c, hi_c = min(p[0], q[0]) - r, max(p[0], q[0]) + r
-        lo_z, hi_z = min(p[1], q[1]) - r, max(p[1], q[1]) + r
-        k = self.source.along
-        for s in self.solids:
-            if (s[k] < a + r and s[k + 3] > a - r and s[1 - k] < hi_c and s[4 - k] > lo_c
-                    and s[2] < hi_z and s[5] > lo_z):  # fmt: skip
+        lo_c, hi_c = (p[0], q[0]) if p[0] < q[0] else (q[0], p[0])
+        lo_z, hi_z = (p[1], q[1]) if p[1] < q[1] else (q[1], p[1])
+        for c0, c1, z0, z1 in self.beside.get(a) or self._near(a):
+            if c0 < hi_c and c1 > lo_c and z0 < hi_z and z1 > lo_z:
                 return True
         return False
 
@@ -323,7 +335,9 @@ class _Way:
             if b[s.along] < a + r and b[s.along + 3] > a - r:
                 cs |= {b[1 - s.along] - r, b[4 - s.along] + r}
                 zs |= {b[2] - r, b[5] + r, b[2] - r - need, b[5] + r + need}
-        return sorted(cs), sorted(z for z in zs if self.top_mm < z < s.high_mm + 2 * need)
+        return sorted(c for c in cs if self.sides[0] <= c <= self.sides[1]), sorted(
+            z for z in zs if self.top_mm < z < s.high_mm + 2 * need
+        )
 
     def find(self) -> tuple[int, list[tuple[float, float]], float] | None:
         """The goal reached, the corners on the way as (across, z), and the height an S bend
@@ -341,7 +355,14 @@ class _Way:
                 for way in ("less", "more"):
                     start.append(((n, s.at_mm, mid, way, s.half_mm), g[3]))
 
-        def expand(state: Any, cost: float) -> Iterator[tuple[Any, float, None]]:
+        def least(state: Any, cost: float) -> float:
+            """What a way through here costs at least: straight on, with no more bends."""
+            return float(cost + abs(self.goals[state[0]][2] - state[1])
+                         + abs(state[2] - self.top_mm))  # fmt: skip
+
+        def expand(state: Any, cost: float, most: float = math.inf
+                   ) -> Iterator[tuple[Any, float, Any]]:  # fmt: skip
+            """What comes next, but for ways that cost more than ``most``."""
             n, c, z, way, kept = state
             if way == "in":
                 return
@@ -349,7 +370,7 @@ class _Way:
             cs, zs = grid[n]
             if way == "down":
                 off = abs(goal - c)
-                if off < 0.5 and z - self.top_mm >= kept:
+                if off < 0.5 and z - self.top_mm >= kept and cost + z - self.top_mm <= most:
                     if not self._hit(a, (c, z), (c, self.top_mm)):
                         yield (n, goal, self.top_mm, "in", 0.0), cost + z - self.top_mm, None
                 elif 0.5 <= off <= 2 * need:
@@ -364,9 +385,11 @@ class _Way:
                             or self._hit(a, (goal, at - high), (goal, self.top_mm))
                         ):
                             far = z - self.top_mm + off * off / (2 * high) + off
-                            yield (n, goal, self.top_mm, "in", 0.0), cost + far, at
+                            if cost + far <= most:
+                                yield (n, goal, self.top_mm, "in", 0.0), cost + far, at
                             break
-                for to in zs:
+                on = cost + need + z - self.top_mm + abs(goal - c)
+                for to in zs if on <= most else ():
                     if z - to >= kept + need and not self._hit(a, (c, z), (c, to)):
                         for turn in ("less", "more"):
                             yield (n, c, to, turn, need), cost + z - to + need, None
@@ -375,11 +398,23 @@ class _Way:
             for to in (*cs, goal):
                 if not self.sides[0] <= to <= self.sides[1]:
                     continue  # out into the aisle
-                if (to - c) * sign >= kept + need and not self._hit(a, (c, z), (to, z)):
+                if (
+                    (to - c) * sign >= kept + need
+                    and cost + abs(to - c) + need + abs(goal - to) + z - self.top_mm <= most
+                    and not self._hit(a, (c, z), (to, z))
+                ):
                     yield (n, to, z, "down", need), cost + abs(to - c) + need, None
 
-        found = search(start, expand, goal=lambda t: t[3] == "in")
-        if found.state is None:
+        # Look among the cheap ways first, then among more: the one found is always the one a search
+        # of them all finds, but most of them never need a look.
+        straight = min(least(*x) for x in start)
+        for more in (*(need * 2**n / 4 for n in range(8)), math.inf):
+            now = [x for x in start if least(*x) <= straight + more]
+            found = search(now, partial(expand, most=straight + more + EPS),
+                           goal=lambda t: t[3] == "in")  # fmt: skip
+            if found.state is not None:
+                break
+        else:
             return None
         path = found.path()
         bend = next((p for _, p in found.steps() if p is not None), 0.0)
@@ -434,6 +469,33 @@ def _bundles(what: Link, s: _Source, ways: list[list[_Entry]]
     return [(small, s, ways[n % len(ways)], n + 1, count) for n in range(count)]
 
 
+def _found(way: _Way, box: tuple[float, float, float, float], known: dict[Any, Any]
+           ) -> tuple[int, list[tuple[float, float]], float] | None:  # fmt: skip
+    """``way.find``, once for all the cabinets where it is the same but for where they stand: most
+    of a row's are."""
+    s, k = way.source, way.source.along
+    at, on = box[1 - k], box[k]
+    ends = box[k] - NEAR_MM, box[k + 2] + NEAR_MM  # what is farther along makes no difference
+
+    def off(v: float, by: float) -> float:
+        return round(v - by, 2)
+
+    solids = sorted((off(max(b[k], ends[0]), on), off(min(b[k + 3], ends[1]), on),
+                     off(b[1 - k], at), off(b[4 - k], at), b[2], b[5]) for b in way.solids
+                    if b[k] < ends[1] and b[k + 3] > ends[0])  # fmt: skip
+    key = (k, off(s.at_mm, at), s.low_mm, s.high_mm, s.half_mm, s.tray, way.top_mm, way.link,
+           off(way.sides[0], at), off(way.sides[1], at),
+           tuple((name, off(a, on), off(c, at), cost) for name, a, c, cost in way.goals),
+           tuple(solids))  # fmt: skip
+    if key not in known:
+        got = way.find()
+        known[key] = got and (got[0], [(c - at, z) for c, z in got[1]], got[2])
+    if (got := known[key]) is None:
+        return None
+    n, corners, bend = got
+    return n, [(c + at, z) for c, z in corners], bend
+
+
 def _over(s: _Source, p: PlacedRack, reach: float) -> bool:
     box = p.box_mm
     k = s.along
@@ -442,8 +504,23 @@ def _over(s: _Source, p: PlacedRack, reach: float) -> bool:
             and box[1 - k] - reach <= s.at_mm <= box[3 - k] + reach)  # fmt: skip
 
 
+_NO_WAY = "something is in the way, or its bends have no room."
+
+
+def _joins(sources: Sequence[_Source], links: Mapping[str, Link] | None,
+           feeds: Feeds | None) -> Callable[[str, _Source], Link | None]:  # fmt: skip
+    """What joins a cabinet to a run, as ``connect`` is asked for it."""
+    if feeds:
+        return lambda rack, s: feeds(rack, s.name)
+    given = dict(links or {})
+    if unknown := sorted(set(given) - {s.name for s in sources} - set(_ORDER)):
+        raise ServiceError(f"Nothing called {', '.join(unknown)} runs overhead.")
+    usual = {"telecom": link("telecom"), "power": link("power"), "coolant": link("dn25")}
+    return lambda _, s: given.get(s.name) or given.get(s.service) or usual[s.service]
+
+
 def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
-            reach_mm: float = REACH_MM) -> Layout:  # fmt: skip
+            reach_mm: float = REACH_MM, feeds: Feeds | None = None) -> Layout:  # fmt: skip
     """The layout with every service over a cabinet joined to an opening in its roof.
 
     Parameters
@@ -455,6 +532,9 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
         ``coolant``), in place of the stand-ins.
     reach_mm
         How far beside a cabinet a service may run and still feed it.
+    feeds
+        What joins each cabinet to each run, in place of ``links``, when not every cabinet takes
+        every service: no hose goes to one that is cooled by air.
 
     Returns
     -------
@@ -465,13 +545,11 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
     from ..spaces.keys import rack_name
     from .components import components
 
-    given = dict(links or {})
     sources = _sources(layout, components(layout))
-    if unknown := sorted(set(given) - {s.name for s in sources} - set(_ORDER)):
-        raise ServiceError(f"Nothing called {', '.join(unknown)} runs overhead.")
-    usual = {"telecom": link("telecom"), "power": link("power"), "coolant": link("dn25")}
+    joins = _joins(sources, links, feeds)
     fixed = _solids(layout, sources)
     out: list[Connection] = []
+    known: dict[Any, tuple[int, list[tuple[float, float]], float] | None] = {}
     beside: list[
         tuple[tuple[float, float, float, float], list[Box3]]
     ] = []  # each cabinet done, and what joins it
@@ -485,7 +563,9 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
         cables = {e.name for ways in _entries(p, "telecom", top) for e in ways if e.managed}
         jobs = []
         for s in mine:
-            what = given.get(s.name) or given.get(s.service) or usual[s.service]
+            what = joins(name, s)
+            if what is None:
+                continue
             ways = _entries(p, s.service, top)
             if s.service == "telecom":
                 jobs += _bundles(what, s, ways)
@@ -493,57 +573,75 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
                 jobs.append((what, s, ways[0], 1, 1))
         jobs.sort(key=lambda j: (-j[0].bend_radius_mm, _ORDER[j[1].service],
                                  j[1].kind != "coolant-supply", j[1].name, j[3]))  # fmt: skip
-        used: list[tuple[str, str, float, float, float]] = []  # opening, service, x, y, od
         g = CLEAR_MM  # a neighbor's bundle may come right beside, in a manager of its own
         others = [(b[0] + g, b[1] + g, b[2], b[3] - g, b[4] - g, b[5])
                   for around, there in beside if boxes_overlap(room, around)
                   for b in there]  # fmt: skip
-        made: list[Box3] = []
+        in_front = any(e.name == OVER_FRONT for _, s, into, *_ in jobs for e in into)
+        middle = (p.rack.rack_type.outer_depth_mm or 0.0) / 2
+        tries = []
+        for aside in (BESIDE_MM, 0.0) if in_front else (0.0,):
+            got: list[Connection] = []
+            used: list[tuple[str, str, float, float, float]] = []  # opening, service, x, y, od
+            made: list[Box3] = []
+            for what, s, into, bundle, bundles in jobs:
+                goals, ends = [], []
+                for turn, e in enumerate(into):
+                    shared = any(u[0] == e.name and u[1] != s.service for u in used)
+                    shared |= s.service != "telecom" and e.name in cables
+                    extra = SHARED_MM if shared else 0.0
+                    if in_front and s.service != "telecom" and e.back_mm < middle:
+                        extra += aside
+                    if s.service == "telecom":  # keep the sides even
+                        extra += SIDE_MM * (turn if e.name == OVER_FRONT else
+                                            sum(u[0] == e.name for u in used))  # fmt: skip
+                    for du, dv in _places(e, what.od_mm):
+                        x, y = p.local(e.left_mm + du, e.back_mm + dv)
+                        if all(
+                            at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
+                            for _, _, ux, uy, od in used
+                        ):
+                            a, c = (x, y) if s.along == 0 else (y, x)
+                            # the outer of two down one side goes first, or it shuts the other out
+                            outer = 2 * dv if e.name == OVER_FRONT and bundles > len(into) else 0.0
+                            goals.append((e.name, a, c, extra + outer))
+                            ends.append(e)
+                solids = [b for n, b in near if n != s.name] + others + made
+                if into and into[0].outside:
+                    solids.append((box[0], box[1], 0.0, box[2], box[3], top))
+                k, r = 1 - s.along, what.od_mm / 2
+                across = [s.at_mm, *(g[2] for g in goals)]
+                sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
+                stop = min((e.end_mm for e in ends), default=0.0)
+                inside = 0.0 if ends and ends[0].name == OVER_FRONT else INSIDE_MM
+                found = (_found(_Way(s, stop + inside, goals, solids, what, sides), box, known)
+                         if goals else None)  # fmt: skip
+                if found is None:
+                    continue
+                n, corners, bend = found
+                hole, a, _, _ = goals[n]
+                line = _bent(corners, bend, what.bend_radius_mm, what.od_mm)
+                line.append((line[-1][0], stop))
+                pts: list[Point3] = []
+                for c, z in line:
+                    q = (a, c) if s.along == 0 else (c, a)
+                    at = (round(q[0], 1), round(q[1], 1), round(z, 1))
+                    if not pts or math.dist(at, pts[-1]) > 0.2:
+                        pts.append(at)
+                got.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
+                                      what.bend_radius_mm, bundle, bundles))  # fmt: skip
+                used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
+                made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
+                          max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
+                         for q, w in pairwise(pts)]  # fmt: skip
+            holes = {(c.opening, c.service) for c in got}
+            crowded = len(holes) - len({hole for hole, _ in holes})
+            tries.append((got, made, crowded))
+            if len(got) == len(jobs) and not crowded:
+                break  # else see if they do better in front of the cabinet's middle
+        got, made, _ = max(tries, key=lambda t: (len(t[0]), -t[2]))
+        out += got
         beside.append((box, made))
-        for what, s, into, bundle, bundles in jobs:
-            goals, ends = [], []
-            for turn, e in enumerate(into):
-                shared = any(u[0] == e.name and u[1] != s.service for u in used)
-                shared |= s.service != "telecom" and e.name in cables
-                extra = SHARED_MM if shared else 0.0
-                if s.service == "telecom":  # keep the sides even
-                    extra += SIDE_MM * (turn if e.name == OVER_FRONT else
-                                        sum(u[0] == e.name for u in used))  # fmt: skip
-                for du, dv in _places(e, what.od_mm):
-                    x, y = p.local(e.left_mm + du, e.back_mm + dv)
-                    if all(at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
-                           for _, _, ux, uy, od in used):  # fmt: skip
-                        a, c = (x, y) if s.along == 0 else (y, x)
-                        goals.append((e.name, a, c, extra))
-                        ends.append(e)
-            solids = [b for n, b in near if n != s.name] + others + made
-            if into and into[0].outside:
-                solids.append((box[0], box[1], 0.0, box[2], box[3], top))
-            k, r = 1 - s.along, what.od_mm / 2
-            across = [s.at_mm, *(g[2] for g in goals)]
-            sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
-            stop = min((e.end_mm for e in ends), default=0.0)
-            inside = 0.0 if ends and ends[0].name == OVER_FRONT else INSIDE_MM
-            found = (_Way(s, stop + inside, goals, solids, what, sides).find()
-                     if goals else None)  # fmt: skip
-            if found is None:
-                continue
-            n, corners, bend = found
-            hole, a, _, _ = goals[n]
-            line = _bent(corners, bend, what.bend_radius_mm, what.od_mm)
-            line.append((line[-1][0], stop))
-            pts: list[Point3] = []
-            for c, z in line:
-                q = (a, c) if s.along == 0 else (c, a)
-                at = (round(q[0], 1), round(q[1], 1), round(z, 1))
-                if not pts or math.dist(at, pts[-1]) > 0.2:
-                    pts.append(at)
-            out.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
-                                  what.bend_radius_mm, bundle, bundles))  # fmt: skip
-            used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
-            made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
-                      max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
-                     for q, w in pairwise(pts)]  # fmt: skip
     return replace(layout, connections=out)
 
 
@@ -566,7 +664,25 @@ def _ends_in(p: PlacedRack, e: _Entry, c: Connection) -> bool:
         math.hypot(e.width_mm, e.depth_mm) / 2)  # fmt: skip
 
 
-def check_connections(layout: Layout, *, reach_mm: float = REACH_MM) -> list[Problem]:
+def _no_room(p: PlacedRack, ways: Sequence[_Entry], what: Link,
+             there: Sequence[Connection]) -> tuple[str, str] | None:  # fmt: skip
+    """Why a cabinet's openings don't take one more of these: they are too small, or too full."""
+    size = fmt(what.od_mm, "od_mm", places=0)
+    spots = [p.local(e.left_mm + u, e.back_mm + v) for e in ways for u, v in _places(e, what.od_mm)]
+    if not spots:
+        return "no-opening", f"its openings for it are too small for {size}."
+    ends = [(c.points[-1][0], c.points[-1][1], c.od_mm) for c in there]
+    if any(all(at_least(math.hypot(x - u, y - v), (od + what.od_mm) / 2 + CLEAR_MM)
+               for u, v, od in ends) for x, y in spots):  # fmt: skip
+        return None
+    return "opening-full", (f"its openings for it are full, with {len(there)} "
+                            f"{'connection' if len(there) == 1 else 'connections'} in place, and "
+                            f"another {size} doesn't fit.")  # fmt: skip
+
+
+def check_connections(layout: Layout, *, reach_mm: float = REACH_MM,
+                      links: Mapping[str, Link] | None = None,
+                      feeds: Feeds | None = None) -> list[Problem]:  # fmt: skip
     """Services that do not reach a cabinet under them, and openings that power, telecom or
     coolant share.
 
@@ -574,14 +690,15 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM) -> list[Pro
     ----------
     layout
         The layout, after ``connect``.
-    reach_mm
-        As for ``connect``.
+    reach_mm, links, feeds
+        As ``connect`` was given them.
 
     Returns
     -------
     list[Problem]
-        ``no-opening`` (the cabinet has none for the service), ``no-connection`` (none could be
-        reached), ``connection-moved`` (it no longer ends in its cabinet's opening) and
+        ``no-opening`` (the cabinet has none for the service, or none large enough),
+        ``opening-full`` (what is there leaves no room), ``no-connection`` (something is in the
+        way), ``connection-moved`` (it no longer ends in its cabinet's opening) and
         ``opening-shared``, a warning, and ``manager-clash`` (a vertical manager at a cabinet's
         side stands in the next one).
     """
@@ -594,6 +711,10 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM) -> list[Pro
         made.setdefault((c.run, c.rack), []).append(c)
     out: list[Problem] = []
     sources = _sources(layout, components(layout))
+    joins = _joins(sources, links, feeds)
+    by_rack: dict[str, list[Connection]] = {}
+    for c in layout.connections:
+        by_rack.setdefault(c.rack, []).append(c)
     for p in layout.racks:
         name, top = rack_name(layout, p), top_mm(p)
         for m in p.rack.rack_type.managers:
@@ -604,6 +725,9 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM) -> list[Pro
         for s in sources:
             if s.low_mm <= top or not _over(s, p, reach_mm):
                 continue
+            what = joins(name, s)
+            if what is None:
+                continue
             ways = [e for w in _entries(p, s.service, top) for e in w]
             mine = made.get((s.name, name), [])
             if not ways:
@@ -613,12 +737,16 @@ def check_connections(layout: Layout, *, reach_mm: float = REACH_MM) -> list[Pro
                 out.append(Problem("no-opening", f"{name} has {why} for {s.service}, which "
                                    f"{s.name} brings.", (name, s.name), "warning"))  # fmt: skip
             elif not mine:
-                out.append(Problem("no-connection", f"No way was found from {s.name} into {name}: "
-                                   "its openings are full, or something is in the way.",
+                small = _bundles(what, s, [ways])[0][0] if s.service == "telecom" else what
+                kind, why = (_no_room(p, ways, small, by_rack.get(name, ()))
+                             or ("no-connection", _NO_WAY))  # fmt: skip
+                out.append(Problem(kind, f"No way was found from {s.name} into {name}: {why}",
                                    (name, s.name)))  # fmt: skip
             elif len(mine) < mine[0].bundles:
-                out.append(Problem("no-connection", f"Not every bundle from {s.name} found a way "
-                                   f"into {name}.", (name, s.name)))  # fmt: skip
+                out.append(Problem("no-connection", f"{len(mine)} of the {mine[0].bundles} bundles "
+                                   f"from {s.name} into {name} fit: a wider cabinet, or openings "
+                                   "in its roof, would take the rest.",
+                                   (name, s.name)))  # fmt: skip
             for c in mine if ways else ():
                 inside.setdefault(c.opening, set()).add(s.service)
                 if not any(_ends_in(p, e, c) for e in ways):
