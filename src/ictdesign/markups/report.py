@@ -13,7 +13,7 @@ Sheet  No.  Kind   Author       Status    Comment
 -----  ---  -----  -----------  --------  ---------------------------------------------
 T-101  1    cloud  J. Reviewer  Accepted  Move rack A01 600 mm east, clear of the tray.
 >>> print(to_csv(ms).splitlines()[0])
-sheet,page,number,id,kind,subject,author,created,status,open,layer,color,text,replies,x_mm,y_mm,width_mm,height_mm,columns
+sheet,page,number,id,kind,subject,author,created,status,open,flattened,layer,color,text,replies,x_mm,y_mm,width_mm,height_mm,columns
 """
 
 import csv
@@ -41,7 +41,8 @@ def rows(markups: list[Markup]) -> list[dict[str, object]]:
     """One flat row a markup, keyed by ``COLUMNS``, numbered as the file numbers them on each
     sheet (``Markup.number``; in order from 1 for markups made without one). ``replies`` joins
     each reply as ``author: text``; ``columns`` joins
-    Revu's custom column values with ``" | "``.
+    Revu's custom column values with ``" | "``. The place is empty for a markup read without its
+    PDF (``read_xfdf``).
 
     Parameters
     ----------
@@ -57,7 +58,7 @@ def rows(markups: list[Markup]) -> list[dict[str, object]]:
     seen: Counter[int] = Counter()
     for m in markups:
         seen[m.page] += 1
-        x, y, w, h = (round(v, 1) for v in m.box_mm)
+        x, y, w, h = (round(v, 1) for v in m.box_mm) if any(m.box_mm) else ("",) * 4
         out.append({
             "sheet": m.sheet, "page": m.page + 1, "number": m.number or seen[m.page], "id": m.id,
             "kind": m.kind, "subject": m.subject, "author": m.author,
