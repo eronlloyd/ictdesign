@@ -100,6 +100,20 @@ side](cable-tray/images/four-trays.svg)](cable-tray/index.md)
 - Two designs: [one floor, three trays](cable-tray/worked-design.md), and [a full route with every
   move](cable-tray/full-route.md).
 
+### [Power and cooling for a dense hall](power-cooling/index.md)
+
+A hall of liquid-cooled racks, from its load to a layout that can be powered and cooled, and what the
+cooling units cost, counted in pods.
+
+[![One rack's energy: power in through a busway, heat out by liquid and by
+air](power-cooling/images/energy-path.svg)](power-cooling/index.md)
+
+- [Power and cooling fundamentals](power-cooling/fundamentals.md) and [the load](power-cooling/load.md).
+- [Busways over a row](power-cooling/busways.md) and [how many cooling
+  units](power-cooling/cooling-units.md).
+- [The price of cooling, in pods](power-cooling/price-in-pods.md): eight pods fit, and five or six can be
+  cooled.
+
 ## Which page do you need?
 
 | You want to | Read |

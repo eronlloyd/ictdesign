@@ -144,3 +144,4 @@ and who settles it:
 A value given in `Services` leaves the list, and so does a `RackLoad(..., assumed=False)`.
 `plan.layout` is a layout like any other: [check it](floor-plan.md), or [export it to IFC](ifc.md).
 [A section](overhead-section.md) shows the busways over a row with the tray and its supports.
+[Check a hall's structural loads](structural-loads.md) adds up what its cabinets and busways weigh.

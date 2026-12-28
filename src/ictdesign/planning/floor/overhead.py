@@ -1,8 +1,8 @@
 """What hangs over a planned hall's rows and aisles, cut through and drawn to scale (#980).
 
 ``over_floor`` lists everything over a layout's floor with its heights: trays, busways, busbars and
-pipes, the trapezes or racking that hold them, closed aisles' roofs, lights, sprinklers, ducts and
-beams. Three things are made from that one list:
+pipes, the trapezes, wall arms or racking that hold them, closed aisles' roofs, lights, sprinklers,
+ducts and beams. Three things are made from that one list:
 
 * ``clear_heights``: what is lowest over each row, each aisle and the rest of the floor, and the
   room left under it;
@@ -63,16 +63,17 @@ from ...draw.sheets import Column, Table
 from ...draw.text import wrap
 from ...geometry.plan import Box, bounding_box, box_covered, boxes_overlap, grow_box
 from ...pathways.clashes import check_crossings
-from ...pathways.components import components
+from ...pathways.components import Component, components, rods
 from ...pathways.racking import in_the_way
 from ...pathways.services import check_services
-from ...pathways.trapezes import trapezes
+from ...pathways.trapezes import TrapezeParts, trapezes
+from ...pathways.tray_supports import reach, supports
 from ...precision import COINCIDENT_MM, fmt
 from ...problems import Problem
 from ...spaces.containment import closures
 from ...spaces.hall import ElevationView, Heights, SectionLine, check_heights, top_mm
 from ...supports.racking import POST_KIND, tube
-from ...supports.strut import rod
+from ...supports.strut import profile, rod
 from .hang import DEVICE_MM, ROOF_MM
 from .rules import RuleError
 
@@ -158,6 +159,7 @@ def over_floor(layout: Layout) -> list[Over]:
         for h in t.frame.hangers:
             box = grow_box(bounding_box((t.at.point(h.x_mm, h.y_mm),)), rod(h.size).diameter_mm / 2)
             out.append(Over(name, "support", box, h.bottom_mm, h.top_mm, holds))
+    out += _other_supports(parts)
     for r in layout.racking:
         half, side = tube(r.post).side_mm / 2, tube(r.beam).side_mm
         out += [Over(f"{r.name} posts", "post", grow_box((x, y, x, y), half), 0.0, r.levels_mm[-1])
@@ -175,6 +177,23 @@ def over_floor(layout: Layout) -> list[Over]:
     half = DEVICE_MM / 2
     out += [Over(d.tag, "device", grow_box((d.x_mm, d.y_mm, d.x_mm, d.y_mm), half), d.height_mm,
                  d.height_mm + DEVICE_HIGH_MM) for d in layout.devices if d.height_mm]  # fmt: skip
+    return out
+
+
+def _other_supports(parts: Iterable[Component]) -> list[Over]:
+    """Wall arms, with the braces under them, and center hangers with their one rod."""
+    slugs = {s.slug: s.mount for s in supports()}
+    deep = profile(TrapezeParts().profile).height_mm
+    out = []
+    for c in parts:
+        if c.kind != "support" or c.mount not in slugs:
+            continue
+        (size, a, b), z, held = reach(c), c.points[1][2], (c.pathway,)
+        name = f"{'Wall arm' if slugs[c.mount] == 'wall' else 'Center hanger'} under {c.pathway}"
+        arm = grow_box(bounding_box((a, b)), deep / 2)
+        out.append(Over(name, "support", arm, z - max(deep, size.brace_mm), z, held))
+        out += [Over(name, "support", grow_box((*at, *at), rod("1/2").diameter_mm / 2), z - deep,
+                     c.points[0][2], held) for at in rods(c)]  # fmt: skip
     return out
 
 
@@ -731,8 +750,8 @@ def _numbers(d: Drawing, groups: Sequence[Sequence[_Seen]], taken: Sequence[Box]
         if g[0].of.kind != "support":
             x0, y0, x1, y1 = _around(s.page for s in g)
         best = None
-        for reach in range(2, 15):
-            off = reach * TEXT_MM
+        for steps in range(2, 15):
+            off = steps * TEXT_MM
             for px, ways in ((x0, (-1,)), (x1, (1,)), ((x0 + x1) / 2, (0,))):
                 for way in ways:
                     for turn in (-1.0, -0.6, -0.3, 0.0, 0.3, 0.6, 1.0):

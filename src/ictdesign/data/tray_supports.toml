@@ -1,0 +1,91 @@
+# What holds a cable tray other than strut racking and stands, and what each holds at the width of
+# tray it is made for. Read by ictdesign.pathways.tray_supports.
+#
+# [[support]]: `mount` is `wall` for an arm that reaches out from a wall, `center` for a strut on
+# one rod through the middle of the tray, and `trapeze` for a maker's own trapeze kit, which is here to
+# check `supports.checks.analyze` against. `carriers` are the kinds of tray it takes.
+# `safety_factor` is what the maker already took off. [[support.size]]: the widest tray in inches,
+# the arm's or strut's length, and the load in pounds spread over the tray's width. For a center
+# hanger, `heavier_side_pct` is the most of the load that may lie on one side of the rod and
+# `most_span_ft` the furthest apart it may be.
+#
+# Generic names; the maker whose rating a row records is in its source. Read from the maker's
+# catalog through a text extractor (needs validation, pending).
+
+[[support]]
+slug = "wall-arm"
+name = "Wall arm, single strut"
+mount = "wall"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+safety_factor = 2.5
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-11, B409 (needs validation, pending)"
+size = [
+    { tray_in = 9, arm_in = 12, load_lb = 960 },
+    { tray_in = 12, arm_in = 18, load_lb = 640 },
+    { tray_in = 18, arm_in = 24, load_lb = 480 },
+]
+
+[[support]]
+slug = "wall-arm-heavy"
+name = "Wall arm, double strut"
+mount = "wall"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+safety_factor = 2.5
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. I-22, B297 (needs validation, pending)"
+size = [
+    { tray_in = 9, arm_in = 12, load_lb = 1660 },
+    { tray_in = 12, arm_in = 18, load_lb = 1100 },
+    { tray_in = 18, arm_in = 24, load_lb = 835 },
+    { tray_in = 24, arm_in = 30, load_lb = 665 },
+    { tray_in = 30, arm_in = 36, load_lb = 550 },
+    { tray_in = 36, arm_in = 42, load_lb = 465 },
+]
+
+[[support]]
+slug = "wall-arm-braced"
+name = "Wall arm with a brace under it"
+mount = "wall"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+safety_factor = 2.5
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. I-21, B494 (needs validation, pending)"
+size = [
+    { tray_in = 9, arm_in = 12, load_lb = 2500, brace_in = 8.75 },
+    { tray_in = 12, arm_in = 18, load_lb = 1700, brace_in = 8.75 },
+    { tray_in = 18, arm_in = 24, load_lb = 1300, brace_in = 8.75 },
+    { tray_in = 24, arm_in = 30, load_lb = 1600, brace_in = 11.25 },
+    { tray_in = 30, arm_in = 36, load_lb = 1100, brace_in = 11.25 },
+    { tray_in = 36, arm_in = 42, load_lb = 980, brace_in = 16 },
+    { tray_in = 42, arm_in = 48, load_lb = 980, brace_in = 16 },
+]
+
+[[support]]
+slug = "center-hanger"
+name = "Center hanger, one rod"
+mount = "center"
+carriers = ["ladder", "ventilated", "basket"]
+safety_factor = 3
+heavier_side_pct = 60
+most_span_ft = 12
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. I-21, 9ZN-5212 and 9ZN-5224; not on a solid tray, whose bottom the rod would pierce, is ours (needs validation, pending)"
+size = [
+    { tray_in = 12, arm_in = 18, load_lb = 700 },
+    { tray_in = 24, arm_in = 30, load_lb = 700 },
+]
+
+[[support]]
+slug = "trapeze-kit"
+name = "Trapeze kit, single strut"
+mount = "trapeze"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+safety_factor = 3
+source = "Eaton, B-Line series Cable Tray Systems catalog CA302006EN, p. H-13, 9(*)-55xx-22SH with 1/2 in rod (needs validation, pending)"
+size = [
+    { tray_in = 6, arm_in = 16, load_lb = 1600 },
+    { tray_in = 9, arm_in = 18, load_lb = 1250 },
+    { tray_in = 12, arm_in = 22, load_lb = 1125 },
+    { tray_in = 18, arm_in = 28, load_lb = 865 },
+    { tray_in = 24, arm_in = 34, load_lb = 700 },
+    { tray_in = 30, arm_in = 40, load_lb = 590 },
+    { tray_in = 36, arm_in = 46, load_lb = 510 },
+    { tray_in = 42, arm_in = 52, load_lb = 450 },
+]

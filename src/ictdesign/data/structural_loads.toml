@@ -1,0 +1,151 @@
+# What a data hall puts on its structure, and what its floor and roof are taken to carry until the
+# structural engineer says. Read by ictdesign.planning.structural_loads.
+#
+# [[load]]: each type of load a building is designed for, where ASCE 7 covers it, who supplies its
+# value and what it means for a hall. No row has a value: they depend on the site and the building.
+# [[floor_type]]: a kind of floor and which of its ratings decide whether it carries a hall
+# (`governs`); the others are reported as advice.
+# [[rating]]: the rating assumed while the structural engineer has given none. A result held against
+# one of these says so.
+# [[rack]]: what a rack-scale system weighs, fully loaded, by its slug in planning.toml.
+# [[rule]]: other numbers, all our own choice, open to change.
+
+[[load]]
+slug = "dead"
+name = "Dead"
+chapter = "3"
+supplier = "ICT designer and structural engineer"
+here = "Racks, trays, cables, pipes and the building's own weight. The engineer decides whether racks count as dead or live load"
+source = "ASCE/SEI 7-22, table of contents: Chapter 3"
+
+[[load]]
+slug = "soil"
+name = "Soil and hydrostatic pressure"
+chapter = "3"
+supplier = "geotechnical engineer"
+here = "Basement walls and uplift under the slab. Decides how cables enter below grade"
+source = "ASCE/SEI 7-22, table of contents: Chapter 3"
+
+[[load]]
+slug = "live"
+name = "Live"
+chapter = "4"
+supplier = "ICT designer and structural engineer"
+here = "People, lifts and racks on the move, with their impact"
+source = "ASCE/SEI 7-22, table of contents: Chapter 4"
+
+[[load]]
+slug = "flood"
+name = "Flood"
+chapter = "5"
+supplier = "civil engineer"
+here = "Decides how high the floor and the cable entrances are"
+source = "ASCE/SEI 7-22, table of contents: Chapter 5"
+
+[[load]]
+slug = "snow"
+name = "Snow"
+chapter = "7"
+supplier = "structural engineer"
+here = "On the roof, where it takes strength that hung trays need"
+source = "ASCE/SEI 7-22, table of contents: Chapter 7"
+
+[[load]]
+slug = "rain"
+name = "Rain"
+chapter = "8"
+supplier = "structural engineer"
+here = "Water standing on the roof, which counts as snow does"
+source = "ASCE/SEI 7-22, table of contents: Chapter 8"
+
+[[load]]
+slug = "ice"
+name = "Ice"
+chapter = "10"
+supplier = "structural engineer"
+here = "On trays, bridges and antennas outdoors"
+source = "ASCE/SEI 7-22, table of contents: Chapter 10"
+
+[[load]]
+slug = "seismic"
+name = "Seismic"
+chapter = "11 to 23"
+supplier = "structural engineer"
+here = "Decides how racks are anchored and trays braced. Chapter 13 is about equipment"
+source = "ASCE/SEI 7-22, table of contents: Chapters 11 to 23"
+
+[[load]]
+slug = "wind"
+name = "Wind"
+chapter = "26 to 31"
+supplier = "structural engineer"
+here = "On the walls and the roof, whose sway and uplift reach the tray hangers. Tornado loads are in Chapter 32"
+source = "ASCE/SEI 7-22, table of contents: Chapters 26 to 31"
+
+[[floor_type]]
+slug = "slab-on-grade"
+name = "slab on grade"
+governs = ["concentrated", "rolling"]
+source = "Our own choice: the ground carries what is spread out, so a foot, a post or a wheel decides. The structural engineer checks the soil and the slab"
+
+[[floor_type]]
+slug = "suspended-slab"
+name = "suspended slab"
+governs = ["distributed", "concentrated", "rolling"]
+source = "Our own choice: the slab and its beams carry the rows in bending, so the spread load decides too"
+
+[[floor_type]]
+slug = "raised-floor"
+name = "raised floor on a slab"
+governs = ["distributed", "concentrated", "rolling"]
+source = "Our own choice: the panels carry the feet and the wheels (spaces.raised_floor), and the slab the pedestals, the posts and the spread load"
+
+[[rating]]
+slug = "distributed"
+name = "Spread load"
+distributed_kn_m2 = 7.18
+source = "UFC 3-301-01 (2018), server spaces: 150 lb/ft², as Linwood reports it in Design Parameters for Data Center Facilities (STRUCTURE, January 2023)"
+
+[[rating]]
+slug = "concentrated"
+name = "Load on one foot, post or pedestal"
+concentrated_lb = 2000
+source = "ASCE 7-22, computer use on access floor systems: 2,000 lb on a point, as Linwood reports it in Design Parameters for Data Center Facilities (STRUCTURE, January 2023)"
+
+[[rating]]
+slug = "rolling"
+name = "Load on one wheel"
+rolling_lb = 2000
+source = "Our own assumption: a floor takes a wheel as it takes a foot. Tied to the 2,000 lb point load of ASCE 7-22 for access floors; panels are rated lower for wheels than for feet"
+
+[[rating]]
+slug = "hanging"
+name = "Hung load"
+hanging_kn_m2 = 1.2
+source = "Our own assumption: 25 lb/ft² hung from the structure above, all services together. No standard sets it: ask the structural engineer"
+
+[[rack]]
+slug = "dgx-gb200"
+name = "GB200 NVL72 rack"
+weight_lb = 3245
+source = "HPE, NVIDIA GB200 NVL72 by HPE QuickSpecs (a50009224enw): about 3,245 lb fully loaded, with its coolant (PGW)"
+
+[[rule]]
+slug = "impact"
+value = 1.25
+source = "Our own choice: a wheel hits a joint or a sill with a quarter more than its load. Tied to ASCE 7 Section 4.9.3, which adds 10 % to 25 % to the wheel loads of cranes"
+
+[[rule]]
+slug = "cable-density-kg-m3"
+value = 1300
+source = "Our own estimate for a cable whose weight isn't given: a solid of its outside diameter. NVIDIA gives a 3.0 mm MPO-12 cord 0.009 kg/m (DGX SuperPOD Data Center Design, DGX H100), which is 1,273 kg/m³"
+
+[[rule]]
+slug = "aisle-share-mm"
+value = 1500
+source = "Our own choice: the most floor before or behind a cabinet that helps to carry it, so that a row beside open floor isn't taken as light"
+
+[[rule]]
+slug = "hanging-cell-mm"
+value = 3000
+source = "Our own choice: hung loads are averaged over squares of 3 m, about the reach of a few roof joists"

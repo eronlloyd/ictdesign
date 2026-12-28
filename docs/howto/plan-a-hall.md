@@ -28,7 +28,7 @@ and what makes one better. `hall.toml` says the rest:
 | What a pod is made of | `[pods]` | The cabinets of a scalable unit in order from the corridor, how many units, the racks they share, the MDAs |
 | Each cable assembly | `[[assembly]]` | A name and [the line that describes it](../reference/cabling/build.md). `od_mm`, the maker's cable diameter, wins over the line's. `lengths_m`, the stock lengths it comes in, is for [the cables to buy](cable-bom.md) |
 | Which cabinets send how many cables to which | `[[cable]]` | `*` stands for any letters. `within` an `su`, a `pod` or the `hall` |
-| The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out |
+| The cabinet and the trays | `cabinet`, `[trays]` | A 600 by 1070 mm cabinet, and 24 and 30 in basket trays, when left out. `held_by = "center-hanger"` hangs the trays [by one rod](tray-supports.md#in-the-hall-planner) where they are narrow enough |
 | Closed aisles | `[containment]` | [Hot or cold aisles to close](close-the-aisles.md). None are when it is left out |
 | What the doors are for | `[doors]` | [Check-in, emergency exits and equipment](hall-doors.md), and who may use them. Every door is only a way out when it is left out |
 | What has to move | `[equipment]` | [Cabinets, lifts and the doors they use](equipment-routes.md). No routes are checked when it is left out |
@@ -38,6 +38,7 @@ and what makes one better. `hall.toml` says the rest:
 | Racking on the floor | `[racking]` | [Posts and beams that carry the trays](hall-racking.md). They hang from the building when it is left out |
 | Ceiling grids | `[ceiling]` | The [makers' ceiling grids](ceiling-grid.md#compare-the-makers-ceilings) that hold the hung trays at their full rated load, the fewest hangers first |
 | A raised floor | `[raised_floor]` | [Its height and panel, and what each cabinet weighs full](raised-floor-hall.md). The cabinets stand on the slab when it is left out |
+| What carries the hall | `[structure]` | [The slab, the structural engineer's ratings and what the cabinets weigh](structural-loads.md#check-them-from-the-halls-file). The structural loads aren't checked when it is left out |
 | Cameras, Wi-Fi and lights | `[cameras]`, `[wireless]`, `[lights]` | [What each must do](hall-devices.md); the best layout then gets them. None are placed when they are left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
 
@@ -151,4 +152,5 @@ Python, the same file gives the arguments of a search:
 
 This is the drawing the command writes to `layout-1.svg`.
 [Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
-cooled. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
+cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
+overhead. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).

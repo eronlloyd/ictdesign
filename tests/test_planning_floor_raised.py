@@ -13,6 +13,7 @@ from ictdesign.planning.floor import raised
 from ictdesign.planning.floor.areas import FloorGrid, ReservedArea, reserve
 from ictdesign.planning.floor.equipment import Load, equipment_routes
 from ictdesign.planning.floor.hall_file import example_texts, load, write_example
+from ictdesign.planning.floor.racking import HallRacking
 from ictdesign.planning.floor.raised import HallRaisedFloor, add_raised, check_raised
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.spaces import layout_record
@@ -29,6 +30,7 @@ from ictdesign.spaces.floor import (
 from ictdesign.spaces.racks import Rack, rack_type
 from ictdesign.spaces.raised_floor import RowTiles
 from ictdesign.supports.racking import Racking, tube
+from ictdesign.supports.strut import SupportError
 
 CABINET = rack_type("generic-cabinet-42u-600x1070")
 
@@ -150,6 +152,47 @@ def test_racking_is_as_tall_as_from_the_slab():
     # what goes down the first post, the same load on both, grows by 600 mm of its own steel
     more = long.posts[0].down_kg - short.posts[0].down_kg
     assert more == pytest.approx(0.6 * tube(low.racking[0].post).weight_kg_per_m, abs=0.2)
+
+
+def test_posts_that_stand_on_the_panels_are_loads_on_them():
+    want = HallRaisedFloor(weight_kg={"*": 900})
+    layout = hall("A", up=600)
+    layout.racking.append(frame(3300, 1500))  # the middle of a tile
+    through = check(layout, want)
+    layout.racking[:] = [replace(frame(3300, 1500), footing="panels")]
+    on = check(layout, want)
+    assert not through.on_panels and len(on.on_panels) == 4
+    assert not on.posts_by_base and not on.posts_by_stringer
+    assert not any(t.cut and t.box[0] <= 3300 <= t.box[2] and t.box[1] <= 1500 <= t.box[3]
+                   for t in on.floor.tiles)  # fmt: skip
+    ((_, result),) = check_racking(layout)
+    first = on.on_panels[0]
+    assert first.weight_kg == result.posts[0].down_kg > 0
+    tile = next(t for t in on.result.tiles if first.name in t.names)
+    assert tile.load_kn == pytest.approx(first.weight_kn, abs=0.01)
+    carried, _ = loads_on(layout, layout.racking[0])
+    same, _ = from_slab(layout, layout.racking[0], carried)  # no longer than over the panels
+    assert same.levels_mm == (2700,)
+
+
+def test_a_heavy_post_on_the_panels_gets_a_stronger_one(monkeypatch):
+    layout = hall("A", up=600)
+    layout.racking.append(replace(frame(3300, 1500), footing="panels"))
+    real = check_racking(layout)
+    heavy = [(r, replace(f, posts=tuple(replace(p, down_kg=900.0) for p in f.posts)))
+             for r, f in real]  # fmt: skip
+    monkeypatch.setattr(raised, "check_racking", lambda _: heavy)
+    found = check(layout, HallRaisedFloor(weight_kg={"*": 500}))
+    # 900 kg is 8.83 kN: over the usual panel's 5.56 kN, and within 11.12 kN
+    under = {found.floor.tile_at(f.feet[0]).name for f in found.on_panels}
+    assert under <= set(found.stronger) and found.ok
+
+
+def test_a_footing_is_the_slab_or_the_panels():
+    with pytest.raises(SupportError, match="slab or the panels"):
+        replace(frame(), footing="roof")
+    with pytest.raises(RuleError, match="footing"):
+        HallRacking(footing="roof")
 
 
 def test_the_marks_go_over_the_floor_and_under_the_cabinets():

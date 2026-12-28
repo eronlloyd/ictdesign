@@ -104,6 +104,20 @@ def test_a_trapeze_hangs_below_its_tray():
     assert {o.holds for o in rods} == {("Tray",)}
 
 
+def test_wall_arms_and_center_hangers_hold_trays_too():
+    room = hall()
+    room.pathways += [
+        Pathway("Wall tray", ((500, 300), (6300, 300)), 300, 2700, held_by="wall-arm"),
+        Pathway("Middle tray", ((500, 3470), (6300, 3470)), 300, 2700, held_by="center-hanger"),
+    ]
+    held = {o.name: o for o in over_floor(room) if o.kind == "support"}
+    assert set(held) == {"Wall arm under Wall tray", "Center hanger under Middle tray"}
+    assert held["Wall arm under Wall tray"].box_mm[1] < 0 + 25  # it reaches the wall
+    assert held["Center hanger under Middle tray"].high_mm == 4000  # its rod is listed last
+    assert not [p for p in check_overhead(room) if p.kind == "overhead-clash"]
+    assert "Center hanger under Middle tray" in words(overhead_section(room))
+
+
 def test_a_pipe_through_a_light_is_an_error():
     pipe_y = next(o for o in over_floor(hall(services=[PIPE])) if o.kind == "coolant").box_mm[1]
     clear = hall(thing("lighting", 2000, pipe_y, 1200, 100, 2700, 2800), services=[PIPE])

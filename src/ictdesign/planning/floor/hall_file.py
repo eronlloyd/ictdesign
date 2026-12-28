@@ -33,6 +33,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 * ``[raised_floor]``: the raised floor the cabinets stand on, its panel and what each kind of
   cabinet weighs when full (``planning.floor.raised``); its tiles are those of ``[grid]``. Leave it
   out and they stand on the slab. Every height in the file is over the raised floor;
+* ``[structure]``: the kind of slab, the structural engineer's ratings, what the cabinets weigh when
+  full and the other loads on the building (``planning.floor.structure``); leave it out and the
+  structural loads aren't checked;
 * ``[cameras]``: security cameras at the doors and over the floor, and what they must do
   (``planning.floor.cameras``); leave it out and there are none;
 * ``[wireless]``: Wi-Fi access points, and how strong the signal must be over the floor
@@ -64,7 +67,7 @@ from glob import escape
 from importlib import resources
 from pathlib import Path
 from string import ascii_uppercase
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from ...cabling.build import parse
 from ...errors import ICTDesignError
@@ -96,6 +99,11 @@ from .rows import Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT
+from .structure import HallStructure, check_structure
+
+if TYPE_CHECKING:
+    from ..structural_loads import HallLoads
+    from .pod_cables import PodCabling
 
 __all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
            "HallCeiling", "HallContainment", "HallDistribution", "HallDoors", "HallEquipment",
@@ -305,6 +313,7 @@ class HallFile:
     racking: HallRacking | None = None
     ceiling: HallCeiling | None = None
     raised_floor: HallRaisedFloor | None = None
+    structure: HallStructure | None = None
     cameras: CameraNeeds | None = None
     wireless: WirelessNeeds | None = None
     lights: LightNeeds | None = None
@@ -683,6 +692,51 @@ class HallFile:
                             kinds={c.name: c.kind for c in plan.cabinets()}, areas=self.area,
                             routes=self.equipment_routes(layout) if routes is None else routes
                             )  # fmt: skip
+
+    def check_loads(self, plan: PodPlan, layout: Layout, *, cabling: PodCabling | None = None,
+                    routes: Sequence[EquipmentRoutes] | None = None,
+                    raised: RaisedHall | None = None, racking: RackingFit | None = None
+                    ) -> HallLoads | None:  # fmt: skip
+        """What a layout puts on the structure of ``[structure]`` (``structure.check_structure``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, with its racking up and its areas in place.
+        cabling
+            The cables in its trays; each tray counts with its full rated load when left out.
+        routes
+            Its ``equipment_routes``, when they were found already.
+        raised
+            What ``check_floor`` found, when it was asked already.
+        racking
+            What ``rack_up`` found, for the load under each post.
+
+        Returns
+        -------
+        HallLoads | None
+            The loads and their checks, or None when the file has no ``[structure]``.
+
+        Raises
+        ------
+        RuleError
+            Something in ``[structure]`` can't be used.
+        """
+        want = self.structure
+        if want is None:
+            return None
+        routes = self.equipment_routes(layout) if routes is None else routes
+        raised = raised or self.check_floor(plan, layout, routes)
+        ratings = want.ratings(distributed_kn_m2=self.room.distributed_kn_m2,
+                               rolling_kn=self.room.rolling_kn,
+                               raised=raised is not None)  # fmt: skip
+        return check_structure(want, layout, ratings, cabling=cabling, routes=routes,
+                               raised=raised, posts=racking.posts if racking else (),
+                               kinds={c.name: c.kind for c in plan.cabinets()},
+                               weight_kg=self.raised_floor.weight_kg if self.raised_floor else None
+                               )  # fmt: skip
 
     def cables(self) -> list[PodCable]:
         """The cables, its own and its fabric maps', each with its assembly and its fabric.

@@ -880,9 +880,10 @@ _DOOR_COLORS = {"check-in": "#1c5aa3", "emergency": "#15803d", "equipment": "#b4
 
 def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     """A door known only by its opening: a gap in the wall between two jambs. In an outside wall
-    it also gets a mark pointing in and a tag with its name or number; between two rooms, a tag
-    alone, when its name is as short as a door number. Which way it swings is not known. The tag of
-    a door with ``uses`` says them too, with its access, and the mark has their color."""
+    it also gets a mark pointing in, or out of an exit, and a tag with its name or number;
+    between two rooms, a tag alone, when its name is as short as a door number. Which way it
+    swings is not known. The tag of a door with ``uses`` says them too, with its access, and the
+    mark has their color."""
     x0, y0, x1, y1 = bounding_box(k.outline)
     upright = y1 - y0 > x1 - x0  # in a wall that runs north and south
     near, far, a, b = (x0, x1, y0, y1) if upright else (y0, y1, x0, x1)
@@ -906,8 +907,9 @@ def _doorway(d: Drawing, k: Keepout, room: Box, meta: Meta):
     tip = far if way > 0 else near
     if wall is not None:
         tip += way * 420
-        d.add(Polygon((at(tip, mid), at(tip - way * 300, mid - 200),
-                       at(tip - way * 300, mid + 200)), style=_door_mark(d, k)))  # fmt: skip
+        point, back = (tip - way * 300, tip) if k.leads_out else (tip, tip - way * 300)
+        d.add(Polygon((at(point, mid), at(back, mid - 200), at(back, mid + 200)),
+                      style=_door_mark(d, k)))  # fmt: skip
     said = f"{' and '.join(k.uses)}, {k.access}" if k.uses else ""
     half, deep = max(text_width(k.name, 200), text_width(said, 150)) / 2 + 80, 320
     deep += 220 if said else 0

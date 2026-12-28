@@ -7,7 +7,9 @@ cabinets, the reserved areas, the racking's posts and the way of each load of eq
 which tiles need a stronger panel, and lays it there, and which need support from the floor's maker.
 
 Racking stands on the slab: its posts go through the panels. The posts and beams are sized for that
-longer post (``pathways.racking.from_slab``). Closed aisles stand on the cabinets or hang from the
+longer post (``pathways.racking.from_slab``). On a site where that can't be done, a racking whose
+``footing`` is ``"panels"`` stands on them, and what each of its posts carries is a load like a
+cabinet's. Closed aisles stand on the cabinets or hang from the
 racking, so they put nothing on the floor of their own.
 
 >>> from ictdesign.planning.floor.areas import FloorGrid
@@ -34,6 +36,7 @@ from typing import TYPE_CHECKING, Any
 
 from ...draw import Drawing, Group, Meta, Rect, Text
 from ...geometry.plan import Box, bounding_box, boxes_overlap
+from ...pathways.racking import check_racking
 from ...precision import within
 from ...problems import Problem
 from ...spaces.floor import Layout
@@ -123,7 +126,8 @@ class RaisedHall:
     each tile that needs one, by the tile's name. ``support`` names the tiles that need more
     pedestals: a cabinet's foot is on a cut panel, or a corner has no pedestal. ``posts_by_base``
     and ``posts_by_stringer`` name the racking posts that stand where a pedestal's base or a
-    stringer is. ``unweighed`` are the cabinets counted empty, as no weight was given for them.
+    stringer is. ``on_panels`` are the posts that stand on the panels instead, each as a load with
+    what it puts down. ``unweighed`` are the cabinets counted empty, for want of a weight.
     ``result`` has the load on every tile and pedestal, and ``ways`` the way of each load of
     equipment. ``problems`` are what is still wrong with this floor."""
 
@@ -135,6 +139,7 @@ class RaisedHall:
     posts_by_base: tuple[str, ...] = ()
     posts_by_stringer: tuple[str, ...] = ()
     unweighed: tuple[str, ...] = ()
+    on_panels: tuple[FloorLoad, ...] = ()
     problems: tuple[Problem, ...] = ()
 
     @property
@@ -165,11 +170,27 @@ def _floor(layout: Layout, grid: FloorGrid, want: HallRaisedFloor,
 
 
 def _posts(layout: Layout) -> dict[str, Box]:
-    """Each racking post's footprint, by its name."""
+    """The footprint of each racking post that goes through the floor, by its name."""
     out: dict[str, Box] = {}
     for r in layout.racking:
+        if r.footing == "panels":
+            continue
         half = tube(r.post).side_mm / 2
         out |= {r.label((x, y)): (x - half, y - half, x + half, y + half) for x, y in r.posts}
+    return out
+
+
+def _on_panels(layout: Layout) -> list[FloorLoad]:
+    """The posts that stand on the panels, each with all it puts down on one spot."""
+    if not any(r.footing == "panels" for r in layout.racking):
+        return []
+    out = []
+    for r, result in check_racking(layout):
+        half = tube(r.post).side_mm / 2
+        for p in result.posts if r.footing == "panels" else ():
+            x, y = p.x_mm, p.y_mm
+            out.append(FloorLoad(r.label((x, y)), (x - half, y - half, x + half, y + half),
+                                 p.down_kg, ((x, y),)))  # fmt: skip
     return out
 
 
@@ -275,6 +296,8 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
     clear = floor_rule("post-clear-mm")
     floor = _floor(layout, grid, want, [_grown(b, clear) for b in posts.values()])
     loads, unknown = _loads(layout, want, kinds or {}, areas)
+    standing = _on_panels(layout)
+    loads += standing
     moves: list[tuple[EquipmentRoutes, list[Way]]] = []
     for r in routes:
         stopped = {s.rack for s in r.cut_off}
@@ -296,7 +319,7 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
     wrong += [p for w in ways for p in w.problems]
     wrong.sort(key=lambda p: p.severity != "error")
     return RaisedHall(floor, result, ways, changed, tuple(support), tuple(on_base),
-                      tuple(on_line), tuple(unknown), tuple(wrong))  # fmt: skip
+                      tuple(on_line), tuple(unknown), tuple(standing), tuple(wrong))  # fmt: skip
 
 
 def add_raised(d: Drawing, found: RaisedHall, *, layer: str = "grid/raised-floor") -> Drawing:
