@@ -19,7 +19,8 @@ direct adapter:
 ``junction`` works out what is made where raceways of several sizes meet. A tee or a cross is in the
 largest size, with its branch in the smallest exit it is made with that takes the branch, and
 adapters do the rest. A bend is in the smaller of the two sizes, with the adapters on the larger
-run. A 4 x 4 in raceway off the side of a 12 x 4 in one takes a tee with a 6 x 4 in exit and an adapter:
+run. A 4 x 4 in raceway off the side of a 12 x 4 in one takes a tee with a 6 x 4 in branch and an
+adapter:
 
 >>> tee = junction("tee", ((1, 0), (-1, 0), (0, 1)), ("12x4", "12x4", "4x4"))
 >>> tee.body, tee.mouths, tee.chains

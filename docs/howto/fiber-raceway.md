@@ -46,7 +46,7 @@ adds a cover:
 ...         hall.racks.append(PlacedRack(rack, 1000 + 800 * i, y))
 >>> route = ((900, 1200), (5200, 1200), (5200, 3400), (900, 3400))
 >>> hall.pathways.append(
-...     Pathway("FR-1", route, product=size.name, elevation_mm=2500, fitted=("cover",))
+...     Pathway("FR-1", route, size.width_mm, 2500, product=size.name, fitted=("cover",))
 ... )
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> plan = pathway_plan(hall, title="Fiber raceway")
@@ -97,13 +97,14 @@ join through adapters. A tee is made with a smaller branch, but not with every s
 branch leaves a 12 x 4 in main, and past the last branch the main drops to 6 x 4 in:
 
 ```pycon
->>> room = Layout(Floor("Meet-me room", rect(0, 0, 7000, 4500), ceiling_mm=3300))
->>> for name, product, points in (
-...     ("Main", "generic:raceway-12x4", ((500, 800), (4500, 800))),
-...     ("End", "generic:raceway-6x4", ((4500, 800), (6500, 800))),
-...     ("Branch", "generic:raceway-4x4", ((2500, 800), (2500, 3600), (5500, 3600))),
+>>> room = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
+>>> for name, size, width_mm, points in (
+...     ("Main", "12x4", 304.8, ((500, 800), (5500, 800))),
+...     ("End", "6x4", 152.4, ((5500, 800), (8500, 800))),
+...     ("Branch", "4x4", 101.6, ((1500, 800), (1500, 3600), (5500, 3600))),
 ... ):
-...     room.pathways.append(Pathway(name, points, product=product, elevation_mm=2500))
+...     run = Pathway(name, points, width_mm, 2500, product=f"generic:raceway-{size}")
+...     room.pathways.append(run)
 >>> from ictdesign.pathways.components import components
 >>> from ictdesign.pathways.raceway_parts import piece
 >>> for part in components(room):

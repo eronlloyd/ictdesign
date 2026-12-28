@@ -1991,11 +1991,11 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
                 edge = [mouth_u, *_arc(o, radius, tu, tv, step_deg), mouth_v]
         elif inner_center is not None:  # a bend's outside, round the inner sweep's center
             turned = (radius + h) * math.tan((gap - math.pi) / 2)  # where its curve starts
-            more = reach - turned
+            more = reach - turned if reach - turned > _EPS else 0.0
             start = (mouth_u[0] - u[0] * more, mouth_u[1] - u[1] * more)
             stop = (mouth_v[0] - v[0] * more, mouth_v[1] - v[1] * more)
             edge = _arc(inner_center, radius + 2 * h, start, stop, step_deg)
-            if more > _EPS:
+            if more:
                 edge = [mouth_u, *edge, mouth_v]
         else:  # a square bend's outside corner
             eu = (p[0] + nu[0] * hu, p[1] + nu[1] * hu)
