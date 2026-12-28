@@ -1,7 +1,7 @@
 ---
 index: 112
 group: "Pathways"
-summary: "name a room's trays as systems, pick their sections like a list, color the plan by system, keep routes inside one, write them to IFC as distribution systems and edit them in place."
+summary: "name a room's trays as systems, pick their sections like a list, color the plan by system, keep routes inside one, write them to IFC as distribution systems, name their branches and edit them in place, down to one stretch."
 ---
 
 # Work with a pathway system
@@ -190,6 +190,27 @@ branch. It renames nothing. Look the names over, change any you like, and give t
 Everything on the layout that names one of them follows: the system, its pull boxes, the drops that come off it. All the
 names change at once, so two pathways can also swap theirs. Branches are counted from the first point of the main, so
 `t2.reverse("Main")` first counts them from its other end.
+
+## Edit one stretch
+
+A section goes from corner to corner, which in a crowded ceiling is often too much. `between` picks the stretch between any
+two places on a pathway. Here the main dips for two meters, and the rest of it stays where it was:
+
+```pycon
+>>> _ = t2.between((4500, 1000), (6500, 1000)).elevate(2400)
+>>> [(s.pathway, s.start[0], s.end[0], s.elevation_mm) for s in t2.where("elevation_mm < 2700")]
+[('Main~2', 4500, 6500, 2400)]
+>>> from ictdesign.ifc import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> model = ifc_model(hall, detail="fine")
+>>> model.spaces = []
+>>> dipped = model_view(model, azimuth_deg=30, elevation_deg=30, labels=False)
+```
+
+<!-- output: dipped as pathway-systems-stretch.svg -->
+![The tray system in 3D: the main dips 300 mm between its two branches, on vertical bends at each side](images/pathway-systems-stretch.svg)
+
+Pull boxes on a stretch go with it.
 
 A system with no branches can also say how many degrees its bends add up to:
 [Add up the bends of a conduit run](total-bend.md).
