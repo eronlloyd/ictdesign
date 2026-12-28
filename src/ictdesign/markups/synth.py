@@ -27,6 +27,7 @@ import json
 import random
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
+from math import cos, pi, sin
 
 from ..draw.partmap import PartMap
 
@@ -48,7 +49,7 @@ _AUTHORS = ("J. Reviewer", "A. Checker", "M. Engineer", "Owner's rep")
 _STATUSES = ("", "", "", "Accepted", "Rejected", "Completed")
 _SUBJECTS = {"cloud": "Cloud+", "rectangle": "Rectangle", "ellipse": "Ellipse",
              "highlight": "Highlight", "callout": "Callout", "text": "Text Box",
-             "note": "Note"}  # fmt: skip
+             "note": "Note", "arrow": "Arrow", "pen": "Pen"}  # fmt: skip
 _GENERAL = (
     ("info", "Coordinate tray heights with mechanical."),
     ("question", "Is this room on the latest architectural backgrounds?"),
@@ -208,8 +209,31 @@ def _place(rng: random.Random, kind: str, box, sheet) -> tuple[float, float, flo
     return (round(bx, 2), round(by, 2), round(out[2], 2), round(out[3], 2))
 
 
+def _stroke(rng: random.Random, kind: str, box, sheet) -> list[tuple[float, float]]:
+    """An arrow from beside a part to a point in it, or a loop drawn by hand round it, kept on the
+    ``sheet``."""
+    x, y, w, h = box
+    cx, cy = x + w / 2, y + h / 2
+    if kind == "arrow":
+        turn, far = rng.uniform(0, 2 * pi), rng.uniform(25, 60)
+        tip = (cx + rng.uniform(-0.3, 0.3) * w, cy + rng.uniform(-0.3, 0.3) * h)
+        points = [(tip[0] + far * cos(turn), tip[1] + far * sin(turn)), tip]
+    else:
+        start = rng.uniform(0, 2 * pi)
+        points = []
+        for i in range(26):  # a little past where it began
+            turn, wide = start + 2 * pi * i / 24, 0.75 + rng.uniform(-0.04, 0.04)
+            points.append((cx + (w * wide + 2) * cos(turn), cy + (h * wide + 2) * sin(turn)))
+    sx, sy, sw, sh = sheet
+
+    def keep(v: float, low: float, size: float) -> float:
+        return round(min(max(v, low + 1), low + size - 1), 2)
+
+    return [(keep(px, sx, sw), keep(py, sy, sh)) for px, py in points]
+
+
 def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
-          blank: float = 0.15, general: float = 0.1) -> Synthetic:  # fmt: skip
+          blank: float = 0.15, general: float = 0.1, drawn: float = 0.0) -> Synthetic:  # fmt: skip
     """A synthetic marked-up telecom room sheet, the same for the same ``seed``.
 
     Parameters
@@ -224,6 +248,9 @@ def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
         The share of the markups drawn round a part that say nothing.
     general
         The share of markups about no part (notes and text boxes on the sheet).
+    drawn
+        The share of the others that are an arrow to a part or a pen stroke round it, with nothing
+        written. None by default.
 
     Returns
     -------
@@ -242,7 +269,8 @@ def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
     from .read import MarkupError
     from .write import add_markup, label_pages
 
-    for name, share in (("flattened", flattened), ("blank", blank), ("general", general)):
+    for name, share in (("flattened", flattened), ("blank", blank), ("general", general),
+                        ("drawn", drawn)):  # fmt: skip
         if not 0 <= share <= 1:
             raise MarkupError(f"{name} is a share from 0 to 1, not {share}.")
     if markups is not None and markups < 0:
@@ -258,9 +286,9 @@ def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
                            [View(plan, ss.split()[0], "fit", "Plan", "1")],
                            notes=["Synthetic drawing made for testing and training; "
                                   "not for construction."]))  # fmt: skip
-    drawn = ss.pages()
-    pmap = ss.part_map(drawn)
-    clean = pdf_pages(drawn, title=f"{project.name} · {project.division}", outline=True,
+    sheets = ss.pages()
+    pmap = ss.part_map(sheets)
+    clean = pdf_pages(sheets, title=f"{project.name} · {project.division}", outline=True,
                       invariant=True, part_map=pmap, keywords=(text_notice,),
                       subject="Synthetic marked-up sheet")  # fmt: skip
     clean = label_pages(clean, ["T-101"])
@@ -270,6 +298,7 @@ def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
     count = rng.randint(6, 16) if markups is None else markups
     start = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
     labels = []
+    strokes: dict[int, list[tuple[float, float]]] = {}
     kinds, weights = list(_KINDS), list(_KINDS.values())
     for n in range(1, count + 1):
         author = rng.choice(_AUTHORS)
@@ -284,6 +313,15 @@ def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
                                 status, False))  # fmt: skip
             continue
         part = rng.choice(parts)
+        if drawn and rng.random() < drawn:
+            kind = rng.choice(("arrow", "pen"))
+            stroke = _stroke(rng, kind, part.box_mm, sheet_box)
+            xs, ys = zip(*stroke, strict=True)
+            box = (min(xs), min(ys), round(max(xs) - min(xs), 2), round(max(ys) - min(ys), 2))
+            strokes[n] = stroke
+            labels.append(Label(n, page.index, kind, box, "", "", part.id, None, author, status,
+                                False))  # fmt: skip
+            continue
         kind = rng.choices(kinds, weights)[0]
         box = _place(rng, kind, part.box_mm, sheet_box)
         if kind in _AROUND and rng.random() < blank:
@@ -299,6 +337,7 @@ def synth(seed: int, *, markups: int | None = None, flattened: float = 0.25,
     def put(pdf: bytes, m: Label) -> bytes:
         when = start + timedelta(minutes=17 * m.number)
         return add_markup(pdf, m.page, kind=m.kind, box_mm=m.box_mm, text=m.text,
+                          points_mm=strokes.get(m.number, ()),
                           author=m.author, subject=_SUBJECTS[m.kind], status=m.status,
                           status_by="E. Designer" if m.status else "",
                           color="blue" if m.author == "M. Engineer" else "red",
