@@ -161,4 +161,5 @@ Python, the same file gives the arguments of a search:
 This is the drawing the command writes to `layout-1.svg`.
 [Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
 cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
-overhead. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
+overhead. [Open a hall in phases](open-a-hall-in-phases.md) says what to buy and how full the trays are
+as its pods go in. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).

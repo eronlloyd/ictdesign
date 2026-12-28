@@ -158,6 +158,8 @@ class PodCabling:
     _measured: dict[tuple[str, int], list[PodStretch]] = field(
         repr=False, compare=False, default_factory=dict
     )
+    # the routes whose cables are pulled in now, over the others; all of them when None
+    _pulled: frozenset[str] | None = field(repr=False, default=None)
 
     @cached_property
     def _stretches(self) -> tuple[PodStretch, ...]:
@@ -165,17 +167,26 @@ class PodCabling:
             if (name, tier) in self._measured:
                 continue
             step: dict[float, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-            for a, b, assembly, n, *_ in runs:
+            going: dict[float, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+            for a, b, assembly, n, route, _ in runs:
                 step[a][assembly] += n
                 step[b][assembly] -= n
+                if self._pulled and route in self._pulled:
+                    going[a][assembly] += n
+                    going[b][assembly] -= n
             now: dict[str, int] = defaultdict(int)
+            new: dict[str, int] = defaultdict(int)
             out = self._measured[name, tier] = []
             for at, end in pairwise(sorted(step)):
                 for assembly, n in step[at].items():
                     now[assembly] += n
+                for assembly, n in going[at].items():
+                    new[assembly] += n
                 if mix := {c: n for c, n in sorted(now.items()) if n}:
                     where = f"{at:.0f} to {end:.0f} mm"
-                    out.append(PodStretch(at, end, self._trays.fill(name, tier, mix, where)))
+                    through = None if self._pulled is None else [c for c, n in new.items() if n]
+                    out.append(PodStretch(at, end, self._trays.fill(name, tier, mix, where,
+                                                                    through)))  # fmt: skip
         return tuple(s for k in sorted(self._runs) for s in self._measured[k])
 
     @cached_property
@@ -214,6 +225,10 @@ class PodCabling:
             by[fabric] += n * math.pi / 4 * self.assemblies[assembly].cable.od_mm ** 2
         return {k: v for k, v in by.items() if v}
 
+    def lies_in(self) -> set[tuple[str, str]]:
+        """Each tray and each route, by name, whose cables lie in it, in any tray tier."""
+        return {(tray, x[4]) for (tray, _), runs in self._runs.items() for x in runs}
+
     def spans(self, fabric: str) -> dict[str, list[tuple[float, float]]]:
         """Where a fabric's cables lie, in any tray tier.
 
@@ -246,13 +261,18 @@ class PodCabling:
         """The fabrics that have cables here, in the order they were given."""
         return tuple(dict.fromkeys(x.fabric for x in self.runs))
 
-    def only(self, keep: Callable[[PodRoute], bool]) -> PodCabling:
+    def only(self, keep: Callable[[PodRoute], bool],
+             pulled: Callable[[PodRoute], bool] | None = None) -> PodCabling:  # fmt: skip
         """The same plan with only some of its cables.
 
         Parameters
         ----------
         keep
             Whether a route's cables stay.
+        pulled
+            Whether a route's cables are being pulled in now, over those that lie there already:
+            only their pulling heads then need room in the trays. All of them when left out, the
+            worst case.
 
         Returns
         -------
@@ -260,7 +280,13 @@ class PodCabling:
             The cabling without the others.
         """
         stay = {k for k, r in self.routes.items() if keep(r)}
-        return self._keep(lambda route, _: route in stay)
+        kept = self._keep(lambda route, _: route in stay)
+        if pulled is None:
+            return kept
+        now = frozenset(k for k, r in kept.routes.items() if pulled(r))
+        out = replace(kept, _pulled=now, _measured={})
+        out.__dict__["_trays"] = self._trays
+        return out
 
     def level(self, *, under: bool) -> PodCabling:
         """The same plan with only its trays under the floor and their cables, or only those
