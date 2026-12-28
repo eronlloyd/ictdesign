@@ -42,6 +42,17 @@ Each part stands alone. Read down a column to learn one, or across a row to comp
 
 [Planning the route](tray/planning.md) is in the tray's part, and holds for them all.
 
+### Microducts for blown fiber
+
+| Topic | Page |
+| --- | --- |
+| **Use cases, and the words** | [Overview](microducts/index.md) |
+| **Parts gallery** | [Every tube and fitting](microducts/parts.md) |
+| **Count, fill and distance** | [Size, fill and distance](microducts/sizing.md) |
+| **Turns, branches, walls, floors and bonding** | [Turns, joints, walls and floors](microducts/paths.md) |
+| **The same full route** | [With fiber from outside](microducts/full-route.md) |
+| **A sample project** | [An apartment building](microducts/apartments.md) |
+
 ### Pathways as systems
 
 One dense room, worked through from first line to finished drawing. It holds for every kind of pathway.
@@ -53,17 +64,6 @@ One dense room, worked through from first line to finished drawing. It holds for
 | **Bends, pulls, tension, fill and a full review** | [Analyze](systems/analyze.md) |
 | **Move one stretch, and try every position** | [Change](systems/change.md) |
 | **Rules that color and label** | [Style and label](systems/style.md) |
-
-### Microducts for blown fiber
-
-| Topic | Page |
-| --- | --- |
-| **Use cases, and the words** | [Overview](microducts/index.md) |
-| **Parts gallery** | [Every tube and fitting](microducts/parts.md) |
-| **Count, fill and distance** | [Size, fill and distance](microducts/sizing.md) |
-| **Turns, branches, walls, floors and bonding** | [Turns, joints, walls and floors](microducts/paths.md) |
-| **The same full route** | [With fiber from outside](microducts/full-route.md) |
-| **A sample project** | [An apartment building](microducts/apartments.md) |
 
 ## Who it is for
 

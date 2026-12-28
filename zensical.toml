@@ -1014,13 +1014,6 @@ nav = [
         { "Common obstacles" = "resources/design-guides/cable-pathways/obstacles.md" },
         { "Transitions" = "resources/design-guides/cable-pathways/transitions.md" },
         { "What holds it all up" = "resources/design-guides/cable-pathways/ceilings.md" },
-        { "Pathways as systems" = [
-          "resources/design-guides/cable-pathways/systems/index.md",
-          { "Build a system" = "resources/design-guides/cable-pathways/systems/build.md" },
-          { "Analyze a system" = "resources/design-guides/cable-pathways/systems/analyze.md" },
-          { "Change a system" = "resources/design-guides/cable-pathways/systems/change.md" },
-          { "Style and label a system" = "resources/design-guides/cable-pathways/systems/style.md" },
-        ] },
         { "Cable tray" = [
           "resources/design-guides/cable-pathways/tray/index.md",
           { "Cable tray fundamentals" = "resources/design-guides/cable-pathways/tray/fundamentals.md" },
@@ -1081,6 +1074,13 @@ nav = [
           { "Turns, joints, walls and floors" = "resources/design-guides/cable-pathways/microducts/paths.md" },
           { "A full route, with fiber from outside" = "resources/design-guides/cable-pathways/microducts/full-route.md" },
           { "A sample project: an apartment building" = "resources/design-guides/cable-pathways/microducts/apartments.md" },
+        ] },
+        { "Pathways as systems" = [
+          "resources/design-guides/cable-pathways/systems/index.md",
+          { "Build a system" = "resources/design-guides/cable-pathways/systems/build.md" },
+          { "Analyze a system" = "resources/design-guides/cable-pathways/systems/analyze.md" },
+          { "Change a system" = "resources/design-guides/cable-pathways/systems/change.md" },
+          { "Style and label a system" = "resources/design-guides/cable-pathways/systems/style.md" },
         ] },
       ] },
       { "Power and cooling for a dense hall" = [
