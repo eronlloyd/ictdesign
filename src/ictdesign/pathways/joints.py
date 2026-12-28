@@ -44,7 +44,7 @@ from ..precision import fmt, round_up
 from ..problems import Placed, Problem
 from ..units import ft_to_m
 from .assemblies import FIELD_TURNS
-from .components import OPEN_TRAYS, Component, components, material_key, runs
+from .components import END_PIECES, OPEN_TRAYS, Component, components, material_key, runs
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
@@ -164,7 +164,7 @@ def joints(layout: Layout, *, change_c: float = CHANGE_C) -> list[Joint]:
     mouths = [
         c
         for c in parts
-        if c.kind not in ("segment", "support", "riser-support", "waterfall", "blind-end")
+        if c.kind not in ("segment", "support", "riser-support", "waterfall", *END_PIECES)
     ]
     between = [  # the second and later sections of each run
         c

@@ -539,7 +539,7 @@ def _label(drawing: Drawing, text: str, line: Sequence[tuple[Point3, Point3]], *
     on the drawing."""
     from ..draw import Line, Rect, Text
     from ..draw._clear import outlines
-    from ..draw.labels import text_box
+    from ..draw.drawing import text_box
     from ..draw.text import text_width
 
     if not line:

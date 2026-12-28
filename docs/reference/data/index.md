@@ -119,7 +119,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh, olt_card, ont, terminal | 40 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
-| [`raceway_parts.toml`](raceway_parts.md) | maker, part | 260 |  |
+| [`raceway_parts.toml`](raceway_parts.md) | leg, maker, part | 263 |  |
 | [`raceways.toml`](raceways.md) | size | 6 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
@@ -163,7 +163,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transceivers.toml`](transceivers.md) | transceiver | 31 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
-| [`tray_accessories.toml`](tray_accessories.md) | accessory | 15 |  |
+| [`tray_accessories.toml`](tray_accessories.md) | accessory | 19 |  |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 50 |  |
 | [`tray_bridges.toml`](tray_bridges.md) | series, kit | 16 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |

@@ -9,17 +9,50 @@
 # and `length_mm` are its outside size, where the maker publishes it; a part without them has none
 # we could find.
 #
-# [length]: how fittings are drawn where no maker gives a length, and how far a fitting goes on
-# past its curve, worked out from the sizes that are published. An adapter with no published length
-# is drawn as long as its wider end is wide.
+# `length_mm` is along the run, `width_mm` across it and `height_mm` up, over the whole part; an
+# expandable section's is its longest. `apart_mm` is how far apart the centers of a dual adapter's
+# two narrow ends are.
+#
+# [[leg]]: how far a fitting goes on straight past its curve before the next piece starts, for the
+# raceway `sizes` it is worked out for: a `tee_mm` or cross, a flat elbow of 90 or 45 degrees, and
+# one that goes up or down (`vertical_mm`). An adapter with no published length is drawn as long as
+# its wider end is wide.
+#
+# [expandable]: the shortest and longest gap an expandable section closes.
 #
 # Facts from makers' public documents, and no text or pictures from them (needs validation,
 # pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 
-[length]
-tee_leg_mm = 63.5
-elbow_leg_mm = 84.6
-source = "Ours, from CommScope's product pages: tees and crosses of 6 x 4, 12 x 4 and 24 x 4 in are 229 mm longer than they are wide (381, 533 and 838 mm), so each end goes 114.3 mm past the side, 63.5 mm more than a 2 in curve; 90 degree elbows of 6 x 4 and 12 x 4 in reach 135.4 mm past it (288 and 440 mm), 84.6 mm more (needs validation, pending)"
+[[leg]]
+slug = "4-in-deep"
+sizes = ["4x4", "6x4", "12x4", "24x4"]
+tee_mm = 63.5
+bend_90_mm = 63.5
+bend_45_mm = 58.7
+vertical_mm = 55.5
+source = "Ours, from CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 33, 34, 41, 49, 50 and 55, worked out from the drawings with the curve of 2 in the library draws: tees and crosses are 229 mm longer than their branch is wide; the 90 degree elbows reach as far past the side as the tees; an elbow up and one down differ by 10 mm, and this is their average (needs validation, pending)"
+
+[[leg]]
+slug = "6x2"
+sizes = ["6x2"]
+tee_mm = 44.7
+bend_90_mm = 44.7
+bend_45_mm = 38
+vertical_mm = 39
+source = "Ours, from CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 26 and 27, worked out from the drawings with the curve of 2 in the library draws; the drawings themselves show a leg of 36 mm past a wider curve (needs validation, pending)"
+
+[[leg]]
+slug = "2x2"
+sizes = ["2x2"]
+tee_mm = 25.4
+bend_90_mm = 25.4
+bend_45_mm = 25.4
+vertical_mm = 24.5
+source = "Ours, from CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 21 and 22, worked out from the drawings with the curve of 2 in the library draws (needs validation, pending)"
+
+[expandable]
+length_mm = [356, 559]
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 34, 42 and 50: 356 mm retracted and 559 mm expanded, in 4 x 4, 6 x 4 and 12 x 4 in (needs validation, pending)"
 
 [[maker]]
 slug = "fiberguide"
@@ -55,7 +88,9 @@ slug = "fiberguide-2x2-bend-45"
 maker = "fiberguide"
 part = "2x2-bend-45"
 number = "FGS-MH4A-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 51
+length_mm = 117
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 21 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-bend-90"
@@ -69,56 +104,79 @@ slug = "fiberguide-2x2-bend-90-extended"
 maker = "fiberguide"
 part = "2x2-bend-90-extended"
 number = "FGS-MH9A-C-45/2"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 53
+width_mm = 171
+length_mm = 171
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 21 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-vertical-inside-bend-45"
 maker = "fiberguide"
 part = "2x2-vertical-inside-bend-45"
 number = "FGS-MU4A-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+width_mm = 56
+length_mm = 117
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 21 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-vertical-inside-bend-90"
 maker = "fiberguide"
 part = "2x2-vertical-inside-bend-90"
 number = "FGS-MU9A-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 129
+width_mm = 51
+length_mm = 129
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 22 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-vertical-outside-bend-45"
 maker = "fiberguide"
 part = "2x2-vertical-outside-bend-45"
 number = "FGS-MD4A-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 84
+width_mm = 56
+length_mm = 115
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 22 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-vertical-outside-bend-90"
 maker = "fiberguide"
 part = "2x2-vertical-outside-bend-90"
 number = "FGS-MD9A-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 125
+width_mm = 51
+length_mm = 125
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 22 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-tee"
 maker = "fiberguide"
 part = "2x2-tee"
 number = "FGS-MHTA-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 53
+width_mm = 130
+length_mm = 203
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 21 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-cross"
 maker = "fiberguide"
 part = "2x2-cross"
 number = "FGS-MHXP-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 52
+width_mm = 257
+length_mm = 203
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 21 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-downspout"
 maker = "fiberguide"
 part = "2x2-downspout"
 number = "FGS-MSDS-C"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 128
+width_mm = 90
+length_mm = 329
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 22 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-2x2-downspout-extended"
@@ -146,14 +204,19 @@ slug = "fiberguide-6x2-straight"
 maker = "fiberguide"
 part = "6x2-straight"
 number = "FGS-MSHS-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+height_mm = 71
+width_mm = 196
+length_mm = 1829
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-junction"
 maker = "fiberguide"
 part = "6x2-junction"
 number = "FGS-JUNC-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 224
+length_mm = 70
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-cover-straight"
@@ -167,70 +230,92 @@ slug = "fiberguide-6x2-bend-45"
 maker = "fiberguide"
 part = "6x2-bend-45"
 number = "FGS-MH4E-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 231
+length_mm = 226
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-bend-90"
 maker = "fiberguide"
 part = "6x2-bend-90"
 number = "FGS-MH9E-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 269
+length_mm = 269
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-vertical-inside-bend-45"
 maker = "fiberguide"
 part = "6x2-vertical-inside-bend-45"
 number = "FGS-MU4E-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 196
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-vertical-outside-bend-45"
 maker = "fiberguide"
 part = "6x2-vertical-outside-bend-45"
 number = "FGS-MD4E-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+height_mm = 99
+width_mm = 196
+length_mm = 140
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-vertical-outside-bend-90"
 maker = "fiberguide"
 part = "6x2-vertical-outside-bend-90"
 number = "FGS-MD9E-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+height_mm = 145
+width_mm = 196
+length_mm = 145
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-tee"
 maker = "fiberguide"
 part = "6x2-tee"
 number = "FGS-MHRT-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 269
+length_mm = 343
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-cross"
 maker = "fiberguide"
 part = "6x2-cross"
 number = "FGS-MHXP-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 343
+length_mm = 343
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-downspout"
 maker = "fiberguide"
 part = "6x2-downspout"
 number = "FGS-MDSP-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 195
+length_mm = 356
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-side-exit-2-low"
 maker = "fiberguide"
 part = "6x2-side-exit-2-low"
 number = "FGS-MEXP-LP-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 10 (needs validation, pending)"
+height_mm = 133
+width_mm = 131
+length_mm = 268
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 10; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-trumpet-flare"
 maker = "fiberguide"
 part = "6x2-trumpet-flare"
 number = "FGS-MTRM-G"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+width_mm = 262
+length_mm = 51
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x2-blind-end"
@@ -244,70 +329,100 @@ slug = "fiberguide-4x4-straight"
 maker = "fiberguide"
 part = "4x4-straight"
 number = "FGS-MSHS-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 116
+width_mm = 144
+length_mm = 1829
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 35 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-junction"
 maker = "fiberguide"
 part = "4x4-junction"
 number = "FGS-MFAW-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 143
+width_mm = 179
+length_mm = 108
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 35 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-bend-45"
 maker = "fiberguide"
 part = "4x4-bend-45"
 number = "FGS-MH4E-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 112
+width_mm = 194
+length_mm = 223
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-bend-90"
 maker = "fiberguide"
 part = "4x4-bend-90"
 number = "FGS-MH9E-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 112
+width_mm = 237
+length_mm = 237
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-vertical-inside-bend-45"
 maker = "fiberguide"
 part = "4x4-vertical-inside-bend-45"
 number = "FGS-MU4E-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 166
+width_mm = 144
+length_mm = 210
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-vertical-inside-bend-90"
 maker = "fiberguide"
 part = "4x4-vertical-inside-bend-90"
 number = "FGS-MU9E-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 218
+width_mm = 144
+length_mm = 218
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-vertical-outside-bend-45"
 maker = "fiberguide"
 part = "4x4-vertical-outside-bend-45"
 number = "FGS-MD4E-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 163
+width_mm = 144
+length_mm = 203
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-vertical-outside-bend-90"
 maker = "fiberguide"
 part = "4x4-vertical-outside-bend-90"
 number = "FGS-MD9E-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 208
+width_mm = 144
+length_mm = 208
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-tee"
 maker = "fiberguide"
 part = "4x4-tee"
 number = "FGS-MHRT-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 112
+width_mm = 237
+length_mm = 330
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-cross"
 maker = "fiberguide"
 part = "4x4-cross"
 number = "FGS-MHXP-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 112
+width_mm = 330
+length_mm = 330
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-cover-bend-45"
@@ -356,21 +471,27 @@ slug = "fiberguide-4x4-expandable"
 maker = "fiberguide"
 part = "4x4-expandable"
 number = "FGS-MVAR-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+length_mm = 559
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-cut-in-tee"
 maker = "fiberguide"
 part = "4x4-cut-in-tee"
 number = "FGS-MHIS-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+width_mm = 159
+length_mm = 345
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-downspout"
 maker = "fiberguide"
 part = "4x4-downspout"
 number = "FGS-MDSP-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 160
+width_mm = 144
+length_mm = 329
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-blind-end"
@@ -417,35 +538,48 @@ slug = "fiberguide-4x4-downspout-extended"
 maker = "fiberguide"
 part = "4x4-downspout-extended"
 number = "FGS-MDSP-EX-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 211
+width_mm = 279
+length_mm = 330
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-trumpet-flare"
 maker = "fiberguide"
 part = "4x4-trumpet-flare"
 number = "FGS-MTRM-A"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+height_mm = 159
+width_mm = 211
+length_mm = 51
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 35 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-reducer-2x2"
 maker = "fiberguide"
 part = "4x4-reducer-2x2"
 number = "FGS-MDSA-AC"
-source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+height_mm = 112
+width_mm = 144
+length_mm = 167
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 22 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-4x4-reducer-6x2"
 maker = "fiberguide"
 part = "4x4-reducer-6x2"
 number = "FGS-MDSA-GA"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+width_mm = 196
+length_mm = 221
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-straight"
 maker = "fiberguide"
 part = "6x4-straight"
 number = "FGS-MSHS-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+width_mm = 195
+length_mm = 1829
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 42 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-junction"
@@ -460,9 +594,9 @@ maker = "fiberguide"
 part = "6x4-bend-45"
 number = "FGS-MH4E-B"
 height_mm = 112
-width_mm = 152
+width_mm = 245
 length_mm = 259
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MH4E-B, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-bend-90"
@@ -470,9 +604,9 @@ maker = "fiberguide"
 part = "6x4-bend-90"
 number = "FGS-MH9E-B"
 height_mm = 112
-width_mm = 152
+width_mm = 288
 length_mm = 288
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MH9E-B, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-vertical-inside-bend-45"
@@ -488,14 +622,20 @@ slug = "fiberguide-6x4-vertical-inside-bend-90"
 maker = "fiberguide"
 part = "6x4-vertical-inside-bend-90"
 number = "FGS-MU9E-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+height_mm = 218
+width_mm = 195
+length_mm = 218
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-vertical-outside-bend-45"
 maker = "fiberguide"
 part = "6x4-vertical-outside-bend-45"
 number = "FGS-MD4E-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+height_mm = 163
+width_mm = 195
+length_mm = 203
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-vertical-outside-bend-90"
@@ -510,9 +650,9 @@ maker = "fiberguide"
 part = "6x4-tee"
 number = "FGS-MHRT-B"
 height_mm = 112
-width_mm = 152
+width_mm = 288
 length_mm = 381
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MHRT-B, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-cross"
@@ -520,9 +660,9 @@ maker = "fiberguide"
 part = "6x4-cross"
 number = "FGS-MHXP-B"
 height_mm = 112
-width_mm = 152
+width_mm = 381
 length_mm = 381
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MHXP-B, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-cover-bend-45"
@@ -571,14 +711,17 @@ slug = "fiberguide-6x4-expandable"
 maker = "fiberguide"
 part = "6x4-expandable"
 number = "FGS-MVAR-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+length_mm = 559
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 42 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-cut-in-tee"
 maker = "fiberguide"
 part = "6x4-cut-in-tee"
 number = "FGS-MHIS-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+width_mm = 159
+length_mm = 396
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 42 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-downspout"
@@ -635,7 +778,10 @@ slug = "fiberguide-6x4-downspout-extended"
 maker = "fiberguide"
 part = "6x4-downspout-extended"
 number = "FGS-MDSP-EX-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+height_mm = 211
+width_mm = 330
+length_mm = 329
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 42 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-downspout-dual"
@@ -649,7 +795,10 @@ slug = "fiberguide-6x4-trumpet-flare"
 maker = "fiberguide"
 part = "6x4-trumpet-flare"
 number = "FGS-MTRM-B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+height_mm = 159
+width_mm = 263
+length_mm = 51
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 42 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-slack-section"
@@ -663,35 +812,49 @@ slug = "fiberguide-6x4-reducer-4x4"
 maker = "fiberguide"
 part = "6x4-reducer-4x4"
 number = "FGS-MDSA-AB"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+height_mm = 112
+width_mm = 195
+length_mm = 186
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-6x4-reducer-6x2"
 maker = "fiberguide"
 part = "6x4-reducer-6x2"
 number = "FGS-MDSA-GB"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+height_mm = 114
+width_mm = 196
+length_mm = 191
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-straight"
 maker = "fiberguide"
 part = "12x4-straight"
 number = "FGS-MSHS-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+width_mm = 347
+length_mm = 1829
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 51 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-junction"
 maker = "fiberguide"
 part = "12x4-junction"
 number = "FGS-MFAW-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+height_mm = 133
+width_mm = 382
+length_mm = 108
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 51 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-bend-45"
 maker = "fiberguide"
 part = "12x4-bend-45"
 number = "FGS-MH4E-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+height_mm = 112
+width_mm = 398
+length_mm = 367
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-bend-90"
@@ -699,16 +862,17 @@ maker = "fiberguide"
 part = "12x4-bend-90"
 number = "FGS-MH9E-F"
 height_mm = 112
-width_mm = 347
+width_mm = 440
 length_mm = 440
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MH9E-F, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-vertical-inside-bend-45"
 maker = "fiberguide"
 part = "12x4-vertical-inside-bend-45"
 number = "FGS-MU4E-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+width_mm = 340
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-vertical-outside-bend-45"
@@ -733,9 +897,9 @@ maker = "fiberguide"
 part = "12x4-tee"
 number = "FGS-MHRT-F"
 height_mm = 112
-width_mm = 347
-length_mm = 381
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MHRT-F, read 2026-12-28 (needs validation, pending)"
+width_mm = 440
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-cross"
@@ -743,9 +907,9 @@ maker = "fiberguide"
 part = "12x4-cross"
 number = "FGS-MHXP-F"
 height_mm = 112
-width_mm = 347
+width_mm = 533
 length_mm = 533
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MHXP-F, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-cover-bend-45"
@@ -794,31 +958,36 @@ slug = "fiberguide-12x4-expandable"
 maker = "fiberguide"
 part = "12x4-expandable"
 number = "FGS-MVAR-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+length_mm = 559
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-cut-in-tee"
 maker = "fiberguide"
 part = "12x4-cut-in-tee"
 number = "FGS-MHIS-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+width_mm = 159
+length_mm = 548
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-downspout"
 maker = "fiberguide"
 part = "12x4-downspout"
 number = "FGS-MDSP-F"
-height_mm = 112
+height_mm = 211
 width_mm = 347
 length_mm = 381
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSP-F, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-blind-end"
 maker = "fiberguide"
 part = "12x4-blind-end"
 number = "FGS-HMEC-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+height_mm = 113
+width_mm = 343
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-side-exit-2"
@@ -875,14 +1044,20 @@ slug = "fiberguide-12x4-tee-6x4"
 maker = "fiberguide"
 part = "12x4-tee-6x4"
 number = "FGS-MHRT-F/B"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+height_mm = 112
+width_mm = 440
+length_mm = 381
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-cross-6x4"
 maker = "fiberguide"
 part = "12x4-cross-6x4"
 number = "FGS-MHXP-B/F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+height_mm = 112
+width_mm = 533
+length_mm = 380
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-reducer-6x4"
@@ -914,16 +1089,19 @@ maker = "fiberguide"
 part = "12x4-reducer-6x4-dual"
 number = "FGS-MDSA-F2B"
 height_mm = 112
-width_mm = 305
+width_mm = 465
 length_mm = 279
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSA-F2B, read 2026-12-28 (needs validation, pending)"
+apart_mm = 270
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50: its two 6 in ends measure 465 mm over both and 195 mm each (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-downspout-rear-tee"
 maker = "fiberguide"
 part = "12x4-downspout-rear-tee"
 number = "FGS-MDRT-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+width_mm = 439
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 51 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-12x4-island-tee"
@@ -940,21 +1118,28 @@ slug = "fiberguide-12x4-island-tee-recessed"
 maker = "fiberguide"
 part = "12x4-island-tee-recessed"
 number = "FGS-ISLAND3-F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+width_mm = 439
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 51 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-straight"
 maker = "fiberguide"
 part = "24x4-straight"
 number = "FGS-MSHS-H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 102
+length_mm = 1829
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-junction"
 maker = "fiberguide"
 part = "24x4-junction"
 number = "FGS-MFAW-H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 144
+width_mm = 697
+length_mm = 127
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-bend-45"
@@ -962,23 +1147,25 @@ maker = "fiberguide"
 part = "24x4-bend-45"
 number = "FGS-MH4E-H"
 height_mm = 120
-width_mm = 652
-length_mm = 701
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MH4E-H, read 2026-12-28 (needs validation, pending)"
+width_mm = 701
+length_mm = 581
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-vertical-inside-bend-45"
 maker = "fiberguide"
 part = "24x4-vertical-inside-bend-45"
 number = "FGS-MU4E-H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+width_mm = 647
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-vertical-outside-bend-45"
 maker = "fiberguide"
 part = "24x4-vertical-outside-bend-45"
 number = "FGS-MD4E-H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 178
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-tee"
@@ -992,7 +1179,10 @@ slug = "fiberguide-24x4-tee-12x4"
 maker = "fiberguide"
 part = "24x4-tee-12x4"
 number = "FGS-MHRT-H/F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 120
+width_mm = 745
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-cross"
@@ -1000,16 +1190,19 @@ maker = "fiberguide"
 part = "24x4-cross"
 number = "FGS-MHXP-H"
 height_mm = 120
-width_mm = 610
+width_mm = 838
 length_mm = 838
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MHXP-H, read 2026-12-28 (needs validation, pending)"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-cross-12x4"
 maker = "fiberguide"
 part = "24x4-cross-12x4"
 number = "FGS-MHXP-F/H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 120
+width_mm = 838
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-reducer-12x4"
@@ -1017,7 +1210,6 @@ maker = "fiberguide"
 part = "24x4-reducer-12x4"
 number = "FGS-MDSA-HF"
 height_mm = 120
-width_mm = 652
 source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MDSA-HF, read 2026-12-28 (needs validation, pending)"
 
 [[part]]
@@ -1025,42 +1217,55 @@ slug = "fiberguide-24x4-side-downspout-12"
 maker = "fiberguide"
 part = "24x4-side-downspout-12"
 number = "FGS-ISLAND-H/F"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+width_mm = 795
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-trumpet-flare"
 maker = "fiberguide"
 part = "24x4-trumpet-flare"
 number = "FGS-MTRM-H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 160
+width_mm = 736
+length_mm = 78
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-blind-end"
 maker = "fiberguide"
 part = "24x4-blind-end"
 number = "FGS-HMEC-H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+height_mm = 114
+width_mm = 645
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-cut-in-tee-4x4"
 maker = "fiberguide"
 part = "24x4-cut-in-tee-4x4"
 number = "FGS-MHIS-A/H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+width_mm = 128
+length_mm = 345
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-cut-in-tee-6x4"
 maker = "fiberguide"
 part = "24x4-cut-in-tee-6x4"
 number = "FGS-MHIS-B/H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+width_mm = 128
+length_mm = 396
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-cut-in-tee-12x4"
 maker = "fiberguide"
 part = "24x4-cut-in-tee-12x4"
 number = "FGS-MHIS-F/H"
-source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+width_mm = 128
+length_mm = 548
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)"
 
 [[part]]
 slug = "fiberguide-24x4-side-exit-2"
