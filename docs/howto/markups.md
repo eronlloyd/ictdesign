@@ -1,7 +1,7 @@
 ---
 index: 180
 group: "Drawings and sheets"
-summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; and a design's own markups sent out on a PDF and read back."
+summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; the markups on one set cloned onto others like it; and a design's own markups sent out on a PDF and read back."
 ---
 
 # Turn a marked-up PDF into a punch list
@@ -221,6 +221,51 @@ Nothing leaves the machine: the files are read where they are and the database s
 them. Configuring a run from a file, reading projects and revisions from paths, and the
 analysis and reports across a store come next in
 [#725](https://github.com/eronlloyd/ictdesign/issues/725).
+
+## Clone markups to other sets
+
+When one building design is repeated, a comment on the first building's set applies to all the others.
+[`clone_markups`](../reference/markups/clone.md) copies the markups on one PDF onto another, so they are
+drawn once. Pages are paired by sheet number, and each markup lands at the same place on its sheet, with its
+look, author, dates, status and replies. Here buildings 2 and 3 have the sheet T-101 marked up above:
+
+```pycon
+>>> from ictdesign.markups import clone_markups
+>>> buildings = {n: sample_pdf(marked=False) for n in (2, 3)}
+>>> cloned = {n: clone_markups(pdf, clean) for n, clean in buildings.items()}
+>>> [(n, len(c.copied), len(c.left)) for n, c in cloned.items()]
+[(2, 3, 0), (3, 3, 0)]
+>>> read_markups(cloned[3].pdf) == read_markups(pdf)
+True
+>>> building_3 = page_png(cloned[3].pdf, 0, dpi=80)
+```
+
+<!-- output: building_3 as markup-cloned.png -->
+![Sheet T-101 of building 3, with the cloud, the callout and the rectangle cloned from the first set](images/markup-cloned.png)
+
+`markups=` copies only some of them, and `replies=False` leaves the replies and statuses behind, so that each
+building's review starts open. If a building numbers its sheets another way, say which is which with
+`sheets={"T-101": "T-201"}`, or pair the pages by their order with `by="page"`.
+
+The sets don't have to match page for page. A half-size set gets the markups scaled with the sheet. A
+markup whose sheet isn't in the other set, or has another shape there, is left out and listed in `left` with
+the reason. So is one that the set already has: when the first set gets more comments, clone it again onto
+the marked copies and only the new ones are added. What was edited since on the first set is not updated on
+the others.
+
+From the command line, name the marked file, then the other sets or a folder of them. The marked copies go in
+the `--out` folder under their own names, and the files you started with are not changed:
+
+```console
+$ ictutils markups clone building-1.pdf building-2.pdf building-3.pdf --out marked
+marked/building-2.pdf: 3 markups copied
+marked/building-3.pdf: 3 markups copied
+```
+
+`--sheet`, `--author` and `--open` choose which to copy. `--rename T-101=T-201`, `--by page` and
+`--no-replies` do as above, and with `--fail-on-left` it exits 1 if any markup was not copied. The place is
+that on the sheet, not in the design: where a building differs from the first, check what the markup points
+at. Flattened markups can't be cloned, since they are part of the drawing.
 
 ## Find flattened markups
 

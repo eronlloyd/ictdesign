@@ -16,6 +16,7 @@ punch list (#444).
   the markups back and the punch list across every file as CSV or JSON Lines.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
+* ``clone``: ``clone_markups`` copies the markups on one set onto another, sheet by sheet.
 * ``design``: markups on a design itself (``DesignMarkup``), before there is a PDF to mark.
 * ``symbols``: the symbols, numbered labels and legend of what a count on a design counts.
 * ``outlets``: a count laid out over a room, and made into the real outlets it stands for.
@@ -39,6 +40,7 @@ needs ``ictdesign[pdf]``.
 """
 
 from .batch import FileResult, Run, find_pdfs, read_file, scan
+from .clone import Clone, clone_markups
 from .flat import find_flattened, flatten
 from .integrity import FINDINGS, Finding, check_integrity
 from .partmap import Located, locate, read_part_map
@@ -64,6 +66,7 @@ __all__ = [
     "pdf_date", "read_markups",
     "COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json",
     "KINDS", "add_markup", "label_pages", "sample_pdf",
+    "Clone", "clone_markups",
     "find_flattened", "flatten",
     "Located", "locate", "read_part_map",
     "FileResult", "Run", "find_pdfs", "read_file", "scan",
