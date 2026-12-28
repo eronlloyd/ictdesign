@@ -36,6 +36,12 @@ square = true
 source = "Cable runway (ladder rack) junctions are square unless a radius kit is fitted: typical of makers' runway systems"
 
 [[fitting]]
+slug = "raceway"
+carriers = ["raceway"]
+radius_in = 2
+source = "CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): a bend radius of 2 in kept throughout the system (needs validation, pending)"
+
+[[fitting]]
 slug = "waterfall"
 carriers = ["waterfall"]
 radius_in = 4

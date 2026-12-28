@@ -301,7 +301,7 @@ def _page(pdf, page: int):
     return reader, pages[page]
 
 
-def page_size(pdf, page: int = 0) -> tuple[float, float]:
+def page_size(pdf: Any, page: int = 0) -> tuple[float, float]:
     """A page's width and height, in points.
 
     Parameters
@@ -321,7 +321,7 @@ def page_size(pdf, page: int = 0) -> tuple[float, float]:
     return (float(box.width), float(box.height))
 
 
-def read_linework(pdf, page: int = 0) -> list[Path]:
+def read_linework(pdf: Any, page: int = 0) -> list[Path]:
     """Every stroked or filled subpath on a page, in drawing order.
 
     Parameters
@@ -344,7 +344,7 @@ def read_linework(pdf, page: int = 0) -> list[Path]:
     return w.out
 
 
-def read_words(pdf, page: int = 0) -> list[Word]:
+def read_words(pdf: Any, page: int = 0) -> list[Word]:
     """The text on a page, a run at a time, with where each starts.
 
     Parameters

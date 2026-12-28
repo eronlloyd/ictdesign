@@ -57,7 +57,7 @@ from typing import Any
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
-from ..precision import COINCIDENT_MM, EPS, at_least, within
+from ..precision import COINCIDENT_MM, EPS, at_least, fmt, within
 from ..units import M_PER_FT, MM_PER_IN
 from .problems import Problem
 from .rooms import Room
@@ -656,8 +656,8 @@ def check(plan: SeatingPlan) -> list[Problem]:
             if b.ends == 1 and path_mm > limit_mm:
                 out.append(Problem(
                     "row-length",
-                    f"{where}: {path_mm / 1000:.1f} m from the far seat to the aisle, more than "
-                    f"the {limit_mm / 1000:.2f} m a row with an aisle at one end allows.",
+                    f"{where}: {fmt(path_mm / 1000, 'm')} from the far seat to the aisle, more "
+                    f"than the {fmt(limit_mm / 1000, 'm')} a row with an aisle at one end allows.",
                     refs=(room.name, b.row),
                     source=rule["source"],
                 ))  # fmt: skip

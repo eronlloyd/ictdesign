@@ -1,5 +1,6 @@
 ---
 index: 113
+group: "Pathways"
 summary: "every straight section, fitting and support as an assembly of its parts, conduit runs and pull boxes too, field-made or prefabricated turns, and one bill of materials drawn as a schedule."
 ---
 
@@ -81,7 +82,7 @@ side, and each rod runs from the ceiling to just under the strut:
 >>> for q, unit, slug, name, level in bom(lay):
 ...     print(f"{q:>5.4g} {unit:<4} {slug}")
     9 each generic:basket-12x4-straight
-6.367 m    generic:strut-41x41-12ga-slotted
+7.823 m    generic:strut-41x41-12ga-slotted
 19.36 m    generic:rod-3-8
    28 each generic:hold-down-clip
    32 each generic:basket-splice-kit
@@ -139,6 +140,10 @@ Trays side by side, or one above another, can hang from one trapeze.
 4 trapezes, 8 beam clamps
 ```
 
+Where only the lower tray has a support, a rod could still go up through whatever runs beside it. With
+`share=True` the strut reaches past that pathway, on that side only, so the rod passes outside it. A
+[busway over a row's tray](overhead-section.md#check-what-runs-into-what) is the usual case.
+
 Fewer anchors each hold more. `check_trapezes` loads every tray to its full rating, the most
 anyone may put in it, and checks each strut, rod and anchor
 ([`supports.checks`](../reference/supports/checks.md)). The clamps here are too light, and a 1/2 in
@@ -146,7 +151,7 @@ rod in a channel cast into the slab holds:
 
 ```pycon
 >>> print(check_trapezes(hall, share=True)[1][1].problems[0])
-error (anchor-load): rod-1: the beam clamp holds 185.1 kg, over its 149.7 kg rating.
+error (anchor-load): rod-1: the beam clamp holds 185.3 kg, over its 149.7 kg rating.
 >>> stronger = TrapezeParts(size="1/2", anchor="channel-insert")
 >>> [p for _, r in check_trapezes(hall, share=True, made_of=stronger) for p in r.problems]
 []
@@ -155,6 +160,10 @@ error (anchor-load): rod-1: the beam clamp holds 185.1 kg, over its 149.7 kg rat
 `plan=` takes a cable plan and loads the trapezes with the cables it routes instead. The trays' own
 weight is not in the library: add it with `kg_per_m`. The ratings need validation, and the
 building's structure and any seismic bracing stay with the structural engineer.
+
+[A ceiling grid](ceiling-grid.md) carries trays, lights and equipment together, and a bridge between two
+beams holds a trapeze where there is no structure overhead. When nothing may hang from the building, [racking that stands on the floor](pod-racking.md) holds the
+trays instead.
 
 ## A conduit run
 
@@ -185,7 +194,7 @@ the conduit's trade size, rounded up to a stock box:
     1 each conduit:emt-103-elbow-90-r48in
     1 each generic:pull-box-36in
     7 each conduit:emt-103-coupling
-2.114 m    generic:strut-41x41-12ga-slotted
+2.946 m    generic:strut-41x41-12ga-slotted
 9.461 m    generic:rod-3-8
     8 each conduit:emt-103-conduit-clamp
     4 each conduit:emt-103-box-connector

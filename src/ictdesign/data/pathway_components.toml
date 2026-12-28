@@ -5,7 +5,7 @@
 # Every row has a source. "Typical" marks a size or span that makers commonly publish and a
 # project should confirm against the product it buys.
 #
-# Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, jhook),
+# Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, raceway, jhook),
 # width_in and depth_in (inside), span_ft (the support span the sizes are rated or installed
 # at), for J-hooks the hook's diameter_in and spacing_ft, and optionally material (a key of
 # pathways.components.MATERIALS; left out, the carrier's usual finish, a design default)
@@ -203,6 +203,46 @@ diameter_in = 1.3125
 spacing_ft = 4
 span_ft = 4
 source = "Typical 1-5/16 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "raceway-6x2"
+carrier = "raceway"
+width_in = 6
+depth_in = 2
+span_ft = 5
+source = "CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 2 x 6 in (height by width), straight sections span up to 5 ft (needs validation, pending)"
+
+[[generic.products]]
+slug = "raceway-4x4"
+carrier = "raceway"
+width_in = 4
+depth_in = 4
+span_ft = 5
+source = "CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 4 in (height by width), straight sections span up to 5 ft (needs validation, pending)"
+
+[[generic.products]]
+slug = "raceway-6x4"
+carrier = "raceway"
+width_in = 6
+depth_in = 4
+span_ft = 5
+source = "CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 6 in (height by width), straight sections span up to 5 ft (needs validation, pending)"
+
+[[generic.products]]
+slug = "raceway-12x4"
+carrier = "raceway"
+width_in = 12
+depth_in = 4
+span_ft = 5
+source = "CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 12 in (height by width), straight sections span up to 5 ft (needs validation, pending)"
+
+[[generic.products]]
+slug = "raceway-24x4"
+carrier = "raceway"
+width_in = 24
+depth_in = 4
+span_ft = 5
+source = "CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): size 4 x 24 in (height by width), straight sections span up to 5 ft (needs validation, pending)"
 
 [[generic.products]]
 slug = "jhook-2"

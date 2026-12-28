@@ -51,7 +51,6 @@ ictdesign.ifc.model.Geometry.dz
 ictdesign.ifc.model.Geometry.radius
 ictdesign.ifc.model.Geometry.wall
 ictdesign.ifc.model.Geometry.z0
-ictdesign.ifc.view.LONG
 ictdesign.network.ipam.drawing.address_table(size)
 ictdesign.network.ipam.drawing.block_bar(x)
 ictdesign.network.ipam.drawing.block_bar(y)

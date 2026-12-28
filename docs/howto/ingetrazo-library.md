@@ -1,5 +1,6 @@
 ---
 index: 324
+group: "Spaces and data halls"
 summary: "every cataloged part as an IngeTrazo component, some with options, formulas and doors that open on a click."
 ---
 

@@ -16,6 +16,10 @@ material = { color = [0.82, 0.86, 0.90], transparency = 0.85 }
 [styles.keepout]
 material = { color = [0.85, 0.35, 0.30], transparency = 0.6 }
 
+# A duct, beam, column or slab in a view close by.
+[styles.structure]
+material = { color = [0.84, 0.82, 0.77] }
+
 [styles.cabinet]
 material = { color = [0.18, 0.19, 0.21] }
 
@@ -55,14 +59,88 @@ material = { color = [0.40, 0.41, 0.43] }
 [styles.telecom-carrier]
 material = { color = [0.78, 0.64, 0.22] }
 
+# A tray in its own finish, for a view close by (pathways.components.MATERIALS).
+[styles.tray-aluminum]
+material = { color = [0.74, 0.77, 0.80] }
+
+[styles.tray-black-steel]
+material = { color = [0.16, 0.17, 0.19] }
+
+[styles.tray-yellow-plastic]
+material = { color = [0.96, 0.80, 0.16] }
+
+[styles.tray-black-plastic]
+material = { color = [0.18, 0.19, 0.21] }
+
+[styles.tray-pregalvanized-steel]
+material = { color = [0.62, 0.65, 0.68] }
+
+[styles.tray-hot-dip-galvanized-steel]
+material = { color = [0.50, 0.53, 0.56] }
+
+[styles.tray-electro-zinc-steel]
+material = { color = [0.70, 0.71, 0.74] }
+
+[styles.tray-stainless-steel]
+material = { color = [0.60, 0.64, 0.68] }
+
+[styles.tray-fiberglass]
+material = { color = [0.85, 0.66, 0.23] }
+
+[styles.tray-painted-steel]
+material = { color = [0.36, 0.40, 0.44] }
+
 [styles.power-carrier]
 material = { color = [0.70, 0.26, 0.20] }
+
+[styles.ac-busway]
+material = { color = [0.70, 0.26, 0.20] }
+
+[styles.dc-busbar]
+material = { color = [0.78, 0.45, 0.23] }
+
+[styles.coolant-supply]
+material = { color = [0.16, 0.47, 0.75] }
+
+[styles.coolant-return]
+material = { color = [0.36, 0.72, 0.82] }
+
+[styles.opening]
+material = { color = [0.08, 0.08, 0.09] }
 
 [styles.conduit]
 material = { color = [0.66, 0.67, 0.69] }
 
+[styles.firestop]
+material = { color = [0.85, 0.36, 0.13] }
+
 [styles.support]
 material = { color = [0.45, 0.46, 0.48] }
+
+[styles.camera]
+material = { color = [0.13, 0.42, 0.72] }
+
+[styles.access-point]
+material = { color = [0.10, 0.62, 0.60] }
+
+[styles.light]
+material = { color = [0.98, 0.90, 0.55] }
+
+[styles.bonding]
+material = { color = [0.13, 0.55, 0.28] }
+
+# A raised floor's panels, those that let air through, and what holds them up.
+[styles.floor-panel]
+material = { color = [0.82, 0.84, 0.86] }
+
+[styles.airflow-panel]
+material = { color = [0.62, 0.79, 0.90] }
+
+[styles.floor-framing]
+material = { color = [0.56, 0.58, 0.61] }
+
+[styles.manager]
+material = { color = [0.55, 0.57, 0.60] }
 
 [styles.fiber]
 material = { color = [0.00, 0.72, 0.78] }

@@ -1,5 +1,6 @@
 ---
 index: 205
+group: "Spaces and data halls"
 summary: "a hut's heat and air conditioners, lights, generator and fuel, a budget from your own price list, and the work on a calendar with its critical path and hold points."
 ---
 

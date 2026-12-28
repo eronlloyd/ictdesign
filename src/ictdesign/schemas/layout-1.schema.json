@@ -201,6 +201,24 @@
     "profile": {
       "type": "string"
     },
+    "racking": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Racking"
+      }
+    },
+    "service_runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ServiceRun"
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Connection"
+      }
+    },
     "types": {
       "type": "object",
       "description": "the rack, device and module types and the modules it uses that the catalog doesn't have, by slug",
@@ -428,7 +446,7 @@
     "Bond": {
       "type": "object",
       "title": "Bond",
-      "description": "A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``) for the rest. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar, ending at its target when the layout has it; ``rise_m`` adds its vertical run.",
+      "description": "A bonding conductor on the floor plan, from ``busbar`` (a busbar's tag) to ``to``: a rack (its name or label) for an ``rbc``, a pathway's name for a ``pathway`` bond, another busbar's tag for a ``bbc``, and any name (``TBB-1``, ``Electrical service``, ``Panel L2A``) for the rest. A rack or pathway bonded to the grid under a raised floor names a ``grid`` bond's tag as its ``busbar`` and starts at its first point. ``kind`` is one of ``BOND_KINDS``. ``size`` is the conductor chosen (empty: ``check`` reports the smallest it may be); ``points`` route it on the plan after the busbar, ending at its target when the layout has it; ``rise_m`` adds its vertical run.",
       "properties": {
         "is": {
           "const": "bond"
@@ -635,6 +653,66 @@
         }
       },
       "required": [],
+      "additionalProperties": false
+    },
+    "Connection": {
+      "type": "object",
+      "title": "Connection",
+      "description": "One whip, hose or bundle from a service to a cabinet: the ``run`` it leaves (a tray's or a ``ServiceRun``'s name), the ``rack`` and the ``opening`` it goes in by (a vertical manager's name where there is no roof over it, or ``OVER_FRONT``), and the line of its middle in plan and height, bends and all. ``bundle`` is its number among the ``bundles`` of one run into one cabinet.",
+      "properties": {
+        "run": {
+          "type": "string"
+        },
+        "rack": {
+          "type": "string"
+        },
+        "opening": {
+          "type": "string"
+        },
+        "service": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "od_mm": {
+          "type": "number"
+        },
+        "bend_radius_mm": {
+          "type": "number"
+        },
+        "bundle": {
+          "type": "integer"
+        },
+        "bundles": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "run",
+        "rack",
+        "opening",
+        "service",
+        "points",
+        "od_mm",
+        "bend_radius_mm"
+      ],
       "additionalProperties": false
     },
     "ConsolidationPoint": {
@@ -1555,10 +1633,48 @@
       "required": [],
       "additionalProperties": false
     },
+    "Joist": {
+      "type": "object",
+      "title": "Joist",
+      "description": "A piece between two beams, along x or y from ``start`` to ``end``, for what spans less than a bay: trays of wire basket need a support about every 1.5 m. It is the beams' tube, level with them, and rests on them without holding them against turning.",
+      "properties": {
+        "start": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "end": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
     "Keepout": {
       "type": "object",
       "title": "Keepout",
-      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
+      "description": "Where nothing may stand: a ``column``, ``shaft``, ``door`` swing, ``electrical`` gear, the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``, or anything ``other``. With a height range above the finished floor it is overhead (or under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which supports over it hang from and risers pass through its ``openings``. Only keepouts that start at the floor keep racks off it; the others are checked against pathways and coordination zones.",
       "properties": {
         "name": {
           "type": "string"
@@ -1596,6 +1712,34 @@
           ]
         },
         "source_id": {
+          "type": "string"
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "access": {
           "type": "string"
         }
       },
@@ -1749,6 +1893,45 @@
       ],
       "additionalProperties": false
     },
+    "Opening": {
+      "type": "object",
+      "title": "Opening",
+      "description": "An opening in a cabinet's roof or floor where cables and hoses pass: the middle of it from the cabinet's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), its size across the cabinet and from front to rear, and what it ``takes``: telecom, power, coolant.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "face": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "left_mm",
+        "back_mm",
+        "width_mm",
+        "depth_mm"
+      ],
+      "additionalProperties": false
+    },
     "Outlet": {
       "type": "object",
       "title": "Outlet",
@@ -1862,7 +2045,7 @@
     "Pathway": {
       "type": "object",
       "title": "Pathway",
-      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one).",
+      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one). Where an end of it lies over or under the end of another in line with it, the tray climbs from one to the other at ``climb_deg`` (30, 45, 60 or 90, straight up).",
       "properties": {
         "name": {
           "type": "string"
@@ -1929,6 +2112,28 @@
         },
         "divider": {
           "type": "boolean"
+        },
+        "climb_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish": {
+          "type": "string"
+        },
+        "fitted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "held_by": {
+          "type": "string"
         }
       },
       "required": [
@@ -2450,11 +2655,129 @@
         },
         "unit_mm": {
           "type": "number"
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Opening"
+          }
+        },
+        "managers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VerticalManager"
+          }
         }
       },
       "required": [
         "model",
         "u_height"
+      ],
+      "additionalProperties": false
+    },
+    "Racking": {
+      "type": "object",
+      "title": "Racking",
+      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes. ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam between them: a column of the building stands there. A post left with no beam along one way leans on those the other way. Under a raised floor its posts go through to the ``\"slab\"``; where a site doesn't allow that, ``footing`` is ``\"panels\"`` and they stand on the floor's panels.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "xs_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "ys_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "levels_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "post": {
+          "type": "string"
+        },
+        "beam": {
+          "type": "string"
+        },
+        "without": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "joists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Joist"
+          }
+        },
+        "broken": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "footing": {
+          "type": "string",
+          "enum": [
+            "slab",
+            "panels"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "xs_mm",
+        "ys_mm",
+        "levels_mm"
       ],
       "additionalProperties": false
     },
@@ -2577,10 +2900,87 @@
       ],
       "additionalProperties": false
     },
+    "ServiceRun": {
+      "type": "object",
+      "title": "ServiceRun",
+      "description": "A busway, busbar or pipe overhead: its centerline in plan, along x or y, the height of its underside, and its size across, up and per meter, full of coolant for a pipe.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "elevation_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "height_mm": {
+          "type": "number"
+        },
+        "kg_per_m": {
+          "type": "number"
+        },
+        "size": {
+          "type": "string"
+        },
+        "wall_mm": {
+          "type": "number"
+        },
+        "drip_pan": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "points",
+        "elevation_mm",
+        "width_mm",
+        "height_mm",
+        "kg_per_m"
+      ],
+      "additionalProperties": false
+    },
     "Sleeve": {
       "type": "object",
       "title": "Sleeve",
-      "description": "An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by ``depth_mm``, or a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``). ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables through it beyond those of its ``outlets`` (backbone, other systems).",
+      "description": "An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by ``depth_mm``, a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``) or a firestop ``device`` that is opened to add a cable. ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables through it beyond those of its ``outlets`` (backbone, other systems).",
       "properties": {
         "is": {
           "const": "sleeve"
@@ -2623,6 +3023,28 @@
           "items": {
             "$ref": "#/$defs/CableLine"
           }
+        },
+        "product": {
+          "type": "string"
+        },
+        "ways": {
+          "type": "integer"
+        },
+        "barrier_mm": {
+          "type": "number"
+        },
+        "facing_deg": {
+          "type": "number"
+        },
+        "elevation_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -2856,6 +3278,42 @@
       "required": [
         "tag",
         "points"
+      ],
+      "additionalProperties": false
+    },
+    "VerticalManager": {
+      "type": "object",
+      "title": "VerticalManager",
+      "description": "A vertical cable manager (VCM) as tall as its rack: the middle of it from the rack's left side (``left_mm``, as seen from the front) and from its front (``back_mm``), and its size across the rack and from front to rear. One inside the rack is reached through an opening in the roof over it, or straight from above in an open frame. One bolted to the outside has its middle past the rack's side, so its ``left_mm`` is below 0 or over the rack's width.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "left_mm": {
+          "type": "number"
+        },
+        "back_mm": {
+          "type": "number"
+        },
+        "width_mm": {
+          "type": "number"
+        },
+        "depth_mm": {
+          "type": "number"
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "left_mm",
+        "back_mm",
+        "width_mm",
+        "depth_mm"
       ],
       "additionalProperties": false
     },

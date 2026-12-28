@@ -3,8 +3,8 @@
 Subpackages:
 
 * ``pathways``: conduit fill, cable tray fill and load, pulling tension, duct banks, microtrenches
-* ``supports``: strut channel framing that hangs trays, conduit and equipment overhead, with its
-  load checks and anchor loads
+* ``supports``: strut channel framing that hangs trays, conduit and equipment overhead, and
+  racking that carries them from the floor, with load checks and the loads for the engineer
 * ``cabling``: cable types and lines, assemblies and channels, connectors and panels, polarity,
   fiber splices
 * ``optical``: fiber classes and optical loss and power budgets
@@ -49,6 +49,6 @@ Every error the library raises for a value it rejects is an ``ICTDesignError`` (
 
 from .errors import ICTDesignError
 
-__version__ = "0.6.0"
-__release_date__ = "2026-12-20"  # this version's date in CHANGELOG.md, set with the version
+__version__ = "0.6.1"
+__release_date__ = "2026-12-26"  # this version's date in CHANGELOG.md, set with the version
 __all__ = ["ICTDesignError", "__version__", "__release_date__"]

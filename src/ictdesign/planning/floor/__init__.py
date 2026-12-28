@@ -34,16 +34,33 @@ they share) overall width and depth, the spine zone, the row pitch and the corri
 to judge several designs and rank them (#980). ``planning.floor.rows`` fits lines and rows of
 cabinets around a room's columns, doors and walls, ``planning.floor.mirror`` mirrors them into
 another hall, and ``planning.floor.pods`` deals pods, MDAs and cable trays onto them.
+``planning.floor.outline`` keeps all of it inside the walls of an L-shaped or stepped room, and
+``planning.floor.columns`` estimates columns from a longest span while the real ones aren't known.
 ``planning.floor.pod_fit`` finds the rows that hold the most pods, and the most a room could ever
 hold. ``planning.floor.pod_cables`` lays the pods' cables in those trays and says how full each is.
-``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory, where busy flows
-cross in them.
+``planning.floor.fabrics`` turns fabrics on and off, such as production and out-of-band management,
+and compares what they do to the trays, and ``planning.floor.cable_bom`` counts the cables to buy
+by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
+where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
+two MDAs run apart.
+``planning.floor.floor_use`` splits the floor by what it is used for, and says how much longer a
+room must be to hold more pods.
+``planning.floor.overhead`` cuts through a row to show what hangs over it, measures the clear
+heights and checks what runs into what.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``
-the open floor left. ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
-the doors to every row, and what stops it. ``planning.floor.search`` tries hundreds of layouts
-against a rule file and returns the best, and ``planning.floor.advice`` says which rule to change
-when that falls short of a goal (#994). ``planning.floor.hall_file`` reads all of that from one
-TOML file, for ``ictutils hall-plan``.
+the open floor left. ``planning.floor.doors`` says what each door is for, checks it against the
+corridors and measures the walk from the check-in door to every pod.
+``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
+the doors to every row, and what stops it. ``planning.floor.raised`` lays a hall's raised floor
+and checks it under the cabinets, the equipment and the racking. ``planning.floor.structure``
+checks the slab and what hangs above, from the ratings in the hall's file.
+``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
+``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
+``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and
+``planning.floor.hall_results`` says and draws what a search found.
+``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
+places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and
+``planning.floor.lights`` lights (#1155).
 
 The plan for hall templates and a floor layout engine that places the MDA, IDA, HDA, ZDA and
 EDA and scores each layout with the routing engine is #761.
@@ -63,6 +80,7 @@ from ...problems import Problem
 from ..reference import PlanningError
 
 if TYPE_CHECKING:
+    from ...draw import Drawing
     from ...network.rail import Topology
     from ...spaces.floor import Layout
 
@@ -409,7 +427,7 @@ def pod_box(hall: DealtHall) -> tuple[float, float, float, float]:
             max(b[2] for b in boxes), max(b[3] for b in boxes))  # fmt: skip
 
 
-def annotate(d, hall: DealtHall, *, mw: float | None = None):
+def annotate(d: Drawing, hall: DealtHall, *, mw: float | None = None) -> Drawing:
     """Draw on ``d`` (a plan of ``hall.layout``) each SU's outline, number and length, the
     pod's width and depth (with its kW/m² when ``mw`` is given), the spine zone, the row
     pitch and the corridor. Returns ``d``."""

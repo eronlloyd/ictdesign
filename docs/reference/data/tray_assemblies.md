@@ -21,6 +21,7 @@ connector      a splice connector fitting (two runs in line)
 field-turn     a turn cut and bent in the field from a straight section (wire basket)
 prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
 trapeze        a trapeze support, besides its strut, rods and anchors (strut.toml)
+riser-support  a riser's fixing to a wall
 stand          a floor stand under a raised floor
 jhook          a J-hook
 waterfall      a waterfall (drop-out)
@@ -34,7 +35,7 @@ and installation guides and a project should confirm them against the product it
 
 ## `[[part]]`
 
-12 rows.
+19 rows.
 
 | `slug` | `name` | `kind` | `level` | `unit` | `carriers` | Source |
 |---|---|---|---|---|---|---|
@@ -46,10 +47,17 @@ and installation guides and a project should confirm them against the product it
 | basket-field-bend-kit | Wire basket field bend hardware (bolted clamps) | bend-kit | hardware | each | [basket] | [6] |
 | basket-radius-kit | Wire basket radius kit (prefabricated turn) | radius-kit | accessory | each | [basket] | [7] |
 | hold-down-clip | Hold-down clip (tray to support) | hold-down | accessory | each | [ladder, ventilated, solid, basket, channel, wireway] | [8] |
-| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [9] |
-| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [10] |
-| jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [11] |
-| waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [12] |
+| floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [9] |
+| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [10] |
+| slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [11] |
+| jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [12] |
+| waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [13] |
+| expansion-splice-kit | Expansion splice kit (two slotted plates) | splice-kit | accessory | each | [ladder, ventilated, solid, channel, basket] | [14] |
+| hinged-splice-kit | Hinged splice kit (two adjustable plates) | splice-kit | accessory | each | [ladder, ventilated, solid] | [15] |
+| bonding-jumper | Bonding jumper, 16 in | jumper | accessory | each | [ladder, ventilated, solid, channel, basket, runway, wireway] | [16] |
+| raceway-junction | Raceway junction kit | splice-kit | accessory | each | [raceway] | [17] |
+| raceway-bracket | Raceway support bracket | hold-down | accessory | each | [raceway] | [18] |
+| raceway-exit-tube | Flexible tube from an exit to the rack, 5 ft | tube | accessory | each | [raceway] | [19] |
 
 **Sources**
 
@@ -62,13 +70,20 @@ and installation guides and a project should confirm them against the product it
 7. Wire mesh (basket) tray turns, tees and crosses also sold as prefabricated radius kits: typical of makers' catalogs (needs validation, pending)
 8. NEMA BI 50016 (formerly VE 2), Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)
 9. Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)
-10. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
-11. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
-12. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
+10. Ours: a riser fixed to a wall by a strut across its back at each support, cut to suit (needs validation)
+11. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)
+12. TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)
+13. A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)
+14. ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)
+15. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)
+16. Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)
+17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)
+18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)
+19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 7 and 27: tubes of 5, 10 and 15 ft fit the exits; a trumpet flare is the other way to finish one (needs validation, pending)
 
 ## `[[line]]`
 
-23 rows.
+31 rows.
 
 | `slug` | `on` | `part` | `quantity` | `widths_in` | `quantities` | `turns` | Source |
 |---|---|---|---|---|---|---|---|
@@ -90,11 +105,19 @@ and installation guides and a project should confirm them against the product it
 | prefab-turn-basket-radius-kit | prefab-turn | basket-radius-kit | 1 |  |  | [bend, tee] | [16] |
 | prefab-cross-basket-radius-kit | prefab-turn | basket-radius-kit | 2 |  |  | [cross] | [17] |
 | trapeze-hold-down-clip | trapeze | hold-down-clip | 2 |  |  |  | [18] |
-| stand-floor-stand | stand | floor-stand | 1 |  |  |  | [19] |
-| stand-slab-anchor | stand | slab-anchor | 2 |  |  |  | [20] |
+| riser-support-wall-strut | riser-support | wall-strut | 1 |  |  |  | [19] |
+| riser-support-hold-down-clip | riser-support | hold-down-clip | 2 |  |  |  | [20] |
+| stand-floor-stand | stand | floor-stand | 1 |  |  |  | [21] |
+| stand-slab-anchor | stand | slab-anchor | 2 |  |  |  | [22] |
 | stand-hold-down-clip | stand | hold-down-clip | 2 |  |  |  | [18] |
-| jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [21] |
-| waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [22] |
+| jhook-jhook-fastener | jhook | jhook-fastener | 1 |  |  |  | [23] |
+| waterfall-waterfall-bolt | waterfall | waterfall-bolt | 2 |  |  |  | [24] |
+| hinged-turn-hinged-splice-kit | hinged-turn | hinged-splice-kit | 1 |  |  |  | [25] |
+| section-joint-raceway-junction | section-joint | raceway-junction | 1 |  |  |  | [26] |
+| fitting-arm-raceway-junction | fitting-arm | raceway-junction | 1 |  |  |  | [27] |
+| connector-raceway-junction | connector | raceway-junction | 1 |  |  |  | [26] |
+| trapeze-raceway-bracket | trapeze | raceway-bracket | 1 |  |  |  | [28] |
+| waterfall-raceway-exit-tube | waterfall | raceway-exit-tube | 1 |  |  |  | [29] |
 
 **Sources**
 
@@ -116,7 +139,14 @@ and installation guides and a project should confirm them against the product it
 16. One radius kit a bend or tee: Legrand, Cablofil installation instructions p. 9; some kits hold the parts for two bends (needs validation, pending)
 17. Two radius kits a cross: Legrand, Cablofil catalog 2025-2026, 90 degree and tee radius kits (needs validation, pending)
 18. NEMA BI 50016 (formerly VE 2): a hold-down clamp each side of the tray at each support (needs validation, pending)
-19. One stand a support (needs validation, pending)
-20. Two anchors a base plate (needs validation, pending)
-21. One fastener a J-hook (needs validation, pending)
-22. Two bolts a waterfall (needs validation, pending)
+19. One strut a support (needs validation, pending)
+20. As at a trapeze: a clamp each side of the tray at each support (needs validation, pending)
+21. One stand a support (needs validation, pending)
+22. Two anchors a base plate (needs validation, pending)
+23. One fastener a J-hook (needs validation, pending)
+24. Two bolts a waterfall (needs validation, pending)
+25. Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)
+26. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)
+27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)
+28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)
+29. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one an exit, as our default (needs validation, pending)

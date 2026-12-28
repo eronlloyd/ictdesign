@@ -1,6 +1,7 @@
 ---
 index: 122
-summary: "what a hall's layout yields, in GPUs, megawatts and white space used, what limited its count, and two layouts side by side: tray fill, cable lengths, walks and floor load, on sheets to hand over."
+group: "Spaces and data halls"
+summary: "what a hall's layout yields, in GPUs, megawatts and where the floor goes, what limited its count, and two layouts side by side: tray fill, cable lengths, walks and floor load, on sheets to hand over."
 ---
 
 # Compare two hall layouts
@@ -39,6 +40,16 @@ White space used (%)                          49.2    cabinets and half their ai
 Cabinets placed                               368     in 457 positions
 Stranded positions                            89      45 beside pods and MDAs, 44 in rows neither uses
 Positions lost to columns                     5       of 462
+Under cabinets (%)                            18.2    33 % at most with these aisles and rows
+In aisles (%)                                 33.4    between the lines
+In corridors (%)                              7.8     between the rows
+Along the walls (%)                           36.0    all outside the rows
+Rows with no cabinet (%)                      4.6     stranded and lost positions
+In reserved areas (%)                         0.0
+Under columns (%)                             0.0
+Floor for each cabinet (m²)                   3.5
+Longer room for more pods (m)                 2.9     then 9 pods fit, before cables
+Length to spare (m)                           3.7     8 pods would still fit
 Fullest tray (%)                              22.3    Corridor 2 backbone tray, tray tier 2
 Tray tiers over their limit                   0       of 45
 MDA A to MDA B (m)                            15.0    nearest cabinets
@@ -75,6 +86,11 @@ What the words mean:
 | White space used | Each cabinet's own floor and half the aisle on either side of it, over the room's floor |
 | Stranded positions | Places for a cabinet that have none: beside a pod or an MDA that didn't need them, or in rows that neither uses |
 | Positions lost to columns | What the same rows would hold with no column in the room, less what they hold |
+| Under cabinets | The floor that cabinets stand on, over the room's floor |
+| Along the walls | All the floor outside the block of rows, from the first line to the last |
+| Rows with no cabinet | Floor in the rows for stranded and lost positions, and gaps kept for posts |
+| Longer room for more pods | How much longer the room must be, along its rows, for another pod to fit |
+| Length to spare | How much shorter it could be and hold as many pods |
 | Fullest tray | The fullest stretch of any tray tier, and where it is |
 | MDA A to MDA B | The gap between their nearest cabinets: how far apart two diverse paths start |
 | Heaviest cabinet and half its aisles | Its weight over its share of the floor, to hold against the floor's rating |
@@ -82,6 +98,36 @@ What the words mean:
 **What limited the count** is tested, not guessed. The most pods the room could hold is worked out again
 without its doors, without its columns and with no limit on the length of a row. Here only the doors
 matter, and not enough to be sure of a ninth pod: "none could pass 9" is a proof, not a layout.
+
+## Where the floor goes
+
+The lines from *Under cabinets* to *Under columns* split the whole floor, so they add up to 100 %. No hall
+gets near 100 % under cabinets, because each row needs an aisle and each pair of rows a corridor. The note
+says the most these sizes allow, in a hall without end: 33 % here, against the 18.2 % this layout has.
+
+Most of the rest of this hall is along its walls. A room holds more pods in steps, when one more set of rows
+fits, so a little more length can be worth more than it looks. This room is 2.9 m short of a ninth pod, and
+3.7 m of its length does nothing for the eight it has. Both are found before any cable is laid, with the
+columns where they are.
+
+[`planning.floor.floor_use`](../reference/planning/floor/floor_use.md) does this for any plan:
+
+```pycon
+>>> from ictdesign.planning.floor.floor_use import floor_use, length_steps, most_cabinet_share
+>>> from ictdesign.planning.floor.pod_fit import fit_pods
+>>> from ictdesign.planning.floor.pods import PodRacks
+>>> from ictdesign.planning.floor.rows import Room, Spacing
+>>> sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
+>>> pod = PodRacks(su=("NET", "GPU1", "GPU2", "GPU3", "GPU4"), sus=8, network=(("SPINE", 4),), mda=8)
+>>> plan = fit_pods(Room(length_mm=46_000, width_mm=26_000), sizes, pod).best
+>>> use = floor_use(plan)
+>>> f"{use.share_pct('cabinets'):.1f} % of the floor, {most_cabinet_share(sizes):.0%} at most"
+'15.0 % of the floor, 33% at most'
+>>> length_steps(plan)
+LengthSteps(pods=6, spare_mm=11700, more_mm=300, more_pods=9)
+```
+
+This empty room of 46 m is only 0.3 m short of three more pods.
 
 ## What was assumed
 
@@ -112,11 +158,21 @@ SUs                                           64     56     -8        A
 GPUs                                          -      -      -
 IT load (MW)                                  -      -      -
 IT load over the white space (kW/m²)          -      -      -
-White space (m²)                              1,300  1,300  0
+White space (m²)                              1,300  1,300  0.0
 White space used (%)                          49.2   43.4   -5.9      A
 Cabinets placed                               368    324    -44       A
 Stranded positions                            89     133    +44       A
 Positions lost to columns                     5      5      0
+Under cabinets (%)                            18.2   16.0   -2.2      A
+In aisles (%)                                 33.4   33.4   0.0
+In corridors (%)                              7.8    7.8    0.0
+Along the walls (%)                           36.0   36.0   0.0
+Rows with no cabinet (%)                      4.6    6.8    +2.2      A
+In reserved areas (%)                         0.0    0.0    0.0
+Under columns (%)                             0.0    0.0    0.0
+Floor for each cabinet (m²)                   3.5    4.0    +0.5      A
+Longer room for more pods (m)                 2.9    2.9    0.0
+Length to spare (m)                           3.7    3.7    0.0
 Fullest tray (%)                              22.3   19.7   -2.6      B
 Tray tiers over their limit                   0      0      0
 MDA A to MDA B (m)                            15.0   17.4   +2.4      B
@@ -204,3 +260,6 @@ it did. Give it the rules to hold the layout to:
 >>> tight.problems[0]
 'Fullest tray is 22.3 %; the limit is at most 20 %. To change it, ask: owner.'
 ```
+
+The floor load here is the heaviest cabinet with half of its aisles.
+[Check a hall's structural loads](structural-loads.md) has the rest: wheels, feet and trays overhead.

@@ -15,6 +15,7 @@ with bend costs, then a nudging pass), in pure Python.
 import heapq
 import math
 from bisect import bisect_left, bisect_right
+from collections.abc import Iterable
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -381,7 +382,7 @@ def s_bend(start: Point, end: Point, radius_mm: float, *, step_deg: float = 5.0)
     return [*out, (float(x1), float(y1))]  # the ends exactly
 
 
-def least_radius_mm(points) -> float:
+def least_radius_mm(points: Iterable[Point]) -> float:
     """The tightest bend along a polyline: the least radius of a circle through three points
     in a row, to the line's center (``math.inf`` for a straight line). A curve drawn as a
     polyline of short steps gives its least radius of curvature.

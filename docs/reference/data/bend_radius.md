@@ -33,19 +33,21 @@ project should confirm against the product it buys.
 
 ## `[[fitting]]`
 
-3 rows.
+4 rows.
 
 | `slug` | `carriers` | `radius_in` | `square` | Source |
 |---|---|---|---|---|
 | tray | [ladder, ventilated, solid, channel] | 12 |  | [1] |
 | runway | [runway] |  | true | [2] |
-| waterfall | [waterfall] | 4 |  | [3] |
+| raceway | [raceway] | 2 |  | [3] |
+| waterfall | [waterfall] | 4 |  | [4] |
 
 **Sources**
 
 1. NEMA BI 50015 (formerly VE 1), Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)
 2. Cable runway (ladder rack) junctions are square unless a radius kit is fitted: typical of makers' runway systems
-3. Typical inside radius of a tray or runway waterfall (radius drop-out) as makers publish it (needs validation, pending)
+3. CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23): a bend radius of 2 in kept throughout the system (needs validation, pending)
+4. Typical inside radius of a tray or runway waterfall (radius drop-out) as makers publish it (needs validation, pending)
 
 ## `[[rule]]`
 

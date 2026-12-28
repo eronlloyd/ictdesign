@@ -111,7 +111,7 @@ class Measure:
 
 
 _MEASURES: dict[str, Measure] = {}
-_OF_CABLES = ("tray_fill_pct", "limit_used_pct", "cable_length_m")
+_OF_CABLES = ("tray_fill_pct", "limit_used_pct", "cable_length_m", "shared_tray_m")
 
 
 def measure(unit: str) -> Callable[[Callable[..., float]], Callable[..., float]]:
@@ -231,6 +231,28 @@ def cable_length_m(study: TrayStudy, assembly: str = "*", stat: str = "max") -> 
     raise RuleError(f"cable_length_m: stat is max, mean or total, not {stat!r}.")
 
 
+@measure("m")
+def shared_tray_m(study: TrayStudy, a: str, b: str) -> float:
+    """The length of tray that carries cables of two groups of racks, such as the trunks of two
+    MDAs, in any tray tier (``planning.floor.diverse_paths``).
+
+    Parameters
+    ----------
+    study
+        The tray study.
+    a, b
+        The names of the racks in each group; ``*`` stands for any letters (``"MDA-A*"``).
+
+    Returns
+    -------
+    float
+        The length in meters; 0 when they share none.
+    """
+    from .diverse_paths import shared_m
+
+    return shared_m(study, a, b)
+
+
 @measure("racks")
 def racks(design: TrayStudy | Layout, name: str = "*") -> float:
     """How many racks stand on the floor.
@@ -335,6 +357,44 @@ def walk_m(design: TrayStudy | Layout, doors: str = "*", way_mm: float = 915,
             more = f" and {len(w.cut_off) - 1} more" if len(w.cut_off) > 1 else ""
             raise RuleError(f"walk_m: no walk reaches the front of {w.cut_off[0]}{more}.")
     return max(w.longest.length_m for w in every)
+
+
+@measure("m")
+def check_in_walk_m(design: TrayStudy | Layout, stat: str = "max", name: str = "Pod *",
+                    way_mm: float = 915) -> float:  # fmt: skip
+    """The walk between the check-in door and a pod (``planning.floor.doors``): to the front of its
+    nearest cabinet.
+
+    Parameters
+    ----------
+    design
+        The layout, or a tray study of one, with its doors' uses.
+    stat
+        ``"max"`` for the farthest pod or ``"mean"`` for the average.
+    name
+        The areas to walk to; ``*`` stands for any letters.
+    way_mm
+        The narrowest way people walk through.
+
+    Returns
+    -------
+    float
+        The walk in meters.
+
+    Raises
+    ------
+    RuleError
+        No door is for check-in, no walk reaches an area, or ``stat`` is unknown.
+    """
+    from .doors import pod_walks
+
+    if stat not in ("max", "mean"):
+        raise RuleError(f"check_in_walk_m: stat is max or mean, not {stat!r}.")
+    try:
+        found = pod_walks(_layout(design), name=name, way_mm=way_mm)
+    except RuleError as e:
+        raise RuleError(f"check_in_walk_m: {e}") from None
+    return found.longest[1].length_m if stat == "max" else found.mean_m
 
 
 @measure("m²")

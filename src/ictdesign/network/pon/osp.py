@@ -55,7 +55,7 @@ runs they feed, one cable to the next. ``network.pon.osp_views`` draws them.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ...problems import Problem as BaseProblem
 from .budget import OntBudget, ont_budgets
@@ -249,14 +249,21 @@ def _leg(site: Site, cable: str, a: str, b: str) -> tuple[float, tuple[str, ...]
 
 def _junction(site: Site, here: str, cable: str, after: str) -> str:
     """Where the run leaves ``cable`` for ``after``: the first place past ``here`` on
-    ``cable`` that ``after`` also passes."""
+    ``cable`` where ``after`` starts or ends, since a cable is spliced on at its end; failing
+    that, the first place past ``here`` that ``after`` also passes."""
     from ...cabling.osp import marks
 
     on = [m.at for m in marks(site, _placement(site, cable))]
-    nxt = {m.at for m in marks(site, _placement(site, after))}
+    theirs = [m.at for m in marks(site, _placement(site, after))]
     if here not in on:
         raise PonError(f"Cable {cable} doesn't pass {here}.")
     i = on.index(here)
+    ends = {theirs[0], theirs[-1]}
+    nxt = set(theirs)
+    for order in (on[i + 1 :], on[:i][::-1]):
+        for place in order:
+            if place in ends:
+                return place
     for order in (on[i + 1 :], on[:i][::-1]):
         for place in order:
             if place in nxt:
@@ -507,7 +514,7 @@ def odns(site: Site, pon: SitePon) -> dict[str, Odn]:
     return out
 
 
-def budgets(site: Site, pon: SitePon, **options) -> dict[str, OntBudget]:
+def budgets(site: Site, pon: SitePon, **options: Any) -> dict[str, OntBudget]:
     """Every ONT's power budget in both directions, against its OLT's class
     (``network.pon.ont_budgets``, which takes the ``options``).
 
@@ -589,7 +596,7 @@ def _halves(n: int) -> tuple[int, int]:
 
 def ladder(site: Site, pon: SitePon, ont: str, *, direction: str = "downstream",
            connectors_per_splitter: int = 2, end_connectors: int = 2,
-           margin_db: float | None = None, **options) -> list[Event]:  # fmt: skip
+           margin_db: float | None = None, **options: Any) -> list[Event]:  # fmt: skip
     """Every loss on the path from the OLT to ``ont``, in order, with the running total: the
     OLT's port and ODF connectors, then for each leg its splices, fiber spans and the next
     splitter (its input connectors, its loss, its output connectors), then the terminal's

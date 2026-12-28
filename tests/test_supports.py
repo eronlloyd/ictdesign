@@ -27,6 +27,7 @@ from ictdesign.supports.strut import (
     profile,
     profiles,
     rod,
+    rods,
     uniform_load_kg,
 )
 from ictdesign.units import in_to_mm, lb_to_kg
@@ -222,3 +223,21 @@ def test_the_bom_and_cut_list_agree():
     assert cut_m == rows["Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted"] == 8.4
     assert rows["Channel nut, 1/2 in"] == rows["Hex bolt, 1/2 in"] == 4
     assert rows["Hex nut, 3/8 in"] == 8 and rows["Beam clamp, 3/8 in rod"] == 4
+
+
+@pytest.mark.parametrize(("tray_in", "channel_in"), [(12, 22), (18, 28), (24, 34), (36, 46)])
+def test_a_trapeze_is_as_long_as_a_makers_kit(tray_in, channel_in):
+    """Eaton's trapeze kits, catalog CA302006EN p. H-13."""
+    f = trapeze("T", [Tier(2700, tray_in * 25.4)], 3600)
+    (strut,) = f.members
+    assert strut.length_mm == pytest.approx(channel_in * 25.4)
+    for rod_, way in zip(f.hangers, (-1, 1), strict=True):
+        past = way * rod_.x_mm - tray_in * 25.4 / 2  # from the tray's side to the rod
+        assert 41.3 < past < 127 and rod_.y_mm == 0, "a clamp fits, and the rod is in the strut"
+
+
+def test_a_rod_names_its_thread():
+    assert [(r.size, r.thread) for r in rods().values()] == [
+        ("1/4", "1/4-20 UNC"), ("3/8", "3/8-16 UNC"), ("1/2", "1/2-13 UNC"),
+        ("5/8", "5/8-11 UNC"), ("3/4", "3/4-10 UNC"),
+    ]  # fmt: skip

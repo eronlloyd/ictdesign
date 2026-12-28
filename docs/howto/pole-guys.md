@@ -1,5 +1,6 @@
 ---
 index: 315
+group: "Outside plant"
 summary: "the pull of a pole line's spans on its dead ends and angles, the groundline moment against each pole's class, down guys at their bearings, the guys' strand and anchors, and the strand map."
 ---
 

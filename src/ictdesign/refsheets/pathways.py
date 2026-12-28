@@ -15,6 +15,7 @@ from ..pathways.components import products
 from ..pathways.conduit import CONDUIT_TYPES, calculate, fill_limit
 from ..pathways.jhooks import hook_count, hook_ratings, size_text, sizes_in
 from ..pathways.sizes import TRADE_SIZES
+from ..precision import fmt
 from ..units import in_to_mm
 from .data import DataTable, Field, Value
 from .data import Row as DataRow
@@ -79,7 +80,7 @@ def support_rows() -> list[tuple[str, ...]]:
             out.append((f"{size_text(size)} J-hook",
                         f"{p.spacing_m:.2f} m ({p.spacing_m / 0.3048:.0f} ft)",
                         *(str(hook_count(size, c)) for c in HOOK_CABLES),
-                        f"{min(h.load_kg for h in rated):.1f} kg",
+                        fmt(min(h.load_kg for h in rated), "kg"),
                         ", ".join(MAKERS[h.maker] for h in rated)))  # fmt: skip
     return out
 
@@ -162,7 +163,7 @@ def horizontal_pathways() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="horizontal-pathways",
-        revision=3,  # every J-hook size, with its count and load
+        revision=5,  # r5: every J-hook size, with its count and load
         title="Horizontal pathways: how many cables fit in a conduit",
         lede=(
             f"A conduit takes {fill_limit(1):.0%} of its area for one cable, {fill_limit(2):.0%} "

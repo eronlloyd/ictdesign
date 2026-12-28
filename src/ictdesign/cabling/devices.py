@@ -40,6 +40,7 @@ import csv
 import io
 from dataclasses import dataclass, field
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ..copper.poe import Port, Switch, pse_type
 from ..data import rows
@@ -49,6 +50,10 @@ from ..identifiers import IdentifierError
 from ..identifiers import Port as PortId
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Layout
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..power.poe import BudgetResult
+
 
 __all__ = ["KINDS", "MOUNTINGS", "USE_OF", "DeviceError", "DeviceType", "device_types",
            "device_type", "Device", "AccessSwitch", "Service", "services", "device_space",
@@ -365,7 +370,7 @@ def services(layout: Layout, *, rules: str = "commercial") -> list[Service]:
 
 def poe_budget(
     layout: Layout, *, method: str = "class", cord_m: float = CORD_M, rules: str = "commercial"
-):
+) -> "dict[str, BudgetResult]":
     """Each switch's PoE budget from the model: ``power.poe.budget`` over the devices patched
     to it (``services``), each port's cable its estimated link length (90 m where the link
     can't be placed) plus ``cord_m`` of cords.

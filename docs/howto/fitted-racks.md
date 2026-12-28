@@ -1,5 +1,6 @@
 ---
 index: 115
+group: "Spaces and data halls"
 summary: "a whole rack built from rack-scale parts: its bill of materials, busbar current, checks, front and solid views."
 ---
 

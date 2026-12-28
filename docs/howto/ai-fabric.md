@@ -1,5 +1,6 @@
 ---
 index: 290
+group: "Networks and PON"
 summary: "a rail-optimized fabric after NVIDIA's DGX SuperPOD, checked against its published counts, with the fiber it lights between tiers and racks."
 ---
 

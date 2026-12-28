@@ -25,6 +25,7 @@ reports, item by item, whether the interface works over it:
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cache
 
@@ -218,11 +219,18 @@ def _fiber_db(spans, nm: float) -> float:
     "splice_loss_db",
     "outage_probability",
 )
-def assess(iface: str | Interface, spans, *, connections: int = 0, splices: int = 0,
-           other_loss_db: float = 0.0, margin_db: float = 0.0,
-           connection_loss_db: float = PLANNING_CONNECTION_DB,
-           splice_loss_db: float = PLANNING_SPLICE_DB,
-           outage_probability: float = OUTAGE_PROBABILITY) -> Assessment:  # fmt: skip
+def assess(
+    iface: str | Interface,
+    spans: Sequence[Span],
+    *,
+    connections: int = 0,
+    splices: int = 0,
+    other_loss_db: float = 0.0,
+    margin_db: float = 0.0,
+    connection_loss_db: float = PLANNING_CONNECTION_DB,
+    splice_loss_db: float = PLANNING_SPLICE_DB,
+    outage_probability: float = OUTAGE_PROBABILITY,
+) -> Assessment:
     """Whether ``iface`` works over a link of ``spans`` with ``connections`` mated pairs,
     ``splices``, ``other_loss_db`` (splitters, filters) and ``margin_db``.
 

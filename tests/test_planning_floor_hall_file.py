@@ -7,6 +7,7 @@ import pytest
 
 from ictdesign import serialize
 from ictdesign.cli import main
+from ictdesign.pathways.racking import check_racking
 from ictdesign.planning.floor.hall_file import example, load, write_example
 from ictdesign.planning.floor.rules import RuleError
 from ictdesign.planning.floor.search import search
@@ -183,6 +184,43 @@ def test_equipment_is_checked_and_drawn_when_the_file_asks(folder):
     assert "The floor has no rolling load: Crate puts up to 5.9 kN on one wheel." in data["notes"]
     drawn = (folder / "out" / "layout-1.svg").read_text()
     assert f"Crate: {far.length_m:.1f} m from {door}" in drawn
+
+
+def test_racking_goes_up_when_the_file_asks(folder):
+    table = """[containment]
+aisle = "cold"
+[racking]
+bay_cabinets = [6]
+[search]
+keep = 2"""
+    file = edit(folder, "[search]", table)
+    out = folder / "out"
+    code, said, _ = run(file, "-o", out, "--quiet", "--json")
+    assert code == 0
+    data = json.loads(said)
+    first = data["layouts"][0]
+    assert "a post every 6 cabinets" in first["start"]
+    steel = first["racking"]
+    assert (steel["frame"], steel["hung"]) == ("corridor", 0)
+    [note] = [n for n in data["notes"] if n.startswith("racking")]
+    assert f"in 1 frame on {steel['posts']} posts" in note
+    built = serialize.load(out / "layout-1.json")
+    assert sum(len(r.posts) for r in built.racking) == steel["posts"]
+    assert not [p for _, r in check_racking(built) for p in r.problems]
+    assert "Steel (kg)" in run(file, "-o", out, "--quiet")[1]
+
+
+def test_a_layout_no_racking_works_for_says_so(folder, monkeypatch):
+    def none(plans, place, want):
+        raise RuleError("No racking works. The nearest: a beam sags.")
+
+    monkeypatch.setattr("ictdesign.planning.floor.hall_file.best_racking", none)
+    file = edit(folder, "[search]", "[racking]\nbay_cabinets = [6]\n[search]\nkeep = 1")
+    code, said, _ = run(file, "--quiet", "--json")
+    data = json.loads(said)
+    assert code == 0 and data["layouts"][0]["racking"] is None
+    assert "layout 1: No racking works. The nearest: a beam sags." in data["notes"]
+    assert "none works" in run(file, "--quiet")[1]
 
 
 def test_equipment_by_a_door_that_is_not_there(folder):

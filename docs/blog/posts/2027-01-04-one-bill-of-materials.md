@@ -78,7 +78,7 @@ cord:A1-B1/cable:1 3
     1 each generic:ladder-12x4-bend-90      element
     4 each generic:plug-lc-upc              accessory
     3 each generic:splice-plate-kit         accessory
-2.274 m    generic:strut-41x41-12ga-slotted accessory
+2.794 m    generic:strut-41x41-12ga-slotted accessory
 6.913 m    generic:rod-3-8                  accessory
    10 each generic:hold-down-clip           accessory
    24 each generic:splice-bolt              hardware

@@ -14,7 +14,8 @@ route (#534).
 
 * ``EPS`` (1e-9, relative to the limit, absolute below 1): float noise. A computed value
   within it of a limit is at the limit, so a fill that comes out at 40.000000000001 % of a
-  40 % limit passes. Use ``within``, ``at_least`` and ``close``.
+  40 % limit passes. Use ``within``, ``at_least`` and ``close``, and
+  ``round_up`` and ``round_down`` to count whole parts.
 * ``COINCIDENT_MM`` (1e-6 mm, a nanometer): two points this close are one point, in plans,
   routes, solids and drawings (``spaces``, ``pathways.routing``, ``draw``). Where geometry is
   snapped, as wall openings, door swings, route crossings and section hits are, it is rounded to
@@ -114,6 +115,25 @@ def close(a: float, b: float, eps: float = EPS) -> bool:
     return math.isclose(a, b, rel_tol=eps, abs_tol=eps)
 
 
+def round_up(value: float) -> int:
+    """The least whole number that covers ``value``, float noise forgiven: how many modules,
+    supports or steps it takes.
+
+    >>> round_up(3.0000000001), round_up(3.01)
+    (3, 4)
+    """
+    return math.ceil(value - EPS)
+
+
+def round_down(value: float) -> int:
+    """The most whole steps that fit in ``value``, float noise forgiven.
+
+    >>> round_down(2.9999999999), round_down(2.99)
+    (3, 2)
+    """
+    return math.floor(value + EPS)
+
+
 def coincident(p: tuple[float, ...], q: tuple[float, ...], tol_mm: float = COINCIDENT_MM) -> bool:
     """Whether two points (in mm) are one point."""
     return math.dist(p, q) <= tol_mm
@@ -146,19 +166,25 @@ def reported(value: float, name: str) -> float:
     return round(value, decimals(name)) + 0.0
 
 
-def fmt(value: float, name: str, unit: bool = True) -> str:
+def fmt(value: float, name: str, unit: bool = True, commas: bool = False, *,
+        places: int | None = None) -> str:  # fmt: skip
     """``value`` written as a quantity named ``name`` is reported, with its unit after it
     (``"3.14 dB"``) unless ``unit`` is false. It is rounded to the decimals its unit calls for
     and written without trailing zeros, so a computed value reads like the limit beside it.
+    ``commas`` groups the thousands, for sheets and reports. ``places`` rounds to other decimals
+    than the unit's, such as a fill to a whole percent on a crowded plan.
 
+    >>> fmt(87.6, "fill_pct", places=0)
+    '88 %'
+    >>> fmt(6800.0, "mass_kg", commas=True)
+    '6,800 kg'
     >>> fmt(5200.0, "load_w"), fmt(160, "load_kw"), fmt(5.6364, "drop_pct"), fmt(0.4, "loss_db")
     ('5200 W', '160 kW', '5.6 %', '0.4 dB')
     """
-    text = f"{reported(value, name):.{decimals(name)}f}"
+    digits = decimals(name) if places is None else places
+    text = f"{round(value, digits) + 0.0:{',' if commas else ''}.{digits}f}"
     if "." in text:
         text = text.rstrip("0").rstrip(".")
-    if text == "-0":
-        text = "0"
     u = UNIT_TEXT.get(unit_of(name), "")
     if not unit or not u:
         return text

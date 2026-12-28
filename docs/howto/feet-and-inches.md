@@ -1,5 +1,6 @@
 ---
 index: 345
+group: "Drawings and sheets"
 summary: "type a length in any unit, and show a sheet set's dimensions and schedules in feet and inches while the design stays metric."
 ---
 

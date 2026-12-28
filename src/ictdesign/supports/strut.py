@@ -52,7 +52,8 @@ class SupportError(ICTDesignError):
 class Profile:
     """A strut channel: its size, weight, section about the axis it bends on under a downward
     load, and allowable bending moment (``moment_n_m``). ``double`` is two channels welded back
-    to back, and ``weld_kg`` the most uniform load their welds take on one span."""
+    to back, and ``weld_kg`` the most uniform load their welds take on one span. ``material`` is
+    ``steel`` or ``fiberglass``, which doesn't conduct (``dielectric``)."""
 
     slug: str
     name: str
@@ -65,8 +66,19 @@ class Profile:
     inertia_mm4: float
     moment_n_m: float
     weld_kg: float | None
+    material: str
     lateral_factors: tuple[float, ...]
     source: str
+
+    @property
+    def dielectric(self) -> bool:
+        """Whether it doesn't conduct electricity."""
+        return self.material != "steel"
+
+    @property
+    def modulus_mpa(self) -> float:
+        """Its material's modulus of elasticity."""
+        return modulus_mpa(self.material)
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +90,14 @@ class Rod:
     diameter_mm: float
     load_kg: float
     weight_kg_per_m: float
+    threads_per_in: int
     source: str
+
+    @property
+    def thread(self) -> str:
+        """Its thread, coarse as all-thread rod is unless asked for otherwise: ``3/8-16 UNC``.
+        Its nuts and anchors must have the same."""
+        return f"{self.size}-{self.threads_per_in} UNC"
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,12 +144,12 @@ def profiles() -> dict[str, Profile]:
     return {
         s: Profile(
             s, r["name"], round(in_to_mm(r["height_in"]), 1), round(in_to_mm(r["width_in"]), 1),
-            round(in_to_mm(r["thickness_in"]), 2), r["gauge"], r["double"],
+            round(in_to_mm(r["thickness_in"]), 2), r.get("gauge", 0), r["double"],
             round(lb_per_ft_to_kg_per_m(r["weight_lb_per_ft"]), 3),
             round(r["inertia_in4"] * in_to_mm(1) ** 4),
             round(lbf_to_n(r["moment_lb_in"]) * in_to_mm(1) / 1000, 1),
             round(lb_to_kg(r["weld_load_lb"]), 1) if "weld_load_lb" in r else None,
-            tuple(r["lateral_factors"]), r["source"],
+            r.get("material", "steel"), tuple(r["lateral_factors"]), r["source"],
         )
         for s, r in by_slug("strut", "profile").items()
     }  # fmt: skip
@@ -147,7 +166,8 @@ def rods() -> dict[str, Rod]:
     return {
         s: Rod(s, r["name"], round(in_to_mm(r["diameter_in"]), 2),
                round(lb_to_kg(r["load_lb"]), 1),
-               round(lb_to_kg(r["weight_lb_per_100ft"]) / ft_to_m(100), 3), r["source"])
+               round(lb_to_kg(r["weight_lb_per_100ft"]) / ft_to_m(100), 3), r["threads_per_in"],
+               r["source"])
         for s, r in by_slug("strut", "rod").items()
     }  # fmt: skip
 
@@ -226,9 +246,10 @@ def sag_ratio_default() -> float:
     return by_slug("strut", "deflection")["span-over"]["ratio"]
 
 
-def modulus_mpa() -> float:
-    """Steel's modulus of elasticity."""
-    return psi_to_mpa(by_slug("strut", "material")["steel"]["modulus_psi"])
+def modulus_mpa(material: str = "steel") -> float:
+    """A strut material's modulus of elasticity: ``steel`` or ``fiberglass``."""
+    found = _find("strut material", by_slug("strut", "material"), material)
+    return psi_to_mpa(found["modulus_psi"])
 
 
 def uniform_load_kg(p: str | Profile, span_mm: float, *, hole: str = "solid",
@@ -265,5 +286,5 @@ def uniform_load_kg(p: str | Profile, span_mm: float, *, hole: str = "solid",
         loads.append(p.weld_kg)
     if ratio is not None:
         # 5 W L^3 / 384 E I = L / ratio
-        loads.append(384 * modulus_mpa() * p.inertia_mm4 / (5 * ratio * span_mm**2) / G_N_PER_KG)
+        loads.append(384 * p.modulus_mpa * p.inertia_mm4 / (5 * ratio * span_mm**2) / G_N_PER_KG)
     return round(min(loads), 1)

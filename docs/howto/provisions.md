@@ -1,5 +1,6 @@
 ---
 index: 301
+group: "Automation and agents"
 summary: "requirements and recommendations as provisions, a clause broken out into points, a design assessed with its deviations, and the coverage matrix on a sheet."
 ---
 

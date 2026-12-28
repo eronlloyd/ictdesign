@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .. import __release_date__, __version__
 from .._compat import alias, keywords
@@ -36,6 +36,7 @@ from ..draw import (
     MUTED,
     PAPER,
     Drawing,
+    Group,
     Line,
     Meta,
     Rect,
@@ -53,6 +54,7 @@ from .data import DataSheetError, DataTable, Row
 
 CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
 CREDIT_URL = "https://www.ictdesign.dev/"  # where the footer's credit links to
+LOGO_UNITS = 34.0  # the footer logo's width in layout units: 27 mm on a letter page
 LICENSE = "CC BY 4.0"  # generated sheet content; the code is Apache-2.0 (LICENSE-sheets.md)
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 YEAR = __release_date__[:4]  # the release's year, so a sheet doesn't change with the clock
@@ -105,6 +107,35 @@ def notice(year: str = YEAR, holder: str = CREDIT, *, license: str = LICENSE) ->
     '© 2026 ictdesign.dev · CC BY 4.0'
     """
     return f"© {year} {holder} · {license}"
+
+
+def place_logo(d: Drawing, x: float, middle: float, width: float, styles: dict[str, Style], *,
+               dark: bool = False) -> None:  # fmt: skip
+    """Add the ictdesign.dev logo to a footer, linking to the site.
+
+    Parameters
+    ----------
+    d
+        The page the logo goes on, on its ``frame`` layer.
+    x, middle
+        The logo's left edge, and the height it is centered on.
+    width
+        The logo's width.
+    styles
+        The page's styles, which take the logo's.
+    dark
+        The logo's version for a dark ground.
+    """
+    from ..draw.logos import ictdesign_logo
+    from ..draw.sheets import fold
+
+    logo = ictdesign_logo(dark=dark)
+    vx, vy, vw, vh = logo.view
+    k = width / vw
+    place = translate(x, middle - vh * k / 2) @ scale(k) @ translate(-vx, -vy)
+    shapes = tuple(replace(it, layer="frame") for it in fold(logo, place, styles))
+    d.add(Group(shapes, title=f"{CREDIT}: the library that drew this",
+                meta=Meta(href=CREDIT_URL)))  # fmt: skip
 
 
 class ReferenceSheetError(ICTDesignError, ValueError):
@@ -337,14 +368,15 @@ class ReferenceSheet:
         foot = h - m + 3 * u
         d.add(Line(m, foot - 5.5 * u, w - m, foot - 5.5 * u, stroke="#d6d5cf", width=0.3 * u,
                    layer="frame"))  # fmt: skip
-        d.add(Text(m, foot, f"{credit(version)}  ·  {self.notice_text(year)}", 3.2 * u,
-                   color=MUTED, anchor="start", valign="bottom", layer="frame",
-                   title=f"{CREDIT}: the library that drew this sheet",
-                   meta=Meta(href=CREDIT_URL)))  # fmt: skip
+        place_logo(d, m, foot + 0.95 * u, LOGO_UNITS * u, styles)
+        said = foot + 2.4 * u  # the footer's text stands on the logo's baseline
+        d.add(Text(m + (LOGO_UNITS + 4) * u, said, f"{version}  ·  {self.notice_text(year)}",
+                   3.2 * u, color=MUTED, anchor="start", valign="bottom",
+                   layer="frame"))  # fmt: skip
         label = f"{self.kind}: {self.slug} · r{self.revision}"
         if self.pages > 1:
             label += f" · page {number} of {self.pages}"
-        d.add(Text(w - m, foot, label, 3.2 * u, color=MUTED, anchor="end", valign="bottom",
+        d.add(Text(w - m, said, label, 3.2 * u, color=MUTED, anchor="end", valign="bottom",
                    layer="frame"))  # fmt: skip
         y = foot - 9 * u
         blocks: list[tuple[str, str, float]] = []  # text, color, size, from the bottom up

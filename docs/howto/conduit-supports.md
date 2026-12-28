@@ -1,5 +1,6 @@
 ---
 index: 162
+group: "Pathways"
 summary: "the clamps, hangers and clips that hold a conduit by the load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC run needs."
 ---
 

@@ -15,7 +15,8 @@ discipline of its own, not a kind of network.
 
 ## What 0.6 covers
 
-The package covers the two phases of the plan for 0.6: openings and their hardware, and video.
+The package covers openings and their hardware, video, access control, intrusion detection and
+the perimeter.
 
 | The designer works out | The library |
 | --- | --- |
@@ -27,6 +28,14 @@ The package covers the two phases of the plan for 0.6: openings and their hardwa
 | Each camera's coverage on the plan, cut short behind walls, the share of a room served at a task and its gaps | [`security.coverage`](../reference/security/coverage.md) |
 | Whether the light lets each camera serve its task, in color, monochrome or by its own infrared | [`security.lighting`](../reference/security/lighting.md) |
 | Recording storage over the retention, a recorder's usable capacity after RAID, and the streams' load on its uplink | [`security.recording`](../reference/security/recording.md) |
+| Readers and their links, the points each door takes, and whether the controllers hold them | [`security.access`](../reference/security/access.md) |
+| Lock power supplies, their standby batteries, and the voltage left at each lock | [`security.lock_power`](../reference/security/lock_power.md), with the loads of [`security.locks`](../reference/security/locks.md) |
+| Each door's conductors, cables and wiring detail | [`security.wiring`](../reference/security/wiring.md) |
+| The system floor by floor as a riser, with its hosts, VLANs and NetBox objects | [`security.riser`](../reference/security/riser.md) |
+| Intrusion zones, partitions, panel capacity, delays and motion sensor coverage | [`security.intrusion`](../reference/security/intrusion.md) |
+| Fence zones, gates, vehicle barriers, clear zones and standoff | [`security.perimeter`](../reference/security/perimeter.md) |
+| Whether a response force can interrupt an adversary on a path | [`security.analysis`](../reference/security/analysis.md) |
+| Doors, devices and the perimeter in a building model | [`security.ifc`](../reference/security/ifc.md) |
 | The door plan, door schedule, hardware sets and camera schedule, as sheets and CSV | [`security.sheets`](../reference/security/sheets.md) |
 
 Each check returns problems, not prose, in the one `Problem` shape the rest of the library
@@ -64,13 +73,18 @@ not modeled yet.
 - [Cover a lobby with cameras](../howto/camera-coverage.md): cameras chosen, mounted and
   placed, coverage checked and drawn, the light and the recorder checked, and the camera
   schedule.
-- The [door hardware](../resources/reference-sheets.md#physical-security-and-av) and DORI reference
+- [Draw a perimeter security plan](../howto/perimeter-plan.md): the fence in detection zones,
+  gates, crash-rated barriers, clear zones and standoff, checked and drawn.
+- [Put security devices on their own VLANs](../howto/security-vlans.md): the riser, and the
+  controllers and cameras in the site's address plan and NetBox.
+- The [door hardware](../resources/reference-sheets.md#physical-security-and-av), DORI,
+  [door wiring](../resources/reference-sheets.md#a-door-wired-devices-conductors-and-lock-power) and
+  [vehicle barrier](../resources/reference-sheets.md#vehicle-barrier-ratings-what-m50-p1-means) reference
   sheets, on one page each.
 - The [API reference](../reference/security/index.md), module by module.
 
 ## What's next
 
-0.7 brings the package into the 2D and 3D models and the drawing set, and adds access control
-(readers, lock power and its standby, panel loading, wiring details and the riser), then
-intrusion and perimeter detection. The plan is on the [roadmap](../roadmap.md) and in
+0.7 refines the package and brings it further into the 2D and 3D models and the drawing set.
+The plan is on the [roadmap](../roadmap.md) and in
 [#412](https://github.com/eronlloyd/ictdesign/issues/412).

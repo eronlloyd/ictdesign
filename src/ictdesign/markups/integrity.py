@@ -53,6 +53,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from .read import _Frame, _numbers, _open, _pdfium, _pypdf, pdf_date
 
@@ -173,7 +174,7 @@ def _shape(raw, obj, m) -> tuple:
     )
 
 
-def raw_matrix(raw, obj):
+def raw_matrix(raw: Any, obj: Any) -> tuple[float, ...]:
     fs = raw.FS_MATRIX()
     if not raw.FPDFPageObj_GetMatrix(obj, ctypes.byref(fs)):
         return (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)

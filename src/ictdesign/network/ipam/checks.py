@@ -33,6 +33,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import combinations
 
+from ...precision import fmt
 from ...problems import Problem as BaseProblem
 from ...problems import errors, warnings
 from .plan import Plan, Subnet, prefix_for, usable_hosts
@@ -184,7 +185,7 @@ def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
         and 100 * s.hosts > full_pct * (capacity := max(usable - s.reserved, 1))
     ):
         out.append(Problem(
-            "full", f"{_who(s)} {s.hosts} hosts take {100 * s.hosts / capacity:.0f} % "
+            "full", f"{_who(s)} {s.hosts} hosts take {fmt(100 * s.hosts / capacity, 'pct')} "
             f"of {net}, past {full_pct:g} %; leave room to grow.", (s.name,), "warning",
         ))  # fmt: skip
 

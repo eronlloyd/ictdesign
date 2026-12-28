@@ -12,7 +12,7 @@ that a project should confirm against the product it buys (needs validation, pen
 
 ## `[[section]]`
 
-6 rows.
+7 rows.
 
 | `slug` | `carriers` | `length_in` | Source |
 |---|---|---|---|
@@ -22,6 +22,7 @@ that a project should confirm against the product it buys (needs validation, pen
 | runway | [runway] | 120 | [4] |
 | wireway | [wireway] | 120 | [5] |
 | conduit | [conduit] | 120 | [6] |
+| raceway | [raceway] | 72 | [7] |
 
 **Sources**
 
@@ -31,3 +32,4 @@ that a project should confirm against the product it buys (needs validation, pen
 4. Cable runway (ladder rack) straight sections of 10 ft: typical of makers' catalogs (needs validation, pending)
 5. Lay-in wireway straight sections of up to 10 ft: typical of makers' catalogs (needs validation, pending)
 6. Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025), and Cantex, full line PVC electrical product catalog (2024): EMT, rigid and PVC conduit in 10 ft lengths (needs validation, pending)
+7. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 8: straight sections 6 ft long; Panduit, FiberRunner 12x4: 6 ft or 2 m, and 10 ft in some sizes (needs validation, pending)

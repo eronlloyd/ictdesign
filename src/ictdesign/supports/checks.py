@@ -2,23 +2,24 @@
 
 ``analyze`` takes a ``Frame`` and the ``Load``s on its members, and follows them up through
 joints and rods to the structure. Each member is worked out as one continuous beam on all its
-supports, so a middle hanger gets its full share, and an end past a hanger is a cantilever:
+supports, so a middle hanger gets its full share, and an end past a hanger is a cantilever. A
+support that would have to push down goes slack, and the member is worked out on the others:
 
 >>> from ictdesign.supports.frames import Tier, trapeze
 >>> t = trapeze("T1", [Tier(3000, 600)], top_mm=4000)
->>> r = analyze(t, [Load("tier-1", 90, 75, 675)])
+>>> r = analyze(t, [Load("tier-1", 90, 127, 727)])
 >>> [(a.name, a.load_kg, a.rated_kg) for a in r.anchors]
-[('rod-1', 46.5, 149.7), ('rod-2', 46.5, 149.7)]
+[('rod-1', 46.7, 149.7), ('rod-2', 46.7, 149.7)]
 >>> r.problems
 ()
 
 An overloaded part is a ``Problem`` that says by how much:
 
->>> r = analyze(t, [Load("tier-1", 320, 75, 675)])
+>>> r = analyze(t, [Load("tier-1", 320, 127, 727)])
 >>> for p in r.problems:
 ...     print(p)
-error (anchor-load): rod-1: the beam clamp holds 161.5 kg, over its 149.7 kg rating.
-error (anchor-load): rod-2: the beam clamp holds 161.5 kg, over its 149.7 kg rating.
+error (anchor-load): rod-1: the beam clamp holds 161.7 kg, over its 149.7 kg rating.
+error (anchor-load): rod-2: the beam clamp holds 161.7 kg, over its 149.7 kg rating.
 
 Checked: each member's bending (with its holes and its length between supports, unless it is
 ``braced``), sag, and the welds of a double channel; channel nuts in pull-out; rods and anchors
@@ -42,7 +43,6 @@ from .strut import (
     anchor,
     hole_factor,
     lateral_factor,
-    modulus_mpa,
     nut,
     rod,
     sag_ratio_default,
@@ -272,8 +272,18 @@ def analyze(frame: Frame, loads: Iterable[Load], *, sag_ratio: float | None = No
             raise SupportError(f"{frame.name}: {m.name} is held twice at one point.")
         s = m.section
         own = (0.0, m.length_mm, s.weight_kg_per_m / 1000 * G_N_PER_KG)
-        beam = _beam(m.length_mm, modulus_mpa() * s.inertia_mm4, at, points[m.name],
-                     [own, *spreads[m.name]])  # fmt: skip
+        while True:
+            beam = _beam(m.length_mm, s.modulus_mpa * s.inertia_mm4, at, points[m.name],
+                         [own, *spreads[m.name]])  # fmt: skip
+            up = [(n, i) for i, n in enumerate(beam.reactions_n)
+                  if not at_least(n / G_N_PER_KG, 0)]  # fmt: skip
+            if not up or len(at) < 3:
+                break
+            # What hangs a member can't push it down: it goes slack, and the others do without it.
+            slack = min(up)[1]
+            if holds[slack].joint is None and holds[slack].to not in tension:
+                seats[holds[slack].to] = 0.0
+            del holds[slack], at[slack]
         for hold, n in zip(holds, beam.reactions_n, strict=True):
             name = hold.to
             if not at_least(n / G_N_PER_KG, 0):
@@ -368,11 +378,11 @@ def anchor_schedule(placed: Iterable[tuple[FrameResult, Placement]]) -> list[tup
     frame's anchors moved to where the frame is placed.
 
     >>> from ictdesign.supports.frames import Tier, trapeze
-    >>> r = analyze(trapeze("T1", [Tier(3000, 600)], 4000), [Load("tier-1", 90, 75, 675)])
+    >>> r = analyze(trapeze("T1", [Tier(3000, 600)], 4000), [Load("tier-1", 90, 127, 727)])
     >>> for row in anchor_schedule([(r, Placement(10000, 5000))]):
     ...     print(row)
-    ('T1', 'rod-1', 'Beam clamp', 9655, 5000, 4000, 46.5, 149.7)
-    ('T1', 'rod-2', 'Beam clamp', 10345, 5000, 4000, 46.5, 149.7)
+    ('T1', 'rod-1', 'Beam clamp', 9603, 5000, 4000, 46.7, 149.7)
+    ('T1', 'rod-2', 'Beam clamp', 10397, 5000, 4000, 46.7, 149.7)
     """
     out = []
     for r, at in placed:

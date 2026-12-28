@@ -97,7 +97,7 @@ def substitute_rows() -> list[tuple[str, str]]:
             for x in listings()]  # fmt: skip
 
 
-def listings_drawing():
+def listings_drawing() -> Drawing:
     """The grid, and beside it what may replace each listing."""
     rows = substitute_rows()
     half = (len(rows) + 1) // 2
@@ -159,4 +159,5 @@ def cable_listings() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(listing_table(),),
         category="Standards and units",
+        revision=3,  # r3: IBM Plex and the new logo
     )

@@ -1,5 +1,6 @@
 ---
 index: 392
+group: "A/V"
 summary: "coverage circles at ear height, spacing patterns on square and hexagonal grids, the direct level at every listener, a coverage plot, and taps."
 ---
 

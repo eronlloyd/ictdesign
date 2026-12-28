@@ -1,5 +1,6 @@
 ---
 index: 220
+group: "Networks and PON"
 summary: "core, distribution and access switches or a leaf-spine fabric, with oversubscription, redundancy and VLANs checked."
 ---
 

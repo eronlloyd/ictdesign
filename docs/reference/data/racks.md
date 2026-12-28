@@ -48,6 +48,12 @@ Layout.check warns that a 3D export uses a derived height. Give outer_height for
 product you buy.
 ```
 
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {side_edge_mm = an Open Rack's front cable zone is at the frame's side, end_e… |
+
 ## `[[role]]`
 
 7 rows.
@@ -66,17 +72,46 @@ product you buy.
 
 1. ictdesign
 
+## `[[openings]]`
+
+3 rows.
+
+| `slug` | `width_mm` | `depth_mm` | `side_edge_mm` | `end_edge_mm` | `ends` | `takes` | Source |
+|---|---|---|---|---|---|---|---|
+| corners | 100 | 225 | 40 | 40 | [front, rear] | [telecom, power, coolant] | [1] |
+| ocp-front | 28.3 | 110 | 0 | 0 | [front] | [telecom] | [2] |
+| ocp-rear | 100 | 200 | 40 | 40 | [rear] | [power, coolant] | [3] |
+
+**Sources**
+
+1. Chatsworth Products, EuroFrame Gen 2 data sheet: four brush-covered openings of 100 x 225 mm in the top panel, one in each corner; the edges are an ictdesign.dev estimate (needs validation, pending)
+2. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 7.7.5: openings in the rack's top for cables to pass; the text gives no size, so ictdesign.dev makes them the size of the front cable zone under them (needs validation, pending)
+3. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), section 7.7.4: passages at the top and the bottom for four power cables with connector housings up to 68 x 24 mm; rear for power after the OCP colocation facility guidelines, Appendix F. Their size, their place and coolant hoses sharing them are ictdesign.dev estimates (needs validation, pending)
+
+## `[[managers]]`
+
+1 row.
+
+| `slug` | `width_mm` | `depth_mm` | `face` | `outside` | `inset_mm` | Source |
+|---|---|---|---|---|---|---|
+| ocp-front-zone | 28.3 | 110 | front | false | 0 | [1] |
+
+**Sources**
+
+1. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 7.7.1 and 12.4: a cable zone at each side of the front, with 3090 mm² for cables a side. Width from the 600 mm frame less the 543.4 mm between its inner vertical members (Open Rack V3 Base Specification, Revision 1.1, figure 6.1.1), halved; depth from the area over that width (ictdesign.dev, needs validation, pending)
+
 ## `[[rack_type]]`
 
-5 rows.
+6 rows.
 
-| `slug` | `model` | `form_factor` | `width` | `u_height` | `max_weight_kg` | `mounting_depth_mm` | `outer_width_mm` | `outer_height_mm` | `outer_depth_mm` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|
-| generic-2-post-45u | 2-post rack, 45U | 2-post-frame | 19 | 45 | 450 |  |  |  |  | [1] |
-| generic-4-post-42u | 4-post open frame, 42U | 4-post-frame | 19 | 42 | 900 | 750 |  |  |  | [2] |
-| generic-cabinet-42u-600x1070 | Cabinet, 42U, 600 × 1070 mm | 4-post-cabinet | 19 | 42 | 1000 | 750 | 600 | 2000 | 1070 | [3] |
-| generic-cabinet-45u-800x1200 | Cabinet, 45U, 800 × 1200 mm | 4-post-cabinet | 19 | 45 | 1300 | 900 | 800 | 2130 | 1200 | [4] |
-| generic-wall-cabinet-12u | Wall cabinet, 12U | wall-cabinet | 19 | 12 | 60 | 350 | 600 | 635 | 450 | [5] |
+| `slug` | `model` | `form_factor` | `width` | `u_height` | `max_weight_kg` | `mounting_depth_mm` | `outer_width_mm` | `outer_height_mm` | `outer_depth_mm` | `openings` | `unit_mm` | `managers` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| generic-2-post-45u | 2-post rack, 45U | 2-post-frame | 19 | 45 | 450 |  |  |  |  |  |  |  | [1] |
+| generic-4-post-42u | 4-post open frame, 42U | 4-post-frame | 19 | 42 | 900 | 750 |  |  |  |  |  |  | [2] |
+| generic-cabinet-42u-600x1070 | Cabinet, 42U, 600 × 1070 mm | 4-post-cabinet | 19 | 42 | 1000 | 750 | 600 | 2000 | 1070 | [corners] |  |  | [3] |
+| generic-cabinet-45u-800x1200 | Cabinet, 45U, 800 × 1200 mm | 4-post-cabinet | 19 | 45 | 1300 | 900 | 800 | 2130 | 1200 | [corners] |  |  | [4] |
+| ocp-orv3-44ou | Open Rack V3, 44 OU, 600 × 1068 mm | 4-post-frame | 21 | 44 | 1400 |  | 600 | 2286 | 1068 | [ocp-front, ocp-rear] | 48 | ocp-front-zone | [5] |
+| generic-wall-cabinet-12u | Wall cabinet, 12U | wall-cabinet | 19 | 12 | 60 | 350 | 600 | 635 | 450 |  |  |  | [6] |
 
 **Sources**
 
@@ -84,7 +119,8 @@ product you buy.
 2. Generic: EIA/ECA-310 19 in rails; typical load rating of a 4-post open frame
 3. Generic: EIA/ECA-310 19 in rails; common server cabinet size and static load rating
 4. Generic: EIA/ECA-310 19 in rails; common network cabinet size and static load rating
-5. Generic: EIA/ECA-310 19 in rails; common wall cabinet size and load rating
+5. OCP Meta Open Rack Frame V3 Specification, Revision 1.3 (3 June 2024), sections 6.1 and 6.2: 44 OU of 48 mm, 600 x 1068 x 2286 mm, 1400 kg
+6. Generic: EIA/ECA-310 19 in rails; common wall cabinet size and load rating
 
 ## `[[device_type]]`
 

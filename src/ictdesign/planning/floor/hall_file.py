@@ -5,14 +5,45 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 
 * ``rules``: the rule file beside it (``planning.floor.rules``);
 * ``[room]``: a building model to read (``ifc``, and the ``space`` of a building with several
-  rooms), or a made-up rectangle with its columns and doors while there is no model;
+  rooms), or a made-up room with its doors while there is no model: its size, or its corners
+  (``outline``) when it isn't a rectangle, and its columns, or the longest span to estimate them
+  from (``column_grid``, ``planning.floor.columns``);
 * ``[pods]``: what an SU, a pod and an MDA are made of;
-* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``);
-* ``[[cable]]``: which cabinets send how many of them to which;
+* ``[[assembly]]``: each cable assembly, as the line that describes it (``cabling.build``), and the
+  stock lengths it comes in, for the bill of materials (``planning.floor.cable_bom``);
+* ``[[cable]]``: which cabinets send how many of them to which, and in which ``fabric`` when the
+  hall has several (``planning.floor.fabrics``);
+* ``fabric_maps``: files beside it, each with the assemblies and cables of one fabric
+  (``format = "ictdesign.fabric-map"``), so that several halls can share them;
+* ``[[scenario]]``: a name for some fabrics turned on together. The search plans for all of them,
+  or for the one ``scenario`` of ``[search]``;
 * ``[containment]``: whether the hot or the cold aisles are closed, and how
   (``spaces.containment``); leave it out and none are;
+* ``[doors]``: what each door is for, who may use it, and which walls should have none
+  (``planning.floor.doors``); the room has their places;
 * ``[equipment]``: what has to get from which doors to every cabinet
   (``planning.floor.equipment``);
+* ``[grid]``: the floor's tiles, and ``[[area]]``: each area of the floor kept free of cabinets, by
+  its tiles, by a corner and a size, or by a size and the door it is near
+  (``planning.floor.areas``);
+* ``[distribution]``: which distribution area (MDA, IDA, HDA, ZDA or EDA) each kind of rack is in,
+  and which rows each area may stand in (``planning.floor.distribution``);
+* ``[racking]``: racking that stands on the floor to carry the trays and frame the closed aisles
+  (``planning.floor.racking``); leave it out and they hang from the building;
+* ``[ceiling]``: makers' structural ceilings to try the hung trays' load on
+  (``supports.makers_grids``);
+* ``[raised_floor]``: the raised floor the cabinets stand on, its panel and what each kind of
+  cabinet weighs when full (``planning.floor.raised``); its tiles are those of ``[grid]``. Leave it
+  out and they stand on the slab. Every height in the file is over the raised floor;
+* ``[structure]``: the kind of slab, the structural engineer's ratings, what the cabinets weigh when
+  full and the other loads on the building (``planning.floor.structure``); leave it out and the
+  structural loads aren't checked;
+* ``[cameras]``: security cameras at the doors and over the floor, and what they must do
+  (``planning.floor.cameras``); leave it out and there are none;
+* ``[wireless]``: Wi-Fi access points, and how strong the signal must be over the floor
+  (``planning.floor.hall_wifi``); leave it out and there are none;
+* ``[lights]``: lights, and how bright each aisle and corridor must be (``planning.floor.lights``);
+  leave it out and there are none;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -31,13 +62,19 @@ line. The how-to guide
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from fnmatch import fnmatchcase
+from glob import escape
 from importlib import resources
 from pathlib import Path
-from typing import Any, Literal
+from string import ascii_uppercase
+from typing import TYPE_CHECKING, Any, Literal
 
 from ...cabling.build import parse
 from ...errors import ICTDesignError
+from ...geometry.plan import bounding_box
+from ...pathways.grids import hung_from
 from ...problems import Problem
 from ...routing.tray_records import StudyAssembly
 from ...routing.tray_study import TrayAssembly
@@ -46,18 +83,39 @@ from ...spaces.containment import check_containment, close_aisles
 from ...spaces.floor import Floor, Keepout, Layout, Structure, rect
 from ...spaces.hall import check_heights
 from ...spaces.racks import Rack, rack_type
+from ...supports.makers_grids import GridCheck, choose
+from ...supports.strut import SupportError
+from .areas import FloorGrid, ReservedArea, _mm, check_areas, place_near, reserve
+from .cameras import CameraNeeds, CameraPlan, place_cameras
+from .columns import HallColumnGrid, column_grid, columns_in, settle
+from .distribution import AreaRule, AreaRules
+from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
-from .pod_cables import PodCable
-from .pods import PodRacks, PodTrays
+from .fabrics import ALL, Scenario
+from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
+from .lights import LightNeeds, LightPlan, place_lights
+from .outline import check_walls
+from .pod_cables import PodCable, _known
+from .pods import PodPlan, PodRacks, PodTrays
+from .racking import HallRacking, RackingFit, best_racking
+from .raised import HallRaisedFloor, RaisedHall, check_raised
 from .rows import Spacing
-from .rules import RuleError, RuleSet
+from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
+from .search import OF_LAYOUT, sizes, starts
+from .structure import HallStructure, check_structure
 
-__all__ = ["FORMAT", "SCHEMA", "HallCable", "HallContainment", "HallEquipment", "HallFile",
-           "HallPods", "HallRoom",
-           "HallSearch", "HallThing", "example", "load", "write_example"]  # fmt: skip
+if TYPE_CHECKING:
+    from ..structural_loads import HallLoads
+    from .pod_cables import PodCabling
+
+__all__ = ["FORMAT", "MAP_FORMAT", "SCHEMA", "FabricMap", "HallAssembly", "HallCable",
+           "HallCeiling", "HallContainment", "HallDistribution", "HallDoors", "HallEquipment",
+           "HallFile", "HallGrid", "HallPods", "HallRoom", "HallSearch", "HallThing", "example",
+           "example_texts", "load", "load_map", "loads", "write_example"]  # fmt: skip
 
 FORMAT = "ictdesign.hall-layout"
+MAP_FORMAT = "ictdesign.fabric-map"
 SCHEMA = 1
 EXAMPLES = ("hall.toml", "rules.toml")
 
@@ -78,9 +136,12 @@ class HallThing:
 @dataclass(frozen=True, slots=True)
 class HallRoom:
     """The room: an ``ifc`` file beside this one, and the ``space`` or ``story`` of it to plan; or,
-    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. The
-    floor's rolling load for one wheel, ``rolling_kn``, is the structural engineer's to give: a
-    model doesn't have it."""
+    without a model, its ``length_mm`` and ``width_mm``, its ``column``s and its ``door``s. A room
+    that isn't a rectangle has an ``outline`` in place of the two sizes: its corners in order, with
+    every wall square to the building. When the columns aren't known, ``column_grid`` assumes some
+    from the longest span (``columns.HallColumnGrid``). The
+    floor's rolling load for one wheel, ``rolling_kn``, and the load it carries spread evenly,
+    ``distributed_kn_m2``, are the structural engineer's to give: a model doesn't have them."""
 
     ifc: str = ""
     space: str = ""
@@ -91,15 +152,30 @@ class HallRoom:
     column: tuple[HallThing, ...] = ()
     door: tuple[HallThing, ...] = ()
     rolling_kn: float | None = None
+    distributed_kn_m2: float | None = None
+    outline: tuple[tuple[float, float], ...] = ()
+    column_grid: HallColumnGrid | None = None
 
     def __post_init__(self):
         sized = self.length_mm is not None and self.width_mm is not None
+        if self.column_grid and (self.ifc or self.column):
+            known = "the model has the columns" if self.ifc else "the columns are listed"
+            raise RuleError(f"column_grid: {known}: leave one of the two out")
+        if self.outline:
+            if self.ifc or self.length_mm is not None or self.width_mm is not None:
+                raise RuleError("outline: give it in place of ifc, length_mm and width_mm")
+            try:
+                check_walls(self.outline)
+            except RuleError as e:
+                raise RuleError(f"outline: {e}") from None
+            sized = True
         if self.ifc and (self.length_mm, self.width_mm, self.column, self.door) != (
             None, None, (), ()):  # fmt: skip
             raise RuleError("the model gives the room's size, columns and doors: leave them out, "
                             "or leave out ifc")  # fmt: skip
         if not self.ifc and not sized:
-            raise RuleError("give the building model (ifc), or length_mm and width_mm")
+            raise RuleError("give the building model (ifc), or length_mm and width_mm, or an "
+                            "outline")  # fmt: skip
         if not self.ifc and (self.space or self.story):
             raise RuleError("space and story choose a part of a building model: give its ifc")
 
@@ -107,6 +183,11 @@ class HallRoom:
     def assumed(self) -> bool:
         """Whether the room is made up, with no model behind it."""
         return not self.ifc
+
+    @property
+    def corners(self) -> tuple[tuple[float, float], ...]:
+        """The corners of a room with no model behind it."""
+        return self.outline or rect(0, 0, self.length_mm or 0, self.width_mm or 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,9 +203,17 @@ class HallPods:
 
 
 @dataclass(frozen=True, slots=True)
+class HallAssembly(StudyAssembly):
+    """A cable assembly, as ``routing.tray_records.StudyAssembly`` has it, and the stock lengths it
+    comes in (``lengths_m``). With none, the bill of materials lists its routed lengths."""
+
+    lengths_m: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class HallCable:
     """What cabinets ``a`` send to cabinets ``b``, as ``planning.floor.pod_cables.PodCable`` has
-    it, with the name of its ``assembly``."""
+    it, with the name of its ``assembly``. In a fabric map, ``fabric`` is the map's."""
 
     assembly: str
     a: str
@@ -133,6 +222,17 @@ class HallCable:
     within: Literal["su", "pod", "hall"] = "pod"
     in_turn: bool = False
     tray_tier: int = 1
+    fabric: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class FabricMap:
+    """One fabric's cables, for any hall that has the kinds of rack they join: the fabric's
+    ``name``, each ``assembly`` and each ``cable``, as a hall's file has them."""
+
+    name: str
+    assembly: tuple[HallAssembly, ...]
+    cable: tuple[HallCable, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,21 +252,67 @@ class HallContainment:
 @dataclass(frozen=True, slots=True)
 class HallEquipment:
     """What has to get to every cabinet, each a ``planning.floor.equipment.Load``, and the
-    ``doors`` it may use, by name; ``*`` stands for any letters."""
+    ``doors`` it may use, by name; ``*`` stands for any letters. When they are left out, it uses
+    those that ``[doors]`` gives to equipment."""
 
-    doors: tuple[str, ...]
-    load: tuple[Load, ...]
+    doors: tuple[str, ...] = ()
+    load: tuple[Load, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.load:
+            raise RuleError("equipment: give each load that has to move.")
+
+
+@dataclass(frozen=True, slots=True)
+class HallDoors:
+    """What each ``door`` is for and who may use it, as ``planning.floor.doors.DoorUse`` has it,
+    and the sides of the hall that should have no door (``no_doors_on``)."""
+
+    door: tuple[DoorUse, ...]
+    no_doors_on: tuple[Wall, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class HallGrid:
+    """The floor's tiles, as ``planning.floor.areas.FloorGrid`` has them: the side of a ``tile``, a
+    corner of any real one from the room's top left corner (``start``), and into how many units each
+    side is ``split``. A length is a number of millimeters, or text such as ``"2 ft"``."""
+
+    tile: float | str = 600
+    start: tuple[float | str, float | str] = (0, 0)
+    split: int = 1
+
+
+@dataclass(frozen=True, slots=True)
+class HallDistribution:
+    """The distribution area each kind of rack is in (``racks``), and each ``rule`` for the rows an
+    area may stand in, as ``planning.floor.distribution`` has them."""
+
+    racks: dict[str, str] = field(default_factory=dict)
+    rule: tuple[AreaRule, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class HallCeiling:
+    """The makers' ceiling grids to try under the hall's hung trays: ``systems`` by their slugs in
+    ``data/ceiling_grids.toml``, or every one when it is left out, with their ratings brought to
+    ``safety_factor``."""
+
+    systems: tuple[str, ...] = ()
+    safety_factor: float = 2.0
 
 
 @dataclass(frozen=True, slots=True)
 class HallSearch:
-    """How to search, as ``planning.floor.search.search`` takes it."""
+    """How to search, as ``planning.floor.search.search`` takes it. ``scenario`` names the one to
+    plan for; every fabric is on when it is left out."""
 
     rows_along: Literal["x", "y", "xy"] = "xy"
     mda_lines: tuple[int, ...] = (1, 2)
     slack_mm: int = 0
     standard: str = "tia"
     keep: int = 5
+    scenario: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,12 +324,25 @@ class HallFile:
     rules: str
     room: HallRoom
     pods: HallPods
-    assembly: tuple[StudyAssembly, ...] = ()
+    assembly: tuple[HallAssembly, ...] = ()
     cable: tuple[HallCable, ...] = ()
+    fabric_maps: tuple[str, ...] = ()
+    scenario: tuple[Scenario, ...] = ()
     cabinet: str = "generic-cabinet-42u-600x1070"
     trays: PodTrays = field(default_factory=PodTrays)
     containment: HallContainment | None = None
+    doors: HallDoors | None = None
     equipment: HallEquipment | None = None
+    grid: HallGrid | None = None
+    area: tuple[ReservedArea, ...] = ()
+    distribution: HallDistribution | None = None
+    racking: HallRacking | None = None
+    ceiling: HallCeiling | None = None
+    raised_floor: HallRaisedFloor | None = None
+    structure: HallStructure | None = None
+    cameras: CameraNeeds | None = None
+    wireless: WirelessNeeds | None = None
+    lights: LightNeeds | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -197,14 +356,53 @@ class HallFile:
         """
         return load_rules(Path(self.folder) / self.rules)
 
-    def layout(self) -> Layout:
-        """The empty room, with its columns and doors.
+    def ceilings(self, layout: Layout) -> list[GridCheck]:
+        """The structural ceilings of ``[ceiling]`` that would hold what hangs in a layout, each
+        tray at its full rated load, the fewest hangers first.
+
+        Parameters
+        ----------
+        layout
+            A finished layout for this hall.
+
+        Returns
+        -------
+        list[GridCheck]
+            As ``supports.makers_grids.choose``; empty when the file has no ``[ceiling]``.
 
         Raises
         ------
         RuleError
-            The building model can't be read, or has no such space.
+            It names a system or a safety factor that can't be used.
         """
+        if self.ceiling is None:
+            return []
+        want = self.ceiling
+        try:
+            return choose(hung_from(layout, share=True), bounding_box(layout.floor.outline),
+                          only=want.systems, safety_factor=want.safety_factor)  # fmt: skip
+        except SupportError as e:
+            raise RuleError(f"ceiling: {e}") from None
+
+    def layout(self) -> Layout:
+        """The empty room, with its columns, its doors and their uses, and the areas reserved at a
+        place.
+
+        Raises
+        ------
+        RuleError
+            The building model can't be read, or has no such space; an area can't be read or is not
+            in the room; or a door's use can't be right.
+        """
+        room = self._room()
+        if self.doors:
+            try:
+                room = with_uses(room, self.doors.door)
+            except RuleError as e:
+                raise RuleError(f"doors: {e}") from None
+        return reserve(room, self.floor_grid(room), self.area) if self.area else room
+
+    def _room(self) -> Layout:
         r = self.room
         if r.ifc:
             from ...ifc.site import site_from_ifc
@@ -216,10 +414,8 @@ class HallFile:
                 read = site_from_ifc(path, story=r.story or None, space=r.space or None)
             except (ICTDesignError, ValueError, RuntimeError, OSError) as e:
                 raise RuleError(f"room.ifc: {path} can't be used: {e}") from None
-            read.floor.structure = replace(read.floor.structure, rolling_kn=r.rolling_kn)
+            read.floor.structure = self._carries(read.floor.structure)
             return read
-        assert r.length_mm is not None
-        assert r.width_mm is not None
         things = [
             Keepout(
                 t.name, rect(t.x_mm, t.y_mm, t.width_mm, t.depth_mm), kind, z_max_mm=t.height_mm
@@ -227,9 +423,92 @@ class HallFile:
             for kind, every in (("column", r.column), ("door", r.door))
             for t in every
         ]
-        floor = rect(0, 0, r.length_mm, r.width_mm)
-        return Layout(Floor(self.name, floor, things, Structure(rolling_kn=r.rolling_kn),
+        if r.column_grid:
+            things = [*columns_in(column_grid(r.column_grid, r.corners), r.corners), *things]
+        return Layout(Floor(self.name, r.corners, things, self._carries(Structure()),
                             ceiling_mm=r.ceiling_mm))  # fmt: skip
+
+    def _carries(self, floor: Structure) -> Structure:
+        """What the floor carries, with the ratings the file gives."""
+        r = self.room
+        if r.distributed_kn_m2 is not None:
+            floor = replace(floor, distributed_kn_m2=r.distributed_kn_m2)
+        if up := self.raised_floor:
+            tile = _mm((self.grid or HallGrid()).tile, "grid: tile")
+            floor = replace(floor, raised_floor_mm=up.height_mm, tile_mm=tile)
+        return replace(floor, rolling_kn=r.rolling_kn)
+
+    def floor_grid(self, layout: Layout) -> FloorGrid:
+        """The grid of ``[grid]`` on this hall's floor, or 600 mm tiles from its corner.
+
+        Parameters
+        ----------
+        layout
+            The hall, empty or laid out.
+
+        Returns
+        -------
+        FloorGrid
+            The grid.
+
+        Raises
+        ------
+        RuleError
+            A length can't be read, or a tile has no size.
+        """
+        g = self.grid or HallGrid()
+        try:
+            return FloorGrid.of(layout, g.tile, g.start, g.split)
+        except RuleError as e:
+            raise RuleError(f"grid: {e}") from None
+
+    def place_areas(self, layout: Layout, rules: RuleSet | None = None
+                    ) -> tuple[Layout, list[Problem]]:  # fmt: skip
+        """A layout with a place for each area that is only near a door.
+
+        Such an area takes the nearest place that keeps the rules' limits on where things stand
+        and lets the ``[equipment]`` get to every cabinet it got to before.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed and its racking up.
+        rules
+            The rules, when they were read already.
+
+        Returns
+        -------
+        tuple[Layout, list[Problem]]
+            The layout, and what is wrong with its areas (``areas.check_areas``), those with no
+            place among them.
+
+        Raises
+        ------
+        RuleError
+            The rules can't be read.
+        """
+        if not self.area:
+            return layout, []
+        rules = rules or self.ruleset()
+        spacing = Spacing.of(rules)
+        sizes: dict[str, Any] = {"work_mm": spacing.beside_area_mm,
+                                 "corridor_mm": spacing.corridor_mm,
+                                 "distributed_kn_m2": self.room.distributed_kn_m2}  # fmt: skip
+        limits = [x for x in rules.limits if x.measure in OF_LAYOUT]
+        stopped = [len(r.cut_off) for r in self.equipment_routes(layout)] if any(
+            a.near for a in self.area) else []  # fmt: skip
+
+        def keeps(made: Layout) -> bool:
+            try:
+                if not all(x.met(_take(x, made)) for x in limits):
+                    return False
+            except RuleError:  # a cabinet no walk reaches
+                return False
+            now = [len(r.cut_off) for r in self.equipment_routes(made)]
+            return all(a <= b for a, b in zip(now, stopped, strict=True))
+
+        placed, none = place_near(layout, self.area, keeps=keeps, **sizes)
+        return placed, [*check_areas(placed, self.area, **sizes), *none]
 
     def close(self, layout: Layout) -> Layout:
         """A layout with the aisles closed that ``[containment]`` asks for.
@@ -274,6 +553,52 @@ class HallFile:
         open_ = check_heights(replace(layout, containment=[]))
         return found + [p for p in check_heights(layout) if p not in open_]
 
+    def watch(self, layout: Layout) -> CameraPlan | None:
+        """The cameras ``[cameras]`` asks for over a layout.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed and its racking up.
+
+        Returns
+        -------
+        CameraPlan | None
+            The cameras, or None when the file asks for none.
+        """
+        return place_cameras(layout, self.cameras) if self.cameras else None
+
+    def cover(self, layout: Layout) -> WirelessPlan | None:
+        """The access points ``[wireless]`` asks for over a layout.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed, its racking up and what hangs
+            already among its devices.
+
+        Returns
+        -------
+        WirelessPlan | None
+            The access points, or None when the file asks for none.
+        """
+        return place_access_points(layout, self.wireless) if self.wireless else None
+
+    def light(self, layout: Layout) -> LightPlan | None:
+        """The lights ``[lights]`` asks for over a layout.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall, with its aisles closed and its racking up.
+
+        Returns
+        -------
+        LightPlan | None
+            The lights, or None when the file asks for none.
+        """
+        return place_lights(layout, self.lights) if self.lights else None
+
     def equipment_routes(self, layout: Layout) -> list[EquipmentRoutes]:
         """The routes of each load ``[equipment]`` names through a layout.
 
@@ -290,23 +615,190 @@ class HallFile:
         Raises
         ------
         RuleError
-            The room has no such door.
+            The room has no such door, or none is for equipment.
         """
         e = self.equipment
-        return [equipment_routes(layout, load, e.doors) for load in e.load] if e else []
+        if not e:
+            return []
+        doors = self._equipment_doors(layout)
+        return [equipment_routes(layout, load, doors) for load in e.load]
 
-    def cables(self) -> list[PodCable]:
-        """The cables, each with its assembly.
+    def _equipment_doors(self, layout: Layout) -> tuple[str, ...]:
+        """The doors equipment may use, by name."""
+        assert self.equipment
+        doors = [k for k in layout.floor.keepouts if k.kind == "door"]
+        asked = self.equipment.doors
+        if not asked:
+            asked = tuple(escape(k.name) for k in doors if "equipment" in k.uses)
+        for k in doors:
+            if "emergency" in k.uses and any(fnmatchcase(k.name, d) for d in asked):
+                raise RuleError(f"equipment.doors: {k.name} is an emergency exit, a way out only.")
+        if not asked:
+            raise RuleError("equipment: say which doors it may use, or give a door the use "
+                            "equipment.")  # fmt: skip
+        return asked
+
+    def check_doors(self, layout: Layout, rules: RuleSet | None = None) -> list[Problem]:
+        """What is wrong with the hall's doors, against the corridors of a layout and the rules.
+
+        Parameters
+        ----------
+        layout
+            A layout found for this hall.
+        rules
+            The rules, when they were read already.
+
+        Returns
+        -------
+        list[Problem]
+            The problems; none when the file doesn't say what the doors are for.
 
         Raises
         ------
         RuleError
-            An assembly's line can't be read, a name is used twice, or a cable names an assembly
-            the file doesn't have. The message lists every one.
+            The rules can't be read.
         """
+        if not self.doors:
+            return []
+        rules = rules or self.ruleset()
+        return check_doors(layout, DoorLimits.of(rules), no_doors_on=self.doors.no_doors_on,
+                           widest_mm=Spacing.of(rules).corridor_mm[1])  # fmt: skip
+
+    def rack_up(self, plan: PodPlan, layout: Layout) -> RackingFit | None:
+        """The best racking that ``[racking]`` allows for a plan (``best_racking``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, closed or not.
+
+        Returns
+        -------
+        RackingFit | None
+            The racking and the layout with it up, or None when the file asks for none.
+
+        Raises
+        ------
+        RuleError
+            No racking works.
+        """
+        want = self.racking
+        return best_racking([plan], lambda _: layout, want)[0] if want else None
+
+    def check_floor(self, plan: PodPlan, layout: Layout,
+                    routes: Sequence[EquipmentRoutes] | None = None
+                    ) -> RaisedHall | None:  # fmt: skip
+        """The raised floor of ``[raised_floor]`` under a layout (``raised.check_raised``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, with its racking up and its areas in place.
+        routes
+            Its ``equipment_routes``, when they were found already.
+
+        Returns
+        -------
+        RaisedHall | None
+            The floor to lay and what is wrong with it, or None when the file has none.
+
+        Raises
+        ------
+        RuleError
+            The floor can't be laid.
+        """
+        if self.raised_floor is None:
+            return None
+        return check_raised(layout, self.floor_grid(layout), self.raised_floor,
+                            kinds={c.name: c.kind for c in plan.cabinets()}, areas=self.area,
+                            routes=self.equipment_routes(layout) if routes is None else routes
+                            )  # fmt: skip
+
+    def check_loads(self, plan: PodPlan, layout: Layout, *, cabling: PodCabling | None = None,
+                    routes: Sequence[EquipmentRoutes] | None = None,
+                    raised: RaisedHall | None = None, racking: RackingFit | None = None
+                    ) -> HallLoads | None:  # fmt: skip
+        """What a layout puts on the structure of ``[structure]`` (``structure.check_structure``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room, with its racking up and its areas in place.
+        cabling
+            The cables in its trays; each tray counts with its full rated load when left out.
+        routes
+            Its ``equipment_routes``, when they were found already.
+        raised
+            What ``check_floor`` found, when it was asked already.
+        racking
+            What ``rack_up`` found, for the load under each post.
+
+        Returns
+        -------
+        HallLoads | None
+            The loads and their checks, or None when the file has no ``[structure]``.
+
+        Raises
+        ------
+        RuleError
+            Something in ``[structure]`` can't be used.
+        """
+        want = self.structure
+        if want is None:
+            return None
+        routes = self.equipment_routes(layout) if routes is None else routes
+        raised = raised or self.check_floor(plan, layout, routes)
+        ratings = want.ratings(distributed_kn_m2=self.room.distributed_kn_m2,
+                               rolling_kn=self.room.rolling_kn,
+                               raised=raised is not None)  # fmt: skip
+        return check_structure(want, layout, ratings, cabling=cabling, routes=routes,
+                               raised=raised, posts=racking.posts if racking else (),
+                               kinds={c.name: c.kind for c in plan.cabinets()},
+                               weight_kg=self.raised_floor.weight_kg if self.raised_floor else None
+                               )  # fmt: skip
+
+    def cables(self) -> list[PodCable]:
+        """The cables, its own and its fabric maps', each with its assembly and its fabric.
+
+        Raises
+        ------
+        RuleError
+            A fabric map can't be read, an assembly's line can't be, a name is used twice, or a
+            cable names an assembly the file doesn't have, a kind of rack the hall doesn't have or,
+            in a hall with fabrics, no fabric. The message lists every one.
+        """
+        out, wrong = self._cables(self.assembly, self.cable, "")
+        fabrics = [c.fabric for c in self.cable]
+        several = any(fabrics) or self.fabric_maps or self.scenario or self.search.scenario
+        if several:
+            wrong += [f"cable[{i}]: say which fabric it belongs to, as the hall has several."
+                      for i, f in enumerate(fabrics) if not f]  # fmt: skip
+        seen = set(fabrics)
+        for file in self.fabric_maps:
+            m = load_map(Path(self.folder) / file)
+            if m.name in seen:
+                wrong.append(f"{file}: there is already a fabric called {m.name}; there are: "
+                             f"{', '.join(sorted(seen - {''}))}.")  # fmt: skip
+            seen.add(m.name)
+            more, bad = self._cables(m.assembly, m.cable, m.name)
+            out += more
+            wrong += [f"{file}: {w}" for w in bad]
+        if wrong:
+            raise RuleError("\n".join(wrong))
+        return out
+
+    def _cables(self, assemblies: Sequence[HallAssembly], cables: Sequence[HallCable],
+                fabric: str) -> tuple[list[PodCable], list[str]]:  # fmt: skip
+        """The cables of this file, or of one fabric's map, and what is wrong with them."""
         wrong: list[str] = []
         made: dict[str, TrayAssembly | None] = {}
-        for i, a in enumerate(self.assembly):
+        for i, a in enumerate(assemblies):
             if a.name in made:
                 wrong.append(f"assembly[{i}]: there is already one called {a.name}.")
             try:
@@ -317,27 +809,138 @@ class HallFile:
                 made[a.name] = None
                 wrong.append(f"assembly[{i}]: {e.args[0] if e.args else e}")
         out = []
-        for i, c in enumerate(self.cable):
+        for i, c in enumerate(cables):
+            name = c.fabric or fabric
+            if fabric and name != fabric:
+                wrong.append(f"cable[{i}]: this is the map of {fabric}, not {name}.")
+            if name:
+                wrong += [f"cable[{i}]: {name} runs from {c.a} to {c.b}, and the hall has no "
+                          f"{end} rack; it has: {', '.join(self._kinds())}."
+                          for end in dict.fromkeys((c.a, c.b)) if not self._has(end)]  # fmt: skip
             if c.assembly not in made:
                 there = ", ".join(made) or "none"
                 wrong.append(f"cable[{i}]: no assembly is called {c.assembly}; there are: {there}.")
             elif (assembly := made[c.assembly]) is not None:
                 try:
                     out.append(PodCable(assembly, c.a, c.b, c.quantity, c.within, c.in_turn,
-                                        c.tray_tier))  # fmt: skip
+                                        c.tray_tier, name))  # fmt: skip
                 except RuleError as e:
                     wrong.append(f"cable[{i}]: {e}")
-        if wrong:
-            raise RuleError("\n".join(wrong))
+        return out, wrong
+
+    def assemblies(self) -> dict[str, HallAssembly]:
+        """Every assembly by its name, its own and its fabric maps'.
+
+        Raises
+        ------
+        RuleError
+            A fabric map can't be read, or two assemblies share a name and differ.
+        """
+        out: dict[str, HallAssembly] = {}
+        maps = [load_map(Path(self.folder) / file) for file in self.fabric_maps]
+        for a in (*self.assembly, *(a for m in maps for a in m.assembly)):
+            if out.setdefault(a.name, a) != a:
+                raise RuleError(f"Two assemblies are named {a.name}, and they differ.")
         return out
 
-    def request(self) -> dict[str, Any]:
+    def stock_lengths(self) -> dict[str, tuple[float, ...]]:
+        """The stock lengths of each assembly that has some, for ``cable_bom.cable_bill``.
+
+        Raises
+        ------
+        RuleError
+            As ``assemblies``, or a length isn't over 0.
+        """
+        out = {name: a.lengths_m for name, a in self.assemblies().items() if a.lengths_m}
+        for name, lengths in out.items():
+            if not min(lengths) > 0:
+                raise RuleError(f"assembly {name}: a stock length is over 0 m, "
+                                f"not {min(lengths):g} m.")  # fmt: skip
+        return out
+
+    def _kinds(self) -> list[str]:
+        """Every kind of rack the hall has."""
+        p = self.pods
+        return list(dict.fromkeys((*p.su, *p.network, *(["MDA"] if p.mdas and p.mda else []))))
+
+    def _has(self, end: str) -> bool:
+        """Whether a cable's end can be some rack: a kind, or a cabinet's own name."""
+        p = self.pods
+        if any(fnmatchcase(k, end) for k in self._kinds()):
+            return True
+        mdas = (f"MDA-{a}-{i:02d}" for a in ascii_uppercase[: p.mdas] for i in range(1, p.mda + 1))
+        shared = [f"{k}{i}" for k, n in p.network.items() for i in range(1, n + 1)]
+        own = [f"SU{i:02d}-{k}" for i in range(1, p.sus + 1) for k in p.su]
+        pods = (f"P{n:02d}-{x}" for n in range(1, 100) for x in (*shared, *own))
+        return any(fnmatchcase(name, end) for name in (*mdas, *pods))
+
+    def fabrics(self) -> tuple[str, ...]:
+        """The names of its fabrics, its own first and then its maps'; none when its cables name
+        none.
+
+        Raises
+        ------
+        RuleError
+            A cable or a fabric map can't be used.
+        """
+        return tuple(dict.fromkeys(c.fabric for c in self.cables() if c.fabric))
+
+    def scenarios(self) -> tuple[Scenario, ...]:
+        """The scenarios to compare: the file's, or each fabric alone when it gives none; then all
+        fabrics together, if no scenario has them all. None when the hall has no fabrics.
+
+        Raises
+        ------
+        RuleError
+            Two scenarios share a name, or one names a fabric the hall doesn't have.
+        """
+        there = self.fabrics()
+        seen: set[str] = set()
+        for s in self.scenario:
+            _known(s.fabrics, there, f"scenario {s.name}")
+            if s.name in seen:
+                raise RuleError(f"scenario {s.name}: there is already one with that name.")
+            seen.add(s.name)
+        given = self.scenario
+        if not given and len(there) > 1:
+            given = tuple(Scenario(f"{f} alone", (f,)) for f in there)
+        whole = any(set(s.fabrics) == set(there) for s in given)
+        return given if whole or not there else (*given, Scenario(ALL, there))
+
+    def planned(self) -> Scenario | None:
+        """The scenario the search plans for: the one ``[search]`` names, or all fabrics together.
+        None when the hall has no fabrics.
+
+        Raises
+        ------
+        RuleError
+            There is no such scenario.
+        """
+        every = self.scenarios()
+        want = self.search.scenario
+        if not want:
+            there = set(self.fabrics())
+            return next((s for s in every if set(s.fabrics) == there), None)
+        for s in every:
+            if s.name == want:
+                return s
+        raise RuleError(f"search.scenario: no scenario is called {want}; there are: "
+                        f"{', '.join(s.name for s in every) or 'none'}.")  # fmt: skip
+
+    def request(self, rules: RuleSet | None = None) -> dict[str, Any]:
         """The arguments of ``search`` and ``advise``, by name.
+
+        Parameters
+        ----------
+        rules
+            The rules to use in place of those in its rule file, which then isn't read.
 
         Returns
         -------
         dict
-            ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays`` and the ``[search]``.
+            ``room``, ``rules``, ``racks``, ``cables``, ``rack``, ``trays``, the ``[search]``, and
+            the gaps that ``[racking]`` needs in the rows and the ``fabrics`` that are on, when
+            some are not.
 
         Raises
         ------
@@ -349,11 +952,30 @@ class HallFile:
             rack = Rack(rack_type(self.cabinet))
         except (KeyError, ValueError) as e:
             raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
-        return {"room": self.layout(), "rules": self.ruleset(),
-                "racks": PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas),
-                "cables": self.cables(), "rack": rack, "trays": self.trays,
+        r = self.racking
+        d = self.distribution
+        areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
+        cables, planned = self.cables(), self.planned()
+        self.stock_lengths()  # say what is wrong with them before the search
+        some = planned and set(planned.fabrics) != {c.fabric for c in cables}
+        on = {"fabrics": planned.fabrics} if planned and some else {}
+        rules, room = rules or self.ruleset(), self.layout()
+        racks = PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas)
+        if self.equipment:
+            self._equipment_doors(room)
+        if self.doors:
+            DoorLimits.of(rules)
+        gaps: dict[str, Any] = (
+            {"post_gap_mm": r.gap_mm, "bay_cabinets": r.bay_cabinets} if r else {}
+        )
+        if self.room.column_grid and self.room.column_grid.move:
+            every = [x for size in sizes(rules, **gaps) for _, x in starts(size)]
+            room = settle(room, self.room.column_grid, every, racks, self.trays,
+                          rows_along=s.rows_along, mda_lines=s.mda_lines)  # fmt: skip
+        return {"room": room, "rules": rules, "racks": racks,
+                "cables": cables, "rack": rack, "trays": self.trays,
                 "rows_along": s.rows_along, "mda_lines": s.mda_lines, "slack_mm": s.slack_mm,
-                "standard": s.standard, "keep": s.keep}  # fmt: skip
+                "standard": s.standard, "keep": s.keep, **gaps, **on}  # fmt: skip
 
 
 def load(path: str | Path) -> HallFile:
@@ -383,14 +1005,72 @@ def load(path: str | Path) -> HallFile:
     return _read(text, str(path), str(path.parent))
 
 
-def _read(text: str, what: str, folder: str) -> HallFile:
+def loads(text: str) -> HallFile:
+    """Read a hall from the text of its file.
+
+    Parameters
+    ----------
+    text
+        The TOML. A building model or a rule file it names is looked for in the current folder.
+
+    Returns
+    -------
+    HallFile
+        What it says.
+
+    Raises
+    ------
+    RuleError
+        As ``load``.
+    """
+    return _read(text, "The hall", ".")
+
+
+def load_map(path: str | Path) -> FabricMap:
+    """Read a fabric map.
+
+    Parameters
+    ----------
+    path
+        The TOML file.
+
+    Returns
+    -------
+    FabricMap
+        The fabric's name, assemblies and cables.
+
+    Raises
+    ------
+    RuleError
+        It can't be read, or something in it is missing, unknown or of the wrong kind.
+    """
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise RuleError(f"The fabric map {path} can't be read: {e}") from None
+    d = _table(text, str(path), "a fabric map", MAP_FORMAT)
+    try:
+        made = decode(d, FabricMap)
+    except SerializationError as e:
+        raise RuleError(f"{path}: {e}") from None
+    if not made.name or not made.cable:
+        raise RuleError(f"{path}: a fabric map gives the fabric's name and its cables.")
+    return made
+
+
+def _table(text: str, what: str, kind: str, form: str) -> dict[str, Any]:
+    """The table in a TOML file of one ``format``, without the two lines that say so."""
     try:
         d = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise RuleError(f"{what} can't be read as TOML: {e}") from None
-    if (d.pop("format", None), d.pop("schema", None)) != (FORMAT, SCHEMA):
-        raise RuleError(f'{what}: a hall\'s file starts with format = "{FORMAT}" and '
-                        f"schema = {SCHEMA}.")  # fmt: skip
+    if (d.pop("format", None), d.pop("schema", None)) != (form, SCHEMA):
+        raise RuleError(f'{what}: {kind} starts with format = "{form}" and schema = {SCHEMA}.')
+    return d
+
+
+def _read(text: str, what: str, folder: str) -> HallFile:
+    d = _table(text, what, "a hall's file", FORMAT)
     if "folder" in d:
         raise RuleError(f"{what}: folder is not something the file says; it is where it stands.")
     try:
@@ -408,6 +1088,13 @@ def example() -> HallFile:
     folder = _example_folder()
     return _read(folder.joinpath(EXAMPLES[0]).read_text(encoding="utf-8"), "The example",
                  str(folder))  # fmt: skip
+
+
+def example_texts() -> tuple[str, str]:
+    """The text of the example's two files, the hall and its rules."""
+    hall, rules = (_example_folder().joinpath(name).read_text(encoding="utf-8")
+                   for name in EXAMPLES)  # fmt: skip
+    return hall, rules
 
 
 def write_example(folder: str | Path) -> list[Path]:
@@ -433,7 +1120,6 @@ def write_example(folder: str | Path) -> list[Path]:
         if path.exists():
             raise RuleError(f"{path} is there already: nothing was written.")
     Path(folder).mkdir(parents=True, exist_ok=True)
-    for path in out:
-        text = _example_folder().joinpath(path.name).read_text(encoding="utf-8")
+    for path, text in zip(out, example_texts(), strict=True):
         path.write_text(text, encoding="utf-8")
     return out

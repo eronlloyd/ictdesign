@@ -32,13 +32,17 @@ import io
 import itertools
 from dataclasses import dataclass
 from functools import cache
+from typing import TYPE_CHECKING
 
 from ..data import rows
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
-from ..spaces.floor import Layout
+from ..spaces.floor import Layout, Pathway
+
+if TYPE_CHECKING:
+    from .drops import Sleeve
 
 __all__ = ["KINDS", "FirestopError", "Construction", "Penetrant", "constructions",
            "construction", "penetrants", "penetrant", "RatedBarrier", "Penetration",
@@ -265,9 +269,18 @@ def _pathway_penetrant(layout: Layout, w) -> str:
     return "cable-tray"
 
 
+def _takes_tray(s: "Sleeve", w: Pathway) -> bool:
+    """Whether a wall opening is a slot large enough for the tray itself to go through."""
+    from .components import carrier_of
+
+    tray = carrier_of(w)[1]
+    return s.kind == "slot" and s.width_mm > tray.outer_mm and s.depth_mm > tray.depth_mm
+
+
 def penetrations(layout: Layout) -> list[Penetration]:
     """Every place the layout's cabling passes through a rated barrier, tagged FS-1 on: each
-    pathway crossing a rated wall (its sleeve, if one is within 300 mm of the crossing), then
+    pathway crossing a rated wall (its sleeve, if one is within 300 mm of the crossing: a tray
+    goes through a slot larger than it, and only its cables through a smaller opening), then
     each sleeve on a rated wall or floor that no pathway crossing already counts.
 
     Parameters
@@ -300,7 +313,7 @@ def penetrations(layout: Layout) -> list[Penetration]:
                     if s is not None:
                         used.add(s.tag)
                     what = _pathway_penetrant(layout, w)
-                    if s is not None and what == "cable-tray":
+                    if s is not None and what == "cable-tray" and not _takes_tray(s, w):
                         what = "cables"  # the tray stops either side; its cables pass the sleeve
                     found.append((b, p, w.name, what, s.tag if s else ""))
     from ..network.wireless.placement import inside

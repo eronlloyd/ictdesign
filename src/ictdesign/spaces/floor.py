@@ -33,13 +33,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from math import floor as _floor
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .._compat import alias, keywords, renamed, renamed_args
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap, polygon_area, rect
-from ..precision import COINCIDENT_MM
+from ..precision import COINCIDENT_MM, round_down
 from ..problems import Problem as BaseProblem
 from .clearances import Clearance, zones
 from .rack_views import frame
@@ -49,10 +48,13 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..cabling.devices import AccessSwitch, Device
     from ..cabling.enclosures import Enclosure
     from ..cabling.horizontal import ConsolidationPoint, Outlet
+    from ..pathways.connections import Connection
     from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
     from ..pathways.firestop import RatedBarrier
+    from ..pathways.services import ServiceRun
     from ..pathways.systems import PathwaySystem
     from ..routing.rules import Plenum
+    from ..supports.racking import Racking
     from .backbone import Riser
     from .bonding import Bond, Busbar
     from .entrance import Demarc, EntranceCable, EntranceConduit, Protector
@@ -106,8 +108,8 @@ class Grid:
 
     def cell(self, x: float, y: float) -> tuple[int, int]:
         """The cell (column, row) holding a point, from 0."""
-        return (_floor((x - self.origin_mm[0]) / self.pitch_mm + 1e-9),
-                _floor((y - self.origin_mm[1]) / self.py + 1e-9))  # fmt: skip
+        return (round_down((x - self.origin_mm[0]) / self.pitch_mm),
+                round_down((y - self.origin_mm[1]) / self.py))  # fmt: skip
 
     def x_label(self, i: int) -> str:
         return _letters(self.first + i) if self.kind == "tiles" else str(i + 1)
@@ -122,8 +124,12 @@ class Grid:
         column grid (the bay south-east of column line 3 and grid line B)."""
         i, j = self.cell(x, y)
         if self.kind == "tiles":
-            return f"{self.x_label(i)}{self.y_label(j)}"
+            return self.tile_name(i, j)
         return f"{self.y_label(j)}-{self.x_label(i)}"
+
+    def tile_name(self, i: int, j: int) -> str:
+        """The name of the tile in column ``i`` and row ``j``, both from 0."""
+        return f"{self.x_label(i)}{self.y_label(j)}"
 
     def point(self, location: str) -> Point:
         """The north-west corner of a tile, from its location (``AB03``)."""
@@ -161,8 +167,10 @@ class Keepout:
     the ``working-space`` in front of it (``clearances.working_space``), cooling ``equipment``,
     or anything ``other``. With a height range above the finished floor it is overhead (or
     under the floor): a ``lighting`` fixture, a ``sprinkler`` head (``z_min_mm`` at its
-    deflector), a ``duct``, a ``beam``, ``plumbing``. Only keepouts that start at the floor
-    keep racks off it; the others are checked against pathways and coordination zones."""
+    deflector), a ``duct``, a ``beam``, ``plumbing``, or a ``slab`` of the building above, which
+    supports over it hang from and risers pass through its ``openings``. Only keepouts that
+    start at the floor keep racks off it; the others are checked against pathways and
+    coordination zones."""
 
     name: str
     outline: tuple[Point, ...]
@@ -170,6 +178,23 @@ class Keepout:
     z_min_mm: float = 0.0
     z_max_mm: float | None = None  # None: up to the ceiling
     source_id: str = ""  # its id in the model it came from (spaces.keys)
+    openings: tuple[tuple[Point, ...], ...] = ()  # the outlines of the holes through it
+    uses: tuple[str, ...] = ()  # what a door is for, such as "check-in" (planning.floor.doors)
+    access: str = ""  # who may use a door, such as "restricted"
+
+    @property
+    def leads_out(self) -> bool:
+        """Whether it is a door people only leave by, which a plan's arrow points out of: its use
+        is ``"emergency"``, or, when its ``uses`` aren't given, its name has the word exit or egress
+        in it.
+
+        >>> [Keepout(n, (), "door").leads_out for n in ("Exit", "Fire exit 2", "Way in")]
+        [True, True, False]
+        """
+        if self.uses:
+            return self.kind == "door" and self.uses == ("emergency",)
+        words = self.name.lower().replace("-", " ").split()
+        return self.kind == "door" and ("exit" in words or "egress" in words)
 
     @property
     def on_floor(self) -> bool:
@@ -453,7 +478,9 @@ class Pathway:
     say what is installed
     (``pathways.components``), which sweeps its bends, tees and crosses round at
     ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths
-    (each None for the product's or carrier's usual one)."""
+    (each None for the product's or carrier's usual one). Where an end of it lies over or under
+    the end of another in line with it, the tray climbs from one to the other at ``climb_deg``
+    (30, 45, 60 or 90, straight up)."""
 
     name: str
     points: tuple[Point, ...]
@@ -468,6 +495,10 @@ class Pathway:
     bend_radius_mm: float | None = None  # its fittings' inside radius; None for the product's
     section_mm: float | None = None  # its straight sections' stock length; None for the usual
     divider: bool = False  # a barrier between power and telecom in a ``shared`` pathway
+    climb_deg: float | None = None  # the slope to a level in line with it; None for 90
+    finish: str = ""  # a key of pathways.components.MATERIALS; "" for the usual one
+    fitted: tuple[str, ...] = ()  # what runs along it, of data/tray_accessories.toml: a cover...
+    held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
@@ -527,6 +558,9 @@ class Layout:
     enclosures: list[Enclosure] = field(default_factory=list)  # closures, TEs, ZDAs
     risers: list[Riser] = field(default_factory=list)
     profile: str = ""  # a spaces.hall aisle profile, such as "ocp-ml"; "" checks none
+    racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
+    service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
+    connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else
@@ -535,7 +569,7 @@ class Layout:
             return space.ceiling_mm
         return self.floor.ceiling_mm
 
-    def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
+    def place(self, rack: Rack, x: float, y: float, **kw: Any) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
         self.racks.append(p)
         return p
@@ -550,7 +584,7 @@ class Layout:
         facing: str = "south",
         group: RackGroup | None = None,
         gap_mm: float = 0.0,
-        **kw,
+        **kw: Any,
     ) -> list[PlacedRack]:
         """Racks side by side from ``start`` (the north-west corner of the row's footprint),
         eastward for a row facing north or south and southward for one facing east or west,

@@ -43,8 +43,9 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..precision import EPS
 from . import core
@@ -80,7 +81,7 @@ class StreetGraph:
     taps: dict[str, str]
     _reach: dict = field(default_factory=dict, repr=False, compare=False)
 
-    def route(self, a: str, b: str, **kw) -> Route:
+    def route(self, a: str, b: str, **kw: Any) -> Route:
         """The shortest route between two stops, by name (``routing.search.shortest``).
 
         Parameters
@@ -244,7 +245,7 @@ def along(points: tuple[Point, ...], p: Point) -> tuple[float, Point]:
     return best[1], best[2]
 
 
-def build(site: Site, stops=(), *, crossings: bool = True) -> StreetGraph:
+def build(site: Site, stops: Iterable[Stop] = (), *, crossings: bool = True) -> StreetGraph:
     """The routing graph of a site's street centerlines, with a tap for each stop.
 
     Parameters
