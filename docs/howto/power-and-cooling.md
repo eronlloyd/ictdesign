@@ -140,6 +140,26 @@ into it:
 ['3/8']
 ```
 
+The hall's [list of parts](hall-netbox.md) counts what `supports()` picks:
+
+```pycon
+>>> from ictdesign.planning.floor.quantities import quantities
+>>> def clamps(held):
+...     parts = quantities(plan.layout, hung=[t for t, _ in held]).lines
+...     return sorted((x.part, x.quantity) for x in parts if "clamp" in x.part or "insert" in x.part)
+>>> for part, quantity in clamps(held):
+...     print(quantity, part)
+68 generic:beam-clamp-1-2
+4 generic:beam-clamp-3-4
+706 generic:beam-clamp-3-8
+10 generic:beam-clamp-5-8
+>>> clamps(slab)
+[('generic:channel-insert-3-8', 788)]
+```
+
+Without `hung=` it picks them itself, for beam clamps. `share=True` hangs what lines up from one trapeze, as
+`supports()` does.
+
 The weights leave out the tap boxes and the trays themselves, and the ratings need validation: use those of
 the busway, clamps and inserts you buy, and have the structural engineer confirm what hangs from the building.
 

@@ -42,14 +42,18 @@ from typing import TYPE_CHECKING, Any
 from ...parts.prices import BomLine, PricedBom, PriceList, price_bom
 from ...pathways.assemblies import bom
 from ...pathways.components import carrier_of
+from ...pathways.trapezes import fit_trapezes, is_over
 from ...precision import fmt
 from ...spaces.netbox import slugify
 from ...units import mm_to_in
 from .cable_bom import NOT_COVERED, STOCK, CableBill
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from collections.abc import Iterable
+
     from ...draw import Drawing
     from ...draw.sheets import Table
+    from ...pathways.trapezes import Trapeze
     from ...spaces.floor import Layout, Pathway
 
 __all__ = [
@@ -186,8 +190,8 @@ TYPICAL = ("Nothing is added for spares or waste. The parts of a tray are typica
            "them against the product bought (needs validation, pending).")  # fmt: skip
 
 
-def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool = False
-               ) -> Quantities:  # fmt: skip
+def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool = False,
+               hung: Iterable[Trapeze] | None = None) -> Quantities:  # fmt: skip
     """What the hall takes.
 
     Parameters
@@ -197,15 +201,24 @@ def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool =
     cables
         Its bill of cables, from ``cable_bom.cable_bill`` or ``read_bill``.
     share
-        Hang trays that line up from one trapeze (``pathways.trapezes``).
+        Hang trays and busways that line up from one trapeze (``pathways.trapezes``).
+    hung
+        The trapezes to count, such as those of ``power_cooling.PowerCooling.supports``. By default
+        each one is on the lightest rods and beam clamps that hold it (``trapezes.fit_trapezes``).
 
     Returns
     -------
     Quantities
         The list.
     """
-    lines = [*_cabinets(layout), *_pathways(layout, share)]
     notes = []
+    if hung is None:
+        fitted = fit_trapezes(layout, share=share)
+        hung = [t for t, _ in fitted]
+        if over := sum(is_over(r) for _, r in fitted):
+            notes.append(f"{over} of {len(fitted)} trapezes are over a rating on the largest rods "
+                         "and beam clamps here.")  # fmt: skip
+    lines = [*_cabinets(layout), *_pathways(layout, hung)]
     if cables is None:
         notes.append("The cables are not counted: give the hall's bill of cables.")
     else:
@@ -256,7 +269,7 @@ def _cabinets(layout: Layout) -> list[Quantity]:
               for (part, model), n in devices.most_common())]  # fmt: skip
 
 
-def _pathways(layout: Layout, share: bool) -> list[Quantity]:
+def _pathways(layout: Layout, hung: Iterable[Trapeze]) -> list[Quantity]:
     """The pathway bill, with the pieces of trays that name no product listed by carrier and
     size."""
     own = sorted((w for w in layout.pathways if not w.product), key=lambda w: -len(w.name))
@@ -264,7 +277,7 @@ def _pathways(layout: Layout, share: bool) -> list[Quantity]:
     for w in own:
         long_m[_size(w)[0]] += sum(map(math.dist, w.points, w.points[1:])) / 1000
     out: dict[tuple[str, str], Quantity] = {}
-    for n, unit, part, name, level in bom(layout, share=share):
+    for n, unit, part, name, level in bom(layout, hung=hung):
         tray = next((w for w in own if part.startswith(f"pathway:{w.name}-")), None)
         if tray is not None:
             size, words = _size(tray)
