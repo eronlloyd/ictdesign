@@ -159,7 +159,7 @@ through a duct, and is of PVC in a place that warms up:
 1 error (conduit-obstructed): C-9 runs through Duct (duct): go around, over or under it.
 2 error (conduit-fill): C-9 is 64 % full, over the 40 % limit for 30 cables: use PVC40 78.
 3 warning (expansion): C-9, straight run 1: 15.5 m of PVC changes by 33 mm from 5 to 40 °C: put in 1 expansion fitting.
-4 warning (expansion): C-9, straight run 2: 3 m of PVC changes by 6 mm from 5 to 40 °C: put in 1 expansion fitting.
+4 warning (expansion): C-9, straight run 2: 3 m of PVC changes by 6.4 mm from 5 to 40 °C: put in 1 expansion fitting.
 >>> marked = mark(pathway_plan(bad), found)
 ```
 

@@ -90,7 +90,8 @@ outside it at that radius plus its distance. The gaps stay even, and every condu
 ![Plan of the array, with the radius of each bend and a trapeze straight across all the conduits](images/array-plan.svg)
 
 `bends="same"` turns them all at one radius, for elbows from stock. Their turns then start at different places, so their
-supports don't line up. The array needs more than twice the trapezes, and some rods meet the conduit beside them:
+supports don't line up. The array then needs more than twice the trapezes, each as wide as the whole array so that its rods
+miss the conduits beside the ones it holds:
 
 ```pycon
 >>> from ictdesign.pathways.components import check_supports
@@ -103,7 +104,7 @@ supports don't line up. The array needs more than twice the trapezes, and some r
 ...     clashes = [p for p in check_supports(one, share=True) if p.kind == "support-clash"]
 ...     print(f"{name}: {len(trapezes(one, share=True))} trapezes, {len(clashes)} clashes")
 concentric: 5 trapezes, 0 clashes
-same: 11 trapezes, 12 clashes
+same: 11 trapezes, 0 clashes
 ```
 
 
