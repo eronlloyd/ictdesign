@@ -50,6 +50,10 @@ system, and the change of level between them becomes the vertical fittings
 >>> t1.pathway_names
 ('Main', 'Main~2', 'Row A')
 
+**Names**: ``rename_pathways`` renames pathways everywhere the layout names them, and
+``System.branch_names`` suggests a name for each branch after the pathway it leaves
+(``Main-B1``).
+
 **Bends**: ``System.total_bend_deg`` adds up every bend from one end of a system to the other, on
 the plan and up or down, and ``System.bends`` lists them, for a system with no branches.
 
@@ -72,8 +76,10 @@ with a pathway system* walks through all of it.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass, field, replace
+import re
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import FrozenInstanceError, dataclass, field, fields, is_dataclass, replace
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
@@ -89,7 +95,7 @@ if TYPE_CHECKING:
 
 __all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "SystemError",
            "check", "connected", "create", "delete", "discover", "get", "rename",
-           "style_sheet", "systems"]  # fmt: skip
+           "rename_pathways", "style_sheet", "systems"]  # fmt: skip
 
 SPLIT = "~"  # between a pathway's name and the number of a piece split off it
 PLAN_LAYER = (
@@ -808,6 +814,120 @@ class System(Sequence[Section]):
 
         return total_bend_deg(self.layout, self.name, start=start, end=end)
 
+    def rename_pathways(self, names: Mapping[str, str]) -> System:
+        """Rename some of the system's pathways, everywhere the layout names them
+        (``rename_pathways``).
+
+        Parameters
+        ----------
+        names
+            Each pathway's name, and its new one.
+
+        Returns
+        -------
+        System
+            The system.
+
+        Raises
+        ------
+        SystemError
+            One isn't in the system, or a new name is empty or taken.
+        """
+        if strange := [n for n in names if n not in self.pathway_names]:
+            raise SystemError(f"{strange[0]} is not in {self.name}.")
+        rename_pathways(self.layout, names)
+        return self
+
+    def branch_names(self, main: str | None = None) -> dict[str, str]:
+        """A name for each branch, after the pathway it leaves: ``Main-B1``, ``Main-B2`` in the
+        order they leave it, and ``Main-B1-B1`` for the first branch of the first. Nothing is
+        renamed: give the names, or those you like, to ``rename_pathways``.
+
+        Pathways joined end to end with no third one there are one line, not a branch. Those that
+        carry the main on keep their names, and those that carry a branch on are named after its
+        first piece (``Main-B1~2``).
+
+        >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+        >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
+        >>> lay.pathways += [Pathway("Main", ((0, 1000), (8000, 1000))),
+        ...                  Pathway("Tray 12", ((6000, 1000), (6000, 5000))),
+        ...                  Pathway("Tray 9", ((2000, 1000), (2000, 5000)))]
+        >>> t = create(lay, "T-1", connected_to="Main")
+        >>> t.branch_names()
+        {'Tray 9': 'Main-B1', 'Tray 12': 'Main-B2'}
+        >>> t.rename_pathways(t.branch_names()).pathway_names
+        ('Main', 'Main-B2', 'Main-B1')
+
+        Parameters
+        ----------
+        main
+            The pathway to start from; the system's first when None. Branches are counted from its
+            first point.
+
+        Returns
+        -------
+        dict[str, str]
+            Each branch's name now, and the one suggested. Pathways not joined to the main aren't
+            in it.
+
+        Raises
+        ------
+        SystemError
+            ``main`` isn't in the system.
+        """
+        from .bends import _joints
+        from .components import components
+        from .pull_status import _nearest_mm
+
+        members = self.pathway_names
+        main = members[0] if main is None and members else main
+        if main not in members:
+            raise SystemError(f"{main} is not in {self.name}.")
+        ways = {w.name: w for w in self.pathways}
+        on = {}
+        for j in _joints(self.layout, members):
+            on[j.one], on[j.two] = j.two, j.one
+        meets: dict[str, list[tuple[str, tuple[float, float]]]] = {}
+        for c in components(self.layout):
+            if len(c.pathways) > 1:
+                for a in c.pathways:
+                    others = [b for b in c.pathways if b != a and b in ways]
+                    meets.setdefault(a, []).extend((b, c.points[0][:2]) for b in others)
+        out: dict[str, str] = {}
+        seen: set[str] = set()
+
+        def follow(first: str, called: str) -> list[str]:
+            line = [(first, False)]  # each piece, and whether it is drawn against the way
+            for side in (1, 0):
+                end = (first, side)
+                while (to := on.get(end)) is not None and to[0] not in {n for n, _ in line}:
+                    line.insert(len(line) if side else 0, (to[0], (to[1] == 1) == bool(side)))
+                    end = (to[0], 1 - to[1])
+            seen.update(n for n, _ in line)
+            leaving: dict[str, float] = {}
+            walked = 0.0
+            for name, back in line:
+                w = ways[name]
+                size = sum(math.dist(p, q) for p, q in pairwise(w.points))
+                for other, at in meets.get(name, ()):
+                    along_mm = _nearest_mm(w, at)
+                    if other not in seen:
+                        leaving.setdefault(other, walked + (size - along_mm if back else along_mm))
+                walked += size
+            n = 0
+            for other in sorted(leaving, key=lambda k: (leaving[k], members.index(k))):
+                if other in seen:  # it was reached as part of another branch's line
+                    continue
+                n += 1
+                name = f"{called}-B{n}"
+                pieces = [m for m in follow(other, name) if m != other]
+                out[other] = name
+                out.update({p: f"{name}{SPLIT}{k}" for k, p in enumerate(pieces, 2)})
+            return [name for name, _ in line]
+
+        follow(main, main)
+        return {n: out[n] for n in sorted(out, key=lambda k: _by_number(out[k]))}
+
     def reverse(self, *pathways: str) -> System:
         """Turn the system round, so it starts where it ended: each of its pathways is drawn the
         other way, and they are listed from the last to the first. Nothing moves in the room, but
@@ -928,6 +1048,90 @@ def rename(layout: Layout, name: str, new: str) -> System:
         raise SystemError(f"There is already a system named “{new}”.")
     _record(layout, name).name = new
     return System(layout, new)
+
+
+def rename_pathways(layout: Layout, names: Mapping[str, str]) -> None:
+    """Rename pathways, in the layout and in everything on it that names them: systems, pull
+    boxes, conduit drops and the rest. All of them change at once, so two can swap names.
+
+    A layout is all that changes. A style file or a list of keys (``pathway:Main:1``) of your own
+    still has the old names.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+    names
+        Each pathway's name, and its new one.
+
+    Raises
+    ------
+    SystemError
+        A pathway isn't in the layout, a new name is empty, or two pathways would share one.
+
+    Examples
+    --------
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 9000, 6000)))
+    >>> lay.pathways.append(Pathway("Tray 7", ((0, 1000), (8000, 1000))))
+    >>> t = create(lay, "T-1", ["Tray 7"])
+    >>> rename_pathways(lay, {"Tray 7": "Main"})
+    >>> t.pathway_names
+    ('Main',)
+    """
+    have = [w.name for w in layout.pathways]
+    if strange := [n for n in names if n not in have]:
+        raise SystemError(f"No pathway named “{strange[0]}”.")
+    if not all(names.values()):
+        raise SystemError("A pathway needs a name.")
+    after = [names.get(n, n) for n in have]
+    if twice := sorted({n for n in after if after.count(n) > 1} & set(names.values())):
+        raise SystemError(f"Two pathways would be named “{twice[0]}”.")
+    layout.pathways[:] = [replace(w, name=names.get(w.name, w.name)) for w in layout.pathways]
+    services = {r.name for r in getattr(layout, "service_runs", ())}
+    for f in fields(layout):
+        kept = getattr(layout, f.name)
+        if f.name == "connections":  # these leave a tray or a service run
+            kept[:] = [replace(c, run=names.get(c.run, c.run)) if c.run not in services else c
+                       for c in kept]  # fmt: skip
+        elif f.name not in ("pathways", "risers") and isinstance(kept, list):
+            # a riser names a building's riser pathway, not one on this floor
+            for i, item in enumerate(kept):
+                new = _renamed(item, names)
+                if new is not item:
+                    kept[i] = new
+
+
+def _by_number(name: str) -> list[tuple[str, int]]:
+    """A branch's name as a sort key that puts ``B10`` after ``B9``."""
+    return [(a, int(n or 0)) for a, n in re.findall(r"(\D*)(\d*)", name)]
+
+
+def _renamed(item: Any, names: Mapping[str, str]) -> Any:
+    """Something on a layout with the pathways it names renamed: itself when it names none.
+    A record that can be changed is changed in place."""
+    if not is_dataclass(item) or isinstance(item, type):
+        return item
+    change: dict[str, Any] = {}
+    for f in fields(item):
+        value = getattr(item, f.name)
+        if f.name == "pathway" and isinstance(value, str):
+            new: Any = names.get(value, value)
+        elif f.name == "pathways" and isinstance(value, list | tuple) and all(
+                isinstance(v, str) for v in value):  # fmt: skip
+            new = type(value)(names.get(v, v) for v in value)
+        else:
+            continue
+        if new != value:
+            change[f.name] = new
+    if not change:
+        return item
+    try:
+        for name, new in change.items():
+            setattr(item, name, new)
+    except FrozenInstanceError:
+        return replace(item, **change)
+    return item
 
 
 def delete(layout: Layout, name: str, *, pathways: bool = False) -> None:

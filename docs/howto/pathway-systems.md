@@ -165,5 +165,31 @@ the change of level becomes vertical bends:
 <!-- output: d as pathway-systems-edited.svg -->
 ![The same room after the edits: the Row A branch moved 1.2 m east and the Main drop to the MDA lowered to 2400 mm as its own piece, still blue as part of T-1](images/pathway-systems-edited.svg)
 
+## Name the branches
+
+Pathways often come out of an import or a sketch with names like *Tray 12*. `branch_names` suggests a name for each branch
+after the pathway it leaves, numbered in the order they leave it, so `Main-B2-B1` is the first branch of the second
+branch. It renames nothing. Look the names over, change any you like, and give them to `rename_pathways`:
+
+```pycon
+>>> hall = Layout(Floor("Hall", rect(0, 0, 12000, 8000)))
+>>> hall.pathways += [
+...     Pathway("Main", ((500, 1000), (11000, 1000)), 304.8, product=ladder),
+...     Pathway("Tray 12", ((8000, 1000), (8000, 6000)), 304.8, product=ladder),
+...     Pathway("Tray 9", ((3000, 1000), (3000, 6000)), 304.8, product=ladder),
+...     Pathway("Tray 13", ((8000, 4000), (10500, 4000)), 304.8, product=ladder),
+... ]
+>>> t2 = ps.create(hall, "T-2", connected_to="Main")
+>>> names = t2.branch_names()
+>>> names
+{'Tray 9': 'Main-B1', 'Tray 12': 'Main-B2', 'Tray 13': 'Main-B2-B1'}
+>>> t2.rename_pathways(names).pathway_names
+('Main', 'Main-B2', 'Main-B1', 'Main-B2-B1')
+```
+
+Everything on the layout that names one of them follows: the system, its pull boxes, the drops that come off it. All the
+names change at once, so two pathways can also swap theirs. Branches are counted from the first point of the main, so
+`t2.reverse("Main")` first counts them from its other end.
+
 A system with no branches can also say how many degrees its bends add up to:
 [Add up the bends of a conduit run](total-bend.md).

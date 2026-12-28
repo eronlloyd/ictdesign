@@ -169,6 +169,35 @@ The rule is one line of text, so you can write your own, with your own color:
 ['pull_bends_deg > 90']
 ```
 
+## Work out the pulling tension
+
+The bends decide how hard the cable is pulled. `pull_tensions` takes the cables and works out the tension of each section
+from its real lengths, climbs and bends, pulled from either end, with
+[`pathways.pull`](../reference/pathways/pull.md):
+
+```pycon
+>>> from ictdesign.cabling.cables import CableLine
+>>> hall.pathway_items.remove(box)
+>>> cables = [CableLine.of("cat6a", 6)]
+>>> (one_pull,) = run.pull_tensions(cables)
+>>> round(one_pull.result.forward_tension_n), round(one_pull.result.backward_tension_n)
+(34, 47)
+>>> one_pull.feed_from, one_pull.result.passes_all
+('C-3 start', True)
+```
+
+Those are newtons, first fed in at the start of the section, then fed in at its end. The direction matters: a bend
+multiplies the tension the cable already has, so it is easier to feed the cable from the end where the bends are, and
+pull from the other. With the box back, each section is its own pull:
+
+```pycon
+>>> hall.pathway_items.append(box)
+>>> for tension in run.pull_tensions(cables):
+...     print(f"{tension.section.start} to {tension.section.end}: {tension.result.tension_n:.0f} N")
+C-3 start to PB-1: 15 N
+PB-1 to C-3 after Duct end: 8 N
+```
+
 ## When it branches
 
 A system with a branch has more than one way through it, so no one total. The error says where the branch is:
