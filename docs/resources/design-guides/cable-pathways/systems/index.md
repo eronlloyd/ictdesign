@@ -18,12 +18,13 @@ angle. The questions a telecom designer has to answer are about the whole route:
 | How full is each tray with these cables? | `route_cables(...)` | [Analyze](analyze.md) |
 | What is wrong with it? | `route(hall, "Backbone").review()` | [Analyze](analyze.md) |
 | Can this stretch go under the duct? | `between(start, end).elevate(z_mm)` | [Change](change.md) |
-| Which of these twenty positions works? | the same, in a loop | [Change](change.md) |
+| Which of these fifty positions works? | the same, in a loop | [Change](change.md) |
 | Which parts are over a limit, on the drawing? | a rule: `pull_bends_deg > 180` | [Style and label](style.md) |
 
-Revit and AutoCAD draw pathways well, and Revit can color parts by a filter on their parameters. The total between two pull
-points, the tension and the check after every move are what we could not find in either without an add-in or a spreadsheet.
-Here they are part of the model, and the file you keep is a short program that someone else can read, run and change.
+Revit draws pathways well, colors parts by a filter on their parameters, and finds clashes between them. What we could not find in
+it is the total of the bends between two pull points: designers use an add-in for that, or add it up by hand. Pulling tension is
+usually worked out in a separate program. Here both are part of the model, and the file you keep is a short program that someone
+else can read, run and change.
 
 You don't have to choose. The result is written to [IFC](../../../../howto/pathway-assemblies.md), so it can sit in the project's model
 beside everyone else's work.
