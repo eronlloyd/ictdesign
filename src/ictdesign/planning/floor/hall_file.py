@@ -47,6 +47,8 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   (``planning.floor.hall_wifi``); leave it out and there are none;
 * ``[lights]``: lights, and how bright each aisle and corridor must be (``planning.floor.lights``);
   leave it out and there are none;
+* ``[buildout]``: the phases the hall opens in, each with its pods (``planning.floor.phases``);
+  leave it out and it opens all at once;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -98,6 +100,7 @@ from .fabrics import ALL, Scenario
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
 from .lights import LightNeeds, LightPlan, place_lights
 from .outline import check_walls
+from .phases import HallBuildout
 from .pod_cables import PodCable, _known
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
@@ -348,6 +351,7 @@ class HallFile:
     cameras: CameraNeeds | None = None
     wireless: WirelessNeeds | None = None
     lights: LightNeeds | None = None
+    buildout: HallBuildout | None = None
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
