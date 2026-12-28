@@ -5,7 +5,12 @@ Designs name no maker. The number comes in when the parts are ordered.
 
 ## The gallery
 
-Every piece below is on one layout, so each is drawn where it would be used:
+![Twenty-six pieces of yellow fiber raceway: a straight section, a cover, a divider, a junction, elbows, tees, crosses, adapters, flares, an end cap, side exits, downspouts and an island tee](images/fittings-raceway.svg)
+
+## The parts on a layout
+
+A design places the pieces by itself. Here are most of them on one layout, each where it would be used, with a count
+of each:
 
 ```pycon
 >>> from ictdesign.ifc.model import ifc_model
