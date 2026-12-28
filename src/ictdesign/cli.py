@@ -798,6 +798,72 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     return data, "\n".join([text, *(f"Note: {n}" for n in data["notes"])])
 
 
+# --- hall-brief ---------------------------------------------------------------------------------
+
+
+def cmd_hall_brief(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from dataclasses import asdict
+
+    from .errors import ICTDesignError
+    from .planning.floor.hall_brief import LEAVES_OUT, BriefDoor, HallBrief
+    from .units import length_mm
+
+    sizes = {"length_mm": args.length, "width_mm": args.width, "ceiling_mm": args.ceiling,
+             "column_bay_mm": args.column_bay, "column_mm": args.column_size}  # fmt: skip
+    rules = {}
+    for text in args.rule:
+        rule, _, value = text.partition("=")
+        try:
+            rules[rule.strip()] = float(value)
+        except ValueError:
+            raise InputError(f"--rule {text}: give a rule's id and a number: walk=60") from None
+    try:
+        brief = HallBrief(
+            **{k: length_mm(v) for k, v in sizes.items()},
+            column_rows=args.column_rows, doors=tuple(BriefDoor.read(d) for d in args.door),
+            system=args.system, pod_sus=args.pod_sus, mda_cabinets=args.mda,
+            cooling=args.cooling, rules=rules, name=args.name,
+        )  # fmt: skip
+        every = brief.assumptions()
+        files = [str(p) for p in brief.write(args.folder)]
+        more = _another_door(brief, err) if args.another_door else None
+    except (ICTDesignError, ValueError, OSError) as e:
+        raise InputError(str(e)) from None
+    text = _table([(a.how, a.name, a.value, a.ask, a.rule) for a in every],
+                  ("How", "What", "Value", "Confirm with", "Rule"))  # fmt: skip
+    text += f"\n\nWritten: {', '.join(files)}\nNext: ictutils hall-plan {files[0]} -o "
+    text += str(Path(args.folder) / "layouts")
+    text += "\nAn early plan. It leaves out:\n" + "\n".join(f"- {x}" for x in LEAVES_OUT)
+    data: dict[str, Any] = {"files": files, "pod_gpus": brief.pod_gpus,
+                            "leaves_out": list(LEAVES_OUT),
+                            "assumptions": [asdict(a) for a in every]}  # fmt: skip
+    if more:
+        data |= more[0]
+        text += f"\n{more[1]}"
+    _emit(out, data, args.json, text)
+    return PASS
+
+
+def _another_door(brief, err) -> tuple[dict, str]:
+    """What one more door would do for the hall, as data and as text."""
+    err.write("Searching the hall as it is, then with a door in each wall\n")
+    try:
+        now = brief.search().designs if brief.doors else ()
+    except ValueError as e:
+        raise InputError(str(e)) from None
+    pods = len(now[0].plan.pods) if now else 0
+    has = f"The hall holds {_count(pods, 'pod')}" if pods else "No layout meets every limit"
+    if not (found := brief.another_door(pods)):
+        data = {"pods": pods, "another_door": None}
+        return data, f"{has}, and one more door in the middle of a wall doesn't help."
+    door, with_it = found
+    data = {"wall": door.wall, "at_mm": door.at_mm, "pods": with_it}
+    return {"pods": pods, "another_door": data}, (
+        f"{has}. One more door in the {door.wall} wall, {door.at_mm / 1000:g} m along, "
+        f"gives {with_it}."
+    )
+
+
 # --- hall-ifc -----------------------------------------------------------------------------------
 
 
@@ -1545,6 +1611,36 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
     p.set_defaults(run=cmd_hall_plan)
+
+    p = command("hall-brief", "Write a data hall's file from a short brief.")
+    p.add_argument("folder", help="where to write hall.toml and rules.toml")
+    p.add_argument("--length", required=True, metavar="SIZE", help="west to east, such as '50 m'")
+    p.add_argument("--width", required=True, metavar="SIZE", help="north to south")
+    p.add_argument("--ceiling", default="4 m", metavar="SIZE",
+                   help="the clear height (default: 4 m)")  # fmt: skip
+    p.add_argument("--door", action="append", default=[], metavar="PLACE",
+                   help="a door's wall and how far along it: 'west 0.8 m'; repeat it")  # fmt: skip
+    p.add_argument("--column-rows", type=int, default=0, metavar="N",
+                   help="rows of columns along the length (default: none)")  # fmt: skip
+    p.add_argument("--column-bay", default="12.5 m", metavar="SIZE",
+                   help="from one column to the next (default: 12.5 m)")  # fmt: skip
+    p.add_argument("--column-size", default="400 mm", metavar="SIZE",
+                   help="a column's side (default: 400 mm)")  # fmt: skip
+    p.add_argument("--system", default="dgx-gb200", metavar="NAME",
+                   help="the GPU system: dgx-gb200, dgx-gb300 or dgx-vera-rubin-nvl72 "
+                   "(default: dgx-gb200)")  # fmt: skip
+    p.add_argument("--pod-sus", type=int, default=4, metavar="N",
+                   help="the scalable units in a pod (default: 4)")  # fmt: skip
+    p.add_argument("--mda", type=int, default=8, metavar="N",
+                   help="the cabinets in each of two distribution areas (default: 8)")  # fmt: skip
+    p.add_argument("--cooling", choices=("rows", "outside"), default="rows",
+                   help="where the cooling units stand (default: rows)")  # fmt: skip
+    p.add_argument("--rule", action="append", default=[], metavar="ID=VALUE",
+                   help="your own value for a rule, such as walk=60; repeat it")  # fmt: skip
+    p.add_argument("--name", default="Hall 1", help="the hall's name (default: Hall 1)")
+    p.add_argument("--another-door", action="store_true",
+                   help="also search the hall with one more door in each wall")  # fmt: skip
+    p.set_defaults(run=cmd_hall_brief)
 
     p = command("hall-ifc", "Write a hall's layout as an IFC file that lies on the architect's.")
     p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")

@@ -236,6 +236,9 @@ package covers.
 - [See what hangs over a row](overhead-section.md): a cut through a planned hall's row with every
   tray, busway, pipe, trapeze, light and closed aisle over it at its height, the clear height under
   them, and what runs into what.
+- [Start a hall from a short brief](hall-brief.md): the size of a room, its doors and a GPU system
+  turned into the two files the hall planner reads, with every value nobody gave listed, its reason
+  and who should confirm it.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
