@@ -11,18 +11,20 @@ highlights:
   - Hybrid cables too: ../images/0-6-2-hybrid.svg crop 0.08 0.4 0.66 0.25
   - A PON as an order list: ../images/0-6-2-order.svg crop 0 0 0.5 1
   - Wi-Fi corrected by a survey: ../../howto/images/wifi-survey-after.svg crop 0 0 0.77 0.8
-description: "Version 0.6.2 spreads long assemblies and hybrid cables over pages and sheets, turns a PON plan into an order list with your own part numbers, and calibrates a Wi-Fi prediction."
+description: "Version 0.6.2 spreads long assemblies and hybrid cables over pages and sheets, turns a PON plan into an order list, clones markups between drawing sets and calibrates a Wi-Fi prediction."
 tags:
   - cabling
   - network
   - draw
+  - markups
 ---
 
 # 0.6.2: long assemblies, PON orders and a Wi-Fi survey
 
 Version 0.6.2 finishes work that 0.6.1 started. A long cable assembly now spreads over pages with
 its connectors, legs and slack coil whole. A PON plan becomes an order list with your own part
-numbers. And a new guide shows how a short survey corrects a Wi-Fi prediction.
+numbers. The markups on one drawing set can be cloned onto others like it. And a new guide shows
+how a short survey corrects a Wi-Fi prediction.
 
 <!-- more -->
 
@@ -36,6 +38,7 @@ numbers. And a new guide shows how a short survey corrects a Wi-Fi prediction.
 
 - Draw a long assembly or hybrid cable at a scale people can read, on paper they have.
 - Take a PON from a plan to a purchase without typing the quantities again.
+- Mark up a repeated building once, not once for every copy of it.
 - Say plainly when the library raises an error and when it reports a problem.
 
 ## What's new
@@ -77,6 +80,27 @@ The pages also go onto the sheets of a set, where the match lines name the next 
 it. [`fit_problems`](../../reference/draw/paginate.md) says when shrinking a drawing to one page
 would make its text too small. See
 [*Spread a long cable drawing over pages*](../../howto/long-drawings.md).
+
+### Clone markups to other sets
+
+When one building design is repeated, a comment on the first building's drawings applies to all of
+them. [`clone_markups`](../../reference/markups/clone.md) copies the markups on one PDF onto another,
+sheet by sheet, with their look, author, status and replies. Here a sample sheet with one cloud is
+the first building's set, and building 2 has the same sheet without it:
+
+```pycon
+>>> from ictdesign.markups import clone_markups, page_png, sample_pdf
+>>> cloned = clone_markups(sample_pdf(), sample_pdf(marked=False))
+>>> len(cloned.copied), len(cloned.left)
+(1, 0)
+>>> building_2 = page_png(cloned.pdf, 0, dpi=80)
+```
+
+<!-- output: building_2 as 0-6-2-markups.png -->
+![Sheet T-101 of building 2, with the first set's red cloud around rack A01](../images/0-6-2-markups.png)
+
+`ictutils markups clone` does the same for a folder of sets. See
+[*Turn a marked-up PDF into a punch list*](../../howto/markups.md#clone-markups-to-other-sets).
 
 ### Calibrate a Wi-Fi prediction
 
@@ -140,6 +164,7 @@ The work now goes to 0.7: the routing engine in 3D, outside plant, and security 
 - [*Spread a long cable drawing over pages*](../../howto/long-drawings.md)
 - [*Draw an FDH and schedule a PON*](../../howto/pon-schedules.md)
 - [*Calibrate a Wi-Fi prediction with a survey*](../../howto/wifi-survey.md)
+- [*Turn a marked-up PDF into a punch list*](../../howto/markups.md)
 - [0.6.1: Python 3.12, AI racks and design guides](2026-12-26-0-6-1-python-3-12-ai-racks.md)
 
 *Text and drawings © 2027 ictdesign.dev · CC BY 4.0*

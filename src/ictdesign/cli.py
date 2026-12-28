@@ -25,6 +25,7 @@ import os
 import sys
 import tempfile
 import tomllib
+from glob import glob
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -351,6 +352,80 @@ def cmd_grid(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) 
 # --- markups -----------------------------------------------------------------------------------
 
 
+def _pdfs(paths: list[str]) -> list[Path]:
+    """The PDFs that files, folders (with their subfolders) and glob patterns name."""
+    found: set[Path] = set()
+    for p in paths:
+        if Path(p).is_file():
+            found.add(Path(p))
+            continue
+        inside = Path(p).rglob("*") if Path(p).is_dir() else map(Path, glob(p, recursive=True))
+        found.update(f for f in inside if f.is_file() and f.suffix.lower() == ".pdf")
+    return sorted(found)
+
+
+def cmd_markups_clone(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .markups import MarkupError, clone_markups, read_markups
+
+    if args.file == "-":
+        data = stdin.buffer.read() if hasattr(stdin, "buffer") else stdin.read().encode("latin-1")
+    else:
+        try:
+            data = Path(args.file).read_bytes()
+        except OSError as e:
+            raise InputError(f"cannot read {args.file}: {e.strerror}") from None
+    folder = Path(args.out)
+    targets = _pdfs(args.targets)
+    if not targets:
+        raise InputError(f"no PDF at {', '.join(args.targets)}")
+    paths = [folder / t.name for t in targets]
+    if len({p.name.lower() for p in paths}) < len(paths):
+        raise InputError("two of the sets have the same file name; clone to them one at a time")
+    kept = {Path(p).resolve() for p in (*targets, args.file)}
+    for path in paths:
+        if path.resolve() in kept:
+            raise InputError(f"{path} would be written over; give --out another folder")
+    renamed = {}
+    for pair in args.rename or ():
+        old, _, new = pair.partition("=")
+        if not (old and new):
+            raise InputError(f"--rename takes OLD=NEW, such as T-101=T-201, not {pair!r}")
+        renamed[old] = new
+    try:
+        ms = read_markups(data)
+    except MarkupError as e:
+        raise InputError(f"{args.file}: {e}") from None
+    if args.sheet:
+        ms = [m for m in ms if m.sheet in args.sheet]
+    if args.author:
+        ms = [m for m in ms if m.author in args.author]
+    if args.open:
+        ms = [m for m in ms if m.open]
+    if not ms:
+        raise InputError(f"{args.file} has no such markups to copy; flattened ones can't be")
+    sets, lines, left = [], [], 0
+    made = []
+    for target, path in zip(targets, paths, strict=True):
+        try:
+            done = clone_markups(data, target, markups=ms, by=args.by, sheets=renamed,
+                                 replies=not args.no_replies)  # fmt: skip
+        except MarkupError as e:
+            raise InputError(f"{target}: {e}") from None
+        made.append((path, done.pdf))
+        left += len(done.left)
+        sets.append({"set": str(target), "file": str(path), "copied": len(done.copied),
+                     "left": [{"sheet": m.sheet, "number": m.number, "id": m.id, "reason": why}
+                              for m, why in done.left]})  # fmt: skip
+        lines.append(f"{path}: {_count(len(done.copied), 'markup')} copied"
+                     + (f", {len(done.left)} left out" if done.left else ""))  # fmt: skip
+        lines += [f"  {m.sheet} no. {m.number}: {why}" for m, why in done.left]
+    folder.mkdir(parents=True, exist_ok=True)
+    for path, pdf in made:  # once all of them worked
+        path.write_bytes(pdf)
+    _emit(out, {"markups": len(ms), "sets": sets}, args.json, "\n".join(lines))
+    return FAIL if args.fail_on_left and left else PASS
+
+
 def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from dataclasses import replace
 
@@ -486,8 +561,12 @@ def parser() -> argparse.ArgumentParser:
     top.add_argument("--version", action="version", version=f"ictutils {__version__}")
     sub = top.add_subparsers(dest="command", required=True, metavar="command")
 
-    def command(name: str, help: str) -> argparse.ArgumentParser:
-        p = sub.add_parser(name, help=help, description=help)
+    def command(name: str, help: str, *, listed: bool = True) -> argparse.ArgumentParser:
+        # an unlisted command is reached through another's name (ictutils markups clone)
+        if listed:
+            p = sub.add_parser(name, help=help, description=help)
+        else:
+            p = sub.add_parser(name, description=help)
         p.add_argument("--json", action="store_true", help="print JSON instead of text")
         return p
 
@@ -583,6 +662,25 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--fail-on-open", action="store_true", help="exit 1 if any markup is open")
     p.set_defaults(run=cmd_markups)
 
+    p = command("markups-clone", "Copy the markups on one PDF onto other sets, sheet by sheet.",
+                listed=False)  # fmt: skip
+    p.add_argument("file", help="the marked-up PDF (- for standard input)")
+    p.add_argument("targets", nargs="+", help="the sets to put them on: PDFs, folders and globs")
+    p.add_argument("-o", "--out", required=True, metavar="FOLDER",
+                   help="where to write the marked sets, under their own names")  # fmt: skip
+    p.add_argument("--by", choices=("sheet", "page"), default="sheet",
+                   help="pair the pages by sheet number or by their order")  # fmt: skip
+    p.add_argument("--rename", action="append", metavar="OLD=NEW",
+                   help="a sheet with another number in the other sets, repeatable")  # fmt: skip
+    p.add_argument("--sheet", action="append", help="only this sheet, repeatable")
+    p.add_argument("--author", action="append", help="only this author, repeatable")
+    p.add_argument("--open", action="store_true", help="only markups still open")
+    p.add_argument("--no-replies", action="store_true",
+                   help="leave out replies and statuses, so each markup starts open")  # fmt: skip
+    p.add_argument("--fail-on-left", action="store_true",
+                   help="exit 1 if a markup was not copied")  # fmt: skip
+    p.set_defaults(run=cmd_markups_clone)
+
     p = command("plan", "Run a planning case: sweep, choose, check N-1, draw the review.")
     p.add_argument("case", help="the case file, TOML (- for standard input)")
     p.add_argument("-o", "--out", help="folder for the options, plan, summary and drawings")
@@ -617,6 +715,9 @@ def main(
         The exit code.
     """
     out, err, stdin = out or sys.stdout, err or sys.stderr, stdin or sys.stdin
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:2] == ["markups", "clone"]:
+        argv = ["markups-clone", *argv[2:]]  # ictutils markups clone ...
     try:
         args = parser().parse_args(argv)
     except SystemExit as e:  # --help, --version, or a usage error argparse has reported

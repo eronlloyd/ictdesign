@@ -25,7 +25,7 @@ with a post on the [blog](../blog/index.md); patch versions carry the work in be
 - [0.4.1](0.4.1.md) (2026-12-12): The first API maintenance release after *Connections*, toward an
   API that agents can use as well as people (#289).
 - [0.4.0](0.4.0.md) (2026-12-11): The *Connections* milestone: see the [release
-  post](https://docs.ictdesign.tools/blog/2026/12/11/0-4-connections/).
+  post](https://www.ictdesign.dev/blog/2026/12/11/0-4-connections/).
 - [0.3.2](0.3.2.md) (2026-12-06)
 - [0.3.1](0.3.1.md) (2026-12-06)
 - [0.3.0](0.3.0.md) (2026-12-05)

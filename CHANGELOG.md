@@ -18,8 +18,9 @@ until that version.
 <!-- --8<-- [start:v0-6-2] -->
 Version 0.6.2 finishes what 0.6.1 started. A long assembly or hybrid cable spreads over pages and
 sheets at a set scale, generic PON parts take your own part numbers and prices and become an order
-list, and two new pages cover calibrating a Wi-Fi prediction with a survey and when the library
-raises an error or reports a problem. Nothing in your code needs to change.
+list, and the markups on one drawing set can be cloned onto others. Two new pages cover calibrating a
+Wi-Fi prediction with a survey and when the library raises an error or reports a problem. Nothing in
+your code needs to change.
 
 ### Added
 - **Generic PON parts and an order list.** `network.pon.parts` has OLT line cards, ONTs, splitters,
@@ -37,6 +38,9 @@ raises an error or reports a problem. Nothing in your code needs to change.
 - **When a function raises and when it reports**: a new page,
   [errors and problems](https://www.ictdesign.dev/topics/errors-and-problems/), says when to expect an `ICTDesignError`, a
   list of `Problem`s or a result with `passes` (#919).
+- `markups.clone_markups` and `ictutils markups clone` copy the markups on one drawing set onto others, sheet
+  by sheet, so that a comment on a repeated building is drawn once:
+  [Clone markups to other sets](https://www.ictdesign.dev/howto/markups/#clone-markups-to-other-sets) (#1225).
 
 ### Fixed
 - **Clipped groups on sheets.** A `SheetSet` view drew all of a drawing's clipped groups
@@ -2559,7 +2563,7 @@ as well as people (#289).
 ## 0.4.0 (2026-12-11)
 
 <!-- --8<-- [start:v0-4-0] -->
-The *Connections* milestone: see the [release post](https://docs.ictdesign.tools/blog/2026/12/11/0-4-connections/).
+The *Connections* milestone: see the [release post](https://www.ictdesign.dev/blog/2026/12/11/0-4-connections/).
 
 ### Added
 - GPU clusters built in NetBox, down to every port (#194). `network.netbox.superpod_build`
@@ -2593,7 +2597,7 @@ The *Connections* milestone: see the [release post](https://docs.ictdesign.tools
   layout; fields keep their NetBox names and defaults are left out. Bad data raises
   `SerializationError`, naming the field by its path (`devices[1].device_type.u_height`).
   Each model's JSON Schema (`json_schema`, `schema_file`) ships in the package and on the docs
-  site. See [model records](https://docs.ictdesign.tools/standards/records/).
+  site. See [model records](https://www.ictdesign.dev/standards/records/).
 - NetBox payloads (#41). `DeviceType.to_netbox()` gives the manufacturer, device type and its
   rear and front port templates with NetBox 4.5 port mappings; `PortTemplate.to_netbox()` and
   `Cable.to_netbox()` give port templates and a cable with its terminations and profile.
