@@ -139,6 +139,7 @@ def over_floor(layout: Layout) -> list[Over]:
     list[Over]
         The things, pathways first. One that turns a corner is there once for each leg.
     """
+    layout = layout.unstacked()
     ceiling = float(layout.floor.ceiling_mm)
     parts = components(layout)
     size = {c.pathway: (c.width_mm, c.depth_mm) for c in parts if c.kind == "segment"}
@@ -319,6 +320,7 @@ def check_overhead(layout: Layout, over: Sequence[Over] | None = None) -> list[P
         known here.
     """
     over = over_floor(layout) if over is None else over
+    layout = layout.unstacked()
     out: list[Problem] = [*check_heights(layout), *check_services(layout)]
     out += check_crossings(w for w in layout.pathways if w.kind == "overhead")
     for r in layout.racking:

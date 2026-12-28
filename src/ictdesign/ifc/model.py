@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable, Plant
     from ..draw.styles import StyleSheet
     from ..pathways.components import Component
+    from ..pathways.pull_status import Pull
     from ..pathways.trapezes import Trapeze
     from ..spaces.floor import Keepout, Layout, PlacedRack
     from ..spaces.raised_floor import RaisedFloor
@@ -523,6 +524,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         return _vertical_shape(c)
     if c.kind == "connector":
         return _splice_plates(c, d)
+    if c.kind == "reducer" and c.arm_depths_mm:
+        return _adapter_shape(c)
     if swept:
         shape = _swept_shape(c, d)
         if detail == "fine" and c.carrier == "ladder":
@@ -760,21 +763,54 @@ def _waterfall_shape(c: Component) -> Geometry:
 
 
 def _exit_shape(c: Component) -> tuple[Geometry, ...]:
-    """A fiber raceway's side exit: a hood that arches over the side wall (x = 0), closed at each
-    end, and a square tube down outside the wall."""
+    """How cords leave a fiber raceway. A side exit is a hood that arches over the side wall
+    (x = 0), closed at each end, and a tube down outside the wall. A side downspout has a flat lid
+    in the hood's place, and a downspout is a tube down from the middle of the raceway's floor."""
     from ..pathways.components import accessories
+    from ..pathways.raceways import opening_mm
 
-    wide, t, d = in_to_mm(accessories()[c.fitted[0]]["opening_in"]), SHEET_MM * 1.5, c.depth_mm
-    far, h = wide + 2 * t, wide / 2 + t
+    row, t, d = accessories()[c.fitted[0]], SHEET_MM * 1.5, c.depth_mm
+    long, across = opening_mm(c.fitted[0], c.product.width_mm, c.product.depth_mm)
+    far, h = across + 2 * t, long / 2 + t
+    under = "hood_in" not in row and c.fitted[0] == "downspout"
+    mid = 0.0 if under else far / 2
+    tube = _hollow([(x + mid, y) for x, y in _loop(far, 2 * h, False)],
+                   [(x + mid, y) for x, y in _loop(across, long, False)],
+                   -across, 0.0 if under else d, True)  # fmt: skip
+    if under:
+        return (tube,)
+    if "hood_in" not in row:
+        return (_across([(0.0, d), (far, d), (far, d + t), (0.0, d + t)], -h, h), tube)
+    high = in_to_mm(row["hood_in"])
     turns = [math.pi * i / 16 for i in range(17)]
-    outer = [(far * math.cos(a), d + far * math.sin(a)) for a in turns]
-    inner = [((far - t) * math.cos(a), d + (far - t) * math.sin(a)) for a in reversed(turns)]
-    ring = _loop(far, 2 * h, False)
-    tube = _hollow([(x + far / 2, y) for x, y in ring],
-                   [(x + far / 2, y) for x, y in _loop(wide, wide, False)],
-                   -wide, d, True)  # fmt: skip
+    outer = [(far * math.cos(a), d + high * math.sin(a)) for a in turns]
+    inner = [((far - t) * math.cos(a), d + (high - t) * math.sin(a)) for a in reversed(turns)]
     return (_across([*outer, *inner], -h, h), _across(outer, -h, t - h), _across(outer, h - t, h),
             tube)  # fmt: skip
+
+
+def _adapter_shape(c: Component) -> tuple[Geometry, ...]:
+    """An adapter between two sizes of raceway: a floor and two side walls that run straight from
+    one size to the other. Its first arm is along x."""
+    from .write import _extrude
+
+    (w1, w0), (d1, d0) = c.arm_widths_mm, c.arm_depths_mm
+    r, t = c.reach_mm, SHEET_MM * 2
+
+    def wall(side: float) -> Geometry:
+        def at(p: tuple[float, float], f: float) -> Point3:
+            half, deep = (w0 + (w1 - w0) * f) / 2, d0 + (d1 - d0) * f
+            y = half - t * (1 - p[0]) if side > 0 else t * p[0] - half
+            return _r(r * (2 * f - 1)), _r(y), _r(deep * p[1])
+
+        points, faces = _extrude([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], [], at)
+        return Geometry("mesh", points=tuple(points),
+                        faces=tuple((tuple(o), tuple(tuple(h) for h in hs))
+                                    for o, hs in faces))  # fmt: skip
+
+    floor = [(-r, -w0 / 2), (r, -w1 / 2), (r, w1 / 2), (-r, w0 / 2)]
+    return (Geometry("prism", outline=tuple((_r(x), _r(y)) for x, y in floor), z0=0.0,
+                     dz=_r(SHEET_MM * 3)), wall(1.0), wall(-1.0))  # fmt: skip
 
 
 def _waterfall_ring(step_deg: float = 7.5) -> list[tuple[float, float]]:
@@ -1099,6 +1135,17 @@ def _kind_label(kind: str) -> str:
     return row["label"] if row and row["plane"] == "vertical" else kind.title()
 
 
+def _pull_psets(p: Pull | None) -> tuple:
+    """``ICT_Pull`` for a piece of conduit: the section between pull points it is in."""
+    if p is None:
+        return ()
+    return (_pset("ICT_Pull", ("From", _label(p.start)), ("To", _label(p.end)),
+                  ("Length", ("IfcPositiveLengthMeasure", _r(p.length_m * 1000))),
+                  ("Bends", ("IfcPlaneAngleMeasure", p.bends_deg)),
+                  ("MostBends", ("IfcPlaneAngleMeasure", p.max_bends_deg)),
+                  ("Status", _label(p.status))),)  # fmt: skip
+
+
 def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
     """A thin square ring at a fitting's edge, so it reads as a fitting and not a plate."""
     t = SHEET_MM * 2
@@ -1109,6 +1156,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                       hung: Sequence[Trapeze] | None = None) -> tuple[
                           list[ElementType], list[Element], list[tuple[str, str]]]:  # fmt: skip
     from ..pathways.components import components
+    from ..pathways.pull_status import pull_data
 
     parts = components(layout)
     types: dict[str, ElementType] = {}
@@ -1147,7 +1195,9 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
     design = {w.name: _design(w) for w in layout.pathways}
     held = {h.key for t in hung or () for h in t.holds}
     member_of = _named_systems(layout)
+    told = pull_data(layout, parts)
     for c in parts:
+        pull = _pull_psets(told.get(c.key))
         system = "system:electrical" if c.service == "power" else "system:communication"
         named = sorted({k for w in (c.pathways or (c.pathway,)) for k in member_of.get(w, ())})
         look = "conduit" if c.carrier == "conduit" else style.get(c.service, "telecom-carrier")
@@ -1168,7 +1218,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                      ("Depth", ("IfcPositiveLengthMeasure", c.product.depth_mm)),
                      ("Elevation", ("IfcLengthMeasure", _r(z)))]  # fmt: skip
             psets = [_pset("ICT_Pathway", *fixed), design[c.pathway]]
-            psets += _standard_carrier_psets(c, schema)
+            psets += [*_standard_carrier_psets(c, schema), *pull]
             run, _, part = c.key.removeprefix(f"pathway:{c.pathway}:").partition(":s")
             run = run.replace(":", ".")
             label = f"{c.pathway}, run {run}" + (f", section {part}" if part.isdigit() else "")
@@ -1188,9 +1238,10 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
             ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
             fports = []
             if c.kind not in ("waterfall", "blind-end"):
-                h = c.reach_mm if c.vertical else max(c.reach_mm, c.width_mm / 2)
+                h = c.reach_mm if c.vertical or c.arm_depths_mm else max(c.reach_mm, c.width_mm / 2)
                 # h: each arm's mouth, where a segment joins
                 for n, (ux, uy) in enumerate(c.arms, 1):
+                    h = c.reach_along((ux, uy)) if c.arm_reaches_mm else h
                     wx, wy = x + ux * h, y + uy * h
                     lx, ly = _local(ax, (ux * h, -uy * h))
                     fports.append(port(c.key, n, (_r(lx), _r(ly), 0.0), _xyz(wx, wy, z), c))
@@ -1211,7 +1262,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
             out.append(Element(c.key, "IfcCableCarrierFitting", p, o, name, _xyz(x, y, z), ax,
                                type_key=ctype(c, "IfcCableCarrierFitting", pre, obj),
                                geometry=(*_fitting_shape(c, detail), *_fitted_shape(c)), style=look,
-                               psets=(_pset("ICT_PathwayFitting", *props),),
+                               psets=(_pset("ICT_PathwayFitting", *props), *pull),
                                ports=tuple(fports), systems=(system, *named)))  # fmt: skip
         elif c.kind == "riser":
             (x, y, z0), (x1, y1, z1) = c.points
@@ -1233,7 +1284,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                                                        c.product.width_mm)),
                                             ("Depth", ("IfcPositiveLengthMeasure",
                                                        c.product.depth_mm))),
-                                      design[c.pathway]),
+                                      design[c.pathway], *pull),
                                quantities=(("Qto_CableCarrierSegmentBaseQuantities",
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
                                ports=rports, systems=(system, *named)))  # fmt: skip
@@ -1558,6 +1609,23 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
                   ("HasCover", ("IfcBoolean", covered)))]  # fmt: skip
 
 
+def _brace(wall: float, low: float, out_y: float) -> Geometry:
+    """A strut from the wall at the height ``low`` up to the underside of an arm at ``out_y``, cut
+    to fit both."""
+    from .write import _extrude
+
+    run, rise = out_y - wall, -STRUT_MM - low
+    slant = math.hypot(run, rise)
+    up, along = STRUT_MM / 2 * slant / abs(run), math.copysign(STRUT_MM / 2 * slant / rise, run)
+    ends = [(wall, low - up), (out_y + along, -STRUT_MM), (out_y - along, -STRUT_MM),
+            (wall, low + up)]  # fmt: skip
+    half = STRUT_MM / 2
+    points, faces = _extrude(ends, [], lambda p, t: (
+        _r(half * (2 * t - 1)), _r(p[0]), _r(p[1])))  # fmt: skip
+    return Geometry("mesh", points=tuple(points),
+                    faces=tuple((tuple(outer), ()) for outer, _ in faces))  # fmt: skip
+
+
 def _support(c: Component, schema: str) -> list[Element]:
     from ..pathways.trapezes import trapeze_of
     from ..supports.strut import rod
@@ -1597,8 +1665,7 @@ def _support(c: Component, schema: str) -> list[Element]:
             wall = _local(ax, (wx - x, y - wy))[1]
             tip = y0 if abs(y1 - wall) < abs(y0 - wall) else y1
             out_y, low = wall + (tip - wall) * 0.75, -STRUT_MM - size.brace_mm
-            parts.append(("brace", "Brace", Geometry("disk", radius=_r(half), path=(
-                (0.0, _r(wall), _r(low)), (0.0, _r(out_y), _r(-half))))))  # fmt: skip
+            parts.append(("brace", "Brace", _brace(wall, low, out_y)))
         origin = _xyz(x, y, bottom)
     else:
         name, rise = "Pedestal stand", top - bottom
@@ -1792,7 +1859,8 @@ def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | 
     """An element (or a type) as the fields a style file's expressions read: ``id`` (its key),
     ``kind`` (its style: ``rack``, ``telecom-carrier``...), ``ifc_class``, ``predefined``,
     ``object_type``, ``name``, ``tag`` and, when a ``Pset_*Common`` gives its ``Status``,
-    ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads.
+    ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads. Conduit
+    has the figures of the section between pull points it is in too (``pathways.pull_status``).
 
     Parameters
     ----------
@@ -1824,6 +1892,11 @@ def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | 
             for name, value in props:
                 if pset.startswith("Pset_") and name == "Status" and value[1] != "NOTKNOWN":
                     out["phase"] = str(value[1]).lower()
+        said = {name: value[1] for pset, props in psets if pset == "ICT_Pull"
+                for name, value in props}  # fmt: skip
+        if said:
+            out |= {"pull_status": str(said["Status"]), "pull_bends_deg": f"{said['Bends']:g}",
+                    "pull_length_m": f"{said['Length'] / 1000:g}"}  # fmt: skip
     return out
 
 

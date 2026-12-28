@@ -32,7 +32,7 @@ north up. Racks face north, south, east or west.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from .._compat import alias, keywords, renamed, renamed_args
@@ -69,6 +69,7 @@ class LayoutError(ICTDesignError):
 FACINGS = {"north": (0.0, -1.0), "south": (0.0, 1.0), "east": (1.0, 0.0), "west": (-1.0, 0.0)}
 STATUSES = ("planned", "reserved", "available", "active", "deprecated")  # NetBox rack status
 G = 9.80665
+TIER_MM = 300.0  # from the underside of one tray tier to the next: room for hands
 
 
 # --- the floor -----------------------------------------------------------------------------
@@ -481,7 +482,8 @@ class Pathway:
     ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths
     (each None for the product's or carrier's usual one). Where an end of it lies over or under
     the end of another in line with it, the tray climbs from one to the other at ``climb_deg``
-    (30, 45, 60 or 90, straight up)."""
+    (30, 45, 60 or 90, straight up). ``upper`` gives the width and depth of the trays stacked over
+    it along the same way, from tray tier 2 up; a tray tier not in it is as large as this one."""
 
     name: str
     points: tuple[Point, ...]
@@ -502,6 +504,59 @@ class Pathway:
     held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
     corner_radii_mm: tuple[float, ...] = ()  # one inside radius for each turn, in order, where
     # they differ (pathways.arrays); () for bend_radius_mm at them all
+    upper: tuple[tuple[float, float], ...] = ()  # width and depth of tray tier 2 and up, in mm
+
+    def reversed(self) -> Pathway:
+        """This pathway drawn the other way: from its last point to its first.
+
+        It takes the same way through the room. Its sections are numbered from the other end, and
+        its stock lengths are laid from there.
+
+        Returns
+        -------
+        Pathway
+            The pathway.
+
+        Examples
+        --------
+        >>> Pathway("Row 1 tray", ((0, 0), (6000, 0), (6000, 2000))).reversed().points
+        ((6000, 2000), (6000, 0), (0, 0))
+        """
+        return replace(self, points=self.points[::-1], corner_radii_mm=self.corner_radii_mm[::-1])
+
+    def tray_tier(self, number: int) -> Pathway:
+        """The tray of one tray tier over this one, as a pathway of its own.
+
+        Parameters
+        ----------
+        number
+            The tray tier, 1 for this one, the lowest.
+
+        Returns
+        -------
+        Pathway
+            The tray, ``TIER_MM`` over the one below it and named after both. This one for tray
+            tier 1, and for one with no size of its own in ``upper``, which is as large.
+
+        Examples
+        --------
+        >>> row = Pathway("Row 1 tray", ((0, 0), (6000, 0)), 600, upper=((300, 100),))
+        >>> t = row.tray_tier(2)
+        >>> t.name, t.width_mm, t.elevation_mm
+        ('Row 1 tray, tray tier 2', 300, 3000.0)
+        """
+        if not 2 <= number <= len(self.upper) + 1:
+            return self
+        wide, deep = self.upper[number - 2]
+        up_mm = self.elevation_mm + TIER_MM * (number - 1)
+        return replace(self, name=f"{self.name}, tray tier {number}", width_mm=wide, depth_mm=deep,
+                       elevation_mm=up_mm, upper=())  # fmt: skip
+
+    def tray_tiers(self) -> list[Pathway]:
+        """This tray and those over it that have a size in ``upper``, the lowest first."""
+        if not self.upper:
+            return [self]
+        return [replace(self, upper=()), *(self.tray_tier(n + 2) for n in range(len(self.upper)))]
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
@@ -590,6 +645,19 @@ class Layout:
         if space is not None and space.ceiling_mm is not None:
             return space.ceiling_mm
         return self.floor.ceiling_mm
+
+    def unstacked(self) -> Layout:
+        """The layout with every tray tier that has a size of its own (``Pathway.upper``) as a
+        pathway of its own, for what counts trays or looks for clashes.
+
+        Returns
+        -------
+        Layout
+            A copy, or this one when no pathway has any.
+        """
+        if not any(w.upper for w in self.pathways):
+            return self
+        return replace(self, pathways=[t for w in self.pathways for t in w.tray_tiers()])
 
     def place(self, rack: Rack, x: float, y: float, **kw: Any) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)

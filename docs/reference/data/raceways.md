@@ -6,14 +6,14 @@
 Fiber raceway: the closed plastic duct that patch cords run in over cabinets, by size. Read by
 ictdesign.pathways.raceways.
 
-`product` is the size in pathway_components.toml. `fittings` lists the fittings makers sell in
-it: a flat turn (bend-45, bend-90), a turn up or down (up-, down-), tee and cross. A design that
-needs another one has to go round it, for example with two 45 degree elbows. `load_lb_per_ft` is
-the working load over a 5 ft span, where the maker publishes one.
+`product` is the size in pathway_components.toml. `load_lb_per_ft` is the working load over a 5 ft
+span, where the maker publishes one. The fittings makers sell in each size are in
+data/raceway_parts.toml. A design that needs another one has to go round it, for example with two
+45 degree elbows.
 
 [fill] is how full to run it: `design_pct` when it is new, and `most_pct` at the end of its life.
 
-Facts from makers' public documents, no part numbers and no text (needs validation, pending).
+Facts from makers' public documents, and no text from them (needs validation, pending).
 ```
 
 ## `[fill]`
@@ -26,20 +26,22 @@ Facts from makers' public documents, no part numbers and no text (needs validati
 
 ## `[[size]]`
 
-5 rows.
+6 rows.
 
-| `slug` | `product` | `fittings` | `load_lb_per_ft` | Source |
-|---|---|---|---|---|
-| 6x2 | generic:raceway-6x2 | [bend-45, bend-90, up-45, down-45, down-90, tee, cross] |  | [1] |
-| 4x4 | generic:raceway-4x4 | [bend-45, bend-90, up-45, up-90, down-45, down-90, tee, cross] | 4.8 | [2] |
-| 6x4 | generic:raceway-6x4 | [bend-45, bend-90, up-45, up-90, down-45, down-90, tee, cross] | 7.1 | [3] |
-| 12x4 | generic:raceway-12x4 | [bend-45, bend-90, up-45, down-45, down-90, tee, cross] | 14.2 | [4] |
-| 24x4 | generic:raceway-24x4 | [bend-45, up-45, down-45, tee, cross] |  | [5] |
+| `slug` | `product` | `load_lb_per_ft` | Source |
+|---|---|---|---|
+| 2x2 | generic:raceway-2x2 |  | [1] |
+| 6x2 | generic:raceway-6x2 |  | [2] |
+| 4x4 | generic:raceway-4x4 | 4.8 | [3] |
+| 6x4 | generic:raceway-6x4 | 7.1 | [4] |
+| 12x4 | generic:raceway-12x4 | 14.2 | [5] |
+| 24x4 | generic:raceway-24x4 |  | [6] |
 
 **Sources**
 
-1. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)
-2. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)
-3. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)
-4. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)
-5. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)
+1. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 14 to 22; Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026) (needs validation, pending)
+2. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)
+3. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)
+4. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)
+5. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; load: CommScope, FiberGuide System data sheet (CO-115136.3-EN, 09/23) (needs validation, pending)
+6. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)

@@ -74,7 +74,25 @@ routed lengths, and `notes` says so.
 In a hall with [several fabrics](fabric-maps.md), each line names its fabric, and `total("fabric")` adds
 them up. For one scenario, keep its fabrics first: `cable_bill(laid.on("Production", "OOBM"), ...)`.
 
+## Print the assembly schedule
+
+The bill counts; a schedule also says what each assembly is.
+[`planning.floor.assembly_schedule`](../reference/planning/floor/assembly_schedule.md) gives every assembly
+a row, under its fabric: a drawing, the [line that makes it again](../reference/cabling/build.md), whether
+it is simplex, duplex or multifiber, its diameter, and the bill's counts by stock length.
+
+```pycon
+>>> from ictdesign.planning.floor.assembly_schedule import schedule_pages
+>>> d = schedule_pages(hall, laid)[0]
+```
+
+<!-- output: d as cable-assembly-schedule.svg -->
+![The schedule's sheet: the cord and the trunk drawn with their plugs and coil, their fibers, diameter and library line, and how many of each stock length, the runs no length reaches in orange](images/cable-assembly-schedule.svg)
+
+What isn't known stands out: a diameter that is only typical of the cable's type, an assembly with no stock
+lengths, and runs that none reaches. Each fabric starts its own sheet, and a long one goes on to the next.
+
 ## From the command line
 
 `ictutils hall-plan hall.toml -o layouts` lists the cables to buy for the best layout, and writes every line
-to `layout-1-bom.csv`. The quantities are what the routes need, with no spares: add your own.
+to `layout-1-bom.csv`. `--assemblies` also writes the schedule, as `layout-1-assemblies.pdf`. The quantities are what the routes need, with no spares: add your own.

@@ -65,6 +65,44 @@ def wrong(surfaces, seed=0, samples=600, order=paint_order):
     return bad
 
 
+def drawn_over(surfaces, clear=1.0):
+    """The edges that show over a face in front of them: which surface's edge, over which."""
+    order = paint_order(surfaces)
+    boxes = [_box(s.outline) for s in surfaces]
+    bad = set()
+    for n, piece in enumerate(order):
+        a, b, c = _plane(surfaces[piece.index].outline) or (0.0, 0.0, 0.0)
+        for start, end in piece.edges:
+            for t in (0.03, 0.25, 0.5, 0.75, 0.97):
+                x, y = (p + t * (q - p) for p, q in zip(start, end, strict=True))
+                here = {i for i in _near(boxes, x, y) if i != piece.index}
+                if any(p.index in here and any(inside((x, y), part) for part in p.parts)
+                       for p in order[n + 1 :]):  # fmt: skip
+                    continue  # painted over in turn
+                bad |= {
+                    (piece.index, i)
+                    for i in here
+                    if not surfaces[i].width
+                    and (depth := _at(surfaces[i], x, y)) is not None
+                    and depth < a * x + b * y + c - 3 * clear
+                    and _from_the_side(surfaces[i], x, y) > clear
+                }
+    return bad
+
+
+def _from_the_side(s, x, y):
+    """How far a point is from the nearest side of a face."""
+    out = math.inf
+    for loop in (s.outline, *s.holes):
+        for i, q in enumerate(loop):
+            p = loop[i - 1]
+            u, v = q[0] - p[0], q[1] - p[1]
+            n = u * u + v * v
+            t = max(0.0, min(1.0, ((x - p[0]) * u + (y - p[1]) * v) / n)) if n else 0.0
+            out = min(out, math.hypot(x - p[0] - t * u, y - p[1] - t * v))
+    return out
+
+
 def box(at, size, turn):
     """The three faces seen of a box, its corner at ``at``, in a view from above."""
     a, e = math.radians(turn), math.radians(35)
@@ -293,3 +331,33 @@ def test_a_cut_face_is_drawn_no_bigger_than_it_is(monkeypatch):
                         _apart(q, page[i - 1], page[i]) for i in range(len(page)))  # fmt: skip
                     assert past <= 0.51, "wider than the thin line round every face"
     assert lines > 50
+
+
+def test_no_line_of_a_conduit_shows_through_a_pull_box(monkeypatch):
+    """A side of a round pipe seen almost on edge is too thin to compare with the box in front of
+    it. Its lines were painted over the box."""
+    from ictdesign.ifc import view
+    from ictdesign.ifc.model import ifc_model
+    from ictdesign.pathways.drops import PullBox
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    lay = Layout(Floor("Level 1", rect(0, 0, 9000, 5000), ceiling_mm=3300))
+    for name, ends, kind in (
+        ("C-1", ((400, 1500), (4500, 1500)), "emt-78"),
+        ("C-1 on", ((4500, 1500), (8600, 1500)), "emt-53"),
+        ("C-2", ((4500, 1500), (4500, 4600)), "emt-53"),
+    ):
+        lay.pathways.append(Pathway(name, ends, 60.0, 2700, product=f"conduit:{kind}"))
+    lay.pathway_items.append(PullBox("PB-1", 4500, 1500, "C-1"))
+    seen = []
+    monkeypatch.setattr(view, "paint_order", lambda faces: seen.append(faces) or paint_order(faces))
+    model = ifc_model(lay, detail="fine")
+    for turn in (20, 30, 35, 40, 50):
+        view.model_view(model, azimuth_deg=turn, elevation_deg=30, labels=False)
+    assert [drawn_over(faces) for faces in seen] == [set()] * 5
+
+
+def test_a_face_too_thin_to_see_is_left_out():
+    wall = Surface(((0, 0, 0), (100, 0, 0), (100, 100, 0), (0, 100, 0)))
+    sliver = Surface(((20, 50, 30), (80, 50, 30), (80, 50 + TOUCH_MM, 90), (20, 50 + TOUCH_MM, 90)))
+    assert [p.index for p in paint_order([wall, sliver])] == [0]

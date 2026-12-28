@@ -4,5 +4,5 @@ fabric, assembly and length. A cable longer than every stock length is listed as
 length it needs, and an assembly with no stock lengths is listed by its routed lengths. An assembly in a
 hall's file has its stock lengths in `lengths_m`. `ictutils hall-plan` lists the cables to buy for the best
 layout and writes them to `layout-1-bom.csv`, and the `hall_plan` tool gives the same bill. A how-to guide,
-[Count the cables to buy for a hall](https://docs.ictdesign.dev/howto/cable-bom/), goes with it (#980,
+[Count the cables to buy for a hall](https://www.ictdesign.dev/howto/cable-bom/), goes with it (#980,
 #994).

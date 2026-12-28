@@ -193,7 +193,9 @@ def test_lanes_fill_each_lane():
     assert full.lanes[0].cables == tuple(f"{r}{i}-MDA-F" for r in "A" for i in range(1, 7))
     kinds = [(p.kind, p.refs[0]) for p in plan.problems]
     assert kinds == [("dense-fill", "pathway:Row A:1"), ("dense-fill", "pathway:Row B:1"),
-                     ("dense-fill", "pathway:Spine:1")]  # fmt: skip
+                     ("dense-fill", "pathway:Spine:1"),
+                     # its fiber is outside plant cable, 10 times 10.5 mm: over a 4 in waterfall
+                     ("bend-radius", "rack:A1")]  # fmt: skip
     assert ", lane copper, is 28.1 % full" in plan.problems[0].message
     assert "use a wider lane" in plan.problems[0].message
     # the spine has no lanes
@@ -252,13 +254,20 @@ def test_bends_and_radius_kits():
     plan = route_cables(lay, trunks(lay) + [big])
     assert plan.cable("A1-MDA").bends == ("fitting:Row A:v1+Spine:v0",)
     assert plan.cable("A1-MDA").drops == ("Row A", "Spine")
-    [p] = [p for p in plan.problems if p.kind == "bend-radius"]
+    p, *drops = [p for p in plan.problems if p.kind == "bend-radius"]
+    # it doesn't fit where it leaves the trays either: off each tray, and over the waterfalls
+    assert [(d.is_error, d.refs) for d in drops] == [
+        (False, ("rack:A1", "BIG")),
+        (False, ("rack:MDA", "BIG")),
+        (True, ("rack:A1", "rack:MDA", "BIG")),
+    ]
+    assert "over a waterfall of 101 mm at A1, MDA, tighter than the 600 mm" in drops[2].message
     assert p.is_error and p.refs == ("fitting:Row A:v1+Spine:v0", "BIG")
     assert "over a 304.8 mm inside radius (usual for ladder)" in p.message
     assert "the 600 mm BIG needs" in p.message
     assert "NEMA BI 50015" in p.source
     kit = route_cables(lay, [big], radius_kits={"fitting:Row A:v1+Spine:v0": 610})
-    assert [p.kind for p in kit.problems] == []
+    assert [p.refs[0] for p in kit.problems] == ["rack:A1", "rack:MDA", "rack:A1"]
     small = route_cables(lay, [big], radius_kits={"Row A": 400})
     assert "over a 400 mm inside radius (a bend radius kit)" in small.problems[0].message
 

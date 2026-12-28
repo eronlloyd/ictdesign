@@ -3,4 +3,4 @@ them, even where `pathways.trapezes.fit_trapezes` and `PowerCooling.supports` pi
 busways. `planning.floor.quantities.quantities` and `planning.floor.hall_parts.materials` now pick them
 too, and `occurrences`, `bom`, `bom_table` and `bom_drawing` in `pathways.assemblies` take the trapezes to
 count as `hung=`. `bom_table` and `bom_drawing` take `share=` as well. See
-[Put power and cooling on a hall plan](https://docs.ictdesign.dev/howto/power-and-cooling/) (#1208).
+[Put power and cooling on a hall plan](https://www.ictdesign.dev/howto/power-and-cooling/) (#1208).

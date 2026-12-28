@@ -84,7 +84,18 @@ def _crossed(
     raise MoveError(f"{way.name} does not pass within {fmt(clear_mm, 'mm')} of {k.name}.")
 
 
-def _room_at_ends(way: Pathway, i: int, radius: float) -> tuple[float, float]:
+def _own_radius(way: Pathway, a: Point, b: Point) -> float:
+    """The radius of a new bend on the straight from one point to another."""
+    return sweep_radius(way, at=((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))[0]
+
+
+def _radii(way: Pathway, i: int, new: tuple[float, ...]) -> tuple[float, ...]:
+    """A radius for each turn, with the new ones on run ``i``, where the pathway has them."""
+    old = way.corner_radii_mm
+    return (*old[:i], *new, *old[i:]) if old else ()
+
+
+def _room_at_ends(way: Pathway, i: int) -> tuple[float, float]:
     """What the turns at either end of run ``i`` already take of it."""
     half = carrier_of(way)[1].outer_mm / 2
     out = []
@@ -95,7 +106,7 @@ def _room_at_ends(way: Pathway, i: int, radius: float) -> tuple[float, float]:
         a, b, c = way.points[j - 1 : j + 2]
         turn = math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0])
         turn = abs((turn + math.pi) % (2 * math.pi) - math.pi)
-        out.append((radius + half) * math.tan(turn / 2))
+        out.append((sweep_radius(way, at=b)[0] + half) * math.tan(turn / 2))
     return out[0], out[1]
 
 
@@ -145,7 +156,7 @@ def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right",
         raise MoveError(f"A turn is over 0 and up to 90 degrees, not {turn_deg:g}.")
     i, u, n, s, t = _crossed(way, obstacle, clear_mm)
     a, b = way.points[i : i + 2]
-    half, radius = carrier_of(way)[1].outer_mm / 2, sweep_radius(way)[0]
+    half, radius = carrier_of(way)[1].outer_mm / 2, _own_radius(way, a, b)
     turn = math.radians(turn_deg)
     reach = (radius + half) * math.tan(turn / 2)
     left, right = max(t) + half + clear_mm, half + clear_mm - min(t)
@@ -155,7 +166,7 @@ def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right",
     out_mm = max(out_mm, 2 * reach * math.sin(turn))  # room for the two bends back to back
     along_mm = out_mm / math.tan(turn) if turn_deg < 90 else 0.0
     s0, s1 = min(s) - clear_mm - reach, max(s) + clear_mm + reach
-    before, after = _room_at_ends(way, i, radius)
+    before, after = _room_at_ends(way, i)
     short = max(before + reach - (s0 - along_mm), (s1 + along_mm) + reach + after - math.dist(a, b))
     if short > SNAP_MM:
         raise MoveError(
@@ -169,7 +180,8 @@ def go_around(way: Pathway, obstacle: Keepout, *, side: Literal["left", "right",
         return (_q(a[0] + u[0] * along + n[0] * off), _q(a[1] + u[1] * along + n[1] * off))
 
     new = (at(s0 - along_mm, 0), at(s0, out_mm), at(s1, out_mm), at(s1 + along_mm, 0))
-    return replace(way, points=(*way.points[: i + 1], *new, *way.points[i + 1 :]))
+    points = (*way.points[: i + 1], *new, *way.points[i + 1 :])
+    return replace(way, points=points, corner_radii_mm=_radii(way, i, (radius,) * 4))
 
 
 def _climb_over(way: Pathway, obstacle: Keepout, z: float, word: str, climb_deg: float,
@@ -177,7 +189,7 @@ def _climb_over(way: Pathway, obstacle: Keepout, z: float, word: str, climb_deg:
     """``way`` cut in three: up to the obstacle, past it at ``z``, and on at its own level."""
     i, u, _, s, _ = _crossed(way, obstacle, clear_mm)
     a, b = way.points[i : i + 2]
-    prod, radius = carrier_of(way)[1], sweep_radius(way)[0]
+    prod, radius = carrier_of(way)[1], _own_radius(way, a, b)
     slope = math.radians(climb_deg)
     turn = radius + prod.depth_mm / 2
     reach = turn * math.tan(slope / 2)
@@ -188,7 +200,7 @@ def _climb_over(way: Pathway, obstacle: Keepout, z: float, word: str, climb_deg:
         z = way.elevation_mm + rise
     out_mm = 0.0 if climb_deg == 90 else abs(rise) / math.tan(slope) / 2
     p0, p1 = min(s) - clear_mm - out_mm - reach, max(s) + clear_mm + out_mm + reach
-    before, after = _room_at_ends(way, i, radius)
+    before, after = _room_at_ends(way, i)
     short = max(before + out_mm + reach - p0, p1 + out_mm + reach + after - math.dist(a, b))
     if short > SNAP_MM:
         raise MoveError(
@@ -197,10 +209,12 @@ def _climb_over(way: Pathway, obstacle: Keepout, z: float, word: str, climb_deg:
         )
     p, q = ((_q(a[0] + u[0] * v), _q(a[1] + u[1] * v)) for v in (p0, p1))
     slant = None if climb_deg == 90 else climb_deg
-    return [replace(way, points=(*way.points[: i + 1], p), climb_deg=slant),
+    radii = way.corner_radii_mm
+    return [replace(way, points=(*way.points[: i + 1], p), corner_radii_mm=radii[:i],
+                    climb_deg=slant),
             replace(way, name=f"{way.name} {word} {obstacle.name}", points=(p, q),
-                    elevation_mm=_q(z), climb_deg=slant),
-            replace(way, name=f"{way.name} after {obstacle.name}",
+                    corner_radii_mm=(), elevation_mm=_q(z), climb_deg=slant),
+            replace(way, name=f"{way.name} after {obstacle.name}", corner_radii_mm=radii[i:],
                     points=(q, *way.points[i + 1 :]), climb_deg=slant)]  # fmt: skip
 
 
