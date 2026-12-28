@@ -789,12 +789,10 @@ def _hall_cabling(hall, design, args, folder: Path) -> list[str]:
 
 def _needs_pdf() -> None:
     """Stop before a long search when the PDF asked for can't be written."""
-    from .draw.pdf import _reportlab
+    from importlib.util import find_spec
 
-    try:
-        _reportlab()
-    except ImportError as e:
-        raise InputError(str(e)) from None
+    if find_spec("reportlab") is None:
+        raise InputError("PDF output needs reportlab: pip install ictdesign[pdf]")
 
 
 def _needs_ifc() -> None:
