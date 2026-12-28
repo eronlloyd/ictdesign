@@ -3,8 +3,10 @@
 import pytest
 
 from ictdesign.pathways import systems as ps
+from ictdesign.pathways.arrays import conduit_array
 from ictdesign.pathways.drops import PullBox, check
-from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+from ictdesign.pathways.moves import go_around, go_over
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 
 LINE = ((500, 1000), (6000, 1000), (6000, 4000), (11000, 4000))
 
@@ -84,3 +86,25 @@ def test_a_site_s_duct_is_cut_the_same_way():
     picked = ducts.between((20000, 1000), (30000, 1000)).isolate()
     assert [(s.start, s.end) for s in picked] == [((20000, 1000), (30000, 1000))]
     assert ducts.pathway_names == ("D-1", "D-1~2", "D-1~3")
+
+
+def test_a_climb_is_bent_at_the_elbow_s_own_radius_not_at_that_of_a_turn():
+    """Parallel conduits whose turns have growing radii all climb alike."""
+    lay = Layout(Floor("Hall", rect(0, 0, 12000, 6000), ceiling_mm=3900))
+    first = Pathway("C", ((500, 1700), (10500, 1700), (10500, 4500)), 55.8, 3100,
+                    product="conduit:emt-53")  # fmt: skip
+    lay.pathways += conduit_array(first, columns=3, rows=1, spacing_mm=120)
+    bank = ps.create(lay, "Bank", ["C-A1", "C-A2", "C-A3"])
+    for y in (1700, 1820, 1940):
+        bank.between((4300, y), (6400, y)).elevate(2850)
+    assert [p.bends_deg for p in bank.pulls()] == [270, 270, 270]
+
+
+def test_a_conduit_with_a_radius_for_each_turn_can_make_every_move():
+    way = _run(corner_radii_mm=(400.0, 700.0))[0].pathways[0]
+    duct = Keepout("Duct", rect(3000, 0, 600, 2000), "duct", 2550, 2900)
+    over = go_over(way, duct)
+    assert [w.corner_radii_mm for w in over] == [(), (), (400.0, 700.0)]
+    around = go_around(way, Keepout("Column", rect(3000, 900, 200, 200), "column", 0, None))
+    assert len(around.corner_radii_mm) == len(around.points) - 2
+    assert around.corner_radii_mm[-2:] == (400.0, 700.0)
