@@ -35,10 +35,12 @@ from .mapping import PROPERTY_ENUMERATIONS
 from .model import Element, ElementType, Geometry, IfcModel, element_record, ifc_model, surface
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from collections.abc import Iterable
     from pathlib import Path
 
     from ..cabling.connections import Plant
     from ..draw.styles import StyleSheet
+    from ..pathways.trapezes import Trapeze
     from ..spaces.floor import Layout
     from ..spaces.raised_floor import RaisedFloor
     from ..spaces.raised_floor_bonding import BondingGrid
@@ -622,6 +624,7 @@ def to_ifc(
     style: StyleSheet | None = None,
     raised_floor: RaisedFloor | None = None,
     bonding_grid: BondingGrid | None = None,
+    hung: Iterable[Trapeze] | None = None,
 ) -> Any:
     """The IFC model of a layout and its plant, as an ``ifcopenshell.file``.
 
@@ -655,6 +658,9 @@ def to_ifc(
         (``ifc.raised``); that of ``bonding_grid`` when left out.
     bonding_grid
         The bonding grid under that floor (``spaces.raised_floor_bonding``).
+    hung
+        The trapezes to draw in place of one for each pathway's support, such as those
+        ``pathways.trapezes.fit_trapezes`` or ``PowerCooling.supports`` picks.
 
     Returns
     -------
@@ -662,7 +668,7 @@ def to_ifc(
         The ``ifcopenshell.file``.
     """
     m = ifc_model(layout, plant, schema=schema, project=project, site=site, building=building,
-                  raised_floor=raised_floor, bonding_grid=bonding_grid)  # fmt: skip
+                  raised_floor=raised_floor, bonding_grid=bonding_grid, hung=hung)  # fmt: skip
     return model_to_ifc(m, issued=issued, author=author, organization=organization,
                         notice=notice, style=style)  # fmt: skip
 
