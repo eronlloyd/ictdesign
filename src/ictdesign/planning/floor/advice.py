@@ -13,7 +13,7 @@ together still can't, no combination of them can.
 
 To ask about anything but the first goal, write it as a limit: "a fill of 40 % with 24 pods" is a
 limit of 40 % on the fill, and 24 pods to reach. The how-to guide
-[Ask what would reach a goal](https://docs.ictdesign.dev/howto/reach-a-goal/) uses it.
+[Ask what would reach a goal](https://www.ictdesign.dev/howto/reach-a-goal/) uses it.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.planning.floor.pod_cables import PodCable

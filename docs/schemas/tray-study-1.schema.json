@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/tray-study-1.schema.json",
   "title": "ictdesign tray-study, schema 1",
-  "description": "All a tray study reads: its ``name``, the ``assemblies`` and ``cables``, the floor (``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``) with its ``racks`` and ``trays``, which may come from a model of the hall instead (``run``'s ``hall``), and optionally the ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit.",
+  "description": "All a tray study reads: its ``name``, the ``assemblies`` and ``cables``, the floor (``width_mm`` east by ``depth_mm`` south, ``ceiling_mm``) with its ``racks`` and ``trays``, which may come from a model of the hall instead (``run``'s ``hall``), and optionally the ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and ``standard`` or ``fill_limit_pct`` sets the fill limit. ``notes`` are what a reader of the study should know, such as the cables that were left out; the results repeat them.",
   "type": "object",
   "properties": {
     "format": {
@@ -89,6 +89,12 @@
           "type": "null"
         }
       ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [
@@ -368,7 +374,7 @@
     "StudyTray": {
       "type": "object",
       "title": "StudyTray",
-      "description": "A tray: its ``name``, its centerline (``points_mm``, square turns), and its ``product`` (``generic:ladder-24x4``, ``pathways.components``), which gives its width unless ``width_mm`` does. ``elevation_mm`` is its underside above the floor and ``depth_mm`` its loading depth. Trays that touch or cross at one height are joined by a fitting.",
+      "description": "A tray: its ``name``, its centerline (``points_mm``, square turns), and its ``product`` (``generic:ladder-24x4``, ``pathways.components``), which gives its width unless ``width_mm`` does. ``elevation_mm`` is its underside above the floor and ``depth_mm`` its loading depth. ``tray_tiers_mm`` gives the width and depth of the trays stacked over it, from tray tier 2 up, where they aren't its own. ``carrier`` says what it is where no product does (``basket``; a ladder when left out), ``bend_radius_mm`` how its fittings turn on the inside, and ``underfloor`` that it lies under a raised floor, with an elevation below 0. Trays that touch or cross at one height are joined by a fitting.",
       "properties": {
         "name": {
           "type": "string"
@@ -407,6 +413,38 @@
         },
         "depth_mm": {
           "type": "number"
+        },
+        "tray_tiers_mm": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "carrier": {
+          "type": "string"
+        },
+        "bend_radius_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "underfloor": {
+          "type": "boolean"
         }
       },
       "required": [

@@ -60,7 +60,7 @@ package covers.
   JSON file that holds it, and the command that turns the file into a PDF report.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
-  distribution systems and edit them in place.
+  distribution systems, name their branches and edit them in place, down to one stretch.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, conduit runs and pull boxes too, field-made or
   prefabricated turns, and one bill of materials drawn as a schedule.
@@ -80,8 +80,9 @@ package covers.
   columns and beams, what hangs from it, the load on every anchor for the structural engineer, and a
   bridge between beams where there is nothing to hang from.
 - [Run patch cords in fiber raceway](fiber-raceway.md): the closed plastic duct that carries patch
-  cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what
-  it takes, the parts list and the 3D model.
+  cords over cabinets: the size for a count of cords, adapters between sizes, flares and cut-in
+  tees, an exit over each rack and what it takes, the parts list, an order by a maker's part numbers
+  and the 3D model.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
@@ -104,6 +105,9 @@ package covers.
 - [Plan blown fiber through microducts](blown-fiber.md): blown fiber through microducts: a tube
   cable chosen by the space it runs in, laid in a tray like any cable, paths followed through
   couplers from end to end, each cable checked in its tube, and the spares and parts counted.
+- [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
+  points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
+  put in a table, and flagged where it is over the limit. The same for one cable.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
@@ -269,6 +273,9 @@ package covers.
   building file and hall, listed by hall with their pods and fullest tray, and checked when the
   architect sends a newer model: what changed in the hall and which cabinets, trays and doors it
   affects.
+- [Size each tray tier of a planned hall](tray-tier-sizes.md): give each stacked tray tier of a
+  planned hall its own width and depth, lay one for later growth, and send the hall's cables to a
+  tray study with one option.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

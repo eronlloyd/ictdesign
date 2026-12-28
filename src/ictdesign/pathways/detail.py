@@ -46,24 +46,30 @@ from .._compat import keywords
 from ..geometry.plan import inside
 from ..precision import EPS, PARALLEL, fmt
 from .components import (
+    END_PIECES,
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
     WATERFALL_LIP_MM,
     Component,
     ComponentError,
+    accessories,
     check_supports,
     components,
+    end_elbow_leg_mm,
     fitting_outline,
+    flare_mm,
     material_of,
     rods,
     runs,
 )
+from .raceways import opening_mm
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from ..draw import Drawing, Polygon
     from ..spaces.floor import Layout
+    from .pull_status import Pull
     from .trapezes import Trapeze  # pragma: no cover - for the type checker only
 
 __all__ = ["add_pathways", "counts", "pathway_plan"]
@@ -176,6 +182,14 @@ def _kind(kind: str):
     return Meta(kind=kind)
 
 
+def _told(item, p: Pull):
+    """A shape of a conduit with the figures of the section it is in, for a style to pick by."""
+    meta = item.meta or _kind("segment")
+    said = (("pull_status", p.status), ("pull_bends_deg", f"{p.bends_deg:g}"),
+            ("pull_length_m", f"{p.length_m:g}"))  # fmt: skip
+    return replace(item, meta=replace(meta, data=(*meta.data, *said)))
+
+
 def _fitting(c: Component, mat: str) -> list:
     """A bend, tee or cross swept round its inside radius (``components.fitting_outline``):
     its floor, its side rails along every edge between the arms' mouths, and a ladder's or
@@ -282,9 +296,12 @@ def _centerlines(c: Component) -> list:
     from ..draw import Line
 
     p = c.points[0][:2]
-    reach = max(c.reach_mm, c.width_mm / 2)
+    if c.arm_offsets_mm:
+        *small, wide = c.mouths()
+        return [Line(*wide, *q, style="centerline") for q in small]
+    ends = [(u, max(c.reach_along(u), c.width_mm / 2)) for u in c.arms]
     return [Line(p[0], p[1], p[0] + u[0] * reach, p[1] + u[1] * reach, style="centerline")
-            for u in c.arms]  # fmt: skip
+            for u, reach in ends]  # fmt: skip
 
 
 RADIUS_TEXT_MM = 90.0  # a radius tag's text height on the floor
@@ -557,9 +574,29 @@ def _blind_end(c: Component, mat: str) -> Polygon:
                    meta=_kind("blind-end"))  # fmt: skip
 
 
+def _end_piece(c: Component, mat: str) -> Polygon:
+    """A trumpet flare on a raceway's end, or the down elbow that ends in one, seen from above."""
+    from ..draw import Polygon
+
+    long, out = flare_mm(c.product.width_mm, c.product.depth_mm)
+    kind = c.fitted[0] if c.fitted else c.kind
+    (x, y), (ux, uy), h = c.points[0][:2], c.arms[0], c.width_mm / 2
+    steps = [(0.0, h), (long * 0.5, h + out * 0.13), (long * 0.87, h + out * 0.5), (long, h + out)]
+    if kind == "end-elbow":  # the flare hangs under it, and stands out past its far side
+        far = end_elbow_leg_mm(c) + (c.radius_mm or 0.0) + c.depth_mm
+        steps = [(0.0, h), (far, h)]
+    ring = tuple((x + ux * s - uy * v, y + uy * s + ux * v)
+                 for s, v in (*steps, *((s, -v) for s, v in reversed(steps))))  # fmt: skip
+    label = accessories()[kind]["label"].lower()
+    return Polygon(ring, style=f"waterfall-{mat}", title=f"{c.key}: {label}",
+                   layer="pathways/waterfalls", meta=_kind(c.kind))  # fmt: skip
+
+
 def _waterfall(c: Component, mat: str) -> list:
     from ..draw import Arc, Polygon
 
+    if c.fitted and c.fitted[0] in END_PIECES:
+        return [_end_piece(c, mat)]
     p = c.points[0][:2]
     nx, ny = c.arms[0] if c.arms else (0.0, 1.0)
     ux, uy = ny, -nx
@@ -567,7 +604,11 @@ def _waterfall(c: Component, mat: str) -> list:
     a = (p[0] - ux * w, p[1] - uy * w)
     b = (p[0] + ux * w, p[1] + uy * w)
     through = "bottom-drop-out" in c.fitted  # it curves down both ways from the tray's middle
-    tab = _quad(a, b, (nx, ny), -WATERFALL_MM if through else 0.0, WATERFALL_MM)
+    ends = -WATERFALL_MM if through else 0.0, WATERFALL_MM
+    if "downspout" in c.fitted:  # an opening in the raceway's floor
+        through, deep = True, opening_mm("downspout", c.product.width_mm, c.product.depth_mm)[1]
+        ends = -deep / 2, deep / 2
+    tab = _quad(a, b, (nx, ny), *ends)
     out: list = [Polygon(tab, style=f"waterfall-{mat}", title=f"{c.key}: waterfall to "
                          f"{c.mount.removeprefix('rack:')}", layer="pathways/waterfalls",
                          meta=_kind("waterfall"))]  # fmt: skip
@@ -660,6 +701,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from .components import MATERIALS
+    from .pull_status import pull_data
     from .trapezes import trapezes
 
     parts = components(layout) if parts is None else parts
@@ -715,15 +757,24 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         raise ComponentError(f"look must be one of {', '.join(LOOKS)}, not {look!r}.")
     if look == "revit":
         _revit_styles(d)
+    told = pull_data(layout, parts)
+
+    def with_pull(c: Component, items: list) -> list:
+        """The shapes of a piece of conduit, each with the section between pull points it is in."""
+        p = told.get(c.key)
+        return items if p is None else [_told(i, p) if isinstance(i, Polygon | Circle) else i
+                                        for i in items]  # fmt: skip
+
     for c in parts:
         mat = key_of[material_of(c.product)]
         if c.kind == "segment":
-            d.add(*_segment(c, mat))
+            d.add(*with_pull(c, _segment(c, mat)))
         elif c.kind == "jhook":
             d.add(*_jhook(c, mat))
         elif c.kind == "bend" and c.carrier == "conduit":
-            d.add(Polygon(fitting_outline(c)[0], style=f"carrier-{mat}", title=f"{c.key}: elbow",
-                          layer="pathways/carriers", meta=_kind("bend")))  # fmt: skip
+            elbow = Polygon(fitting_outline(c)[0], style=f"carrier-{mat}", title=f"{c.key}: elbow",
+                            layer="pathways/carriers", meta=_kind("bend"))  # fmt: skip
+            d.add(*with_pull(c, [elbow]))
         elif c.kind in ("bend", "tee", "cross", "connector", "reducer") and c.carrier not in (
             "conduit",
             "jhook",
@@ -744,12 +795,13 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
                 kit = kits.get(c.key, kits.get(c.pathway))
                 d.add(*_radius_note(c, c.radius_mm if kit is None else kit))
     for c in sorted((c for c in parts if c.kind in VERTICAL_KINDS), key=lambda c: c.points[0][2]):
-        d.add(*_vertical_fitting(c, key_of[material_of(c.product)]))  # the upper level on top
+        d.add(*with_pull(c, _vertical_fitting(c, key_of[material_of(c.product)])))  # upper on top
     for c in parts:
         if c.kind == "riser":
-            d.add(*_riser(c, key_of[material_of(c.product)]))
-        elif c.kind == "blind-end":
-            d.add(_blind_end(c, key_of[material_of(c.product)]))
+            d.add(*with_pull(c, _riser(c, key_of[material_of(c.product)])))
+        elif c.kind in END_PIECES:
+            draw = _blind_end if c.kind == "blind-end" else _end_piece
+            d.add(draw(c, key_of[material_of(c.product)]))
     hung = [t for t in trapezes(layout, parts, share=True) if len(t.holds) > 1] if share else []
     rods_of = {h.key: t.rods for t in hung for h in t.holds}
     if supports:

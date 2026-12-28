@@ -2,4 +2,4 @@
 parts list, each with its support and anchors. `ictutils hall-plan --model` writes the best
 layout's `layout-1.ifc` and `layout-1-parts.csv`, and `planning.floor.hall_parts` makes both from
 Python (`model`, `materials`). The guide
-[Hang cameras, access points and lights](https://docs.ictdesign.dev/howto/hall-devices/) shows it.
+[Hang cameras, access points and lights](https://www.ictdesign.dev/howto/hall-devices/) shows it.

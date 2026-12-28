@@ -38,7 +38,7 @@ A ladder puts its steel in the beam. A basket is mostly surface. A solid tray ha
 ...     print(f"{family['label']}: {family['widths_in']} in wide, {family['depths_in']} in deep")
 Ladder, ventilated and solid-bottom tray: [6, 9, 12, 18, 24, 30, 36] in wide, [3, 4, 5, 6, 8] in deep
 Wire mesh (basket) tray: [2, 4, 6, 8, 12, 16, 18, 20, 24, 30, 32, 36] in wide, [2, 4, 6] in deep
-Fiber raceway: [4, 6, 12, 24] in wide, [2, 4] in deep
+Fiber raceway: [2, 4, 6, 12, 24] in wide, [2, 4] in deep
 ```
 
 Fiber raceway is a plastic duct for patch cords and not a tray. It has [its own guide](../../../howto/fiber-raceway.md).

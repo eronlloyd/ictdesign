@@ -1,7 +1,7 @@
 ---
 index: 143
 group: "Pathways"
-summary: "the closed plastic duct that carries patch cords over cabinets: the size for a count of cords, its fittings, an exit over each rack and what it takes, the parts list and the 3D model."
+summary: "the closed plastic duct that carries patch cords over cabinets: the size for a count of cords, adapters between sizes, flares and cut-in tees, an exit over each rack and what it takes, the parts list, an order by a maker's part numbers and the 3D model."
 ---
 
 # Run patch cords in fiber raceway
@@ -28,8 +28,7 @@ quarter of its section, so that cords can be added later:
 ('generic:raceway-6x4', 23.4)
 ```
 
-The sizes are in [`raceways.toml`](../reference/data/raceways.md), with the fittings made in each
-and the makers' working loads. Each figure comes from a maker's public document and needs validation.
+The sizes are in [`raceways.toml`](../reference/data/raceways.md), with the makers' working loads. Each figure comes from a maker's public document and needs validation.
 
 ## Run it over the cabinets
 
@@ -47,7 +46,7 @@ adds a cover:
 ...         hall.racks.append(PlacedRack(rack, 1000 + 800 * i, y))
 >>> route = ((900, 1200), (5200, 1200), (5200, 3400), (900, 3400))
 >>> hall.pathways.append(
-...     Pathway("FR-1", route, product=size.name, elevation_mm=2500, fitted=("cover",))
+...     Pathway("FR-1", route, size.width_mm, 2500, product=size.name, fitted=("cover",))
 ... )
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> plan = pathway_plan(hall, title="Fiber raceway")
@@ -58,8 +57,9 @@ adds a cover:
 
 ## Check the exits
 
-Every rack under the raceway gets an exit, a 2 in one unless the pathway's `fitted` names another. It
-takes 350 cords of 2 mm. Here cabinet A1 serves the whole of row B, and has too many:
+Every rack under the raceway gets an exit, the smallest one made for its size unless the pathway's
+`fitted` names another. In a 2 x 2 in raceway that is a *downspout*, a section open at the bottom.
+Here it is a 2 in side exit, which takes 350 cords of 2 mm. Here cabinet A1 serves the whole of row B, and has too many:
 
 ```pycon
 >>> from ictdesign.pathways.raceways import check
@@ -90,6 +90,83 @@ take two of 45:
 FR-1 needs a 90 degree flat elbow, which is not made for generic:raceway-24x4: turn in two 45 degree elbows.
 ```
 
+## Change size
+
+A main run sheds cords as it goes, so it can get smaller, and its branches are smaller still. Sizes
+join through adapters. A tee is made with a smaller branch, but not with every size. Here a 4 x 4 in
+branch leaves a 12 x 4 in main, and past the last branch the main drops to 6 x 4 in:
+
+```pycon
+>>> room = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
+>>> for name, size, width_mm, points in (
+...     ("Main", "12x4", 304.8, ((500, 800), (5500, 800))),
+...     ("End", "6x4", 152.4, ((5500, 800), (8500, 800))),
+...     ("Branch", "4x4", 101.6, ((1500, 800), (1500, 3600), (5500, 3600))),
+... ):
+...     run = Pathway(name, points, width_mm, 2500, product=f"generic:raceway-{size}")
+...     room.pathways.append(run)
+>>> from ictdesign.pathways.components import components
+>>> from ictdesign.pathways.raceway_parts import piece
+>>> for part in components(room):
+...     if part.kind not in ("segment", "support"):
+...         print(part.product.slug, piece(part))
+raceway-12x4 tee-6x4
+raceway-6x4 reducer-4x4
+raceway-4x4 bend-90
+raceway-12x4 reducer-6x4
+>>> sizes = pathway_plan(room, title="Three sizes")
+```
+
+<!-- output: sizes as fiber-raceway-sizes.svg -->
+![A wide yellow raceway from above that tapers to a narrower one, with a tee whose branch tapers again to a 4 x 4 in raceway](images/fiber-raceway-sizes.svg)
+
+No one makes a 12 x 4 in tee with a 4 x 4 in branch, so the library takes the 6 x 4 in one and puts
+an adapter after it. [`raceway_parts.adapters`](../reference/pathways/raceway_parts.md) finds the way
+between any two sizes.
+
+## Split it, cut into it and end it
+
+Two runs can also meet off each other's centerline. Where a raceway's side lines up with the side of
+a wider one that ends there, a left or right adapter joins them, and a dual adapter splits a 12 x 4 in
+raceway into two of 6 x 4 in side by side. `fitted` names the rest: `cut-in-tee` on a branch that is cut
+into the side of a raceway already in place, and `trumpet-flare` or `end-elbow` on an end that cords
+leave by.
+
+```pycon
+>>> split = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
+>>> for name, size, width_mm, points, fitted in (
+...     ("Main", "12x4", 304.8, ((500, 1000), (5000, 1000)), ("trumpet-flare",)),
+...     ("North", "6x4", 152.4, ((5000, 865), (8000, 865)), ("end-elbow",)),
+...     ("South", "6x4", 152.4, ((5000, 1135), (6500, 1135), (6500, 3400)), ("end-elbow",)),
+...     ("Late", "4x4", 101.6, ((2500, 1000), (2500, 3400)), ("cut-in-tee", "trumpet-flare")),
+... ):
+...     product = f"generic:raceway-{size}"
+...     run = Pathway(name, points, width_mm, 2500, product=product, fitted=fitted)
+...     split.pathways.append(run)
+>>> for part in components(split):
+...     if part.kind not in ("segment", "support"):
+...         print(part.product.slug, piece(part))
+raceway-12x4 cut-in-tee-4x4
+raceway-6x4 bend-90
+raceway-12x4 reducer-6x4-dual
+raceway-12x4 trumpet-flare
+raceway-6x4 end-elbow
+raceway-6x4 end-elbow
+raceway-4x4 trumpet-flare
+>>> from ictdesign.ifc import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> parts = model_view(ifc_model(split), azimuth_deg=25, elevation_deg=35, labels=False)
+```
+
+<!-- output: parts as fiber-raceway-split.svg -->
+![A 3D view of a wide yellow raceway that opens in a flare at one end and splits into two narrower ones at the other, each ending in an elbow down, with a thin branch cut into its side](images/fiber-raceway-split.svg)
+
+The narrow ends of a dual adapter are 270 mm apart, center to center, so each 6 x 4 in raceway is
+135 mm off the wide one's centerline. A left or right adapter keeps one side in line, which is half
+the difference of the two widths: 76.2 mm between 12 x 4 and 6 x 4 in. A run
+through a cut-in tee stays whole, so it takes one junction kit in place of three. Panduit sells no
+cut-in tee, and `check(split, maker="fiberrunner")` says so.
+
 ## Order and model it
 
 Every joint takes a junction kit, so an elbow takes two:
@@ -99,19 +176,40 @@ Every joint takes a junction kit, so an elbow takes two:
 >>> for quantity, unit, part, *_ in bom(hall):
 ...     if "raceway" in part:
 ...         print(quantity, unit, part)
-8 each generic:raceway-6x4-straight
+7 each generic:raceway-6x4-straight
 2 each generic:raceway-6x4-bend-90
-10.292 m generic:raceway-6x4-cover-straight
-9 each generic:raceway-junction
+10.039 m generic:raceway-6x4-cover-straight
+8 each generic:raceway-junction
 10 each generic:raceway-bracket
 2 each generic:raceway-6x4-cover-bend-90
 8 each generic:raceway-6x4-side-exit-4
 8 each generic:raceway-exit-tube
 ```
 
+The parts list names no maker. `order_list` turns it into one maker's part numbers, with the
+straight runs cut at that maker's length: 6 ft for CommScope's FiberGuide and 10 ft for Panduit's
+FiberRunner. The numbers are in [`raceway_parts.toml`](../reference/data/raceway_parts.md) and need
+validation before you order:
+
 ```pycon
->>> from ictdesign.ifc import ifc_model
->>> from ictdesign.ifc.view import model_view
+>>> from ictdesign.pathways.raceway_parts import order_list
+>>> for line in order_list(hall, "fiberrunner"):
+...     print(line.quantity, line.number or "(no number)", line.name)
+2 FRRA6X4LYL Horizontal bend 90°
+2 FRRASC6LYL Cover, solid, horizontal bend 90°
+5 FRHC6YL10 Cover, solid
+6 FRBC6X4LYL Raceway junction kit
+8 FRSPJ4X4LYL Side exit, 4 in
+5 FR6X4YL10 Straight section
+10 (no number) Raceway support bracket
+8 (no number) Flexible tube from an exit to the rack, 5 ft
+```
+
+`check(hall, maker="fiberrunner")` finds what that maker does not make. With `expandable=True`, a run's
+last piece is an expandable section where its length allows one and the maker sells it, so no straight
+section is cut on site.
+
+```pycon
 >>> view = model_view(ifc_model(hall), azimuth_deg=25, elevation_deg=30, labels=False)
 ```
 
@@ -131,9 +229,14 @@ backbone_in = [24, 4]
 cross_in = [24, 4]
 ```
 
+The trays can have different sizes. The planner's rows meet its backbone at tees with a smaller branch,
+and where no one makes one that small, an adapter follows it.
+
 ## What it leaves out
 
 The hangers are trapezes, as for a tray. Makers also sell brackets for a single rod, a ladder rack
 or a raised floor, which are not drawn. The tube from an exit down to its rack is counted at 5 ft
-and not drawn. Straight sections that hold slack, and exits built into a section, are not in the
-data yet.
+and not drawn. An adapter with no published length is drawn as long as its wider end is wide.
+
+Sections that hold slack are in the data with their part numbers, but a layout cannot place them yet.
+Elbows up and down are drawn alike, though the makers' differ by about 10 mm.

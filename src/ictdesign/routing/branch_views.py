@@ -32,7 +32,7 @@ from ..draw._clear import Box, hits, leader, obstacles, spot
 from ..draw.chart import nice_ticks
 from ..draw.text import text_width, truncate
 from ..pathways.components import Component, components, fitting_outline, runs
-from ..precision import EPS, at_least, close
+from ..precision import EPS, at_least, close, fmt
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import floor_plan
 from ..spaces.keys import rack_name
@@ -141,11 +141,23 @@ def _groups(
     if s.others:
         x = b.steps[0].shares[0]
         per = x.area_mm2 / x.fill_pct if x.fill_pct else 0.0
-        per /= b.tiers if isinstance(s, TrayTier) else 1
+        if isinstance(s, TrayTier):
+            tiers = b.steps[0].tiers
+            per *= (_area_mm2(b, s) / sum(_area_mm2(b, v) for v in tiers)
+                    if any(v.size_mm for v in tiers) else 1 / b.tiers)  # fmt: skip
         area = per * s.other_pct or b.width_mm
         od = math.sqrt(4 * area / s.others / math.pi)
         out.append(("Not from the start", _OTHERS, s.others, od, s.other_pct))
     return out
+
+
+def _size_mm(b: Branch, v: TrayTier) -> tuple[float, float]:
+    """The width and depth of one tray tier."""
+    return v.size_mm or (b.width_mm, b.depth_mm)
+
+
+def _area_mm2(b: Branch, v: TrayTier) -> float:
+    return math.prod(_size_mm(b, v))
 
 
 class _Cards:
@@ -159,7 +171,8 @@ class _Cards:
         subs = [self._where(b) for b in tree.branches]
         self.w = max(19.0 * u, max(text_width(r, u) for r in rows) + 3.6 * u,
                      max(text_width(t, 0.9 * u) for t in subs) + 4.4 * u)  # fmt: skip
-        self.scale = (self.w - 2 * self.pad) / max(b.width_mm for b in tree.branches)
+        self.scale = (self.w - 2 * self.pad) / max(
+            _size_mm(b, v)[0] for b in tree.branches for v in b.steps[0].tiers)  # fmt: skip
         self.groups = {b.number: _groups(tree, b, colors, b.steps[0]) for b in tree.branches}
         self.packs: dict[
             int, list[tuple]
@@ -169,7 +182,8 @@ class _Cards:
             for v in b.steps[0].tiers:
                 got = _groups(tree, b, colors, v)
                 lying = [(n, od) for _, _, n, od, _ in got]
-                pack = _packed(lying, b.width_mm, b.depth_mm / 5) if lying else (0.0, [])
+                wide, deep = _size_mm(b, v)
+                pack = _packed(lying, wide, deep / 5) if lying else (0.0, [])
                 self.packs[b.number].append((got, *pack))
 
     def _where(self, b: Branch) -> str:
@@ -179,7 +193,8 @@ class _Cards:
                 f"from {start}")  # fmt: skip
 
     def _tray_h(self, b: Branch, tier: int) -> float:
-        return max(b.depth_mm, self.packs[b.number][tier - 1][1]) * self.scale
+        deep = _size_mm(b, b.steps[0].tiers[tier - 1])[1]
+        return max(deep, self.packs[b.number][tier - 1][1]) * self.scale
 
     def height(self, b: Branch) -> float:
         lines = len(self.groups[b.number]) + (b.densest is not b.steps[0])
@@ -232,10 +247,11 @@ class _Cards:
         groups, _, packs = self.packs[b.number][v.number - 1]
         layer = _tier_layer(self.tree, "sections", v.number)
         k = self.scale
-        tw = b.width_mm * k
+        wide, deep = _size_mm(b, v)
+        tw = wide * k
         left = mid - tw / 2
         used = sum(c * od for c, _, od in packs)
-        gap = max(b.width_mm - used, 0.0) / (len(packs) + 1)
+        gap = max(wide - used, 0.0) / (len(packs) + 1)
         total = sum(n for _, _, n, _, _ in self.groups[b.number])
         at = left + gap * k
         for (label, color, n, od, _), (cols, per, _) in zip(groups, packs, strict=True):
@@ -251,7 +267,7 @@ class _Cards:
                     d.add(Circle(at + r + col * od * k, base - r - row * od * k, r * 0.9,
                                  fill=color, layer=layer, title=tip))  # fmt: skip
             at += (cols * od + gap) * k
-        h = b.depth_mm * k
+        h = deep * k
         lines = [(left, base - h, left, base), (left, base, left + tw, base),
                  (left + tw, base, left + tw, base - h)]  # fmt: skip
         if v.depth_mm is None and v.limit_pct:  # a conduit: closed over the top
@@ -266,6 +282,9 @@ class _Cards:
         layer = _tier_layer(self.tree, "sections", v.number)
         color = STATUS_COLORS[v.status]
         lead = f"Tray tier {v.number}: " if b.tiers > 1 else ""
+        if v.size_mm:
+            wide, deep = (fmt(x, "size_mm", places=0) for x in v.size_mm)
+            lead = f"Tray tier {v.number}, {wide} × {deep}: "
         head = f"{lead}{sum(z.count for z in v.shares) + v.others:,} cables"
         d.add(Text(x0, y + 1.1 * u, head, u, anchor="start", style="branch-text", layer=layer),
               Text(x1, y + 1.1 * u, f"{_pct(v.fill_pct)} fill", u, color=color, anchor="end",

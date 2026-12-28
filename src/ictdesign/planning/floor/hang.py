@@ -436,7 +436,7 @@ def _roofs(layout: Layout) -> list[Solid]:
 def _solids(layout: Layout) -> list[Solid]:
     out = [Solid(rack_name(layout, r), r.box_mm, 0.0, top_mm(r)) for r in layout.racks]
     out += [Solid(w.name, b, w.elevation_mm, w.elevation_mm + w.depth_mm)
-            for w in layout.pathways for b in w.boxes()]  # fmt: skip
+            for w in layout.unstacked().pathways for b in w.boxes()]  # fmt: skip
     out += [Solid(s.name, s.box_mm, s.elevation_mm, s.elevation_mm + s.height_mm)
             for s in layout.service_runs]  # fmt: skip
     for c in closures(layout):

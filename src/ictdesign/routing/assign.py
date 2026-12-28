@@ -253,6 +253,16 @@ class _State:
     def _way(self, name: str):
         return self._ways.get(name)
 
+    def tray(self, pathway: str, tier: int) -> str:
+        """The name to measure one tray tier of a pathway by: the pathway's, or its own when the
+        tray tier has a size of its own (``spaces.floor.Pathway.upper``)."""
+        w = self._ways.get(pathway)
+        if w is None or not w.upper:
+            return pathway
+        t = w.tray_tier(tier)
+        self._ways.setdefault(t.name, t)
+        return t.name
+
     def measure(self, pathway: str, lines: list[CableLine], mix: tuple | None = None):
         """(fill %, limit %, stacking depth or None) of ``lines`` in ``pathway``; None for a
         carrier with no fill rule here (free air). For J-hooks, the cables as a share of the

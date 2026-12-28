@@ -66,7 +66,7 @@ from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, carrier_of, components, fitting_radius
 from ..pathways.guide_lines import Handoff, handoffs
-from ..spaces.floor import Keepout, Layout, polygon_area
+from ..spaces.floor import Keepout, Layout, Pathway, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
@@ -232,10 +232,16 @@ def inputs(layout: Layout) -> str:
         del said["uses"], said["access"]
         return json.dumps(said, sort_keys=True, default=repr)
 
+    def tray(w: Pathway) -> str:  # one without tray tiers of their own size reads as before
+        said = dataclasses.asdict(w)
+        if not w.upper:
+            del said["upper"]
+        return json.dumps(said, sort_keys=True, default=repr)
+
     keep = [kept(k) for k in layout.floor.keepouts]
     if layout.guide_lines:  # a layout with none keeps the stamp it had
         facts["guide_lines"] = sorted(row(g) for g in layout.guide_lines)
-    return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
+    return digest({"pathways": sorted(tray(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
 
@@ -402,6 +408,17 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     return length, round(math.degrees(turn)), math.floor(inside), plane, [mi, ti, *arc, tj, mj]
 
 
+def _offset_adapter(b: _Builder, c: Component, owner: str) -> None:
+    """An adapter's ways from its wider end to each narrower one, which are off its centerline."""
+    z = c.points[0][2]
+    *small, wide = ((x, y, z) for x, y in c.mouths())
+    start = b.node(wide, f"{c.key}/wide", "port", owner)
+    for i, end in enumerate(small, 1):
+        port = b.node(end, f"{c.key}/narrow{i}", "port", owner)
+        b.edge(start, port, "fitting", c.key, math.dist(wide, end), pathway=owner,
+               points=[wide, end])  # fmt: skip
+
+
 def _split(b: _Builder, serial: int, e: Edge, p, id_: str, pathway: str) -> str:
     """Split run ``e`` (serial number ``serial``) at point ``p`` (on it) with a new node,
     unless an end is within SNAP_MM; the node at ``p``."""
@@ -460,6 +477,9 @@ def build(layout: Layout, *, system: str | None = None) -> Graph:
         if c.kind in _NOT_FITTINGS:
             continue
         owner = min(c.pathways) if c.pathways else c.pathway  # whatever order they were drawn
+        if c.arm_offsets_mm:
+            _offset_adapter(b, c, owner)
+            continue
         ports = []
         for name, d in _directions(c):
             x, y, z = c.points[0]  # a vertical arm's mouth is on the centerline, as risers are
