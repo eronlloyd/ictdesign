@@ -117,6 +117,16 @@ class Cable:
         if not (math.isfinite(self.slack_m) and self.slack_m >= 0):
             raise RoutingError(f"{self.name}: slack_m must be 0 or more.")
 
+    def reversed(self) -> Cable:
+        """The cable with its two ends swapped.
+
+        Returns
+        -------
+        Cable
+            The cable.
+        """
+        return replace(self, a=self.b, b=self.a)
+
 
 @dataclass(frozen=True, slots=True)
 class Lane:
@@ -174,6 +184,21 @@ class RoutedCable:
     def length_m(self) -> float:
         """The route's length, horizontal and vertical, with the slack at both ends."""
         return self.route.length_m
+
+    def reversed(self) -> RoutedCable:
+        """The cable from its end ``b`` to its end ``a``, by the same way.
+
+        Returns
+        -------
+        RoutedCable
+            The cable, with everything it passes through in the new order.
+        """
+        r = self.route
+        return RoutedCable(
+            self.cable.reversed(),
+            replace(r, a=r.b, b=r.a, points=r.points[::-1], pathways=r.pathways[::-1]),
+            self.segments[::-1], self.fittings[::-1], self.waterfalls[::-1], self.bends[::-1],
+            self.drops[::-1], None if self.path is None else self.path.reversed())  # fmt: skip
 
     def bend_points(self, start: tuple[float, float] | None = None,
                     end: tuple[float, float] | None = None, *,
@@ -770,6 +795,7 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                            (key, *(rc.cable.name for rc, _, _ in tight)), "error",
                            "; ".join(x for x in (worst[2], source) if x),
                            _center(c)))  # fmt: skip
+    out += _drop_problems(routed)
     ways = {w.name: w for w in layout.pathways}
     falls = {(c.mount, c.pathway) for c in parts if c.kind == "waterfall"}
     from ..spaces.keys import rack_key
@@ -792,6 +818,34 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                            f"{rk.removeprefix('rack:')} with no waterfall: fit one so the "
                            "cables do not bend over the tray's edge.", (pathway, *dropping),
                            "warning", "", where[(rk, pathway)]))  # fmt: skip
+    return out
+
+
+def _drop_problems(routed: list[RoutedCable]) -> list[Problem]:
+    """Cables that need more room than they have where they leave a tray for a rack: over the
+    waterfall there, or as they turn off the tray toward it."""
+    at: dict[tuple[str, int], list[tuple[RoutedCable, BendPoint]]] = {}
+    for rc in routed:
+        for b in rc.bend_points() if rc.path is not None else ():
+            if b.kind == "drop" and b.risk == "tight":
+                at.setdefault((b.plane, b.radius_mm or 0), []).append((rc, b))
+    out = []
+    for (plane, radius_mm), found in sorted(at.items(), key=lambda kv: kv[0]):
+        rc, worst = max(found, key=lambda f: f[1].need_mm)
+        names = list(dict.fromkeys(f[0].cable.name for f in found))
+        keys = list(dict.fromkeys(f[1].key for f in found))
+        verb = "bends" if len(names) == 1 else "bend"
+        over = plane == "vertical"
+        how = "over a waterfall of" if over else "off the tray round"
+        fix = ("fit a waterfall of a larger radius" if over
+               else "move the tray or the rack so there is more room to turn")  # fmt: skip
+        out.append(Problem("bend-radius", f"{', '.join(names)} {verb} {how} "
+                           f"{fmt(radius_mm, 'mm')} at "
+                           f"{', '.join(k.removeprefix('rack:') for k in keys)}, tighter than "
+                           f"the {fmt(worst.need_mm, 'mm')} {rc.cable.name} needs: {fix}.",
+                           (*keys, *names), "error" if over else "warning",
+                           bend_radius(rc.cable.line)[1],
+                           (float(worst.at[0]), float(worst.at[1]))))  # fmt: skip
     return out
 
 

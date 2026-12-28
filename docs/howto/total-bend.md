@@ -66,6 +66,19 @@ corner, and ask for each side of it. A point is a pull box's tag, or a place on 
 []
 ```
 
+A run is read from the end of its first pathway. `reverse` turns the whole system round, so it starts at the other end.
+Nothing moves in the room, and the total stays the same:
+
+```pycon
+>>> run.reverse().bends()[0].way, run.total_bend_deg()
+('left', 270.0)
+>>> run.reverse().bends()[0].way
+'up'
+```
+
+A [pathway](../reference/spaces/floor.md) and a [cable](../reference/pathways/routing.md) have `reversed()`, which gives a
+copy that goes the other way.
+
 [`check`](../reference/pathways/drops.md) holds every conduit of the layout to that limit, and to 30 m, on its own.
 
 ## See them
@@ -114,7 +127,9 @@ And as a table for the sheet:
 
 ```pycon
 >>> for pull in run.pulls():
-...     print(f"{pull.start} to {pull.end}: {pull.bends_deg:g} degrees, {pull.length_m:g} m, {pull.status}")
+...     print(
+...         f"{pull.start} to {pull.end}: {pull.bends_deg:g} degrees, {pull.length_m:g} m, {pull.status}"
+...     )
 C-3 start to PB-1: 180 degrees, 6.248 m, ok
 PB-1 to C-3 after Duct end: 90 degrees, 5.5 m, ok
 ```

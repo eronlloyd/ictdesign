@@ -80,11 +80,12 @@ from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 
 if TYPE_CHECKING:
+    from ..cabling.cables import CableLine
     from ..draw import Style
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout, Pathway
     from .bends import Bend
-    from .pull_status import Pull
+    from .pull_status import Pull, PullTension
 
 __all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "SystemError",
            "check", "connected", "create", "delete", "discover", "get", "rename",
@@ -760,6 +761,27 @@ class System(Sequence[Section]):
         names = set(self.pathway_names)
         return tuple(p for p in pulls(self.layout) if names & {n for n, _ in p.pieces})
 
+    def pull_tensions(self, lines: Sequence[CableLine], *,
+                      friction: float | None = None) -> tuple[PullTension, ...]:  # fmt: skip
+        """The tension of pulling cables through each section of the system's conduit, from each
+        end (``pathways.pull_status``).
+
+        Parameters
+        ----------
+        lines
+            The cables pulled together.
+        friction
+            The coefficient of friction; the usual one, with lubricant, when None.
+
+        Returns
+        -------
+        tuple[PullTension, ...]
+            The pulls, each with its lower tension and the end to feed from.
+        """
+        from .pull_status import pull_tensions
+
+        return pull_tensions(self.layout, lines, sections=self.pulls(), friction=friction)
+
     def total_bend_deg(self, start: str | tuple[float, float] | None = None,
                        end: str | tuple[float, float] | None = None) -> float:  # fmt: skip
         """What the system's bends add up to from end to end, or between two points of it, in
@@ -785,6 +807,45 @@ class System(Sequence[Section]):
         from .bends import total_bend_deg
 
         return total_bend_deg(self.layout, self.name, start=start, end=end)
+
+    def reverse(self, *pathways: str) -> System:
+        """Turn the system round, so it starts where it ended: each of its pathways is drawn the
+        other way, and they are listed from the last to the first. Nothing moves in the room, but
+        sections are numbered from the other end, so a key such as ``pathway:Main:1`` may name
+        another section than before. Name some of its pathways to turn only those, such as one
+        branch, and keep the order of them all.
+
+        >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+        >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
+        >>> lay.pathways.append(Pathway("C-1", ((500, 500), (6000, 500), (6000, 3000))))
+        >>> run = create(lay, "Backbone", ["C-1"])
+        >>> run.bends()[0].way, run.reverse().bends()[0].way, run.pathways[0].points[0]
+        ('right', 'left', (6000, 3000))
+
+        Parameters
+        ----------
+        pathways
+            The members to turn; every one when none is named.
+
+        Returns
+        -------
+        System
+            The system.
+
+        Raises
+        ------
+        SystemError
+            One named isn't in the system.
+        """
+        names = set(pathways or self.pathway_names)
+        if strange := sorted(names - set(self.pathway_names)):
+            raise SystemError(f"{', '.join(strange)} {'is' if len(strange) == 1 else 'are'} not in "
+                              f"{self.name}.")  # fmt: skip
+        self.layout.pathways[:] = [w.reversed() if w.name in names else w
+                                   for w in self.layout.pathways]  # fmt: skip
+        if not pathways:
+            self.record.pathways.reverse()
+        return self
 
     def add(self, *pathways: str) -> System:
         """Add pathways to the system, at its end."""

@@ -11,7 +11,7 @@ a plan's share against that, not against 100 %.
 What a room holds goes up in steps: another set of rows fits, or it doesn't. ``length_steps``
 finds how much longer the room must be, along its rows, to hold more pods, and how much shorter it
 could be and hold as many. The how-to guide
-[Compare two hall layouts](https://docs.ictdesign.dev/howto/compare-hall-layouts/) uses all three.
+[Compare two hall layouts](https://www.ictdesign.dev/howto/compare-hall-layouts/) uses all three.
 
 >>> from ictdesign.planning.floor.pod_fit import fit_pods
 >>> from ictdesign.planning.floor.pods import PodRacks

@@ -183,6 +183,17 @@ class Route:
         """
         return sum(b.turn_deg for b in self.bends(start, end))
 
+    def reversed(self) -> Route:
+        """The same way from ``b`` to ``a``. It keeps the ``stamp`` of the request it came from.
+
+        Returns
+        -------
+        Route
+            The route.
+        """
+        return dataclasses.replace(self, a=self.b, b=self.a, nodes=self.nodes[::-1],
+                                   edges=self.edges[::-1])  # fmt: skip
+
     def _along_mm(self, at: tuple[float, float]) -> float:
         """How far along the cable a point on the plan is."""
         best, walked = (math.inf, 0.0), 0.0

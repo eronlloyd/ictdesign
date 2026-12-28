@@ -154,8 +154,100 @@ def test_a_routed_cable_judges_its_bends_and_marks_the_tight_ones():
     assert {p.risk for p in plain.bend_points()} == {"unknown"}
     at_ten = [p.risk for p in plain.bend_points(od_multiple=10)]
     assert at_ten == [p.risk for p in own.bend_points()] and at_ten.count("tight") == 2
-    assert [p.kind for p in plan.problems if "own" in p.refs].count("bend-radius") == 2
+    assert [p.kind for p in plan.problems if "own" in p.refs].count("bend-radius") == 1
     d = mark(Drawing(), plain.bend_points(od_multiple=10))
     assert sum(getattr(i, "fill", "") == TIGHT for i in d.items) == 2
     with pytest.raises(RoutingError, match="doesn't pass"):
         plain.bend_points((1e6, 1e6))
+
+
+def test_a_system_turned_round():
+    lay = hall()
+    run = systems.create(lay, "Backbone 3", connected_to="C-3")
+    before, total = run.bends(), run.total_bend_deg()
+    length = sum(p.length_m for p in run.pulls())
+    turned = run.reverse().bends()
+    assert run.total_bend_deg() == total
+    assert [b.at[:2] for b in turned] == [b.at[:2] for b in before[::-1]]
+    assert [b.way for b in turned] == ["left", "up", "level", "down", "level"]
+    assert [p.bends_deg for p in run.pulls()] == [90, 180]
+    assert sum(p.length_m for p in run.pulls()) == pytest.approx(length)
+    assert run.reverse().bends() == before
+
+
+def test_corner_radii_turn_round_with_the_pathway():
+    w = Pathway("C", ((0, 0), (1, 0), (1, 1), (2, 1)), corner_radii_mm=(300, 600))
+    assert w.reversed().corner_radii_mm == (600, 300) and w.reversed().reversed() == w
+
+
+def test_a_cable_turned_round_takes_the_same_way():
+    from ictdesign.cabling.cables import CableLine
+    from ictdesign.pathways.routing import Cable, route_cables
+    from ictdesign.routing.catalog import fixture
+
+    f = fixture("G4")
+    cable = Cable("C", 0, 1, CableLine.of("cat6a", 1))
+    there = route_cables(f.layout, [cable]).cable("C")
+    back = there.reversed()
+    assert (back.cable.a, back.cable.b, back.length_m) == (1, 0, there.length_m)
+    assert back.path.points() == there.path.points()[::-1]
+    assert [b.radius_mm for b in back.bend_points()] == [
+        b.radius_mm for b in there.bend_points()[::-1]
+    ]
+    assert back.reversed() == there
+    routed = route_cables(f.layout, [cable.reversed()]).cable("C")
+    assert routed.segments == back.segments and routed.route.points == back.route.points
+
+
+def test_every_branch_turns_or_only_the_one_named():
+    lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
+    main, row = ((500, 4000), (6500, 4000)), ((3000, 4000), (3000, 5500))
+    lay.pathways += [Pathway("Main", main, 300), Pathway("Row A", row, 300)]
+    t = systems.create(lay, "T-1", connected_to="Main")
+    t.reverse("Row A")
+    assert [w.points for w in t.pathways] == [main, row[::-1]]
+    t.reverse("Row A").reverse()
+    assert {w.name: w.points for w in t.pathways} == {"Main": main[::-1], "Row A": row[::-1]}
+    assert t.pathway_names == ("Row A", "Main") and not systems.check(lay)
+    with pytest.raises(systems.SystemError, match="Row B is not in T-1"):
+        t.reverse("Row B")
+
+
+def test_the_tension_is_that_of_the_run_by_hand():
+    from math import exp, pi
+
+    from ictdesign.cabling.cables import CableLine
+    from ictdesign.pathways.pull_status import pull_run
+    from ictdesign.units import STANDARD_GRAVITY
+
+    lay = Layout(Floor("Hall", rect(0, 0, 40000, 9000)))
+    way = ((0, 500), (20000, 500), (20000, 5500))
+    lay.pathways.append(Pathway("C", way, 55.8, product="conduit:emt-53"))
+    run = systems.create(lay, "Run", ["C"])
+    (one,) = run.pull_tensions([CableLine.custom(10, 1, weight_kg_per_m=0.5)], friction=0.4)
+    w = 0.5 * STANDARD_GRAVITY
+    turn = exp(0.4 * pi / 2)
+    assert one.result.forward_tension_n == pytest.approx(0.4 * w * 20 * turn + 0.4 * w * 5)
+    assert one.result.backward_tension_n == pytest.approx(0.4 * w * 5 * turn + 0.4 * w * 20)
+    assert one.feed_from == "C end"
+    (after,) = run.reverse().pull_tensions(
+        [CableLine.custom(10, 1, weight_kg_per_m=0.5)], friction=0.4
+    )
+    assert after.result.tension_n == pytest.approx(one.result.tension_n)
+    assert after.feed_from == "C start"
+    assert pull_run(lay, one.section).bends_deg == 90
+
+
+@pytest.mark.parametrize("box", [True, False])
+def test_a_run_for_tension_has_the_sections_bends_and_climbs(box):
+    from ictdesign.pathways.pull_status import pull_run
+
+    lay = hall(box=box)
+    for p in pulls(lay):
+        run = pull_run(lay, p)
+        assert run.bends_deg == p.bends_deg
+        flat = sum(s.length_m for s in run.sections if s.kind == "straight")
+        rise = sum(s.length_m for s in run.sections if s.kind == "up")
+        fall = sum(s.length_m for s in run.sections if s.kind == "down")
+        assert rise == pytest.approx(fall)
+        assert flat <= p.length_m <= flat + rise + fall

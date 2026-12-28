@@ -52,7 +52,7 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
 ``search(**load("hall.toml").request())``. ``ictutils hall-plan`` does the same from a command
 line. The how-to guide
-[Plan a hall from one command](https://docs.ictdesign.dev/howto/plan-a-hall/) uses it.
+[Plan a hall from one command](https://www.ictdesign.dev/howto/plan-a-hall/) uses it.
 
 >>> hall = example()
 >>> hall.pods.sus, [a.name for a in hall.assembly], hall.room.assumed

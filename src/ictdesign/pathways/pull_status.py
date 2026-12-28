@@ -25,6 +25,16 @@ them, so a drawing can flag the sections past the limit, or past one of your own
 [('Too many bends', "pull_status = 'too-many-bends'"), ('Too long', "pull_status = 'too-long'")]
 >>> [(r.name, r.when) for r in pull_style(over_deg=90).renderers[0].rules]
 [('Over 90° of bends', 'pull_bends_deg > 90')]
+
+``pull_tensions`` works out the tension of pulling given cables through each section, from both ends
+(``pathways.pull``), with the lengths, climbs and elbows read from the layout:
+
+>>> from ictdesign.cabling.cables import CableLine
+>>> for t in pull_tensions(hall, [CableLine.of("cat6a", 24)]):
+...     print(t.section.end, [round(n) for n in (t.result.forward_tension_n,
+...                                              t.result.backward_tension_n)], t.feed_from)
+PB-1 [65, 56] PB-1
+C-1 end [89, 123] PB-1
 """
 
 from __future__ import annotations
@@ -38,11 +48,13 @@ from typing import TYPE_CHECKING, Literal
 from ..precision import EPS
 
 if TYPE_CHECKING:
+    from ..cabling.cables import CableLine
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout, Pathway
     from .components import Component
+    from .pull import PullResult, Run
 
-__all__ = ["Pull", "pull_data", "pull_style", "pulls"]
+__all__ = ["Pull", "PullTension", "pull_data", "pull_run", "pull_style", "pull_tensions", "pulls"]
 
 Status = Literal["ok", "too-many-bends", "too-long"]
 FLAG = "#c92a2a"
@@ -103,7 +115,8 @@ def pulls(layout: Layout, *, rules_slug: str = "tia-569") -> tuple[Pull, ...]:
     tuple[Pull, ...]
         The sections, run by run.
     """
-    from .drops import NEC_MAX_BENDS_DEG, _pull_runs, rules
+    from .drops import _pull_runs, rules
+    from .pull import NEC_MAX_BENDS_DEG
 
     r = rules(rules_slug)
     power = {w.name for w in layout.pathways if w.service == "power"}
@@ -119,6 +132,117 @@ def pulls(layout: Layout, *, rules_slug: str = "tia-569") -> tuple[Pull, ...]:
                 status = "too-long"
             out.append(Pull(run, start, end, length_m, bends_deg, most_deg, most_m, status, pieces))
     return tuple(out)
+
+
+@dataclass(frozen=True, slots=True)
+class PullTension:
+    """What it takes to pull cables through one section, from each end.
+
+    Attributes
+    ----------
+    section
+        The section.
+    result
+        The pull (``pull.PullResult``), whose end A is the section's ``start`` and end B its
+        ``end``: the tension each way, the limit that governs, and whether it passes.
+    """
+
+    section: Pull
+    result: PullResult
+
+    @property
+    def feed_from(self) -> str:
+        """The end to feed the cables in at, for the lower tension."""
+        return self.section.start if self.result.best_is_forward else self.section.end
+
+
+def pull_run(layout: Layout, section: Pull, *, friction: float | None = None) -> Run:
+    """A section as the straights, bends and climbs its tension is worked out from.
+
+    A straight is measured from corner to corner, and a bend taken at the radius of its elbow's
+    centerline. A sloping climb counts as the level length it covers and the height it gains,
+    which pull the same as the slope does.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    section
+        One of its ``pulls``.
+    friction
+        The coefficient of friction; ``pull.DEFAULT_FRICTION`` when None.
+
+    Returns
+    -------
+    pull.Run
+        The run, from the section's ``start``.
+    """
+    from .bends import _run, bends
+    from .components import carrier_of, sweep_radius
+    from .drops import PullBox
+    from .pull import DEFAULT_FRICTION, Run, Section
+
+    ways = {w.name: w for w in layout.pathways}
+    boxes = {b.tag: b for b in layout.pathway_items if isinstance(b, PullBox)}
+    on = {name for name, _ in section.pieces}
+
+    def box(tag: str) -> PullBox | None:
+        b = boxes.get(tag)
+        return b if b is not None and b.pathway in on else None
+
+    a, b = box(section.start), box(section.end)
+    _, _, stretches = _run(layout, section.run)
+    corners = [(*stretches[0][2], ways[section.run[0]].elevation_mm) if a is None
+               else (a.x_mm, a.y_mm, ways[a.pathway].elevation_mm)]  # fmt: skip
+    found = bends(layout, section.run, start=None if a is None else a.tag,
+                  end=None if b is None else b.tag)  # fmt: skip
+    corners += [bend.at for bend in found]
+    corners.append((*stretches[-1][3], ways[section.run[-1]].elevation_mm) if b is None
+                   else (b.x_mm, b.y_mm, ways[b.pathway].elevation_mm))  # fmt: skip
+    out: list[Section] = []
+    for i, (p, q) in enumerate(pairwise(corners)):
+        flat_mm, rise_mm = math.dist(p[:2], q[:2]), q[2] - p[2]
+        if flat_mm > EPS:
+            out.append(Section.straight(flat_mm / 1000))
+        if abs(rise_mm) > EPS:
+            out.append((Section.up if rise_mm > 0 else Section.down)(abs(rise_mm) / 1000))
+        if i < len(found):
+            w = ways[found[i].pathway]
+            carrier, made = carrier_of(w)
+            inside_mm = sweep_radius(w, carrier, made, found[i].at[:2])[0]
+            out.append(Section.bend(found[i].turn_deg, (inside_mm + made.outer_mm / 2) / 1000))
+    return Run(tuple(out), DEFAULT_FRICTION if friction is None else friction)
+
+
+def pull_tensions(layout: Layout, lines: Sequence[CableLine], *,
+                  sections: Sequence[Pull] | None = None,
+                  friction: float | None = None) -> tuple[PullTension, ...]:  # fmt: skip
+    """The tension of pulling cables through conduit, section by section, from each end.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    lines
+        The cables pulled together.
+    sections
+        The sections to pull them through; all of the layout's ``pulls`` when None.
+    friction
+        The coefficient of friction; ``pull.DEFAULT_FRICTION``, with lubricant, when None.
+
+    Returns
+    -------
+    tuple[PullTension, ...]
+        The pulls. A section whose size changes along it is taken at its narrowest.
+    """
+    from .components import carrier_of
+    from .pull import pull
+
+    bore = {w.name: carrier_of(w)[1].width_mm for w in layout.pathways}
+    return tuple(
+        PullTension(p, pull(f"{p.start} to {p.end}", lines, min(bore[n] for n, _ in p.pieces),
+                            pull_run(layout, p, friction=friction)))
+        for p in (pulls(layout) if sections is None else sections))  # fmt: skip
 
 
 def pull_data(layout: Layout, parts: Sequence[Component]) -> dict[str, Pull]:

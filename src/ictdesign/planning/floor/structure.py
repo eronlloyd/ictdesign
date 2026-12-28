@@ -4,7 +4,7 @@
 the cabinets weigh when full, and the other loads on the building. ``check_structure`` hands it to
 ``planning.structural_loads`` with a finished layout, and ``said`` and ``notes`` put what it found
 in ``ictutils hall-plan``. The guide
-[Check a hall's structural loads](https://docs.ictdesign.dev/howto/structural-loads/) uses it.
+[Check a hall's structural loads](https://www.ictdesign.dev/howto/structural-loads/) uses it.
 
 >>> want = HallStructure("slab-on-grade", rack_systems={"GPU*": "dgx-gb200"}, weight_kg={"*": 900})
 >>> [(w.racks, w.weight_kg, w.assumed) for w in want.weights()]
