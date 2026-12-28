@@ -350,7 +350,9 @@ def _named(need: str) -> str:
     if rest.isdigit():
         return f"a {rest} degree {_NAMES[kind]}"
     if kind == "reducer":
-        return f"an adapter to {rest.replace('x', ' x ')} in"
+        small, _, side = rest.partition("-")
+        to = {"": "an adapter to", "dual": "an adapter to two"}.get(side, f"a {side} adapter to")
+        return f"{to} {small.replace('x', ' x ')} in"
     return f"a {_NAMES[kind]}" + (f" with a {rest.replace('x', ' x ')} in branch" if rest else "")
 
 
@@ -375,8 +377,8 @@ def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> 
     list[Problem]
         The problems, of kinds ``raceway-size``, ``raceway-fitting`` and ``raceway-exit``.
     """
-    from .components import carrier_of, components
-    from .raceway_parts import fittings, makers, part
+    from .components import accessories, carrier_of, components
+    from .raceway_parts import cut_in, fittings, makers, part
     from .raceway_parts import parts as sold
     from .routing import Problem
 
@@ -414,6 +416,23 @@ def check(layout: Layout, plan: CablePlan | None = None, *, maker: str = "") -> 
                 out.append(Problem("raceway-fitting", f"{c.pathway} has a {label[0].lower()}"
                                    f"{label[1:]} over {c.mount.removeprefix('rack:')}, which is "
                                    f"{whose} for {size.product}: use {' or '.join(fits)}.",
+                                   (c.key,), "error", size.source, spot))  # fmt: skip
+            continue
+        end = c.fitted[0] if c.kind == "waterfall" and c.fitted else c.kind
+        if end in ("trumpet-flare", "end-elbow"):
+            takes = ["trumpet-flare"] + ["vertical-outside-bend-90"] * (end == "end-elbow")
+            if any(part(f"{size.slug}-{k}", maker) is None for k in takes):
+                label = accessories()[end]["label"]
+                out.append(Problem("raceway-fitting", f"{c.pathway} ends in a {label[0].lower()}"
+                                   f"{label[1:]}, which is {whose} for {size.product}.",
+                                   (c.key,), "error", size.source, spot))  # fmt: skip
+            continue
+        if need.startswith("cut-in-tee-"):
+            branch = need.removeprefix("cut-in-tee-")
+            if cut_in(size.slug, branch, maker) is None:
+                out.append(Problem("raceway-fitting", f"{c.pathway} takes a cut-in tee with a "
+                                   f"{branch.replace('x', ' x ')} in branch, which is {whose} for "
+                                   f"{size.product}: use a tee.",
                                    (c.key,), "error", size.source, spot))  # fmt: skip
             continue
         kind, _, turn = need.partition("-")
