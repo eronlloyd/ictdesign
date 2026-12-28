@@ -21,7 +21,7 @@ beside the trays, the racking and the cabinets of its layout:
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from ...supports.frames import Frame
     from .hall_results import Finished
 
-__all__ = ["Hung", "elements", "hung", "materials", "model", "parts"]
+__all__ = ["Hung", "elements", "hung", "materials", "materials_by_phase", "model", "parts"]
 
 # kind: its name, its IFC class, predefined type and object type
 _KINDS = {
@@ -189,24 +189,69 @@ def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
         Its lines, as ``parts.assembly.bom`` gives them. A part of a tray's support and of a
         device's is one line, and so are the pieces of all trays of one size.
     """
+    return materials_by_phase(made, {}, 1, share=share)[0]
+
+
+def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
+                       share: bool = False) -> list[list[tuple[Any, ...]]]:  # fmt: skip
+    """The bill of ``materials`` of each phase of a hall that opens in phases. A fitting or a
+    support that several trays share goes in with the first of them, so that nothing is opened up
+    again for a later one. Everything but the trays and what holds them goes in with phase 1.
+
+    Parameters
+    ----------
+    made
+        The layout, from ``hall_results.finish``.
+    laid
+        The phase each tray is laid in, by its name; phase 1 for one that is left out.
+    phases
+        How many phases there are.
+    share
+        As for ``materials``.
+
+    Returns
+    -------
+    list[list[tuple]]
+        The lines of each phase, as ``materials`` gives them. They add up to the whole hall's.
+    """
     from ...pathways.assemblies import occurrences
+    from ...pathways.components import components
     from ...pathways.trapezes import fit_trapezes
 
     built = _built(made)
     held = [t for t, _ in fit_trapezes(built, share=share)]
+    when: dict[str, int] = {}  # by what is counted
+
+    def goes_in(key: str, trays: Iterable[str]) -> None:
+        when[key] = min(laid.get(t.partition(", tray tier ")[0], 1) for t in trays)
+
+    for c in components(built):
+        goes_in(c.key, c.pathways or (c.pathway,))
+    for t in held:
+        goes_in(t.frame.name, [h.pathway for h in t.holds])
+    counted: list[list[Occurrence]] = [[] for _ in range(phases)]
+    for o in occurrences(built, hung=held):
+        counted[when.get(o.key, 1) - 1].append(o)
+    counted[0] += _occurrences(hung(made))
+    out = [_by_size(built, each) for each in counted]
+    out[0] += _floor_parts(made)
+    return out
+
+
+def _by_size(built: Layout, counted: Iterable[Occurrence]) -> list[tuple[Any, ...]]:
+    """The bill of some occurrences, with the pieces of all trays of one size together."""
     sizes = {f"pathway:{w.name}": f"{w.carrier or 'ladder'} tray {round(w.width_mm / in_to_mm(1))} "
              f"x {round(w.depth_mm / in_to_mm(1))} in"
              for w in built.pathways if not w.product}  # fmt: skip
     longest = sorted(sizes, key=len, reverse=True)  # so that Row 1 is not taken for Row 12
     lines: dict[str, list[Any]] = {}
-    for quantity, unit, part, name, level in _bom(
-            [*occurrences(built, hung=held), *_occurrences(hung(made))]):  # fmt: skip
+    for quantity, unit, part, name, level in _bom(counted):
         if way := next((k for k in longest if part.startswith(f"{k}-")), ""):
             part = f"generic:{sizes[way].replace(' x ', 'x').replace(' ', '-')}{part[len(way) :]}"
             name = name.replace(way, sizes[way])
         line = lines.setdefault(part, [0, unit, part, name, level])
         line[0] += quantity
-    return [*(tuple(line) for line in lines.values()), *_floor_parts(made)]
+    return [tuple(line) for line in lines.values()]
 
 
 def elements(devices: Iterable[Hung], *, schema: str = "IFC4X3_ADD2") -> list[Element]:
