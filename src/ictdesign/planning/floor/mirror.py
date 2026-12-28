@@ -124,7 +124,7 @@ def _in(room: Room, plan: RowPlan) -> RowPlan:
         replace(line, touched=touched(line.y_mm)) for line in plan.lines))  # fmt: skip
 
 
-def mirror(plan: RowPlan, room: Room, axis: str = "x") -> RowPlan:
+def mirror(plan: RowPlan, room: Room, axis: str = "x", *, of: str = "") -> RowPlan:
     """A plan's lines and rows, reversed, in another room of the same size.
 
     Parameters
@@ -136,6 +136,9 @@ def mirror(plan: RowPlan, room: Room, axis: str = "x") -> RowPlan:
     axis
         The building's axis to reverse: ``"x"`` for halls side by side, east and west; ``"y"`` for
         halls north and south of each other.
+    of
+        The name of the first room's layout, for the second one to say what it was mirrored from
+        (``Layout.mirrored_from``).
 
     Returns
     -------
@@ -158,7 +161,7 @@ def mirror(plan: RowPlan, room: Room, axis: str = "x") -> RowPlan:
     else:
         lines = tuple(Line(room.width_mm - x.y_mm - depth, -x.front) for x in reversed(plan.lines))
         new = replace(plan, lines=lines, lines_from_far=not plan.lines_from_far)
-    return _in(room, new)
+    return _in(room, replace(new, mirror_of=of or plan.mirror_of))
 
 
 # --- what a room has against a plan --------------------------------------------------------

@@ -354,7 +354,18 @@ def _whole(before: Layout, after: Layout, old: dict, new: dict, shift: Point,
         yield LayoutChange("resized", "floor", b.name, f"{b.called} has another outline.")
     for message in _fields(a, b):
         yield LayoutChange("changed", "floor", b.name, message)
-    told = {*LISTS, "spaces", "floor", "name", "perforated", "types", "format", "schema"}
+    told = {
+        *LISTS,
+        "spaces",
+        "floor",
+        "name",
+        "perforated",
+        "types",
+        "format",
+        "schema",
+        "building",
+        "mirrored_from",
+    }  # where it was planned is not a change in it
     whole = [_Item({k: v for k, v in d.items() if k not in told}, "layout", "", defaults=x)
              for x, d in ((before, old), (after, new))]  # fmt: skip
     for message in _fields(*whole):

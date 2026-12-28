@@ -736,9 +736,12 @@ class _Kept:
     fingerprint, written whole as each start ends."""
 
     def __init__(self, folder: Path | None, ask: _Ask):
-        asked = replace(ask, rules=RuleSet(ask.rules.digest))
+        # Which file a room was read from changes nothing that is found in it.
+        room = replace(ask.room, building=None, mirrored_from="")
+        asked = replace(ask, rules=RuleSet(ask.rules.digest), room=room)
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
         text = text.replace(", uses=(), access=''", "")  # doors with no use, as before they had any
+        text = text.replace(", building=None, mirrored_from=''", "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None
 

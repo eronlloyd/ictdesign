@@ -248,6 +248,10 @@ package covers.
 - [Count a planned hall and load it into NetBox](hall-netbox.md): a planned hall's cabinets, trays,
   supports and cables counted in one list with your own prices, and its pods, rows and cabinets as
   files that NetBox's import reads.
+- [Check your layouts when the building changes](building-changes.md): saved layouts that name their
+  building file and hall, listed by hall with their pods and fullest tray, and checked when the
+  architect sends a newer model: what changed in the hall and which cabinets, trays and doors it
+  affects.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

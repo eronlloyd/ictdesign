@@ -411,7 +411,8 @@ class PodPlan:
                                      role, space=area))  # fmt: skip
         return replace(layout, racks=[*layout.racks, *placed],
                        pathways=[*layout.pathways, *trays],
-                       spaces=[*layout.spaces, *areas.values()])  # fmt: skip
+                       spaces=[*layout.spaces, *areas.values()],
+                       mirrored_from=rows.mirror_of or layout.mirrored_from)  # fmt: skip
 
     def _outline(self, area: Pod | Mda) -> tuple[tuple[float, float], ...]:
         if self.rows.room.missing:

@@ -703,6 +703,7 @@ def _hall_files(hall, made, args) -> list[str]:
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
     from .planning.floor.overhead import overhead_section
+    from .planning.floor.recheck import INDEX, write_index
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -713,6 +714,14 @@ def _hall_files(hall, made, args) -> list[str]:
     for n, m in enumerate(made, 1):
         files.append(str(folder / f"layout-{n}.json"))
         _write(files[-1], (dumps(m.layout) + "\n").encode())
+    if made:
+        fills = [(len(m.design.plan.pods),
+                  max((f.fill_pct for f in m.design.cabling.fills()), default=None))
+                 for m in made]  # fmt: skip
+        saved = [(Path(f), *x) for f, x in zip(files, fills, strict=True)]
+        files.append(str(write_index(folder, saved)))
+    else:
+        (folder / INDEX).unlink(missing_ok=True)
     n = len(made)
     while (old := folder / f"layout-{(n := n + 1)}.json").is_file():  # an earlier, longer list
         old.unlink()
@@ -909,6 +918,76 @@ def _layout(path: str, stdin: TextIO):
         raise InputError(f"{path} is a {type(layout).__name__}, not a layout, such as the "
                          "layout-1.json that hall-plan writes")  # fmt: skip
     return layout
+
+
+def cmd_hall_check(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.recheck import recheck, saved_layouts, write_index
+    from .serialize import dumps
+
+    if args.out and not args.building:
+        raise InputError("--out is for the layouts in a newer model: give that with --building")
+    if args.out and Path(args.out).resolve().is_relative_to(Path(args.folder).resolve()):
+        raise InputError("--out writes the layouts of a newer model: give another folder, so that "
+                         "the ones you have stay as they are")  # fmt: skip
+    if args.building:
+        if not Path(args.building).is_file():
+            raise InputError(f"cannot read {args.building}: no such file")
+        _needs_ifc()
+    try:
+        saved = saved_layouts(args.folder)
+    except (ICTDesignError, OSError) as e:
+        raise InputError(str(e)) from None
+    if not saved:
+        raise InputError(f"there are no layouts in {args.folder}, such as hall-plan writes")
+    rows: list[tuple] = []
+    data: list[dict[str, Any]] = []
+    for s in saved:
+        file, at = s.path.relative_to(args.folder).as_posix(), s.building
+        fill = "" if s.fullest_pct is None else f"{s.fullest_pct:g}"
+        rows.append((at.file if at else "made up", at.story if at else "", at.room if at else "",
+                     s.layout.name, s.pods, fill, s.layout.mirrored_from, file))  # fmt: skip
+        data.append({"file": file, "name": s.layout.name, "pods": s.pods,
+                     "fullest_tray_pct": s.fullest_pct,
+                     "building": None if at is None else {
+                         "file": at.file, "story": at.story, "room": at.room},
+                     "mirrored_from": s.layout.mirrored_from or None})  # fmt: skip
+    some = 7 if any(r[6] for r in rows) else 6  # no column when nothing is mirrored
+    head = ("Building", "Story", "Hall", "Layout", "Pods", "Fullest tray (%)", "Mirrored from")
+    text = _table([(*r[:some], r[7]) for r in rows], (*head[:some], "File"))
+    if not args.building:
+        _emit(out, {"layouts": data}, args.json, text)
+        return PASS
+    folder, fits = Path(args.out) if args.out else None, True
+    written: dict[Path, list[tuple[Path, int, float | None]]] = {}
+    for s, entry in zip(saved, data, strict=True):
+        text += f"\n\n{entry['file']} in {Path(args.building).name}\n"
+        if s.building is None and not any(x.source_id for x in s.layout.spaces):
+            entry["check"] = None
+            text += "Its room is made up, so there is nothing to check."
+            continue
+        try:
+            r = recheck(s.layout, args.building)
+        except (ICTDesignError, ValueError, RuntimeError) as e:
+            entry["check"], fits = {"fits": False, "problems": [str(e)]}, False
+            text += str(e)
+            continue
+        fits &= r.fits
+        entry["check"] = {
+            "fits": r.fits, "newer": r.newer, "changes": [c.message for c in r.changes],
+            "moved_mm": list(r.moved_mm), "problems": [p.message for p in r.problems],
+            "notes": list(r.notes),
+        }  # fmt: skip
+        text += str(r)
+        if folder:
+            to = folder / entry["file"]
+            to.parent.mkdir(parents=True, exist_ok=True)
+            _write(str(to), (dumps(r.layout) + "\n").encode())
+            written.setdefault(to.parent, []).append((to, s.pods, s.fullest_pct))
+    for where, those in written.items():
+        write_index(where, those)
+    _emit(out, {"layouts": data, "fits": fits}, args.json, text)
+    return PASS if fits else FAIL
 
 
 def cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
@@ -1762,6 +1841,15 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--another-door", action="store_true",
                    help="also search the hall with one more door in each wall")  # fmt: skip
     p.set_defaults(run=cmd_hall_brief)
+
+    p = command("hall-check", "List saved hall layouts, or check them in a newer building model.")
+    p.add_argument("folder", help="the folder with the layouts that hall-plan wrote")
+    p.add_argument("--building", metavar="FILE",
+                   help="the building's newer IFC file: say what changed in each hall and what no "
+                   "longer fits; it is only read")  # fmt: skip
+    p.add_argument("-o", "--out", metavar="FOLDER", help="with --building, write each layout as it "
+                   "stands in the newer model")  # fmt: skip
+    p.set_defaults(run=cmd_hall_check)
 
     p = command("hall-ifc", "Write a hall's layout as an IFC file that lies on the architect's.")
     p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")

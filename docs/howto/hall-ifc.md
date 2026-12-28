@@ -278,8 +278,8 @@ Traceback (most recent call last):
 ictdesign.ifc.read.IfcReadError: building-2.ifc doesn't have the room Data hall 1 that this layout was planned in. Read the hall from this file again, or give the file it was read from.
 ```
 
-A column or a door that moved doesn't stop it, so [compare the two issues](mixed-use-building.md#see-what-the-next-issue-changed)
-of the building first.
+A column or a door that moved doesn't stop it, so
+[check the layout in the newer model](building-changes.md) first.
 
 ## What it doesn't do
 

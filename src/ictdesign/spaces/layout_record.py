@@ -104,7 +104,7 @@ _WHERE = {
     "spaces.capacity": ("RackProfile",),
     "spaces.clearances": ("Clearance",),
     "spaces.entrance": ("Demarc", "EntranceCable", "EntranceConduit", "Protector"),
-    "spaces.floor": ("Keepout", "Layout", "Pathway", "Rack", "RackRole", "Space"),
+    "spaces.floor": ("BuildingRoom", "Keepout", "Layout", "Pathway", "Rack", "RackRole", "Space"),
     "spaces.hall": ("Containment", "CoordinationZone", "Heights"),
     "supports.racking": ("Joist", "Racking"),
 }

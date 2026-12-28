@@ -137,3 +137,7 @@ hinges, power inlets and ports stay on the side where the maker put them.
 
 [Pods, MDAs and trays](pods-and-trays.md) dealt onto the two plans are mirror images too, with the
 same names, as long as the halls' columns take the same positions.
+
+Give `mirror` the first layout's name, as in `mirror(first, two, of="Hall 1, option A")`, and the layout
+placed on the second plan says so in `mirrored_from`. It names
+[its own hall in the building's file](building-changes.md) too.
