@@ -1388,7 +1388,10 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                                       design[c.pathway]),
                                systems=(system, *named)))  # fmt: skip
     of = {c.key: c for c in parts}
-    for c in with_services(layout, parts)[1][len(parts) :]:  # what holds the services over rows
+    # what holds the services over rows, once it is known how they share their trapezes: hangers of
+    # their own would run through each other
+    own = with_services(layout, parts)[1][len(parts) :] if hung is not None else []
+    for c in own:
         if c.kind == "support":
             of[c.key] = replace(c, key=f"service:{c.key.removeprefix('pathway:')}")
             if c.key not in held:
