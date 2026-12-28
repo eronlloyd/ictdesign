@@ -352,7 +352,9 @@ def every_deal(rows, racks, rules):
 
 def dealt(rows, racks):
     """The most pods the library deals under a rule for the MDA, whatever trays fit."""
-    by = _ByRule(racks, racks.dealer(len(rows.rows)), _spots(rows), _centers(rows), len(rows.lines))
+    by = _ByRule(
+        rows, racks, racks.dealer(len(rows.rows)), _spots(rows), _centers(rows), len(rows.lines)
+    )
     return max(sum(map(len, pods.values())) for _, pods in by.choices((1, 2)))
 
 
