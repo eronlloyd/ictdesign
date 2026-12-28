@@ -128,7 +128,8 @@ def _places(made: Finished) -> dict[str, Point]:
         out["aisle"] = _middle(aisles[0][4], 0.12)
     for kind in ("cold", "hot"):
         if some := [box for _, _, k, _, box in aisles if k == kind]:
-            out[f"{kind}-aisle"] = _middle(some[-1], 0.3)
+            longest = max(some, key=lambda b: max(b[2] - b[0], b[3] - b[1]))
+            out[f"{kind}-aisle"] = _middle(longest, 0.6)
     if ways := _corridors(made):
         out["corridor"] = _middle(ways[0], 0.9)
     groups: dict[str, list[Box]] = {}
@@ -424,7 +425,7 @@ class _Page:
             half = text_width(name, 1.8) / 2 + 0.4
             pod = there[0].space
             px, py = t.apply(*_middle(bounding_box(pod.outline))) if pod else (c, d)
-            if c - a >= d - b:
+            if there[0].facing in ("north", "south"):  # so it runs from west to east
                 y = d + off if (b + d) / 2 > py + 0.5 else b - off
                 self._tag(a + half, y, name, 1.8)
             else:
@@ -831,7 +832,7 @@ def _services(hall: HallFile, made: Finished, asked: Sequence[HallValue]) -> _Sh
              for x in _joins(g)]  # fmt: skip
     flows = {f.row: f for f in found.flows()}
     rows_ = [(r.name, kw(r.load_kw), f"{r.paths * r.busways_per_path}", kw(r.feed_kw),
-              f"{r.used_pct:g} %", lpm(flows[r.name].flow_lpm if r.name in flows else 0))
+              f"{r.used_pct:g} %", lpm(flows[r.name].flow_lpm) if r.name in flows else "no pipe")
              for r in sorted(p.rows, key=lambda r: _natural(r.name))]  # fmt: skip
     feed = [("The hall takes from its feed", f"{kw(p.feed_kw)}"),
             ("The feed the building gives", _BLANK if p.services.hall_feed_kw is None

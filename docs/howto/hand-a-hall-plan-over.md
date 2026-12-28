@@ -74,8 +74,7 @@ file: `trays.elevation_mm` is `elevation_mm` under `[trays]`.
 ```pycon
 >>> from ictdesign.planning.floor.handoff import handoff_pages
 >>> pages = handoff_pages(hall, best)
->>> for page in pages:
-...     print(page.title)
+>>> print("\n".join(p.title for p in pages))
 Hall 1: what the words mean
 Hall 1: the limits it is planned to
 Hall 1: for the architect
@@ -94,7 +93,7 @@ word has a number at its place on this hall's plan, and a word that the hall has
 ```
 
 <!-- output: d as handoff-terms.svg -->
-![A sheet with the hall's plan at the left, a red number at the place of each of fourteen words, and a table at the right that says what each means and what it is not](images/handoff-terms.svg)
+![A sheet with the hall's plan at the left, a red number at the place of each word, and a table at the right that says what each means and what it is not](images/handoff-terms.svg)
 
 The second has every rule beside what the layout measures, with its basis, its source and who must agree before it
 changes. Then come the sheets for the architect, the structural engineer, and the mechanical and electrical

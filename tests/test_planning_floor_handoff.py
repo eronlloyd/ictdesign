@@ -2,6 +2,7 @@
 catalog of #994)."""
 
 import doctest
+from dataclasses import replace
 from itertools import combinations
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from ictdesign.draw import Line, Text, text_width
 from ictdesign.draw.drawing import text_box
 from ictdesign.draw.parts import leaf_shapes
+from ictdesign.draw.transform import Transform
 from ictdesign.geometry.plan import bounding_box
 from ictdesign.planning.floor import handoff as module
 from ictdesign.planning.floor.assumptions import assumptions, structural
@@ -260,6 +262,18 @@ def test_every_page_has_its_count_its_notice_and_no_words_cut_or_overlapping(whi
                 min(a[2], b[2]) - max(a[0], b[0]) < 0.1 or min(a[3], b[3]) - max(a[1], b[1]) < 0.3
             )
             assert apart, (p.title, s.text, t.text)
+
+
+def test_every_row_has_its_name_level_and_off_the_cabinets(full, one):
+    """A row of one cabinet, deeper than it is long, is named like the others."""
+    _, made, _ = one
+    first = made.layout.racks[0].group.name
+    racks = [p for p in made.layout.racks if p.group.name != first] + [made.layout.racks[0]]
+    page = module._Page(module._Sheet("Hall", "", tables=[]), False)
+    page._names(replace(made.layout, racks=racks), Transform(0.005, 0, 0, 0.005, 12, 34))
+    names = [s for s in page.d.items if isinstance(s, Text) and s.text.startswith("Row ")]
+    assert len(names) == len({p.group.name for p in racks})
+    assert not any(s.rotate for s in names)
 
 
 def test_a_long_name_breaks_in_its_column():
