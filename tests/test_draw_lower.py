@@ -102,6 +102,8 @@ def test_lowered_paths_and_text_take_the_room_their_shapes_say_they_do(case):
             continue
         if op.role or not isinstance(it, BOUNDED):
             continue
+        if isinstance(it, Line) and it.arrow:  # its shaft stops inside the arrowhead, tested below
+            continue
         pts = [t.apply(x, y) for sub, _closed in flatten(op.segments) for x, y in sub]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         assert (min(xs), min(ys), max(xs), max(ys)) == pytest.approx(shape_bounds(it, t, d.font))
@@ -198,6 +200,25 @@ def test_hatches_follow_their_shape_as_strokes_named_by_pattern():
 def test_a_solid_hatch_adds_no_strokes():
     d = Drawing(styles={"h": Style(fill="#000", hatch=Hatch())})
     assert len(lower(d.add(Circle(0, 0, 5, style="h")))) == 1
+
+
+@pytest.mark.parametrize("arrow", ["start", "end", "both"])
+def test_a_line_ends_inside_its_arrowheads(arrow):
+    """A wide line drawn to the tip shows its square end on both sides of the point."""
+    d = Drawing().add(Line(0, 0, 0, 20, width=0.9, arrow=arrow))
+    line, *heads = lower(d)
+    shaft = [seg[2] for seg in line.segments]
+    tips = [head.segments[0][2] for head in heads]
+    assert tips == {"start": [0], "end": [20], "both": [0, 20]}[arrow]  # still at the ends
+    size = 0.9 * 6
+    want = (size / 2 if arrow != "end" else 0, 20 - size / 2 if arrow != "start" else 20)
+    assert shaft == pytest.approx(want)
+
+
+def test_a_line_shorter_than_its_arrowheads_keeps_its_direction():
+    line, *_ = lower(Drawing().add(Line(0, 0, 2, 0, width=0.9, arrow="both")))
+    (_, x1, _), (_, x2, _) = line.segments
+    assert 0 < x1 < x2 < 2
 
 
 def test_arrowheads_are_filled_in_the_lines_color():
