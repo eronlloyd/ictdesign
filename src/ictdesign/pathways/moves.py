@@ -387,6 +387,8 @@ def check_moves(layout: Layout, *, field_turns: Sequence[str] = FIELD_TURNS) -> 
             )
     slabs = [k for k in layout.floor.keepouts if k.kind == "slab" and k.z_max_mm is not None]
     for lk in joined:
+        if carriers[lk.ends.name][0] == "conduit":
+            continue  # a pipe has no side to twist
         (ax, ay), (bx, by) = lk.arms[lk.ends.name][0], lk.arms[lk.other.name][0]
         if abs(ax * by - ay * bx) > PARALLEL:
             say("tray-twist", f"{lk.ends.name} meets {lk.other.name} side on, so the riser between "

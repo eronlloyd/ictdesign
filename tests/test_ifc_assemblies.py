@@ -91,6 +91,34 @@ def test_accessories_aggregate_under_their_piece_in_the_file():
         assert a.Representation is None
 
 
+def test_pathways_side_by_side_hang_from_one_trapeze_when_shared():
+    from ictdesign.pathways.assemblies import bom
+    from ictdesign.pathways.trapezes import trapezes
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    hall = Layout(Floor("Corridor", rect(0, 0, 8000, 4000), ceiling_mm=3300))
+    for n in range(4):
+        points = ((400, 1000 + 160 * n), (7600, 1000 + 160 * n))
+        hall.pathways.append(Pathway(f"C-{n + 1}", points, 55.8, 2800, product="conduit:emt-53"))
+
+    def drawn(model, kind):
+        return [e for e in model.elements if e.ifc_class == kind]
+
+    own, shared = ifc_model(hall), ifc_model(hall, share=True)
+    want = trapezes(hall, share=True)
+    held = drawn(shared, "IfcElementAssembly")
+    assert [e.key for e in held] == [t.frame.name for t in want]
+    assert len(drawn(own, "IfcElementAssembly")) == 4 * len(held)
+    assert all(len(e.supports) == 4 for e in held)  # one trapeze, four conduits
+    rods = [e for e in drawn(shared, "IfcMember") if e.name.startswith("Threaded rod")]
+    assert len(rods) == 2 * len(held)
+
+    # Every conduit is still clamped to it, as the bill of materials counts them.
+    clamps = [e for e in drawn(shared, "IfcDiscreteAccessory") if "strut clamp" in e.name]
+    counted = sum(q for q, _, part, *_ in bom(hall, share=True) if part.endswith("conduit-clamp"))
+    assert len(clamps) == counted == 4 * len(held)
+
+
 def _two_tiers():
     """Two ladder trays, one over the other, whose shared trapezes need larger rods in places."""
     lay = Layout(Floor("Hall", rect(0, 0, 10000, 6000), ceiling_mm=4000))

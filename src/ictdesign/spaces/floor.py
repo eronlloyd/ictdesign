@@ -499,6 +499,8 @@ class Pathway:
     finish: str = ""  # a key of pathways.components.MATERIALS; "" for the usual one
     fitted: tuple[str, ...] = ()  # what runs along it, of data/tray_accessories.toml: a cover...
     held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
+    corner_radii_mm: tuple[float, ...] = ()  # one inside radius for each turn, in order, where
+    # they differ (pathways.arrays); () for bend_radius_mm at them all
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2

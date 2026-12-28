@@ -508,6 +508,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         r = c.product.outer_mm / 2
         if c.kind == "bend" and c.radius_mm:
             return (_elbow_shape(c, r),)
+        if c.vertical and c.radius_mm:
+            return (_climb_shape(c, r),)
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
     if c.vertical:
         if detail == "fine" and c.carrier == "basket":
@@ -528,6 +530,25 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
         return shape
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _hook_shape(r: float, rise: float) -> tuple[Geometry, ...]:
+    """A J-hook in its frame (x along the cables): its back plate, the round seat the cables lie in,
+    the lip that keeps them there, and the rod it hangs from, ``rise`` up from the seat."""
+    from ..pathways.detail import HOOK_MM
+
+    t, n = SHEET_MM * 1.5, 16
+    round_ = [math.pi * i / n for i in range(n + 1)]  # from the back, under, and up the front
+    inner = [(r * math.cos(a), r + t - r * math.sin(a)) for a in round_]
+    outer = [((r + t) * math.cos(a), r + t - (r + t) * math.sin(a)) for a in reversed(round_)]
+    back, lip = min(rise, 2 * r + t + 50.0), r * 1.35 + t
+    ring = [(r + t, back), (r, back), *inner, (-r, lip), (-r - 8.0, lip + 6.0),
+            (-r - 8.0 - t, lip + 4.0), (-r - t, lip - 2.0), *outer]  # fmt: skip
+    j = _across(ring, -HOOK_MM / 2, HOOK_MM / 2)
+    turned = replace(j, points=tuple((_r(-y), _r(x), z) for x, y, z in j.points))
+    rod = r + t + 5.0
+    return (turned, Geometry("disk", radius=4.8, path=((0.0, _r(rod), _r(back - 40.0)),
+                                                       (0.0, _r(rod), _r(rise)))))  # fmt: skip
 
 
 def _drop_out_shape(c: Component) -> tuple[Geometry, ...]:
@@ -696,6 +717,39 @@ def _elbow_shape(c: Component, r: float) -> Geometry:
             for i in range(lo, hi):
                 j = i + 1 if i + 1 < hi else lo
                 faces.append(((b + i, b + j, b + n + j, b + n + i), ()))
+    return Geometry("mesh", points=tuple(points), faces=tuple(faces))
+
+
+def _climb_shape(c: Component, r: float) -> Geometry:
+    """A conduit elbow that turns up or down, in the fitting's frame: x along its level arm."""
+    turn = math.radians(90.0 if c.angle_deg is None else c.angle_deg)
+    rc, way = (c.radius_mm or 0.0) + r, 1.0 if c.vertical == "up" else -1.0
+    n = max(4, math.ceil(math.degrees(turn) / 7.5))
+    path = [(c.reach_mm - rc * math.sin(turn * i / n), r + way * rc * (1 - math.cos(turn * i / n)))
+            for i in range(n + 1)]  # fmt: skip
+    ways = [(-math.cos(turn * i / n), way * math.sin(turn * i / n)) for i in range(n + 1)]
+    return _upright_tube(path, ways, r, c.product.width_mm / 2)
+
+
+def _upright_tube(path: Sequence[tuple[float, float]], ways: Sequence[tuple[float, float]],
+                  r: float, bore: float) -> Geometry:  # fmt: skip
+    """A tube of outside radius ``r`` along a path in the xz plane that heads each of ``ways``."""
+    from .write import _circle
+
+    loops = [_circle(r, 0.0, 0.0), _circle(bore, 0.0, 0.0)[::-1]]
+    ring = [p for loop in loops for p in loop]
+    n, k = len(ring), len(loops[0])
+    points = [(_r(px - q * dz), _r(y), _r(pz + q * dx))
+              for (px, pz), (dx, dz) in zip(path, ways, strict=True) for y, q in ring]  # fmt: skip
+    last = n * (len(path) - 1)
+    faces: list[tuple] = [(tuple(range(k)), (tuple(range(k, n)),)),
+             (tuple(reversed(range(last, last + k))),
+              (tuple(reversed(range(last + k, last + n))),))]  # fmt: skip
+    for b in range(0, last, n):
+        for lo, hi in ((0, k), (k, n)):
+            for i in range(lo, hi):
+                j = i + 1 if i + 1 < hi else lo
+                faces.append(((b + i, b + n + i, b + n + j, b + j), ()))
     return Geometry("mesh", points=tuple(points), faces=tuple(faces))
 
 
@@ -905,6 +959,10 @@ def _riser_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     t = SHEET_MM * 2
     turn = math.radians(90.0 if c.angle_deg is None else c.angle_deg)
     s, co = _r(math.sin(turn)), _r(math.cos(turn))
+    if c.carrier == "conduit":
+        (co, s), end = (math.cos(turn), math.sin(turn)), length
+        return (_upright_tube([(0.0, 0.0), (co * end, s * end)], [(co, s)] * 2,
+                              c.product.outer_mm / 2, w / 2),)  # fmt: skip
     if detail == "fine" and c.carrier == "basket":  # a level length of wires, turned up
 
         def up(q: Point3) -> Point3:
@@ -1189,7 +1247,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
             pre, obj = _SEGMENT["jhook"]
             p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
             r = c.product.width_mm / 2
-            shape = (Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, _r(2 * r + 8), 4.0)),
+            shape = _hook_shape(r, top - z) if detail == "fine" else (
+                     Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, _r(2 * r + 8), 4.0)),
                      Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, 4.0, _r(2 * r))),
                      Geometry("box", (-3.0, _r(r), 0.0, 6.0, 6.0, _r(top - z))))  # fmt: skip
             out.append(Element(c.key, "IfcCableCarrierSegment", p, o,
@@ -2166,7 +2225,15 @@ def _segments_used(path, segments: list[Element]) -> tuple[str, ...]:
 # --- spaces ---------------------------------------------------------------------------------------
 
 
-_SOLID = ("duct", "beam", "column", "slab", "wall", "plumbing")  # keepouts seen as things
+_SOLID = (
+    "duct",
+    "beam",
+    "column",
+    "slab",
+    "wall",
+    "plumbing",
+    "ceiling",
+)  # keepouts seen as things
 
 
 def _space_elements(layout: Layout, schema: str, detail: str = "usual") -> list[Element]:
@@ -2442,6 +2509,7 @@ def ifc_model(
     raised_floor: RaisedFloor | None = None,
     bonding_grid: BondingGrid | None = None,
     hung: Iterable[Trapeze] | None = None,
+    share: bool = False,
 ) -> IfcModel:
     """The IFC model of a layout and, when given, the plant of its devices and cables.
 
@@ -2474,6 +2542,9 @@ def ifc_model(
     hung
         The trapezes to draw in place of one for each pathway's support, such as those
         ``pathways.trapezes.fit_trapezes`` or ``PowerCooling.supports`` picks.
+    share
+        Whether pathways that line up hang from one trapeze (``pathways.trapezes``), as
+        ``pathways.assemblies.bom`` counts them with ``share``; ``hung`` goes first.
 
     Returns
     -------
@@ -2507,6 +2578,10 @@ def ifc_model(
                            ("Level", ("IfcInteger", fl.level)
                                      if fl.level is not None else None)),)  # fmt: skip
     m.spaces = _space_elements(layout, schema, detail)
+    if share and hung is None:
+        from ..pathways.trapezes import trapezes
+
+        hung = trapezes(layout, share=True)
     ptypes, pelems, pconns = _pathway_elements(
         layout, schema, detail, None if hung is None else list(hung)
     )
