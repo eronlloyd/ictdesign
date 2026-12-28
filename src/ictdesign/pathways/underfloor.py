@@ -8,6 +8,7 @@ A pathway under a floor shares its space with the pedestals and the stringers of
   same height, and the airflow panels they lie under.
 * ``between_posts`` moves runs sideways into the nearest lanes between the pedestals, and down
   where they are too close to the stringers.
+* ``check_fittings`` finds bends, tees and crosses whose corners reach a pedestal.
 * ``check_stands`` finds floor stands that land on a pedestal's base.
 * ``brackets`` holds a run on the pedestals beside it, and ``bracket_loads`` shares its rated load
   over them as racking overhead does.
@@ -49,7 +50,7 @@ from math import floor as floor_
 from typing import TYPE_CHECKING
 
 from ..data import by_slug
-from ..geometry.plan import Box, Point, bounding_box, boxes_overlap
+from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, inside
 from ..precision import COINCIDENT_MM, fmt, snap, within
 from ..problems import Problem
 from ..spaces.floor import Pathway
@@ -292,6 +293,45 @@ def between_posts(floor: RaisedFloor, pathways: Iterable[Pathway]) -> list[Pathw
                            elevation_mm=min(n.elevation_mm for _, n in level)))  # fmt: skip
     done = iter(out)
     return [next(done) if w.kind == "underfloor" else w for w in given]
+
+
+def check_fittings(floor: RaisedFloor, parts: Iterable[Component]) -> list[Problem]:
+    """Bends, tees and crosses under the floor that reach a pedestal's post. Two trays that each
+    pass between the posts can still meet in a fitting whose inside corner sweeps too wide for
+    them.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    parts
+        A layout's installed pieces, from ``pathways.components.components``.
+
+    Returns
+    -------
+    list[Problem]
+        An ``underfloor-fitting`` problem for each fitting in the way.
+    """
+    free = _post_mm() / 2 + floor_rule("post-clear-mm")
+    posts = _posts(floor, free)
+    out = []
+    for c in parts:
+        if c.kind in ("segment", "support") or c.points[0][2] >= 0:
+            continue
+        outline = _outline(c)
+        if not outline:
+            continue
+        x0, y0, x1, y1 = bounding_box(outline)
+        hit = [s.name for s in posts for a, b, c1, d in [s.box]
+               if boxes_overlap(s.box, (x0, y0, x1, y1))
+               and (any(inside(p, outline) for p in ((a, b), (c1, b), (c1, d), (a, d)))
+                    or any(a < x < c1 and b < y < d for x, y in outline))]  # fmt: skip
+        if hit:
+            out.append(Problem("underfloor-fitting", f"The {c.kind} {c.key} reaches "
+                               f"{'a pedestal' if len(hit) == 1 else 'pedestals'} "
+                               f"({_some(hit)}): give its trays a smaller bend_radius_mm, or "
+                               "narrower trays.", (c.pathway, *hit), source=_SOURCE))  # fmt: skip
+    return out
 
 
 # --- what holds it -------------------------------------------------------------------------

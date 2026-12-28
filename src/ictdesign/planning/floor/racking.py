@@ -281,11 +281,13 @@ def rackings(plan: PodPlan, layout: Layout, *, frame: Literal["pod", "corridor"]
     Raises
     ------
     RuleError
-        The rows keep no gaps for posts.
+        The rows keep no gaps for posts, or the plan has no trays overhead.
     """
     if not plan.rows.spacing.post_gap_mm:
         raise RuleError("The rows keep no gaps for posts: give their Spacing a post_gap_mm.")
-    level = plan.trays.elevation_mm
+    if (trays := plan.trays.overhead) is None:
+        raise RuleError("Racking carries trays overhead, and this plan has none there.")
+    level = trays.elevation_mm
     out = [replace(r, name=prefix + r.name) for g in _groups(plan, frame)
            for r in [g.racking(level, post, beam)]]  # fmt: skip
     solid = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]

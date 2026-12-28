@@ -348,7 +348,8 @@ def nearest_rack(layout: Layout, names: Iterable[str], spot: Spot) -> tuple[str,
     tuple[str, float]
         The rack's name and the cable's length in meters; an empty name when none is so named.
     """
-    tray = max((w.elevation_mm for w in layout.pathways), default=layout.floor.ceiling_mm)
+    tray = max((w.elevation_mm for w in layout.pathways if w.kind == "overhead"),
+               default=layout.floor.ceiling_mm)  # fmt: skip
     best = "", 0.0
     for r in layout.racks:
         name = rack_name(layout, r)

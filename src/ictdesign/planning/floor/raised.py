@@ -235,7 +235,8 @@ def _loads(layout: Layout, want: HallRaisedFloor, kinds: Mapping[str, str],
 
 def _stronger(floor: RaisedFloor, result: FloorResult, ways: Iterable[WayIn],
               slug: str) -> dict[str, str]:  # fmt: skip
-    """A panel for each tile whose own is too weak: one kind for all of them where one will do."""
+    """A panel for each tile whose own is too weak: one kind for all of them where one will do.
+    Airflow panels stay as they are."""
     point = {t.tile: t.load_kn for t in result.tiles}
     weak = {t.tile: None for t in result.tiles if not within(t.load_kn, t.limit_kn)}
     weak |= {str(p.refs[0]): None for p in result.problems if p.kind == "uniform"}
@@ -246,6 +247,8 @@ def _stronger(floor: RaisedFloor, result: FloorResult, ways: Iterable[WayIn],
         for tile, n in w.passes.items():
             passes[tile] += n
             wheel[tile] = max(wheel.get(tile, 0.0), w.wheel_kn)
+    for t in floor.changed:  # only airflow panels are changed so far
+        weak.pop(t, None)
     if slug:
         return dict.fromkeys(weak, slug)
 
@@ -263,7 +266,8 @@ def _stronger(floor: RaisedFloor, result: FloorResult, ways: Iterable[WayIn],
 
 def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
                  kinds: Mapping[str, str] | None = None, areas: Iterable[ReservedArea] = (),
-                 routes: Iterable[EquipmentRoutes] = ()) -> RaisedHall:  # fmt: skip
+                 routes: Iterable[EquipmentRoutes] = (), cutouts: Iterable[Box] = (),
+                 airflow: Mapping[str, str] | None = None) -> RaisedHall:  # fmt: skip
     """Lay a hall's raised floor and check it under what stands on it and what rolls over it.
 
     Parameters
@@ -281,6 +285,12 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
     routes
         The routes of each load of equipment (``planning.floor.equipment``). Each load is taken to
         go to every cabinet its routes reach, once.
+    cutouts
+        Openings for cables, on top of the holes for the racking's posts
+        (``pathways.underfloor.cutout``).
+    airflow
+        The tiles with an airflow panel, each with the panel's slug. They keep it whatever stands
+        on them or rolls over them, and ``problems`` says where it is too weak.
 
     Returns
     -------
@@ -294,7 +304,9 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
     """
     posts = _posts(layout)
     clear = floor_rule("post-clear-mm")
-    floor = _floor(layout, grid, want, [_grown(b, clear) for b in posts.values()])
+    floor = _floor(layout, grid, want, [*(_grown(b, clear) for b in posts.values()), *cutouts])
+    if airflow:
+        floor = replace(floor, changed=dict(airflow))
     loads, unknown = _loads(layout, want, kinds or {}, areas)
     standing = _on_panels(layout)
     loads += standing
@@ -310,7 +322,7 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
     result, ways = check(floor)
     changed = _stronger(floor, result, ways, want.stronger)
     if changed:
-        floor = replace(floor, changed=changed)
+        floor = replace(floor, changed={**floor.changed, **changed})
         result, ways = check(floor)
     support = dict.fromkeys(str(p.refs[0]) for p in result.problems
                             if p.kind in ("cut-panel", "corner"))  # fmt: skip
