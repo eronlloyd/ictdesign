@@ -142,3 +142,20 @@ name = "End cap"
 joins = false
 blocks_gas = false
 source = "Dura-Line, Enterprise brochure (7.2023), pp. 18-20 (needs validation, pending)"
+
+# [[box]]: a wall box where tube cables are opened and their microducts joined, a size inside.
+[[box]]
+slug = "small"
+name = "Distribution box, 16 x 14 x 8 in"
+wide_in = 16
+high_in = 14
+deep_in = 8
+source = "Dura-Line, Enterprise brochure (7.2023), p. 8 (needs validation, pending)"
+
+[[box]]
+slug = "large"
+name = "Distribution box, 20 x 20 x 7 in"
+wide_in = 20
+high_in = 20
+deep_in = 7
+source = "Dura-Line, Enterprise brochure (7.2023), p. 8 (needs validation, pending)"

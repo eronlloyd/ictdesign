@@ -19,17 +19,17 @@ draws both.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from ..precision import EPS, fmt
-from .blown_fiber import BlownFiberError
+from .blown_fiber import BlownFiberError, Stop, Tube
 from .microducts import MICRODUCTS, Product
 from .tube_shapes import places
 
-__all__ = ["Opening", "TubeRun", "between", "centerline", "frames", "length_mm", "peel",
-           "tube_line"]  # fmt: skip
+__all__ = ["Opening", "TubeRun", "as_tube", "between", "centerline", "frames", "length_mm",
+           "peel", "tube_line"]  # fmt: skip
 
 Point3 = tuple[float, float, float]  # x, y on the plan and height, in mm
 OPEN_MM = 450.0  # how much oversheath is slit back to reach a tube: ours, long enough for its turn
@@ -152,6 +152,43 @@ def length_mm(run: TubeRun) -> float:
     return sum(math.dist(a, b) for a, b in pairwise(centerline(run)))
 
 
+def as_tube(run: TubeRun, a: str, b: str, *, space: str = "general",
+            stops: Mapping[str, float] | None = None) -> Tube:  # fmt: skip
+    """The run as a ``blown_fiber.Tube`` between two places, for a network: its length, its turns
+    and the radius of the tightest.
+
+    Parameters
+    ----------
+    run
+        The run.
+    a, b
+        The places at its start and its end.
+    space
+        The space it runs in.
+    stops
+        The places on the way where it is opened: how far along it each is, in mm.
+
+    Returns
+    -------
+    Tube
+        The tube cable.
+    """
+    line = centerline(run)
+    end = length_mm(run)
+    on_way = tuple(Stop(place, at / 1000, _turned(between(line, 0.0, at)))
+                   for place, at in (stops or {}).items())  # fmt: skip
+    turns = _turned(line)
+    return Tube(run.name, run.product, a, b, end / 1000, space, turns,
+                run.radius_mm if turns else None, on_way)  # fmt: skip
+
+
+def _turned(line: Sequence[Point3]) -> float:
+    """How far a line turns in all, in degrees."""
+    ways = [_unit(a, b) for a, b in pairwise(line)]
+    return round(sum(math.degrees(math.acos(max(-1.0, min(1.0, _dot(u, v)))))
+                     for u, v in pairwise(ways)), 1)  # fmt: skip
+
+
 def between(line: Sequence[Point3], start_mm: float, end_mm: float) -> tuple[Point3, ...]:
     """The part of a line from one distance along it to another.
 
@@ -227,7 +264,8 @@ def tube_line(run: TubeRun, tube: int, line: Sequence[Point3]) -> tuple[Point3, 
                  for p, (r, u) in zip(line, frames(line), strict=True))  # fmt: skip
 
 
-def peel(run: TubeRun, at_mm: float, tubes: Sequence[int], to: Sequence[Point3], *,
+def peel(run: TubeRun, at_mm: float, tubes: Sequence[int],
+         to: Sequence[Point3] | Mapping[int, Sequence[Point3]], *,
          open_mm: float = OPEN_MM) -> tuple[TubeRun, tuple[TubeRun, ...]]:  # fmt: skip
     """Take some of a run's microducts out of its oversheath and lead them elsewhere, next to each
     other. The oversheath is slit back from ``at_mm``; the microducts led away are cut at the far
@@ -242,7 +280,8 @@ def peel(run: TubeRun, at_mm: float, tubes: Sequence[int], to: Sequence[Point3],
     tubes
         The numbers of the microducts to lead away.
     to
-        The corners of their way, from the first turn out of the opening to its end.
+        The corners of their way, from the first turn out of the opening to its end; or each
+        one's own way, by its number.
     open_mm
         How much oversheath comes off.
 
@@ -276,7 +315,8 @@ def peel(run: TubeRun, at_mm: float, tubes: Sequence[int], to: Sequence[Point3],
     out = []
     for i, tube in enumerate(tubes):
         start = tube_line(run, tube, part)[0]
-        way = [start, *_beside(to, (i - (len(tubes) - 1) / 2) * od, ahead)]
+        off = (i - (len(tubes) - 1) / 2) * od
+        way = [start, *(to[tube] if isinstance(to, Mapping) else _beside(to, off, ahead))]
         lead = _dot(_minus(way[1], start), ahead)
         if lead > open_mm + EPS:
             raise BlownFiberError(f"{run.name}: microduct {tube} would turn away "

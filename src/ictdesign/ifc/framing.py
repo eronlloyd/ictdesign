@@ -131,7 +131,9 @@ def _block(spans: tuple[Span, Span, Span], axis: int, holes: Sequence[Loop]) -> 
                 p[axis], p[others[0]], p[others[1]] = level, a, b
                 points.append((round(p[0], 3), round(p[1], 3), round(p[2], 3)))
     ring = sum(map(len, loops))
-    first, low, faces = 0, [], []
+    first = 0
+    low: list[tuple[int, ...]] = []
+    faces: list[tuple[tuple[int, ...], tuple[tuple[int, ...], ...]]] = []
     for k, loop in enumerate(loops):
         n = len(loop)
         ids = tuple(range(first, first + n))
