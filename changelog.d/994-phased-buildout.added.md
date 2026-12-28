@@ -1,4 +1,4 @@
-[A planned hall that opens in phases](https://docs.ictdesign.dev/howto/open-a-hall-in-phases/):
+[A planned hall that opens in phases](https://www.ictdesign.dev/howto/open-a-hall-in-phases/):
 `[buildout]` in its file says which pods go in when. For the end of each phase `ictutils hall-plan` gives
 the tray fills, the cables and trays to buy, the power, heat and floor load, and the way in for the new
 cabinets past the live pods, and it names an MDA or an exit that opens too late (`planning.floor.phases`).

@@ -6,7 +6,7 @@ a word on each pod, so the sheet reads in black and white too. The trays laid in
 heavier than those that are there already, the way in for the phase's cabinets is a dashed line from
 its door, and a door that opens later is crossed out. The numbers of the phase are under its plan.
 ``ictutils hall-plan`` writes it as ``layout-1-phases.svg``. The guide
-[Open a hall in phases](https://docs.ictdesign.dev/howto/open-a-hall-in-phases/) uses it.
+[Open a hall in phases](https://www.ictdesign.dev/howto/open-a-hall-in-phases/) uses it.
 
 >>> from ictdesign.planning.floor.hall_file import example
 >>> from ictdesign.planning.floor.hall_results import finish
