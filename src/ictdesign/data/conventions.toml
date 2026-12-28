@@ -265,6 +265,7 @@ exceptions = ""
 enforced_by = [
   "ictdesign.geometry.visible.paint_order",
   "tests/test_visible.py::test_a_pod_on_racking_hides_what_is_behind_it",
+  "tests/test_visible.py::test_no_line_of_a_conduit_shows_through_a_pull_box",
 ]
 data = []
 captured = "2026-12-27"
