@@ -49,6 +49,7 @@ Each part stands alone. Read down a column to learn one, or across a row to comp
 | **Count, fill and distance** | [Size, fill and distance](microducts/sizing.md) |
 | **Turns, branches, walls, floors and bonding** | [Turns, joints, walls and floors](microducts/paths.md) |
 | **The same full route** | [With fiber from outside](microducts/full-route.md) |
+| **A sample project** | [An apartment building](microducts/apartments.md) |
 
 ## Who it is for
 

@@ -57,6 +57,29 @@ T1:2 > T3:1 91.0
 T1:3 60.0
 ```
 
+Not every tube has to end in the room. A tube cable can be opened anywhere on its way: slit the jacket back, cut only the
+tubes that leave, and lead them off. The others go by whole, with no joint in them. `peel` opens a run like that, and
+refuses a turn tighter than the tube allows:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.tubes import tube_elements
+>>> from ictdesign.ifc.view import model_view
+>>> from ictdesign.pathways.tube_runs import TubeRun, peel
+>>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> run = TubeRun("T1", Product.make("fp", 7, microduct="8.5-6"), ((0, 0, 2700), (1200, 0, 2700)))
+>>> run, out = peel(run, 300, (2, 3), ((560, 0, 2700), (560, 0, 2200)))
+>>> model = ifc_model(Layout(Floor("Run", rect(0, 0, 1200, 500))))
+>>> model.spaces, model.elements = [], tube_elements([run, *out])
+>>> view = model_view(model, elevation_deg=30, labels=False)
+```
+
+<!-- output: view as opened.svg -->
+![A tube cable opened in the middle: two tubes turn down out of it, and five go on](images/opened.svg)
+
+- **Say which tubes leave, by number,** on the drawing and at both ends. The rest of a cut tube, past the opening, is empty
+  for good: cap it, or use it for another path.
+- **Put the opening in a box**, or cover it. The tubes have no jacket there.
 - **Put couplers where a person can reach them**, in a box or a tray, never above a closed ceiling.
 - **Join like to like.** The bores have to match, or the cable's tip catches on the step.
 - **Cut square and clean inside.** Then test the path with air before any fiber is ordered.

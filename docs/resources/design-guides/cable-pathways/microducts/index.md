@@ -16,6 +16,7 @@ This part of [Designing cable pathways](../index.md) follows the same steps as t
 
 | Use microducts | Use ordinary fiber cable instead |
 | --- | --- |
+| The walls are open now, and will be closed for decades | Every outlet can be reached later |
 | Fiber will be added or changed for years | The count is known and won't change |
 | Work above the ceiling is hard to get permission for later | The route is short and easy to reach |
 | One long path from building to building, with no splice at the entrance | Every end is a preterminated trunk |
@@ -49,6 +50,7 @@ a row of cabinets, where cords change daily, use a tray or a fiber raceway.
 2. [Size, fill and distance](sizing.md): the cable in the tube, and the tube in the tray.
 3. [Turns, joints, walls and floors](paths.md).
 4. [A full route](full-route.md): the same building as the other parts, with fiber from outside to the floor above.
+5. [A sample project](apartments.md): a path to every home of an apartment building, put in while the walls are open.
 
 ---
 

@@ -44,8 +44,9 @@ shorter one wins. Both kinds in one room:
 >>> from ictdesign.ifc.model import ifc_model
 >>> from ictdesign.ifc.view import model_view
 >>> from ictdesign.pathways.tray_supports import check
->>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
 >>> room = Layout(Floor("TR", rect(0, 0, 5000, 3600), ceiling_mm=3300))
+>>> room.floor.keepouts.append(Keepout("Wall", rect(0, -150, 5000, 150), "wall", 1900, 3300))
 >>> for name, y, width_mm, size, held_by in (
 ...     ("T-1", 230, 304.8, "12x4", "wall-arm-braced"),
 ...     ("T-2", 1800, 609.6, "24x4", "center-hanger"),

@@ -34,6 +34,54 @@ library finds the wall and fixes the riser to it with struts:
 <!-- output: view as riser-wall.svg -->
 ![A ladder running to a wall, up it on wall struts, and away through it at the top](images/riser-wall.svg)
 
+## Up from the floor of a telecom room
+
+This is the riser you will draw most often. Backbone cables come up through sleeves in the floor against a wall, climb
+a ladder, and turn onto the ladder over the racks. The wall behind is covered with plywood, a *backboard*, so the ladder,
+the busbar and the wall-mounted equipment have something to be fastened to.
+
+A pathway with a `foot_mm` rises from that height at its first point. This one stops 200 mm over the floor, so the
+cables have room to come out of the sleeves and onto the rungs:
+
+```pycon
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways.sleeves import choose, place
+>>> from ictdesign.spaces.backboards import Backboard, check
+>>> closet = Layout(Floor("TR-1", rect(0, 0, 3600, 2400), ceiling_mm=3300, keepouts=[
+...     Keepout("Slab", rect(-150, 0, 3750, 2400), "slab", -200, 0),
+...     Keepout("West wall", rect(-150, 0, 150, 2400), "wall", 0, 3300),
+... ]))
+>>> backbone = CableLine.custom(20, 6, label="Backbone")
+>>> sleeves = choose("conduit:emt-103", [backbone], barrier="floor", spare_ways=1)
+>>> closet.pathway_items += place(
+...     sleeves, "S", (150, 1000), lines=[backbone], barrier_mm=200, elevation_mm=0
+... )
+>>> closet.backboards.append(Backboard("BB-1", (0, 2400), (0, 0)))
+>>> closet.pathways.append(
+...     Pathway("Ladder", ((190, 1000), (3400, 1000)), 457.2, 2540,
+...             product="generic:ladder-18x4", foot_mm=200)
+... )
+>>> check(closet), check_moves(closet)
+([], [])
+>>> view = look(closet, 50, 20)
+```
+
+<!-- output: view as telecom-room.svg -->
+![Two sleeves in a floor, a ladder up a wall of plywood on two struts, and a bend onto the overhead run](images/telecom-room.svg)
+
+What to decide, and to put on the drawing:
+
+- **Sleeves.** Between the rails of the ladder, close to the wall, standing a little over the floor so that water stays
+  out. Leave at least one empty.
+- **Plywood.** Fire-retardant, or painted with fire-retardant paint. Leave the grade stamp showing for the inspector. The
+  bottom commonly starts 6 in (150 mm) over the floor.
+- **Struts.** They go through the plywood into the studs or the masonry. Plywood alone doesn't hold a full ladder.
+- **The bend at the top.** Its radius is that of the cable that needs the widest.
+- **Firestop** in every sleeve of a rated floor, the empty ones too: [Penetrations](penetrations.md).
+
+The parts list, the plan and the checks for the board are in
+[Bring cables up the wall of a telecom room](../../../../howto/telecom-room-riser.md).
+
 ## Which way do the cables face?
 
 This decides whether anyone can work on the riser, and it is settled by the bends:
@@ -120,7 +168,8 @@ that covers your building may ask for it.
 ---
 
 Sources: [`pathways.moves`](../../../../reference/pathways/moves.md) and
-[`data/support_rules.toml`](../../../../reference/data/support_rules.md) for riser supports. The cover height is common
+[`data/support_rules.toml`](../../../../reference/data/support_rules.md) for riser supports;
+ANSI/TIA-569-E for plywood backboards, in [`data/backboards.toml`](../../../../reference/data/backboards.md). The cover height is common
 practice.
 
 The figures cited here come from makers' published documents and are still to be validated: check them against

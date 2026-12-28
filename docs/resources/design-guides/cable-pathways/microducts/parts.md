@@ -16,8 +16,10 @@ end:
 <!-- output: view as tube-cables.svg -->
 ![One microduct, and tube cables of 2, 3, 4, 7, 12, 19 and 24, cut across at one scale](images/tube-cables.svg)
 
-Round numbers waste space. Seven and nineteen fill a circle: one in the middle, six around it, twelve around those. That is
-why a 7-way is only a little larger than a 4-way.
+The jacket isn't round. It is drawn tight over the tubes, so the shape shows how many there are: two make an oval, three a
+rounded triangle, four a square. Seven and nineteen come nearest to a circle: one in the middle, six around it, twelve around
+those. That is why a 7-way is only a little larger than a 4-way. A clamp, a sleeve or a firestop has to fit the shape, not
+only the size.
 
 ## Which jacket
 
@@ -71,7 +73,8 @@ They also come flat, for a narrow trench: see [`pathways.microtrench`](../../../
 | **Distribution box** | Holds many couplers in one place, on a wall | Where tube cables branch |
 | **Drop-out or breakout** | Lets a few tubes leave the jacket | At a branch |
 
-The library counts the first three. The others are on makers' sheets, and go on your parts list by hand.
+The library counts the first three, and the boxes of [the sample apartment building](apartments.md). The others are on makers'
+sheets, and go on your parts list by hand.
 
 ---
 
