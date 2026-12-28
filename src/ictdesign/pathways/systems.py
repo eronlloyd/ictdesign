@@ -77,9 +77,10 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import FrozenInstanceError, dataclass, field, fields, is_dataclass, replace
 from itertools import pairwise
+from string import Formatter
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
@@ -87,10 +88,10 @@ from ..problems import Problem as BaseProblem
 
 if TYPE_CHECKING:
     from ..cabling.cables import CableLine
-    from ..draw import Style
+    from ..draw import Drawing, Style
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout, Pathway
-    from .bends import Bend
+    from .bends import Bend, Point3
     from .pull_status import Pull, PullTension
 
 __all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "SystemError",
@@ -814,6 +815,46 @@ class System(Sequence[Section]):
 
         return total_bend_deg(self.layout, self.name, start=start, end=end)
 
+    def label(self, drawing: Drawing, text: str = "{name}: {total_bend_deg:g}°", *,
+              project: Callable[[Point3], tuple[float, float, float]] | None = None,
+              text_mm: float = 130.0) -> Drawing:  # fmt: skip
+        """Put one label on the whole system, beside the middle of its longest straight, on a plan
+        or a 3D view. It is red when a section of its conduit is over a limit (``pulls``).
+
+        Parameters
+        ----------
+        drawing
+            A view of the layout, as for ``bends.mark``. The label is added to it.
+        text
+            What it says, as a format string. ``{name}``, ``{service}``, ``{length_m}``,
+            ``{total_bend_deg}`` and ``{bends}``, how many there are, are filled in.
+        project
+            A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
+        text_mm
+            The height of the text, on the floor.
+
+        Returns
+        -------
+        Drawing
+            The drawing.
+
+        Raises
+        ------
+        SystemError
+            ``text`` asks for something else.
+        BendError
+            ``text`` asks for the bends of a system that branches.
+        """
+        from .bends import _label
+
+        said = _filled(text, {
+            "name": lambda: self.name, "service": lambda: self.service,
+            "length_m": lambda: self.length_mm / 1000,
+            "total_bend_deg": self.total_bend_deg, "bends": lambda: len(self.bends())})  # fmt: skip
+        line = [((*s.start, s.elevation_mm), (*s.end, s.elevation_mm)) for s in self.sections]
+        return _label(drawing, said, line, tight=any(p.status != "ok" for p in self.pulls()),
+                      project=project, text_mm=text_mm)  # fmt: skip
+
     def rename_pathways(self, names: Mapping[str, str]) -> System:
         """Rename some of the system's pathways, everywhere the layout names them
         (``rename_pathways``).
@@ -1100,6 +1141,14 @@ def rename_pathways(layout: Layout, names: Mapping[str, str]) -> None:
                 new = _renamed(item, names)
                 if new is not item:
                     kept[i] = new
+
+
+def _filled(text: str, values: Mapping[str, Callable[[], object]]) -> str:
+    """A label's text with its fields filled in; only those it asks for are worked out."""
+    asked = {f for _, f, _, _ in Formatter().parse(text) if f is not None}
+    if strange := sorted(asked - set(values)):
+        raise SystemError(f"A label can't say {strange[0]!r}: it takes {', '.join(values)}.")
+    return text.format(**{f: values[f]() for f in asked})
 
 
 def _by_number(name: str) -> list[tuple[str, int]]:

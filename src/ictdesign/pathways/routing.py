@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
@@ -72,6 +72,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..routing.search import Route as RoutingRoute
     from ..spaces.floor import Layout
     from ..spaces.routes import Route
+    from .bends import Point3
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
            "SegmentFill", "Stretch", "TRACE_LINES", "bend_radius", "cables_from_trace",
@@ -260,6 +261,51 @@ class RoutedCable:
             The total.
         """
         return sum(b.turn_deg for b in self.bend_points(start, end))
+
+    def label(self, drawing: Drawing, text: str = "{name}: {total_bend_deg:g}°", *,
+              od_multiple: float | None = None,
+              project: Callable[[Point3], tuple[float, float, float]] | None = None,
+              text_mm: float = 130.0) -> Drawing:  # fmt: skip
+        """Put one label on the whole cable, beside the middle of its longest straight, on a plan
+        or a 3D view. It is red when one of its bends is tight or square (``bend_points``).
+
+        Parameters
+        ----------
+        drawing
+            A view of the layout, as for ``bends.mark``. The label is added to it.
+        text
+            What it says, as a format string. ``{name}``, ``{length_m}``, ``{total_bend_deg}`` and
+            ``{bends}``, how many there are, are filled in.
+        od_multiple
+            As for ``bend_points``.
+        project
+            A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
+        text_mm
+            The height of the text, on the floor.
+
+        Returns
+        -------
+        Drawing
+            The drawing.
+
+        Raises
+        ------
+        RoutingError
+            It wasn't routed by ``route_cables``.
+        SystemError
+            ``text`` asks for something else.
+        """
+        from .bends import _label
+        from .systems import _filled
+
+        found = self.bend_points(od_multiple=od_multiple)
+        said = _filled(text, {
+            "name": lambda: self.name, "length_m": lambda: self.length_m,
+            "total_bend_deg": self.total_bend_deg, "bends": lambda: len(found)})  # fmt: skip
+        assert self.path is not None  # bend_points checked
+        return _label(drawing, said, list(itertools.pairwise(self.path.points())),
+                      tight=any(b.risk in ("tight", "square") for b in found),
+                      project=project, text_mm=text_mm)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)

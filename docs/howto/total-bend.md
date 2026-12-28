@@ -108,6 +108,24 @@ In 3D the climbs show too. Give `mark` the projection of the view:
 <!-- output: view as total-bend-3d.svg -->
 ![The conduit in 3D: four bends of 45 degrees over the duct, a pull box and one of 90 at the corner, each numbered](images/total-bend-3d.svg)
 
+`label` puts one label on the whole system, with its total. Give it your own text to say more. It fills in `{name}`,
+`{service}`, `{length_m}`, `{total_bend_deg}` and `{bends}`, how many there are:
+
+```pycon
+>>> labeled = model_view(model, azimuth_deg=30, elevation_deg=30, labels=False)
+>>> labeled = run.label(
+...     labeled,
+...     "{name}: {total_bend_deg:g}° in {bends} bends, {length_m:.1f} m",
+...     project=projection(30, 30, plan=True),
+... )
+```
+
+<!-- output: labeled as total-bend-label.svg -->
+![The conduit in 3D with one label beside its longest straight: Backbone 3, 270 degrees in 5 bends, 11.5 m](images/total-bend-label.svg)
+
+The label is blue while every section between pull points is within its limits, as here with the pull box, and red when one
+is over. A routed cable has `label` too, red when one of its bends is too tight.
+
 And as a table for the sheet:
 
 ```pycon
