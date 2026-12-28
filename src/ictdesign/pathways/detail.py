@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..geometry.plan import inside
-from ..precision import PARALLEL, fmt
+from ..precision import EPS, PARALLEL, fmt
 from .components import (
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
@@ -470,6 +470,8 @@ def _support(c: Component) -> list:
     from ..draw import Circle, Polygon
     from ..supports.strut import profile
     from .trapezes import TrapezeParts
+    from .tray_supports import reach as ends_of
+    from .tray_supports import supports
 
     if c.mount.startswith("racking:"):
         return []  # add_pathways draws the racking itself
@@ -485,9 +487,18 @@ def _support(c: Component) -> list:
         return [Polygon(_quad(a, b, n, -s, s), style="stand", title=tip, meta=_kind("support"))]
     reach = h + TRAPEZE_OVERHANG_MM
     bar = profile(TrapezeParts().profile).width_mm
+    if c.mount != "trapeze" and c.mount in {s.slug for s in supports()}:
+        _, a, b = ends_of(c)
+        side = ((b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b))
+        out: list = [Polygon(_quad(a, b, (-side[1], side[0]), -bar / 2, bar / 2), style="trapeze",
+                       title=tip, meta=_kind("support"))]  # fmt: skip
+        if len(c.points) > 1 and math.dist(c.points[0][:2], c.points[1][:2]) <= EPS:
+            out.append(Circle(p[0], p[1], ROD_MM / 2 * 2.5, style="rod",
+                              title=f"{c.key}: hanger rod"))  # fmt: skip
+        return out
     a = (p[0] - u[0] * bar / 2, p[1] - u[1] * bar / 2)
     b = (p[0] + u[0] * bar / 2, p[1] + u[1] * bar / 2)
-    out: list = [Polygon(_quad(a, b, n, -reach, reach), style="trapeze", title=tip,
+    out = [Polygon(_quad(a, b, n, -reach, reach), style="trapeze", title=tip,
                          meta=_kind("support"))]  # fmt: skip
     for q in rods(c):
         out.append(Circle(q[0], q[1], ROD_MM / 2 * 2.5, style="rod", title=f"{c.key}: hanger rod"))
@@ -718,7 +729,14 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         else:
             rows = [("Pathway materials", "")] + [(label, k) for k, label in used.items()]
         if supports and any(c.kind == "support" for c in parts):
-            rows.append(("Trapeze and hanger rods", "trapeze"))
+            from . import tray_supports
+
+            slugs = {s.slug for s in tray_supports.supports()}
+            names = [tray_supports.support(m).name for m in
+                     sorted({c.mount for c in parts if c.kind == "support"} & slugs)]  # fmt: skip
+            if any(c.kind == "support" and c.mount not in slugs for c in parts):
+                names = ["Trapeze and hanger rods", *names]
+            rows.append((names[0] if len(names) == 1 else "Tray supports", "trapeze"))
         if any(c.kind == "riser" and not c.sloped for c in parts):
             rows.append(("Riser (vertical run), crossed", "riser-key"))
         if kitted:

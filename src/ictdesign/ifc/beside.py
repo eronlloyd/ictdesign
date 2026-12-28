@@ -357,7 +357,8 @@ def _meters(unit: Any) -> float:
         by = unit.ConversionFactor
         return float(by.ValueComponent.wrappedValue) * _meters(by.UnitComponent)
     prefix = getattr(unit, "Prefix", None)
-    return float(uu.get_prefix_multiplier(prefix))
+    multiplier: Any = uu.get_prefix_multiplier  # IfcOpenShell gives it no types
+    return float(multiplier(prefix))
 
 
 # --- the model ------------------------------------------------------------------------------------

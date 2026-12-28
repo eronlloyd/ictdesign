@@ -46,7 +46,8 @@ the open floor left. ``planning.floor.doors`` says what each door is for, checks
 corridors and measures the walk from the check-in door to every pod.
 ``planning.floor.equipment`` finds how a crated cabinet or a lift gets from
 the doors to every row, and what stops it. ``planning.floor.raised`` lays a hall's raised floor
-and checks it under the cabinets, the equipment and the racking.
+and checks it under the cabinets, the equipment and the racking. ``planning.floor.structure``
+checks the slab and what hangs above, from the ratings in the hall's file.
 ``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
 ``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
 ``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and

@@ -128,4 +128,5 @@ have the floor's maker frame around them.
 
 - [Bring racks in over a raised floor](raised-floor-access.md): ramps, and the grid's best start.
 - [Stand a whole hall's trays on racking](hall-racking.md).
+- [Check a hall's structural loads](structural-loads.md): the slab under it, and what hangs above.
 - [Bond a raised floor](raised-floor-bonding.md).
