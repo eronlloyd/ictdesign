@@ -33,11 +33,11 @@ or by its name.
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from .keys import pathway_key, rack_key, rack_name, run_key, space_key
 
 if TYPE_CHECKING:
@@ -103,7 +103,7 @@ def attributes(layout: Layout, *, cables: CablePlan | None = None,
     parts = components(layout) if layout.pathways else []
     _pieces(table, layout, parts, whole)
     if cables is not None:
-        _fill(table, cables)
+        _fill(table, cables, parts)
         for c in cables.cables:
             table[f"cable:{c.name}"] = _cable(layout, c)
     _found(table, problems)
@@ -227,7 +227,10 @@ def _within(key: str, table: Mapping[str, Row]) -> list[str]:
     return out
 
 
-def _fill(table: dict[str, Row], cables: CablePlan) -> None:
+FILL = ("cables", "fill_pct", "limit_pct", "fill_status")
+
+
+def _fill(table: dict[str, Row], cables: CablePlan, parts: list[Component]) -> None:
     """How full each piece is. A straight and a fitting are as full as the fullest piece they are
     made of or join, and a piece no cable runs along is empty."""
     own: dict[str, Row] = {}
@@ -248,25 +251,32 @@ def _fill(table: dict[str, Row], cables: CablePlan) -> None:
         if row["part"] == "segment":
             piece_of = next((own[k] for k in _within(key, table) if k in own), empty)
             row.update(rolled.get(key, piece_of))
-        elif near := [rolled.get(k, empty) for k in _joined(key) if k in table]:
-            fullest: Row = {}
-            for said in near:
-                fullest = _fuller(fullest, said)
-            row.update(fullest)
+    straights: dict[str, list[Component]] = {}
+    for c in parts:
+        if c.kind == "segment":
+            straights.setdefault(c.pathway, []).append(c)
+    for c in parts:
+        said = {}
+        for key in _joined(c, straights):
+            said = _fuller(said, {f: v for f, v in table[key].items() if f in FILL})
+        table[c.key].update(said)
 
 
 def _fuller(a: Row | None, b: Row) -> Row:
     return a if a and _number(a.get("fill_pct")) > _number(b.get("fill_pct")) else b
 
 
-_ARM = re.compile(r"(?:^fitting:|\+)(.+?):([vr])(\d+)(?=\+|$)")
-
-
-def _joined(key: str) -> list[str]:
-    """The straights a fitting joins, by its key: a turn at point 1 of a pathway joins its first
-    and second, and a branch meets one."""
-    return [f"pathway:{name}:{n}" for name, at, number in _ARM.findall(key)
-            for n in ((int(number), int(number) + 1) if at == "v" else (int(number),))]  # fmt: skip
+def _joined(c: Component, straights: Mapping[str, list[Component]]) -> list[str]:
+    """The pieces a fitting joins: on each of its pathways, those that end nearest it."""
+    if not c.key.startswith("fitting:") or not c.points:
+        return []
+    out = []
+    for name in dict.fromkeys((c.pathway, *c.pathways)):
+        near = [(min(math.dist(e, c.points[0]) for e in p.points), p.key)
+                for p in straights.get(name, ())]  # fmt: skip
+        reach = min((d for d, _ in near), default=0.0) * 1.05 + COINCIDENT_MM
+        out += [key for d, key in near if d <= reach]
+    return out
 
 
 def _round(v: float | None) -> float | None:
