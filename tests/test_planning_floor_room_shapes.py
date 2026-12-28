@@ -20,6 +20,7 @@ from ictdesign.planning.floor.hall_results import finish, plan, results
 from ictdesign.planning.floor.mirror import mirror, mirror_room
 from ictdesign.planning.floor.open_floor import open_floor
 from ictdesign.planning.floor.outline import check_walls, outside
+from ictdesign.planning.floor.overhead import section_across
 from ictdesign.planning.floor.pod_fit import fit_pods
 from ictdesign.planning.floor.pods import PodRacks, PodTrays
 from ictdesign.planning.floor.rows import Room, Spacing
@@ -29,7 +30,7 @@ from ictdesign.planning.floor.search import search
 from ictdesign.planning.floor.walks import walks
 from ictdesign.serialize import dumps
 from ictdesign.serialize import loads as read_back
-from ictdesign.spaces.floor import Floor, Layout, rect
+from ictdesign.spaces.floor import Floor, Layout, RackGroup, rect
 
 from .test_planning_floor_hall_file import SMALL
 from .test_planning_floor_walks import CABINET, door
@@ -333,6 +334,16 @@ def test_n12_the_same_room_from_a_building_model(tmp_path):
     assert [(p.pods, p.mdas, p.cross_mm, p.cabinets()) for p in plans[0]] == [
         (p.pods, p.mdas, p.cross_mm, p.cabinets()) for p in plans[1]
     ]
+
+
+def test_a_section_stops_at_an_inner_wall():
+    layout = room(ell(20_000, 14_000, 6000, 5000))
+    group = RackGroup("row-1", "Row 1")
+    for i in range(3):
+        layout.place(CABINET, 8000 + 600 * i, 2800, facing="south", group=group)
+    # 1130 mm behind the cabinets to the inner wall, where an open floor would show 1500
+    cut = section_across(layout)
+    assert sorted((cut.start[1], cut.end[1])) == [1300, 5000]
 
 
 def test_a_saved_layout_keeps_the_shape():

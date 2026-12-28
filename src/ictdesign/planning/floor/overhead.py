@@ -75,6 +75,7 @@ from ...spaces.hall import ElevationView, Heights, SectionLine, check_heights, t
 from ...supports.racking import POST_KIND, tube
 from ...supports.strut import profile, rod
 from .hang import DEVICE_MM, ROOF_MM
+from .outline import outside
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -400,7 +401,7 @@ def section_across(layout: Layout, row: str = "", *, name: str = "A") -> Section
     across = 1 - along
     middle = _middle(_around(p.box_mm for p in racks), along)
     columns = [bounding_box(k.outline) for k in layout.floor.keepouts if k.kind == "column"]
-    room = layout.floor.bounds
+    room, gone = layout.floor.bounds, outside(layout.floor.outline)
     names = {p.group.slug: p.group.name for p in layout.racks if p.group}
     beside = {names[n] for a, b, *_ in layout.aisles() for n in (a, b)
               if row in (names[a], names[b])} - {row}  # fmt: skip
@@ -414,7 +415,14 @@ def section_across(layout: Layout, row: str = "", *, name: str = "A") -> Section
         lo = before[0].box_mm[across] - MARGIN_MM if before else p.box_mm[across] - OPEN_MM
         hi = (after[0].box_mm[across + 2] + MARGIN_MM if after
               else p.box_mm[across + 2] + OPEN_MM)  # fmt: skip
-        ends = max(lo, room[across]), min(hi, room[across + 2])
+        walls = [g for g in gone if g[along] < at < g[along + 2]]
+        lo = max(
+            [lo, room[across], *(g[across + 2] for g in walls if g[across] < p.box_mm[across])]
+        )
+        hi = min(
+            [hi, room[across + 2], *(g[across] for g in walls if g[across] > p.box_mm[across])]
+        )
+        ends = lo, hi
         a, b = ((v, at) if along else (at, v) for v in ends)
         column = any(boxes_overlap(bounding_box((a, b)), c) for c in columns)
         missed = len(beside - {q.group.name for q in (*before, *after) if q.group})
