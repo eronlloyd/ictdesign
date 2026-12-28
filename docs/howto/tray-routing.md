@@ -239,8 +239,9 @@ the 12 in bend where Row A turns onto the spine, and a bend radius kit fixes it:
 >>> print(plan.problems[0])
 error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 304.8 mm inside radius (usual for ladder), tighter than the 600 mm Feeder needs: fit a bend radius kit or a fitting of a larger radius.
 >>> kits = {"fitting:Row A:v1+Spine:v0": 610}
->>> route_cables(wide, [big], radius_kits=kits).problems
-()
+>>> left = route_cables(wide, [big], radius_kits=kits).problems
+>>> [p.refs[0] for p in left if p.kind == "bend-radius"]
+['rack:MDA', 'rack:A1', 'rack:A1']
 >>> d = pathway_plan(wide, radius_kits=kits, title="Hall 1: bend radius kit at Row A")
 ```
 
@@ -256,13 +257,16 @@ to suit its cables:
 >>> fitted = fit_bends(wide, [big])
 >>> [(w.name, w.bend_radius_mm) for w in fitted.pathways]
 [('Row A', 600.0), ('Row B', None), ('Spine', 600.0)]
->>> route_cables(fitted, [big]).problems
-()
+>>> [p.refs[0] for p in route_cables(fitted, [big]).problems]
+['rack:MDA', 'rack:A1', 'rack:A1']
 >>> d = pathway_plan(fitted, title="Hall 1: swept to the feeder's 600 mm radius")
 ```
 
 <!-- output: d as tray-fit-bends.svg -->
 ![The hall's trays with both corners onto the spine swept round a 600 mm inside radius, the radius the feeder needs](images/tray-fit-bends.svg)
+
+No fitting is too tight any more. What is left is at the racks, where a cable this stiff can't leave the tray over an
+ordinary waterfall. Bring it in on a conduit, or change to a lighter cable at the end of the tray.
 
 A drop-out from an open overhead tray with no waterfall is a `drop` warning, so cables are not
 left bending over the tray's edge.

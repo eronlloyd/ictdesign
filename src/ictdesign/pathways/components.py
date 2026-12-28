@@ -245,7 +245,8 @@ def sweep_radius(w: Pathway, carrier: str | None = None, prod: Product | None = 
     a centerline radius of ``BEND_MULTIPLIER`` times its width, as Revit draws a cable tray.
     A conduit bends at the radius of its elbow (``conduit_parts.elbow``), wide enough for telecom
     cables; one with no product, and J-hooks, have no swept fittings: 0. A pathway with
-    ``corner_radii_mm`` has one for each turn: the one ``at`` that point, or the tightest.
+    ``corner_radii_mm`` has one for each turn: the one ``at`` that point, or the tightest when no
+    point is given. At a point where it doesn't turn, such as a change of level, those don't count.
 
     >>> from ictdesign.spaces.floor import Pathway
     >>> sweep_radius(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
@@ -264,7 +265,8 @@ def sweep_radius(w: Pathway, carrier: str | None = None, prod: Product | None = 
     if w.corner_radii_mm:
         turns = zip(w.points[1:-1], w.corner_radii_mm, strict=True)
         here = [r for p, r in turns if at is not None and math.dist(p, at) <= SNAP_MM]
-        return min(here or w.corner_radii_mm), f"the pathway {w.name}"
+        if here or at is None:
+            return min(here or w.corner_radii_mm), f"the pathway {w.name}"
     if w.bend_radius_mm is not None:
         return w.bend_radius_mm, f"the pathway {w.name}"
     if carrier == "conduit":
@@ -1780,8 +1782,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     cut_nodes = list(nodes.values())
     link_fit: dict[str, _LinkFit] = {}
     for lk in links:  # each riser's sweeps cut back both pathways at their own levels
-        radius = max(sweep_radius(ways[n], *carriers[n])[0] for n in (lk.ends.name,
-                                                                      lk.other.name))  # fmt: skip
+        radius = max(sweep_radius(ways[n], *carriers[n], lk.point)[0]
+                     for n in (lk.ends.name, lk.other.name))  # fmt: skip
         shared = _riser_size(lk, carriers)
         carrier, own = carriers[lk.ends.name]
         prod = shared or own
@@ -1802,6 +1804,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []
+    boxes = _pull_points(layout)  # conduit ends at a pull box, and starts again on its other side
     for w in layout.pathways:
         carrier, prod = carriers[w.name]
         if carrier == "jhook":
@@ -1819,6 +1822,11 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                 t = along(a, b, n.point)
                 if t is not None:
                     cuts.append((min(max(t, 0.0), length), n))
+            cuts += [
+                (t, None)
+                for p in boxes.get(w.name, ())
+                if (t := along(a, b, p)) is not None and _EPS < t < length - _EPS
+            ]
             cuts.sort(key=lambda c: (c[0], c[1] is None))
             merged: list[tuple[float, _Node | None]] = []
             for t, m in cuts:
@@ -2341,6 +2349,18 @@ def runs(parts: Sequence[Component]) -> list[Component]:
             prev = out[-1]
             out[-1] = replace(prev, points=(prev.points[0], c.points[1]))
     return out
+
+
+def _pull_points(layout: Layout) -> dict[str, list[tuple[float, float]]]:
+    """Where each conduit's pull boxes stand on the plan, by the conduit's name."""
+    from .drops import PullBox
+
+    out: dict[str, list[tuple[float, float]]] = {}
+    for b in getattr(layout, "pathway_items", ()):
+        if isinstance(b, PullBox):
+            out.setdefault(b.pathway, []).append((b.x_mm, b.y_mm))
+    return {w.name: out[w.name] for w in layout.pathways
+            if w.name in out and carrier_of(w)[0] == "conduit"}  # fmt: skip
 
 
 def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,

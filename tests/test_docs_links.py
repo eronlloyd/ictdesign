@@ -1,6 +1,7 @@
 """The built docs site has no dead links: scripts/check_docs_links.py."""
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("links", ROOT / "scripts/check_docs_links.py")
 links = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(links)
+# a page of the docs site, by its address; reference and release pages are written by the build too
+SITE_LINK = re.compile(r"https://(www|docs)\.ictdesign\.dev/([\w./-]*/)")
 
 
 @pytest.fixture
@@ -59,3 +62,17 @@ def test_other_sites_the_preview_and_missing_downloads_are_left_alone(site):
 
 def test_no_built_site(tmp_path):
     assert links.main(["--site", str(tmp_path)]) == 2
+
+
+def test_links_to_the_site_from_the_code_and_the_change_notes_go_somewhere():
+    """They are read on GitHub and in an editor, where the built site's check never looks."""
+    docs, dead = ROOT / "docs", []
+    files = [*(ROOT / "changelog.d").glob("*.md"), *(ROOT / "src").rglob("*.py")]
+    for file in files:
+        for host, page in SITE_LINK.findall(file.read_text(encoding="utf-8")):
+            path = docs / page.strip("/")
+            if host != "www" or not (
+                path.with_suffix(".md").is_file() or (path / "index.md").is_file()
+            ):
+                dead.append(f"{file.relative_to(ROOT)}: https://{host}.ictdesign.dev/{page}")
+    assert not dead

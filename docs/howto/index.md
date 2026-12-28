@@ -60,7 +60,7 @@ package covers.
   JSON file that holds it, and the command that turns the file into a PDF report.
 - [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
   sections like a list, color the plan by system, keep routes inside one, write them to IFC as
-  distribution systems and edit them in place.
+  distribution systems, name their branches and edit them in place, down to one stretch.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section, fitting
   and support as an assembly of its parts, conduit runs and pull boxes too, field-made or
   prefabricated turns, and one bill of materials drawn as a schedule.
@@ -95,6 +95,9 @@ package covers.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.
+- [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
+  points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
+  put in a table, and flagged where it is over the limit. The same for one cable.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
