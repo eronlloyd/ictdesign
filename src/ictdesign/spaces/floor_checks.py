@@ -47,19 +47,19 @@ def check_layout(layout: Layout) -> list[Problem]:
     fl = layout.floor
     out: list[Problem] = []
     names = [layout.label(p) for p in layout.racks]
+    boxes = [p.box_mm for p in layout.racks]  # once: each is compared with every other
     for i, p in enumerate(layout.racks):
-        b = p.box_mm
+        b = boxes[i]
         if not box_inside(b, fl.outline):
             out.append(Problem("floor", f"{names[i]} is not wholly on the floor.", (i,)))
         for k in fl.keepouts:
             if k.on_floor and boxes_overlap(b, bounding_box(k.outline)):
                 out.append(Problem("keepout", f"{names[i]} stands on {k.name}.", (i,)))
         for j in range(i + 1, len(layout.racks)):
-            if boxes_overlap(b, layout.racks[j].box_mm):
+            if boxes_overlap(b, boxes[j]):
                 out.append(Problem("overlap", f"{names[i]} overlaps {names[j]}.", (i, j)))
         for side, z in p.zones():
-            hits = [names[j] for j, q in enumerate(layout.racks) if j != i
-                    and boxes_overlap(z, q.box_mm)]  # fmt: skip
+            hits = [names[j] for j, q in enumerate(boxes) if j != i and boxes_overlap(z, q)]
             hits += [k.name for k in fl.keepouts
                      if k.on_floor and boxes_overlap(z, bounding_box(k.outline))]  # fmt: skip
             if hits:
