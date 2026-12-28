@@ -174,6 +174,11 @@ def page(module: str) -> str:
             f"page. -->\n\n# {icon}`{module}`\n\n::: {module}\n")  # fmt: skip
 
 
+# The data files' groups in the menu, by first letter. A page carries only its own group's
+# entries, so its menu stays under the limit of scripts/check_docs_weight.py.
+DATA_LETTERS = (("a", "c"), ("d", "l"), ("m", "r"), ("s", "z"))
+
+
 def nav() -> str:
     """The Reference section of the navigation, as TOML lines."""
     mods = modules()
@@ -206,8 +211,12 @@ def nav() -> str:
         lines.append(f'    {{ "{m.removeprefix(PACKAGE + ".")}" = "{rel}" }},')
     lines.append('    { "Data files" = [')
     lines.append('      "reference/data/index.md",')
-    for path in data_files():
-        lines.append(f'      {{ "{path.name}" = "reference/data/{path.stem}.md" }},')
+    for first, last in DATA_LETTERS:
+        lines.append(f'      {{ "{first.upper()} to {last.upper()}" = [')
+        for path in data_files():
+            if first <= path.name[0] <= last:
+                lines.append(f'        {{ "{path.name}" = "reference/data/{path.stem}.md" }},')
+        lines.append("      ] },")
     lines.append("    ] },")
     lines.append("  ] },")
     return "\n".join(lines)
