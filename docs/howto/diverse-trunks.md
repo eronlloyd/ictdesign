@@ -11,6 +11,9 @@ works where the trunks to each run apart.
 [`planning.floor.diverse_paths`](../reference/planning/floor/diverse_paths.md) compares them on a
 [planned hall](plan-a-hall.md).
 
+Diverse paths are [preferred](../topics/conventions.md#mda-trunks-apart). The hall's availability requirement
+says whether they are required, so the check warns unless you tell it that they are.
+
 ## Lay the cables
 
 This is the made-up example hall, with its [cables laid in its trays](pods-and-trays.md#fill-the-trays).
@@ -37,9 +40,16 @@ Every spine rack sends 12 trunks to a rack of each MDA:
 (False, 15.03, (1, 2), 99.6)
 >>> for p in found.problems()[:3]:
 ...     print(p)
-error (mda-corridor): MDA A and MDA B share main corridors 1 and 2: each stands beside them or has trunks there.
-error (mda-tray): Corridor 2 backbone tray carries trunks of both MDA A and MDA B for 1.6 m. One cut there takes Pod 3, Pod 4 and Pod 5 off both.
-error (mda-tray): Corridor 2 backbone tray carries trunks of both MDA A and MDA B for 2.6 m. One cut there takes Pod 3 and Pod 4 off both.
+warning (mda-corridor): MDA A and MDA B share main corridors 1 and 2: each stands beside them or has trunks there.
+warning (mda-tray): Corridor 2 backbone tray carries trunks of both MDA A and MDA B for 1.6 m. One cut there takes Pod 3, Pod 4 and Pod 5 off both.
+warning (mda-tray): Corridor 2 backbone tray carries trunks of both MDA A and MDA B for 2.6 m. One cut there takes Pod 3 and Pod 4 off both.
+```
+
+Where the availability requirement asks for diverse paths, say so, and each becomes an error:
+
+```pycon
+>>> {p.severity for p in found.problems(required=True)}
+{'error'}
 ```
 
 The MDAs stand 15 m apart, yet their trunks don't run apart. Each pod's trunks to both MDAs start in the
@@ -133,12 +143,36 @@ goal for [the search](search-a-hall.md):
 99.6
 ```
 
+Where diverse paths are required, make it a limit instead. The search then leaves out every layout that
+breaks it:
+
+```pycon
+>>> rules = loads("""
+... format = "ictdesign.layout-rules"
+... schema = 1
+... name = "Trunks apart, required"
+...
+... [[limit]]
+... id = "apart"
+... name = "Tray both MDAs share"
+... measure = "shared_tray_m"
+... args = {a = "MDA-A*", b = "MDA-B*"}
+... at_most = 0
+... basis = "owner"
+... tied_to = "The hall's availability requirement: diverse paths"
+... why = "One cut must not take a pod off both MDAs"
+... ask = "owner"
+... """)
+>>> rules.judge(laid).ok
+False
+```
+
 `ictutils hall-plan` runs the check on the best layout of a hall with two MDAs or more, and its notes name
 the corridors, the length of tray they share and the pods that can lose both.
 
 ## What it takes to pass
 
 The planner lays one backbone tray over each main corridor, so a pod with trunks to both MDAs always shares
-part of it. Use the check to compare layouts and to see which pods depend on one tray. Trunks that share
-nothing need a second way out of each pod, such as another backbone tray on its own side of the hall, which
+part of it. Where diverse paths are only preferred, that is fine: use the check to compare layouts and to see
+which pods depend on one tray. Where they are required, trunks that share nothing need a second way out of each pod, such as another backbone tray on its own side of the hall, which
 the planner doesn't lay yet.
