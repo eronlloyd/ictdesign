@@ -9,6 +9,7 @@ Where each kind of NetBox object is written (and read):
 
 - Sites, locations, racks, rack types, rack groups and roles: ``spaces.netbox.to_netbox``
   (and ``spaces.netbox.from_netbox`` to read them back onto a floor).
+- A planned hall, as files for NetBox's own import: ``planning.floor.hall_netbox``.
 - Device types and their port templates: ``spaces.racks.DeviceType.to_netbox``.
 - Cables between front and rear ports: ``cabling.connections.Cable.to_netbox``.
 - Cable assemblies, with their type and profile: ``cabling.assemblies.Assembly.to_netbox``.

@@ -69,5 +69,17 @@ def test_descriptions_go_into_the_page_and_llms_txt(tmp_path):
         assert (site / "index.html").read_text() == head  # the home page keeps the site's own
 
 
+def test_the_menus_lose_their_indents_and_nothing_else():
+    script = "<script>\n    a = `\n    b`\n</script>"
+    head, content = "<head>\n    <title>\n  T</title>", "<article>\n    <pre>  x\n    y</pre>"
+    menu = "<nav>\n      <a>\n\n        One  two\n      </a>\n"
+    page = f"{head}{menu}{script}\n    </nav>{content}"
+    lighter = f"{head}<nav>\n<a>\nOne  two\n</a>\n{script}\n</nav>{content}"
+    assert about.without_indents(page) == lighter
+    assert about.without_indents(lighter) == lighter
+    for other in ("<p>\n  no menu</p>", f"{content}\n  <nav>\n  </nav>"):
+        assert about.without_indents(other) == other
+
+
 def test_no_built_site(tmp_path):
     assert about.main(["--site", str(tmp_path)]) == 2

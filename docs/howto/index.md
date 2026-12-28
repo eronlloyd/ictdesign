@@ -242,6 +242,9 @@ package covers.
 - [Start a hall from a short brief](hall-brief.md): the size of a room, its doors and a GPU system
   turned into the two files the hall planner reads, with every value nobody gave listed, its reason
   and who should confirm it.
+- [Count a planned hall and load it into NetBox](hall-netbox.md): a planned hall's cabinets, trays,
+  supports and cables counted in one list with your own prices, and its pods, rows and cabinets as
+  files that NetBox's import reads.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
