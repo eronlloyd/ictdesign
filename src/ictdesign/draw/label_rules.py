@@ -145,8 +145,8 @@ def things(drawing: Drawing, data: Mapping[str, Mapping[str, object]] | None = N
     list[Thing]
         The parts, in the order they are drawn.
     """
-    from .shapes import Transform
     from .symbols import shape_points
+    from .transform import Transform
 
     records: dict[str, dict[str, object]] = {}
     drawn: dict[str, list[tuple[Point, ...]]] = {}
