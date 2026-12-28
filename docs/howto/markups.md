@@ -1,7 +1,7 @@
 ---
 index: 180
 group: "Drawings and sheets"
-summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; and a design's own markups sent out on a PDF and read back."
+summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; the comments as XFDF; and a design's own markups sent out on a PDF and read back."
 ---
 
 # Turn a marked-up PDF into a punch list
@@ -221,6 +221,47 @@ Nothing leaves the machine: the files are read where they are and the database s
 them. Configuring a run from a file, reading projects and revisions from paths, and the
 analysis and reports across a store come next in
 [#725](https://github.com/eronlloyd/ictdesign/issues/725).
+
+## Trade comments as XFDF
+
+Many editors, Acrobat and Open PDF Studio among them, can export a PDF's comments by themselves as XFDF, an
+XML file, and import them again. It is a small file to send, and it leaves the drawing where it is.
+[`read_xfdf`](../reference/markups/xfdf.md) reads one into the same `Markup` records. Give it the PDF as well:
+the file says only which page a comment is on, so the sheet's name and the place on the sheet come from the PDF.
+To answer, add a `Reply` to a markup and write it with `to_xfdf`:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.markups import Reply, read_xfdf, to_xfdf
+>>> comments = to_xfdf(read_markups(pdf), pdf)
+>>> [(m.sheet, m.kind, m.status) for m in read_xfdf(comments, pdf)]
+[('T-101', 'cloud', 'Accepted'), ('T-101', 'callout', ''), ('T-101', 'rectangle', 'Rejected')]
+>>> callout = read_xfdf(comments, pdf)[1]
+>>> done = Reply("E. Designer", "Labels added.", state="Completed", state_model="Review")
+>>> answer = to_xfdf([replace(callout, replies=(done,))], pdf, name="set.pdf")
+```
+
+[`compare_xfdf`](../reference/markups/xfdf.md) says what an XFDF file has that the PDF's own comments don't, what
+it lacks, and what differs in both:
+
+```pycon
+>>> from ictdesign.markups import compare_xfdf
+>>> found = compare_xfdf(answer, pdf)
+>>> [(before.status, after.status) for before, after in found.changed], len(found.missing)
+([('', 'Completed')], 2)
+```
+
+`ictutils markups` takes an `.xfdf` file as it takes a PDF, with `--on` for the PDF it belongs to. `--xfdf` writes one,
+and `--compare` lists the differences:
+
+```console
+$ ictutils markups comments.xfdf --on set.pdf --csv punch.csv
+$ ictutils markups comments.xfdf --on set.pdf --compare
+$ ictutils markups set.pdf --open --xfdf open-comments.xfdf
+```
+
+Revu's custom columns, a markup's layer and its exact look have no place in XFDF, so send the PDF itself when
+they matter.
 
 ## Find flattened markups
 

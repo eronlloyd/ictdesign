@@ -122,6 +122,7 @@ def markup_from_json(d: dict) -> Markup:
         replies=tuple(Reply(r["author"], r["text"], _when(r["created"]), r["state"],
                             r["state_model"], r.get("id", "")) for r in d["replies"]),
         number=d["number"], flattened=bool(d.get("flattened", False)),
+        leaders_mm=tuple(tuple(tuple(p) for p in q) for q in d.get("leaders_mm", ())),
         raw=tuple(d["raw"].items()),
     )  # fmt: skip
 

@@ -140,8 +140,8 @@ def _tips(markup: Markup) -> tuple[tuple[float, float], ...]:
     """The points an arrow or a callout's leader points at, on the sheet in mm.
 
     A callout's leader (``CL``) starts at what it points to and ends at its text box, so its
-    tip is the first point. A line's arrowheads are where its line endings (``LE``, start then
-    end) aren't ``None``; with none recorded, the last point, as ``add_markup`` draws arrows.
+    tip is the first point, and so are those of its other leaders. A line's arrowheads are
+    where its line endings (``LE``, start then end) aren't ``None``; with none recorded, the last point, as ``add_markup`` draws arrows.
 
     Parameters
     ----------
@@ -157,7 +157,7 @@ def _tips(markup: Markup) -> tuple[tuple[float, float], ...]:
     if not pts or markup.kind not in ("arrow", "callout"):
         return ()
     if markup.kind == "callout":
-        return (pts[0],)
+        return (pts[0], *(q[0] for q in markup.leaders_mm))
     ends = str(dict(markup.raw).get("LE", ""))
     names = [e.strip(" '[]/") for e in ends.split(",")] if ends else []
     if len(names) == 2 and len(pts) >= 2:
@@ -218,7 +218,9 @@ def _upright(markup: Markup, page: Page) -> Markup:
 
     x0, y0, x1, y1 = markup.box_pt
     box = (x0 * PT_TO_MM, (h_pt - y1) * PT_TO_MM, (x1 - x0) * PT_TO_MM, (y1 - y0) * PT_TO_MM)
-    return replace(markup, box_mm=box, points_mm=tuple(back(*q) for q in markup.points_mm))
+    return replace(markup, box_mm=box, points_mm=tuple(back(*q) for q in markup.points_mm),
+                   leaders_mm=tuple(tuple(back(*q) for q in one)
+                                    for one in markup.leaders_mm))  # fmt: skip
 
 
 def locate(markup: Markup, part_map: PartMap | None) -> Located:

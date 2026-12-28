@@ -111,8 +111,9 @@ class Markup:
     ``page`` counts from 0. ``kind`` is what the markup is, in plain words (``markup_kind``);
     ``subtype`` and ``intent`` are the PDF's ``Subtype`` and ``IT`` as written. ``points_mm``
     are its vertices, ink strokes or line ends on the sheet, flattened into one list, in the
-    same coordinates as ``box_mm``. ``columns`` are Revu's custom column values in its order.
-    ``number`` counts the page's markups from 1 in the order the file lists them, so a
+    same coordinates as ``box_mm``. ``leaders_mm`` are the other leaders of a callout with more
+    than one, each from the point it is on. ``columns`` are Revu's custom column values in its
+    order. ``number`` counts the page's markups from 1 in the order the file lists them, so a
     markup keeps its number in any list made from some of them. ``flattened`` is True for a
     markup baked into the page's drawing (found by ``find_flattened``, kind ``flattened``) and
     False for one that is still an annotation a reviewer can open, move or reply to. ``raw``
@@ -141,6 +142,7 @@ class Markup:
     replies: tuple[Reply, ...] = ()
     number: int = 0
     flattened: bool = False
+    leaders_mm: tuple[tuple[tuple[float, float], ...], ...] = ()
     raw: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
     @property
@@ -454,6 +456,31 @@ def _reply(r) -> Reply:
     )
 
 
+def _is_answer(a: Any) -> bool:
+    """Whether an annotation on another (``IRT``) is a reply, not a piece of the same markup: one
+    grouped with it, or a shape that says nothing, such as the second leader that Open PDF Studio
+    draws for a callout."""
+    if a.get("/RT", "/R") != "/R":
+        return False
+    return a.get("/Subtype") == "/Text" or any(_str(a.get(k)).strip()
+                                               for k in ("/Contents", "/RC", "/State"))  # fmt: skip
+
+
+def _leaders(kind: str, box: Box, pieces: list[Any], frame: _Frame
+             ) -> tuple[tuple[tuple[float, float], ...], ...]:  # fmt: skip
+    """The further leaders of a callout, each from the end away from its text box."""
+    x, y, w, h = box
+    out = []
+    for a in pieces if kind == "callout" else ():
+        pts = _points(a, frame) if a.get("/Subtype") in ("/Line", "/PolyLine") else ()
+        if len(pts) < 2:
+            continue
+        first, last = (max(x - px, px - x - w, 0) + max(y - py, py - y - h, 0)
+                       for px, py in (pts[0], pts[-1]))  # fmt: skip
+        out.append(pts if first >= last else pts[::-1])
+    return tuple(out)
+
+
 def read_markups(source: bytes | str | Path) -> list[Markup]:
     """The markups on every page of a PDF, page by page in the order the file lists them,
     each with its replies and its latest review status.
@@ -479,29 +506,34 @@ def read_markups(source: bytes | str | Path) -> list[Markup]:
     """
     reader, _ = _open(source)
     names = _sheet_names(reader)
-    found: list[tuple[Any, int, Any]] = []  # (annotation, page, its indirect ref)
+    found: list[tuple[Any, int, object, object]] = []
     for i, page in enumerate(reader.pages):
         for ref in page.get("/Annots") or []:
             a = ref.get_object()
             if a.get("/Subtype") in _NOT_MARKUPS:
                 continue
-            found.append((a, i, getattr(ref, "idnum", None)))
+            irt = a.raw_get("/IRT") if "/IRT" in a else None
+            on = None if irt is None else getattr(irt, "idnum", "")
+            found.append((a, i, getattr(ref, "idnum", None), on))
+    return _markups(found, names, [_Frame(page) for page in reader.pages])
 
-    def key(obj) -> object:
-        return getattr(obj, "idnum", None)
 
-    replies: dict[object, list] = {}
-    for a, _, _ in found:
-        irt = a.get("/IRT")
-        if irt is not None and a.get("/RT", "/R") == "/R":
-            replies.setdefault(key(irt.indirect_reference if hasattr(irt, "indirect_reference")
-                                   else irt), []).append(a)  # fmt: skip
+def _markups(found: list[tuple[Any, int, object, object]], names: list[str],
+             frames: list[_Frame] | None) -> list[Markup]:  # fmt: skip
+    """Markups from annotations, each with its page, its key and the key of the one it is on (None
+    for a markup itself). Without ``frames`` their place on the sheet isn't known: a box with no
+    size, and no points."""
+    replies: dict[object, list[Any]] = {}
+    pieces: dict[object, list[Any]] = {}
+    for a, _, _, on in found:
+        if on is not None:
+            (replies if _is_answer(a) else pieces).setdefault(on, []).append(a)
     out: list[Markup] = []
     counts: dict[int, int] = {}
-    for a, i, ref in found:
-        if a.get("/IRT") is not None:
+    for a, i, ref, on in found:
+        if on is not None:
             continue
-        frame = _Frame(reader.pages[i])
+        frame = frames[i] if frames else None
         rect = _numbers(a.get("/Rect")) or [0.0, 0.0, 0.0, 0.0]
         x0, y0, x1, y1 = min(rect[0], rect[2]), min(rect[1], rect[3]), max(rect[0], rect[2]), \
             max(rect[1], rect[3])  # fmt: skip
@@ -520,16 +552,18 @@ def read_markups(source: bytes | str | Path) -> list[Markup]:
         thread.sort(key=lambda r: (r.created is None, r.created and r.created.timestamp()))
         states = [r.state for r in thread if r.state and r.state_model != "Marked"]
         counts[i] = counts.get(i, 0) + 1
+        box = frame.box(x0, y0, x1, y1) if frame else (0.0, 0.0, 0.0, 0.0)
+        leaders = _leaders(kind, box, pieces.get(ref, []), frame) if frame else ()
         out.append(Markup(
             id=_str(a.get("/NM")) or f"p{i + 1}-{counts[i]}", page=i, sheet=names[i],
             kind=kind, subtype=subtype.lstrip("/"), box_pt=(x0, y0, x1, y1),
-            box_mm=frame.box(x0, y0, x1, y1), text=text, subject=_str(a.get("/Subj")),
+            box_mm=box, text=text, subject=_str(a.get("/Subj")),
             author=_str(a.get("/T")), created=pdf_date(_str(a.get("/CreationDate"))),
             modified=pdf_date(_str(a.get("/M"))), status=states[-1] if states else "",
             layer=_layer(a.get("/OC")), color=_color(a.get("/C")), intent=intent,
-            label=_str(a.get("/Label")), points_mm=_points(a, frame),
+            label=_str(a.get("/Label")), points_mm=_points(a, frame) if frame else (),
             columns=tuple(_str(c) for c in (a.get("/BSIColumnData") or [])),
-            replies=tuple(thread), number=counts[i], raw=_raw(a),
+            replies=tuple(thread), number=counts[i], leaders_mm=leaders, raw=_raw(a),
         ))  # fmt: skip
     return out
 
