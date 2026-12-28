@@ -90,6 +90,9 @@ package covers.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
   and its fastener are rated for, by maker, checked together at the distance between hooks, for one
   hook, a stack of them, and every J-hook run in a layout.
+- [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
+  load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
+  run needs.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.

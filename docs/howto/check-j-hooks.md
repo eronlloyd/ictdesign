@@ -121,6 +121,7 @@ Security 120 of 185 ['Security with Data: 12.6 kg of cable on one clip for a thr
 ```
 
 The router that lays out [horizontal runs over a ceiling](horizontal-pathways.md) uses the same counts and hook loads.
+For cables in conduit, see [Hold up conduit](conduit-supports.md).
 
 The figures are in [`data/jhooks.toml`](../reference/data/jhooks.md), each with its maker's document and page.
 They need validation against the product you buy.
