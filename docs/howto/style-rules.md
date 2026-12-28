@@ -189,7 +189,7 @@ True
 Save the text of `dumps_style(review)` as a file, and any layout can be drawn in that look. In the file, a label rule reads:
 
 ```pycon
->>> print(dumps_style(StyleSheet("Labels", labels=(rack,))).split("\n\n")[-1])
+>>> print(dumps_style(StyleSheet("Labels", labels=(rack,))).split("\n\n")[-1].strip())
 [[labels]]
 name = "rack"
 text = "name || '\n' || units || 'U'"
