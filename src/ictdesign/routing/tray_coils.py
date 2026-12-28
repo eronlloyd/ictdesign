@@ -335,7 +335,7 @@ def coil_piles(study: TrayStudy, spots: Sequence[CoilSpot], *,
         e, at = _place(study, s)
         outside = s.outside_mm
         if outside is None:
-            outside = state._way(e.pathway).width_mm
+            outside = state._way(state.tray(e.pathway, s.tier)).width_mm
         coil = SlackCoil(CableLine.custom(line.od_mm, s.together, label=s.assembly,
                                           min_bend_radius_mm=bend_radius(line)[0]),
                          length, outside)  # fmt: skip
@@ -352,7 +352,8 @@ def coil_piles(study: TrayStudy, spots: Sequence[CoilSpot], *,
     out = []
     for g in groups:
         pathway, tier = g["where"]
-        way = state._way(pathway)
+        tray = state.tray(pathway, tier)
+        way = state._way(tray)
         if way.carrier == "conduit":
             raise RoutingError(f"{pathway} is a conduit: no coil fits in it.")
         under: dict[str, int] = {}
@@ -367,10 +368,10 @@ def coil_piles(study: TrayStudy, spots: Sequence[CoilSpot], *,
         lines = sorted((CableLine.custom(study.assemblies[c].cable.od_mm, n, label=c)
                         for c, n in under.items()),
                        key=lambda x: (-x.count * x.od_mm**2, x.label))  # fmt: skip
-        fill, limit, _, depth, _ = _judge(state, pathway, lines, None)
+        fill, limit, _, depth, _ = _judge(state, tray, lines, None)
         if not lines:
             probe = [c.cable for _, c in g["coils"] + g["under"]]
-            limit = _judge(state, pathway, probe, None)[1]
+            limit = _judge(state, tray, probe, None)[1]
         out.append(CoilPile(tuple(g["coils"]), way.width_mm, way.depth_mm, tuple(lines), fill,
                             depth or 0.0, limit, state.max_depth_mm, grip, pathway, tier,
                             g["at"], tuple(g["under"])))  # fmt: skip

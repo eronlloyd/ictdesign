@@ -34,7 +34,6 @@ from ...data import by_slug
 from ...draw import Drawing, Layer, Line, Rect, Text, text_width
 from ...geometry.plan import Box, Point, boxes_overlap
 from ...pathways.components import components
-from ...pathways.trapezes import TIER_MM
 from ...pathways.underfloor import (
     BracketLoad,
     bracket_loads,
@@ -47,7 +46,7 @@ from ...pathways.underfloor import (
 from ...precision import fmt
 from ...problems import Problem
 from ...spaces.bonding import Bond, Busbar
-from ...spaces.floor import Layout, Pathway
+from ...spaces.floor import TIER_MM, Layout, Pathway
 from ...spaces.keys import rack_name
 from ...spaces.raised_floor import RaisedFloor, RaisedFloorError, Tile, floor_rule, load_text, panel
 from ...spaces.raised_floor_airflow import (

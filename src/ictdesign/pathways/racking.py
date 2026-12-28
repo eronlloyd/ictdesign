@@ -165,6 +165,7 @@ def loads_on(layout: Layout, racking: Racking, parts: Sequence[Component] | None
     tuple[list[Carried | Resting], list[Problem]]
         The loads for ``supports.racking.analyze_racking``, and the warnings.
     """
+    layout = layout.unstacked()
     parts = components(layout) if parts is None else parts
     given = kg_per_m or {}
     if unknown := sorted(set(given) - {w.name for w in layout.pathways}):
@@ -325,7 +326,7 @@ def in_the_way(layout: Layout, racking: Racking) -> list[Problem]:
         if hit:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {k.name} ({k.kind}).",
                 k.name)  # fmt: skip
-    for w in layout.pathways:
+    for w in layout.unstacked().pathways:
         for hit in touching((Solid(s[3], *s[:3]) for s in steel), solids(w), slack_mm=1)[:1]:
             say("racking-clash", f"{hit[0].upper()}{hit[1:]} runs into {w.name}.", w.name)
     for r in layout.service_runs:
@@ -352,6 +353,7 @@ def check_racking(layout: Layout, parts: Sequence[Component] | None = None, *,
     list[tuple[Racking, RackingResult]]
         Each racking and its result.
     """
+    layout = layout.unstacked()
     parts = components(layout) if parts is None else parts
     out = []
     for r in layout.racking:

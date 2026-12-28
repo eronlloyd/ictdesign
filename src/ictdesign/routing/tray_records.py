@@ -79,7 +79,11 @@ class StudyTray:
     """A tray: its ``name``, its centerline (``points_mm``, square turns), and its ``product``
     (``generic:ladder-24x4``, ``pathways.components``), which gives its width unless
     ``width_mm`` does. ``elevation_mm`` is its underside above the floor and ``depth_mm`` its
-    loading depth. Trays that touch or cross at one height are joined by a fitting."""
+    loading depth. ``tray_tiers_mm`` gives the width and depth of the trays stacked over it, from
+    tray tier 2 up, where they aren't its own. ``carrier`` says what it is where no product does
+    (``basket``; a ladder when left out), ``bend_radius_mm`` how its fittings turn on the inside,
+    and ``underfloor`` that it lies under a raised floor, with an elevation below 0. Trays that
+    touch or cross at one height are joined by a fitting."""
 
     name: str
     points_mm: tuple[tuple[float, float], ...]
@@ -87,6 +91,10 @@ class StudyTray:
     width_mm: float | None = None
     elevation_mm: float = 2700.0
     depth_mm: float = 100.0
+    tray_tiers_mm: tuple[tuple[float, float], ...] = ()
+    carrier: str = ""
+    bend_radius_mm: float | None = None
+    underfloor: bool = False
 
 
 @dataclass(frozen=True)
@@ -178,7 +186,8 @@ class TrayRecords:
     which may come from a model of the hall instead (``run``'s ``hall``), and optionally the
     ``devices``, ``routes`` and ``coils``. ``starts`` names the racks to follow cables from (the
     one with the most cables when left out), ``slack_mm`` is left at each end of every cable, and
-    ``standard`` or ``fill_limit_pct`` sets the fill limit."""
+    ``standard`` or ``fill_limit_pct`` sets the fill limit. ``notes`` are what a reader of the
+    study should know, such as the cables that were left out; the results repeat them."""
 
     name: str
     assemblies: tuple[StudyAssembly, ...]
@@ -195,6 +204,7 @@ class TrayRecords:
     slack_mm: int = 0
     standard: str = "tia"
     fill_limit_pct: float | None = None
+    notes: tuple[str, ...] = ()
 
     def to_dict(self) -> dict:
         """The records as plain data, ready for ``json.dumps``."""
@@ -363,7 +373,10 @@ def layout_of(records: TrayRecords, hall: Layout | None = None) -> Layout:
             wrong.append(f"trays[{i}].points_mm: {t.name} needs two points or more.")
         else:
             lay.pathways.append(Pathway(t.name, t.points_mm, width, t.elevation_mm,
-                                        depth_mm=t.depth_mm, product=t.product))  # fmt: skip
+                                        "underfloor" if t.underfloor else "overhead",
+                                        depth_mm=t.depth_mm, product=t.product, carrier=t.carrier,
+                                        bend_radius_mm=t.bend_radius_mm,
+                                        upper=t.tray_tiers_mm))  # fmt: skip
     _stop(wrong)
     return lay
 
@@ -418,7 +431,7 @@ def run(records: TrayRecords, hall: Layout | None = None) -> TrayCase:
     made = len(routes) - len(records.routes)
     return TrayCase(records, study, starts, piles, reaches,
                     tuple(_problems(study, piles, reaches, known)),
-                    tuple(_notes(records, cables, inside, made, starts)))  # fmt: skip
+                    (*records.notes, *_notes(records, cables, inside, made, starts)))  # fmt: skip
 
 
 def _said(e: Exception) -> str:

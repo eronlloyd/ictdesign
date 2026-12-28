@@ -147,11 +147,12 @@ def parts(devices: Iterable[Hung]) -> list[tuple[Any, ...]]:
 
 
 def _built(made: Finished) -> Layout:
-    """The layout with every tray tier under its floor as a tray of its own, and the bonds of the
-    grid there."""
+    """The layout with every tray tier under its floor, and every one with a size of its own
+    overhead, as a tray of its own, and the bonds of the grid there."""
+    layout = made.layout.unstacked()
     if made.under is None:
-        return made.layout
-    over = [w for w in made.layout.pathways if w.kind != "underfloor"]
+        return layout
+    over = [w for w in layout.pathways if w.kind != "underfloor"]
     return replace(made.under.layout, pathways=[*over, *made.under.trays])
 
 

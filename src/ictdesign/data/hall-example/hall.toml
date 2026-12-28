@@ -89,6 +89,13 @@ tray_tier = 2
 # name = "Day one"
 # fabrics = ["Production"]                  # the search can plan for one by its name; all are on if not
 
+# Trays stacked over the first are as large as it. To give a tray tier its own size, in inches, or to lay
+# one that has no cables yet, take the marks off these lines.
+# [[trays.tier]]
+# tray_tier = 2
+# row_in = [12, 4]                          # width and depth
+# backbone_in = [30, 6]
+
 # To close the hot or the cold aisles, take the marks off these lines. The search is the same.
 # [containment]
 # aisle = "cold"                            # or "hot"

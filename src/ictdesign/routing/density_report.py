@@ -223,10 +223,12 @@ def _limit_page(case: TrayCase, trays: list[_Tray]) -> _Page:
         most[load.assembly] += load.quantity
     for t in trays:
         way = next(w for w in study.layout.pathways if w.name == t.fill.pathway)
+        way = way.tray_tier(t.fill.tier)
         if way.carrier == "conduit":
             continue
         own = study.assemblies[most.most_common(1)[0][0]].cable
-        _, rule, target, _, _ = _judge(state, way.name, [own], STANDARDS[study.standard].target)
+        tray = state.tray(t.fill.pathway, t.fill.tier)
+        _, rule, target, _, _ = _judge(state, tray, [own], STANDARDS[study.standard].target)
         wide, deep, limit, goal, name = way.width_mm, way.depth_mm, rule, target or rule / 2, t.name
         if wide * deep * (limit + 15) / 100 / own.area_total_mm2 <= _MOST_CABLES:
             cable = own
@@ -337,7 +339,7 @@ def _summary_page(case: TrayCase, trays: list[_Tray]) -> _Page:
         used = share_words(trays[0].share)
         lede = (f"The fullest is {trays[0].name}, which uses {used} of its limit "
                 f"with {_many(f.cables, 'cable')}.")  # fmt: skip
-    p = _Page(title, lede, case.records.name)
+    p = _Page(title, " ".join([lede, *case.records.notes]), case.records.name)
     if not trays:
         return p
     phases = study.phases
@@ -964,6 +966,7 @@ def _fixes(study: TrayStudy, t: _Tray, parts: list[_Part]) -> list[tuple[str, _T
 def _wider(study: TrayStudy, t: _Tray) -> tuple[str, float, float] | None:
     """The next tray width that would be enough, with its fill and share, by proportion."""
     way = next(w for w in study.layout.pathways if w.name == t.fill.pathway)
+    way = way.tray_tier(t.fill.tier)
     if way.carrier == "conduit" or not math.isfinite(t.share):
         return None
     steps = math.ceil(way.width_mm * t.share / 100 / _WIDTH_STEP_MM - EPS)
