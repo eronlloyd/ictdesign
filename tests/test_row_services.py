@@ -302,3 +302,20 @@ def test_a_manager_that_makes_no_sense_is_refused():
                                "depth_mm": 9, **bad})  # fmt: skip
     with pytest.raises(RackError):
         with_managers(rack_type("ocp-orv3-44ou"), 50, 50, face="side")
+
+
+def test_whips_go_in_at_the_front_when_the_cables_still_fit():
+    """Kept out of a front opening for the cables' sake, a whip would share one with the coolant."""
+    lay = row(
+        services=[
+            RowService("telecom-tray", 200, 2700, "generic:ladder-18x4"),
+            RowService("coolant-supply", 620, 2700, "dn150"),
+            RowService("coolant-return", 880, 2700, "dn150"),
+            *(RowService("ac-busway", back, 3160, "track-1000a", f"Busway {path}")
+              for path, back in zip("ABCD", (235, 435, 635, 835), strict=True)),
+        ]
+    )  # fmt: skip
+    joined = connect(lay)
+    assert not check_connections(joined)
+    into = {c.run: c.opening for c in joined.connections if c.rack == "A1"}
+    assert "front left" in into.values() and into["Row 1 coolant supply"] == "rear left"

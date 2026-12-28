@@ -573,63 +573,75 @@ def connect(layout: Layout, *, links: Mapping[str, Link] | None = None,
                 jobs.append((what, s, ways[0], 1, 1))
         jobs.sort(key=lambda j: (-j[0].bend_radius_mm, _ORDER[j[1].service],
                                  j[1].kind != "coolant-supply", j[1].name, j[3]))  # fmt: skip
-        used: list[tuple[str, str, float, float, float]] = []  # opening, service, x, y, od
         g = CLEAR_MM  # a neighbor's bundle may come right beside, in a manager of its own
         others = [(b[0] + g, b[1] + g, b[2], b[3] - g, b[4] - g, b[5])
                   for around, there in beside if boxes_overlap(room, around)
                   for b in there]  # fmt: skip
         in_front = any(e.name == OVER_FRONT for _, s, into, *_ in jobs for e in into)
         middle = (p.rack.rack_type.outer_depth_mm or 0.0) / 2
-        made: list[Box3] = []
+        tries = []
+        for aside in (BESIDE_MM, 0.0) if in_front else (0.0,):
+            got: list[Connection] = []
+            used: list[tuple[str, str, float, float, float]] = []  # opening, service, x, y, od
+            made: list[Box3] = []
+            for what, s, into, bundle, bundles in jobs:
+                goals, ends = [], []
+                for turn, e in enumerate(into):
+                    shared = any(u[0] == e.name and u[1] != s.service for u in used)
+                    shared |= s.service != "telecom" and e.name in cables
+                    extra = SHARED_MM if shared else 0.0
+                    if in_front and s.service != "telecom" and e.back_mm < middle:
+                        extra += aside
+                    if s.service == "telecom":  # keep the sides even
+                        extra += SIDE_MM * (turn if e.name == OVER_FRONT else
+                                            sum(u[0] == e.name for u in used))  # fmt: skip
+                    for du, dv in _places(e, what.od_mm):
+                        x, y = p.local(e.left_mm + du, e.back_mm + dv)
+                        if all(
+                            at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
+                            for _, _, ux, uy, od in used
+                        ):
+                            a, c = (x, y) if s.along == 0 else (y, x)
+                            # the outer of two down one side goes first, or it shuts the other out
+                            outer = 2 * dv if e.name == OVER_FRONT and bundles > len(into) else 0.0
+                            goals.append((e.name, a, c, extra + outer))
+                            ends.append(e)
+                solids = [b for n, b in near if n != s.name] + others + made
+                if into and into[0].outside:
+                    solids.append((box[0], box[1], 0.0, box[2], box[3], top))
+                k, r = 1 - s.along, what.od_mm / 2
+                across = [s.at_mm, *(g[2] for g in goals)]
+                sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
+                stop = min((e.end_mm for e in ends), default=0.0)
+                inside = 0.0 if ends and ends[0].name == OVER_FRONT else INSIDE_MM
+                found = (_found(_Way(s, stop + inside, goals, solids, what, sides), box, known)
+                         if goals else None)  # fmt: skip
+                if found is None:
+                    continue
+                n, corners, bend = found
+                hole, a, _, _ = goals[n]
+                line = _bent(corners, bend, what.bend_radius_mm, what.od_mm)
+                line.append((line[-1][0], stop))
+                pts: list[Point3] = []
+                for c, z in line:
+                    q = (a, c) if s.along == 0 else (c, a)
+                    at = (round(q[0], 1), round(q[1], 1), round(z, 1))
+                    if not pts or math.dist(at, pts[-1]) > 0.2:
+                        pts.append(at)
+                got.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
+                                      what.bend_radius_mm, bundle, bundles))  # fmt: skip
+                used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
+                made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
+                          max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
+                         for q, w in pairwise(pts)]  # fmt: skip
+            holes = {(c.opening, c.service) for c in got}
+            crowded = len(holes) - len({hole for hole, _ in holes})
+            tries.append((got, made, crowded))
+            if len(got) == len(jobs) and not crowded:
+                break  # else see if they do better in front of the cabinet's middle
+        got, made, _ = max(tries, key=lambda t: (len(t[0]), -t[2]))
+        out += got
         beside.append((box, made))
-        for what, s, into, bundle, bundles in jobs:
-            goals, ends = [], []
-            for turn, e in enumerate(into):
-                shared = any(u[0] == e.name and u[1] != s.service for u in used)
-                shared |= s.service != "telecom" and e.name in cables
-                extra = SHARED_MM if shared else 0.0
-                if in_front and s.service != "telecom" and e.back_mm < middle:
-                    extra += BESIDE_MM
-                if s.service == "telecom":  # keep the sides even
-                    extra += SIDE_MM * (turn if e.name == OVER_FRONT else
-                                        sum(u[0] == e.name for u in used))  # fmt: skip
-                for du, dv in _places(e, what.od_mm):
-                    x, y = p.local(e.left_mm + du, e.back_mm + dv)
-                    if all(at_least(math.hypot(x - ux, y - uy), (od + what.od_mm) / 2 + CLEAR_MM)
-                           for _, _, ux, uy, od in used):  # fmt: skip
-                        a, c = (x, y) if s.along == 0 else (y, x)
-                        # the outer of two down one side goes first, or it shuts the other out
-                        outer = 2 * dv if e.name == OVER_FRONT and bundles > len(into) else 0.0
-                        goals.append((e.name, a, c, extra + outer))
-                        ends.append(e)
-            solids = [b for n, b in near if n != s.name] + others + made
-            if into and into[0].outside:
-                solids.append((box[0], box[1], 0.0, box[2], box[3], top))
-            k, r = 1 - s.along, what.od_mm / 2
-            across = [s.at_mm, *(g[2] for g in goals)]
-            sides = min(box[k] + r, *across), max(box[k + 2] - r, *across)
-            stop = min((e.end_mm for e in ends), default=0.0)
-            inside = 0.0 if ends and ends[0].name == OVER_FRONT else INSIDE_MM
-            found = (_found(_Way(s, stop + inside, goals, solids, what, sides), box, known)
-                     if goals else None)  # fmt: skip
-            if found is None:
-                continue
-            n, corners, bend = found
-            hole, a, _, _ = goals[n]
-            line = _bent(corners, bend, what.bend_radius_mm, what.od_mm)
-            line.append((line[-1][0], stop))
-            pts: list[Point3] = []
-            for c, z in line:
-                q = (a, c) if s.along == 0 else (c, a)
-                at = (round(q[0], 1), round(q[1], 1), round(z, 1))
-                if not pts or math.dist(at, pts[-1]) > 0.2:
-                    pts.append(at)
-            out.append(Connection(s.name, name, hole, s.service, tuple(pts), what.od_mm,
-                                  what.bend_radius_mm, bundle, bundles))  # fmt: skip
-            used.append((hole, s.service, pts[-1][0], pts[-1][1], what.od_mm))
-            made += [(min(q[0], w[0]) - r, min(q[1], w[1]) - r, min(q[2], w[2]),
-                      max(q[0], w[0]) + r, max(q[1], w[1]) + r, max(q[2], w[2]))
-                     for q, w in pairwise(pts)]  # fmt: skip
     return replace(layout, connections=out)
 
 
