@@ -133,6 +133,16 @@ A data hall has one check-in door for people; its other doors are emergency exit
 - **Enforced by:** `tests/test_planning_floor_doors.py::test_w4_one_way_in`, `tests/test_planning_floor_doors.py::test_w5_a_door_in_line_with_its_corridor`, `tests/test_planning_floor_doors.py::test_w6_a_door_that_opens_onto_an_aisle`
 - **Source:** ictdesign design convention
 
+### mda-trunks-apart
+
+The trunks of a hall's two MDAs preferably run on diverse paths, with no tray, fitting or main corridor in common. The hall's availability requirement says whether that is required.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Where the availability requirement asks for diverse paths, each is an error (problems(required=True)), or the hall's rule file limits shared_tray_m to 0.
+- **Problem kinds:** `mda-corridor`, `mda-tray`, `mda-fitting`, `mda-trunks`
+- **Enforced by:** `ictdesign.planning.floor.diverse_paths.diverse_paths`, `tests/test_planning_floor_diverse_paths.py::test_shared_paths_warn_unless_they_are_required`, `tests/test_planning_floor_diverse_paths.py::test_the_measure_is_the_checks_length`
+- **Source:** ictdesign design convention
+
 ## Trays and pathways
 
 ### swept-fittings

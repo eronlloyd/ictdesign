@@ -134,6 +134,10 @@ A few of these are choices rather than the only reading of the schema:
   is, and carry their ratings on their type. Its pedestals (POST) and stringers (MEMBER) are
   `IfcMember`s; STRINGER is not used, since IFC means a stair's. The bonding grid is a second
   assembly. See [Fit a cage onto an existing raised floor](../howto/raised-floor-retrofit.md).
+- **A pod is a zone.** On a hall planned in the architect's model, a pod or an MDA is an
+  `IfcSpatialZone`: the room is their `IfcSpace`, and one floor belongs to one space. That file
+  holds only your parts, with GlobalIds made for that room. See
+  [Give a hall's layout back to the architect](../howto/hall-ifc.md).
 - **A keepout is a proxy.** A column or a no-go zone in a layout is only an outline and a
   height; an architect's model has the real column. `IfcBuildingElementProxy` says that
   without claiming to be structure.

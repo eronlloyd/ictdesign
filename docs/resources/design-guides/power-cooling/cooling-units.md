@@ -19,6 +19,13 @@ ratings:
 
 It takes 2,000 kW of heat **and** moves 1,893 L/min. A pod needs enough units for both.
 
+!!! mep "MEP for ICT: a switch with two bottlenecks"
+
+    A switch has a limit in bits a second and another in packets a second, and small packets reach the second one first. A cooling unit is the same.
+    Heat is its bits and flow is its packets. A small rise means that every liter carries little, so the pumps run out while the heat exchanger is half idle.
+
+    Data sheets quote the first limit, at a large rise. The curve of flow against pressure, further back in the document, is the second.
+
 ## Count it twice
 
 The pod gives 3,264 kW to the coolant, from [the page on the load](load.md). By heat, two units are enough:
@@ -126,7 +133,14 @@ wide and takes three cabinet positions:
 14 °C: 2 + 1 units, 9 positions
 ```
 
-Those positions have to come from somewhere. [The next page](price-in-pods.md) finds out where.
+Those positions have to come from somewhere, and [the price of cooling, in pods](price-in-pods.md) finds out where.
+
+## What it does to your design
+
+- **Trunks get longer.** Racks move out to make room, and the length limit of a copper or multimode link doesn't move with them.
+- **A cooling unit isn't a cabinet.** It is wider, it may be deeper, and its hoses come out at the top or the bottom. Nothing of yours should depend on opening it.
+- **Its doors need space.** Pumps and filters are changed while the hall runs. Keep the drops of the cabinets beside it clear of its doors.
+- **It is on your network.** Two ports for each unit, on two switches, and the leak detection besides.
 
 ## What goes wrong
 
