@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.systems import PathwaySystem
     from ..routing.rules import Plenum
     from ..supports.racking import Racking
+    from .backboards import Backboard
     from .backbone import Riser
     from .bonding import Bond, Busbar
     from .entrance import Demarc, EntranceCable, EntranceConduit, Protector
@@ -481,7 +482,9 @@ class Pathway:
     ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths
     (each None for the product's or carrier's usual one). Where an end of it lies over or under
     the end of another in line with it, the tray climbs from one to the other at ``climb_deg``
-    (30, 45, 60 or 90, straight up)."""
+    (30, 45, 60 or 90, straight up). With ``foot_mm`` it starts lower down: at its first point it
+    comes straight up from an open end at that height, as a ladder rises from sleeves in the floor,
+    and turns onto its level."""
 
     name: str
     points: tuple[Point, ...]
@@ -502,6 +505,7 @@ class Pathway:
     held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
     corner_radii_mm: tuple[float, ...] = ()  # one inside radius for each turn, in order, where
     # they differ (pathways.arrays); () for bend_radius_mm at them all
+    foot_mm: float | None = None  # the height it rises from at its first point; None: level there
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
@@ -581,6 +585,7 @@ class Layout:
     racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
     service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
     connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
+    backboards: list[Backboard] = field(default_factory=list)  # plywood on the walls
     building: BuildingRoom | None = None  # None: the room is made up, or drawn here
     mirrored_from: str = ""  # the name of the layout it is the mirror image of
 

@@ -867,6 +867,8 @@ def _links(layout: Layout, carriers) -> list[_Link]:
     for w in ways:
         for v, end, prev in ((0, w.points[0], w.points[1]),
                              (len(w.points) - 1, w.points[-1], w.points[-2])):  # fmt: skip
+            if v == 0 and w.foot_mm is not None:
+                continue  # it comes down there by itself
             best = None
             for o in ways:
                 dz = abs(o.elevation_mm - w.elevation_mm)
@@ -1014,6 +1016,31 @@ def _vertical(link: _Link, carriers, fit: _LinkFit) -> tuple[list[Component], tu
     if fit.needs - rise > _EPS:
         short = (f"riser:{link.base}", w.name, rise, fit.needs)
     return out + bends, short
+
+
+def _rises(w: Pathway, carriers) -> bool:
+    """Whether a pathway comes up from a foot at its start, on a carrier that can."""
+    return w.foot_mm is not None and carriers[w.name][0] not in _NO_VERTICAL
+
+
+def _foot_parts(w: Pathway, carriers, radius: float) -> tuple[list[Component], tuple | None]:
+    """The bend a pathway comes up into at its start and the riser under it, down to its foot,
+    with the riser's shortfall when the foot is too near its level."""
+    assert w.foot_mm is not None
+    carrier, prod = carriers[w.name]
+    (x, y), arm = w.points[0], _unit(w.points[0], w.points[1])
+    reach, base = radius + prod.depth_mm / 2, f"{w.name}:foot"
+    bend = Component(f"fitting:{base}:top", "vertical-outside-bend", w.name, carrier, prod,
+                     (_pt(x, y, w.elevation_mm),), prod.outer_mm, prod.depth_mm, w.service,
+                     (arm,), 90.0, pathways=(w.name,), radius_mm=_r(radius), reach_mm=_r(reach),
+                     arm_widths_mm=(prod.outer_mm,), vertical="down")  # fmt: skip
+    mouth = bend.mouth
+    if mouth is None or mouth[2] - w.foot_mm <= _EPS:
+        return [bend], (f"riser:{base}", w.name, w.elevation_mm - w.foot_mm, reach)
+    riser = Component(f"riser:{base}", "riser", w.name, carrier, prod,
+                      (_pt(x, y, w.foot_mm), mouth), prod.outer_mm, prod.depth_mm, w.service,
+                      arms=(arm,), angle_deg=90.0, pathways=(w.name,))  # fmt: skip
+    return [riser, bend], None
 
 
 def _run_name(o: Pathway, r: int, a, b, t: float) -> str:
@@ -1480,6 +1507,13 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             vn = _Node(lk.point, level.elevation_mm, level.service)
             fit[id(vn)] = (radius, lf.cut)
             cut_nodes.append(vn)
+    foot_radius: dict[str, float] = {}
+    for w in layout.pathways:
+        if _rises(w, carriers):
+            foot_radius[w.name] = radius = sweep_radius(w, *carriers[w.name])[0]
+            vn = _Node(w.points[0], w.elevation_mm, w.service)
+            fit[id(vn)] = (radius, radius + carriers[w.name][1].depth_mm / 2)
+            cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []
     for w in layout.pathways:
@@ -1576,6 +1610,13 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             out += _riser_supports(layout, c, ways[c.pathway])
         if gap:
             short.append(gap)
+    for name, radius in foot_radius.items():
+        parts, gap = _foot_parts(ways[name], carriers, radius)
+        out += parts
+        for c in [c for c in parts if c.kind == "riser"]:
+            out += _riser_supports(layout, c, ways[name])
+        if gap:
+            short.append(gap)
     served: dict[int, list[Pathway]] = {}
 
     def apart(w: Pathway, o: Pathway, p) -> bool:  # w's drop point clear of tray o
@@ -1653,7 +1694,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     met += [c.points[0] for c in out if c.kind == "waterfall"]
     for w in layout.pathways:
         if "blind-end" in fitted[w.name]:
-            out += _blind_ends(w, *carriers[w.name], met)
+            start = [(*w.points[0], w.elevation_mm)] if w.name in foot_radius else []
+            out += _blind_ends(w, *carriers[w.name], [*met, *start])
     return _one_hook_each(layout, _clear_waterfalls(out)), short
 
 

@@ -375,3 +375,18 @@ def test_a_face_cut_in_parts_is_filled_whole_first_so_no_gap_shows():
 
 def _area(points):
     return sum(points[i - 1][0] * p[1] - p[0] * points[i - 1][1] for i, p in enumerate(points)) / 2
+
+
+def test_a_slab_a_post_goes_through_stays_whole():
+    """The post is cut where it meets the slab, so no hairline runs across the slab."""
+
+    def seen(x, y, z):  # from the front and above
+        return x, -0.5 * y - z, y - 0.5 * z
+
+    slab = Surface(tuple(seen(*p) for p in ((0, 0, 0), (900, 0, 0), (900, 900, 0), (0, 900, 0))))
+    corners = [(400, 400), (440, 380), (480, 400), (480, 440), (440, 460), (400, 440)]
+    post = [Surface((seen(*a, -99), seen(*b, -99), seen(*b, 99), seen(*a, 99)))
+            for a, b in zip(corners, corners[1:] + corners[:1], strict=True)]  # fmt: skip
+    pieces = paint_order([slab, *post])
+    assert [p.whole for p in pieces if p.index == 0] == [True]
+    assert len(pieces) > 7

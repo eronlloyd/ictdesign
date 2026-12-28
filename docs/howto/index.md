@@ -89,6 +89,10 @@ package covers.
   apartment building: riser tube cables opened on each floor, a tube through the open framing to
   every home, the holes in the studs checked, and one home's fiber replaced after the walls are
   closed
+- [Bring cables up the wall of a telecom room](telecom-room-riser.md): the common telecom room
+  entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard,
+  and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D
+  model and the parts.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
