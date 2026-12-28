@@ -64,7 +64,8 @@ The room again, before the conduits were moved under the duct, with its cables r
 ## A look you can keep
 
 A style file holds as many rules as you like, for color and for labels. This one colors trays by fill and conduits by their
-pulls. It gives each tray one label, and the conduits one label for the whole system:
+pulls. It gives each stretch of tray between two
+branches its own label, and the conduits one for the whole system:
 
 ```pycon
 >>> from ictdesign.draw.label_rules import LabelRule
@@ -87,8 +88,8 @@ pulls. It gives each tray one label, and the conduits one label for the whole sy
 ...             "fill",
 ...             "fill_pct",
 ...             (
-...                 Range(None, 25, colored("#d3f9d8", "#8ce99a"), "under 25 %"),
-...                 Range(25, 50, colored("#ffe8cc", "#ffa94d"), "25 to 50 %"),
+...                 Range(None, 25, colored("#8ce99a", "#8ce99a"), "under 25 %"),
+...                 Range(25, 50, colored("#ffc078", "#ffa94d"), "25 to 50 %"),
 ...                 Range(50, None, colored("#ffc9c9", "#e03131"), "over 50 %"),
 ...             ),
 ...             applies="carrier = 'ladder' and part <> 'support'",
@@ -108,8 +109,8 @@ pulls. It gives each tray one label, and the conduits one label for the whole sy
 ...         LabelRule(
 ...             "trays",
 ...             "pathway || ': ' || cables || ' cables, ' || round(fill_pct) || ' %'",
-...             when="part = 'segment' and carrier = 'ladder'",
-...             per="pathway",
+...             when="part = 'segment' and carrier = 'ladder' and cables > 0",
+...             per="stretch",
 ...         ),
 ...         LabelRule(
 ...             "conduits",
@@ -128,7 +129,7 @@ pulls. It gives each tray one label, and the conduits one label for the whole sy
 ```
 
 <!-- output: drawn as style-plan.svg -->
-![The plan with trays colored by fill, each labeled with its cables, and one label on the conduits](images/style-plan.svg)
+![The plan with trays colored by fill, each labeled with its cables and its fill, and one label on the conduits](images/style-plan.svg)
 
 ## The same look after a change
 
