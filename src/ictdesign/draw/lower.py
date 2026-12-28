@@ -34,6 +34,7 @@ from .drawing import (
     SOIL,
     Drawing,
     LayerNode,
+    arrow_shaft,
     arrowheads,
     bezier,
     dash_pattern,
@@ -737,14 +738,15 @@ class _Lowering:
 
     def line(self, it: Line, layer: str, out: list) -> None:
         s = self.d.style(it, self.theme, state=self.state)
-        segs = (("M", float(it.x1), float(it.y1)), ("L", float(it.x2), float(it.y2)))
-        out.append(self.path(it, segs, layer, s, element=("line", it.x1, it.y1, it.x2, it.y2)))
+        width = s.width if s.width is not None else self.sw
+        size = max(width * 6, self.d.font * 0.6)  # an arrowhead's length
+        a = arrow_shaft(it, size)
+        segs = (("M", float(a.x1), float(a.y1)), ("L", float(a.x2), float(a.y2)))
+        out.append(self.path(it, segs, layer, s, element=("line", a.x1, a.y1, a.x2, a.y2)))
         self.gap_text(it, ((it.x1, it.y1), (it.x2, it.y2)), s, layer, out)
-        if it.arrow:
-            width = s.width if s.width is not None else self.sw
-            for head in arrowheads(it, max(width * 6, self.d.font * 0.6)):
-                out.append(PathOp(polyline(head, closed=True), layer, fill=s.stroke, source=it,
-                                  role="arrow"))  # fmt: skip
+        for head in arrowheads(it, size):
+            out.append(PathOp(polyline(head, closed=True), layer, fill=s.stroke, source=it,
+                              role="arrow"))  # fmt: skip
 
     def ring(self, it: Ring, layer: str, out: list) -> None:
         mid, band = (it.r_outer + it.r_inner) / 2, it.r_outer - it.r_inner
@@ -793,8 +795,11 @@ class _Lowering:
         shape's hatch and arrowheads, as one shape drawn in parts."""
         s = self.d.style(it, self.theme, state=self.state)
         closed = isinstance(it, (Rect, Circle, Polygon))
-        own, element = _segments(it)
-        points = shape_points(it)
+        width = s.width if s.width is not None else self.sw
+        size = max(width * 6, self.d.font * 0.6)  # an arrowhead's length
+        shaft = arrow_shaft(it, size) if isinstance(it, Line) else it
+        own, element = _segments(shaft)
+        points = shape_points(shaft)
         parts: list = []
         for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
             fill, opacity, stroke, width, dash, _ = self.look(layer_style(sym))
@@ -816,9 +821,8 @@ class _Lowering:
         if closed:
             self.hatch(it, s, layer, parts)
         if isinstance(it, Line) and it.arrow:
-            width = s.width if s.width is not None else self.sw
             tip = _top_stroke(s.symbol) or s.stroke
-            for head in arrowheads(it, max(width * 6, self.d.font * 0.6)):
+            for head in arrowheads(it, size):
                 parts.append(PathOp(polyline(head, closed=True), layer, fill=tip, source=it,
                                     role="arrow"))  # fmt: skip
         out.append(GroupOp("shape", tuple(parts), meta=getattr(it, "meta", NO_META),

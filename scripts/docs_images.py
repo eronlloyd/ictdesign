@@ -134,6 +134,7 @@ def files() -> dict[Path, bytes]:
             ("telecom-room", "telecom_room"),
             ("pon-neighborhood", "pon_neighborhood"),
             ("cable-tray", "cable_tray"),
+            ("power-cooling", "power_cooling"),
         ):
             guide = ROOT / "docs/resources/design-guides" / folder / "images"
             for name, data in example(f"guides/{script}.py").files().items():
