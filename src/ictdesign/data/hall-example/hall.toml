@@ -212,6 +212,30 @@ tray_tier = 2
 # heat_kw = {"GPU*" = 10, "*" = 5}          # airflow panels are laid for it; none when left out
 # busbar_mm = [300, 300]                    # the room's bonding busbar, to tie the grid to
 
+# To plan the hall's power and cooling, take the marks off these lines. Each pod keeps places for its
+# cooling units, and each row gets the busways its load needs. What is left out is assumed and listed.
+# [power]
+# rack_systems = {"GPU*" = "dgx-gb200"}     # cabinets that are a known system, for its load
+# it_kw = {"*" = 10}                        # the others; the first that fits counts
+# liquid_pct = {"*" = 0}                    # the share of that load the coolant takes
+# rise_c = 10                               # how much warmer the coolant comes back
+# positions = 12                            # the places each pod keeps; as many as it needs if left out
+
+# To run a service over the rows, take the marks off these lines, and repeat them for each: a coolant-supply
+# or coolant-return, an ac-busway, a dc-busbar or a power-tray.
+# [[service]]
+# kind = "coolant-supply"
+# back_mm = 850                             # its middle, behind the cabinets' front
+# elevation_mm = 2900                       # its underside
+# size = "dn150"
+# rows = "1-4, 9"                           # by number; the rows that use it when left out
+#
+# [[service]]
+# kind = "coolant-return"
+# back_mm = 1050
+# elevation_mm = 2900
+# size = "dn150"
+
 # To check the structural loads, take the marks off these lines. Each rating left out is assumed, and
 # going over an assumed one only warns. The spread and wheel ratings, distributed_kn_m2 and
 # rolling_kn, go under [room]. What rolls in is under [equipment].

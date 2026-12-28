@@ -114,6 +114,12 @@ def said(end: PhaseEnd) -> list[str]:
            f"{_many(end.new_cables, 'cable')}, {_many(len(end.trays), 'tray')}.",
            f"In place then: {numbered('pod', end.pods)}, {_many(end.cabinets, 'cabinet')}, "
            f"{_many(end.cables, 'cable')}."]  # fmt: skip
+    more = [f"{len(x):,} {one if len(x) == 1 else many}" for x, one, many in (
+                (end.services, "service over its rows", "services over its rows"),
+                (end.gear, "cooling unit or power rack", "cooling units and power racks"))
+            if x]  # fmt: skip
+    if more:
+        out.append(f"Also going in: {' and '.join(more)}.")
     if f := end.fullest:
         limit = "" if f.limit_pct is None else f", {fmt(f.limit_pct, 'limit_pct')} allowed"
         out.append(f"Fullest tray: {f.pathway}, tray tier {f.tier}, "
@@ -295,6 +301,13 @@ def _plan(d: Drawing, found: Buildout, end: PhaseEnd, at: Transform) -> None:
             look = {"fill": _LIVE if when < n else _NOW, "stroke": _INK, "width": 0.1}
         d.add(Rect(*box(r.box_mm), layer="cabinets", title=f"{rack_name(layout, r)}: {state}",
                    **look))  # fmt: skip
+    for g in found.made.served.gear if found.made.served else ():
+        when = found.of_gear[g.name]
+        state = "live" if when < n else "going in now" if when == n else "still empty"
+        look = {"fill": "#ffffff", "stroke": "#8a929d", "width": 0.1, "dash": True}
+        if when <= n:
+            look = {"fill": _LIVE if when < n else _NOW, "stroke": _INK, "width": 0.1}
+        d.add(Rect(*box(g.box_mm), layer="cabinets", title=f"{g.name}: {state}", **look))
     for w in layout.pathways:
         if (laid := found.of_tray.get(w.name, n + 1)) > n:
             continue

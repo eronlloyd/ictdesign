@@ -283,6 +283,9 @@ package covers.
 - [Open a hall in phases](open-a-hall-in-phases.md): say which pods of a planned hall go in when,
   then get the tray fills, the cables to buy, the power and the way in for each phase, and one plan
   of each side by side.
+- [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
+  keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
+  every hose, whip and bundle down to the cabinets.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
@@ -429,7 +432,8 @@ package covers.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included; the comments
-  as XFDF; and a design's own markups sent out on a PDF and read back.
+  as XFDF; what changed between two issues of a set; and a design's own markups sent out on a PDF
+  and read back.
 - [Check a marked-up PDF for redactions and pasted copies](pdf-integrity.md): redactions with the
   text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after
   signing, each found with its place on the sheet.

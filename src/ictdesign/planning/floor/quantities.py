@@ -28,7 +28,7 @@ containment, is in ``Quantities.notes``, so nothing is left out unsaid.
 44 × generic:basket-30x6-straight
 100 × generic:basket-24x6-straight
 >>> q.notes
-('The cables are not counted: give the hall\\'s bill of cables.',)
+("The cables are not counted: give the hall's bill of cables.",)
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ from ...data import by_slug
 from ...parts.prices import BomLine, PricedBom, PriceList, price_bom
 from ...pathways.assemblies import bom
 from ...pathways.components import carrier_of
+from ...pathways.services import service_parts
 from ...pathways.trapezes import fit_trapezes, is_over
 from ...precision import fmt
 from ...spaces.netbox import slugify
@@ -73,7 +74,7 @@ CABINETS, EQUIPMENT, TRAYS, FITTED, HARDWARE, CABLES = SECTIONS = (
 )  # fmt: skip
 LEVELS = {"element": TRAYS, "accessory": FITTED, "hardware": HARDWARE}
 COLUMNS = ("section", "part", "description", "for", "quantity", "unit")
-NOT_COUNTED = {"containment": "aisle containment", "service_runs": "busways and pipes",
+NOT_COUNTED = {"containment": "aisle containment",
                "devices": "cameras, access points and lights", "outlets": "outlets",
                "perforated": "perforated tiles", "bonding": "bonding"}  # fmt: skip
 
@@ -220,6 +221,8 @@ def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool =
             notes.append(f"{over} of {len(fitted)} trapezes are over a rating on the largest rods "
                          "and beam clamps here.")  # fmt: skip
     lines = [*_cabinets(layout), *_pathways(layout, hung)]
+    lines += [Quantity(LEVELS[level], part, name, n, unit)
+              for n, unit, part, name, level in service_parts(layout)]  # fmt: skip
     if cables is None:
         notes.append("The cables are not counted: give the hall's bill of cables.")
     else:
@@ -227,6 +230,8 @@ def quantities(layout: Layout, cables: CableBill | None = None, *, share: bool =
         notes += cables.notes()
     lines += _backboards(layout)
     left = [what for name, what in NOT_COUNTED.items() if getattr(layout, name)]
+    if any(k.kind in ("equipment", "electrical") for k in layout.floor.keepouts):
+        left.append("the equipment on the floor, such as cooling units")
     if layout.floor.structure.raised_floor_mm:
         left.append("the raised floor")
     if left:

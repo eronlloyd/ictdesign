@@ -113,8 +113,8 @@ The hose, whip and bundle sizes are stand-ins too. Give yours as `links`. What d
 >>> big = connect(room, links={"coolant": Link(od_mm=110, bend_radius_mm=440)})
 >>> for p in check_connections(big)[:2]:
 ...     print(p.message)
-No way was found from Row 1 coolant supply into A1: its openings are full, or something is in the way.
-No way was found from Row 1 coolant return into A1: its openings are full, or something is in the way.
+No way was found from Row 1 coolant supply into A1: something is in the way, or its bends have no room.
+No way was found from Row 1 coolant return into A1: something is in the way, or its bends have no room.
 ```
 
 ## Say where the cables go in
