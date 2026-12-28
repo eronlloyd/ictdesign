@@ -595,7 +595,7 @@ def apply_style(drawing: Drawing, sheet: StyleSheet,
         return out
 
     out = replace(drawing, items=walk(drawing.items, None), styles=styles)
-    if sheet.labels:
+    if sheet.labels or sheet.clear_labels:
         from .label_rules import label
 
         out = label(out, sheet.labels, data, scale=scale, clear=sheet.clear_labels)
