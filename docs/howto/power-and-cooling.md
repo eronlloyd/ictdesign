@@ -160,6 +160,20 @@ The hall's [list of parts](hall-netbox.md) counts what `supports()` picks:
 Without `hung=` it picks them itself, for beam clamps. `share=True` hangs what lines up from one trapeze, as
 `supports()` does.
 
+Give [the IFC model](ifc.md#the-ifc-model) the same trapezes, and it draws them with every rod at its own size.
+Without `hung=` it draws a separate 3/8 in trapeze for each tray and busway:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> model = ifc_model(plan.layout, hung=[t for t, _ in held])
+>>> for rod, n in sorted(Counter(e.name for e in model.elements if "rod" in e.name).items()):
+...     print(n, rod)
+68 Threaded rod, 1/2 in
+4 Threaded rod, 3/4 in
+706 Threaded rod, 3/8 in
+10 Threaded rod, 5/8 in
+```
+
 The weights leave out the tap boxes and the trays themselves, and the ratings need validation: use those of
 the busway, clamps and inserts you buy, and have the structural engineer confirm what hangs from the building.
 
