@@ -80,7 +80,7 @@ hubs](pon-neighborhood/images/network-levels.svg)](pon-neighborhood/index.md)
 
 ### [Designing cable pathways](cable-pathways/index.md)
 
-Tray, conduit and J-hooks, taught the same way: the same questions, the same obstacles and the same route, and how to
+Tray, conduit, J-hooks, fiber raceway and microducts, taught the same way: the same questions, the same obstacles and the same route, and how to
 change from one to another.
 
 [![A ladder and a line of J-hooks that change to conduits over a closed ceiling and back
@@ -97,10 +97,12 @@ again](cable-pathways/images/closed-ceiling.svg)](cable-pathways/index.md)
 - [J-hooks](cable-pathways/j-hooks/index.md): [every hook](cable-pathways/j-hooks/parts.md), [count and
   load](cable-pathways/j-hooks/sizing.md), [fasteners](cable-pathways/j-hooks/supports.md) and [why they can't climb a
   wall](cable-pathways/j-hooks/elevations.md).
+- [Fiber raceway](cable-pathways/raceway/index.md): [every part](cable-pathways/raceway/parts.md) of the two common kits, the
+  sizes, and the turns that are made.
 - [Microducts for blown fiber](cable-pathways/microducts/index.md): tubes laid once, and fiber blown through them later.
 - [What holds it all up](cable-pathways/ceilings.md): the structure, grids of strut and the ceilings makers sell.
-- One route three times: in [tray](cable-pathways/tray/full-route.md), [conduit](cable-pathways/conduit/full-route.md) and
-  [J-hooks](cable-pathways/j-hooks/full-route.md).
+- One route four times: in [tray](cable-pathways/tray/full-route.md), [conduit](cable-pathways/conduit/full-route.md),
+  [J-hooks](cable-pathways/j-hooks/full-route.md) and [raceway](cable-pathways/raceway/full-route.md).
 
 ### [Power and cooling for a dense hall](power-cooling/index.md)
 

@@ -1,10 +1,10 @@
 # Designing cable pathways
 
-Every cable needs something to lie in, run through or hang from. Above a ceiling that is one of three things: a **tray**, a
-**conduit** or a line of **J-hooks**. This guide teaches all three the same way, with the same questions, the same obstacles
+Every cable needs something to lie in, run through or hang from. Above a ceiling that is one of four things: a **tray**, a
+**conduit**, a line of **J-hooks**, or a **fiber raceway** for patch cords. This guide teaches all four the same way, with the same questions, the same obstacles
 and the same route, so that you can set them side by side. Then it joins them, because most real routes use more than one.
 
-Two more ride on these. **Microducts** are small empty tubes that fiber is blown through later, and they lie in a tray or a conduit
+A fifth rides on these. **Microducts** are small empty tubes that fiber is blown through later, and they lie in a tray or a conduit
 themselves. They have a part of their own, on the same topics and the same route.
 
 Everything is drawn and checked by code on the page, that you can run and change.
@@ -20,25 +20,25 @@ Everything is drawn and checked by code on the page, that you can run and change
    one guide line through them all.
 4. [What holds it all up](ceilings.md): the structure, grids of strut, and the structural ceilings makers sell.
 
-## The three parts, topic by topic
+## The parts, topic by topic
 
 Each part stands alone. Read down a column to learn one, or across a row to compare:
 
-| | Tray | Conduit | J-hooks |
-| --- | --- | --- | --- |
-| **Use cases, and which kind** | [Overview](tray/index.md), [choosing a tray](tray/choosing.md) | [Overview and types](conduit/index.md) | [Overview](j-hooks/index.md) |
-| **The basics** | [Fundamentals](tray/fundamentals.md) | [Overview](conduit/index.md) | [Overview](j-hooks/index.md) |
-| **Parts gallery** | [Every fitting](tray/fittings.md), [accessories](tray/accessories.md) | [Every part](conduit/parts.md) | [Every hook](j-hooks/parts.md) |
-| **Count, fill and load** | [Fill and load](tray/sizing.md) | [Fill and size](conduit/sizing.md) | [Count, load and distance](j-hooks/sizing.md) |
-| **Turns, and around a column** | [Turns](tray/turns.md) | [Turns and arrays](conduit/turns.md) | [Turns](j-hooks/turns.md) |
-| **Over, under and up a wall** | [Elevation](tray/elevations.md), [risers](tray/risers.md) | [Elevation and risers](conduit/elevations.md) | [Elevation and risers](j-hooks/elevations.md) |
-| **Branches, sizes and crossings** | [Widths](tray/widths.md), [waterfalls](tray/waterfalls.md) | [Boxes and branches](conduit/branches.md) | [Branches and tiers](j-hooks/branches.md) |
-| **Supports and strength** | [Supports](tray/details.md), [weight limits](tray/strength.md) | [Supports and movement](conduit/supports.md) | [Supports and fasteners](j-hooks/supports.md) |
-| **Walls, floors and firestop** | [Penetrations](tray/penetrations.md) | [Ends, walls and floors](conduit/penetrations.md) | [Walls and floors](j-hooks/penetrations.md) |
-| **Joints and bonding** | [Splicing and bonding](tray/splicing.md) | [Bonding](conduit/penetrations.md#bonding) | [Bonding](j-hooks/penetrations.md#bonding) |
-| **The same full route** | [In tray](tray/full-route.md) | [In conduit](conduit/full-route.md) | [In J-hooks](j-hooks/full-route.md) |
+| | Tray | Conduit | J-hooks | Fiber raceway |
+| --- | --- | --- | --- | --- |
+| **Use cases, and which kind** | [Overview](tray/index.md), [choosing a tray](tray/choosing.md) | [Overview and types](conduit/index.md) | [Overview](j-hooks/index.md) | [Overview](raceway/index.md) |
+| **The basics** | [Fundamentals](tray/fundamentals.md) | [Overview](conduit/index.md) | [Overview](j-hooks/index.md) | [Overview](raceway/index.md) |
+| **Parts gallery** | [Every fitting](tray/fittings.md), [accessories](tray/accessories.md) | [Every part](conduit/parts.md) | [Every hook](j-hooks/parts.md) | [Every part](raceway/parts.md) |
+| **Count, fill and load** | [Fill and load](tray/sizing.md) | [Fill and size](conduit/sizing.md) | [Count, load and distance](j-hooks/sizing.md) | [Size and supports](raceway/sizing.md) |
+| **Turns, and around a column** | [Turns](tray/turns.md) | [Turns and arrays](conduit/turns.md) | [Turns](j-hooks/turns.md) | [Turns](raceway/turns.md) |
+| **Over, under and up a wall** | [Elevation](tray/elevations.md), [risers](tray/risers.md) | [Elevation and risers](conduit/elevations.md) | [Elevation and risers](j-hooks/elevations.md) | [Level changes](raceway/turns.md) |
+| **Branches, sizes and crossings** | [Widths](tray/widths.md), [waterfalls](tray/waterfalls.md) | [Boxes and branches](conduit/branches.md) | [Branches and tiers](j-hooks/branches.md) | [Branches](raceway/turns.md) |
+| **Supports and strength** | [Supports](tray/details.md), [weight limits](tray/strength.md) | [Supports and movement](conduit/supports.md) | [Supports and fasteners](j-hooks/supports.md) | [Supports](raceway/sizing.md) |
+| **Walls, floors and firestop** | [Penetrations](tray/penetrations.md) | [Ends, walls and floors](conduit/penetrations.md) | [Walls and floors](j-hooks/penetrations.md) | [Joints and penetrations](raceway/joints.md) |
+| **Joints and bonding** | [Splicing and bonding](tray/splicing.md) | [Bonding](conduit/penetrations.md#bonding) | [Bonding](j-hooks/penetrations.md#bonding) | [Joints](raceway/joints.md) |
+| **The same full route** | [In tray](tray/full-route.md) | [In conduit](conduit/full-route.md) | [In J-hooks](j-hooks/full-route.md) | [In raceway](raceway/full-route.md) |
 
-[Planning the route](tray/planning.md) is in the tray's part, and holds for all three.
+[Planning the route](tray/planning.md) is in the tray's part, and holds for them all.
 
 ### Microducts for blown fiber
 

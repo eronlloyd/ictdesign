@@ -133,7 +133,7 @@ def files() -> dict[Path, bytes]:
             ("gb300-cluster", "gb300_cluster"),
             ("telecom-room", "telecom_room"),
             ("pon-neighborhood", "pon_neighborhood"),
-            ("cable-tray", "cable_tray"),
+            ("cable-pathways/tray", "cable_tray"),
             ("power-cooling", "power_cooling"),
         ):
             guide = ROOT / "docs/resources/design-guides" / folder / "images"

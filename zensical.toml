@@ -1038,6 +1038,14 @@ nav = [
           { "Walls, floors and bonding" = "resources/design-guides/cable-pathways/j-hooks/penetrations.md" },
           { "A full route, with every move" = "resources/design-guides/cable-pathways/j-hooks/full-route.md" },
         ] },
+        { "Fiber raceway" = [
+          "resources/design-guides/cable-pathways/raceway/index.md",
+          { "Every part" = "resources/design-guides/cable-pathways/raceway/parts.md" },
+          { "Size and supports" = "resources/design-guides/cable-pathways/raceway/sizing.md" },
+          { "Turns, level changes and branches" = "resources/design-guides/cable-pathways/raceway/turns.md" },
+          { "Joints and penetrations" = "resources/design-guides/cable-pathways/raceway/joints.md" },
+          { "A full route, with every move" = "resources/design-guides/cable-pathways/raceway/full-route.md" },
+        ] },
         { "Microducts for blown fiber" = [
           "resources/design-guides/cable-pathways/microducts/index.md",
           { "Every tube and fitting" = "resources/design-guides/cable-pathways/microducts/parts.md" },

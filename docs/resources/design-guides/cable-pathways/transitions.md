@@ -249,6 +249,13 @@ Route 1 breaks between T-1 after and H-1: they are 500 mm apart, and cables can 
 It also finds a pathway that has left the line, and a corner between two pathways, where nothing holds the cables to a bend. Draw the line
 through the pathways of one route only, and check the load on the hooks [on its own](j-hooks/sizing.md).
 
+## Tray to fiber raceway
+
+A trunk comes in on a tray and ends at a frame. From the frame on, its fibers are patch cords, and those run in a raceway. So the
+change is made **at the frame**, not in the air: the trunk drops from the tray to the back, and the cords leave the front by an
+exit of the raceway. Hang the raceway below the tray, where hands reach it, and size it for
+[the cords of every rack](raceway/sizing.md) and not for the trunks.
+
 ## Check each change
 
 | | Tray to conduit | Tray to J-hooks | J-hooks to conduit |

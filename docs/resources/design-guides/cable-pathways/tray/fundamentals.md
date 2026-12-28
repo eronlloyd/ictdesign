@@ -41,7 +41,7 @@ Wire mesh (basket) tray: [2, 4, 6, 8, 12, 16, 18, 20, 24, 30, 32, 36] in wide, [
 Fiber raceway: [2, 4, 6, 12, 24] in wide, [2, 4] in deep
 ```
 
-Fiber raceway is a plastic duct for patch cords and not a tray. It has [its own guide](../../../howto/fiber-raceway.md).
+Fiber raceway is a plastic duct for patch cords and not a tray. It has [a part of its own](../raceway/index.md).
 
 A 12 in ladder and a 12 in basket hold the same cables on paper. What sets them apart is the span, the turns
 and the bottom.

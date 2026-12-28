@@ -75,7 +75,7 @@ long run.
   rooms, and its junctions are square, so cables need spools or curved guides at them.
 - **Fiber raceway**, such as CommScope's FiberGuide or Panduit's FiberRunner, is a closed plastic trough with its own
   fittings, all made to keep fiber's bend radius. It is a system of its own:
-  see [Run patch cords in fiber raceway](../../../howto/fiber-raceway.md).
+  see [Designing with fiber raceway](../raceway/index.md).
 
 ---
 

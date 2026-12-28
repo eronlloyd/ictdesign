@@ -28,6 +28,11 @@ places where neither may go. So the question is asked again for each part of the
 5. **How many bends?** Many bends rule out conduit, or add a box for each two corners.
 6. **What does the owner's standard say?** Some allow no hooks at all, or no tray outside a telecom room. Ask first.
 
+## Patch cords between racks
+
+None of the three suits a loose patch cord. It sags between a ladder's rungs, a hook pinches it, and nobody can pull it out of
+a conduit. Give cords a closed plastic duct with its own exits over each rack: a [fiber raceway](raceway/index.md).
+
 ## Fiber that will keep growing
 
 If the answer to question 4 is *often*, and the cable is fiber between rooms or buildings, ask one more: **could the pathway be

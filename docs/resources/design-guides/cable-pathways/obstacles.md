@@ -25,6 +25,9 @@ side, all facing the same obstacle.
 | A ceiling with no room above it | A lower, wider tray | Several small conduits | Two lines of smaller hooks |
 | An open ceiling on show | A straight, painted tray | A neat array | Rarely the right answer |
 
+A [fiber raceway](raceway/index.md) meets them as a tray does, with one more limit: it turns only on
+[the elbows that are made](raceway/turns.md). It stops at a rated wall, and cords go on in a firestop device.
+
 Three rules hold for all of them:
 
 1. **Find them before the route is drawn.** [Planning the route](tray/planning.md) lists the drawings to collect.
