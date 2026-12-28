@@ -180,7 +180,8 @@ def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
     made
         The layout, from ``hall_results.finish``.
     share
-        Hang pathways that line up from shared trapezes (``pathways.trapezes``).
+        Hang pathways that line up from shared trapezes (``pathways.trapezes``). Each trapeze
+        is on the lightest rods and beam clamps that hold it, either way.
 
     Returns
     -------
@@ -189,15 +190,17 @@ def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
         device's is one line, and so are the pieces of all trays of one size.
     """
     from ...pathways.assemblies import occurrences
+    from ...pathways.trapezes import fit_trapezes
 
     built = _built(made)
+    held = [t for t, _ in fit_trapezes(built, share=share)]
     sizes = {f"pathway:{w.name}": f"{w.carrier or 'ladder'} tray {round(w.width_mm / in_to_mm(1))} "
              f"x {round(w.depth_mm / in_to_mm(1))} in"
              for w in built.pathways if not w.product}  # fmt: skip
     longest = sorted(sizes, key=len, reverse=True)  # so that Row 1 is not taken for Row 12
     lines: dict[str, list[Any]] = {}
     for quantity, unit, part, name, level in _bom(
-            [*occurrences(built, share=share), *_occurrences(hung(made))]):  # fmt: skip
+            [*occurrences(built, hung=held), *_occurrences(hung(made))]):  # fmt: skip
         if way := next((k for k in longest if part.startswith(f"{k}-")), ""):
             part = f"generic:{sizes[way].replace(' x ', 'x').replace(' ', '-')}{part[len(way) :]}"
             name = name.replace(way, sizes[way])

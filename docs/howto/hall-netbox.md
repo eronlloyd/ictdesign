@@ -47,15 +47,15 @@ Cabinets        16        each  generic-cabinet-42u-600x1070      MDA
 Pathway pieces  44        each  generic:basket-30x6-straight
 Pathway pieces  100       each  generic:basket-24x6-straight
 Pathway pieces  368       each  generic:basket-24x6-waterfall
-Accessories     240.2     m     generic:strut-41x41-12ga-slotted
-Accessories     751.3     m     generic:rod-3-8
 Accessories     540       each  generic:hold-down-clip
 Accessories     644       each  generic:basket-splice-kit
+Accessories     240.2     m     generic:strut-41x41-12ga-slotted
+Accessories     751.3     m     generic:rod-3-8
+Hardware        120       each  generic:basket-field-bend-kit
+Hardware        736       each  generic:waterfall-bolt
 Hardware        540       each  generic:beam-clamp-3-8
 Hardware        1,080     each  generic:hex-nut-3-8
 Hardware        1,080     each  generic:square-washer-3-8
-Hardware        120       each  generic:basket-field-bend-kit
-Hardware        736       each  generic:waterfall-bolt
 Cables          25,056    each  MPO cord, 5 m
 Cables          17,568    each  MPO cord, 10 m
 Cables          12,672    each  MPO cord, 20 m
@@ -123,15 +123,15 @@ generic-cabinet-42u-600x1070      368       each  1,000.00    368,000.00  USD
 generic:basket-30x6-straight      44        each  120.00      5,280.00    USD
 generic:basket-24x6-straight      100       each  100.00      10,000.00   USD
 generic:basket-24x6-waterfall     368       each
-generic:strut-41x41-12ga-slotted  240.2     m
-generic:rod-3-8                   751.3     m
 generic:hold-down-clip            540       each
 generic:basket-splice-kit         644       each
+generic:strut-41x41-12ga-slotted  240.2     m
+generic:rod-3-8                   751.3     m
+generic:basket-field-bend-kit     120       each
+generic:waterfall-bolt            736       each
 generic:beam-clamp-3-8            540       each
 generic:hex-nut-3-8               1,080     each
 generic:square-washer-3-8         1,080     each
-generic:basket-field-bend-kit     120       each
-generic:waterfall-bolt            736       each
 MPO cord, 5 m                     25,056    each  20.00       501,120.00  USD
 MPO cord, 10 m                    17,568    each
 MPO cord, 20 m                    12,672    each
@@ -139,7 +139,7 @@ MPO trunk, 10 m                   120       each
 MPO trunk, 20 m                   264       each
 MPO trunk, 40 m                   384       each
 Total: 884,400.00 USD, without the parts that have no price
-Note: 15 parts with no price in the list: generic:basket-24x6-waterfall; generic:strut-41x41-12ga-slotted; generic:rod-3-8; generic:hold-down-clip; generic:basket-splice-kit; generic:beam-clamp-3-8; generic:hex-nut-3-8; generic:square-washer-3-8; generic:basket-field-bend-kit; generic:waterfall-bolt; MPO cord, 10 m; MPO cord, 20 m; MPO trunk, 10 m; MPO trunk, 20 m; MPO trunk, 40 m.
+Note: 15 parts with no price in the list: generic:basket-24x6-waterfall; generic:hold-down-clip; generic:basket-splice-kit; generic:strut-41x41-12ga-slotted; generic:rod-3-8; generic:basket-field-bend-kit; generic:waterfall-bolt; generic:beam-clamp-3-8; generic:hex-nut-3-8; generic:square-washer-3-8; MPO cord, 10 m; MPO cord, 20 m; MPO trunk, 10 m; MPO trunk, 20 m; MPO trunk, 40 m.
 Written: budget.csv
 ```
 

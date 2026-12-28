@@ -10,6 +10,11 @@
 # carry, the most the tree may carry however many hooks it has, and the kind of
 # fastener it takes the place of.
 #
+# [[open]]: other supports of open cable (loops, U-hooks, double J-hooks, slings and bridle rings),
+# each under the slug of its product in data/pathway_components.toml: its width_in, the counts it is
+# listed for, its area_in2 where the maker gives one, and its load_lb with its own mounting. One
+# with no load_lb has none published.
+#
 # Eaton's and Panduit's pages were read through a text extractor. A project confirms every figure
 # against the product it buys (needs validation, pending).
 
@@ -272,3 +277,93 @@ tiers = 4
 load_lb_per_hook = 60
 most_lb = 180
 source = "nVent CADDY F1185B-NAEN (2018), p. 24, static load 2 (needs validation, pending)"
+
+[[open]]
+slug = "u-hook-8"
+name = "U-hook, 8 in"
+maker = "nvent"
+width_in = 8
+counts = { cat5e = 450, cat6 = 315, cat6a = 215 }
+area_in2 = 21
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 39, 47: CAT200CM. Page 39 lists 500 Cat 5e and 315 Cat 6, page 47 lists 450, 350 and 215 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)"
+
+[[open]]
+slug = "u-hook-12"
+name = "U-hook, 12 in"
+maker = "nvent"
+width_in = 12
+counts = { cat5e = 700, cat6 = 470, cat6a = 325 }
+area_in2 = 32
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 39, 47: CAT300CM. Page 39 lists 750 Cat 5e and 470 Cat 6, page 47 lists 700, 525 and 325 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)"
+
+[[open]]
+slug = "double-jhook-7"
+name = "Double J-hook, 7-1/4 in"
+maker = "nvent"
+width_in = 7.25
+counts = { cat5e = 70, cat6 = 50, cat6a = 30 }
+area_in2 = 3.16
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 40, 47: CAT100CM, both sides together. Page 40 lists 80 Cat 5e and 50 Cat 6, page 47 lists 70, 50 and 30 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)"
+
+[[open]]
+slug = "sling-6x4"
+name = "Adjustable cable sling, 6 x 4 in"
+maker = "nvent"
+width_in = 6
+counts = { cat5e = 425, cat6 = 265, cat6a = 210 }
+area_in2 = 20.43
+load_lb = 100
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 43-47: CAT425. Pages 43 to 46 list 425 Cat 5e and 265 Cat 6, page 47 lists 425, 325 and 210 Cat 6A, at 70 % fill: the lower of each is used. 100 lb on every mounting but the floor pedestal's (needs validation, pending)"
+
+[[open]]
+slug = "sling-6x4-pedestal"
+name = "Adjustable cable sling on a floor pedestal, 6 x 4 in"
+maker = "nvent"
+width_in = 6
+counts = { cat5e = 425, cat6 = 265, cat6a = 210 }
+area_in2 = 20.43
+load_lb = 50
+source = "nVent CADDY, F1185B-NAEN (2018), pp. 46-47: CAT425WMCD1B. Counts as for the other slings; 50 lb on a pedestal clamp (needs validation, pending)"
+
+[[open]]
+slug = "loop-2"
+name = "Cable loop, 2 in"
+maker = "arlington"
+width_in = 2
+counts = { cat5e = 60 }
+load_lb = 25
+source = "Arlington Industries, catalog page O-10, The Loop: TL20, 60 Cat 5 cables, load rating 25. The page prints no unit; a distributor lists it as 25 lb (needs validation, pending)"
+
+[[open]]
+slug = "loop-2-1-2"
+name = "Cable loop, 2-1/2 in"
+maker = "arlington"
+width_in = 2.5
+counts = { cat5e = 100 }
+load_lb = 25
+source = "Arlington Industries, catalog page O-10, The Loop: TL25, 100 Cat 5 cables, load rating 25. The page prints no unit; a distributor lists the 2 in size as 25 lb (needs validation, pending)"
+
+[[open]]
+slug = "loop-5"
+name = "Cable loop, 5 in"
+maker = "arlington"
+width_in = 5
+counts = { cat5e = 300 }
+load_lb = 75
+source = "Arlington Industries, catalog page O-10, The Loop: TL50, 300 Cat 5 cables, load rating 75. The page prints no unit; a distributor lists the 2 in size as 25 lb (needs validation, pending)"
+
+[[open]]
+slug = "bridle-ring-1-1-4"
+name = "Bridle ring, 1-1/4 in"
+maker = "eaton"
+width_in = 1.25
+load_lb = 15
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 175: bridle ring assemblies, static load. No cable count is given (needs validation, pending)"
+
+[[open]]
+slug = "bridle-ring-2"
+name = "Bridle ring, 2 in"
+maker = "eaton"
+width_in = 2
+load_lb = 15
+source = "Eaton, B-Line series fasteners catalog CA306002EN, p. 175: bridle ring assemblies, static load; a distributor lists 50 lb for the 2 in ring by itself. No cable count is given (needs validation, pending)"
