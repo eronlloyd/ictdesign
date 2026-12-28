@@ -1823,18 +1823,18 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                 beyond[id(vn)] = [(lk.arms[level.name][0],
                                    _chain_mm(_chain(shared, carriers[level.name][1])))]  # fmt: skip
             cut_nodes.append(vn)
-    offsets = _offset_adapters(layout, carriers)
-    for c in offsets:  # an adapter between raceways off each other's centerline cuts both back
-        for spot in {c.points[0][:2], *_ends_at(c)}:
-            vn = _Node(spot, c.points[0][2], joins(c.service))
-            fit[id(vn)] = (0.0, c.reach_mm)
-            cut_nodes.append(vn)
     foot_radius: dict[str, float] = {}
     for w in layout.pathways:
         if _rises(w, carriers):
             foot_radius[w.name] = radius = sweep_radius(w, *carriers[w.name])[0]
             vn = _Node(w.points[0], w.elevation_mm, w.service)
             fit[id(vn)] = (radius, radius + carriers[w.name][1].depth_mm / 2)
+            cut_nodes.append(vn)
+    offsets = _offset_adapters(layout, carriers)
+    for c in offsets:  # an adapter between raceways off each other's centerline cuts both back
+        for spot in {c.points[0][:2], *_ends_at(c)}:
+            vn = _Node(spot, c.points[0][2], joins(c.service))
+            fit[id(vn)] = (0.0, c.reach_mm)
             cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []

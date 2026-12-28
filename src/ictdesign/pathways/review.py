@@ -77,9 +77,8 @@ if TYPE_CHECKING:
     from .routing import CablePlan
     from .tray import LoadInput
 
-__all__ = ["Carried", "ConduitRoute", "HookRoute", "Issue", "RacewayRoute", "Route", "RouteError",
-           "TrayRoute",
-           "issue_table", "mark", "route"]  # fmt: skip
+__all__ = ["Carried", "ConduitRoute", "HookRoute", "Issue", "RacewayRoute", "Route",
+           "RouteError", "TrayRoute", "issue_table", "mark", "route"]  # fmt: skip
 
 Point = tuple[float, float]
 Point3 = tuple[float, float, float]
@@ -435,6 +434,25 @@ class TrayRoute(Route):
                 for w in self.pathways}  # fmt: skip
 
 
+def _raceways(r: Route, carried: Carried) -> list[Problem]:
+    """Raceway sizes, fittings and exits no one makes, and exits with too many cords."""
+    from .raceways import check
+
+    return [*check(r.layout, carried.plan)]
+
+
+@dataclass(frozen=True)
+class RacewayRoute(Route):
+    """A route of fiber raceway."""
+
+    family: ClassVar[str] = "raceway"
+    carriers: ClassVar[frozenset[str]] = frozenset(("raceway",))
+    checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
+        _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _raceways, _supports,
+        _firestop, _plan, _overloaded, _trapezes,
+    )  # fmt: skip
+
+
 def _cables(r: Route, carried: Carried) -> dict[str, Sequence[CableLine]]:
     return {n: lines for n, lines in carried.cables.items() if n in r.names}
 
@@ -524,25 +542,6 @@ class HookRoute(Route):
     carriers: ClassVar[frozenset[str]] = frozenset(("jhook",))
     checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
         _obstructed, _hooks, _firestop,
-    )  # fmt: skip
-
-
-def _raceways(r: Route, carried: Carried) -> list[Problem]:
-    """Raceway sizes, fittings and exits no one makes, and exits with too many cords."""
-    from .raceways import check
-
-    return [*check(r.layout, carried.plan)]
-
-
-@dataclass(frozen=True)
-class RacewayRoute(Route):
-    """A route of fiber raceway."""
-
-    family: ClassVar[str] = "raceway"
-    carriers: ClassVar[frozenset[str]] = frozenset(("raceway",))
-    checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
-        _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _raceways, _supports,
-        _firestop, _plan, _overloaded, _trapezes,
     )  # fmt: skip
 
 
