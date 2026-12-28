@@ -95,6 +95,7 @@ The riser has its own supports: struts fixed to the wall through the board.
 ```
 
 <!-- output: corner as telecom-room-riser.svg -->
+![Two sleeves in a floor, a ladder up a wall of plywood on two struts, and a bend onto the overhead run](images/telecom-room-riser.svg)
 
 On the plan the riser is a crossed box against the wall, with the board behind it:
 
@@ -104,6 +105,7 @@ On the plan the riser is a crossed box against the wall, with the board behind i
 ```
 
 <!-- output: plan as telecom-room-riser-plan.svg -->
+![The room's plan: the board along the west wall, two sleeves, and the ladder from its riser across the room](images/telecom-room-riser-plan.svg)
 
 ## Check it
 
