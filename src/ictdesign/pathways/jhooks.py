@@ -439,8 +439,8 @@ def check_open(slug: str, lines: Sequence[CableLine], spacing_m: float = SPACING
                                 "warning", one.source))  # fmt: skip
     elif one.load_kg is not None and kg > one.load_kg + EPS:
         problems.append(Problem("hook-load", f"{label}: {fmt(kg, 'kg')} of cable, over its "
-                                f"{fmt(one.load_kg, 'kg')} rating: bring the supports closer or add "
-                                "a parallel run.", (name,), source=one.source))  # fmt: skip
+                                f"{fmt(one.load_kg, 'kg')} rating: bring the supports closer or "
+                                "add a parallel run.", (name,), source=one.source))  # fmt: skip
     if spacing_m > MAX_SPACING_M + EPS:
         problems.append(Problem("hook-spacing", f"{name}: supports {fmt(spacing_m, 'm')} apart, "
                                 f"more than {MAX_SPACING_M:g} m.", (name,),
