@@ -19,6 +19,8 @@ unit, or MDU. [`pathways.mdu`](../../../../reference/pathways/mdu.md) lays it ou
 []
 >>> for riser in building.risers:
 ...     print(riser.name, riser.product.label, [len(o.tubes) for o in riser.openings])
+R1 Riser tube cable, 19-way 8.5/6 mm [8, 8]
+R2 Riser tube cable, 19-way 8.5/6 mm [8, 8]
 ```
 
 Two 19-ways, each for two floors. A fault in one leaves half the building on.
@@ -62,6 +64,9 @@ Now the wall. The tube comes over the ceiling, down through the top plate and ac
 >>> wall, holes = building.walls["102"]
 >>> for hole in holes:
 ...     print(f"{hole.member}: {hole.dia_mm:.1f} mm")
+stud 3: 25.4 mm
+stud 4: 25.4 mm
+top plate: 25.4 mm
 >>> def home(boards=""):
 ...     parts = mdu_elements(building, homes=("102",), slabs=False, boards=boards)
 ...     return [p for p in parts if p.key.startswith("framing") or p.key == "tube:D-102"]
@@ -81,6 +86,7 @@ Now the wall. The tube comes over the ceiling, down through the top plate and ac
 >>> from dataclasses import replace
 >>> from ictdesign.spaces.framing import check as check_holes
 >>> print(check_holes(wall, [replace(holes[0], off_mm=6)])[0].message)
+Partition 102, stud 3: the hole for D-102 is 25.7 mm from the edge, under 31.8 mm. Put a steel plate over it before the board goes on.
 ```
 
 ## Test it, then close the wall
@@ -110,6 +116,7 @@ blown out and the new one in, through the same tube:
 >>> for old, new in zip(schedule(before), schedule(after)):
 ...     if new != old:
 ...         print(f"{new[0]}: {new[2]}, {old[-1]} fibers, then {new[-1]}")
+R1:11 > D-203:1: Home 203, 4 fibers, then 12
 ```
 
 One line of the schedule changes. The wall, the box and the neighbors' fiber stay as they are.

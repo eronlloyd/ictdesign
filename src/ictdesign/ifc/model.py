@@ -2479,6 +2479,26 @@ def _racking_elements(layout: Layout, schema: str, down: float) -> list[Element]
 _WITHIN_MM = 100.0  # how far a vertical manager inside a rack stops from its floor and its top
 
 
+def _backboard_elements(layout: Layout, schema: str) -> list[Element]:
+    """Each sheet of the plywood on the walls (``spaces.backboards``)."""
+    out = []
+    for b in layout.backboards:
+        pre, obj = resolve(schema, "IfcCovering", "CLADDING", object_type="")
+        for i, p in enumerate(b.pieces, 1):
+            (ux, uy), (x, y) = b.way, b.start
+            shape = Geometry("box", (0.0, _r(-b.thick_mm), 0.0, _r(p.wide_mm), _r(b.thick_mm),
+                                     _r(p.high_mm)))  # fmt: skip
+            props = _pset("ICT_Backboard", ("Board", _label(b.name)), ("Sheet", _label(b.sheet)),
+                          ("FireRetardant", ("IfcBoolean", b.fire_retardant)),
+                          ("Painted", ("IfcBoolean", b.painted)))  # fmt: skip
+            out.append(Element(f"backboard:{b.name}:{i}", "IfcCovering", pre, obj,
+                               f"{b.name}, sheet {i}",
+                               _xyz(x + ux * p.along_mm, y + uy * p.along_mm, p.base_mm),
+                               _dir(ux, uy), geometry=(shape,), style="backboard",
+                               psets=(props,)))  # fmt: skip
+    return out
+
+
 def _service_elements(layout: Layout, schema: str) -> list[Element]:
     """Busways, busbars and pipes over the rows (``pathways.services``), what joins them to the
     cabinets (``pathways.connections``) and the openings those go in by."""
@@ -2720,6 +2740,7 @@ def ifc_model(
     contained, m.zones = _zone_elements(layout, schema)
     m.elements += contained + _racking_elements(layout, schema, _r(down or 0.0))
     m.elements += _service_elements(layout, schema)
+    m.elements += _backboard_elements(layout, schema)
     if bonding:
         m.elements += _jumpers(layout, schema)
     if raised_floor is not None:

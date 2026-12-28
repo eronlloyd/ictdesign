@@ -25,9 +25,7 @@ library finds the wall and fixes the riser to it with struts:
 ...     Pathway("High", ((4850, 1500), (7000, 1500)), 304.8, 3600, product=ladder),
 ... ]
 >>> sorted(round(p.points[0][2]) for p in components(room) if p.kind == "riser-support")
-[1011, 2990]
 >>> check_moves(room)
-[]
 >>> view = look(room, 30, 20)
 ```
 
@@ -62,7 +60,6 @@ cables have room to come out of the sleeves and onto the rungs:
 ...             product="generic:ladder-18x4", foot_mm=200)
 ... )
 >>> check(closet), check_moves(closet)
-([], [])
 >>> view = look(closet, 50, 20)
 ```
 
@@ -102,7 +99,6 @@ and below must leave along the same line:
 ... ]
 >>> for problem in check_moves(twisted):
 ...     print(problem.kind, problem.message)
-tray-twist Low meets High side on, so the riser between them would have to twist: turn one of them on its own level first.
 ```
 
 Make that turn on the level, before the riser or after it.
@@ -121,7 +117,6 @@ slab up, and the riser is fixed at each floor:
 ...     Pathway("Level 2", ((4000, 400), (7500, 400)), 304.8, 6900, product=ladder),
 ... ]
 >>> check_moves(floors)
-[]
 >>> view = look(floors, 20, 12)
 ```
 
@@ -135,7 +130,6 @@ Leave the opening out and the check says where the tray would hit the slab:
 >>> floors.floor.keepouts = [replace(slab, openings=())]
 >>> for problem in check_moves(floors):
 ...     print(problem.message)
-The riser of Level 1 and Level 2 passes Level 2 slab where it has no opening that clears the tray.
 ```
 
 ## Hold the cables

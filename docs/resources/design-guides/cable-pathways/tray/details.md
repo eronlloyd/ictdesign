@@ -27,14 +27,8 @@ What an arm holds depends on its length, so on the width of the tray:
 >>> from ictdesign.pathways.tray_supports import choose, spacing_m
 >>> for width_mm in (300, 600, 900):
 ...     print(width_mm, "mm:", choose("wall", width_mm, load_kg=200).name)
-300 mm: Wall arm, single strut
-600 mm: Wall arm, double strut
-900 mm: Wall arm, double strut
 >>> for slug in ("wall-arm-heavy", "wall-arm-braced", "center-hanger"):
 ...     print(slug, round(spacing_m(slug, 600, kg_per_m=75), 1), "m")
-wall-arm-heavy 4.0 m
-wall-arm-braced 9.7 m
-center-hanger 3.7 m
 ```
 
 The second list is how far apart each may be under a 600 mm tray of 75 kg/m. The tray's own span is often shorter, and the
@@ -56,7 +50,6 @@ shorter one wins. Both kinds in one room:
 ...         Pathway(name, line, width_mm, 2500, product=f"generic:ladder-{size}", held_by=held_by)
 ...     )
 >>> check(room)
-[]
 >>> model = ifc_model(room, detail="fine")
 >>> model.spaces = []
 >>> view = model_view(model, azimuth_deg=35, elevation_deg=20, labels=False)
