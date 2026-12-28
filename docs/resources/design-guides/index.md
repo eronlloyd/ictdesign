@@ -97,6 +97,8 @@ again](cable-pathways/images/closed-ceiling.svg)](cable-pathways/index.md)
 - [J-hooks](cable-pathways/j-hooks/index.md): [every hook](cable-pathways/j-hooks/parts.md), [count and
   load](cable-pathways/j-hooks/sizing.md), [fasteners](cable-pathways/j-hooks/supports.md) and [why they can't climb a
   wall](cable-pathways/j-hooks/elevations.md).
+- [Microducts for blown fiber](cable-pathways/microducts/index.md): tubes laid once, and fiber blown through them later.
+- [What holds it all up](cable-pathways/ceilings.md): the structure, grids of strut and the ceilings makers sell.
 - One route three times: in [tray](cable-pathways/tray/full-route.md), [conduit](cable-pathways/conduit/full-route.md) and
   [J-hooks](cable-pathways/j-hooks/full-route.md).
 

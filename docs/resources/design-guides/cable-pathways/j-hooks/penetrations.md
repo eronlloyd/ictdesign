@@ -51,6 +51,8 @@ seal that opens and closes by itself, pays for itself in an office where cables 
 
 [Penetrations and firestop](../tray/penetrations.md) has the ratings, and what a listed system limits.
 
+The sleeves may be firestop devices instead: [compare the two](../tray/penetrations.md#stop-short-and-use-sleeves).
+
 ## Floors
 
 Cables go through a floor in a sleeve that stands a few inches above it, and are held by a grip or tied to a rack on both

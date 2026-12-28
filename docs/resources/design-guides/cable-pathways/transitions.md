@@ -174,6 +174,81 @@ Small conduits rise from the outlets to the tray or to the hooks. Each one ends 
 bushing, and turns toward the way the cables go. They are sized in
 [Size pathways for horizontal cables](../../../howto/horizontal-pathways.md).
 
+## One route through all of them: a guide line
+
+Each piece so far is a pathway of its own, and nothing joins a tray to the conduits that take over from it. To route cables from
+end to end, draw a guide line through them. It is a line of the design, like a centerline, and never a part: no drawing or bill of
+materials shows it.
+
+This route changes four times: tray, conduits over the lobby, tray, then J-hooks to the last cabinet.
+
+```pycon
+>>> from ictdesign.pathways import guide_lines
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> cables = [CableLine.of("cat6a", 60)]
+>>> first = Pathway("T-1", ((500, 1500), (10500, 1500)), 304.8, 2700, product="generic:ladder-12x4")
+>>> last = Pathway("H-1", ((10600, 1500), (15500, 1500)), 101.6, 2700, product="generic:jhook-4")
+>>> way = Layout(Floor("Level 1", rect(0, 0, 16000, 3000), ceiling_mm=3900, keepouts=[lobby]))
+>>> way.pathways += [*through_conduits(first, lobby.outline, cables, "emt-78").pathways, last]
+>>> cabinet = rack_type("generic-cabinet-42u-600x1070")
+>>> for name, x in (("A01", 1800), ("B01", 13800)):
+...     _ = way.place(Rack(cabinet, name=name), x, 965, facing="south")
+>>> line = guide_lines.draw(way, "Route 1", ((500, 1500), (15500, 1500)))
+>>> line.pathways
+('T-1', 'T-1 conduit-A1', 'T-1 conduit-A2', 'T-1 after', 'H-1')
+>>> guide_lines.check(way)
+[]
+```
+
+The routing engine now takes cables across each gap, as long as it is 6 in or less:
+
+```pycon
+>>> from ictdesign.routing import build
+>>> from ictdesign.routing.assign import Request, assign
+>>> graph = build(way)
+>>> five = CableLine.of("cat6a", 5)
+>>> bundles = [Request(f"Bundle {n}", "rack:A01", "rack:B01", five) for n in range(1, 13)]
+>>> done = assign(graph, way, bundles, standard="nec")
+>>> all(placed.route for placed in done.placed)
+True
+>>> print(f"{done.placed[0].route.length_mm / 1000:.1f} m")
+13.5 m
+>>> fullest = {}
+>>> for fill in done.fills:
+...     fullest[fill.pathway] = max(fill.fill_pct, fullest.get(fill.pathway, 0))
+>>> for name in line.pathways:
+...     print(f"{name}: {fullest[name]:.0f}% full")
+T-1: 9% full
+T-1 conduit-A1: 24% full
+T-1 conduit-A2: 24% full
+T-1 after: 9% full
+H-1: 61% full
+```
+
+The two conduits share the cables, and each pathway is held to its own limit: the tray and the conduits by area, the hooks by the count
+they are listed for, where 100% is all of it.
+
+```pycon
+>>> from ictdesign.routing.views import iso
+>>> routed = iso(graph, [done.placed[0].route, done.placed[-1].route], layout=way, marks=False)
+```
+
+<!-- output: routed as guide-line.svg -->
+![Two bundles in three dimensions, from one cabinet to the other, along a tray, through a conduit each, a tray again and J-hooks](images/guide-line.svg)
+
+Move the hooks half a meter away, and the check says where the route no longer holds together:
+
+```pycon
+>>> from dataclasses import replace
+>>> way.pathways[-1] = replace(last, points=((11000, 1500), (15500, 1500)))
+>>> for problem in guide_lines.check(way):
+...     print(problem.message)
+Route 1 breaks between T-1 after and H-1: they are 500 mm apart, and cables can cross 152 mm at most.
+```
+
+It also finds a pathway that has left the line, and a corner between two pathways, where nothing holds the cables to a bend. Draw the line
+through the pathways of one route only, and check the load on the hooks [on its own](j-hooks/sizing.md).
+
 ## Check each change
 
 | | Tray to conduit | Tray to J-hooks | J-hooks to conduit |

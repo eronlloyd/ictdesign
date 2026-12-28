@@ -52,6 +52,7 @@ hole. Its system has a collar that closes the hole as the pipe goes.
 
 A row of short conduits through a wall is the usual way to take a tray's cables through it. Count them as
 [the transitions](../transitions.md) do, and add spares. Each has a bushing on both ends, and a bond to the tray.
+[Stop short, and use sleeves](../tray/penetrations.md#stop-short-and-use-sleeves) draws them, beside the firestop devices that take their place.
 
 ## Floors
 

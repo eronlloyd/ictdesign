@@ -990,6 +990,7 @@ nav = [
         { "Choosing between them" = "resources/design-guides/cable-pathways/choosing.md" },
         { "Common obstacles" = "resources/design-guides/cable-pathways/obstacles.md" },
         { "Transitions" = "resources/design-guides/cable-pathways/transitions.md" },
+        { "What holds it all up" = "resources/design-guides/cable-pathways/ceilings.md" },
         { "Cable tray" = [
           "resources/design-guides/cable-pathways/tray/index.md",
           { "Cable tray fundamentals" = "resources/design-guides/cable-pathways/tray/fundamentals.md" },
@@ -1034,6 +1035,13 @@ nav = [
           { "Supports and fasteners" = "resources/design-guides/cable-pathways/j-hooks/supports.md" },
           { "Walls, floors and bonding" = "resources/design-guides/cable-pathways/j-hooks/penetrations.md" },
           { "A full route, with every move" = "resources/design-guides/cable-pathways/j-hooks/full-route.md" },
+        ] },
+        { "Microducts for blown fiber" = [
+          "resources/design-guides/cable-pathways/microducts/index.md",
+          { "Every tube and fitting" = "resources/design-guides/cable-pathways/microducts/parts.md" },
+          { "Size, fill and distance" = "resources/design-guides/cable-pathways/microducts/sizing.md" },
+          { "Turns, joints, walls and floors" = "resources/design-guides/cable-pathways/microducts/paths.md" },
+          { "A full route, with fiber from outside" = "resources/design-guides/cable-pathways/microducts/full-route.md" },
         ] },
       ] },
       { "Power and cooling for a dense hall" = [

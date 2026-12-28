@@ -14,6 +14,61 @@ Put supports no farther apart than the tray's rating, and no farther apart than 
   [Hang trays on trapezes](../../../../howto/pathway-assemblies.md) checks each one, and
   [weight limits](strength.md) works out how far apart they may be.
 
+## When there is no room for a trapeze
+
+A trapeze takes two rods and closes both sides of the tray. Two others leave a side open:
+
+- **A wall arm**, for a tray that runs along a wall.
+- **A center hanger**, one rod through the middle of the tray with a short strut under it. Cable can be laid in from both sides.
+
+What an arm holds depends on its length, so on the width of the tray:
+
+```pycon
+>>> from ictdesign.pathways.tray_supports import choose, spacing_m
+>>> for width_mm in (300, 600, 900):
+...     print(width_mm, "mm:", choose("wall", width_mm, load_kg=200).name)
+300 mm: Wall arm, single strut
+600 mm: Wall arm, double strut
+900 mm: Wall arm, double strut
+>>> for slug in ("wall-arm-heavy", "wall-arm-braced", "center-hanger"):
+...     print(slug, round(spacing_m(slug, 600, kg_per_m=75), 1), "m")
+wall-arm-heavy 4.0 m
+wall-arm-braced 9.7 m
+center-hanger 3.7 m
+```
+
+The second list is how far apart each may be under a 600 mm tray of 75 kg/m. The tray's own span is often shorter, and the
+shorter one wins. Both kinds in one room:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> from ictdesign.pathways.tray_supports import check
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> room = Layout(Floor("TR", rect(0, 0, 5000, 3600), ceiling_mm=3300))
+>>> for name, y, width_mm, size, held_by in (
+...     ("T-1", 230, 304.8, "12x4", "wall-arm-braced"),
+...     ("T-2", 1800, 609.6, "24x4", "center-hanger"),
+... ):
+...     line = ((400, y), (4600, y))
+...     room.pathways.append(
+...         Pathway(name, line, width_mm, 2500, product=f"generic:ladder-{size}", held_by=held_by)
+...     )
+>>> check(room)
+[]
+>>> model = ifc_model(room, detail="fine")
+>>> model.spaces = []
+>>> view = model_view(model, azimuth_deg=35, elevation_deg=20, labels=False)
+```
+
+<!-- output: view as wall-arm-center-hanger.svg -->
+![A wide ladder on center hangers, one rod through its middle at each, and a narrow one on braced wall arms](images/wall-arm-center-hanger.svg)
+
+**Watch for:** a center hanger loaded on one side only. Its maker allows at most 60 % of the load on either side of the rod, so
+lay the cables evenly. [Hold trays from a wall or one rod](../../../../howto/tray-supports.md) has the parts and the checks.
+
+What the rods hang from is the next question: [what holds it all up](../ceilings.md).
+
 ## Room to work
 
 Leave about 12 in (300 mm) above a tray and one side free. Tray stacked two high needs that room between the

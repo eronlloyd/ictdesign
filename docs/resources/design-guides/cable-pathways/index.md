@@ -4,6 +4,9 @@ Every cable needs something to lie in, run through or hang from. Above a ceiling
 **conduit** or a line of **J-hooks**. This guide teaches all three the same way, with the same questions, the same obstacles
 and the same route, so that you can set them side by side. Then it joins them, because most real routes use more than one.
 
+Two more ride on these. **Microducts** are small empty tubes that fiber is blown through later, and they lie in a tray or a conduit
+themselves. They have a part of their own, on the same topics and the same route.
+
 Everything is drawn and checked by code on the page, that you can run and change.
 
 ![A ladder and a line of J-hooks change to conduits over a closed ceiling and back again, beside a conduit that runs straight through](images/closed-ceiling.svg)
@@ -13,7 +16,9 @@ Everything is drawn and checked by code on the page, that you can run and change
 1. [Choosing between tray, conduit and J-hooks](choosing.md): six questions, and the same cables three ways.
 2. [Common obstacles, worked through](obstacles.md): closed ceilings, ducts, beams, columns, walls, floors and more, each
    solved in all three.
-3. [Transitions](transitions.md): how many conduits carry a tray's cables across a closed ceiling, and back.
+3. [Transitions](transitions.md): how many conduits carry a tray's cables across a closed ceiling, and back, and
+   one guide line through them all.
+4. [What holds it all up](ceilings.md): the structure, grids of strut, and the structural ceilings makers sell.
 
 ## The three parts, topic by topic
 
@@ -35,10 +40,21 @@ Each part stands alone. Read down a column to learn one, or across a row to comp
 
 [Planning the route](tray/planning.md) is in the tray's part, and holds for all three.
 
+### Microducts for blown fiber
+
+| Topic | Page |
+| --- | --- |
+| **Use cases, and the words** | [Overview](microducts/index.md) |
+| **Parts gallery** | [Every tube and fitting](microducts/parts.md) |
+| **Count, fill and distance** | [Size, fill and distance](microducts/sizing.md) |
+| **Turns, branches, walls, floors and bonding** | [Turns, joints, walls and floors](microducts/paths.md) |
+| **The same full route** | [With fiber from outside](microducts/full-route.md) |
+
 ## Who it is for
 
-Designers who place pathways on a plan and answer for them later, and reviewers of their drawings. No other guide is needed
-first. To run the code, [install ictdesign](../../../intro/install.md).
+Anyone who has to place pathways on a plan and answer for them later, or review a drawing of them. Few people are taught this:
+most are sent into a building and learn it there. So nothing is assumed, and every word is explained where it first matters.
+No other guide is needed first. To run the code, [install ictdesign](../../../intro/install.md).
 
 ---
 

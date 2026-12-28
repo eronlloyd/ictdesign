@@ -85,6 +85,63 @@ FS-1: cable-tray, W-L-4xxx, F 2 h, in S-1
 In a category, `W-L` is a framed wall, `C-AJ` is concrete, floor or wall, and the 4000s are cable trays. The library names
 the category and never a maker's system. That choice, and its number on the drawing, are yours.
 
+## Stop short, and use sleeves
+
+For data cables this is the usual answer. The tray stops at the wall, the cables go through in **sleeves** or **firestop
+devices**, and the tray starts again.
+
+- A **sleeve** is a short conduit with a bushing on each end. It is sealed with firestop round the outside and inside it,
+  and the inside seal is opened and made again for each new cable.
+- A **firestop device** has the seal inside it, and it closes round the cables by itself. Several sit side by side behind one
+  plate. It costs more, and it saves a visit from the firestop crew at every change.
+
+Here are the full 12 in ladder's 339 cables through a wall, in each:
+
+```pycon
+>>> from ictdesign.pathways.sleeves import choose, openings_drawing, place
+>>> full = CableLine.of("cat6a", 339)
+>>> for name in ("conduit:emt-103", "sti-ez-path-33", "sti-ez-path-44", "hilti-cp-653-4in"):
+...     found = choose(name, [full])
+...     print(f"{name}: {found.ways}, each holds {found.each_holds[0]}")
+conduit:emt-103: 5, each holds 83
+sti-ez-path-33: 10, each holds 35
+sti-ez-path-44: 4, each holds 90
+hilti-cp-653-4in: 6, each holds 57
+```
+
+Ask for spare ways on the first day. A hole in a rated wall costs far more later:
+
+```pycon
+>>> wall = Layout(Floor("Corridor", rect(0, 0, 4000, 3000), ceiling_mm=3300))
+>>> where = dict(lines=[full], facing_deg=90, barrier_mm=150)
+>>> device = choose("sti-ez-path-44", [full], spare_ways=1)
+>>> pipes = choose("conduit:emt-103", [full], spare_ways=1)
+>>> wall.pathway_items += place(device, "FS-1", (2000, 1500), elevation_mm=2700, **where)
+>>> wall.pathway_items += place(pipes, "SL-1", (2000, 1500), elevation_mm=2350, **where)
+>>> openings = openings_drawing(wall.pathway_items)
+```
+
+<!-- output: openings as sleeve-openings.svg -->
+![The openings to cut, square to the wall: firestop devices side by side behind their plates, over a row of round holes for conduit sleeves](images/sleeve-openings.svg)
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.view import model_view
+>>> model = ifc_model(wall)
+>>> parts = [part for part in model.elements if part.key.startswith("sleeve:")]
+>>> closeup = model_view(
+...     replace(model, spaces=[], elements=parts), azimuth_deg=25, elevation_deg=20, labels=False
+... )
+```
+
+<!-- output: closeup as sleeve-model.svg -->
+![The same in three dimensions: firestop devices held between plates, over conduit sleeves with a bushing on each end](images/sleeve-model.svg)
+
+Count the devices from their maker's table for your cable, as `choose` does, and leave the listing to decide the rest: the wall,
+the opening and the fill have to be the ones that were tested. The tray's bond goes across the gap on a jumper.
+[Take cables through a wall](../../../../howto/cable-sleeves.md) has the parts list.
+
 ## Floors
 
 - The slab's opening needs room for the seal all round, so it is larger than the tray.

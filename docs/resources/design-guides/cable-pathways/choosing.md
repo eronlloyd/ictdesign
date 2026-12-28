@@ -28,6 +28,12 @@ places where neither may go. So the question is asked again for each part of the
 5. **How many bends?** Many bends rule out conduit, or add a box for each two corners.
 6. **What does the owner's standard say?** Some allow no hooks at all, or no tray outside a telecom room. Ask first.
 
+## Fiber that will keep growing
+
+If the answer to question 4 is *often*, and the cable is fiber between rooms or buildings, ask one more: **could the pathway be
+empty tubes?** [Microducts](microducts/index.md) go into the tray or the conduit once, and each new fiber cable is blown through
+without opening a ceiling.
+
 ## The same cables, three ways
 
 These carry the same Cat 6A cables, each within its own limit:
