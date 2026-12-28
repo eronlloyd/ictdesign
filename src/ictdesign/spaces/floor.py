@@ -530,11 +530,27 @@ class Problem(BaseProblem):
 _WARNINGS = ("grid", "pathway", "airflow", "derived-height")
 
 
+@dataclass(frozen=True, slots=True)
+class BuildingRoom:
+    """The building model a layout was planned in and which part of it: the ``file``'s name,
+    never its folder, the ``sha256`` of what was in it, and the ``story`` and ``room`` by name and
+    by id in the model. ``ifc.site`` gives it, ``planning.floor.recheck`` checks a layout against
+    a newer model by it."""
+
+    file: str
+    sha256: str = ""
+    story: str = ""
+    story_id: str = ""
+    room: str = ""  # "" for a whole story
+    room_id: str = ""
+
+
 @dataclass
 class Layout:
     """A floor with its spaces, placed racks, pathways and perforated tiles, and (from
     ``spaces.hall``) its aisle containment, coordination zones and the heights its checks
-    keep. ``check`` finds what does not fit; ``floor_plan`` draws it."""
+    keep. ``building`` says which model and room it was planned in, and ``mirrored_from`` the
+    layout it mirrors. ``check`` finds what does not fit; ``floor_plan`` draws it."""
 
     floor: Floor
     spaces: list[Space] = field(default_factory=list)
@@ -565,6 +581,8 @@ class Layout:
     racking: list[Racking] = field(default_factory=list)  # put up with pathways.racking.put_up
     service_runs: list[ServiceRun] = field(default_factory=list)  # busbars, pipes: over_row
     connections: list[Connection] = field(default_factory=list)  # pathways.connections.connect
+    building: BuildingRoom | None = None  # None: the room is made up, or drawn here
+    mirrored_from: str = ""  # the name of the layout it is the mirror image of
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else
@@ -728,7 +746,7 @@ class Layout:
 from .floor_capacity import Candidate, capacity, pack  # noqa: E402 (after the model they use)
 from .floor_plan import floor_plan  # noqa: E402 (as above)
 
-__all__ = ["LayoutError",
+__all__ = ["BuildingRoom", "LayoutError",
     "FACINGS", "SPACE_KINDS", "STATUSES", "Candidate", "Floor", "Grid", "Keepout", "Layout",
     "Pathway", "PlacedRack", "Problem", "RackGroup", "RackRole", "Space", "Structure",
     "capacity", "floor_plan", "pack", "polygon_area", "rect",

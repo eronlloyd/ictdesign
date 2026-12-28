@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/layout-1.schema.json",
   "title": "ictdesign layout, schema 1",
-  "description": "A floor with its spaces, placed racks, pathways and perforated tiles, and (from ``spaces.hall``) its aisle containment, coordination zones and the heights its checks keep. ``check`` finds what does not fit; ``floor_plan`` draws it.",
+  "description": "A floor with its spaces, placed racks, pathways and perforated tiles, and (from ``spaces.hall``) its aisle containment, coordination zones and the heights its checks keep. ``building`` says which model and room it was planned in, and ``mirrored_from`` the layout it mirrors. ``check`` finds what does not fit; ``floor_plan`` draws it.",
   "type": "object",
   "properties": {
     "format": {
@@ -224,6 +224,19 @@
       "items": {
         "$ref": "#/$defs/Connection"
       }
+    },
+    "building": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BuildingRoom"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mirrored_from": {
+      "type": "string"
     },
     "types": {
       "type": "object",
@@ -496,6 +509,35 @@
         "tag",
         "kind",
         "busbar"
+      ],
+      "additionalProperties": false
+    },
+    "BuildingRoom": {
+      "type": "object",
+      "title": "BuildingRoom",
+      "description": "The building model a layout was planned in and which part of it: the ``file``'s name, never its folder, the ``sha256`` of what was in it, and the ``story`` and ``room`` by name and by id in the model. ``ifc.site`` gives it, ``planning.floor.recheck`` checks a layout against a newer model by it.",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "story": {
+          "type": "string"
+        },
+        "story_id": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
       ],
       "additionalProperties": false
     },
