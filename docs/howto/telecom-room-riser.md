@@ -1,5 +1,5 @@
 ---
-index: 159
+index: 169
 group: "Pathways"
 summary: "the common telecom room entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard, and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D model and the parts."
 ---
