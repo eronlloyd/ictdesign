@@ -34,7 +34,7 @@ from ..cabling.cables import CableLine
 from ..draw import Circle, Dim, Drawing, Layer, Line, Polyline, Rect, Style, Text
 from ..draw.text import text_width
 from ..pathways.routing import bend_radius
-from .assign import _State
+from .assign import _carrier, _State
 from .branch_views import FLOW_COLORS, STATUS_COLORS, _packed
 from .branches import _judge, _key
 from .graph import RoutingError
@@ -353,7 +353,7 @@ def coil_piles(study: TrayStudy, spots: Sequence[CoilSpot], *,
     for g in groups:
         pathway, tier = g["where"]
         way = state._way(pathway)
-        if way.carrier == "conduit":
+        if _carrier(way) == "conduit":
             raise RoutingError(f"{pathway} is a conduit: no coil fits in it.")
         under: dict[str, int] = {}
         grip = 0.0

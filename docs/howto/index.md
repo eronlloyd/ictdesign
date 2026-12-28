@@ -94,6 +94,9 @@ package covers.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.
+- [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
+  conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
+  routed from end to end and each pathway held to its own limit.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.

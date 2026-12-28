@@ -43,7 +43,7 @@ from ..pathways.tray import STANDARDS
 from ..precision import EPS
 from ..spaces.hall import stacked
 from ..spaces.keys import rack_key, rack_name
-from .assign import _State
+from .assign import _carrier, _State
 from .branch_views import _FLAT, STATUS_COLORS, _fitting, _name, _plan_line, _ribbon, _straight
 from .branches import Branch, _judge, _key
 
@@ -223,7 +223,7 @@ def _limit_page(case: TrayCase, trays: list[_Tray]) -> _Page:
         most[load.assembly] += load.quantity
     for t in trays:
         way = next(w for w in study.layout.pathways if w.name == t.fill.pathway)
-        if way.carrier == "conduit":
+        if _carrier(way) == "conduit":
             continue
         own = study.assemblies[most.most_common(1)[0][0]].cable
         _, rule, target, _, _ = _judge(state, way.name, [own], STANDARDS[study.standard].target)
@@ -964,7 +964,7 @@ def _fixes(study: TrayStudy, t: _Tray, parts: list[_Part]) -> list[tuple[str, _T
 def _wider(study: TrayStudy, t: _Tray) -> tuple[str, float, float] | None:
     """The next tray width that would be enough, with its fill and share, by proportion."""
     way = next(w for w in study.layout.pathways if w.name == t.fill.pathway)
-    if way.carrier == "conduit" or not math.isfinite(t.share):
+    if _carrier(way) == "conduit" or not math.isfinite(t.share):
         return None
     steps = math.ceil(way.width_mm * t.share / 100 / _WIDTH_STEP_MM - EPS)
     wide = steps * _WIDTH_STEP_MM

@@ -51,6 +51,7 @@ if TYPE_CHECKING:  # typed here, imported where used: these modules import this 
     from ..pathways.connections import Connection
     from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
     from ..pathways.firestop import RatedBarrier
+    from ..pathways.guide_lines import GuideLine
     from ..pathways.services import ServiceRun
     from ..pathways.systems import PathwaySystem
     from ..routing.rules import Plenum
@@ -553,6 +554,7 @@ class Layout:
     barriers: list[RatedBarrier] = field(default_factory=list)
     plenums: list[Plenum] = field(default_factory=list)  # air-handling spaces
     systems: list[PathwaySystem] = field(default_factory=list)
+    guide_lines: list[GuideLine] = field(default_factory=list)  # pathways.guide_lines.draw
     bonding: list[Busbar | Bond] = field(default_factory=list)
     entrance: list[EntranceConduit | EntranceCable | Protector | Demarc] = field(
         default_factory=list

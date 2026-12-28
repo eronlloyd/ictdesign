@@ -15,6 +15,11 @@ them into a graph:
   the fitting's inside radius, so a turn is a property of the move a cable makes and not of
   the place (turn expansion);
 * a **riser** edge between the two vertical fittings of a change of level;
+* a **handoff** edge where a guide line (``pathways.guide_lines``) carries a route from the end
+  of one pathway to the start of the next with no fitting between them, from a tray to a conduit
+  for one: named ``handoff:<line>:<from>><to>``, on neither pathway. J-hooks on a guide line get
+  runs too, one for each leg, with a sweep at each corner; other J-hooks carry no route here
+  (``routing.horizontal`` does that);
 * **drop** edges from a pathway down to each rack it passes over (``spaces.routes.drops``),
   ending at the rack's node, named by its key (``rack:A01``), one for each way a cable can
   come along the pathway: a sweep off the run and across the tray in plan to a ``lip`` node at
@@ -59,7 +64,8 @@ from typing import Any
 
 from .. import precision
 from ..errors import ICTDesignError
-from ..pathways.components import SNAP_MM, Component, components, fitting_radius
+from ..pathways.components import SNAP_MM, Component, carrier_of, components, fitting_radius
+from ..pathways.guide_lines import Handoff, handoffs
 from ..spaces.floor import Keepout, Layout, polygon_area
 from ..spaces.keys import rack_key, rack_name
 from ..spaces.rack_views import frame
@@ -67,6 +73,8 @@ from ..spaces.routes import drops
 from ..units import in_to_mm
 
 ALGORITHM_VERSION = 12  # bumped whenever the same layout would give a different graph or route
+
+HOOK_SWEEP_MM = 304.8  # the bend of a bundle between the hooks at a corner: a design default
 
 Point3i = tuple[int, int, int]
 
@@ -92,7 +100,8 @@ class Node:
 @dataclass(frozen=True, slots=True)
 class Edge:
     """A way between two nodes, ``a`` and ``b`` (``a`` sorts first): ``kind`` is ``run``,
-    ``fitting``, ``riser`` or ``drop``; ``key`` is the component's key (the rack's for a drop).
+    ``fitting``, ``riser``, ``handoff`` or ``drop``; ``key`` is the component's key (the
+    rack's for a drop).
     ``length_mm`` is the cable's length along it, ``rise_mm`` how far it climbs or drops,
     ``turn_deg`` how far it turns and ``radius_mm`` the inside radius it turns round (0 for a
     square fitting, None when it does not turn), in ``plane`` ``plan`` or ``vertical``.
@@ -224,6 +233,8 @@ def inputs(layout: Layout) -> str:
         return json.dumps(said, sort_keys=True, default=repr)
 
     keep = [kept(k) for k in layout.floor.keepouts]
+    if layout.guide_lines:  # a layout with none keeps the stamp it had
+        facts["guide_lines"] = sorted(row(g) for g in layout.guide_lines)
     return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
                    "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
@@ -275,6 +286,14 @@ class _Builder:
         self.nodes[id_] = Node(id_, kind, _i(p), pathway)
         self.cells.setdefault(cell, []).append((tuple(p), id_))
         return id_
+
+    def find(self, p: tuple[float, float, float]) -> str | None:
+        """The node nearest ``p``, no more than SNAP_MM away."""
+        x, y, z = (math.floor(v / SNAP_MM) for v in p)
+        near = sorted((math.dist(p, q), nid)
+                      for i, j, k in itertools.product((-1, 0, 1), repeat=3)
+                      for q, nid in self.cells.get((x + i, y + j, z + k), ()))  # fmt: skip
+        return near[0][1] if near and near[0][0] <= SNAP_MM else None
 
     def edge(self, a: str, b: str, kind: str, key: str, length: float, **kw) -> None:
         if a == b:
@@ -484,6 +503,8 @@ def build(layout: Layout, *, system: str | None = None) -> Graph:
         if za < zb:  # too little height for two bends: the cable rolls over in one offset
             lows, highs = plan_ports.get(base + ":bottom", []), plan_ports.get(base + ":top", [])
             _offset(b, base, lows, highs, parts)
+    _hook_runs(layout, b, members)
+    _handoffs(layout, b, members)
     _drops(layout, b, parts, members)
     nodes = {k: b.nodes[k] for k in sorted(b.nodes)}
     tag = _risk_tagger(layout, parts)
@@ -596,6 +617,77 @@ def _members(layout: Layout, system: str | None) -> set[str] | None:
     return {told for told, name in display_names(layout).items() if name in given}
 
 
+def _hook_runs(layout: Layout, b: _Builder, members: set[str] | None) -> None:
+    """Add the runs of the J-hooks on a guide line, one for each leg. At a corner the bundle
+    sweeps from the last hook before it to the first one after, round ``HOOK_SWEEP_MM`` or what
+    the legs leave room for."""
+    on = {n for line in layout.guide_lines for n in line.pathways}
+    for w in {w.name: w for w in reversed(layout.pathways)}.values():
+        if (w.name not in on or w.service == "power" or carrier_of(w)[0] != "jhook"
+                or (members is not None and w.name not in members)):  # fmt: skip
+            continue
+        pts = [w.points[0], *(q for p, q in itertools.pairwise(w.points)
+                              if math.dist(p, q) > SNAP_MM)]  # fmt: skip
+        legs = [(p, _unit((q[0] - p[0], q[1] - p[1], 0.0)), math.dist(p, q))
+                for p, q in itertools.pairwise(pts)]  # fmt: skip
+        key, z = f"pathway:{w.name}", w.elevation_mm
+        begins = [b.node((*pts[0], z), f"{key}:1/a", "joint", w.name)]
+        ends = []
+        for k, ((_, u, m), (corner, v, n)) in enumerate(itertools.pairwise(legs), 1):
+            turn = math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1])))
+            back = min(HOOK_SWEEP_MM * math.tan(turn / 2), m / 2 - SNAP_MM, n / 2 - SNAP_MM)
+            p = (corner[0] - u[0] * back, corner[1] - u[1] * back, z)
+            q = (corner[0] + v[0] * back, corner[1] + v[1] * back, z)
+            ends.append(b.node(p, f"{key}:{k}/b", "joint", w.name))
+            begins.append(b.node(q, f"{key}:{k + 1}/a", "joint", w.name))
+            if turn < math.radians(1):
+                b.edge(ends[-1], begins[-1], "run", f"{key}:{k}", 2 * back, pathway=w.name)
+                continue
+            r = back / math.tan(turn / 2)
+            curve = [tuple((1 - t) ** 2 * i + 2 * (1 - t) * t * j + t * t * o
+                           for i, j, o in zip(p, (*corner, z), q, strict=True))
+                     for t in (s / 8 for s in range(9))]  # fmt: skip
+            b.edge(ends[-1], begins[-1], "fitting", f"fitting:{w.name}:sweep{k}", r * turn,
+                   pathway=w.name, turn_deg=round(math.degrees(turn)), radius_mm=math.floor(r),
+                   plane="plan", points=curve)  # fmt: skip
+        ends.append(b.node((*pts[-1], z), f"{key}:{len(legs)}/b", "joint", w.name))
+        for k, (one, two) in enumerate(zip(begins, ends, strict=True), 1):
+            b.edge(one, two, "run", f"{key}:{k}",
+                   math.dist(b.nodes[one].at, b.nodes[two].at), pathway=w.name)  # fmt: skip
+
+
+def _handoffs(layout: Layout, b: _Builder, members: set[str] | None) -> None:
+    """Add an edge for each place a guide line hands cables from one pathway to the next."""
+    heights = {w.name: w.elevation_mm for w in reversed(layout.pathways)}
+    for line in layout.guide_lines:
+        for h in handoffs(layout, line):
+            if members is not None and not {h.a, h.b} <= members:
+                continue
+            one, two = b.find((*h.start, heights[h.a])), b.find((*h.end, heights[h.b]))
+            if one is None or two is None:
+                continue  # an end cut back by a fitting, or a pathway that carries no telecom
+            p, q = b.nodes[one].at, b.nodes[two].at
+            points = _crossing(p, q, h)
+            b.edge(one, two, "handoff", f"handoff:{line.name}:{h.a}>{h.b}",
+                   sum(math.dist(u, v) for u, v in itertools.pairwise(points)),
+                   points=points)  # fmt: skip
+
+
+def _crossing(p: Point3i, q: Point3i, h: Handoff) -> list[tuple[float, ...]]:
+    """The way across a handoff: out of the one opening and into the other going the way each
+    pathway goes, and eased from one to the other between."""
+    pull = max(math.dist(p, q), 3.0 * SNAP_MM)
+    out, into = (*h.way_in, 0.0), (*h.way_out, 0.0)
+    points: list[tuple[float, ...]] = [p]
+    for k in range(1, 8):
+        t = k / 8
+        points.append(tuple(
+            (2 * t**3 - 3 * t**2 + 1) * a + (t**3 - 2 * t**2 + t) * pull * u
+            + (3 * t**2 - 2 * t**3) * c + (t**3 - t**2) * pull * v
+            for a, c, u, v in zip(p, q, out, into, strict=True)))  # fmt: skip
+    return [*points, q]
+
+
 def _drops(
     layout: Layout, b: _Builder, parts: list[Component], members: set[str] | None = None
 ) -> None:
@@ -627,7 +719,8 @@ def _drops(
             for heading, run in _headings(b, here, w.name, fitted):
                 _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
                           w.kind == "overhead", fall,
-                          _radius(fall, fall_radius), p.box_mm)  # fmt: skip
+                          _radius(fall, fall_radius), p.box_mm,
+                          hooks=carrier_of(w)[0] == "jhook")  # fmt: skip
 
 
 def _radius(fall: Component | None, usual_mm: float) -> float:
@@ -734,7 +827,8 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
               heading: tuple[float, float], run: float, vertical: float, overhead: bool,
               fall: Component | None, radius: float,
               box: tuple[float, float, float, float] = (-math.inf, -math.inf, math.inf,
-                                                        math.inf)) -> None:  # fmt: skip
+                                                        math.inf),
+              hooks: bool = False) -> None:  # fmt: skip
     """The way a cable coming along the pathway (``heading``) leaves it at node ``here`` for
     ``rack``: it sweeps off the run as it goes, never round a square corner.
 
@@ -743,23 +837,25 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
     when that is shorter, then straight on to the edge), onto the waterfall and down over its
     curve: two bends, joined at a ``lip`` node of its own. Coming straight on to a
     waterfall at the pathway's end it only bends over the curve. With no waterfall it bends
-    over the tray's square side (radius 0), which no cable may take. From under a raised floor
-    it sweeps up in free air (radius None), drawn round the room between the pathway and the
-    floor."""
+    over the tray's square side (radius 0), which no cable may take. From J-hooks
+    (``hooks``) it sweeps down in free air (radius None), and from under a raised floor up, drawn
+    round the room between the pathway and the floor."""
     hx, hy = heading
     name = f"{key}@{pathway}/{_bearing(heading)}"
     x, y, z = b.nodes[here].at
-    if not overhead:  # up from under the floor, in free air
-        r = min(max(-z, 0.0), vertical, run)
+    if not overhead or hooks:  # up from under the floor, or down from a hook, in free air
+        r = min(HOOK_SWEEP_MM if overhead else max(-z, 0.0), vertical, run)
+        up = -1 if overhead else 1
         start = _run_node(b, pathway, (x - hx * r, y - hy * r), name) if r else None
         if start is None:
             start, r = here, 0.0
         sx, sy, sz = b.nodes[start].at
-        arc = [(sx + hx * r * math.sin(t), sy + hy * r * math.sin(t), sz + r - r * math.cos(t))
+        arc = [(sx + hx * r * math.sin(t), sy + hy * r * math.sin(t),
+                sz + up * (r - r * math.cos(t)))
                for t in _quarter()]  # fmt: skip
-        up = (sx + hx * r, sy + hy * r, sz + vertical)
+        end = (sx + hx * r, sy + hy * r, sz + up * vertical)
         b.edge(start, rack, "drop", key, r * math.pi / 2 + vertical - r, pathway=pathway,
-               turn_deg=90, radius_mm=None, plane="vertical", points=[*arc, up],
+               turn_deg=90, radius_mm=None, plane="vertical", points=[*arc, end],
                rise_mm=round(vertical))  # fmt: skip
         return
     if fall is None:  # over the tray's square side

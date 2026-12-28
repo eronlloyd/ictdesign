@@ -56,7 +56,7 @@ from ..pathways import grips
 from ..pathways.tray import STANDARDS
 from ..spaces.floor import Layout
 from ..spaces.keys import find_rack, rack_key, rack_name
-from .assign import Assignment, Request, _State
+from .assign import Assignment, Request, _carrier, _State
 from .graph import Edge, RoutingError
 
 STATUSES = ("ok", "dense", "over")
@@ -442,7 +442,7 @@ def _judge(
     if grip_od_mm and limit:
         w = state._way(pathway)
         limit = min(limit, end_limit_pct(w.width_mm, w.depth_mm, grip_od_mm,
-                                         conduit=w.carrier == "conduit"))  # fmt: skip
+                                         conduit=_carrier(w) == "conduit"))  # fmt: skip
     goal = target * 100 if target and depth is not None else None
     deep = depth is not None and depth > state.max_depth_mm
     status = ("over" if fill > limit or deep
