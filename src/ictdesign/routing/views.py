@@ -4,12 +4,13 @@ isometric view that shows the heights a route climbs and drops through.
 
 import itertools
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from ..draw import Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Style, Text
+from ..draw.drawing import text_box
 from ..draw.text import text_width
-from ..precision import fmt
+from ..precision import EPS, fmt
 from ..spaces.floor import Layout
 from ..spaces.floor_plan import ROUTE_COLORS, floor_plan
 from .bends import BendPoint, bends
@@ -24,6 +25,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square": "#c92a2a",
                "free": "#868e96"}  # fmt: skip
+
+_Point = tuple[float, float]
 
 _GRAPH = "#868e96"
 _ISO = math.cos(math.radians(30)), math.sin(math.radians(30))
@@ -251,6 +254,53 @@ def _iso(p) -> tuple[float, float]:
     return (x - y) * _ISO[0], (x + y) * _ISO[1] - z
 
 
+def _name_runs(d: Drawing, names: Sequence[tuple[str, _Point, _Point]], size: float = 130) -> None:
+    """Name each run beside it, clear of the lines and of the other text drawn so far; where no
+    place along it is clear, in the one that touches the least."""
+    lines = [ab for it in d.items if isinstance(it, Polyline)
+             for ab in itertools.pairwise(it.points)]  # fmt: skip
+    lines += [((it.x1, it.y1), (it.x2, it.y2)) for it in d.items if isinstance(it, Line)]
+    taken = [_extent(it) for it in d.items if isinstance(it, Text)]
+    for text, (xa, ya), (xb, yb) in names:
+        best: tuple[int, Text] | None = None
+        for f in (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9):
+            x, y = xa + (xb - xa) * f, ya + (yb - ya) * f
+            falls = (xb - xa) * (yb - ya) >= 0  # to the right, so the room above is at its right
+            for dy, anchor in ((-size, "start" if falls else "end"),
+                               (size, "end" if falls else "start")):  # fmt: skip
+                t = Text(x, y + dy, text, size, anchor=anchor, style="graph-label")
+                x0, y0, x1, y1 = _extent(t)
+                box = (x0 - size / 4, y0 - size / 4, x1 + size / 4, y1 + size / 4)
+                hits = sum(_crosses(a, b, box) for a, b in lines) + 10 * sum(
+                    box[0] < q[2] and q[0] < box[2] and box[1] < q[3] and q[1] < box[3]
+                    for q in taken)  # fmt: skip
+                if best is None or hits < best[0]:
+                    best = (hits, t)
+            if best is not None and best[0] == 0:
+                break
+        if best is not None:
+            d.add(best[1])
+            taken.append(_extent(best[1]))
+
+
+def _extent(t: Text) -> tuple[float, float, float, float]:
+    xs, ys = zip(*text_box(t), strict=True)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _crosses(a: _Point, b: _Point, box: tuple[float, float, float, float]) -> bool:
+    """Whether the line from ``a`` to ``b`` passes through ``box`` (x0, y0, x1, y1)."""
+    lo, hi = 0.0, 1.0
+    for p, q, low, high in ((a[0], b[0], box[0], box[2]), (a[1], b[1], box[1], box[3])):
+        if abs(q - p) < EPS:
+            if not low <= p <= high:
+                return False
+            continue
+        t0, t1 = sorted(((low - p) / (q - p), (high - p) / (q - p)))
+        lo, hi = max(lo, t0), min(hi, t1)
+    return lo <= hi
+
+
 def iso(
     graph: Graph,
     routes: list[Route] | tuple[Route, ...] = (),
@@ -323,13 +373,12 @@ def iso(
             (xa, ya), (xb, yb) = _iso((n.at[0], n.at[1], 0)), _iso(n.at)
             d.add(Line(xa, ya, xb, yb, style="level"))
     labeled: set[str] = set()
+    names: list[tuple[str, _Point, _Point]] = []
     for e in sorted(graph.edges, key=lambda e: (-e.length_mm, e.key)):  # each pathway, once
         if e.kind == "run" and e.pathway not in labeled:
             labeled.add(e.pathway)
-            (xa, ya), (xb, yb) = _iso(e.points[0]), _iso(e.points[-1])
-            z = e.points[0][2]
-            d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 140, f"{e.pathway} · {z} AFF", 130,
-                       style="graph-label"))  # fmt: skip
+            names.append((f"{e.pathway} · {e.points[0][2]} AFF",
+                          _iso(e.points[0]), _iso(e.points[-1])))  # fmt: skip
     for e in graph.edges:
         if e.kind == "cabinet":  # to each port: drawn only where a route takes it
             continue
@@ -343,6 +392,7 @@ def iso(
     if marks:
         found = [(b, _iso(b.at)) for r in routes for b in bends(r, **judge)]
         _bend_marks(d, found, [tuple(_iso(p) for p in r.points()) for r in routes], 150, 60)
+    _name_runs(d, names)
     d.fit(margin=600)
     x, y, w, _ = d.view
     if routes:  # the routes' key in an open corner, clear of the drawing, else beside it

@@ -7,12 +7,15 @@ from dataclasses import replace
 import pytest
 
 from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import Text
+from ictdesign.draw.drawing import text_box
 from ictdesign.pathways.guide_lines import GuideLineError, check, draw, handoffs
 from ictdesign.pathways.transitions import hooks_along, through_conduits
 from ictdesign.routing import build
 from ictdesign.routing.assign import Request, assign
 from ictdesign.routing.graph import RoutingError
 from ictdesign.routing.search import shortest
+from ictdesign.routing.views import iso
 from ictdesign.serialize import from_dict, to_dict
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 from ictdesign.spaces.racks import Rack, rack_type
@@ -226,3 +229,15 @@ def test_what_makes_no_line():
     draw(lay, "R", TRAY.points)
     with pytest.raises(GuideLineError, match="already"):
         draw(lay, "R", TRAY.points)
+
+
+def test_names_in_the_isometric_view_keep_clear_of_each_other():
+    """Conduits a hand's width apart are named beside their own runs, not over one another."""
+    ways = [Pathway(f"Conduit {n}", ((0, 200 * n), (6000, 200 * n)), 78, 2700,
+                    product="conduit:emt-78") for n in (1, 2)]  # fmt: skip
+    layout = Layout(Floor("L1", rect(0, -1000, 7000, 3000)), pathways=ways)
+    names = [it for it in iso(build(layout)).items if isinstance(it, Text)]
+    assert sorted(n.text for n in names) == [f"Conduit {n} · 2700 AFF" for n in (1, 2)]
+    (ax, ay), (bx, by) = [[[p[i] for p in text_box(n)] for i in (0, 1)] for n in names]
+    apart = max(ax) < min(bx) or max(bx) < min(ax) or max(ay) < min(by) or max(by) < min(ay)
+    assert apart
