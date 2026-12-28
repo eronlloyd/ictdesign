@@ -76,6 +76,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fitted_racks.toml`](fitted_racks.md) | rack, option, place, module, patch | 18 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
+| [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 7 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
@@ -93,7 +94,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
-| [`microducts.toml`](microducts.md) | space, part | 7 |  |
+| [`microducts.toml`](microducts.md) | space, arrangement, look, part, box | 24 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`module_bays.toml`](module_bays.md) | module, bay, chassis, chassis_bay | 38 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |

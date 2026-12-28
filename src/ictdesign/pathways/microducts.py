@@ -60,19 +60,23 @@ class Spec:
     bend_unsupported_mm: float  # during installation
     swps_n: float  # safe working pull strength
     height_mm: float | None = None  # flat and web bundles
+    sheath_mm: float = 0.0  # its oversheath's thickness, with any armor's
 
 
 def _spec(od_in: float, weight_lb_per_ft: float, bend_sup_in: float, bend_unsup_in: float,
-          swps_lb: float, height_in: float | None = None) -> Spec:  # fmt: skip
+          swps_lb: float, height_in: float | None = None, sheath_in: float = 0.0,
+          ) -> Spec:  # fmt: skip
     """A bundle as published: inches, lb/ft and lb (force)."""
     return Spec(in_to_mm(od_in), lb_per_ft_to_kg_per_m(weight_lb_per_ft), in_to_mm(bend_sup_in),
                 in_to_mm(bend_unsup_in), lbf_to_n(swps_lb),
-                None if height_in is None else in_to_mm(height_in))  # fmt: skip
+                None if height_in is None else in_to_mm(height_in), in_to_mm(sheath_in),
+                )  # fmt: skip
 
 
 def _row_spec(row: dict[str, Any], od_key: str, height_in: float | None = None) -> Spec:
     return _spec(row[od_key], row["weight_lb_per_ft"], row["bend_supported_in"],
-                 row["bend_unsupported_in"], row["swps_lb"], height_in)  # fmt: skip
+                 row["bend_unsupported_in"], row["swps_lb"], height_in,
+                 row.get("oversheath_in", 0.0) + row.get("armor_in", 0.0))  # fmt: skip
 
 
 MICRODUCTS = {

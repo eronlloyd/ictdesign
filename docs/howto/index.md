@@ -86,6 +86,10 @@ package covers.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
+- [Put a microduct in every home of an apartment building](mdu-microducts.md): microducts through an
+  apartment building: riser tube cables opened on each floor, a tube through the open framing to
+  every home, the holes in the studs checked, and one home's fiber replaced after the walls are
+  closed
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it

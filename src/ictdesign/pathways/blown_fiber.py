@@ -34,6 +34,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from .. import data
@@ -53,7 +54,7 @@ from .microducts import (
 if TYPE_CHECKING:
     from ..routing.search import Route
 
-__all__ = ["BlownFiberError", "Tube", "Join", "Blown", "Network", "Path", "path", "paths",
+__all__ = ["BlownFiberError", "Stop", "Tube", "Join", "Blown", "Network", "Path", "path", "paths",
            "spares", "check", "schedule", "SCHEDULE_HEADER", "bom"]  # fmt: skip
 
 _JACKET_WORDS = {"hdpe": "HDPE", "lszh": "low-smoke"}  # the others go by their slug
@@ -76,10 +77,22 @@ def _parts() -> dict[str, dict[str, Any]]:
 
 
 @dataclass(frozen=True, slots=True)
+class Stop:
+    """A place a tube cable passes on its way, where its jacket is opened and some of its
+    microducts may leave it: how far it is from the tube cable's start, and its turns so far."""
+
+    place: str
+    at_m: float
+    turns_deg: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
 class Tube:
     """A tube cable, or a microduct by itself, from place ``a`` to place ``b``: its ``product``,
     its length, how far it turns in all and round what least radius, and the ``space`` it runs in
-    (``outdoor``, ``general``, ``riser`` or ``plenum``)."""
+    (``outdoor``, ``general``, ``riser`` or ``plenum``). ``stops`` are the places between, in
+    order, where it is opened. A microduct joined at one is cut there and leaves; the others go by
+    whole."""
 
     name: str
     product: Product
@@ -89,6 +102,7 @@ class Tube:
     space: str = "general"
     turns_deg: float = 0.0
     tightest_mm: float | None = None  # the least inside radius it turns round; None when unknown
+    stops: tuple[Stop, ...] = ()
 
     def __post_init__(self) -> None:
         if self.length_m <= 0:
@@ -99,6 +113,11 @@ class Tube:
             raise BlownFiberError(f"{self.name} has to run between two places.")
         if self.product.count != 1:
             raise BlownFiberError(f"{self.name}: name each of the {self.product.count} by itself.")
+        at = [0.0, *(s.at_m for s in self.stops), self.length_m]
+        if any(b - a < EPS for a, b in pairwise(at)):
+            raise BlownFiberError(f"{self.name}: give its stops in order, each between its ends.")
+        if len({self.a, self.b, *(s.place for s in self.stops)}) < len(at):
+            raise BlownFiberError(f"{self.name} passes each place once.")
 
     @classmethod
     def along(cls, name: str, product: Product, route: Route, *, a: str = "", b: str = "",
@@ -128,6 +147,11 @@ class Tube:
                    b or route.b.removeprefix("rack:"), route.length_mm / 1000, space,
                    float(sum(abs(deg) for _, deg, _ in route.turns)),
                    route.tightest_mm)  # fmt: skip
+
+    @property
+    def places(self) -> tuple[str, ...]:
+        """The places it reaches, in order."""
+        return self.a, *(s.place for s in self.stops), self.b
 
     @property
     def ways(self) -> range:
@@ -180,9 +204,9 @@ class Network:
                 raise BlownFiberError(f"“{j.part}” doesn't join microducts; use {able}.")
             for name, way in (j.a, j.b):
                 self._has(by_name, name, way)
-                if j.place not in (by_name[name].a, by_name[name].b):
+                if j.place not in by_name[name].places:
                     raise BlownFiberError(f"{name} doesn't reach {j.place}: it runs from "
-                                          f"{by_name[name].a} to {by_name[name].b}.")  # fmt: skip
+                                          f"{' to '.join(by_name[name].places)}.")  # fmt: skip
         for c in self.cables:
             self._has(by_name, *c.way)
 
@@ -234,6 +258,8 @@ def path(network: Network, way: Way) -> Path:
         met.setdefault((j.place, j.a), []).append((j.b, j))
         met.setdefault((j.place, j.b), []).append((j.a, j))
 
+    cut = _cuts(network)
+
     def follow(at: Way, place: str, seen: set[Way]) -> Iterator[tuple[Way, str, Join]]:
         while True:
             onward = next(((w, j) for w, j in met.get((place, at), ()) if w not in seen), None)
@@ -242,18 +268,26 @@ def path(network: Network, way: Way) -> Path:
             at, join = onward
             seen.add(at)
             t = tubes[at[0]]
-            place = t.b if place == t.a else t.a
+            place = cut[at].place if place == t.a else t.a
             yield at, place, join
 
     seen = {way}
     t = tubes[way[0]]
-    after = list(follow(way, t.b, seen))
+    after = list(follow(way, cut[way].place, seen))
     before = list(follow(way, t.a, seen))[::-1]
     ways = (*(w for w, _, _ in before), way, *(w for w, _, _ in after))
-    places = (*(p for _, p, _ in before), t.a, t.b, *(p for _, p, _ in after))
+    places = (*(p for _, p, _ in before), t.a, cut[way].place, *(p for _, p, _ in after))
     joins = (*(j for _, _, j in before), *(j for _, _, j in after))
-    return Path(ways, places, joins, float(sum(tubes[n].length_m for n, _ in ways)),
-                sum(tubes[n].turns_deg for n, _ in ways))  # fmt: skip
+    return Path(ways, places, joins, float(sum(cut[w].at_m for w in ways)),
+                sum(cut[w].turns_deg for w in ways))  # fmt: skip
+
+
+def _cuts(network: Network) -> dict[Way, Stop]:
+    """Where each microduct ends: the first stop it is joined at, or else its tube cable's end."""
+    met = {(j.place, w) for j in network.joins for w in (j.a, j.b)}
+    return {(t.name, n): next((s for s in t.stops if (s.place, (t.name, n)) in met),
+                              Stop(t.b, t.length_m, t.turns_deg))
+            for t in network.tubes for n in t.ways}  # fmt: skip
 
 
 def paths(network: Network) -> list[Path]:
@@ -311,8 +345,9 @@ def check(network: Network) -> list[Problem]:
     Returns
     -------
     list[Problem]
-        Of these kinds: ``tube-size``, ``tube-joined-twice``, ``tube-jacket``, ``tube-bend``,
-        ``gas-block``, ``tube-occupied``, ``path-broken``, ``jetting-fill`` and ``blown-length``.
+        Of these kinds: ``tube-size``, ``tube-joined-twice``, ``tube-cut``, ``tube-jacket``,
+        ``tube-bend``, ``gas-block``, ``tube-occupied``, ``path-broken``, ``jetting-fill`` and
+        ``blown-length``.
     """
     out: list[Problem] = []
     tubes = {t.name: t for t in network.tubes}
@@ -326,6 +361,10 @@ def check(network: Network) -> list[Problem]:
     out += [Problem("tube-joined-twice", f"{_w(w)} is joined {n} times at {place}: a microduct "
                     "goes on into one other.", (w[0],))
             for (place, w), n in used.items() if n > 1]  # fmt: skip
+    cut = _cuts(network)
+    out += [Problem("tube-cut", f"{_w(w)} is cut at {cut[w].place}, so it can't be joined at "
+                    f"{place} after it: join another microduct there.", (w[0],))
+            for place, w in used if place not in (tubes[w[0]].a, cut[w].place)]  # fmt: skip
     for p in paths(network):
         held = _in(network, p)
         if len(held) > 1:

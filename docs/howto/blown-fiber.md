@@ -24,7 +24,22 @@ outdoors. Here is a seven-way tube cable for a plenum, with a 3.9 mm cable in on
 ```
 
 <!-- output: cut as blown-fiber-section.svg -->
-![A tube cable cut across: one microduct in the middle and six around it, a cable at the bottom of the top one](images/blown-fiber-section.svg)
+![A tube cable cut across: one microduct in the middle and six around it in a rounded hexagon, with a cable in one of them](images/blown-fiber-section.svg)
+
+A tube cable isn't round. Its oversheath follows the tubes, so a seven-way is a rounded hexagon and a two-way
+an oval. The dashed circle is the diameter its maker gives, the one that counts in a tray or a conduit. Indoor
+tubes come in one color, so they are told apart by number. Outdoors they follow the fiber
+color code:
+
+```pycon
+>>> from ictdesign.pathways.blown_fiber_views import sections
+>>> shapes = sections(
+...     [Product.make("fp", ways, microduct="8.5-6") for ways in (2, 3, 4, 7, 12, 24)], columns=3
+... )
+```
+
+<!-- output: shapes as blown-fiber-shapes.svg -->
+![Six tube cables at one scale: an oval, a rounded triangle, a rounded square and three larger bundles, their tubes in the fiber color code](images/blown-fiber-shapes.svg)
 
 A cable is matched to its tube by diameter. Too large, and the air can't carry it; too small, and it
 buckles. The usual range is 50 to 75%:
@@ -57,6 +72,33 @@ Pull it round no less than 610 mm
 
 That bend radius is the one to watch. It is several times a patch cord's, and more than many tray fittings
 have. Check it before you choose the turns.
+
+## Lead some of the tubes elsewhere
+
+A tube cable can be opened anywhere along its way. Slit the oversheath back, cut the microducts that leave and
+lead them off. The others go by in one piece. `peel` does that to a run, and refuses a turn tighter than the
+microduct allows:
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> from ictdesign.ifc.tubes import tube_elements
+>>> from ictdesign.ifc.view import model_view
+>>> from ictdesign.pathways.tube_runs import TubeRun, peel
+>>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> outdoor = Product.make("fp", 7, microduct="8.5-6")
+>>> run = TubeRun("T1", outdoor, ((0, 0, 2700), (1200, 0, 2700)))
+>>> run, out = peel(run, 300, (2, 3), ((560, 0, 2700), (560, 0, 2200)))
+>>> [tube.name for tube in out]
+['T1:2', 'T1:3']
+>>> model = ifc_model(Layout(Floor("Run", rect(0, 0, 1200, 500))))
+>>> model.spaces, model.elements = [], tube_elements([run, *out])
+>>> opened = model_view(model, elevation_deg=30, labels=False)
+```
+
+<!-- output: opened as blown-fiber-opened.svg -->
+![An orange tube cable opened in the middle: two tubes turn down out of it and five go on](images/blown-fiber-opened.svg)
+
+[Put a microduct in every home of an apartment building](mdu-microducts.md) uses this on every floor.
 
 ## Join the path
 

@@ -10,52 +10,29 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from functools import cache
 
 from ..cabling.cables import FillError
-from ..draw import Circle, Drawing, Line, Style, Text
+from ..draw import Circle, Drawing, Line, Polygon, Style, Text
 from ..draw.text import text_width
-from ..precision import EPS, fmt
+from ..precision import fmt
 from .blown_fiber import Network, Path, _in, paths
 from .microducts import JACKETS, MICRODUCTS, Product
+from .tube_shapes import outline, places, tube_look
 
 __all__ = ["section", "sections", "diagram"]
 
 CABLE_COLORS = ("#1f6f8b", "#c2417f", "#e67700", "#6741d9", "#2b8a3e", "#c92a2a")
 
 
-@cache
-def _rings(n: int, most: int = 99) -> tuple[int, ...]:
-    """How ``n`` round tubes sit in rings about a center, the rings from the inside out, so that the
-    whole is as small as it can be."""
-    best: tuple[float, tuple[int, ...]] | None = None
-    for outer in range(min(n, most), 0, -1):
-        inner = _rings(n - outer, outer) if n > outer else ()
-        if (n > outer and not inner) or (outer == 1 and n > 1):
-            continue
-        rings = (*inner, outer)
-        size = _radii(rings)[-1]
-        if best is None or size < best[0] - EPS:
-            best = (size, rings)
-    return best[1] if best else ()
-
-
-def _radii(rings: tuple[int, ...]) -> list[float]:
-    """Each ring's radius, in tube diameters: its own tubes touch, and so do two rings."""
-    out: list[float] = []
-    for k in rings:
-        own = 0.5 / math.sin(math.pi / k) if k > 1 else 0.0
-        out.append(max(own, out[-1] + 1) if out else own)
-    return out
-
-
 def section(product: Product, *, cables: dict[int, float] | None = None) -> Drawing:
-    """A round tube cable cut across, to scale: its jacket and its microducts, each numbered.
+    """A tube cable cut across, to scale: its oversheath, tight round its microducts, and each of
+    those with its number, in its color and at its place in the bundle (``tube_shapes``). A dashed
+    circle is the outside diameter the maker gives, which a tray or a conduit has to take.
 
     Parameters
     ----------
     product
-        The tube cable: a round bundle or a single microduct.
+        The tube cable: a round or flat bundle, or a single microduct.
     cables
         The cables blown in: a microduct's number and the cable's outside diameter in mm.
 
@@ -68,12 +45,12 @@ def section(product: Product, *, cables: dict[int, float] | None = None) -> Draw
 
 
 def sections(products: Sequence[Product], *, columns: int = 4) -> Drawing:
-    """Several round tube cables cut across, side by side at one scale.
+    """Several tube cables cut across, side by side at one scale.
 
     Parameters
     ----------
     products
-        The tube cables: round bundles or single microducts.
+        The tube cables: round or flat bundles, or single microducts.
     columns
         How many go in a row.
 
@@ -90,14 +67,16 @@ def sections(products: Sequence[Product], *, columns: int = 4) -> Drawing:
 def _sections(
     products: Sequence[Product], cables: dict[int, float], *, columns: int, title: str
 ) -> Drawing:
-    if any(p.kind not in ("fp", "md") for p in products):
-        raise FillError("A section is drawn of a round tube cable or a single microduct.")
+    lines = [outline(p) for p in products]  # refuses a kind with no section
     most = max(p.size_mm[0] for p in products)
     d = Drawing(title=title)
     d.styles.update({
-        "jacket": Style(stroke="#343a40", fill="#dee2e6", width=most * 0.008, layer="tube/jacket"),
-        "tube": Style(stroke="#343a40", fill="#adb5bd", width=most * 0.004,
-                      layer="tube/microducts"),
+        "jacket": Style(stroke="#343a40", width=most * 0.004, layer="tube/jacket"),
+        "inside": Style(stroke="#343a40", fill="#ffffff", width=most * 0.002,
+                        layer="tube/jacket"),
+        "across": Style(stroke="#868e96", width=most * 0.003, dash=True, layer="tube/jacket"),
+        "tube": Style(stroke="#343a40", width=most * 0.004, layer="tube/microducts"),
+        "stripe": Style(stroke="#343a40", width=most * 0.001, layer="tube/microducts"),
         "bore": Style(stroke="#343a40", fill="#ffffff", width=most * 0.004,
                       layer="tube/microducts"),
         "cable": Style(stroke="#1f6f8b", fill="#1f6f8b", width=most * 0.002, layer="tube/cables"),
@@ -111,8 +90,14 @@ def _sections(
         row = products[start : start + columns]
         tall = max(p.size_mm[0] for p in row)
         for i, product in enumerate(row):
-            if product.kind == "fp":
-                d.add(Circle(i * most * 1.25, y, product.size_mm[0] / 2, style="jacket"))
+            if product.kind != "md":
+                x = i * most * 1.25
+                sheath = tube_look(product)[0]
+                inner = outline(product, inside=True)
+                d.add(Polygon(_moved(lines[start + i], x, y), fill=sheath, style="jacket"))
+                d.add(Polygon(_moved(inner, x, y), style="inside"))
+                if product.kind == "fp":
+                    d.add(Circle(x, y, product.size_mm[0] / 2, style="across"))
             cuts.append((product, i * most * 1.25, y))
             jacket = "" if alone or product.jacket == "hdpe" else JACKETS[product.jacket]
             ways = f"{product.ways}-way " if product.ways > 1 else ""
@@ -131,22 +116,39 @@ def _sections(
     return d
 
 
+def _moved(
+    line: Sequence[tuple[float, float]], dx: float, dy: float
+) -> tuple[tuple[float, float], ...]:
+    return tuple((x + dx, y + dy) for x, y in line)
+
+
 def _cut(d: Drawing, product: Product, cables: dict[int, float], cx: float, cy: float) -> None:
     size = MICRODUCTS[product.microduct]
-    rings = _rings(product.ways)
-    n = 0
-    for count, radius in zip(rings, _radii(rings), strict=True):
-        for i in range(count):
-            n += 1
-            a = 2 * math.pi * i / count - math.pi / 2
-            x, y = cx + radius * size.od_mm * math.cos(a), cy + radius * size.od_mm * math.sin(a)
-            d.add(Circle(x, y, size.od_mm / 2, style="tube"))
-            d.add(Circle(x, y, size.id_mm / 2, style="bore"))
-            held = cables.get(n)
-            if held:
-                d.add(Circle(x, y + (size.id_mm - held) / 2, held / 2, style="cable"))
-            else:
-                d.add(Text(x, y, str(n), size.id_mm * 0.45, style="note"))
+    for n, (dx, dy) in places(product).items():
+        x, y = cx + dx, cy + dy
+        color, stripe = tube_look(product, n)
+        d.add(Circle(x, y, size.od_mm / 2, fill=color, style="tube"))
+        if stripe:
+            fill = "#212529" if color.lower() == "#ffffff" else "#ffffff"
+            d.add(*(Polygon(_moved(s, x, y), fill=fill, style="stripe")
+                    for s in _stripes(size.od_mm / 2)))  # fmt: skip
+        d.add(Circle(x, y, size.id_mm / 2, style="bore"))
+        held = cables.get(n)
+        if held:
+            d.add(Circle(x, y + (size.id_mm - held) / 2, held / 2, style="cable"))
+        else:
+            d.add(Text(x, y, str(n), size.id_mm * 0.45, style="note"))
+
+
+def _stripes(r: float) -> list[tuple[tuple[float, float], ...]]:
+    """Three bars across a tube's wall, a third of a turn apart."""
+    out = []
+    for turn in (90, 210, 330):
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        out.append(tuple((c * u - s * v, s * u + c * v)
+                         for u, v in ((0.0, -r / 9), (r * 0.99, -r / 9), (r * 0.99, r / 9),
+                                      (0.0, r / 9))))  # fmt: skip
+    return out
 
 
 def diagram(network: Network, *, spare: bool = True) -> Drawing:
