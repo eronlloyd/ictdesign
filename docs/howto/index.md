@@ -233,6 +233,9 @@ package covers.
 - [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
   exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
   the next, and a list of what changed between two layouts.
+- [See what hangs over a row](overhead-section.md): a cut through a planned hall's row with every
+  tray, busway, pipe, trapeze, light and closed aisle over it at its height, the clear height under
+  them, and what runs into what.
 - [Start a hall from a short brief](hall-brief.md): the size of a room, its doors and a GPU system
   turned into the two files the hall planner reads, with every value nobody gave listed, its reason
   and who should confirm it.

@@ -63,7 +63,7 @@ from ..draw import (
     translate,
 )
 from ..errors import ICTDesignError
-from ..geometry.plan import bounding_box, boxes_overlap
+from ..geometry.plan import bounding_box, box_covered, boxes_overlap
 from ..precision import COINCIDENT_MM, fmt, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
@@ -289,19 +289,6 @@ def _z_overlap(a0: float, a1: float, b0: float, b1: float) -> bool:
     return min(a1, b1) - max(a0, b0) > COINCIDENT_MM
 
 
-def _covered(b: Box, boxes: list[Box]) -> bool:
-    """``b`` lies wholly within the union of ``boxes``: cut it at their edges, and every
-    piece's middle is inside one of them."""
-    xs = sorted({b[0], b[2], *(v for o in boxes for v in (o[0], o[2]) if b[0] < v < b[2])})
-    ys = sorted({b[1], b[3], *(v for o in boxes for v in (o[1], o[3]) if b[1] < v < b[3])})
-    for x0, x1 in itertools.pairwise(xs):
-        for y0, y1 in itertools.pairwise(ys):
-            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-            if not any(o[0] <= cx <= o[2] and o[1] <= cy <= o[3] for o in boxes):
-                return False
-    return True
-
-
 def _run_boxes(w: Pathway) -> list[Box]:
     """A pathway's segments as boxes grown across the run but not past its ends (``boxes()``
     also grows them along it, to close the corners)."""
@@ -507,7 +494,7 @@ def _check_zones(layout: Layout) -> list:
                 continue
             fits = [z.box for z in ict if z.z_min_mm <= w.elevation_mm
                     and w.elevation_mm + w.depth_mm <= z.z_max_mm]  # fmt: skip
-            inside = all(_covered(pb, fits) for pb in _run_boxes(w))
+            inside = all(box_covered(pb, fits) for pb in _run_boxes(w))
             if not inside:
                 out.append(Problem("zone", f"{w.name} is not wholly inside an ICT pathway zone."))
     return out
