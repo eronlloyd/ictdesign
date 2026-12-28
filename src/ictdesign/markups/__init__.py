@@ -18,6 +18,7 @@ punch list (#444).
   ``sample_pdf`` is a marked-up sheet with known contents.
 * ``xfdf``: ``read_xfdf`` and ``to_xfdf``, the comments of a PDF as a file of their own, and
   ``compare_xfdf`` with the PDF's.
+* ``setdiff``: ``diff_sets`` says what changed between two issues of a set, sheet by sheet.
 * ``design``: markups on a design itself (``DesignMarkup``), before there is a PDF to mark.
 * ``symbols``: the symbols, numbered labels and legend of what a count on a design counts.
 * ``outlets``: a count laid out over a room, and made into the real outlets it stands for.
@@ -56,6 +57,7 @@ from .read import (
     read_markups,
 )
 from .report import COLUMNS, punch_list, report_pdf, rows, summary, to_csv, to_json
+from .setdiff import Difference, SetDiff, SheetDiff, diff_sets
 from .store import FileRecord, Store, markup_from_json
 from .synth import Label, Synthetic, synth
 from .tamper import EDITS, Edit, Tampered, tamper
@@ -69,6 +71,7 @@ __all__ = [
     "KINDS", "add_markup", "label_pages", "sample_pdf",
     "XfdfChanges", "compare_xfdf", "read_xfdf", "to_xfdf",
     "find_flattened", "flatten",
+    "Difference", "SetDiff", "SheetDiff", "diff_sets",
     "Located", "locate", "read_part_map",
     "FileResult", "Run", "find_pdfs", "read_file", "scan",
     "FileRecord", "Store", "markup_from_json",

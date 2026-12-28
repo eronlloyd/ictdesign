@@ -79,7 +79,8 @@ def test_an_empty_hall_is_clear_to_the_ceiling():
 def test_the_lowest_thing_counts_where_it_hangs():
     room = hall(thing("duct", 900, 3000, 300, 300, 3100, 3500), services=[PIPE])
     got = heights(room)
-    assert got["Row 1"] == (500, "Row 1 coolant supply")  # 2,500 less the cabinet's 2,000
+    # 2,500 less the cabinet's 2,000, the strut and the ends of its rods
+    assert got["Row 1"] == (408.7, "Trapeze under Row 1 coolant supply")
     assert got["Row 2"] == (2000, "the ceiling")
     assert got["Cold aisle, Row 1 to Row 2"] == (3100, "duct 1")
 
@@ -200,7 +201,7 @@ def test_the_row_with_the_most_over_it_is_cut():
 
 def test_the_drawing_says_what_is_there_and_how_high():
     text = words(overhead_section(hall(services=[PIPE])))
-    for s in ("Row 1 coolant supply", "2500", "500 mm", "Cold aisle", "No problems found here"):
+    for s in ("Row 1 coolant supply", "2500", "409 mm", "Cold aisle", "No problems found here"):
         assert s in text
     assert "Problems here" not in text
 

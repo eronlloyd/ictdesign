@@ -21,12 +21,14 @@ beside the trays, the racking and the cabinets of its layout:
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from ...parts.assembly import AssemblyType, Line, Occurrence, PartType, Placement
 from ...parts.assembly import bom as _bom
+from ...pathways.services import service_parts
 from ...supports.poles import Pole, choose, poles
 from ...units import in_to_mm
 from .hang import Body, Spot, drop
@@ -36,6 +38,7 @@ if TYPE_CHECKING:
     from ...ifc.model import Element, IfcModel
     from ...spaces.floor import Layout
     from ...supports.frames import Frame
+    from ..power_cooling import Gear
     from .hall_results import Finished
 
 __all__ = ["Hung", "elements", "hung", "materials", "materials_by_phase", "model", "parts"]
@@ -47,6 +50,9 @@ _KINDS = {
                      "WIRELESSACCESSPOINT"),
     "light": ("Light", "IfcLightFixture", "DIRECTIONSOURCE", ""),
 }  # fmt: skip
+# what a cooling unit and a power rack are in a building model, and their look
+_GEAR = {"cdu": ("IfcHeatExchanger", "PLATE", "cooling"),
+         "power-rack": ("IfcTransformer", "RECTIFIER", "power")}  # fmt: skip
 _PLATE_MM = 150.0, 150.0, 10.0  # a pole's ceiling plate as drawn: the makers' sheets give no size
 _POLE_ANCHOR = PartType("generic:pole-anchor", "Anchor for a ceiling pole's plate", "anchor",
                         "hardware", source="Four a pole, as our default: the ceiling and the "
@@ -173,7 +179,8 @@ def _floor_parts(made: Finished) -> list[tuple[Any, ...]]:
 
 def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
     """The bill of materials of a hall but for its cabinets and cables: trays, supports, racking
-    and devices, and its raised floor and bonding grid if it has them.
+    and devices, its cooling units, power racks, busways, pipes, hoses and whips, and its raised
+    floor and bonding grid, if it has them.
 
     Parameters
     ----------
@@ -193,7 +200,9 @@ def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
 
 
 def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
-                       share: bool = False) -> list[list[tuple[Any, ...]]]:  # fmt: skip
+                       share: bool = False, gear: Mapping[str, int] | None = None,
+                       cabinets: Mapping[str, int] | None = None
+                       ) -> list[list[tuple[Any, ...]]]:  # fmt: skip
     """The bill of ``materials`` of each phase of a hall that opens in phases. A fitting or a
     support that several trays share goes in with the first of them, so that nothing is opened up
     again for a later one. Everything but the trays and what holds them goes in with phase 1.
@@ -203,11 +212,16 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
     made
         The layout, from ``hall_results.finish``.
     laid
-        The phase each tray is laid in, by its name; phase 1 for one that is left out.
+        The phase each tray, busway and pipe is laid in, by its name; phase 1 for one that is left
+        out.
     phases
         How many phases there are.
     share
         As for ``materials``.
+    gear
+        The phase of each cooling unit and power rack, by its name.
+    cabinets
+        The phase of each cabinet, by its name: its hose and its whips go in with it.
 
     Returns
     -------
@@ -235,7 +249,24 @@ def materials_by_phase(made: Finished, laid: Mapping[str, int], phases: int, *,
     counted[0] += _occurrences(hung(made))
     out = [_by_size(built, each) for each in counted]
     out[0] += _floor_parts(made)
+    for n, lines in enumerate(out, 1):
+        now = replace(made.layout, service_runs=[
+                          r for r in made.layout.service_runs if laid.get(r.name, 1) == n],
+                      connections=[c for c in made.layout.connections if n == max(
+                          laid.get(c.run, 1), (cabinets or {}).get(c.rack, 1))])  # fmt: skip
+        lines += service_parts(now)
+        lines += _gear_parts(g for g in _gear(made) if (gear or {}).get(g.name, 1) == n)
     return out
+
+
+def _gear(made: Finished) -> tuple[Gear, ...]:
+    return made.served.gear if made.served else ()
+
+
+def _gear_parts(gear: Iterable[Gear]) -> list[tuple[Any, ...]]:
+    """The cooling units and power racks, as lines of the bill."""
+    count = Counter((g.item.slug, g.item.name) for g in gear)
+    return [(n, "each", f"generic:{slug}", name, "element") for (slug, name), n in count.items()]
 
 
 def _by_size(built: Layout, counted: Iterable[Occurrence]) -> list[tuple[Any, ...]]:
@@ -357,7 +388,8 @@ def model(
     from ...pathways.trapezes import fit_trapezes
 
     devices, floor = hung(made), made.layout.floor
-    names = {h.name for h in devices}  # a light is a keepout of the layout too: draw it once
+    # a light and a cooling unit are keepouts of the layout too: draw each once, as what it is
+    names = {h.name for h in devices} | {g.name for g in _gear(made)}
     clear = replace(floor, keepouts=[k for k in floor.keepouts if k.name not in names])
     if made.raised:
         kw = {"raised_floor": made.raised.floor,
@@ -366,4 +398,25 @@ def model(
     if share:
         kw = {"hung": [t for t, _ in fit_trapezes(built, share=True)], **kw}
     m = ifc_model(built, schema=schema, **kw)
-    return replace(m, elements=[*m.elements, *elements(devices, schema=schema)])
+    return replace(m, elements=[*m.elements, *elements(devices, schema=schema),
+                                *_gear_elements(_gear(made), schema)])  # fmt: skip
+
+
+def _gear_elements(gear: Iterable[Gear], schema: str) -> list[Element]:
+    """The cooling units and power racks on the floor, each a box of its size."""
+    from ...ifc.mapping import resolve
+    from ...ifc.model import Element, Geometry
+
+    out = []
+    for g in gear:
+        cls, pre, look = _GEAR[g.item.kind]
+        pre, obj = resolve(schema, cls, pre, object_type="")
+        x0, y0, x1, y1 = g.box_mm
+        psets = (("ICT_FloorEquipment", (("Kind", ("IfcLabel", g.item.kind)),
+                                         ("Item", ("IfcLabel", g.item.name)),
+                                         ("Pod", ("IfcLabel", g.pod)),
+                                         ("Row", ("IfcLabel", g.row)))),)  # fmt: skip
+        box = Geometry("box", (0.0, 0.0, 0.0, x1 - x0, y1 - y0, g.item.size_mm()[1]))
+        out.append(Element(f"gear:{g.name}", cls, pre, obj, g.name, (x0, -y1, 0.0), tag=g.name,
+                           style=look, psets=psets, geometry=(box,)))  # fmt: skip
+    return out

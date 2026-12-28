@@ -70,7 +70,7 @@ length and not only at the cut:
 >>> clear = clear_heights(hall)
 >>> for c in sorted((c for c in clear if c.kind == "row"), key=lambda c: c.clear_mm)[:3]:
 ...     print(f"{c.place}: {c.clear_mm:g} mm under {c.lowest}")
-Row 7: 350 mm under Row 7 coolant return
+Row 7: 258.7 mm under Trapeze under Row 7 coolant supply and return
 Row 13: 608.7 mm under Trapeze under Row 13 tray
 Row 14: 608.7 mm under Trapeze under Row 14 tray
 ```

@@ -186,7 +186,7 @@ def punch_list(markups: list[Markup], width: int = 60) -> str:
 _FONT = "IBMPlexSans-Regular"
 
 
-def _reportlab():
+def _reportlab() -> None:
     try:
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont

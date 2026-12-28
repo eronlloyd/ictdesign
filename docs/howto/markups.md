@@ -1,7 +1,7 @@
 ---
 index: 180
 group: "Drawings and sheets"
-summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; the comments as XFDF; and a design's own markups sent out on a PDF and read back."
+summary: "the markups reviewers leave in Revu or Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups included; the comments as XFDF; what changed between two issues of a set; and a design's own markups sent out on a PDF and read back."
 ---
 
 # Turn a marked-up PDF into a punch list
@@ -262,6 +262,76 @@ $ ictutils markups set.pdf --open --xfdf open-comments.xfdf
 
 Revu's custom columns, a markup's layer and its exact look have no place in XFDF, so send the PDF itself when
 they matter.
+
+## Compare two issues of a set
+
+When a new issue of a set arrives, [`diff_sets`](../reference/markups/setdiff.md) says what changed since the last
+one. It takes any two PDFs, whatever program drew them, and compares how the sheets look. Here the second issue has
+another rack count, a new cooling unit and one more sheet:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Rect, Text
+>>> from ictdesign.draw.pdf import pdf_pages
+>>> from ictdesign.markups import diff_sets, page_png
+>>> def sheet(number, *items):
+...     drawing = Drawing(view=(0, 0, 279.4, 215.9), units="mm")
+...     border = Rect(10, 10, 259.4, 195.9, stroke="#000000", width=0.5)
+...     return drawing.add(border, Text(245, 195, number, 8), *items)
+>>> room = Rect(40, 40, 120, 90, stroke="#000000", width=0.7)
+>>> unit = Rect(180, 60, 40, 30, stroke="#000000", width=0.35)
+>>> first = pdf_pages([sheet("T-101", room, Text(100, 80, "2 RACKS", 6))])
+>>> second = pdf_pages(
+...     [
+...         sheet("T-101", room, Text(100, 80, "3 RACKS", 6), unit, Text(200, 75, "CRAC-1", 5)),
+...         sheet("T-102", Text(120, 100, "DETAILS", 6)),
+...     ]
+... )
+>>> found = diff_sets(first, second)
+>>> print(found.summary())
+Sheets: 1 changed, 1 added, 0 removed, 0 the same
+T-101: changed
+  1. Added: "CRAC-1"
+  2. Changed: "2 RACKS" to "3 RACKS"
+T-102: added
+>>> what_changed = page_png(found.pdf(), 0, dpi=80)
+```
+
+<!-- output: what_changed as markup-set-diff.png -->
+![Sheet T-101 with what both issues have in gray, the old rack count in blue, the new count and cooling unit in red, and a cloud around each change](images/markup-set-diff.png)
+
+`found.pdf()` has the sheets that differ. `found.marked()` is the new set itself with a cloud and a comment on each
+change, to work through in Revu, Acrobat or Open PDF Studio.
+
+Pages are paired by sheet number, so an inserted sheet doesn't throw off the rest. Where the PDF doesn't name its
+pages, the number is read from the title block, and pages with none are paired by their words. If sheets were
+renumbered, say so with `sheets={"T-101": "T-201"}`. A date that changes in every title block would mark every
+sheet as changed, so leave that place out with `ignore_mm`, measured from the top left corner, or from the right
+and bottom edges with a negative number:
+
+```pycon
+>>> diff_sets(first, second, ignore_mm=[(-60, -40, 60, 40)]).sheets[0].status
+'changed'
+```
+
+That list is for every sheet. To mask different places on different sheets, as many on each as you like, give them by
+sheet, with those for every sheet under an empty name:
+
+```pycon
+>>> masks = {"": [(-60, -40, 60, 40)], "T-101": [(80, 65, 40, 25), (175, 55, 50, 40)]}
+>>> diff_sets(first, second, ignore_mm=masks).sheets[0].status
+'same'
+```
+
+From the command line, `--ignore` can be repeated, with the sheet's name first for one sheet only:
+
+```console
+$ ictutils markups diff issue-1.pdf issue-2.pdf --pdf changes.pdf --marked issue-2-clouded.pdf
+$ ictutils markups diff issue-1.pdf issue-2.pdf --ignore=-60,-40,60,40 --ignore T-101:80,65,40,25 --csv changes.csv
+```
+
+It sees ink, not objects: a cabinet that moved shows as removed in one place and added in another. A plan that
+shifted on its sheet, or a scan, differs everywhere. For drawings made with this library,
+[`draw.diff`](../reference/draw/diff.md) compares the shapes themselves and can say what moved.
 
 ## Find flattened markups
 

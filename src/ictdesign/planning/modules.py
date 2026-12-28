@@ -251,7 +251,8 @@ class Network(Step):
     in rows in a main distribution area built in phase 1; and each compute rack's fibers,
     the strands from its nodes to the leaves. Where the generation has a fabric manager and
     the nodes fill their last SU, the manager takes one node's place, as NVIDIA's designs
-    do."""
+    do. A fabric larger than the generation's own tiers hold is extended
+    (``superpod(…, extend=True)``), and its values say so."""
 
     switches_per_rack: int | None = None
     switch_kw: float | None = None
@@ -266,7 +267,7 @@ class Network(Step):
         if row.get("management_links") and nodes % row["nodes_per_su"] == 0:
             nodes -= 1  # the fabric manager takes a node's place, as NVIDIA's designs do
         try:
-            t = superpod(req.system, nodes=nodes)
+            t = superpod(req.system, nodes=nodes, extend=True)
         except ValueError as exc:
             raise PlanningError(f"The {req.system} fabric cannot be built for {nodes} nodes: "
                                 f"{exc}") from None  # fmt: skip
@@ -278,6 +279,9 @@ class Network(Step):
         load = switches * kw / racks
         where = (f"Network: {switches} switches of the {req.system} fabric "
                  f"(network.rail.superpod, {nodes} nodes)")  # fmt: skip
+        if t.name.endswith("extended"):
+            where += ("; larger than its reference architecture, with SUs sharing spines in three "
+                      "tiers: for the network's designer to confirm")  # fmt: skip
 
         node_runs = [r for r in fiber_runs(t, by=lambda d: d.tier) if {r.a, r.b} ==
                      {"server", "leaf"}]  # fmt: skip

@@ -133,6 +133,26 @@ plane of eight rails, as its Table 4 has it: eight leaves and four spines an SU.
 
 ![The Vera Rubin NVL72 fabric at four SUs on two planes: each plane's spines, each SU's leaves in each plane, and the compute trays with a port in both](images/vera-rubin-fabric.svg)
 
+### Larger than the published sizes
+
+Each generation's tiers hold only so many SUs: eight of DGX B200, sixteen of GB200. For more,
+`superpod(..., extend=True)` builds three tiers and lets several SUs share each rail's spines,
+in the grouping that takes the fewest switches. The fabric stays non-blocking:
+
+```pycon
+>>> t = superpod("dgx-b200", 32, extend=True)
+>>> c = fabric_counts(t)
+>>> c.nodes, c.leaves, c.spines, c.cores
+(1023, 256, 256, 128)
+>>> t.name
+'DGX SuperPOD with DGX B200, compute fabric, extended'
+
+```
+
+NVIDIA publishes no counts for these sizes, so treat the result as an estimate until the
+network's designer confirms it. The [planning case](planning.md#run-a-study-from-a-case-file)
+extends the fabric by itself when a hall needs it, and notes that on the network racks' values.
+
 Side by side at four SUs, the generations show how the fiber has grown: 16 fibers lit per GPU
 on a single 400G or 800G plane, 24 with GB200's third tier, and 32 with two planes:
 

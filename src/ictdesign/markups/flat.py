@@ -32,6 +32,7 @@ import colorsys
 import io
 from collections import deque
 from pathlib import Path
+from typing import Any
 
 from .read import Markup, MarkupError, _Frame, _numbers, _open, _pdfium, _pypdf
 
@@ -168,7 +169,7 @@ def _highlighted(image, cell_px: int):
     return out.convert("1")
 
 
-def _regions(mask, cell_px: int, gap_cells: int) -> list[tuple[int, int, int, int]]:
+def _regions(mask: Any, cell_px: int, gap_cells: int) -> list[tuple[int, int, int, int]]:
     """Boxes (x0, y0, x1, y1, in pixels) of the groups of set pixels: cells of ``cell_px``
     with any pixel set, joined when within ``gap_cells`` of each other."""
     w, h = mask.size
@@ -211,7 +212,7 @@ def _together(a, b):
     return ImageChops.lighter(a.convert("L"), b.convert("L")).convert("1")
 
 
-def _any_cells(mask, cell_px: int, cols: int, rows: int) -> list[list[bool]]:
+def _any_cells(mask: Any, cell_px: int, cols: int, rows: int) -> list[list[bool]]:
     from PIL import Image
 
     padded = Image.new("L", (cols * cell_px, rows * cell_px), 0)

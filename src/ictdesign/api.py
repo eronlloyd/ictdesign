@@ -793,6 +793,7 @@ def ip_check(subnets: list[dict], parent: str = "") -> dict:
 
 MAX_HALL_M = 150  # the longest side of a hall to plan in one call
 MAX_HALL_RACKS = 800  # the most cabinets a plan is drawn for in one call
+MAX_JOINED_RACKS = 150  # the most cabinets that services are joined to in one call
 MAX_MOVE_M2 = 3_000  # the largest room whose estimated columns are moved to fit more pods
 SEARCH_SECONDS = 15.0  # how long a hall's search may go on; the rest of the call takes what is left
 
@@ -895,7 +896,9 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
         by = rules_from(rules)
         until = monotonic() + SEARCH_SECONDS
         found = search(**file.request(by), stop=lambda: monotonic() > until)
-        made = finish(file, found.designs, by)
+        cabinets = len(found.designs[0].layout.racks) if found.designs else 0
+        joins = cabinets <= MAX_JOINED_RACKS or not (file.power or file.service)
+        made = finish(file, found.designs, by, joins=joins)
         said = results(file, by, found, made)
     except ApiError:
         raise
@@ -911,6 +914,10 @@ def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
                              "searches them all.", severity="warning"))  # fmt: skip
     elif not found.designs:
         wrong.append(f"No layout found meets every limit. {found.reason}".rstrip())
+    if not joins:
+        wrong.append(Problem("joins", f"The best layout has {cabinets:,} cabinets, and a call "
+                             f"joins services to {MAX_JOINED_RACKS:,} at most: ictutils hall-plan "
+                             "works out every one.", severity="warning"))  # fmt: skip
     if svg and found.designs:
         racks = len(made[0].layout.racks)
         if racks > MAX_HALL_RACKS:

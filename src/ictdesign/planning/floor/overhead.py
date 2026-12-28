@@ -27,8 +27,8 @@ the next trapeze, the next light. ``spaces.hall.section`` draws a whole hall wit
 ...                                 RowService("coolant-supply", 740, 2500, "dn100")])
 >>> for c in clear_heights(room):
 ...     print(c.place, c.kind, c.clear_mm, c.lowest)
-Row 1 row 500.0 Row 1 coolant supply
-Open floor floor 2500.0 Row 1 coolant supply
+Row 1 row 408.7 Trapeze under Row 1 coolant supply
+Open floor floor 2408.7 Trapeze under Row 1 coolant supply
 >>> check_overhead(room)
 []
 >>> overhead_section(room).title

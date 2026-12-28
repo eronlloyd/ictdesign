@@ -1,4 +1,4 @@
-"""The trapezes that hold a layout's overhead trays and conduit, as strut frames.
+"""The trapezes that hold a layout's overhead trays, conduit and services, as strut frames.
 
 ``trapezes(layout)`` turns the hung supports of ``pathways.components`` into frames of
 ``supports.frames``: a strut under each pathway on a pair of rods. With ``share=True``, pathways
@@ -43,6 +43,9 @@ error (anchor-load): rod-2: the beam clamp holds 197.3 kg, over its 149.7 kg rat
 >>> [t.frame.hangers[0].size for t, _ in fitted], [p for _, r in fitted for p in r.problems]
 (['5/8', '5/8'], [])
 
+The pipes, busbars and busways of ``pathways.services`` hang with the trays, each at its own
+weight and by its own spacing.
+
 ``pathways.assemblies.bom`` counts them, with ``share=True`` for shared ones.
 """
 
@@ -73,6 +76,7 @@ from .components import (
     tray_load,
 )
 from .conduit_parts import empty_kg_per_m
+from .services import as_pathways
 
 if TYPE_CHECKING:
     from ..spaces.floor import Layout
@@ -81,7 +85,7 @@ if TYPE_CHECKING:
 
 __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
            "rated_kg_per_m", "tributaries_mm", "check_trapezes", "fit_trapezes", "is_over",
-           "Spacing", "trapeze_spacing"]  # fmt: skip
+           "Spacing", "trapeze_spacing", "with_services"]  # fmt: skip
 
 LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
@@ -286,6 +290,33 @@ def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None,
     return Trapeze(frame, at, tuple(holds))
 
 
+def with_services(layout: Layout, parts: Sequence[Component] | None = None
+                  ) -> tuple[Layout, list[Component]]:  # fmt: skip
+    """The layout with its pipes, busbars and busways of ``pathways.services`` among its pathways,
+    and the parts of all of them, as the same trapezes hold them.
+
+    Parameters
+    ----------
+    layout
+        The layout. It is left as it is.
+    parts
+        Its ``pathways.components.components``, when they were found already.
+
+    Returns
+    -------
+    tuple[Layout, list[Component]]
+        A copy to work supports out from, not to draw or buy, and the parts: the layout's own
+        first.
+    """
+    parts = components(layout) if parts is None else list(parts)
+    if not layout.service_runs:
+        return layout, parts
+    ways = as_pathways(layout)
+    more = components(replace(layout, pathways=ways, service_runs=[]))
+    whole = replace(layout, pathways=[*layout.pathways, *ways], service_runs=[])
+    return whole, [*parts, *more]
+
+
 def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share: bool = False,
              made_of: TrapezeParts | None = None) -> list[Trapeze]:  # fmt: skip
     """The layout's trapezes, one for each hung support or, with ``share``, one for all the
@@ -309,7 +340,7 @@ def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share:
     list[Trapeze]
         The trapezes, in the order of the first support each stands for.
     """
-    parts = components(layout) if parts is None else parts
+    layout, parts = with_services(layout, parts)
     hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"
             and c.points[0][2] > c.points[1][2]]  # fmt: skip
     legs = _legs(layout, parts) if share else ()
@@ -402,8 +433,9 @@ def check_trapezes(
 
     Each support carries its pathway from halfway to the support before it to halfway to the
     next (``tributaries_mm``), spread over the pathway's width. A busway that names its product
-    (``busway:track-1000a``) counts at its own weight, without its tap boxes. ``supports.checks``
-    says what is checked and what is not.
+    (``busway:track-1000a``) counts at its own weight, without its tap boxes, and so does each of
+    the layout's ``service_runs``, a pipe full of coolant. ``supports.checks`` says what is
+    checked and what is not.
 
     Parameters
     ----------
@@ -431,7 +463,7 @@ def check_trapezes(
         Each trapeze and its result. A pathway whose load isn't known, such as a conduit with no
         ``plan`` and no ``kg_per_m`` for its cables, is a ``load-unknown`` warning in it.
     """
-    parts = components(layout) if parts is None else list(parts)
+    layout, parts = with_services(layout, parts)
     more = kg_per_m or {}
     unknown = sorted(set(more) - {w.name for w in layout.pathways})
     if unknown:
