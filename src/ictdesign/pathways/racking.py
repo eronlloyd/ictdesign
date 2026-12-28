@@ -122,14 +122,17 @@ def load_kg_per_m(c: Component, own_kg_per_m: float | None = None) -> float:
     c
         One of its pieces.
     own_kg_per_m
-        Its own weight; None for the ``tray-weight-kg-m2`` rule's, by its width.
+        Its own weight; None for its product's, else the ``tray-weight-kg-m2`` rule's, by its
+        width.
 
     Returns
     -------
     float
         The load, in kg. A carrier with no rated load counts with its own weight only.
     """
-    own = rule("tray-weight-kg-m2") * c.width_mm / 1000 if own_kg_per_m is None else own_kg_per_m
+    own = c.product.kg_per_m if own_kg_per_m is None else own_kg_per_m
+    if own is None:
+        own = rule("tray-weight-kg-m2") * c.width_mm / 1000
     return (rated_kg_per_m(c) or 0.0) + own
 
 

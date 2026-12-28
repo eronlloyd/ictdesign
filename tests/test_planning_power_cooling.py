@@ -6,6 +6,7 @@ import pytest
 
 from ictdesign.data import by_slug
 from ictdesign.draw import to_svg
+from ictdesign.pathways.trapezes import check_trapezes, is_over
 from ictdesign.planning.floor.pods import PodRacks, pod_plans
 from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 from ictdesign.planning.power_cooling import (
@@ -276,3 +277,27 @@ def test_busways_have_a_rating_and_a_size():
     for row in by_slug("busway", "busway").values():
         assert row["slug"] == f"track-{row['amperage_a']}a"
         assert 1 < row["width_in"] < row["height_in"] < 12
+
+
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize("busways_per_path", [1, 2])
+def test_the_supports_hold_the_busways(turned, busways_per_path):
+    room, _ = hall(gpus=8, turned=turned)
+    ends = ((2535, 1000), (2535, 5800)) if turned else ((1000, 2535), (5800, 2535))
+    room.pathways.append(Pathway("Row 1 tray", ends, 609.6, 2700, carrier="basket"))
+    plan = power_and_cooling(room, [GPU], services=Services(busways_per_path=busways_per_path))
+    busways = [w for w in plan.layout.pathways if w.service == "power"]
+    assert {w.product for w in busways} == {"busway:track-1000a"}
+    found = plan.supports()
+    held = {h.pathway for t, _ in found for h in t.holds}
+    assert held >= {w.name for w in busways}
+    assert not [p for _, r in found for p in r.problems]
+    assert "support" not in kinds(plan)
+    # On the usual rods and clamps the rows with two busways a path are over.
+    usual = check_trapezes(plan.layout, share=True)
+    assert any(is_over(r) for _, r in usual) == (busways_per_path == 2)
+
+
+def test_supports_that_nothing_holds_are_an_error():
+    plan = power_and_cooling(hall(gpus=8)[0], [GPU], services=Services(busways_per_path=9))
+    assert "support" in kinds(plan)

@@ -30,7 +30,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 16 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
-| [`busway.toml`](busway.md) | busway | 5 |  |
+| [`busway.toml`](busway.md) | support, busway | 6 |  |
 | [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |

@@ -154,6 +154,7 @@ class Product:
     material: str = ""  # a key of MATERIALS; "" for the carrier's usual one
     radius_mm: float | None = None  # its fittings' inside radius; None for the carrier's usual
     section_m: float | None = None  # the stock length its straight sections come in
+    kg_per_m: float | None = None  # all it weighs, where nothing is laid in it: a busway
 
     @property
     def name(self) -> str:
@@ -414,8 +415,25 @@ def _conduit(slug: str) -> Product:
                    f"{span_source}", kind, int(size))  # fmt: skip
 
 
+def _busway(slug: str) -> Product:
+    track = data.by_slug("busway", "busway")
+    if slug not in track:
+        raise ComponentError(f"“busway:{slug}” is not in data/busway.toml; there are: "
+                             f"{', '.join(track)}.")  # fmt: skip
+    row, held = track[slug], data.by_slug("busway", "support")["track"]
+    kg_per_m = round(data.required(row, "weight", data.WEIGHT_KG_PER_M), 2)
+    return Product("busway", slug, "wireway",
+                   round(data.required(row, "width", data.LENGTH_MM), 1),
+                   round(data.required(row, "height", data.LENGTH_MM), 1),
+                   round(in_to_mm(held["span_in"]) / 1000, 4),
+                   f"{row['source']}; supports: {held['source']}",
+                   section_m=round(ft_to_m(held["section_ft"]), 4),
+                   kg_per_m=kg_per_m)  # fmt: skip
+
+
 def product(name: str) -> Product:
-    """A product by its name: ``generic:ladder-12x4``, or ``conduit:emt-27`` for conduit.
+    """A product by its name: ``generic:ladder-12x4``, ``conduit:emt-27`` for conduit, or
+    ``busway:track-1000a`` for a busway of ``data/busway.toml``.
 
     A conduit's bore comes from its type's NEC Table 4 area, and its outside diameter and the
     distance between its supports from ``data/conduit_dimensions.toml``. PVC needs supports
@@ -428,6 +446,12 @@ def product(name: str) -> Product:
     emt-103 110.1 114.3 3.0
     pvc80-103 96.2 114.3 2.1336
     rmc-threaded-103 102.9 114.3 6.096
+
+    A busway is a closed housing, a ``wireway`` for its carrier, that knows its own weight:
+
+    >>> p = product("busway:track-1000a")
+    >>> p.carrier, p.width_mm, p.depth_mm, p.kg_per_m, p.span_m
+    ('wireway', 103.9, 231.9, 27.71, 1.524)
 
     Parameters
     ----------
@@ -442,6 +466,8 @@ def product(name: str) -> Product:
     catalog, _, slug = name.partition(":")
     if catalog == "conduit":
         return _conduit(slug)
+    if catalog == "busway":
+        return _busway(slug)
     found = products().get(name)
     if found is None:
         known = ", ".join(sorted(products()))

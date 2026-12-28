@@ -102,8 +102,9 @@ Trays are hung for what they may hold one day, not for the cables of the first d
 (44423.6, 1.04)
 ```
 
-The hung load is averaged over squares of 3 m, and the heaviest one is checked. Busways count when you
-give their weight, such as `kg_per_m={"* busway *": 15}`. Trays that stand on
+The hung load is averaged over squares of 3 m, and the heaviest one is checked. The busways
+of [a power plan](power-and-cooling.md) bring their own weight; give that of any other, such as
+`kg_per_m={"* busway *": 15}`. Trays that stand on
 [racking](hall-racking.md) hang from nothing: pass `posts=fit.posts` to check what each post puts on the
 floor.
 

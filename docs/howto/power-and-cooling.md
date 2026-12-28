@@ -105,6 +105,44 @@ By default there are four power paths, of which three carry the row. `hung_kg_pe
 row's busways, for the structural engineer. `pod_feed_kw` and `hall_feed_kw` check the pods and the hall
 in the same way.
 
+## See what holds the busways
+
+A busway of the plan names its row in `busway.toml`, so the library knows its weight and how far apart its maker
+lets the supports stand. `supports()` hangs every tray and busway of the hall and gives each
+[trapeze](pathway-assemblies.md#trays-that-share-a-trapeze) the lightest rods and beam clamps that carry it, with
+the trays at their full rated load:
+
+```pycon
+>>> from collections import Counter
+>>> held = plan.supports()
+>>> def count(trapeze):
+...     return sum("busway" in h.pathway for h in trapeze.holds)
+>>> rods = Counter((count(t), t.frame.hangers[0].size) for t, _ in held if count(t))
+>>> for (busways, size), trapezes in sorted(rods.items()):
+...     print(f"{busways} busways on {size} in rods: {trapezes} trapezes")
+4 busways on 3/8 in rods: 111 trapezes
+8 busways on 1/2 in rods: 34 trapezes
+8 busways on 3/4 in rods: 2 trapezes
+8 busways on 3/8 in rods: 10 trapezes
+8 busways on 5/8 in rods: 5 trapezes
+>>> max(a.load_kg for _, result in held for a in result.anchors)
+205.6
+```
+
+That is 206 kg on the fullest clamp. The usual 3/8 in rod in a beam clamp is not enough for most trapezes
+under eight busways. `check()` says so when even the largest rods don't hold. For a slab, name the insert cast
+into it:
+
+```pycon
+>>> from ictdesign.pathways.trapezes import TrapezeParts
+>>> slab = plan.supports(made_of=TrapezeParts(anchor="channel-insert"))
+>>> sorted({t.frame.hangers[0].size for t, _ in slab})
+['3/8']
+```
+
+The weights leave out the tap boxes and the trays themselves, and the ratings need validation: use those of
+the busway, clamps and inserts you buy, and have the structural engineer confirm what hangs from the building.
+
 ## Racks fed with DC
 
 `supply="dc"` feeds a rack from power racks instead. They take floor, and their cables should be short:
