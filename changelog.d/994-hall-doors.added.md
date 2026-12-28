@@ -4,5 +4,5 @@ cabinet, one too far off the middle of its corridor, one in a wall that should h
 too narrow for cabinets. `pod_walks` measures the walk from the check-in door to every pod, and a rule
 file can limit it with `check_in_walk_m`. A hall's file says all this in `[doors]`; `ictutils hall-plan` and the
 `hall_plan` tool report it, and plans show each door's use and access. `Keepout` has `uses` and `access`. A how-to
-guide, [Say what each door of a hall is for](https://docs.ictdesign.dev/howto/hall-doors/), goes with it
+guide, [Say what each door of a hall is for](https://www.ictdesign.dev/howto/hall-doors/), goes with it
 (#980, #994).

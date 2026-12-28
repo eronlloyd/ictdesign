@@ -250,6 +250,8 @@ class TrayFills:
         self._make = {w.name: w.name if _carrier(w) == "conduit" else (
                           w.width_mm, w.depth_mm, w.carrier, w.product, w.divider)
                       for w in reversed(layout.pathways)}  # fmt: skip
+        self._make |= {t.name: (t.width_mm, t.depth_mm, t.carrier, t.product, t.divider)
+                       for w in layout.pathways for t in w.tray_tiers()[1:]}  # fmt: skip
         self._known: dict[tuple, tuple] = {}
 
     def fill(self, pathway: str, tier: int, mix: Mapping[str, int], where: str = "",
@@ -274,12 +276,13 @@ class TrayFills:
         through = mix if pulled is None else pulled
         grip, who = max(((self.assemblies[c].grip_od_mm or 0.0, c) for c in through),
                         default=(0.0, ""))  # fmt: skip
-        k = (self._make.get(pathway, pathway), tuple(mix.items()), grip)
+        tray = self._state.tray(pathway, tier)
+        k = (self._make.get(tray, tray), tuple(mix.items()), grip)
         if k not in self._known:
             lines = [dataclasses.replace(self.assemblies[c].cable, count=n)
                      for c, n in mix.items()]  # fmt: skip
-            rule = _judge(self._state, pathway, lines, self._goal)[1]
-            self._known[k] = (*_judge(self._state, pathway, lines, self._goal, grip), rule)
+            rule = _judge(self._state, tray, lines, self._goal)[1]
+            self._known[k] = (*_judge(self._state, tray, lines, self._goal, grip), rule)
         fill, limit, target, depth, status, rule = self._known[k]
         return TierFill(pathway, tier, sum(mix.values()), loads, round(fill, 2), round(limit, 2),
                         target, None if depth is None else round(depth, 1), status, where,
@@ -476,12 +479,15 @@ class TrayStudy:
 
     @property
     def stacks(self) -> dict[str, int]:
-        """How many tray tiers each tray on a route has, by pathway: the most of any route on it."""
+        """How many tray tiers each tray on a route has, by pathway: the most of any route on it,
+        or as many as the tray has sizes for (``spaces.floor.Pathway.upper``)."""
+        laid = {w.name: len(w.upper) + 1 for w in self.layout.pathways}
         out: dict[str, int] = {}
         for name, r in self.routes.items():
             for e in r.edges:
                 if e.kind == "run":
-                    out[e.pathway] = max(out.get(e.pathway, 1), self.tiers[name])
+                    out[e.pathway] = max(out.get(e.pathway) or laid.get(e.pathway, 1),
+                                         self.tiers[name])  # fmt: skip
         return out
 
     def _placed(

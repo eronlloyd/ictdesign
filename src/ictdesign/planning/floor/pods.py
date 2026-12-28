@@ -16,7 +16,7 @@
 For each it deals as many pods as those rows hold: taking lines in order, each pod as few as it
 can, leaves none out. No cable is routed yet, so a tray here may still be too full.
 A how-to guide,
-[Deal pods, MDAs and trays onto the rows](https://docs.ictdesign.dev/howto/pods-and-trays/), goes
+[Deal pods, MDAs and trays onto the rows](https://www.ictdesign.dev/howto/pods-and-trays/), goes
 with it.
 
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans
@@ -41,17 +41,27 @@ from string import ascii_uppercase
 from ...geometry.plan import boxes_overlap
 from ...pathways.components import sweep_radius
 from ...pathways.raceway_parts import leg_mm, size_slug
+from ...pathways.trapezes import TrapezeParts
 from ...pathways.tray_supports import support
-from ...precision import COINCIDENT_MM, fmt
-from ...spaces.floor import Layout, Pathway, PlacedRack, RackGroup, RackRole, Space
+from ...precision import COINCIDENT_MM, fmt, within
+from ...spaces.floor import (
+    TIER_MM,
+    Layout,
+    Pathway,
+    PlacedRack,
+    RackGroup,
+    RackRole,
+    Space,
+)
 from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
+from ...supports.strut import profile
 from .distribution import AreaRule, AreaRules, Dealer, runs, splits
 from .rows import RowPlan, _slug
 from .rules import RuleError
 
 __all__ = ["FloorTrays", "Mda", "Pod", "PodCabinet", "PodPlan", "PodRacks", "PodTrays",
-           "RowCrossing", "TrayLines", "pod_plans"]  # fmt: skip
+           "RowCrossing", "TrayLines", "TraySizes", "pod_plans"]  # fmt: skip
 
 Box = tuple[float, float, float, float]
 Span = tuple[float, float]
@@ -128,12 +138,28 @@ class PodRacks:
 
 
 @dataclass(frozen=True, slots=True)
+class TraySizes:
+    """The width and depth in inches of the row, backbone and cross trays of one ``tray_tier``,
+    from 2 up, where they aren't those of tray tier 1. What is left out is as large as there."""
+
+    tray_tier: int
+    row_in: tuple[float, float] | None = None
+    backbone_in: tuple[float, float] | None = None
+    cross_in: tuple[float, float] | None = None
+
+
+_KINDS = {"row_in": "row trays", "backbone_in": "backbone trays", "cross_in": "cross trays"}
+
+
+@dataclass(frozen=True, slots=True)
 class PodTrays:
     """The trays to lay: the width and depth in inches of the row, backbone and cross trays, what
     they are made of (``carrier``, as ``spaces.floor.Pathway`` takes it) and the height of their
     undersides. ``cross_trays`` is how many have to join the backbone trays, ``straight_mm`` the
     straight piece kept between two fittings, and ``gap_mm`` what a tray keeps from a column.
-    ``held_by`` hangs them from another support than a trapeze (``pathways.tray_supports``)."""
+    ``held_by`` hangs them from another support than a trapeze (``pathways.tray_supports``).
+    ``tier`` lays trays of other sizes stacked over them, ``spaces.floor.TIER_MM`` apart, with
+    cables in them yet or not. A tray tier below the highest one listed is laid too."""
 
     row_in: tuple[float, float] = (24, 6)
     backbone_in: tuple[float, float] = (30, 6)
@@ -144,13 +170,60 @@ class PodTrays:
     straight_mm: float = 50.0
     gap_mm: float = 50.0
     held_by: str = ""
+    tier: tuple[TraySizes, ...] = ()
 
     def __post_init__(self):
+        self._stacked()
         if self.cross_trays not in (1, 2):
             raise RuleError("One or two cross trays join the backbone trays.")
         if self.held_by and support(self.held_by).mount != "center":
             raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
                             "cannot hold them: use center-hanger.")  # fmt: skip
+
+    def _stacked(self) -> None:
+        """Refuse tray tiers listed twice, those of no size, and a tray too deep for the room under
+        the one over it."""
+        listed = [t.tray_tier for t in self.tier]
+        if any(n < 2 for n in listed) or len(set(listed)) < len(listed):
+            raise RuleError("trays: list each tray tier once, from 2 up; row_in, backbone_in and "
+                            "cross_in are the sizes of tray tier 1.")  # fmt: skip
+        room = TIER_MM - profile(TrapezeParts().profile).height_mm  # over it, its neighbor's strut
+        for kind, name in _KINDS.items():
+            stack = [getattr(self, kind), *self.upper_in(kind)]
+            for n, (wide, deep) in enumerate(stack, 1):
+                if min(wide, deep) <= 0:
+                    raise RuleError(f"trays: the {name} of tray tier {n} need a width and a depth.")
+                if n < len(stack) and not within(deep * IN, room):
+                    raise RuleError(
+                        f"trays: the {name} of tray tier {n} are {fmt(deep, 'depth_in')} in "
+                        f"({fmt(deep * IN, 'depth_mm', places=0)}) deep, and tray tier {n + 1} "
+                        f"leaves them {fmt(room, 'room_mm', places=0)}.")  # fmt: skip
+
+    def upper_in(self, kind: str) -> tuple[tuple[float, float], ...]:
+        """The width and depth in inches of one kind of tray in tray tier 2 and up.
+
+        Parameters
+        ----------
+        kind
+            ``row_in``, ``backbone_in`` or ``cross_in``.
+
+        Returns
+        -------
+        tuple[tuple[float, float], ...]
+            A size for each tray tier to the highest listed; none when none is.
+        """
+        given = {t.tray_tier: getattr(t, kind) for t in self.tier}
+        return tuple(given.get(n) or getattr(self, kind)
+                     for n in range(2, max(given, default=1) + 1))  # fmt: skip
+
+    @property
+    def widest(self) -> PodTrays:
+        """The same trays with each kind as wide as its widest tray tier: what has to keep clear of
+        columns, cabinets and one another's fittings."""
+        if not self.tier:
+            return self
+        most = {k: max((getattr(self, k), *self.upper_in(k))) for k in _KINDS}
+        return replace(self, tier=(), **most)
 
     def systems(self) -> tuple[PodTrays, ...]:
         """Each set of trays to lay, those overhead first."""
@@ -205,6 +278,8 @@ class FloorTrays(PodTrays):
                             "held_by.")  # fmt: skip
         if self.elevation_mm >= 0 or self.tile_mm <= 0:
             raise RuleError("Trays under a floor have an elevation below 0, and tiles a size.")
+        if self.tier:
+            raise RuleError("Trays under a floor are all of one size: leave out their tiers.")
         if isinstance(self.over, FloorTrays):
             raise RuleError("Give the trays overhead as over, not more trays under the floor.")
 
@@ -414,7 +489,7 @@ class PodPlan:
             across = [*(tray[n] for n in used), *at.cross]
             if min(across) < max(across):
                 out.append(self._tray(t, at.backbone_name(m), (x, min(across)), (x, max(across)),
-                                      t.backbone_in))  # fmt: skip
+                                      "backbone_in"))  # fmt: skip
             for n, side in product(sorted(used), (0, 1)):
                 far: float = max(ends[2 * m + side], key=lambda v: abs(v - x))
                 if spots:  # a wall may cut the row short, or take all of it
@@ -423,14 +498,14 @@ class PodPlan:
                         continue
                     far = max(here) if side else min(here)
                 name = at.row_name(rows.row_number(n, 2 * m + side))
-                out.append(self._tray(t, name, (x, tray[n]), (far, tray[n]), t.row_in))
+                out.append(self._tray(t, name, (x, tray[n]), (far, tray[n]), "row_in"))
         xs = [center[m] for m in lines]
         for i, y in enumerate(at.cross, 1):
-            out.append(self._tray(t, at.cross_name(i), (min(xs), y), (max(xs), y), t.cross_in))
+            out.append(self._tray(t, at.cross_name(i), (min(xs), y), (max(xs), y), "cross_in"))
         for c in () if isinstance(t, FloorTrays) else self.crossings:
             ys = [tray[n] for n in self.pods[c.pod - 1].lines]
             out.append(self._tray(t, f"Pod {c.pod} row crossing {'AB'[c.side]}",
-                                  (c.x_mm, min(ys)), (c.x_mm, max(ys)), t.row_in))  # fmt: skip
+                                  (c.x_mm, min(ys)), (c.x_mm, max(ys)), "row_in"))  # fmt: skip
         return out
 
     def trays_fit(self) -> bool:
@@ -438,15 +513,40 @@ class PodPlan:
         a rectangle."""
         walls = [self.rows.room.in_building(c) for c in self.rows.room.missing]
         return not any(boxes_overlap(box, (a, b, c, d)) for w in self.pathways()
-                       for box in w.boxes() for a, b, c, d in walls)  # fmt: skip
+                       for t in w.tray_tiers() for box in t.boxes()
+                       for a, b, c, d in walls)  # fmt: skip
 
-    def _tray(self, t: PodTrays, name: str, a: Span, b: Span,
-              size_in: tuple[float, float]) -> Pathway:  # fmt: skip
+    def backbones_clear(self) -> bool:
+        """Whether every backbone tray overhead keeps its gap from the columns, in each tray
+        tier."""
+        t, room = self.trays.overhead, self.rows.room
+        if t is None:
+            return True
+        at, reach = self.tray_lines(t), t.widest.backbone_in[0] * IN / 2 + t.gap_mm
+        if not any(c[0] < x + reach and c[2] > x - reach for x in at.corridors
+                   for c in room.columns):  # fmt: skip
+            return True
+        names = {at.backbone_name(m) for m in range(len(at.corridors))}
+        kept = [room.in_building((a - t.gap_mm, b - t.gap_mm, c + t.gap_mm, d + t.gap_mm))
+                for a, b, c, d in room.columns]  # fmt: skip
+        return not any(
+            boxes_overlap(box, (a, b, c, d))
+            for w in self._laid(at)
+            if w.name in names
+            for u in w.tray_tiers()
+            for box in u.boxes()
+            for a, b, c, d in kept
+        )
+
+    def _tray(self, t: PodTrays, name: str, a: Span, b: Span, kind: str) -> Pathway:
+        size_in = getattr(t, kind)
         x0, y0, *_ = self.rows.room.in_building((*a, *a))
         x1, y1, *_ = self.rows.room.in_building((*b, *b))
         w = Pathway(name, ((x0, y0), (x1, y1)), round(size_in[0] * IN, 1),
                     elevation_mm=t.elevation_mm, depth_mm=round(size_in[1] * IN, 1),
-                    carrier=t.carrier, held_by=t.held_by)  # fmt: skip
+                    carrier=t.carrier, held_by=t.held_by,
+                    upper=tuple((round(wide * IN, 1), round(deep * IN, 1))
+                                for wide, deep in t.upper_in(kind)))  # fmt: skip
         if isinstance(t, FloorTrays):
             w = replace(w, kind="underfloor", bend_radius_mm=t.bend_radius_mm)
         return w
@@ -479,6 +579,7 @@ class PodPlan:
         p, t, rows = self.pods[pod - 1], self.trays.overhead, self.rows
         if t is None:
             raise RuleError("A row crossing is a tray overhead, and this plan has none there.")
+        t = t.widest
         if len(p.lines) < 2:
             raise RuleError(f"Pod {pod} has one line of rows, so there is nothing to join.")
         if any((c.pod, c.side) == (pod, side) for c in self.crossings):
@@ -1102,7 +1203,7 @@ def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
         Nothing fits. The message says why.
     """
     laid = trays or PodTrays()
-    t = laid.systems()[0]  # with trays overhead and below, the plan has to have room overhead
+    t = laid.systems()[0].widest  # trays overhead and below: the plan needs room overhead
     count, halls = len(rows.lines), len(rows.rows) // 2
     near, far = rows.spacing.tray_mm
     if len(rows.rows) % 2 or not halls:
@@ -1123,7 +1224,7 @@ def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
         choices = _ByRule(rows, racks, dealer, spots, center, count).choices(mda_lines)
     else:
         choices = _in_the_middle(rows, racks, dealer, spots, center, count, mda_lines)
-    places, out, shut = _cross_places(rows, t), [], False
+    places, out, shut, tight = _cross_places(rows, t), [], False, False
     for stand, dealt in choices:
         mdas = tuple(Mda(ascii_uppercase[i], m, x) for i, (m, x) in enumerate(stand))
         found = [(m, x) for m in range(halls) for x in dealt[m]]
@@ -1141,7 +1242,14 @@ def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
         if rows.room.missing and not made.trays_fit():
             shut = True
             continue
+        if not made.backbones_clear():
+            tight = True
+            continue
         out.append(made)
+    if not out and tight:
+        raise RuleError("No main corridor has room between its columns for a backbone tray "
+                        f"{fmt(t.backbone_in[0], 'width_in')} in wide and "
+                        f"{fmt(t.gap_mm, 'gap_mm', places=0)} each side.")  # fmt: skip
     if not out and shut:
         raise RuleError(f"No aisle beside the MDAs has room for a cross tray {t.cross_in[0]:g} in "
                         "wide, its fittings and the columns: allow a wider aisle, or one cross "

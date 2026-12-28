@@ -168,7 +168,8 @@ def _moved(plan: PodPlan, room: Layout, want: HallColumnGrid) -> Iterator[Column
     cabinets = [here(b) for *_, b in plan.rows.positions()]
     swing = [here((a, b - s.door_swing_mm, c, d + s.door_swing_mm))
              for *_, (a, b, c, d) in plan.rows.positions()]  # fmt: skip
-    over = [(a - x0, b - y0, c - x0, d - y0) for w in plan.pathways() for a, b, c, d in w.boxes()]
+    over = [(a - x0, b - y0, c - x0, d - y0) for w in plan.pathways()
+            for t in w.tray_tiers() for a, b, c, d in t.boxes()]  # fmt: skip
     span = (want.longest_span_mm / 2, want.longest_span_mm)
     for boxes in (swing, cabinets):
         try:

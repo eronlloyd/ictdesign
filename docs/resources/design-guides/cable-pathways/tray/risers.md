@@ -47,10 +47,17 @@ cables have room to come out of the sleeves and onto the rungs:
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.pathways.sleeves import choose, place
 >>> from ictdesign.spaces.backboards import Backboard, check
->>> closet = Layout(Floor("TR-1", rect(0, 0, 3600, 2400), ceiling_mm=3300, keepouts=[
-...     Keepout("Slab", rect(-150, 0, 3750, 2400), "slab", -200, 0),
-...     Keepout("West wall", rect(-150, 0, 150, 2400), "wall", 0, 3300),
-... ]))
+>>> closet = Layout(
+...     Floor(
+...         "TR-1",
+...         rect(0, 0, 3600, 2400),
+...         ceiling_mm=3300,
+...         keepouts=[
+...             Keepout("Slab", rect(-150, 0, 3750, 2400), "slab", -200, 0),
+...             Keepout("West wall", rect(-150, 0, 150, 2400), "wall", 0, 3300),
+...         ],
+...     )
+... )
 >>> backbone = CableLine.custom(20, 6, label="Backbone")
 >>> sleeves = choose("conduit:emt-103", [backbone], barrier="floor", spare_ways=1)
 >>> closet.pathway_items += place(
@@ -58,8 +65,14 @@ cables have room to come out of the sleeves and onto the rungs:
 ... )
 >>> closet.backboards.append(Backboard("BB-1", (0, 2400), (0, 0)))
 >>> closet.pathways.append(
-...     Pathway("Ladder", ((190, 1000), (3400, 1000)), 457.2, 2540,
-...             product="generic:ladder-18x4", foot_mm=200)
+...     Pathway(
+...         "Ladder",
+...         ((190, 1000), (3400, 1000)),
+...         457.2,
+...         2540,
+...         product="generic:ladder-18x4",
+...         foot_mm=200,
+...     )
 ... )
 >>> check(closet), check_moves(closet)
 ([], [])

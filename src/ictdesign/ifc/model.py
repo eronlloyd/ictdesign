@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable, Plant
     from ..draw.styles import StyleSheet
     from ..pathways.components import Component
+    from ..pathways.pull_status import Pull
     from ..pathways.trapezes import Trapeze
     from ..spaces.floor import Keepout, Layout, PlacedRack
     from ..spaces.raised_floor import RaisedFloor
@@ -1201,6 +1202,17 @@ def _kind_label(kind: str) -> str:
     return row["label"] if row and row["plane"] == "vertical" else kind.title()
 
 
+def _pull_psets(p: Pull | None) -> tuple:
+    """``ICT_Pull`` for a piece of conduit: the section between pull points it is in."""
+    if p is None:
+        return ()
+    return (_pset("ICT_Pull", ("From", _label(p.start)), ("To", _label(p.end)),
+                  ("Length", ("IfcPositiveLengthMeasure", _r(p.length_m * 1000))),
+                  ("Bends", ("IfcPlaneAngleMeasure", p.bends_deg)),
+                  ("MostBends", ("IfcPlaneAngleMeasure", p.max_bends_deg)),
+                  ("Status", _label(p.status))),)  # fmt: skip
+
+
 def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
     """A thin square ring at a fitting's edge, so it reads as a fitting and not a plate."""
     t = SHEET_MM * 2
@@ -1211,6 +1223,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                       hung: Sequence[Trapeze] | None = None) -> tuple[
                           list[ElementType], list[Element], list[tuple[str, str]]]:  # fmt: skip
     from ..pathways.components import components
+    from ..pathways.pull_status import pull_data
 
     parts = components(layout)
     types: dict[str, ElementType] = {}
@@ -1249,7 +1262,9 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
     design = {w.name: _design(w) for w in layout.pathways}
     held = {h.key for t in hung or () for h in t.holds}
     member_of = _named_systems(layout)
+    told = pull_data(layout, parts)
     for c in parts:
+        pull = _pull_psets(told.get(c.key))
         system = "system:electrical" if c.service == "power" else "system:communication"
         named = sorted({k for w in (c.pathways or (c.pathway,)) for k in member_of.get(w, ())})
         look = "conduit" if c.carrier == "conduit" else style.get(c.service, "telecom-carrier")
@@ -1270,7 +1285,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                      ("Depth", ("IfcPositiveLengthMeasure", c.product.depth_mm)),
                      ("Elevation", ("IfcLengthMeasure", _r(z)))]  # fmt: skip
             psets = [_pset("ICT_Pathway", *fixed), design[c.pathway]]
-            psets += _standard_carrier_psets(c, schema)
+            psets += [*_standard_carrier_psets(c, schema), *pull]
             run, _, part = c.key.removeprefix(f"pathway:{c.pathway}:").partition(":s")
             run = run.replace(":", ".")
             label = f"{c.pathway}, run {run}" + (f", section {part}" if part.isdigit() else "")
@@ -1318,7 +1333,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
             out.append(Element(c.key, "IfcCableCarrierFitting", p, o, name, _xyz(x, y, z), ax,
                                type_key=ctype(c, "IfcCableCarrierFitting", pre, obj),
                                geometry=(*_fitting_shape(c, detail), *_fitted_shape(c)), style=look,
-                               psets=(_pset("ICT_PathwayFitting", *props),),
+                               psets=(_pset("ICT_PathwayFitting", *props), *pull),
                                ports=tuple(fports), systems=(system, *named)))  # fmt: skip
         elif c.kind == "riser":
             (x, y, z0), (x1, y1, z1) = c.points
@@ -1340,7 +1355,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                                                        c.product.width_mm)),
                                             ("Depth", ("IfcPositiveLengthMeasure",
                                                        c.product.depth_mm))),
-                                      design[c.pathway]),
+                                      design[c.pathway], *pull),
                                quantities=(("Qto_CableCarrierSegmentBaseQuantities",
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
                                ports=rports, systems=(system, *named)))  # fmt: skip
@@ -1915,7 +1930,8 @@ def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | 
     """An element (or a type) as the fields a style file's expressions read: ``id`` (its key),
     ``kind`` (its style: ``rack``, ``telecom-carrier``...), ``ifc_class``, ``predefined``,
     ``object_type``, ``name``, ``tag`` and, when a ``Pset_*Common`` gives its ``Status``,
-    ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads.
+    ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads. Conduit
+    has the figures of the section between pull points it is in too (``pathways.pull_status``).
 
     Parameters
     ----------
@@ -1947,6 +1963,11 @@ def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | 
             for name, value in props:
                 if pset.startswith("Pset_") and name == "Status" and value[1] != "NOTKNOWN":
                     out["phase"] = str(value[1]).lower()
+        said = {name: value[1] for pset, props in psets if pset == "ICT_Pull"
+                for name, value in props}  # fmt: skip
+        if said:
+            out |= {"pull_status": str(said["Status"]), "pull_bends_deg": f"{said['Bends']:g}",
+                    "pull_length_m": f"{said['Length'] / 1000:g}"}  # fmt: skip
     return out
 
 

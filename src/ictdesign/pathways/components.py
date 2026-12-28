@@ -1836,6 +1836,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []
+    boxes = _pull_points(layout)  # conduit ends at a pull box, and starts again on its other side
     for w in layout.pathways:
         carrier, prod = carriers[w.name]
         if carrier == "jhook":
@@ -1853,6 +1854,11 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                 t = along(a, b, n.point)
                 if t is not None:
                     cuts.append((min(max(t, 0.0), length), n))
+            cuts += [
+                (t, None)
+                for p in boxes.get(w.name, ())
+                if (t := along(a, b, p)) is not None and _EPS < t < length - _EPS
+            ]
             cuts.sort(key=lambda c: (c[0], c[1] is None))
             merged: list[tuple[float, _Node | None]] = []
             for t, m in cuts:
@@ -2383,6 +2389,18 @@ def runs(parts: Sequence[Component]) -> list[Component]:
             prev = out[-1]
             out[-1] = replace(prev, points=(prev.points[0], c.points[1]))
     return out
+
+
+def _pull_points(layout: Layout) -> dict[str, list[tuple[float, float]]]:
+    """Where each conduit's pull boxes stand on the plan, by the conduit's name."""
+    from .drops import PullBox
+
+    out: dict[str, list[tuple[float, float]]] = {}
+    for b in getattr(layout, "pathway_items", ()):
+        if isinstance(b, PullBox):
+            out.setdefault(b.pathway, []).append((b.x_mm, b.y_mm))
+    return {w.name: out[w.name] for w in layout.pathways
+            if w.name in out and carrier_of(w)[0] == "conduit"}  # fmt: skip
 
 
 def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,

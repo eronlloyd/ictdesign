@@ -17,7 +17,7 @@ that the MDAs stand beside the middle corridors, how wide a corridor may be at m
 cross trays need an aisle. It is exact in all else, to the millimeter. So its count is a true limit
 (``PodFit.at_most``): when a plan reaches it, no layout under these sizes holds more. No cable is
 routed here, so neither the plans nor the limit know how full a tray gets. The how-to guide
-[Deal pods, MDAs and trays onto the rows](https://docs.ictdesign.dev/howto/pods-and-trays/) uses it.
+[Deal pods, MDAs and trays onto the rows](https://www.ictdesign.dev/howto/pods-and-trays/) uses it.
 
 >>> from ictdesign.planning.floor.pods import PodRacks
 >>> from ictdesign.planning.floor.rows import Room, Spacing

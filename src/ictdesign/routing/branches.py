@@ -85,7 +85,8 @@ class TrayTier:
     """One tray of a stack along a step: its ``number`` (1 the lowest), the ``shares`` of each
     flow in it, the ``others`` and their ``other_pct``, its own ``fill_pct``, stacking
     ``depth_mm`` and ``status``, and its own ``limit_pct``: lower than the standard's where a
-    pulled assembly's grip must pass (``end_limit_pct``)."""
+    pulled assembly's grip must pass (``end_limit_pct``). ``size_mm`` is its width and depth where
+    they aren't those of the tray at the bottom."""
 
     number: int
     shares: tuple[Share, ...]
@@ -95,6 +96,7 @@ class TrayTier:
     depth_mm: float | None
     status: str
     limit_pct: float = 0.0
+    size_mm: tuple[float, float] | None = None
 
 
 def _rank(tier) -> tuple[int, float]:
@@ -453,6 +455,12 @@ def _judge(
 def _branch(number, way, made, flows, loads, state, target, layout, on, stacks, grip) -> Branch:
     b = made[way]
     stack = stacks.get(b["pathway"], 1)
+    w = next(p for p in layout.pathways if p.name == b["pathway"])
+    trays = [w.tray_tier(n) for n in range(1, stack + 1)]
+    sizes = [None if t is w else (t.width_mm, t.depth_mm) for t in trays]
+    # what a tray tier's fill counts for in the whole stack's: an equal part, or by its area
+    whole = sum(t.width_mm * t.depth_mm for t in trays)
+    parts = [t.width_mm * t.depth_mm / whole if w.upper else 1 / stack for t in trays]
     edges = b["edges"]
     runs = [(k, e, at) for k, (e, _, at) in enumerate(edges) if e.kind == "run"]
     steps: list[Step] = []
@@ -474,20 +482,24 @@ def _branch(number, way, made, flows, loads, state, target, layout, on, stacks, 
             rest = [r for r in others if on(r) == n_tier]
             lines = [c.request.cable for c in mine] + [r.cable for r in rest]
             if not lines:
-                got.append(TrayTier(n_tier, (), 0, 0.0, 0.0, 0.0, "ok"))
+                got.append(TrayTier(n_tier, (), 0, 0.0, 0.0, 0.0, "ok",
+                                    size_mm=sizes[n_tier - 1]))  # fmt: skip
                 continue
-            _, limit, *_ = _judge(state, b["pathway"], lines, target)
+            tray = state.tray(b["pathway"], n_tier)
+            _, limit, *_ = _judge(state, tray, lines, target)
             wide = max((grip(r) or 0.0 for r in [*(c.request for c in mine), *rest]), default=0.0)
-            fill, own, goal, depth, status = _judge(state, b["pathway"], lines, target, wide)
+            fill, own, goal, depth, status = _judge(state, tray, lines, target, wide)
             each = fill / sum(x.area_total_mm2 for x in lines)
-            judged.append((fill, limit, goal, depth, each))
+            judged.append((fill, limit, goal, depth, each, parts[n_tier - 1]))
             got.append(TrayTier(
                 n_tier, _shares(mine, flows, each), sum(r.cable.count for r in rest),
                 round(sum(r.cable.area_total_mm2 for r in rest) * each, 2), round(fill, 2),
-                None if depth is None else round(depth, 1), status, round(own, 2)))  # fmt: skip
-        fill = sum(j[0] for j in judged) / stack
-        _, limit, goal, depth, each = max(judged, key=lambda j: j[0])
-        rate = each / stack
+                None if depth is None else round(depth, 1), status, round(own, 2),
+                sizes[n_tier - 1]))  # fmt: skip
+        fill = (sum(j[0] * j[5] for j in judged) if w.upper
+                else sum(j[0] for j in judged) / stack)  # fmt: skip
+        _, limit, goal, depth, each, part = max(judged, key=lambda j: j[0])
+        rate = each * part if w.upper else each / stack
         other = sum(r.cable.area_total_mm2 for r in others)
         steps.append(Step(at, end, _shares(here, flows, rate), sum(r.cable.count for r in others),
                           round(other * rate, 2), round(fill, 2), limit, goal,
@@ -509,7 +521,6 @@ def _branch(number, way, made, flows, loads, state, target, layout, on, stacks, 
         e, _, at = edges[k]
         exits.append(Exit(name, child, at + e.length_mm, _shares(cs, flows, rate)))
     exits.sort(key=lambda x: (x.at_mm, x.branch or 0, x.to))
-    w = next(p for p in layout.pathways if p.name == b["pathway"])
     return Branch(number[way], number.get(b["up"]), b["pathway"], _heading(edges),
                   w.width_mm, w.depth_mm,
                   tuple(steps), tuple(exits), tuple(c for c, _, _ in b["cables"]),

@@ -56,6 +56,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..parts.assembly import Placement
 from ..problems import Problem
+from ..spaces.floor import TIER_MM
 from ..supports.checks import FrameResult, Load, analyze
 from ..supports.frames import INSET_MM, OVERHANG_MM, ROD_TAIL_MM, Frame, Tier, trapeze
 from ..supports.strut import SupportError, anchor, nut, profile, profiles, rods
@@ -86,7 +87,6 @@ LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, ab
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
 ROD_GAP_MM = 40.0  # the least gap between two trays that a rod with its nuts and washers fits in
 _PARALLEL_COS = 0.9999  # runs within about a degree of each other are parallel
-TIER_MM = 300.0  # from one tier's strut to the next in trapeze_spacing: room for hands
 _LEVEL_MM = 1.0  # undersides this close share a strut
 
 

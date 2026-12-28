@@ -317,8 +317,13 @@ class PodCabling:
         return out
 
     def fills(self) -> tuple[TierFill, ...]:
-        """Every tray tier that carries cables, at its worst stretch, by tray then tier."""
-        return tuple(worst_fills(s.fill for s in self._stretches).values())
+        """Every tray tier that carries cables, at its worst stretch, by tray then tier, and after
+        them those with a size of their own (``PodTrays.tier``) and no cables yet, at 0 %."""
+        worst = worst_fills(s.fill for s in self._stretches)
+        empty = [TierFill(w.name, n, 0, (), 0.0, None, None, 0.0, "ok", "")
+                 for w in self.layout.pathways for n in range(2, len(w.upper) + 2)
+                 if (w.name, n) not in worst]  # fmt: skip
+        return (*worst.values(), *empty)
 
     def study(self, *names: str) -> TrayStudy:
         """The same cables as a tray study, each way found by the routing engine. A whole hall takes
@@ -354,13 +359,25 @@ class PodCabling:
         for x in loads:
             tiers[x.route] = max(tiers.get(x.route, 1), x.tier)
         return tray_study(self.layout, list(self.assemblies.values()),
-                          [TrayRoute(k, r.a, r.b, via=self._via(r))
+                          [TrayRoute(k, r.a, r.b, via=self.via(r))
                            for k, r in self.routes.items() if k in chosen],
                           loads, tiers=tiers, slack_mm=self.slack_mm, standard=self.standard,
                           fill_limit_pct=self.fill_limit_pct)  # fmt: skip
 
-    def _via(self, route: PodRoute) -> tuple[str, ...]:
-        """Where the route gets on its cross tray, if it could as well have taken another."""
+    def via(self, route: PodRoute) -> tuple[str, ...]:
+        """Where a route gets on its cross tray, if it could as well have taken another: the tray
+        nodes to give a tray study (``routing.tray_study.TrayRoute.via``).
+
+        Parameters
+        ----------
+        route
+            One of ``routes``.
+
+        Returns
+        -------
+        tuple[str, ...]
+            One node, or none for a route with one shortest way.
+        """
         if not route.cross_tray:
             return ()
         corridor = next(c.row // 2 for c in self.plan.cabinets() if route.a.endswith(c.name))

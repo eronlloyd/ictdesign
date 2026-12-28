@@ -2213,7 +2213,7 @@
     "Pathway": {
       "type": "object",
       "title": "Pathway",
-      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one). Where an end of it lies over or under the end of another in line with it, the tray climbs from one to the other at ``climb_deg`` (30, 45, 60 or 90, straight up). With ``foot_mm`` it starts lower down: at its first point it comes straight up from an open end at that height, as a ladder rises from sleeves in the floor, and turns onto its level.",
+      "description": "A cable pathway over or under the floor: a run of ``points`` (its centerline, square turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is ``telecom``, ``power`` (a busway, a power tray), kept apart by the layout's ``power_separation_mm``, or ``shared`` (power and telecom in one carrier, telecom cables allowed in it only with a ``divider``). ``depth_mm`` is its height, for sections. ``carrier`` (ladder, basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed (``pathways.components``), which sweeps its bends, tees and crosses round at ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths (each None for the product's or carrier's usual one). Where an end of it lies over or under the end of another in line with it, the tray climbs from one to the other at ``climb_deg`` (30, 45, 60 or 90, straight up). With ``foot_mm`` it starts lower down: at its first point it comes straight up from an open end at that height, as a ladder rises from sleeves in the floor, and turns onto its level. ``upper`` gives the width and depth of the trays stacked over it along the same way, from tray tier 2 up; a tray tier not in it is as large as this one.",
       "properties": {
         "name": {
           "type": "string"
@@ -2318,6 +2318,22 @@
               "type": "null"
             }
           ]
+        },
+        "upper": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
         }
       },
       "required": [
