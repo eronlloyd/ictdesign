@@ -100,6 +100,24 @@ List the markups on a PDF as a punch list, and write a report.
 | `--open` | only markups still open |
 | `--fail-on-open` | exit 1 if any markup is open |
 
+## `ictutils markups clone`
+
+Copy the markups on one PDF onto other sets, sheet by sheet.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the marked-up PDF (- for standard input) |
+| `targets` | the sets to put them on: PDFs, folders and globs |
+| `-o`, `--out` *OUT* | where to write the marked sets, under their own names |
+| `--by` *BY* | pair the pages by sheet number or by their order (one of `sheet`, `page`) (default `sheet`) |
+| `--rename` *RENAME* | a sheet with another number in the other sets, repeatable |
+| `--sheet` *SHEET* | only this sheet, repeatable |
+| `--author` *AUTHOR* | only this author, repeatable |
+| `--open` | only markups still open |
+| `--no-replies` | leave out replies and statuses, so each markup starts open |
+| `--fail-on-left` | exit 1 if a markup was not copied |
+
 ## `ictutils plan`
 
 Run a planning case: sweep, choose, check N-1, draw the review.

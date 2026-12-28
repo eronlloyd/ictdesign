@@ -8,6 +8,7 @@ punch list (#444).
   of each sheet and a crop of each markup; ``ictutils markups`` runs it from the command line.
 * ``flat``: ``find_flattened`` finds markups burned into the page (Revu's *Flatten*, or a
   scan), against a clean copy of the set or by their color; ``flatten`` burns them in.
+* ``clone``: ``clone_markups`` copies the markups on one set onto another, sheet by sheet.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
 
@@ -19,6 +20,7 @@ needs ``ictdesign[pdf]``.
 [('T-101', 'cloud', 'Accepted', False)]
 """
 
+from .clone import Clone, clone_markups
 from .flat import find_flattened, flatten
 from .read import (
     CLOSED,
@@ -39,5 +41,6 @@ __all__ = [
     "pdf_date", "read_markups",
     "COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json",
     "KINDS", "add_markup", "label_pages", "sample_pdf",
+    "Clone", "clone_markups",
     "find_flattened", "flatten",
 ]  # fmt: skip
