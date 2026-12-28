@@ -1211,6 +1211,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                       hung: Sequence[Trapeze] | None = None) -> tuple[
                           list[ElementType], list[Element], list[tuple[str, str]]]:  # fmt: skip
     from ..pathways.components import components
+    from ..pathways.trapezes import with_services
 
     parts = components(layout)
     types: dict[str, ElementType] = {}
@@ -1243,7 +1244,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
         k = f"{host}:port:{n}"
         ends.setdefault((round(world[0]), round(world[1]), round(world[2])), []).append(k)
         system = "ELECTRICAL" if c.service == "power" else "COMMUNICATION"
-        return Port(k, f"End {n}", "CABLECARRIER", "SOURCEANDSINK", system, at)
+        kind = "CABLE" if c.product.catalog == "busway" else "CABLECARRIER"
+        return Port(k, f"End {n}", kind, "SOURCEANDSINK", system, at)
 
     style = {"telecom": "telecom-carrier", "power": "power-carrier"}
     design = {w.name: _design(w) for w in layout.pathways}
@@ -1258,8 +1260,10 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
             look = f"tray-{material_key(c.product)}"
         if c.kind == "segment":
             (x0, y0, z), (x1, y1, _) = c.points
-            pre, obj = _SEGMENT[c.carrier]
-            p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
+            bus = c.product.catalog == "busway"  # it carries the current itself, not cables
+            cls = "IfcCableSegment" if bus else "IfcCableCarrierSegment"
+            pre, obj = ("BUSBARSEGMENT", "") if bus else _SEGMENT[c.carrier]
+            p, o = resolve(schema, cls, pre, object_type=obj)
             length = c.length_mm
             ax = _dir(x1 - x0, y1 - y0)
             pports = (port(c.key, 1, (0.0, 0.0, 0.0), _xyz(x0, y0, z), c),
@@ -1270,17 +1274,17 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                      ("Depth", ("IfcPositiveLengthMeasure", c.product.depth_mm)),
                      ("Elevation", ("IfcLengthMeasure", _r(z)))]  # fmt: skip
             psets = [_pset("ICT_Pathway", *fixed), design[c.pathway]]
-            psets += _standard_carrier_psets(c, schema)
+            psets += [] if bus else _standard_carrier_psets(c, schema)
             run, _, part = c.key.removeprefix(f"pathway:{c.pathway}:").partition(":s")
             run = run.replace(":", ".")
             label = f"{c.pathway}, run {run}" + (f", section {part}" if part.isdigit() else "")
-            out.append(Element(c.key, "IfcCableCarrierSegment", p, o, label,
+            out.append(Element(c.key, cls, p, o, label,
                                _xyz(x0, y0, z), ax,
-                               type_key=ctype(c, "IfcCableCarrierSegment", pre, obj),
+                               type_key=ctype(c, cls, pre, obj),
                                geometry=(*_carrier_shape(c, length, detail),
                                          *_fitted_shape(c)), style=look,
                                psets=tuple(psets),
-                               quantities=(("Qto_CableCarrierSegmentBaseQuantities",
+                               quantities=((f"Qto_{cls.removeprefix('Ifc')}BaseQuantities",
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
                                ports=pports, systems=(system, *named)))  # fmt: skip
         elif c.kind in _FITTING:
@@ -1369,6 +1373,11 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
                                       design[c.pathway]),
                                systems=(system, *named)))  # fmt: skip
     of = {c.key: c for c in parts}
+    for c in with_services(layout, parts)[1][len(parts) :]:  # what holds the services over rows
+        if c.kind == "support":
+            of[c.key] = replace(c, key=f"service:{c.key.removeprefix('pathway:')}")
+            if c.key not in held:
+                out += _support(of[c.key], schema)
     for t in hung or ():
         out += _trapeze(t, [of[h.key] for h in t.holds if h.key in of], schema)
     connections = []
@@ -1400,7 +1409,7 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element], sche
     occ = {o.key: o for o in occurrences(layout, parts, hung=hung)}
     kinds = {c.key: c.kind for c in parts} | {t.frame.name: "support" for t in hung or ()}
     clips = {t.frame.name: [replace(p, key=f"{t.frame.name}/{h.pathway}-{p.key.rpartition('/')[2]}")
-                            for h in t.holds for p in explode(occ[h.key])[1:]]
+                            for h in t.holds if h.key in occ for p in explode(occ[h.key])[1:]]
              for t in hung or ()}  # fmt: skip
     made_as = {t.frame.name: _trapeze_type(t) for t in hung or ()}
     fitted: dict[str, list] = {}  # a conduit length's key -> the ends on it

@@ -470,9 +470,25 @@ def _busway(slug: str) -> Product:
                    kg_per_m=kg_per_m)  # fmt: skip
 
 
+def _service(table: str, slug: str) -> Product:
+    """A pipe or a DC busbar of ``data/row_services.toml``, with all it weighs."""
+    from .services import RowService, ServiceError, run_of
+
+    kind = "dc-busbar" if table == "busbar" else "coolant-supply"
+    try:
+        r = run_of(slug, RowService(kind, 0, 0, slug), ((0, 0), (1, 0)))
+    except ServiceError as e:
+        raise ComponentError(str(e)) from None
+    row = data.by_slug("row_services", table)[slug]
+    return Product(table, slug, "wireway", r.width_mm, r.height_mm,
+                   round(ft_to_m(row["span_ft"]), 4), row["source"],
+                   kg_per_m=r.kg_per_m)  # fmt: skip
+
+
 def product(name: str) -> Product:
-    """A product by its name: ``generic:ladder-12x4``, ``conduit:emt-27`` for conduit, or
-    ``busway:track-1000a`` for a busway of ``data/busway.toml``.
+    """A product by its name: ``generic:ladder-12x4``, ``conduit:emt-27`` for conduit,
+    ``busway:track-1000a`` for a busway of ``data/busway.toml``, or ``pipe:dn100`` and
+    ``busbar:dc-busbar`` for what else runs over a row (``pathways.services``).
 
     A conduit's bore comes from its type's NEC Table 4 area, and its outside diameter and the
     distance between its supports from ``data/conduit_dimensions.toml``. PVC needs supports
@@ -508,6 +524,8 @@ def product(name: str) -> Product:
         return _conduit(slug)
     if catalog == "busway":
         return _busway(slug)
+    if catalog in ("pipe", "busbar"):
+        return _service(catalog, slug)
     found = products().get(name)
     if found is None:
         known = ", ".join(sorted(products()))

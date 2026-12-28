@@ -1,0 +1,696 @@
+"""Power, coolant and busways over the rows of a planned hall, from ``[power]`` and ``[[service]]``
+of its file (#980, #1139).
+
+``HallPower`` says what the cabinets draw and how the hall is fed. The search keeps places in every
+pod for its cooling units, and each layout then has them on its floor and its busways over the rows
+(``planning.power_cooling``). ``HallService`` runs one more thing over rows of the hall: a busway, a
+DC busbar, a power tray or a coolant pipe, as far behind the cabinets' front and as high as the
+designer says (``pathways.services``). ``serve`` does both, and ``Served`` answers what the planner
+asks next:
+
+* ``flows``: the coolant each row takes against what its pipes carry;
+* ``connect``: a hose, a whip and a bundle to each cabinet that takes one, at its own size
+  (``pathways.connections``);
+* ``check``: what falls short, by row.
+
+Where each service goes is always the design's to say: nothing here puts power at the rear or
+coolant at the front. The mains between the cooling units and the rows, air handlers and tap boxes
+are not placed. The guide
+[Power and cool a planned hall](https://docs.ictdesign.dev/howto/power-and-cool-a-planned-hall/)
+uses it.
+
+>>> from ictdesign.planning.floor.hall_file import example
+>>> from ictdesign.planning.floor.search import search
+>>> power = HallPower(rack_systems={"GPU*": "dgx-gb200"}, it_kw={"*": 10})
+>>> pipes = [HallService(f"coolant-{way}", back, 3300, "dn150") for way, back in
+...          (("supply", 850), ("return", 1050))]
+>>> hall = replace(example(), power=power, service=tuple(pipes))
+>>> hall.kept_positions()
+12
+>>> found = search(**hall.request(), target_value=4)
+>>> served = hall.serve(found.best.plan, found.best.layout)
+>>> f = served.flows()[0]
+>>> f.row, f.liquid_kw, f.flow_lpm, f.runs, f.nominal_lpm
+('Row 2', 816.0, 1209.3, ('Row 2 coolant supply',), 3000.0)
+"""
+
+from __future__ import annotations
+
+import math
+from collections import Counter, defaultdict
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from fnmatch import fnmatchcase
+from functools import cached_property
+from typing import TYPE_CHECKING, Any, Literal
+
+from ...data import by_slug
+from ...geometry.plan import bounding_box
+from ...pathways.connections import Link, check_connections, connect, link
+from ...pathways.services import SERVICES, RowService, ServiceError, over_row, run_of
+from ...precision import fmt, within
+from ...problems import Problem
+from ...spaces.cooling import CoolingError, branch_line_for, flow_lpm, fluid
+from ...spaces.hall import top_mm
+from ...spaces.rack_equipment import equipment
+from ..power_cooling import (
+    Gear,
+    PowerCooling,
+    RackLoad,
+    RowBusways,
+    Services,
+    open_places,
+    places_needed,
+    power_and_cooling,
+)
+from ..reference import PlanningError
+from .rules import RuleError
+
+if TYPE_CHECKING:
+    from ...spaces.floor import Layout, PlacedRack
+    from ...spaces.racks import Rack
+    from .hall_file import HallPods
+    from .pod_cables import PodCabling
+    from .pods import PodPlan
+
+__all__ = ["KEPT", "HallPower", "HallService", "RowFlow", "Served", "rack_loads", "serve"]
+
+KEPT = "SERVICE"  # the kind of cabinet that keeps a place for a cooling unit or a power rack
+SPARE_POSITIONS = 4  # more than the units need, where other cabinets break up the open runs
+BUNDLE_FILL = 0.5  # the cables' own area in a round bundle of them
+ALONG = 0.999  # a tray this parallel to a row runs along it
+
+
+def rack_loads(rack_systems: Mapping[str, str], it_kw: Mapping[str, float],
+               liquid_pct: Mapping[str, float], dc: Sequence[str] = ()
+               ) -> tuple[RackLoad, ...]:  # fmt: skip
+    """What a hall's cabinets draw, as its file says it: known systems first, then those with a
+    load of their own.
+
+    Parameters
+    ----------
+    rack_systems
+        The rack-scale system of some cabinets, by kind or by name.
+    it_kw
+        The load of others.
+    liquid_pct
+        The share of that load the coolant takes.
+    dc
+        Those that are fed DC.
+
+    Returns
+    -------
+    tuple[RackLoad, ...]
+        The loads. A system's is assumed, and one the file gives is not.
+
+    Raises
+    ------
+    PlanningError
+        A load can't be, or there is no such system.
+    """
+    fed: dict[str, Literal["ac", "dc"]] = dict.fromkeys(dc, "dc")
+    own = [RackLoad.of_system(racks, slug, supply=fed.get(racks, "ac"))
+           for racks, slug in rack_systems.items()]  # fmt: skip
+    return (*own, *(RackLoad(racks, kw, liquid_pct.get(racks, 0) / 100, fed.get(racks, "ac"),
+                             source="The hall's file", assumed=False)
+                    for racks, kw in it_kw.items()))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class HallPower:
+    """What the cabinets draw, by kind or by name with ``*`` for any letters, and how the hall is
+    fed and cooled. ``rack_systems`` names the rack-scale system some are, and ``it_kw`` gives the
+    load of others in kW, of which the coolant takes ``liquid_pct``; the first that fits counts,
+    systems first. ``dc`` lists those of them that are fed ±400 V DC.
+
+    ``positions`` is how many cabinet positions each pod keeps for its cooling units and power
+    racks: as many as its load needs, and a few more, when it is left out, or 0 when they stand
+    outside the rows. The rest is as ``planning.power_cooling.Services`` has it, and what is left
+    out of that is assumed and listed."""
+
+    rack_systems: dict[str, str] = field(default_factory=dict)
+    it_kw: dict[str, float] = field(default_factory=dict)
+    liquid_pct: dict[str, float] = field(default_factory=dict)
+    dc: tuple[str, ...] = ()
+    positions: int | None = None
+    cdu: str = "cdu-2mw"
+    power_rack: str = "power-rack"
+    busway: str = "track-1000a"
+    coolant: str = "pg25"
+    rise_c: float | None = None
+    cdu_spare: int | None = None
+    power_rack_spare: int | None = None
+    voltage_v: float | None = None
+    utilization_pct: float | None = None
+    paths: int | None = None
+    spare_paths: int | None = None
+    busways_per_path: int | None = None
+    pod_feed_kw: float | None = None
+    hall_feed_kw: float | None = None
+
+    def __post_init__(self) -> None:
+        if not self.rack_systems and not self.it_kw:
+            raise RuleError("power: say what the cabinets draw: rack_systems or it_kw.")
+        for name, given in (("liquid_pct", self.liquid_pct), ("dc", self.dc)):
+            known = self.it_kw if name == "liquid_pct" else {**self.rack_systems, **self.it_kw}
+            if extra := sorted(set(given) - set(known)):
+                raise RuleError(f"power.{name}: {extra[0]} has no load of its own.")
+        if self.positions is not None and self.positions < 0:
+            raise RuleError("power.positions: a pod keeps 0 positions or more.")
+        self.loads()
+        self.needed(["Pod 1"])  # says what is wrong with the rest
+
+    def loads(self) -> tuple[RackLoad, ...]:
+        """What the cabinets draw, the first that fits first.
+
+        Raises
+        ------
+        RuleError
+            A load can't be, or there is no such system.
+        """
+        try:
+            return rack_loads(self.rack_systems, self.it_kw, self.liquid_pct, self.dc)
+        except PlanningError as e:
+            raise RuleError(f"power: {e}") from None
+
+    def services(self) -> Services:
+        """How the hall is powered and cooled, with nothing assumed yet."""
+        return Services(self.cdu, self.power_rack, self.busway, self.coolant, self.rise_c,
+                        self.cdu_spare, self.power_rack_spare, self.voltage_v,
+                        self.utilization_pct, self.paths, self.spare_paths, self.busways_per_path,
+                        self.pod_feed_kw, self.hall_feed_kw)  # fmt: skip
+
+    def unit_positions(self) -> int:
+        """The cabinet positions, of 600 mm, that one cooling unit takes side by side."""
+        return math.ceil(equipment(self.cdu).size_mm()[0] / 600 - 1e-6)
+
+    def needed(self, cabinets: Sequence[str], kinds: Mapping[str, str] | None = None) -> int:
+        """The positions that the cooling units and power racks of some cabinets take, with their
+        spares.
+
+        Parameters
+        ----------
+        cabinets
+            The cabinets of one pod, by name.
+        kinds
+            The kind of each, by its name.
+
+        Returns
+        -------
+        int
+            The positions, of 600 mm.
+
+        Raises
+        ------
+        RuleError
+            Something in ``[power]`` can't be used.
+        """
+        try:
+            return places_needed(cabinets, self.loads(), self.services(), kinds=kinds)
+        except PlanningError as e:
+            raise RuleError(f"power: {e}") from None
+
+
+@dataclass(frozen=True, slots=True)
+class HallService:
+    """One more thing over rows of the hall: its ``kind``, how far its middle is behind the
+    cabinets' front (``back_mm``) and how high its underside is, its ``size``, and the ``rows``
+    it runs over, by number (``"1-4, 9"``). Left out, those are the rows with a cabinet that uses
+    it. ``name`` is said after the row's, and ``drip_pan`` says that a pipe has one under it."""
+
+    kind: str
+    back_mm: float
+    elevation_mm: float
+    size: str = ""
+    rows: str = ""
+    name: str = ""
+    drip_pan: bool = False
+
+    def __post_init__(self) -> None:
+        from .distribution import row_numbers
+
+        kinds = [k for k in SERVICES if k != "telecom-tray"]
+        if self.kind not in kinds:
+            why = " The rows' telecom trays are those of [trays]." * (self.kind == "telecom-tray")
+            raise RuleError(f"service: {self.kind!r} is not one of {', '.join(kinds)}.{why}")
+        if self.rows and not row_numbers(self.rows):
+            raise RuleError(f"service {self.kind}: rows is a list of numbers such as "
+                            f'"1-4, 9", not {self.rows!r}.')  # fmt: skip
+        try:
+            if self.kind == "power-tray":
+                from ...pathways.components import ComponentError, product
+
+                try:
+                    product(self.size or "generic:ladder-12x4")
+                except ComponentError as e:
+                    raise ServiceError(str(e)) from None
+            else:
+                run_of("", self.of_row(), ((0, 0), (1, 0)))
+        except ServiceError as e:
+            says = str(e).removeprefix(": ")
+            raise RuleError(f"service {self.kind}: {says}") from None
+
+    def of_row(self, name: str = "") -> RowService:
+        """It over one row, by its name there.
+
+        Parameters
+        ----------
+        name
+            The name.
+
+        Returns
+        -------
+        RowService
+            For ``pathways.services.over_row``.
+        """
+        return RowService(self.kind, self.back_mm, self.elevation_mm, self.size, name,
+                          self.drip_pan)  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class RowFlow:
+    """The coolant a ``row`` takes: ``flow_lpm`` for its ``liquid_kw``, shared by its supply pipes
+    (``runs``, of one ``size``), each of which is meant for ``nominal_lpm`` and takes ``max_lpm``
+    at most. The whole of it is taken to come in at one end of the row."""
+
+    row: str
+    liquid_kw: float
+    flow_lpm: float
+    runs: tuple[str, ...]
+    size: str
+    nominal_lpm: float
+    max_lpm: float
+
+    @property
+    def each_lpm(self) -> float:
+        """What one pipe carries."""
+        return round(self.flow_lpm / len(self.runs), 1) if self.runs else 0.0
+
+    def problem(self) -> Problem | None:
+        """What is wrong with the pipes, naming the smallest size that does: ``pipe-size``, an
+        error over the most a size takes and a warning over what it is meant for."""
+        if not self.runs:
+            return Problem("pipe-none", f"{self.row} has cabinets that need "
+                           f"{_lpm(self.flow_lpm)} of coolant, and no pipe over it.",
+                           (self.row,))  # fmt: skip
+        if within(self.each_lpm, self.nominal_lpm):
+            return None
+        over = not within(self.each_lpm, self.max_lpm)
+        pipes = by_slug("row_services", "pipe")
+        n = len(self.runs)
+        most = "is meant for" if not over else "takes at most"
+        limit = self.max_lpm if over else self.nominal_lpm
+        fits = next((k for k, p in pipes.items() if within(self.each_lpm, p["nominal_lpm"])), "")
+        if fits:
+            do = f"{fits} is the smallest that does"
+        else:
+            top, p = max(pipes.items(), key=lambda kv: kv[1]["nominal_lpm"])
+            many = math.ceil(self.flow_lpm / p["nominal_lpm"])
+            do = f"no size here does: run {many} of {top}, or feed the row from both ends"
+        what = f"{n} supply pipes" if n > 1 else "supply pipe"
+        return Problem("pipe-size", f"{self.row} needs {_lpm(self.flow_lpm)} of coolant for "
+                       f"{fmt(self.liquid_kw, 'liquid_kw', commas=True, places=0)}: its {what} of "
+                       f"{self.size} would carry {_lpm(self.each_lpm)}{' each' if n > 1 else ''}, "
+                       f"and one {most} {_lpm(limit)}; {do}.", (self.row, *self.runs),
+                       "error" if over else "warning",
+                       pipes[self.size]["source"])  # fmt: skip
+
+
+def _lpm(v: float) -> str:
+    return f"{fmt(v, 'flow_lpm', unit=False, commas=True, places=0)} L/min"
+
+
+@dataclass(frozen=True)
+class Served:
+    """A hall's ``layout`` with its cooling units, power racks and services in place. ``power`` is
+    what ``planning.power_cooling`` made of ``[power]``, None without one. ``row_of`` has the row
+    of each busway, pipe, busbar and power tray, by its name, and ``kinds`` the kind of each
+    cabinet. ``missing`` are the services that could not be placed. Made by ``serve``."""
+
+    layout: Layout
+    power: PowerCooling | None
+    row_of: Mapping[str, str]
+    kinds: Mapping[str, str]
+    missing: tuple[Problem, ...] = ()
+    loads: tuple[RackLoad, ...] = ()
+
+    def load(self, cabinet: str) -> RackLoad | None:
+        """What a cabinet draws, by its name; None when the file doesn't say."""
+        return _load(self.loads, cabinet, self.kinds.get(cabinet, ""))
+
+    @cached_property
+    def _runs(self) -> dict[str, dict[str, list[str]]]:
+        """The names of the runs over each row, by kind."""
+        out: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+        for r in self.layout.service_runs:
+            if r.name in self.row_of:
+                out[self.row_of[r.name]][r.kind].append(r.name)
+        for w in self.layout.pathways:
+            if w.name in self.row_of:
+                kind = "ac-busway" if w.product.startswith("busway:") else "power-tray"
+                out[self.row_of[w.name]][kind].append(w.name)
+        return out
+
+    @property
+    def gear(self) -> tuple[Gear, ...]:
+        """The cooling units and power racks on the floor."""
+        return self.power.gear if self.power else ()
+
+    @property
+    def rows(self) -> dict[str, list[PlacedRack]]:
+        """The cabinets of each row, by its name."""
+        return _rows(self.layout)
+
+    def flows(self) -> list[RowFlow]:
+        """The coolant of each row that takes some, when the hall has pipes over any row.
+
+        Returns
+        -------
+        list[RowFlow]
+            In the order of the rows; none without a ``[power]`` to say what the cabinets draw.
+        """
+        if not self.power or not any(r.service == "coolant" for r in self.layout.service_runs):
+            return []
+        s, pipes = self.power.services, by_slug("row_services", "pipe")
+        assert s.rise_c is not None
+        sizes = {r.name: r.size for r in self.layout.service_runs}
+        out = []
+        for row, racks in self.rows.items():
+            found = [self.load(p.rack.name) for p in racks]
+            liquid = sum(x.it_kw * x.liquid_fraction for x in found if x)
+            if not liquid:
+                continue
+            runs = tuple(self._runs[row]["coolant-supply"])
+            size = min((sizes[r] for r in runs), key=lambda k: pipes[k]["max_lpm"], default="")
+            p = pipes.get(size, {"nominal_lpm": 0, "max_lpm": 0})
+            out.append(RowFlow(row, round(liquid, 1),
+                               round(flow_lpm(liquid, s.rise_c, fluid(s.coolant)), 1), runs, size,
+                               float(p["nominal_lpm"]), float(p["max_lpm"])))  # fmt: skip
+        return out
+
+    # --- to each cabinet ------------------------------------------------------------------------
+
+    def _bundles(self, cabling: PodCabling | None) -> dict[str, Link]:
+        """All the overhead cables of each cabinet, as one bundle."""
+        if cabling is None:
+            return {}
+        area: dict[str, float] = defaultdict(float)
+        bend: dict[str, float] = defaultdict(float)
+        for x in cabling.loads:
+            r, a = cabling.routes[x.route], cabling.assemblies[x.assembly]
+            if r.under:
+                continue
+            for end in (r.a, r.b):
+                area[end] += x.quantity * a.cable.od_mm**2
+                bend[end] = max(bend[end], a.cable.min_bend_radius_mm or 0.0)
+        least = link("telecom").bend_radius_mm
+        return {k: Link(round(math.sqrt(v / BUNDLE_FILL), 1), max(least, bend[k]))
+                for k, v in area.items()}  # fmt: skip
+
+    def _feeds(self, layout: Layout, cabling: PodCabling | None) -> Any:
+        """What joins each cabinet to each run, as ``pathways.connections.connect`` asks it."""
+        paths = (self.power.services.paths if self.power else None) or 1
+        bundles, whip = self._bundles(cabling), link("power")
+        trays = _row_trays(layout)
+        hoses: dict[str, Link | None] = {}
+        takes: dict[tuple[str, str], Link | None] = {}
+        for row, racks in _rows(layout).items():
+            runs = self._runs[row]
+            for n, p in enumerate(sorted(racks, key=lambda p: p.box_mm)):
+                name = p.rack.name
+                load = self.load(name)
+                if tray := trays.get(row):
+                    takes[name, tray] = bundles.get(name)
+                if load is None and self.loads:
+                    continue  # nobody says what it needs
+                kw = load.it_kw * load.liquid_fraction if load else 0.0
+                if kw:
+                    if name not in hoses:
+                        hoses[name] = _hose(kw)
+                    for kind in ("coolant-supply", "coolant-return"):
+                        if pipes := runs[kind]:
+                            takes[name, pipes[n % len(pipes)]] = hoses[name]
+                if load and load.supply == "dc":
+                    for bar in runs["dc-busbar"]:
+                        takes[name, bar] = whip
+                elif load is None or load.it_kw:
+                    for tray in runs["power-tray"]:
+                        takes[name, tray] = whip
+                    ways = runs["ac-busway"]  # one of each path's, by turns
+                    for path in range(min(paths, len(ways))):
+                        mine = ways[path::paths]
+                        takes[name, mine[n % len(mine)]] = whip
+        return lambda rack, run: takes.get((rack, run))
+
+    def connect(self, layout: Layout, cabling: PodCabling | None = None) -> Layout:
+        """A layout with every service joined to each cabinet that takes it: a hose from the
+        supply and the return to those the coolant cools, a whip from each power path, and all of
+        a cabinet's overhead cables in one bundle, or as many as fit, from its row's tray.
+
+        Parameters
+        ----------
+        layout
+            The layout, with its racking up.
+        cabling
+            Its cables.
+
+        Returns
+        -------
+        Layout
+            A copy with its ``connections``.
+        """
+        return connect(layout, feeds=self._feeds(layout, cabling))
+
+    # --- the check ------------------------------------------------------------------------------
+
+    def check(self, layout: Layout, cabling: PodCabling | None = None, *,
+              joins: bool = True) -> list[Problem]:  # fmt: skip
+        """What falls short in a finished layout, but for what runs into what
+        (``overhead.check_overhead`` says that).
+
+        Parameters
+        ----------
+        layout
+            The layout, from ``connect``.
+        cabling
+            Its cables.
+        joins
+            Check what joins the services to each cabinet too, once ``connect`` made it.
+
+        Returns
+        -------
+        list[Problem]
+            What ``PowerCooling.check`` says; ``no-row``, a row that isn't there; ``service-low``
+            and ``service-high``, a service lower than its row's cabinets or over the ceiling;
+            ``power-paths``, busways that don't share out over the paths; ``pipe-none`` and
+            ``pipe-size``; ``no-busbar``, DC-fed cabinets with no busbar over them where others
+            have one; ``branch-line``, a cabinet that needs more than one hose; and what
+            ``pathways.connections.check_connections`` says.
+        """
+        out = list(self.missing)
+        if self.power:
+            out += replace(self.power, layout=layout).check()
+        ceiling, rows = layout.floor.ceiling_mm, _rows(layout)
+        things = [(r.name, r.elevation_mm, r.height_mm) for r in layout.service_runs]
+        things += [(w.name, w.elevation_mm, w.depth_mm) for w in layout.pathways
+                   if w.name in self.row_of and not w.product.startswith("busway:")]  # fmt: skip
+        for name, low, high in things:
+            row = self.row_of.get(name, "")
+            if not (racks := rows.get(row)):
+                continue
+            top = max(top_mm(p) for p in racks)
+            at = fmt(low, "elevation_mm", commas=True, places=0)
+            if low < top:
+                out.append(Problem("service-low", f"{name} is {at} high, lower than the "
+                                   f"{fmt(top, 'height_mm', commas=True, places=0)} cabinets of "
+                                   f"{row}.", (name, row)))  # fmt: skip
+            if low + high > ceiling:
+                reach = fmt(low + high, "height_mm", commas=True, places=0)
+                out.append(Problem("service-high", f"{name} reaches {reach} over {row}, over the "
+                                   f"{fmt(ceiling, 'ceiling_mm', commas=True, places=0)} "
+                                   "ceiling.", (name, row)))  # fmt: skip
+        out += [p for f in self.flows() if (p := f.problem())]
+        out += self._paths(rows) + self._hoses(layout)
+        if joins:
+            out += check_connections(layout, feeds=self._feeds(layout, cabling))
+        return out
+
+    def _paths(self, rows: Mapping[str, list[PlacedRack]]) -> list[Problem]:
+        out = []
+        paths = self.power.services.paths if self.power else None
+        busbars = any(k["dc-busbar"] for k in self._runs.values())
+        for row, racks in rows.items():
+            n = len(self._runs[row]["ac-busway"])
+            if paths and n % paths:
+                out.append(Problem("power-paths", f"{row} has {n} busway{'s' * (n > 1)} for "
+                                   f"{paths} power paths: give each path as many.",
+                                   (row,)))  # fmt: skip
+            fed = [p.rack.name for p in racks
+                   if (x := self.load(p.rack.name)) and x.supply == "dc"]  # fmt: skip
+            if busbars and fed and not self._runs[row]["dc-busbar"]:
+                out.append(Problem("no-busbar", f"{row} has {len(fed)} cabinets fed DC, and no "
+                                   "busbar over it.", (row, *fed)))  # fmt: skip
+        return out
+
+    def _hoses(self, layout: Layout) -> list[Problem]:
+        """The cabinets that no one hose does for, when the hall has pipes over its rows."""
+        if not any(r.service == "coolant" for r in layout.service_runs):
+            return []
+        out = []
+        for p in layout.racks:
+            x = self.load(p.rack.name)
+            if x and x.liquid_fraction and (kw := x.it_kw * x.liquid_fraction):
+                try:
+                    branch_line_for(kw)
+                except CoolingError as e:
+                    out.append(Problem("branch-line", f"{p.rack.name}: {e}", (p.rack.name,)))
+        return out
+
+
+def _hose(kw: float) -> Link | None:
+    """The hose of the smallest branch line that carries a cabinet's heat."""
+    try:
+        return link(branch_line_for(kw).slug)
+    except CoolingError:  # ``check`` names the cabinet
+        return None
+
+
+def _load(loads: Sequence[RackLoad], *called: str) -> RackLoad | None:
+    return next((x for x in loads if any(fnmatchcase(c, x.racks) for c in called)), None)
+
+
+def _rows(layout: Layout) -> dict[str, list[PlacedRack]]:
+    out: dict[str, list[PlacedRack]] = {}
+    for p in layout.racks:
+        if p.group:
+            out.setdefault(p.group.name, []).append(p)
+    return out
+
+
+def _row_trays(layout: Layout) -> dict[str, str]:
+    """The telecom tray that runs along each row, by the row's name."""
+    out = {}
+    trays = [w for w in layout.pathways if w.kind == "overhead" and w.service == "telecom"]
+    for row, racks in _rows(layout).items():
+        box = bounding_box([(b[i], b[i + 1]) for p in racks for b in [p.box_mm] for i in (0, 2)])
+        k = 0 if racks[0].facing in ("north", "south") else 1
+        best = 0.0
+        for w in trays:
+            for a, b in zip(w.points, w.points[1:], strict=False):
+                lo, hi = sorted((a[k], b[k]))
+                if abs(a[1 - k] - b[1 - k]) > (1 - ALONG) * max(hi - lo, 1) or not (
+                        box[1 - k] <= a[1 - k] <= box[3 - k]):  # fmt: skip
+                    continue
+                over = min(hi, box[k + 2]) - max(lo, box[k])
+                if over > best:
+                    best, out[row] = over, w.name
+    return out
+
+
+def pod_cabinets(pods: HallPods) -> dict[str, str]:
+    """The cabinets of one pod with their kinds, by the names they have in pod 1."""
+    out = {f"P01-SU{s:02d}-{k}": k for s in range(1, pods.sus + 1) for k in pods.su}
+    out |= {f"P01-{k}{i}": k for k, n in pods.network.items() for i in range(1, n + 1)
+            if k != KEPT}  # fmt: skip
+    return out
+
+
+def serve(plan: PodPlan, layout: Layout, power: HallPower | None = None,
+          services: Sequence[HallService] = ()) -> Served:  # fmt: skip
+    """Put a hall's cooling units, power racks and services in place.
+
+    A row with a busway or a power tray of ``services`` gets no other busway: its load is checked
+    against what it has. The other rows get as many as their load needs.
+
+    Parameters
+    ----------
+    plan
+        The pods on their rows.
+    layout
+        The plan in the room, with a ``SERVICE`` cabinet at every place kept.
+    power
+        What the cabinets draw and how the hall is fed.
+    services
+        What else runs over the rows, in order. Two of a kind over one row belong to one power path
+        after another.
+
+    Returns
+    -------
+    Served
+        The layout with all of it.
+
+    Raises
+    ------
+    RuleError
+        Something in ``power`` or ``services`` can't be used.
+    """
+    kinds = {c.name: c.kind for c in plan.cabinets()}
+    loads = power.loads() if power else ()
+    rows = _rows(layout)
+    wanted: dict[str, list[RowService]] = defaultdict(list)
+    names: Counter[str] = Counter()
+    row_of: dict[str, str] = {}
+    missing = []
+    for s in services:
+        over, gone = _over(s, rows, loads, kinds)
+        if gone:
+            missing.append(Problem(
+                "no-row", f"The {s.kind.replace('-', ' ')} runs over {' and '.join(gone)}, and "
+                f"the layout has {len(rows)} rows.", tuple(gone)))  # fmt: skip
+        for row in over:
+            name = f"{row} {s.name or s.kind.replace('-', ' ').replace('dc ', 'DC ')}"
+            names[name] += 1
+            name += f" {names[name]}" if names[name] > 1 else ""
+            row_of[name] = row
+            wanted[row].append(s.of_row(name))
+    own: dict[str, RowBusways] = {}
+    try:
+        for row, every in wanted.items():
+            layout = over_row(layout, row, every)
+            ways = [s for s in every if s.kind == "ac-busway"]
+            if ways:
+                size = min((s.size or "track-400a" for s in ways), key=_amps)
+                high = {r.name: r.height_mm for r in layout.service_runs}
+                own[row] = RowBusways(size, len(ways),
+                                      max(s.elevation_mm + high[s.name] for s in ways))  # fmt: skip
+            elif any(s.kind == "power-tray" for s in every):
+                own[row] = RowBusways("", 0, 0.0)
+    except ServiceError as e:
+        raise RuleError(f"service: {e}") from None
+    made = None
+    if power:
+        try:
+            made = power_and_cooling(layout, loads, open_places(plan, kept=KEPT),
+                                     power.services(), kinds=kinds, own=own)  # fmt: skip
+        except PlanningError as e:
+            raise RuleError(f"power: {e}") from None
+        layout = made.layout
+        row_of |= {w.name: w.name.partition(" busway ")[0] for w in layout.pathways
+                   if w.product.startswith("busway:")}  # fmt: skip
+    return Served(layout, made, row_of, kinds, tuple(missing), loads)
+
+
+def _amps(slug: str) -> float:
+    return float(by_slug("busway", "busway")[slug]["amperage_a"])
+
+
+def _over(s: HallService, rows: Mapping[str, list[PlacedRack]], loads: Sequence[RackLoad],
+          kinds: Mapping[str, str]) -> tuple[list[str], list[str]]:  # fmt: skip
+    """The rows a service runs over, and those it names that aren't there."""
+    from .distribution import row_numbers
+
+    if s.rows:
+        asked = [f"Row {n}" for n in row_numbers(s.rows)]
+        return [r for r in asked if r in rows], [r for r in asked if r not in rows]
+    if not loads:
+        return list(rows), []
+
+    def uses(rack: Rack) -> bool:
+        x = _load(loads, rack.name, kinds.get(rack.name, ""))
+        if x is None or not x.it_kw:
+            return False
+        if SERVICES[s.kind] == "coolant":
+            return x.liquid_fraction > 0
+        return x.supply == ("dc" if s.kind == "dc-busbar" else "ac")
+
+    return [row for row, racks in rows.items() if any(uses(p.rack) for p in racks)], []

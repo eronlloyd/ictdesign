@@ -31,6 +31,7 @@ from .rules import RuleError
 if TYPE_CHECKING:
     from ...spaces.floor import Layout
     from ...supports.racking import PostLoad
+    from ..power_cooling import Gear
     from .equipment import EquipmentRoutes
     from .pod_cables import PodCabling
     from .raised import RaisedHall
@@ -123,8 +124,8 @@ class HallStructure:
 def check_structure(want: HallStructure, layout: Layout, ratings: FloorRatings, *,
                     kinds: Mapping[str, str], weight_kg: Mapping[str, float] | None = None,
                     cabling: PodCabling | None = None, routes: Sequence[EquipmentRoutes] = (),
-                    raised: RaisedHall | None = None, posts: Sequence[PostLoad] = ()
-                    ) -> HallLoads:  # fmt: skip
+                    raised: RaisedHall | None = None, posts: Sequence[PostLoad] = (),
+                    gear: Sequence[Gear] = ()) -> HallLoads:  # fmt: skip
     """Check a finished layout against what carries it.
 
     Parameters
@@ -147,6 +148,8 @@ def check_structure(want: HallStructure, layout: Layout, ratings: FloorRatings, 
         The raised floor under it.
     posts
         What each racking post puts on the floor.
+    gear
+        The cooling units and power racks on it.
 
     Returns
     -------
@@ -162,7 +165,7 @@ def check_structure(want: HallStructure, layout: Layout, ratings: FloorRatings, 
         return structural_loads(layout, want.weights(weight_kg), ratings, cabling=cabling,
                                 routes=routes, raised=raised, posts=posts, kinds=kinds,
                                 kg_per_m=want.kg_per_m,
-                                impact_factor=want.impact_factor)  # fmt: skip
+                                impact_factor=want.impact_factor, gear=gear)  # fmt: skip
     except PlanningError as e:
         raise RuleError(f"structure: {e}") from None
 

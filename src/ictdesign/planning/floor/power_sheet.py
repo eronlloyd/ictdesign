@@ -1,0 +1,216 @@
+"""What a planned hall draws and how it is cooled, as plain data, as notes and on one sheet (#980).
+
+``said`` and ``notes`` tell what ``planning.floor.hall_services`` worked out for the best layout.
+``power_sheet`` draws it: each pod shaded by its heat density with its cooling units and services in
+place, and under the plan the load, the heat and the coolant of every pod. Each number that rests on
+something the hall's file doesn't give has a star, and what was assumed is listed with who confirms
+it. ``ictutils hall-plan`` writes it as ``layout-1-power.svg``. The guide
+[Power and cool a planned hall](https://docs.ictdesign.dev/howto/power-and-cool-a-planned-hall/)
+uses it.
+
+>>> from ictdesign.planning.floor.hall_file import example
+>>> from ictdesign.planning.floor.hall_results import finish
+>>> from ictdesign.planning.floor.hall_services import HallPower
+>>> from ictdesign.planning.floor.search import search
+>>> hall = replace(example(), power=HallPower(it_kw={"GPU*": 40, "*": 10}, liquid_pct={"GPU*": 80}))
+>>> best = finish(hall, search(**hall.request(), target_value=4).designs, joins=False)[0]
+>>> pod = said(best.served, best.layout)["pods"][2]
+>>> pod["pod"], pod["it_kw"], pod["liquid_kw"]
+('Pod 1', 1400, 1024.0)
+>>> power_sheet(best.served, best.layout, hall.name).title
+'Hall 1: power and cooling'
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
+
+from ...draw import Component, Drawing, Group, Layer, Transform, Use
+from ...draw.sheets import Column, Table
+from ...precision import fmt
+from ...spaces.floor import floor_plan
+from ..power_cooling import add_heat
+from .rules import RuleError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from ...spaces.floor import Layout
+    from ..power_cooling import PodService
+    from .hall_services import Served
+
+__all__ = ["notes", "power_sheet", "said"]
+
+_TEXT = 2.6  # the table's, in mm of a sheet its own size
+
+
+def said(found: Served, layout: Layout) -> dict[str, Any]:
+    """The power, cooling and services of a layout, as plain data.
+
+    Parameters
+    ----------
+    found
+        What ``hall_services.serve`` made of it.
+    layout
+        The layout as it is to be built.
+
+    Returns
+    -------
+    dict
+        ``services``: each busway, busbar, pipe and power tray with its ``row``, ``kind``, ``size``
+        and the ``elevation_mm`` of its underside. ``connections``: how many hoses (``coolant``),
+        whips (``power``) and bundles of cables (``telecom``) reach a cabinet. With a ``[power]`` in
+        the hall's file also its ``it_kw``, all of it heat, the ``feed_kw`` it takes with its
+        cooling units and power racks, the ``pods`` and the ``rows``, and what is ``assumed`` and
+        whom to ``ask``.
+    """
+    runs = [{"name": r.name, "row": found.row_of[r.name], "kind": r.kind, "size": r.size,
+             "elevation_mm": r.elevation_mm} for r in layout.service_runs
+            if r.name in found.row_of]  # fmt: skip
+    for w in layout.pathways:
+        if row := found.row_of.get(w.name):
+            catalog, _, size = w.product.partition(":")
+            bus = catalog == "busway"
+            runs.append({"name": w.name, "row": row, "kind": "ac-busway" if bus else "power-tray",
+                         "size": size if bus else w.product,
+                         "elevation_mm": w.elevation_mm})  # fmt: skip
+    joins = Counter(c.service for c in layout.connections)
+    out: dict[str, Any] = {"services": runs, "connections": dict(sorted(joins.items()))}
+    if not (p := found.power):
+        return out
+    flows = {f.row: f for f in found.flows()}
+    fed = {r.name: r for r in p.rows}
+    rows = []
+    for row in found.rows:
+        one: dict[str, Any] = {"row": row}
+        if r := fed.get(row):
+            one |= {"load_kw": r.load_kw, "busways": r.paths * r.busways_per_path,
+                    "feed_kw": r.feed_kw, "used_pct": r.used_pct}  # fmt: skip
+        if f := flows.get(row):
+            one |= {"liquid_kw": f.liquid_kw, "flow_lpm": f.flow_lpm, "supply_pipes": len(f.runs),
+                    "each_lpm": f.each_lpm, "nominal_lpm": f.nominal_lpm}  # fmt: skip
+        rows.append(one)
+    return out | {
+        "it_kw": p.heat_kw,
+        "feed_kw": p.feed_kw,
+        "pods": [
+            {"pod": x.name, "cabinets": x.racks, "it_kw": x.heat_kw, "liquid_kw": x.liquid_kw,
+             "air_kw": x.air_kw, "feed_kw": x.feed_kw, "kw_per_m2": x.heat_kw_per_m2,
+             "flow_lpm": x.flow_lpm, "cooling_units": x.cdus,
+             "cooling_units_needed": x.cdus_needed, "power_racks": x.power_racks,
+             "power_racks_needed": x.power_racks_needed, "positions": x.places_needed}
+            for x in p.pods],
+        "rows": rows,
+        "assumed": [{"what": a.note, "ask": a.owner} for a in p.assumptions.values()],
+    }  # fmt: skip
+
+
+def notes(found: Served) -> list[str]:
+    """What a layout draws and what of that is still assumed, in sentences.
+
+    Parameters
+    ----------
+    found
+        What ``hall_services.serve`` made of it.
+
+    Returns
+    -------
+    list[str]
+        Two sentences; none when the hall's file has no ``[power]``.
+    """
+    p = found.power
+    if p is None:
+        return []
+    liquid = sum(x.liquid_kw for x in p.pods)
+    units = sum(x.cdus for x in p.pods)
+    said = [f"the cabinets draw {_kw(p.heat_kw)}, all of it heat: {_kw(liquid)} to the coolant and "
+            f"{_kw(p.heat_kw - liquid)} to the room's air. With "
+            f"{units:,} cooling unit{'' if units == 1 else 's'} the hall takes "
+            f"{_kw(p.feed_kw)}."]  # fmt: skip
+    if p.assumptions:
+        said.append("power and cooling still assume "
+                    + "; ".join(a.note for a in p.assumptions.values()) + ".")  # fmt: skip
+    return said
+
+
+def _kw(v: float, unit: bool = True) -> str:
+    return fmt(v, "load_kw", unit, commas=True, places=0)
+
+
+def power_sheet(found: Served, layout: Layout, name: str = "") -> Drawing:
+    """A layout's power and cooling on its plan, with a table of its pods under it.
+
+    Parameters
+    ----------
+    found
+        What ``hall_services.serve`` made of it.
+    layout
+        The layout as it is to be built.
+    name
+        The hall's name, for the title.
+
+    Returns
+    -------
+    Drawing
+        The plan of ``planning.power_cooling.add_heat``, and the table.
+
+    Raises
+    ------
+    RuleError
+        The hall's file has no ``[power]``.
+    """
+    if found.power is None:
+        raise RuleError("The hall's file has no [power], so there is nothing to draw.")
+    title = f"{name}: power and cooling" if name else "Power and cooling"
+    d = floor_plan(replace(layout, connections=[]), clearances=False, problems=False, title=title)
+    d = add_heat(d, replace(found.power, layout=layout))
+    box = d.bounds()
+    assert box is not None  # a plan has its room
+    size = max((layout.floor.bounds[2] - layout.floor.bounds[0]) / 140, 150)
+    d.layers.setdefault("power-table", Layer(label="Power and heat of each pod"))
+    table = Component("power-table", tuple(_table(found).draw(0, 0)))
+    k = size / _TEXT
+    d.add(Group((Use(table, Transform(k, 0, 0, k, layout.floor.bounds[0], box[3] + size * 2)),),
+                layer="power-table"))  # fmt: skip
+    return d
+
+
+def _table(found: Served) -> Table:
+    """The power, heat and coolant of every pod, with a star at what rests on an assumption."""
+    p = found.power
+    assert p is not None
+    assumed = set(p.assumptions)
+    guessed = {k for k, kind in found.kinds.items() if (x := found.load(k)) and x.assumed}
+    of = {r.rack.name: r.space.name if r.space else "" for r in p.layout.racks}
+    pods = {of.get(k, "") for k in guessed}
+
+    def star(value: str, on: bool) -> str:
+        return f"{value} *" if on and value != "0" else value
+
+    def row(x: PodService) -> tuple[str, ...]:
+        own = x.name in pods
+        units = "cdu_spare" in assumed or "rise_c" in assumed or own
+        return (x.name, f"{x.racks:,}", star(_kw(x.heat_kw, False), own),
+                star(_kw(x.liquid_kw, False), own), star(_kw(x.air_kw, False), own),
+                star(fmt(x.flow_lpm, "flow_lpm", False, commas=True, places=0),
+                     own or "rise_c" in assumed),
+                star(f"{x.cdus} ({x.cdus_needed} needed)" if x.cdus_needed else "0", units),
+                star(_kw(x.feed_kw, False), own or "power_rack_efficiency_pct" in assumed),
+                star(fmt(x.heat_kw_per_m2, "kw_per_m2", False, places=1), own))  # fmt: skip
+
+    heads = (("Pod", 20.0), ("Cabinets", 20.0), ("IT load, kW", 26.0), ("To coolant, kW", 28.0),
+             ("To air, kW", 26.0), ("Coolant, L/min", 28.0), ("Cooling units", 36.0),
+             ("From the feed, kW", 30.0), ("Heat, kW/m²", 26.0))  # fmt: skip
+    columns = [Column(h, w, align="start" if n == 0 else "end") for n, (h, w) in enumerate(heads)]
+    rows: Sequence[tuple[str, ...]] = [
+        *map(row, p.pods),
+        ("Hall", f"{sum(x.racks for x in p.pods):,}", star(_kw(p.heat_kw, False), bool(pods)),
+         star(_kw(sum(x.liquid_kw for x in p.pods), False), bool(pods)),
+         star(_kw(sum(x.air_kw for x in p.pods), False), bool(pods)), "", "",
+         star(_kw(p.feed_kw, False), bool(pods)), ""),
+    ]  # fmt: skip
+    return Table("Power and heat of each pod", columns, rows, _TEXT,
+                 ["* rests on a value the hall's file doesn't give; those are listed under the "
+                  "plan, to be confirmed."] if assumed else [])  # fmt: skip

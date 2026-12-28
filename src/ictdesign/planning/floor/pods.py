@@ -75,7 +75,9 @@ class PodRacks:
     """What a pod and an MDA are made of. ``su`` names the cabinets of one SU in the order they
     stand, from the main corridor outward; a pod has ``sus`` of them and shares ``network`` racks,
     each kind with how many. There are ``mdas`` MDAs of ``mda`` racks. ``areas`` says which
-    distribution area each kind belongs to, and which rows each may stand in."""
+    distribution area each kind belongs to, and which rows each may stand in. ``together`` names
+    the kinds that stand side by side where a row has room for it, each with how many in a run:
+    three places of 600 mm that keep room for one wide cooling unit, for example."""
 
     su: tuple[str, ...]
     sus: int
@@ -83,6 +85,7 @@ class PodRacks:
     mda: int = 16
     mdas: int = 2
     areas: AreaRules | None = None
+    together: tuple[tuple[str, int], ...] = ()
 
     def __post_init__(self):
         if not self.su or self.sus < 1:
@@ -92,6 +95,9 @@ class PodRacks:
                             "name.")  # fmt: skip
         if any(n < 1 for _, n in self.network) or self.mdas < 0 or (self.mdas and self.mda < 1):
             raise RuleError("Give at least one of each kind of network rack and MDA rack.")
+        if odd := [k for k, n in self.together if n < 1 or k not in dict(self.network)]:
+            raise RuleError(f"{odd[0]} can't stand together: it is no network rack, or its run is "
+                            "shorter than 1.")  # fmt: skip
         if self.areas:
             self.areas.check(self.su, [k for k, _ in self.network], self.mdas)
 
@@ -855,6 +861,7 @@ def _fill(racks: PodRacks, pod: Pod, spots: dict[tuple[int, int], list[Spot]]
         for r in dealer.seat(rows, long, split, kinds):
             seats.append(spots[r][net[r]])
             net[r] += 1
+        seats = _side_by_side(racks, spots, rows, kinds, seats, net)
         return _named(racks, pod.number, spots, rows, kinds, seats, net, split)
     mid = (pod.lines[0] + pod.lines[-1]) / 2
     central = sorted(rows, key=lambda r: (abs(r[0] - mid), r))
@@ -867,11 +874,51 @@ def _fill(racks: PodRacks, pod: Pod, spots: dict[tuple[int, int], list[Spot]]
         extra -= drop
     spare = {r: len(spots[r]) - size * sus[r] for r in rows}
     net = dict.fromkeys(rows, 0)
-    for _ in range(racks.network_racks):
+    runs = []  # the row of each whole run of a kind that stands together
+    for kind, run in racks.together:
+        for _ in range(dict(racks.network)[kind] // run):
+            if wide := [r for r in central if net[r] + run <= spare[r]]:
+                r = min(wide, key=lambda r: net[r])
+                net[r] += run
+                runs += [(kind, r)] * run
+    for _ in range(racks.network_racks - len(runs)):
         r = min((r for r in central if net[r] < spare[r]), key=lambda r: net[r])
         net[r] += 1
-    seats = [s for r in rows for s in spots[r][: net[r]]]
+    if not racks.together:
+        seats = [s for r in rows for s in spots[r][: net[r]]]
+        return _named(racks, pod.number, spots, rows, kinds, seats, net, sus)
+    left = dict(net)
+    of: dict[int, tuple[int, int]] = {}  # the row of each rack, the runs' first
+    for kind, r in runs:
+        n = next(n for n, k in enumerate(kinds) if k == kind and n not in of)
+        of[n] = r
+        left[r] -= 1
+    free = iter([r for r in rows for _ in range(left[r])])
+    every = [of[n] if n in of else next(free) for n in range(len(kinds))]
+    at = dict.fromkeys(rows, 0)
+    seats = []
+    for r in every:
+        seats.append(spots[r][at[r]])
+        at[r] += 1
+    seats = _side_by_side(racks, spots, rows, kinds, seats, net)
     return _named(racks, pod.number, spots, rows, kinds, seats, net, sus)
+
+
+def _side_by_side(racks: PodRacks, spots: Mapping[tuple[int, int], list[Spot]],
+                  rows: Sequence[tuple[int, int]], kinds: Sequence[str], seats: Sequence[Spot],
+                  net: Mapping[tuple[int, int], int]) -> list[Spot]:  # fmt: skip
+    """The seats with the kinds that stand ``together`` last among the network racks of each row,
+    each kind in one run."""
+    order = {k: n for n, (k, _) in enumerate(racks.together, 1)}
+    if not order:
+        return list(seats)
+    out = list(seats)
+    for r in rows:
+        mine = spots[r][: net[r]]
+        there = [n for n, s in enumerate(seats) if s in mine]
+        for n, s in zip(sorted(there, key=lambda n: order.get(kinds[n], 0)), mine, strict=True):
+            out[n] = s
+    return out
 
 
 def _named(racks: PodRacks, p: int, spots: dict[tuple[int, int], list[Spot]],

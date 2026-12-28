@@ -41,13 +41,12 @@ from typing import Any, Literal
 from ...errors import ICTDesignError
 from ...network.rail import superpod, superpods
 from ...network.topology import optic as optic_row
-from ...spaces.floor import Floor, Layout, PlacedRack, RackGroup, rect
-from ...spaces.racks import Rack, rack_type
 from ...units import length_mm
 from .. import power_cooling as cooling_units
 from ..reference import systems as planned
 from ..trays import cord, switch_racks
 from .hall_file import EXAMPLES, HallFile, example_texts, loads
+from .hall_services import KEPT, SPARE_POSITIONS
 from .rules import Limit, RuleError, RuleSet, Setting, Value, measures
 from .rules import loads as rules_from
 from .search import Design, Found, Progress, search
@@ -74,9 +73,8 @@ SYSTEM = "dgx-gb200"
 WALLS = ("north", "south", "west", "east")
 DOOR_MM = 1800  # a pair of doors, wide enough for a cabinet on its cart
 WALL_MM = 200  # how deep a door is drawn into its wall
-SPARE_POSITIONS = 4  # more than the cooling units need: other cabinets break up the open runs
 TRUNKS = 24  # from each top-of-pod cabinet to each distribution area, until the owner says
-GPU, SERVICE = "GPU*", "SERVICE"
+GPU, SERVICE = "GPU*", KEPT
 TOP = 3  # the tier of the cabinets a pod shares
 _Thing = tuple[str, float, float, float, float]  # a column or a door: its name and its box
 LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -322,14 +320,10 @@ class HallBrief:
         """
         if self.cooling == "outside":
             return 0
-        f, kind = self._pod, rack_type("generic-cabinet-42u-600x1070")
+        f = self._pod
         names = [f"P1-SU{s}-{x}" for s in range(1, self.pod_sus + 1) for x in f.su]
         names += [f"P1-{x}-{i}" for x, n in f.shared.items() for i in range(1, n + 1)]
-        floor = Floor("Pod 1", rect(0, 0, len(names) * 600, 5000))
-        row = RackGroup("row", "Row 1")
-        pod = Layout(floor, racks=[PlacedRack(Rack(kind, name=n), i * 600, 1200, group=row)
-                                   for i, n in enumerate(names)])  # fmt: skip
-        return cooling_units.power_and_cooling(pod, self.loads).pods[0].places_needed
+        return cooling_units.places_needed(names, self.loads)
 
     @property
     def service(self) -> int:

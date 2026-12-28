@@ -49,6 +49,9 @@ The file (``format = "ictdesign.hall-layout"``) says all that ``planning.floor.s
   leave it out and there are none;
 * ``[buildout]``: the phases the hall opens in, each with its pods (``planning.floor.phases``);
   leave it out and it opens all at once;
+* ``[power]``: what the cabinets draw and how the hall is fed and cooled, with places kept in every
+  pod for its cooling units, and ``[[service]]``: each busway, DC busbar, power tray or coolant pipe
+  over the rows (``planning.floor.hall_services``); leave both out and there are none;
 * ``cabinet``, ``[trays]`` and ``[search]``: what differs from the usual.
 
 ``load`` reads it, and ``HallFile.request`` gives the arguments of a search:
@@ -97,15 +100,25 @@ from .distribution import AreaRule, AreaRules
 from .doors import DoorLimits, DoorUse, Wall, check_doors, with_uses
 from .equipment import EquipmentRoutes, Load, equipment_routes
 from .fabrics import ALL, Scenario
+from .hall_services import (
+    KEPT,
+    SPARE_POSITIONS,
+    HallPower,
+    HallService,
+    Served,
+    pod_cabinets,
+    serve,
+)
 from .hall_wifi import WirelessNeeds, WirelessPlan, place_access_points
 from .lights import LightNeeds, LightPlan, place_lights
 from .outline import check_walls
 from .phases import HallBuildout
 from .pod_cables import PodCable, _known
+from .pod_fit import fit_pods
 from .pods import PodPlan, PodRacks, PodTrays
 from .racking import HallRacking, RackingFit, best_racking
 from .raised import HallRaisedFloor, RaisedHall, check_raised
-from .rows import Spacing
+from .rows import Room, Spacing
 from .rules import RuleError, RuleSet, _take
 from .rules import load as load_rules
 from .search import OF_LAYOUT, sizes, starts
@@ -113,6 +126,7 @@ from .structure import HallStructure, check_structure
 from .underfloor import HallUnderfloor, UnderfloorHall, check_under
 
 if TYPE_CHECKING:
+    from ..power_cooling import Gear
     from ..structural_loads import HallLoads
     from .pod_cables import PodCabling
 
@@ -352,6 +366,8 @@ class HallFile:
     wireless: WirelessNeeds | None = None
     lights: LightNeeds | None = None
     buildout: HallBuildout | None = None
+    power: HallPower | None = None
+    service: tuple[HallService, ...] = ()
     search: HallSearch = field(default_factory=HallSearch)
     folder: str = "."
 
@@ -359,6 +375,98 @@ class HallFile:
         if self.underfloor and not self.raised_floor:
             raise RuleError("underfloor: there is no raised floor to run anything under: give "
                             "[raised_floor] too.")  # fmt: skip
+        kept = self.pods.network.get(KEPT)
+        if self.power and kept is not None and self.power.positions is not None:
+            raise RuleError(f"power.positions: [pods] keeps {kept} {KEPT} positions already: leave "
+                            "one of the two out.")  # fmt: skip
+
+    def kept_positions(self) -> int:
+        """The cabinet positions each pod keeps for its cooling units and power racks: those its
+        ``[pods]`` or its ``[power]`` asks for, or as many as they need, side by side. With area
+        rules it is a few more, as other cabinets then break up the open runs.
+
+        Returns
+        -------
+        int
+            The positions; 0 with no ``[power]``.
+        """
+        if self.power is None:
+            return 0
+        if KEPT in self.pods.network:
+            return self.pods.network[KEPT]
+        if self.power.positions is not None:
+            return self.power.positions
+        kinds = pod_cabinets(self.pods)
+        n = self.power.needed(list(kinds), kinds)
+        return n + SPARE_POSITIONS if n and self.distribution else n
+
+    def _racks(self, *, kept: bool = True) -> PodRacks:
+        """What each pod and MDA has, with the places kept or without."""
+        p, d = self.pods, self.distribution
+        areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
+        network = {k: n for k, n in p.network.items() if kept or k != KEPT}
+        if kept and self.power and (n := self.kept_positions()):
+            network[KEPT] = n
+        run = self.power.unit_positions() if self.power else 0
+        together = ((KEPT, run),) if run > 1 and network.get(KEPT) else ()
+        return PodRacks(p.su, p.sus, tuple(network.items()), p.mda, p.mdas, areas, together)
+
+    def pods_on_floor(self, rules: RuleSet | None = None) -> tuple[int, int]:
+        """The most pods the rows found under the rules' own sizes hold, whatever their trays take:
+        with the places kept for cooling units and power racks, and without.
+
+        Parameters
+        ----------
+        rules
+            The rules, when they were read already.
+
+        Returns
+        -------
+        tuple[int, int]
+            The two; the same with no place kept.
+        """
+        if not self.kept_positions():
+            return 0, 0
+        ask = self.request(rules)
+        s = sizes(ask["rules"], ask.get("post_gap_mm", 0), ask.get("bay_cabinets", (4,)))[0]
+        most = []
+        for racks in (ask["racks"], self._racks(kept=False)):
+            found = 0
+            for axis in dict.fromkeys(ask["rows_along"]):
+                try:
+                    fit = fit_pods(Room.of(ask["room"], axis), s, racks, ask["trays"],
+                                   mda_lines=ask["mda_lines"])  # fmt: skip
+                except RuleError:
+                    continue
+                found = max(found, len(fit.plans[0].pods))
+            most.append(found)
+        return most[0], most[1]
+
+    def serve(self, plan: PodPlan, layout: Layout) -> Served | None:
+        """A layout with its cooling units, power racks and services in place
+        (``hall_services.serve``).
+
+        Parameters
+        ----------
+        plan
+            A plan found for this hall.
+        layout
+            It in the room.
+
+        Returns
+        -------
+        Served | None
+            The layout with them, or None when the file has neither ``[power]`` nor
+            ``[[service]]``.
+
+        Raises
+        ------
+        RuleError
+            Something in them can't be used.
+        """
+        if not self.power and not self.service:
+            return None
+        return serve(plan, layout, self.power, self.service)
 
     def ruleset(self) -> RuleSet:
         """The rules in its rule file.
@@ -780,8 +888,8 @@ class HallFile:
 
     def check_loads(self, plan: PodPlan, layout: Layout, *, cabling: PodCabling | None = None,
                     routes: Sequence[EquipmentRoutes] | None = None,
-                    raised: RaisedHall | None = None, racking: RackingFit | None = None
-                    ) -> HallLoads | None:  # fmt: skip
+                    raised: RaisedHall | None = None, racking: RackingFit | None = None,
+                    gear: Sequence[Gear] = ()) -> HallLoads | None:  # fmt: skip
         """What a layout puts on the structure of ``[structure]`` (``structure.check_structure``).
 
         Parameters
@@ -798,6 +906,8 @@ class HallFile:
             What ``check_floor`` found, when it was asked already.
         racking
             What ``rack_up`` found, for the load under each post.
+        gear
+            The cooling units and power racks on the floor.
 
         Returns
         -------
@@ -820,8 +930,8 @@ class HallFile:
         return check_structure(want, layout, ratings, cabling=cabling, routes=routes,
                                raised=raised, posts=racking.posts if racking else (),
                                kinds={c.name: c.kind for c in plan.cabinets()},
-                               weight_kg=self.raised_floor.weight_kg if self.raised_floor else None
-                               )  # fmt: skip
+                               weight_kg=self.raised_floor.weight_kg if self.raised_floor else None,
+                               gear=gear)  # fmt: skip
 
     def cables(self) -> list[PodCable]:
         """The cables, its own and its fabric maps', each with its assembly, its fabric and whether
@@ -1009,20 +1119,18 @@ class HallFile:
         RuleError
             Something in the file can't be used.
         """
-        p, s = self.pods, self.search
+        s = self.search
         try:
             rack = Rack(rack_type(self.cabinet))
         except (KeyError, ValueError) as e:
             raise RuleError(f"cabinet: {e.args[0] if e.args else e}") from None
         r = self.racking
-        d = self.distribution
-        areas = AreaRules(d.rule, tuple(d.racks.items())) if d else None
         cables, planned = self.cables(), self.planned()
         self.stock_lengths()  # say what is wrong with them before the search
         some = planned and set(planned.fabrics) != {c.fabric for c in cables}
         on = {"fabrics": planned.fabrics} if planned and some else {}
         rules, room = rules or self.ruleset(), self.layout()
-        racks = PodRacks(p.su, p.sus, tuple(p.network.items()), p.mda, p.mdas, areas)
+        racks = self._racks()
         if self.equipment:
             self._equipment_doors(room)
         if self.doors:
