@@ -126,16 +126,17 @@ def floor_use(plan: PodPlan) -> FloorUse:
     areas = [_shared(a, whole) for a in room.areas]
 
     def free(box: Box) -> int:
-        """The floor of a box that no column or reserved area takes."""
-        return (_area(box) - sum(_area(_shared(c, box)) for c in columns)
-                - _without(columns, [_shared(a, box) for a in areas]))  # fmt: skip
+        """The floor of a box inside the walls that no column or reserved area takes."""
+        gone = sum(_area(_shared(b, box)) for b in (*room.missing, *columns))
+        return _area(box) - gone - _without(columns, [_shared(a, box) for a in areas])
 
     in_rows = sum(free((a, c, b, d)) for a, b in along for c, d in lines)
     aisles = sum(free((a, c, b, d)) for a, b in along for (_, c), (d, _) in pairwise(lines))
     corridors = sum(free((a, y0, b, y1)) for (_, a), (b, _) in pairwise(along))
     cabinets = len(plan.cabinets()) * s.cabinet_mm[0] * s.cabinet_mm[1]
     held = sum(map(_area, columns)), _without(columns, areas)
-    edge = _area(whole) - sum(held) - free((x0, y0, x1, y1))
+    inside = _area(whole) - sum(map(_area, room.missing))
+    edge = inside - sum(held) - free((x0, y0, x1, y1))
     parts = (cabinets, in_rows - cabinets, aisles, corridors, edge, held[1], held[0])
     return FloorUse(*(mm2 / 1e6 for mm2 in parts))
 
@@ -194,7 +195,10 @@ def _steps(room: Room, sizes: Spacing, racks: PodRacks, trays: PodTrays,
            mda_lines: tuple[int, ...], within_mm: int) -> LengthSteps:  # fmt: skip
     def pods(length_mm: int) -> int:
         kept = tuple(c for c in room.columns if c[0] < length_mm)
-        there: Room = replace(room, length_mm=length_mm, columns=kept)
+        # what is missing beside the wall that moves stays missing beside it
+        gone = tuple((a, b, length_mm if c == room.length_mm else min(c, length_mm), d)
+                     for a, b, c, d in room.missing if a < length_mm)  # fmt: skip
+        there: Room = replace(room, length_mm=length_mm, columns=kept, missing=gone)
         try:
             return len(fit_pods(there, sizes, racks, trays, mda_lines=mda_lines).best.pods)
         except RuleError:
