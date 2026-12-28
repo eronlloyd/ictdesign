@@ -80,7 +80,7 @@ Without `--quiet`, it says how far it is on standard error. `--workers 4` shares
 processors and finds the same layouts. The folder then holds:
 
 - `layout-1.json` and so on: each layout as [a record](../standards/records.md), best first, to open in
-  Python with `ictdesign.serialize.load`, check, change or [export to IFC](ifc.md);
+  Python with `ictdesign.serialize.load`, check, change or [give back to the architect as IFC](hall-ifc.md);
 - `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
 - `layout-1-bom.csv`: [the cables to buy](cable-bom.md) for the best, by assembly and length;
 - `searched`: what was tried, so that the same question is answered at once the next time.

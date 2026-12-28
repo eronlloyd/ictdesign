@@ -20,6 +20,8 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
 * ``ifc.site``: ``site_layout`` and ``site_from_ifc``, an architect's or MEP model (rooms,
   columns, walls, shafts, ducts and the cable trays already there) as the site ``Layout`` a
   design is planned on, and ``building_from_ifc``, every floor of a building at once.
+* ``ifc.beside``: ``write_ifc_beside``, a design as a file of its own that lies on the architect's
+  model with nothing in it twice, and ``part_changes``, what changed between two issues of it.
 * ``ifc.osp``: ``osp_model``, ``osp_to_ifc`` and ``write_osp_ifc``, a ``spaces.site.Site``'s
   outside plant (structures, poles and guys, ducts, strand, cables and splice closures) on the
   ``IfcSite`` itself.
