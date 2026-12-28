@@ -81,7 +81,6 @@ class CameraNeeds:
     weight_kg: float = 2.0
     to: tuple[str, ...] = ()
     cable_m: float = 90.0
-    anchor: str = "beam-clamp"
 
     def __post_init__(self) -> None:
         for t in (self.doors, self.floor):
@@ -94,7 +93,7 @@ class CameraNeeds:
 
     def body(self) -> Body:
         """What hangs."""
-        return Body("camera", self.size_mm, self.size_mm, self.size_mm, self.weight_kg)
+        return Body("camera", self.size_mm, self.size_mm, self.size_mm, self.weight_kg, "pole")
 
     def camera(self, name: str = "camera") -> Camera:
         """The camera.
@@ -256,7 +255,7 @@ def place_cameras(layout: Layout, needs: CameraNeeds | None = None) -> CameraPla
         rack, long = nearest_rack(layout, needs.to, s)
         cameras.append(HungCamera(p, s, job, rack, long))
         problems += cable_problems("camera-cable", name, needs.to, rack, long, needs.cable_m)
-    problems += check_drops([(c.name, body, c.spot) for c in cameras], anchor=needs.anchor)
+    problems += check_drops([(c.name, body, c.spot) for c in cameras])
     devices = [Device(c.name, c.spot.at[0], c.spot.at[1], "camera-fixed", height_mm=c.spot.z_mm)
                for c in cameras]  # fmt: skip
     out = replace(layout, devices=[*layout.devices, *devices])

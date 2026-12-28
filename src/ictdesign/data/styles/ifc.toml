@@ -117,6 +117,15 @@ material = { color = [0.85, 0.36, 0.13] }
 [styles.support]
 material = { color = [0.45, 0.46, 0.48] }
 
+[styles.camera]
+material = { color = [0.13, 0.42, 0.72] }
+
+[styles.access-point]
+material = { color = [0.10, 0.62, 0.60] }
+
+[styles.light]
+material = { color = [0.98, 0.90, 0.55] }
+
 [styles.bonding]
 material = { color = [0.13, 0.55, 0.28] }
 

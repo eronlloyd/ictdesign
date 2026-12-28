@@ -56,8 +56,8 @@ few as reach the level. Places on the open floor that are still too dark then ge
 (174, 7830.0)
 >>> for lane in best.lights.lanes[:3]:
 ...     print(lane.name, lane.count, lane.lux, lane.face_lux)
-aisle row-13 to row-17 2 847.5 317.2
-aisle row-14 to row-18 1 683.4 268.9
+aisle row-13 to row-17 2 848.7 317.8
+aisle row-14 to row-18 1 716.2 272.3
 aisle row-15 to row-19 1 811.2 325.4
 >>> d = plans["lights"]
 ```
@@ -116,9 +116,10 @@ takes more, say so:
 
 ## What holds them
 
-A device hangs from the building on two rods with a strut between them, clear of everything on the way
-up. In a closed aisle it is fixed to the roof. Each support is checked, and one over its rating is among
-the plan's `problems`:
+A light or an access point hangs from the building on two rods with a strut between them. A camera hangs on
+one rigid pole, since rods let it sway and blur the picture. The way up is clear of everything, and in a
+closed aisle the device is fixed to the roof. Each support is checked, and one over its rating, or a pole
+no maker makes so long, is among the plan's `problems`:
 
 ```pycon
 >>> light = best.lights.lights[0]
@@ -128,5 +129,46 @@ the plan's `problems`:
 ()
 ```
 
+The poles are in [`device_poles.toml`](../reference/data/device_poles.md), and
+[`supports.poles`](../reference/supports/poles.md) picks one by its length and the camera's weight.
 [`planning.floor.hang`](../reference/planning/floor/hang.md) says what keeps a device from hanging at any
 other place.
+
+## Put them in the model and the parts list
+
+`ictutils hall-plan --model`, with `--out`, also writes `layout-1.ifc`, a building model to open in Revit or
+any IFC viewer, and `layout-1-parts.csv`, what to buy. Both have the trays, their supports and the devices
+with theirs. [`planning.floor.hall_parts`](../reference/planning/floor/hall_parts.md) makes them:
+
+```pycon
+>>> from ictdesign.planning.floor.hall_parts import hung, materials, model
+>>> for quantity, unit, part, name, _ in materials(best):
+...     if part.startswith(("generic:camera", "generic:access", "generic:light", "generic:pole")):
+...         print(quantity, unit, name)
+25 each Camera
+2 each Access point
+174 each Light
+25 each Telescopic ceiling pole
+100 each Anchor for a ceiling pole's plate
+>>> devices = {f"hung:{d.name}" for d in hung(best)}
+>>> built = model(best)
+>>> sorted({e.ifc_class for e in built.elements if e.key in devices})
+['IfcAudioVisualAppliance', 'IfcCommunicationsAppliance', 'IfcLightFixture']
+```
+
+```pycon
+>>> from ictdesign.ifc.view import model_view
+>>> corner = [
+...     e
+...     for e in built.elements
+...     if e.origin[0] < 13500 and e.origin[1] > -9500 and not e.key.startswith("keepout:")
+... ]
+>>> part = replace(built, elements=corner, spaces=[], zones=[])
+>>> view = model_view(part, azimuth_deg=35, elevation_deg=30, labels=False)
+```
+
+<!-- output: view as hall-devices-model.svg -->
+![A corner of the example hall in 3D: rows of black cabinets under yellow basket trays, with lights along the aisles and the corridor and blue cameras, each light on a strut and two rods and each camera on one pole](images/hall-devices-model.svg)
+
+The camera and access point cables are counted as Category 6A. Cameras, access points and lights carry no
+product name: put in the ones you buy.

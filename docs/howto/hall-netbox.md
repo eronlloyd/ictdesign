@@ -70,6 +70,11 @@ every tray of that size is in one line. A straight section is counted for each t
 cut from one in the field. A cable that no stock length reaches has a line of its own, *not covered*, so it
 can't pass for one you can buy.
 
+Cameras, access points and lights aren't in this list. For those on the best layout, with their poles and
+supports, run `ictutils hall-plan` with `--model`: it writes a parts list of its own beside the building
+model, `layout-1-parts.csv`. That list has the trays again, under slightly different part names, so don't add
+the two together.
+
 The same list in Python, as a schedule for a sheet:
 
 ```pycon

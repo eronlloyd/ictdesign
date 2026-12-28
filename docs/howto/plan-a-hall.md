@@ -24,7 +24,7 @@ and what makes one better. `hall.toml` says the rest:
 
 | Data | In `hall.toml` | Notes |
 |---|---|---|
-| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s |
+| The room | `[room]` | `ifc`, and `space` for one room of a building. Without a model, its size, `column`s and `door`s. For [an L-shaped room, or columns nobody knows yet](room-shapes.md), its `outline` and a `column_grid` |
 | What a pod is made of | `[pods]` | The cabinets of a scalable unit in order from the corridor, how many units, the racks they share, the MDAs |
 | Each cable assembly | `[[assembly]]` | A name and [the line that describes it](../reference/cabling/build.md). `od_mm`, the maker's cable diameter, wins over the line's. `lengths_m`, the stock lengths it comes in, is for [the cables to buy](cable-bom.md) |
 | Which cabinets send how many cables to which | `[[cable]]` | `*` stands for any letters. `within` an `su`, a `pod` or the `hall` |
