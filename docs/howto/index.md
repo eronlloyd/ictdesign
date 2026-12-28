@@ -230,6 +230,9 @@ package covers.
 - [Check a hall's structural loads](structural-loads.md): what a planned hall puts on its floor and
   roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
   engineer's ratings or assumed ones.
+- [Plan a room that isn't a rectangle, or whose columns aren't known](room-shapes.md): plan a data
+  hall in an L-shaped or stepped room, and estimate its columns from a longest span while there is
+  no building model.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
