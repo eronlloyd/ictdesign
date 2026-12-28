@@ -123,6 +123,24 @@ Read the markups of every PDF under folders and globs into one database.
 | `--quiet` | no progress on standard error |
 | `--fail-on-error` | exit 1 if a file failed |
 
+## `ictutils markups diff`
+
+Say what changed from one issue of a drawing set to the next, sheet by sheet, from any two PDFs.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `old` | the earlier set |
+| `new` | the later set |
+| `--pdf` *PDF* | write the sheets that differ: old in blue, new in red |
+| `--marked` *MARKED* | write the new set with a cloud on each change |
+| `--csv` *CSV* | write the changes as CSV |
+| `--by` *BY* | pair the pages by sheet number or by their order (one of `sheet`, `page`) (default `sheet`) |
+| `--rename` *RENAME* | a sheet that was renumbered, repeatable |
+| `--ignore` *IGNORE* | a place not to compare, on every sheet or the one named, in mm from the sheet's top left corner; write it as --ignore=-150,-60,150,60 for a negative X or Y, which is from the right or bottom edge; repeatable |
+| `--dpi` *DPI* | the resolution compared (default `100`) |
+| `--fail-on-change` | exit 1 if any sheet differs |
+
 ## `ictutils markups export`
 
 Write the punch list across every file of a markup database.
