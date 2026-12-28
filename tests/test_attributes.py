@@ -43,6 +43,9 @@ def test_racks_pathways_and_their_pieces_have_a_row(room):
     assert (run["part"], run["system"], run["elevation_mm"]) == ("segment", "Trays", 2700)
     bend = next(row for row in table.values() if row["part"] == "bend" and row["pathway"] == "Tray")
     assert (bend["angle_deg"], bend["radius_mm"]) == (90, 304.8)
+    stretches = {r["stretch"] for r in table.values() if r["part"] == "segment"}
+    assert "pathway:Tray:1" in stretches
+    assert not any(s.endswith("s1") for s in stretches)
     assert [table[k]["part"] for k in table if ":support:" in k][:1] == ["support"]
 
 

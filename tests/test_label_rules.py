@@ -96,6 +96,7 @@ def test_the_drawing_s_own_labels_can_make_room():
     d.add(Text(100, 45, "own", 5, layer="old"), Text(100, 250, "note", 5, layer="notes"))
     assert _texts(label(d, [LabelRule("a", "id")], clear=("old",))) == ["note", "T-1"]
     assert "own" in _texts(d)
+    assert _texts(apply_style(d, StyleSheet("S", clear_labels=("o*",)))) == ["note"]
 
 
 def test_what_has_no_room_is_told():

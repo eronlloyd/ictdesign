@@ -156,9 +156,9 @@ plan's own labels on those layers, and `renderers_merge="over"` keeps each part'
 ...             "fill",
 ...             "fill_pct",
 ...             (
-...                 Range(None, 40, Style(fill="#d3f9d8", material=Material("#8ce99a")), "under 40 %"),
+...                 Range(None, 40, Style(fill="#8ce99a", material=Material("#8ce99a")), "under 40 %"),
 ...                 Range(
-...                     40, None, Style(fill="#ffe8cc", material=Material("#ffa94d")), "40 % and over"
+...                     40, None, Style(fill="#ffc078", material=Material("#ffa94d")), "40 % and over"
 ...                 ),
 ...             ),
 ...             applies="carrier = 'ladder' and part <> 'support'",
@@ -237,7 +237,7 @@ nothing about a part isn't in its row, and an expression reads it as `null`, so 
 | `rack` | `name`, `units`, `width_mm`, `depth_mm`, `height_mm` |
 | `space` | `name`, `area_m2` |
 | `pathway` | `name`, `system`, `service`, `carrier`, `product`, `width_mm`, `elevation_mm`, `length_m`, `total_bend_deg` |
-| `segment` | the pathway's own, and `length_m`, `fill_pct`, `cables`, `pull_bends_deg`, `pull_length_m`, `pull_status` |
+| `segment` | the pathway's own, and `stretch` (one name for the pieces between two branches), `length_m`, `fill_pct`, `cables`, `pull_bends_deg`, `pull_length_m`, `pull_status` |
 | `bend` and other fittings | `pathway`, `angle_deg`, `radius_mm`, `joins` |
 | `support` | `pathway`, `mount` |
 | `cable` | `name`, `a`, `b`, `length_m`, `total_bend_deg`, `tightest_mm`, `least_mm`, `bend_risk` |

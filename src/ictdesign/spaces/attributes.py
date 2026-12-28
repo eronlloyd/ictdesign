@@ -33,6 +33,7 @@ or by its name.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
@@ -106,6 +107,9 @@ def attributes(layout: Layout, *, cables: CablePlan | None = None,
         _fill(table, cables, parts)
         for c in cables.cables:
             table[f"cable:{c.name}"] = _cable(layout, c)
+    for key, row in table.items():
+        if row["part"] == "segment":  # stock lengths end in s1, s2: one stretch between branches
+            row["stretch"] = re.sub(r":s\d+$", "", key)
     _found(table, problems)
     _own(table, own or {})
     return table
