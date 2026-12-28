@@ -136,8 +136,8 @@ leave by.
 >>> split = Layout(Floor("Meet-me room", rect(0, 0, 9000, 4500), ceiling_mm=3300))
 >>> for name, size, width_mm, points, fitted in (
 ...     ("Main", "12x4", 304.8, ((500, 1000), (5000, 1000)), ("trumpet-flare",)),
-...     ("North", "6x4", 152.4, ((5000, 923.8), (8000, 923.8)), ("end-elbow",)),
-...     ("South", "6x4", 152.4, ((5000, 1076.2), (6500, 1076.2), (6500, 3400)), ("end-elbow",)),
+...     ("North", "6x4", 152.4, ((5000, 865), (8000, 865)), ("end-elbow",)),
+...     ("South", "6x4", 152.4, ((5000, 1135), (6500, 1135), (6500, 3400)), ("end-elbow",)),
 ...     ("Late", "4x4", 101.6, ((2500, 1000), (2500, 3400)), ("cut-in-tee", "trumpet-flare")),
 ... ):
 ...     product = f"generic:raceway-{size}"
@@ -161,7 +161,9 @@ raceway-4x4 trumpet-flare
 <!-- output: parts as fiber-raceway-split.svg -->
 ![A 3D view of a wide yellow raceway that opens in a flare at one end and splits into two narrower ones at the other, each ending in an elbow down, with a thin branch cut into its side](images/fiber-raceway-split.svg)
 
-A flush offset is half the difference of the two widths: 76.2 mm between 12 x 4 and 6 x 4 in. A run
+The narrow ends of a dual adapter are 270 mm apart, center to center, so each 6 x 4 in raceway is
+135 mm off the wide one's centerline. A left or right adapter keeps one side in line, which is half
+the difference of the two widths: 76.2 mm between 12 x 4 and 6 x 4 in. A run
 through a cut-in tee stays whole, so it takes one junction kit in place of three. Panduit sells no
 cut-in tee, and `check(split, maker="fiberrunner")` says so.
 
@@ -176,7 +178,7 @@ Every joint takes a junction kit, so an elbow takes two:
 ...         print(quantity, unit, part)
 7 each generic:raceway-6x4-straight
 2 each generic:raceway-6x4-bend-90
-9.955 m generic:raceway-6x4-cover-straight
+10.039 m generic:raceway-6x4-cover-straight
 8 each generic:raceway-junction
 10 each generic:raceway-bracket
 2 each generic:raceway-6x4-cover-bend-90
@@ -237,4 +239,4 @@ or a raised floor, which are not drawn. The tube from an exit down to its rack i
 and not drawn. An adapter with no published length is drawn as long as its wider end is wide.
 
 Sections that hold slack are in the data with their part numbers, but a layout cannot place them yet.
-We read an island tee as a side exit with a spool in it, from its name and its published size.
+Elbows up and down are drawn alike, though the makers' differ by about 10 mm.

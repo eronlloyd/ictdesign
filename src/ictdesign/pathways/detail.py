@@ -55,7 +55,9 @@ from .components import (
     accessories,
     check_supports,
     components,
+    end_elbow_leg_mm,
     fitting_outline,
+    flare_mm,
     material_of,
     rods,
     runs,
@@ -526,12 +528,12 @@ def _end_piece(c: Component, mat: str) -> Polygon:
     """A trumpet flare on a raceway's end, or the down elbow that ends in one, seen from above."""
     from ..draw import Polygon
 
-    long, out = accessories()["trumpet-flare"]["flare_mm"]
+    long, out = flare_mm(c.product.width_mm, c.product.depth_mm)
     kind = c.fitted[0] if c.fitted else c.kind
     (x, y), (ux, uy), h = c.points[0][:2], c.arms[0], c.width_mm / 2
     steps = [(0.0, h), (long * 0.5, h + out * 0.13), (long * 0.87, h + out * 0.5), (long, h + out)]
     if kind == "end-elbow":  # the flare hangs under it, and stands out past its far side
-        far = (c.radius_mm or 0.0) + c.depth_mm
+        far = end_elbow_leg_mm(c) + (c.radius_mm or 0.0) + c.depth_mm
         steps = [(0.0, h), (far, h)]
     ring = tuple((x + ux * s - uy * v, y + uy * s + ux * v)
                  for s, v in (*steps, *((s, -v) for s, v in reversed(steps))))  # fmt: skip

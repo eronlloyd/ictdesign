@@ -14,23 +14,43 @@ yellow (CommScope's black ones begin FGSB-, Panduit's have BL for YL). `height_m
 and `length_mm` are its outside size, where the maker publishes it; a part without them has none
 we could find.
 
-[length]: how fittings are drawn where no maker gives a length, and how far a fitting goes on
-past its curve, worked out from the sizes that are published. An adapter with no published length
-is drawn as long as its wider end is wide. `expandable_mm` is the shortest and longest gap an
-expandable section closes.
+`length_mm` is along the run, `width_mm` across it and `height_mm` up, over the whole part; an
+expandable section's is its longest. `apart_mm` is how far apart the centers of a dual adapter's
+two narrow ends are.
+
+[[leg]]: how far a fitting goes on straight past its curve before the next piece starts, for the
+raceway `sizes` it is worked out for: a `tee_mm` or cross, a flat elbow of 90 or 45 degrees, and
+one that goes up or down (`vertical_mm`). An adapter with no published length is drawn as long as
+its wider end is wide.
+
+[expandable]: the shortest and longest gap an expandable section closes.
 
 Facts from makers' public documents, and no text or pictures from them (needs validation,
 pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 ```
 
-## `[length]`
+## `[[leg]]`
+
+3 rows.
+
+| `slug` | `sizes` | `tee_mm` | `bend_90_mm` | `bend_45_mm` | `vertical_mm` | Source |
+|---|---|---|---|---|---|---|
+| 4-in-deep | [4x4, 6x4, 12x4, 24x4] | 63.5 | 63.5 | 58.7 | 55.5 | [1] |
+| 6x2 | [6x2] | 44.7 | 44.7 | 38 | 39 | [2] |
+| 2x2 | [2x2] | 25.4 | 25.4 | 25.4 | 24.5 | [3] |
+
+**Sources**
+
+1. Ours, from CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 33, 34, 41, 49, 50 and 55, worked out from the drawings with the curve of 2 in the library draws: tees and crosses are 229 mm longer than their branch is wide; the 90 degree elbows reach as far past the side as the tees; an elbow up and one down differ by 10 mm, and this is their average (needs validation, pending)
+2. Ours, from CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 26 and 27, worked out from the drawings with the curve of 2 in the library draws; the drawings themselves show a leg of 36 mm past a wider curve (needs validation, pending)
+3. Ours, from CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 21 and 22, worked out from the drawings with the curve of 2 in the library draws (needs validation, pending)
+
+## `[expandable]`
 
 | Key | Value |
 |---|---|
-| `tee_leg_mm` | 63.5 |
-| `elbow_leg_mm` | 84.6 |
-| `expandable_mm` | [356, 559] |
-| `source` | Ours, from CommScope's product pages: tees and crosses of 6 x 4, 12 x 4 and 2… |
+| `length_mm` | [356, 559] |
+| `source` | CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, … |
 
 ## `[[maker]]`
 
@@ -50,300 +70,307 @@ pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
 
 258 rows.
 
-| `slug` | `maker` | `part` | `number` | `height_mm` | `width_mm` | `length_mm` | Source |
-|---|---|---|---|---|---|---|---|
-| fiberguide-2x2-straight | fiberguide | 2x2-straight | FGS-MSHA-C | 50.8 | 50.8 | 1829 | [1] |
-| fiberguide-2x2-junction | fiberguide | 2x2-junction | FGS-MJWR-C |  |  |  | [2] |
-| fiberguide-2x2-bend-45 | fiberguide | 2x2-bend-45 | FGS-MH4A-C |  |  |  | [2] |
-| fiberguide-2x2-bend-90 | fiberguide | 2x2-bend-90 | FGS-MH9A-C |  |  |  | [2] |
-| fiberguide-2x2-bend-90-extended | fiberguide | 2x2-bend-90-extended | FGS-MH9A-C-45/2 |  |  |  | [2] |
-| fiberguide-2x2-vertical-inside-bend-45 | fiberguide | 2x2-vertical-inside-bend-45 | FGS-MU4A-C |  |  |  | [2] |
-| fiberguide-2x2-vertical-inside-bend-90 | fiberguide | 2x2-vertical-inside-bend-90 | FGS-MU9A-C |  |  |  | [2] |
-| fiberguide-2x2-vertical-outside-bend-45 | fiberguide | 2x2-vertical-outside-bend-45 | FGS-MD4A-C |  |  |  | [2] |
-| fiberguide-2x2-vertical-outside-bend-90 | fiberguide | 2x2-vertical-outside-bend-90 | FGS-MD9A-C |  |  |  | [2] |
-| fiberguide-2x2-tee | fiberguide | 2x2-tee | FGS-MHTA-C |  |  |  | [2] |
-| fiberguide-2x2-cross | fiberguide | 2x2-cross | FGS-MHXP-C |  |  |  | [2] |
-| fiberguide-2x2-downspout | fiberguide | 2x2-downspout | FGS-MSDS-C |  |  |  | [2] |
-| fiberguide-2x2-downspout-extended | fiberguide | 2x2-downspout-extended | FGS-MDSP-C |  |  |  | [2] |
-| fiberguide-2x2-trumpet-flare | fiberguide | 2x2-trumpet-flare | FGS-MTRM-C |  |  |  | [2] |
-| fiberguide-2x2-blind-end | fiberguide | 2x2-blind-end | FGS-HMEC-C |  |  |  | [2] |
-| fiberguide-6x2-straight | fiberguide | 6x2-straight | FGS-MSHS-G |  |  |  | [3] |
-| fiberguide-6x2-junction | fiberguide | 6x2-junction | FGS-JUNC-G |  |  |  | [3] |
-| fiberguide-6x2-cover-straight | fiberguide | 6x2-cover-straight | FGS-MSNC-B/G |  |  |  | [3] |
-| fiberguide-6x2-bend-45 | fiberguide | 6x2-bend-45 | FGS-MH4E-G |  |  |  | [3] |
-| fiberguide-6x2-bend-90 | fiberguide | 6x2-bend-90 | FGS-MH9E-G |  |  |  | [3] |
-| fiberguide-6x2-vertical-inside-bend-45 | fiberguide | 6x2-vertical-inside-bend-45 | FGS-MU4E-G |  |  |  | [3] |
-| fiberguide-6x2-vertical-outside-bend-45 | fiberguide | 6x2-vertical-outside-bend-45 | FGS-MD4E-G |  |  |  | [3] |
-| fiberguide-6x2-vertical-outside-bend-90 | fiberguide | 6x2-vertical-outside-bend-90 | FGS-MD9E-G |  |  |  | [3] |
-| fiberguide-6x2-tee | fiberguide | 6x2-tee | FGS-MHRT-G |  |  |  | [3] |
-| fiberguide-6x2-cross | fiberguide | 6x2-cross | FGS-MHXP-G |  |  |  | [3] |
-| fiberguide-6x2-downspout | fiberguide | 6x2-downspout | FGS-MDSP-G |  |  |  | [3] |
-| fiberguide-6x2-side-exit-2-low | fiberguide | 6x2-side-exit-2-low | FGS-MEXP-LP-G |  |  |  | [4] |
-| fiberguide-6x2-trumpet-flare | fiberguide | 6x2-trumpet-flare | FGS-MTRM-G |  |  |  | [3] |
-| fiberguide-6x2-blind-end | fiberguide | 6x2-blind-end | FGS-HMEC-G |  |  |  | [3] |
-| fiberguide-4x4-straight | fiberguide | 4x4-straight | FGS-MSHS-A |  |  |  | [5] |
-| fiberguide-4x4-junction | fiberguide | 4x4-junction | FGS-MFAW-A |  |  |  | [5] |
-| fiberguide-4x4-bend-45 | fiberguide | 4x4-bend-45 | FGS-MH4E-A |  |  |  | [5] |
-| fiberguide-4x4-bend-90 | fiberguide | 4x4-bend-90 | FGS-MH9E-A |  |  |  | [5] |
-| fiberguide-4x4-vertical-inside-bend-45 | fiberguide | 4x4-vertical-inside-bend-45 | FGS-MU4E-A |  |  |  | [5] |
-| fiberguide-4x4-vertical-inside-bend-90 | fiberguide | 4x4-vertical-inside-bend-90 | FGS-MU9E-A |  |  |  | [5] |
-| fiberguide-4x4-vertical-outside-bend-45 | fiberguide | 4x4-vertical-outside-bend-45 | FGS-MD4E-A |  |  |  | [5] |
-| fiberguide-4x4-vertical-outside-bend-90 | fiberguide | 4x4-vertical-outside-bend-90 | FGS-MD9E-A |  |  |  | [5] |
-| fiberguide-4x4-tee | fiberguide | 4x4-tee | FGS-MHRT-A |  |  |  | [5] |
-| fiberguide-4x4-cross | fiberguide | 4x4-cross | FGS-MHXP-A |  |  |  | [5] |
-| fiberguide-4x4-cover-bend-45 | fiberguide | 4x4-cover-bend-45 | FGS-SH4E-A |  |  |  | [5] |
-| fiberguide-4x4-cover-bend-90 | fiberguide | 4x4-cover-bend-90 | FGS-SH9E-A |  |  |  | [5] |
-| fiberguide-4x4-cover-vertical-outside-bend-45 | fiberguide | 4x4-cover-vertical-outside-bend-45 | FGS-SD4E-A |  |  |  | [5] |
-| fiberguide-4x4-cover-vertical-outside-bend-90 | fiberguide | 4x4-cover-vertical-outside-bend-90 | FGS-SD9E-A |  |  |  | [5] |
-| fiberguide-4x4-cover-tee | fiberguide | 4x4-cover-tee | FGS-SHRT-A |  |  |  | [5] |
-| fiberguide-4x4-cover-cross | fiberguide | 4x4-cover-cross | FGS-SHXP-A |  |  |  | [5] |
-| fiberguide-4x4-expandable | fiberguide | 4x4-expandable | FGS-MVAR-A |  |  |  | [5] |
-| fiberguide-4x4-cut-in-tee | fiberguide | 4x4-cut-in-tee | FGS-MHIS-A |  |  |  | [5] |
-| fiberguide-4x4-downspout | fiberguide | 4x4-downspout | FGS-MDSP-A |  |  |  | [5] |
-| fiberguide-4x4-blind-end | fiberguide | 4x4-blind-end | FGS-HMEC-A |  |  |  | [5] |
-| fiberguide-4x4-side-exit-2 | fiberguide | 4x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  | [6] |
-| fiberguide-4x4-side-exit-4 | fiberguide | 4x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 | [7] |
-| fiberguide-4x4-side-exit-2-low | fiberguide | 4x4-side-exit-2-low | FGS-MEXP-LP-A/B/F |  |  |  | [8] |
-| fiberguide-4x4-cover-straight | fiberguide | 4x4-cover-straight | FGS-MSNC-A |  |  |  | [5] |
-| fiberguide-4x4-downspout-extended | fiberguide | 4x4-downspout-extended | FGS-MDSP-EX-A |  |  |  | [5] |
-| fiberguide-4x4-trumpet-flare | fiberguide | 4x4-trumpet-flare | FGS-MTRM-A |  |  |  | [5] |
-| fiberguide-4x4-reducer-2x2 | fiberguide | 4x4-reducer-2x2 | FGS-MDSA-AC |  |  |  | [2] |
-| fiberguide-4x4-reducer-6x2 | fiberguide | 4x4-reducer-6x2 | FGS-MDSA-GA |  |  |  | [5] |
-| fiberguide-6x4-straight | fiberguide | 6x4-straight | FGS-MSHS-B |  |  |  | [9] |
-| fiberguide-6x4-junction | fiberguide | 6x4-junction | FGS-MFAW-B |  |  |  | [9] |
-| fiberguide-6x4-bend-45 | fiberguide | 6x4-bend-45 | FGS-MH4E-B | 112 | 152 | 259 | [10] |
-| fiberguide-6x4-bend-90 | fiberguide | 6x4-bend-90 | FGS-MH9E-B | 112 | 152 | 288 | [11] |
-| fiberguide-6x4-vertical-inside-bend-45 | fiberguide | 6x4-vertical-inside-bend-45 | FGS-MU4E-B | 166 | 213 |  | [12] |
-| fiberguide-6x4-vertical-inside-bend-90 | fiberguide | 6x4-vertical-inside-bend-90 | FGS-MU9E-B |  |  |  | [9] |
-| fiberguide-6x4-vertical-outside-bend-45 | fiberguide | 6x4-vertical-outside-bend-45 | FGS-MD4E-B |  |  |  | [9] |
-| fiberguide-6x4-vertical-outside-bend-90 | fiberguide | 6x4-vertical-outside-bend-90 | FGS-MD9E-B |  |  |  | [9] |
-| fiberguide-6x4-tee | fiberguide | 6x4-tee | FGS-MHRT-B | 112 | 152 | 381 | [13] |
-| fiberguide-6x4-cross | fiberguide | 6x4-cross | FGS-MHXP-B | 112 | 152 | 381 | [14] |
-| fiberguide-6x4-cover-bend-45 | fiberguide | 6x4-cover-bend-45 | FGS-SH4E-B |  |  |  | [9] |
-| fiberguide-6x4-cover-bend-90 | fiberguide | 6x4-cover-bend-90 | FGS-SH9E-B |  |  |  | [9] |
-| fiberguide-6x4-cover-vertical-outside-bend-45 | fiberguide | 6x4-cover-vertical-outside-bend-45 | FGS-SD4E-B |  |  |  | [9] |
-| fiberguide-6x4-cover-vertical-outside-bend-90 | fiberguide | 6x4-cover-vertical-outside-bend-90 | FGS-SD9E-B |  |  |  | [9] |
-| fiberguide-6x4-cover-tee | fiberguide | 6x4-cover-tee | FGS-SHRT-B |  |  |  | [9] |
-| fiberguide-6x4-cover-cross | fiberguide | 6x4-cover-cross | FGS-SHXP-B |  |  |  | [9] |
-| fiberguide-6x4-expandable | fiberguide | 6x4-expandable | FGS-MVAR-B |  |  |  | [9] |
-| fiberguide-6x4-cut-in-tee | fiberguide | 6x4-cut-in-tee | FGS-MHIS-B |  |  |  | [9] |
-| fiberguide-6x4-downspout | fiberguide | 6x4-downspout | FGS-MDSP-B | 160 | 195 | 329 | [15] |
-| fiberguide-6x4-blind-end | fiberguide | 6x4-blind-end | FGS-HMEC-B |  |  |  | [9] |
-| fiberguide-6x4-side-exit-2 | fiberguide | 6x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  | [6] |
-| fiberguide-6x4-side-exit-4 | fiberguide | 6x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 | [7] |
-| fiberguide-6x4-side-exit-2-low | fiberguide | 6x4-side-exit-2-low | FGS-MEXP-LP-A/B/F |  |  |  | [8] |
-| fiberguide-6x4-cover-straight | fiberguide | 6x4-cover-straight | FGS-MSNC-B/G |  |  |  | [9] |
-| fiberguide-6x4-downspout-extended | fiberguide | 6x4-downspout-extended | FGS-MDSP-EX-B |  |  |  | [9] |
-| fiberguide-6x4-downspout-dual | fiberguide | 6x4-downspout-dual | FGS-MDSP-2B |  |  |  | [9] |
-| fiberguide-6x4-trumpet-flare | fiberguide | 6x4-trumpet-flare | FGS-MTRM-B |  |  |  | [9] |
-| fiberguide-6x4-slack-section | fiberguide | 6x4-slack-section | FGS-MSHS-STOR-B |  |  |  | [9] |
-| fiberguide-6x4-reducer-4x4 | fiberguide | 6x4-reducer-4x4 | FGS-MDSA-AB |  |  |  | [9] |
-| fiberguide-6x4-reducer-6x2 | fiberguide | 6x4-reducer-6x2 | FGS-MDSA-GB |  |  |  | [9] |
-| fiberguide-12x4-straight | fiberguide | 12x4-straight | FGS-MSHS-F |  |  |  | [16] |
-| fiberguide-12x4-junction | fiberguide | 12x4-junction | FGS-MFAW-F |  |  |  | [16] |
-| fiberguide-12x4-bend-45 | fiberguide | 12x4-bend-45 | FGS-MH4E-F |  |  |  | [16] |
-| fiberguide-12x4-bend-90 | fiberguide | 12x4-bend-90 | FGS-MH9E-F | 112 | 347 | 440 | [17] |
-| fiberguide-12x4-vertical-inside-bend-45 | fiberguide | 12x4-vertical-inside-bend-45 | FGS-MU4E-F |  |  |  | [16] |
-| fiberguide-12x4-vertical-outside-bend-45 | fiberguide | 12x4-vertical-outside-bend-45 | FGS-MD4E-F |  |  |  | [16] |
-| fiberguide-12x4-vertical-outside-bend-90 | fiberguide | 12x4-vertical-outside-bend-90 | FGS-MD9E-F | 112 | 347 | 208 | [18] |
-| fiberguide-12x4-tee | fiberguide | 12x4-tee | FGS-MHRT-F | 112 | 347 | 381 | [19] |
-| fiberguide-12x4-cross | fiberguide | 12x4-cross | FGS-MHXP-F | 112 | 347 | 533 | [20] |
-| fiberguide-12x4-cover-bend-45 | fiberguide | 12x4-cover-bend-45 | FGS-SH4E-F |  |  |  | [16] |
-| fiberguide-12x4-cover-bend-90 | fiberguide | 12x4-cover-bend-90 | FGS-SH9E-F |  |  |  | [16] |
-| fiberguide-12x4-cover-vertical-outside-bend-45 | fiberguide | 12x4-cover-vertical-outside-bend-45 | FGS-SD4E-F |  |  |  | [16] |
-| fiberguide-12x4-cover-vertical-outside-bend-90 | fiberguide | 12x4-cover-vertical-outside-bend-90 | FGS-SD9E-F |  |  |  | [16] |
-| fiberguide-12x4-cover-tee | fiberguide | 12x4-cover-tee | FGS-SHRT-F |  |  |  | [16] |
-| fiberguide-12x4-cover-cross | fiberguide | 12x4-cover-cross | FGS-SHXP-F |  |  |  | [16] |
-| fiberguide-12x4-expandable | fiberguide | 12x4-expandable | FGS-MVAR-F |  |  |  | [16] |
-| fiberguide-12x4-cut-in-tee | fiberguide | 12x4-cut-in-tee | FGS-MHIS-F |  |  |  | [16] |
-| fiberguide-12x4-downspout | fiberguide | 12x4-downspout | FGS-MDSP-F | 112 | 347 | 381 | [21] |
-| fiberguide-12x4-blind-end | fiberguide | 12x4-blind-end | FGS-HMEC-F |  |  |  | [16] |
-| fiberguide-12x4-side-exit-2 | fiberguide | 12x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  | [6] |
-| fiberguide-12x4-side-exit-4 | fiberguide | 12x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 | [7] |
-| fiberguide-12x4-side-exit-2-low | fiberguide | 12x4-side-exit-2-low | FGS-MEXP-LP-A/B/F |  |  |  | [8] |
-| fiberguide-12x4-cover-straight | fiberguide | 12x4-cover-straight | FGS-MSNC-F |  |  |  | [16] |
-| fiberguide-12x4-trumpet-flare | fiberguide | 12x4-trumpet-flare | FGS-MTRM-F | 63 | 414 | 63 | [22] |
-| fiberguide-12x4-slack-section | fiberguide | 12x4-slack-section | FGS-MSHS-STOR-F |  |  |  | [16] |
-| fiberguide-12x4-tee-6x4 | fiberguide | 12x4-tee-6x4 | FGS-MHRT-F/B |  |  |  | [16] |
-| fiberguide-12x4-cross-6x4 | fiberguide | 12x4-cross-6x4 | FGS-MHXP-B/F |  |  |  | [16] |
-| fiberguide-12x4-reducer-6x4 | fiberguide | 12x4-reducer-6x4 | FGS-MDSA-FB | 112 | 347 | 254 | [23] |
-| fiberguide-12x4-reducer-6x4-left | fiberguide | 12x4-reducer-6x4-left | FGS-MDSA-FB-L |  |  |  | [16] |
-| fiberguide-12x4-reducer-6x4-right | fiberguide | 12x4-reducer-6x4-right | FGS-MDSA-FB-R |  |  |  | [16] |
-| fiberguide-12x4-reducer-6x4-dual | fiberguide | 12x4-reducer-6x4-dual | FGS-MDSA-F2B | 112 | 305 | 279 | [24] |
-| fiberguide-12x4-downspout-rear-tee | fiberguide | 12x4-downspout-rear-tee | FGS-MDRT-F |  |  |  | [16] |
-| fiberguide-12x4-island-tee | fiberguide | 12x4-island-tee | FGS-ISLAND-F | 102 | 347 | 490 | [25] |
-| fiberguide-12x4-island-tee-recessed | fiberguide | 12x4-island-tee-recessed | FGS-ISLAND3-F |  |  |  | [16] |
-| fiberguide-24x4-straight | fiberguide | 24x4-straight | FGS-MSHS-H |  |  |  | [26] |
-| fiberguide-24x4-junction | fiberguide | 24x4-junction | FGS-MFAW-H |  |  |  | [26] |
-| fiberguide-24x4-bend-45 | fiberguide | 24x4-bend-45 | FGS-MH4E-H | 120 | 652 | 701 | [27] |
-| fiberguide-24x4-vertical-inside-bend-45 | fiberguide | 24x4-vertical-inside-bend-45 | FGS-MU4E-H |  |  |  | [26] |
-| fiberguide-24x4-vertical-outside-bend-45 | fiberguide | 24x4-vertical-outside-bend-45 | FGS-MD4E-H |  |  |  | [26] |
-| fiberguide-24x4-tee | fiberguide | 24x4-tee | FGS-MHRT-H |  |  |  | [26] |
-| fiberguide-24x4-tee-12x4 | fiberguide | 24x4-tee-12x4 | FGS-MHRT-H/F |  |  |  | [26] |
-| fiberguide-24x4-cross | fiberguide | 24x4-cross | FGS-MHXP-H | 120 | 610 | 838 | [28] |
-| fiberguide-24x4-cross-12x4 | fiberguide | 24x4-cross-12x4 | FGS-MHXP-F/H |  |  |  | [26] |
-| fiberguide-24x4-reducer-12x4 | fiberguide | 24x4-reducer-12x4 | FGS-MDSA-HF | 120 | 652 |  | [29] |
-| fiberguide-24x4-side-downspout-12 | fiberguide | 24x4-side-downspout-12 | FGS-ISLAND-H/F |  |  |  | [26] |
-| fiberguide-24x4-trumpet-flare | fiberguide | 24x4-trumpet-flare | FGS-MTRM-H |  |  |  | [26] |
-| fiberguide-24x4-blind-end | fiberguide | 24x4-blind-end | FGS-HMEC-H |  |  |  | [26] |
-| fiberguide-24x4-cut-in-tee-4x4 | fiberguide | 24x4-cut-in-tee-4x4 | FGS-MHIS-A/H |  |  |  | [26] |
-| fiberguide-24x4-cut-in-tee-6x4 | fiberguide | 24x4-cut-in-tee-6x4 | FGS-MHIS-B/H |  |  |  | [26] |
-| fiberguide-24x4-cut-in-tee-12x4 | fiberguide | 24x4-cut-in-tee-12x4 | FGS-MHIS-F/H |  |  |  | [26] |
-| fiberguide-24x4-side-exit-2 | fiberguide | 24x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  | [6] |
-| fiberguide-24x4-side-exit-4 | fiberguide | 24x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 | [7] |
-| fiberrunner-2x2-straight | fiberrunner | 2x2-straight | H2X2YL10 |  |  |  | [30] |
-| fiberrunner-2x2-junction | fiberrunner | 2x2-junction | FBC2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-cover-straight | fiberrunner | 2x2-cover-straight | HC2YL10 |  |  |  | [30] |
-| fiberrunner-2x2-bend-90 | fiberrunner | 2x2-bend-90 | FRA2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-vertical-inside-bend-45 | fiberrunner | 2x2-vertical-inside-bend-45 | FIV452X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-vertical-inside-bend-90 | fiberrunner | 2x2-vertical-inside-bend-90 | FIVRA2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-vertical-outside-bend-45 | fiberrunner | 2x2-vertical-outside-bend-45 | FOV452X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-vertical-outside-bend-90 | fiberrunner | 2x2-vertical-outside-bend-90 | FOVRA2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-tee | fiberrunner | 2x2-tee | FT2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-cross | fiberrunner | 2x2-cross | FFWC2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-downspout | fiberrunner | 2x2-downspout | FVTHD2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-trumpet-flare | fiberrunner | 2x2-trumpet-flare | FTR2X2LYL |  |  |  | [30] |
-| fiberrunner-2x2-blind-end | fiberrunner | 2x2-blind-end | FHDEC2X2LYL |  |  |  | [30] |
-| fiberrunner-4x4-straight | fiberrunner | 4x4-straight | FR4X4YL10 |  |  |  | [31] |
-| fiberrunner-4x4-junction | fiberrunner | 4x4-junction | FRBC4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-bend-45 | fiberrunner | 4x4-bend-45 | FRH454X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-vertical-inside-bend-45 | fiberrunner | 4x4-vertical-inside-bend-45 | FRIV454X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-vertical-outside-bend-45 | fiberrunner | 4x4-vertical-outside-bend-45 | FROV454X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-tee | fiberrunner | 4x4-tee | FRT4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cross | fiberrunner | 4x4-cross | FRFWC4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-blind-end | fiberrunner | 4x4-blind-end | FREC4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-straight | fiberrunner | 4x4-cover-straight | FRHC4YL10 |  |  |  | [31] |
-| fiberrunner-4x4-bend-90 | fiberrunner | 4x4-bend-90 | FRRA4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-vertical-outside-bend-90 | fiberrunner | 4x4-vertical-outside-bend-90 | FROVRA4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-downspout | fiberrunner | 4x4-downspout | FRVT4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-bend-90 | fiberrunner | 4x4-cover-bend-90 | FRRASC4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-bend-45 | fiberrunner | 4x4-cover-bend-45 | FRH45SC4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-tee | fiberrunner | 4x4-cover-tee | FRTSC4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-cross | fiberrunner | 4x4-cover-cross | FRFWCSC4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-vertical-outside-bend-45 | fiberrunner | 4x4-cover-vertical-outside-bend-45 | FROV45SC4LYL |  |  |  | [31] |
-| fiberrunner-4x4-cover-vertical-outside-bend-90 | fiberrunner | 4x4-cover-vertical-outside-bend-90 | FROVRASC4LYL |  |  |  | [31] |
-| fiberrunner-4x4-vertical-inside-bend-90 | fiberrunner | 4x4-vertical-inside-bend-90 | FRIVRA4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-side-exit-2 | fiberrunner | 4x4-side-exit-2 | FRSPJ2X2LYL |  |  |  | [31] |
-| fiberrunner-4x4-side-exit-4 | fiberrunner | 4x4-side-exit-4 | FRSPJ4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-reducer-2x2 | fiberrunner | 4x4-reducer-2x2 | FRRF4FD2LYL |  |  |  | [31] |
-| fiberrunner-4x4-trumpet-flare | fiberrunner | 4x4-trumpet-flare | FRTR4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-up-spout | fiberrunner | 4x4-up-spout | FRUPS4X4LYL |  |  |  | [31] |
-| fiberrunner-4x4-to-fiberguide | fiberrunner | 4x4-to-fiberguide | FRADC4X4BL |  |  |  | [31] |
-| fiberrunner-6x4-straight | fiberrunner | 6x4-straight | FR6X4YL10 |  |  |  | [32] |
-| fiberrunner-6x4-junction | fiberrunner | 6x4-junction | FRBC6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-bend-45 | fiberrunner | 6x4-bend-45 | FRH456X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-vertical-inside-bend-45 | fiberrunner | 6x4-vertical-inside-bend-45 | FRIV456X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-vertical-outside-bend-45 | fiberrunner | 6x4-vertical-outside-bend-45 | FROV456X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-tee | fiberrunner | 6x4-tee | FRT6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-cross | fiberrunner | 6x4-cross | FRFWC6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-blind-end | fiberrunner | 6x4-blind-end | FREC6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-straight | fiberrunner | 6x4-cover-straight | FRHC6YL10 |  |  |  | [32] |
-| fiberrunner-6x4-bend-90 | fiberrunner | 6x4-bend-90 | FRRA6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-vertical-outside-bend-90 | fiberrunner | 6x4-vertical-outside-bend-90 | FROVRA6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-downspout | fiberrunner | 6x4-downspout | FRVT6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-bend-90 | fiberrunner | 6x4-cover-bend-90 | FRRASC6LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-bend-45 | fiberrunner | 6x4-cover-bend-45 | FRH45SC6LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-tee | fiberrunner | 6x4-cover-tee | FRTSC6LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-cross | fiberrunner | 6x4-cover-cross | FRFWCSC6LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-vertical-outside-bend-45 | fiberrunner | 6x4-cover-vertical-outside-bend-45 | FROV45SC6LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-vertical-outside-bend-90 | fiberrunner | 6x4-cover-vertical-outside-bend-90 | FROVRASC6LYL |  |  |  | [32] |
-| fiberrunner-6x4-vertical-inside-bend-90 | fiberrunner | 6x4-vertical-inside-bend-90 | FRIVRA6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-side-exit-2 | fiberrunner | 6x4-side-exit-2 | FRSPJ2X2LYL |  |  |  | [32] |
-| fiberrunner-6x4-side-exit-4 | fiberrunner | 6x4-side-exit-4 | FRSPJ4X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-reducer-4x4 | fiberrunner | 6x4-reducer-4x4 | FRRF6FR4LYL |  |  |  | [32] |
-| fiberrunner-6x4-cover-reducer-4x4 | fiberrunner | 6x4-cover-reducer-4x4 | FRRF6FR4SCLYL |  |  |  | [32] |
-| fiberrunner-6x4-downspout-dual | fiberrunner | 6x4-downspout-dual | FRDDS6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-trumpet-flare | fiberrunner | 6x4-trumpet-flare | FRTR6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-up-spout | fiberrunner | 6x4-up-spout | FRUPS6X4LYL |  |  |  | [32] |
-| fiberrunner-6x4-to-fiberguide | fiberrunner | 6x4-to-fiberguide | FRADC6X4LYL |  |  |  | [32] |
-| fiberrunner-12x4-straight | fiberrunner | 12x4-straight | FR12X4YL10 |  |  |  | [33] |
-| fiberrunner-12x4-junction | fiberrunner | 12x4-junction | FRBC12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-bend-45 | fiberrunner | 12x4-bend-45 | FRH4512X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-vertical-inside-bend-45 | fiberrunner | 12x4-vertical-inside-bend-45 | FRIV4512X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-vertical-outside-bend-45 | fiberrunner | 12x4-vertical-outside-bend-45 | FROV4512X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-tee | fiberrunner | 12x4-tee | FRT12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-cross | fiberrunner | 12x4-cross | FRFWC12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-blind-end | fiberrunner | 12x4-blind-end | FREC12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-straight | fiberrunner | 12x4-cover-straight | FRHC12YL10 |  |  |  | [33] |
-| fiberrunner-12x4-bend-90 | fiberrunner | 12x4-bend-90 | FRRA12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-vertical-outside-bend-90 | fiberrunner | 12x4-vertical-outside-bend-90 | FROVRA12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-downspout | fiberrunner | 12x4-downspout | FRVT12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-bend-90 | fiberrunner | 12x4-cover-bend-90 | FRRASC12LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-bend-45 | fiberrunner | 12x4-cover-bend-45 | FRH45SC12LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-tee | fiberrunner | 12x4-cover-tee | FRTSC12LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-cross | fiberrunner | 12x4-cover-cross | FRFWCSC12LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-vertical-outside-bend-45 | fiberrunner | 12x4-cover-vertical-outside-bend-45 | FROV45SC12LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-vertical-outside-bend-90 | fiberrunner | 12x4-cover-vertical-outside-bend-90 | FROVRASC12LYL |  |  |  | [33] |
-| fiberrunner-12x4-side-exit-2 | fiberrunner | 12x4-side-exit-2 | FRSPJ2X2LYL |  |  |  | [33] |
-| fiberrunner-12x4-side-exit-4 | fiberrunner | 12x4-side-exit-4 | FRSPJ4X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-tee-6x4 | fiberrunner | 12x4-tee-6x4 | FRT12X4W6LYL |  |  |  | [33] |
-| fiberrunner-12x4-cross-6x4 | fiberrunner | 12x4-cross-6x4 | FRFWC12X4W6LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-tee-6x4 | fiberrunner | 12x4-cover-tee-6x4 | FRTSC12W6LYL |  |  |  | [33] |
-| fiberrunner-12x4-cover-cross-6x4 | fiberrunner | 12x4-cover-cross-6x4 | FRFWCSC12W6LYL |  |  |  | [33] |
-| fiberrunner-12x4-reducer-6x4 | fiberrunner | 12x4-reducer-6x4 | FRRF126LSYL |  |  |  | [33] |
-| fiberrunner-12x4-reducer-6x4-left | fiberrunner | 12x4-reducer-6x4-left | FRRF126LLYL |  |  |  | [33] |
-| fiberrunner-12x4-reducer-6x4-right | fiberrunner | 12x4-reducer-6x4-right | FRRF126RLYL |  |  |  | [33] |
-| fiberrunner-12x4-reducer-6x4-dual | fiberrunner | 12x4-reducer-6x4-dual | FRY126LYL |  |  |  | [33] |
-| fiberrunner-12x4-side-exit-12 | fiberrunner | 12x4-side-exit-12 | FRSPJ12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-trumpet-flare | fiberrunner | 12x4-trumpet-flare | FRTR12X4LYL |  |  |  | [33] |
-| fiberrunner-12x4-to-fiberguide | fiberrunner | 12x4-to-fiberguide | FRADC12X4BL |  |  |  | [33] |
-| fiberrunner-24x4-straight | fiberrunner | 24x4-straight | FR24X4YL10 |  |  |  | [34] |
-| fiberrunner-24x4-junction | fiberrunner | 24x4-junction | FRBC24X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-bend-45 | fiberrunner | 24x4-bend-45 | FRH4524X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-vertical-inside-bend-45 | fiberrunner | 24x4-vertical-inside-bend-45 | FRIV4524X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-vertical-outside-bend-45 | fiberrunner | 24x4-vertical-outside-bend-45 | FROV4524X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-tee | fiberrunner | 24x4-tee | FRT24X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-cross | fiberrunner | 24x4-cross | FRFWC24X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-blind-end | fiberrunner | 24x4-blind-end | FREC24X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-cover-straight | fiberrunner | 24x4-cover-straight | FRCV24YL10 |  |  |  | [34] |
-| fiberrunner-24x4-cover-bend-45 | fiberrunner | 24x4-cover-bend-45 | FRH45CV24LYL |  |  |  | [34] |
-| fiberrunner-24x4-cover-vertical-outside-bend-45 | fiberrunner | 24x4-cover-vertical-outside-bend-45 | FROV45CV24LYL |  |  |  | [34] |
-| fiberrunner-24x4-cover-cross | fiberrunner | 24x4-cover-cross | FRFWCCV24LYL |  |  |  | [34] |
-| fiberrunner-24x4-side-exit-2 | fiberrunner | 24x4-side-exit-2 | FRSPJ2X2LYL |  |  |  | [34] |
-| fiberrunner-24x4-side-exit-4 | fiberrunner | 24x4-side-exit-4 | FRSPJ4X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-tee-12x4 | fiberrunner | 24x4-tee-12x4 | FRT24X4W12LYL |  |  |  | [34] |
-| fiberrunner-24x4-cross-12x4 | fiberrunner | 24x4-cross-12x4 | FRFWC24X4W12LYL |  |  |  | [34] |
-| fiberrunner-24x4-cover-tee-12x4 | fiberrunner | 24x4-cover-tee-12x4 | FRTCV24W12LYL |  |  |  | [34] |
-| fiberrunner-24x4-cover-cross-12x4 | fiberrunner | 24x4-cover-cross-12x4 | FRFWCCV24W12LYL |  |  |  | [34] |
-| fiberrunner-24x4-reducer-12x4 | fiberrunner | 24x4-reducer-12x4 | FRRF2412LYL |  |  |  | [34] |
-| fiberrunner-24x4-side-exit-12 | fiberrunner | 24x4-side-exit-12 | FRSPJ12X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-side-downspout-12 | fiberrunner | 24x4-side-downspout-12 | FRSDS24X4W12LYL |  |  |  | [34] |
-| fiberrunner-24x4-side-downspout-24 | fiberrunner | 24x4-side-downspout-24 | FRSDS24X4LYL |  |  |  | [34] |
-| fiberrunner-24x4-trumpet-flare | fiberrunner | 24x4-trumpet-flare | FRTR24X4LYL |  |  |  | [34] |
+| `slug` | `maker` | `part` | `number` | `height_mm` | `width_mm` | `length_mm` | `apart_mm` | Source |
+|---|---|---|---|---|---|---|---|---|
+| fiberguide-2x2-straight | fiberguide | 2x2-straight | FGS-MSHA-C | 50.8 | 50.8 | 1829 |  | [1] |
+| fiberguide-2x2-junction | fiberguide | 2x2-junction | FGS-MJWR-C |  |  |  |  | [2] |
+| fiberguide-2x2-bend-45 | fiberguide | 2x2-bend-45 | FGS-MH4A-C | 51 |  | 117 |  | [3] |
+| fiberguide-2x2-bend-90 | fiberguide | 2x2-bend-90 | FGS-MH9A-C |  |  |  |  | [2] |
+| fiberguide-2x2-bend-90-extended | fiberguide | 2x2-bend-90-extended | FGS-MH9A-C-45/2 | 53 | 171 | 171 |  | [3] |
+| fiberguide-2x2-vertical-inside-bend-45 | fiberguide | 2x2-vertical-inside-bend-45 | FGS-MU4A-C |  | 56 | 117 |  | [3] |
+| fiberguide-2x2-vertical-inside-bend-90 | fiberguide | 2x2-vertical-inside-bend-90 | FGS-MU9A-C | 129 | 51 | 129 |  | [4] |
+| fiberguide-2x2-vertical-outside-bend-45 | fiberguide | 2x2-vertical-outside-bend-45 | FGS-MD4A-C | 84 | 56 | 115 |  | [4] |
+| fiberguide-2x2-vertical-outside-bend-90 | fiberguide | 2x2-vertical-outside-bend-90 | FGS-MD9A-C | 125 | 51 | 125 |  | [4] |
+| fiberguide-2x2-tee | fiberguide | 2x2-tee | FGS-MHTA-C | 53 | 130 | 203 |  | [3] |
+| fiberguide-2x2-cross | fiberguide | 2x2-cross | FGS-MHXP-C | 52 | 257 | 203 |  | [3] |
+| fiberguide-2x2-downspout | fiberguide | 2x2-downspout | FGS-MSDS-C | 128 | 90 | 329 |  | [4] |
+| fiberguide-2x2-downspout-extended | fiberguide | 2x2-downspout-extended | FGS-MDSP-C |  |  |  |  | [2] |
+| fiberguide-2x2-trumpet-flare | fiberguide | 2x2-trumpet-flare | FGS-MTRM-C |  |  |  |  | [2] |
+| fiberguide-2x2-blind-end | fiberguide | 2x2-blind-end | FGS-HMEC-C |  |  |  |  | [2] |
+| fiberguide-6x2-straight | fiberguide | 6x2-straight | FGS-MSHS-G | 71 | 196 | 1829 |  | [5] |
+| fiberguide-6x2-junction | fiberguide | 6x2-junction | FGS-JUNC-G |  | 224 | 70 |  | [5] |
+| fiberguide-6x2-cover-straight | fiberguide | 6x2-cover-straight | FGS-MSNC-B/G |  |  |  |  | [6] |
+| fiberguide-6x2-bend-45 | fiberguide | 6x2-bend-45 | FGS-MH4E-G |  | 231 | 226 |  | [7] |
+| fiberguide-6x2-bend-90 | fiberguide | 6x2-bend-90 | FGS-MH9E-G |  | 269 | 269 |  | [7] |
+| fiberguide-6x2-vertical-inside-bend-45 | fiberguide | 6x2-vertical-inside-bend-45 | FGS-MU4E-G |  | 196 |  |  | [7] |
+| fiberguide-6x2-vertical-outside-bend-45 | fiberguide | 6x2-vertical-outside-bend-45 | FGS-MD4E-G | 99 | 196 | 140 |  | [5] |
+| fiberguide-6x2-vertical-outside-bend-90 | fiberguide | 6x2-vertical-outside-bend-90 | FGS-MD9E-G | 145 | 196 | 145 |  | [7] |
+| fiberguide-6x2-tee | fiberguide | 6x2-tee | FGS-MHRT-G |  | 269 | 343 |  | [7] |
+| fiberguide-6x2-cross | fiberguide | 6x2-cross | FGS-MHXP-G |  | 343 | 343 |  | [7] |
+| fiberguide-6x2-downspout | fiberguide | 6x2-downspout | FGS-MDSP-G |  | 195 | 356 |  | [7] |
+| fiberguide-6x2-side-exit-2-low | fiberguide | 6x2-side-exit-2-low | FGS-MEXP-LP-G | 133 | 131 | 268 |  | [8] |
+| fiberguide-6x2-trumpet-flare | fiberguide | 6x2-trumpet-flare | FGS-MTRM-G |  | 262 | 51 |  | [5] |
+| fiberguide-6x2-blind-end | fiberguide | 6x2-blind-end | FGS-HMEC-G |  |  |  |  | [6] |
+| fiberguide-4x4-straight | fiberguide | 4x4-straight | FGS-MSHS-A | 116 | 144 | 1829 |  | [9] |
+| fiberguide-4x4-junction | fiberguide | 4x4-junction | FGS-MFAW-A | 143 | 179 | 108 |  | [9] |
+| fiberguide-4x4-bend-45 | fiberguide | 4x4-bend-45 | FGS-MH4E-A | 112 | 194 | 223 |  | [10] |
+| fiberguide-4x4-bend-90 | fiberguide | 4x4-bend-90 | FGS-MH9E-A | 112 | 237 | 237 |  | [10] |
+| fiberguide-4x4-vertical-inside-bend-45 | fiberguide | 4x4-vertical-inside-bend-45 | FGS-MU4E-A | 166 | 144 | 210 |  | [11] |
+| fiberguide-4x4-vertical-inside-bend-90 | fiberguide | 4x4-vertical-inside-bend-90 | FGS-MU9E-A | 218 | 144 | 218 |  | [10] |
+| fiberguide-4x4-vertical-outside-bend-45 | fiberguide | 4x4-vertical-outside-bend-45 | FGS-MD4E-A | 163 | 144 | 203 |  | [11] |
+| fiberguide-4x4-vertical-outside-bend-90 | fiberguide | 4x4-vertical-outside-bend-90 | FGS-MD9E-A | 208 | 144 | 208 |  | [10] |
+| fiberguide-4x4-tee | fiberguide | 4x4-tee | FGS-MHRT-A | 112 | 237 | 330 |  | [10] |
+| fiberguide-4x4-cross | fiberguide | 4x4-cross | FGS-MHXP-A | 112 | 330 | 330 |  | [10] |
+| fiberguide-4x4-cover-bend-45 | fiberguide | 4x4-cover-bend-45 | FGS-SH4E-A |  |  |  |  | [12] |
+| fiberguide-4x4-cover-bend-90 | fiberguide | 4x4-cover-bend-90 | FGS-SH9E-A |  |  |  |  | [12] |
+| fiberguide-4x4-cover-vertical-outside-bend-45 | fiberguide | 4x4-cover-vertical-outside-bend-45 | FGS-SD4E-A |  |  |  |  | [12] |
+| fiberguide-4x4-cover-vertical-outside-bend-90 | fiberguide | 4x4-cover-vertical-outside-bend-90 | FGS-SD9E-A |  |  |  |  | [12] |
+| fiberguide-4x4-cover-tee | fiberguide | 4x4-cover-tee | FGS-SHRT-A |  |  |  |  | [12] |
+| fiberguide-4x4-cover-cross | fiberguide | 4x4-cover-cross | FGS-SHXP-A |  |  |  |  | [12] |
+| fiberguide-4x4-expandable | fiberguide | 4x4-expandable | FGS-MVAR-A |  |  | 559 |  | [11] |
+| fiberguide-4x4-cut-in-tee | fiberguide | 4x4-cut-in-tee | FGS-MHIS-A |  | 159 | 345 |  | [11] |
+| fiberguide-4x4-downspout | fiberguide | 4x4-downspout | FGS-MDSP-A | 160 | 144 | 329 |  | [11] |
+| fiberguide-4x4-blind-end | fiberguide | 4x4-blind-end | FGS-HMEC-A |  |  |  |  | [12] |
+| fiberguide-4x4-side-exit-2 | fiberguide | 4x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  |  | [13] |
+| fiberguide-4x4-side-exit-4 | fiberguide | 4x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 |  | [14] |
+| fiberguide-4x4-side-exit-2-low | fiberguide | 4x4-side-exit-2-low | FGS-MEXP-LP-A/B/F |  |  |  |  | [15] |
+| fiberguide-4x4-cover-straight | fiberguide | 4x4-cover-straight | FGS-MSNC-A |  |  |  |  | [12] |
+| fiberguide-4x4-downspout-extended | fiberguide | 4x4-downspout-extended | FGS-MDSP-EX-A | 211 | 279 | 330 |  | [11] |
+| fiberguide-4x4-trumpet-flare | fiberguide | 4x4-trumpet-flare | FGS-MTRM-A | 159 | 211 | 51 |  | [9] |
+| fiberguide-4x4-reducer-2x2 | fiberguide | 4x4-reducer-2x2 | FGS-MDSA-AC | 112 | 144 | 167 |  | [4] |
+| fiberguide-4x4-reducer-6x2 | fiberguide | 4x4-reducer-6x2 | FGS-MDSA-GA |  | 196 | 221 |  | [16] |
+| fiberguide-6x4-straight | fiberguide | 6x4-straight | FGS-MSHS-B |  | 195 | 1829 |  | [17] |
+| fiberguide-6x4-junction | fiberguide | 6x4-junction | FGS-MFAW-B |  |  |  |  | [18] |
+| fiberguide-6x4-bend-45 | fiberguide | 6x4-bend-45 | FGS-MH4E-B | 112 | 245 | 259 |  | [19] |
+| fiberguide-6x4-bend-90 | fiberguide | 6x4-bend-90 | FGS-MH9E-B | 112 | 288 | 288 |  | [19] |
+| fiberguide-6x4-vertical-inside-bend-45 | fiberguide | 6x4-vertical-inside-bend-45 | FGS-MU4E-B | 166 | 213 |  |  | [20] |
+| fiberguide-6x4-vertical-inside-bend-90 | fiberguide | 6x4-vertical-inside-bend-90 | FGS-MU9E-B | 218 | 195 | 218 |  | [19] |
+| fiberguide-6x4-vertical-outside-bend-45 | fiberguide | 6x4-vertical-outside-bend-45 | FGS-MD4E-B | 163 | 195 | 203 |  | [19] |
+| fiberguide-6x4-vertical-outside-bend-90 | fiberguide | 6x4-vertical-outside-bend-90 | FGS-MD9E-B |  |  |  |  | [18] |
+| fiberguide-6x4-tee | fiberguide | 6x4-tee | FGS-MHRT-B | 112 | 288 | 381 |  | [19] |
+| fiberguide-6x4-cross | fiberguide | 6x4-cross | FGS-MHXP-B | 112 | 381 | 381 |  | [19] |
+| fiberguide-6x4-cover-bend-45 | fiberguide | 6x4-cover-bend-45 | FGS-SH4E-B |  |  |  |  | [18] |
+| fiberguide-6x4-cover-bend-90 | fiberguide | 6x4-cover-bend-90 | FGS-SH9E-B |  |  |  |  | [18] |
+| fiberguide-6x4-cover-vertical-outside-bend-45 | fiberguide | 6x4-cover-vertical-outside-bend-45 | FGS-SD4E-B |  |  |  |  | [18] |
+| fiberguide-6x4-cover-vertical-outside-bend-90 | fiberguide | 6x4-cover-vertical-outside-bend-90 | FGS-SD9E-B |  |  |  |  | [18] |
+| fiberguide-6x4-cover-tee | fiberguide | 6x4-cover-tee | FGS-SHRT-B |  |  |  |  | [18] |
+| fiberguide-6x4-cover-cross | fiberguide | 6x4-cover-cross | FGS-SHXP-B |  |  |  |  | [18] |
+| fiberguide-6x4-expandable | fiberguide | 6x4-expandable | FGS-MVAR-B |  |  | 559 |  | [17] |
+| fiberguide-6x4-cut-in-tee | fiberguide | 6x4-cut-in-tee | FGS-MHIS-B |  | 159 | 396 |  | [17] |
+| fiberguide-6x4-downspout | fiberguide | 6x4-downspout | FGS-MDSP-B | 160 | 195 | 329 |  | [21] |
+| fiberguide-6x4-blind-end | fiberguide | 6x4-blind-end | FGS-HMEC-B |  |  |  |  | [18] |
+| fiberguide-6x4-side-exit-2 | fiberguide | 6x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  |  | [13] |
+| fiberguide-6x4-side-exit-4 | fiberguide | 6x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 |  | [14] |
+| fiberguide-6x4-side-exit-2-low | fiberguide | 6x4-side-exit-2-low | FGS-MEXP-LP-A/B/F |  |  |  |  | [15] |
+| fiberguide-6x4-cover-straight | fiberguide | 6x4-cover-straight | FGS-MSNC-B/G |  |  |  |  | [18] |
+| fiberguide-6x4-downspout-extended | fiberguide | 6x4-downspout-extended | FGS-MDSP-EX-B | 211 | 330 | 329 |  | [17] |
+| fiberguide-6x4-downspout-dual | fiberguide | 6x4-downspout-dual | FGS-MDSP-2B |  |  |  |  | [18] |
+| fiberguide-6x4-trumpet-flare | fiberguide | 6x4-trumpet-flare | FGS-MTRM-B | 159 | 263 | 51 |  | [17] |
+| fiberguide-6x4-slack-section | fiberguide | 6x4-slack-section | FGS-MSHS-STOR-B |  |  |  |  | [18] |
+| fiberguide-6x4-reducer-4x4 | fiberguide | 6x4-reducer-4x4 | FGS-MDSA-AB | 112 | 195 | 186 |  | [22] |
+| fiberguide-6x4-reducer-6x2 | fiberguide | 6x4-reducer-6x2 | FGS-MDSA-GB | 114 | 196 | 191 |  | [23] |
+| fiberguide-12x4-straight | fiberguide | 12x4-straight | FGS-MSHS-F |  | 347 | 1829 |  | [24] |
+| fiberguide-12x4-junction | fiberguide | 12x4-junction | FGS-MFAW-F | 133 | 382 | 108 |  | [24] |
+| fiberguide-12x4-bend-45 | fiberguide | 12x4-bend-45 | FGS-MH4E-F | 112 | 398 | 367 |  | [25] |
+| fiberguide-12x4-bend-90 | fiberguide | 12x4-bend-90 | FGS-MH9E-F | 112 | 440 | 440 |  | [25] |
+| fiberguide-12x4-vertical-inside-bend-45 | fiberguide | 12x4-vertical-inside-bend-45 | FGS-MU4E-F |  | 340 |  |  | [25] |
+| fiberguide-12x4-vertical-outside-bend-45 | fiberguide | 12x4-vertical-outside-bend-45 | FGS-MD4E-F |  |  |  |  | [26] |
+| fiberguide-12x4-vertical-outside-bend-90 | fiberguide | 12x4-vertical-outside-bend-90 | FGS-MD9E-F | 112 | 347 | 208 |  | [27] |
+| fiberguide-12x4-tee | fiberguide | 12x4-tee | FGS-MHRT-F | 112 | 440 | 533 |  | [25] |
+| fiberguide-12x4-cross | fiberguide | 12x4-cross | FGS-MHXP-F | 112 | 533 | 533 |  | [25] |
+| fiberguide-12x4-cover-bend-45 | fiberguide | 12x4-cover-bend-45 | FGS-SH4E-F |  |  |  |  | [26] |
+| fiberguide-12x4-cover-bend-90 | fiberguide | 12x4-cover-bend-90 | FGS-SH9E-F |  |  |  |  | [26] |
+| fiberguide-12x4-cover-vertical-outside-bend-45 | fiberguide | 12x4-cover-vertical-outside-bend-45 | FGS-SD4E-F |  |  |  |  | [26] |
+| fiberguide-12x4-cover-vertical-outside-bend-90 | fiberguide | 12x4-cover-vertical-outside-bend-90 | FGS-SD9E-F |  |  |  |  | [26] |
+| fiberguide-12x4-cover-tee | fiberguide | 12x4-cover-tee | FGS-SHRT-F |  |  |  |  | [26] |
+| fiberguide-12x4-cover-cross | fiberguide | 12x4-cover-cross | FGS-SHXP-F |  |  |  |  | [26] |
+| fiberguide-12x4-expandable | fiberguide | 12x4-expandable | FGS-MVAR-F |  |  | 559 |  | [28] |
+| fiberguide-12x4-cut-in-tee | fiberguide | 12x4-cut-in-tee | FGS-MHIS-F |  | 159 | 548 |  | [28] |
+| fiberguide-12x4-downspout | fiberguide | 12x4-downspout | FGS-MDSP-F | 211 | 347 | 381 |  | [28] |
+| fiberguide-12x4-blind-end | fiberguide | 12x4-blind-end | FGS-HMEC-F | 113 | 343 |  |  | [28] |
+| fiberguide-12x4-side-exit-2 | fiberguide | 12x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  |  | [13] |
+| fiberguide-12x4-side-exit-4 | fiberguide | 12x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 |  | [14] |
+| fiberguide-12x4-side-exit-2-low | fiberguide | 12x4-side-exit-2-low | FGS-MEXP-LP-A/B/F |  |  |  |  | [15] |
+| fiberguide-12x4-cover-straight | fiberguide | 12x4-cover-straight | FGS-MSNC-F |  |  |  |  | [26] |
+| fiberguide-12x4-trumpet-flare | fiberguide | 12x4-trumpet-flare | FGS-MTRM-F | 63 | 414 | 63 |  | [29] |
+| fiberguide-12x4-slack-section | fiberguide | 12x4-slack-section | FGS-MSHS-STOR-F |  |  |  |  | [26] |
+| fiberguide-12x4-tee-6x4 | fiberguide | 12x4-tee-6x4 | FGS-MHRT-F/B | 112 | 440 | 381 |  | [25] |
+| fiberguide-12x4-cross-6x4 | fiberguide | 12x4-cross-6x4 | FGS-MHXP-B/F | 112 | 533 | 380 |  | [28] |
+| fiberguide-12x4-reducer-6x4 | fiberguide | 12x4-reducer-6x4 | FGS-MDSA-FB | 112 | 347 | 254 |  | [30] |
+| fiberguide-12x4-reducer-6x4-left | fiberguide | 12x4-reducer-6x4-left | FGS-MDSA-FB-L |  |  |  |  | [26] |
+| fiberguide-12x4-reducer-6x4-right | fiberguide | 12x4-reducer-6x4-right | FGS-MDSA-FB-R |  |  |  |  | [26] |
+| fiberguide-12x4-reducer-6x4-dual | fiberguide | 12x4-reducer-6x4-dual | FGS-MDSA-F2B | 112 | 465 | 279 | 270 | [31] |
+| fiberguide-12x4-downspout-rear-tee | fiberguide | 12x4-downspout-rear-tee | FGS-MDRT-F |  | 439 | 533 |  | [24] |
+| fiberguide-12x4-island-tee | fiberguide | 12x4-island-tee | FGS-ISLAND-F | 102 | 347 | 490 |  | [32] |
+| fiberguide-12x4-island-tee-recessed | fiberguide | 12x4-island-tee-recessed | FGS-ISLAND3-F |  | 439 | 533 |  | [24] |
+| fiberguide-24x4-straight | fiberguide | 24x4-straight | FGS-MSHS-H | 102 |  | 1829 |  | [33] |
+| fiberguide-24x4-junction | fiberguide | 24x4-junction | FGS-MFAW-H | 144 | 697 | 127 |  | [33] |
+| fiberguide-24x4-bend-45 | fiberguide | 24x4-bend-45 | FGS-MH4E-H | 120 | 701 | 581 |  | [33] |
+| fiberguide-24x4-vertical-inside-bend-45 | fiberguide | 24x4-vertical-inside-bend-45 | FGS-MU4E-H |  | 647 |  |  | [34] |
+| fiberguide-24x4-vertical-outside-bend-45 | fiberguide | 24x4-vertical-outside-bend-45 | FGS-MD4E-H | 178 |  |  |  | [34] |
+| fiberguide-24x4-tee | fiberguide | 24x4-tee | FGS-MHRT-H |  |  |  |  | [35] |
+| fiberguide-24x4-tee-12x4 | fiberguide | 24x4-tee-12x4 | FGS-MHRT-H/F | 120 | 745 | 533 |  | [33] |
+| fiberguide-24x4-cross | fiberguide | 24x4-cross | FGS-MHXP-H | 120 | 838 | 838 |  | [33] |
+| fiberguide-24x4-cross-12x4 | fiberguide | 24x4-cross-12x4 | FGS-MHXP-F/H | 120 | 838 | 533 |  | [33] |
+| fiberguide-24x4-reducer-12x4 | fiberguide | 24x4-reducer-12x4 | FGS-MDSA-HF | 120 |  |  |  | [36] |
+| fiberguide-24x4-side-downspout-12 | fiberguide | 24x4-side-downspout-12 | FGS-ISLAND-H/F |  | 795 | 533 |  | [33] |
+| fiberguide-24x4-trumpet-flare | fiberguide | 24x4-trumpet-flare | FGS-MTRM-H | 160 | 736 | 78 |  | [34] |
+| fiberguide-24x4-blind-end | fiberguide | 24x4-blind-end | FGS-HMEC-H | 114 | 645 |  |  | [33] |
+| fiberguide-24x4-cut-in-tee-4x4 | fiberguide | 24x4-cut-in-tee-4x4 | FGS-MHIS-A/H |  | 128 | 345 |  | [34] |
+| fiberguide-24x4-cut-in-tee-6x4 | fiberguide | 24x4-cut-in-tee-6x4 | FGS-MHIS-B/H |  | 128 | 396 |  | [34] |
+| fiberguide-24x4-cut-in-tee-12x4 | fiberguide | 24x4-cut-in-tee-12x4 | FGS-MHIS-F/H |  | 128 | 548 |  | [34] |
+| fiberguide-24x4-side-exit-2 | fiberguide | 24x4-side-exit-2 | FGS-MEXP-A/B/F | 125 | 254 |  |  | [13] |
+| fiberguide-24x4-side-exit-4 | fiberguide | 24x4-side-exit-4 | FGS-MEXP-E-A/B/F | 190 | 316 | 406 |  | [14] |
+| fiberrunner-2x2-straight | fiberrunner | 2x2-straight | H2X2YL10 |  |  |  |  | [37] |
+| fiberrunner-2x2-junction | fiberrunner | 2x2-junction | FBC2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-cover-straight | fiberrunner | 2x2-cover-straight | HC2YL10 |  |  |  |  | [37] |
+| fiberrunner-2x2-bend-90 | fiberrunner | 2x2-bend-90 | FRA2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-vertical-inside-bend-45 | fiberrunner | 2x2-vertical-inside-bend-45 | FIV452X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-vertical-inside-bend-90 | fiberrunner | 2x2-vertical-inside-bend-90 | FIVRA2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-vertical-outside-bend-45 | fiberrunner | 2x2-vertical-outside-bend-45 | FOV452X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-vertical-outside-bend-90 | fiberrunner | 2x2-vertical-outside-bend-90 | FOVRA2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-tee | fiberrunner | 2x2-tee | FT2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-cross | fiberrunner | 2x2-cross | FFWC2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-downspout | fiberrunner | 2x2-downspout | FVTHD2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-trumpet-flare | fiberrunner | 2x2-trumpet-flare | FTR2X2LYL |  |  |  |  | [37] |
+| fiberrunner-2x2-blind-end | fiberrunner | 2x2-blind-end | FHDEC2X2LYL |  |  |  |  | [37] |
+| fiberrunner-4x4-straight | fiberrunner | 4x4-straight | FR4X4YL10 |  |  |  |  | [38] |
+| fiberrunner-4x4-junction | fiberrunner | 4x4-junction | FRBC4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-bend-45 | fiberrunner | 4x4-bend-45 | FRH454X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-vertical-inside-bend-45 | fiberrunner | 4x4-vertical-inside-bend-45 | FRIV454X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-vertical-outside-bend-45 | fiberrunner | 4x4-vertical-outside-bend-45 | FROV454X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-tee | fiberrunner | 4x4-tee | FRT4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cross | fiberrunner | 4x4-cross | FRFWC4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-blind-end | fiberrunner | 4x4-blind-end | FREC4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-straight | fiberrunner | 4x4-cover-straight | FRHC4YL10 |  |  |  |  | [38] |
+| fiberrunner-4x4-bend-90 | fiberrunner | 4x4-bend-90 | FRRA4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-vertical-outside-bend-90 | fiberrunner | 4x4-vertical-outside-bend-90 | FROVRA4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-downspout | fiberrunner | 4x4-downspout | FRVT4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-bend-90 | fiberrunner | 4x4-cover-bend-90 | FRRASC4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-bend-45 | fiberrunner | 4x4-cover-bend-45 | FRH45SC4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-tee | fiberrunner | 4x4-cover-tee | FRTSC4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-cross | fiberrunner | 4x4-cover-cross | FRFWCSC4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-vertical-outside-bend-45 | fiberrunner | 4x4-cover-vertical-outside-bend-45 | FROV45SC4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-cover-vertical-outside-bend-90 | fiberrunner | 4x4-cover-vertical-outside-bend-90 | FROVRASC4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-vertical-inside-bend-90 | fiberrunner | 4x4-vertical-inside-bend-90 | FRIVRA4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-side-exit-2 | fiberrunner | 4x4-side-exit-2 | FRSPJ2X2LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-side-exit-4 | fiberrunner | 4x4-side-exit-4 | FRSPJ4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-reducer-2x2 | fiberrunner | 4x4-reducer-2x2 | FRRF4FD2LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-trumpet-flare | fiberrunner | 4x4-trumpet-flare | FRTR4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-up-spout | fiberrunner | 4x4-up-spout | FRUPS4X4LYL |  |  |  |  | [38] |
+| fiberrunner-4x4-to-fiberguide | fiberrunner | 4x4-to-fiberguide | FRADC4X4BL |  |  |  |  | [38] |
+| fiberrunner-6x4-straight | fiberrunner | 6x4-straight | FR6X4YL10 |  |  |  |  | [39] |
+| fiberrunner-6x4-junction | fiberrunner | 6x4-junction | FRBC6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-bend-45 | fiberrunner | 6x4-bend-45 | FRH456X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-vertical-inside-bend-45 | fiberrunner | 6x4-vertical-inside-bend-45 | FRIV456X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-vertical-outside-bend-45 | fiberrunner | 6x4-vertical-outside-bend-45 | FROV456X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-tee | fiberrunner | 6x4-tee | FRT6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cross | fiberrunner | 6x4-cross | FRFWC6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-blind-end | fiberrunner | 6x4-blind-end | FREC6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-straight | fiberrunner | 6x4-cover-straight | FRHC6YL10 |  |  |  |  | [39] |
+| fiberrunner-6x4-bend-90 | fiberrunner | 6x4-bend-90 | FRRA6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-vertical-outside-bend-90 | fiberrunner | 6x4-vertical-outside-bend-90 | FROVRA6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-downspout | fiberrunner | 6x4-downspout | FRVT6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-bend-90 | fiberrunner | 6x4-cover-bend-90 | FRRASC6LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-bend-45 | fiberrunner | 6x4-cover-bend-45 | FRH45SC6LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-tee | fiberrunner | 6x4-cover-tee | FRTSC6LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-cross | fiberrunner | 6x4-cover-cross | FRFWCSC6LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-vertical-outside-bend-45 | fiberrunner | 6x4-cover-vertical-outside-bend-45 | FROV45SC6LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-vertical-outside-bend-90 | fiberrunner | 6x4-cover-vertical-outside-bend-90 | FROVRASC6LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-vertical-inside-bend-90 | fiberrunner | 6x4-vertical-inside-bend-90 | FRIVRA6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-side-exit-2 | fiberrunner | 6x4-side-exit-2 | FRSPJ2X2LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-side-exit-4 | fiberrunner | 6x4-side-exit-4 | FRSPJ4X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-reducer-4x4 | fiberrunner | 6x4-reducer-4x4 | FRRF6FR4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-cover-reducer-4x4 | fiberrunner | 6x4-cover-reducer-4x4 | FRRF6FR4SCLYL |  |  |  |  | [39] |
+| fiberrunner-6x4-downspout-dual | fiberrunner | 6x4-downspout-dual | FRDDS6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-trumpet-flare | fiberrunner | 6x4-trumpet-flare | FRTR6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-up-spout | fiberrunner | 6x4-up-spout | FRUPS6X4LYL |  |  |  |  | [39] |
+| fiberrunner-6x4-to-fiberguide | fiberrunner | 6x4-to-fiberguide | FRADC6X4LYL |  |  |  |  | [39] |
+| fiberrunner-12x4-straight | fiberrunner | 12x4-straight | FR12X4YL10 |  |  |  |  | [40] |
+| fiberrunner-12x4-junction | fiberrunner | 12x4-junction | FRBC12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-bend-45 | fiberrunner | 12x4-bend-45 | FRH4512X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-vertical-inside-bend-45 | fiberrunner | 12x4-vertical-inside-bend-45 | FRIV4512X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-vertical-outside-bend-45 | fiberrunner | 12x4-vertical-outside-bend-45 | FROV4512X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-tee | fiberrunner | 12x4-tee | FRT12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cross | fiberrunner | 12x4-cross | FRFWC12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-blind-end | fiberrunner | 12x4-blind-end | FREC12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-straight | fiberrunner | 12x4-cover-straight | FRHC12YL10 |  |  |  |  | [40] |
+| fiberrunner-12x4-bend-90 | fiberrunner | 12x4-bend-90 | FRRA12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-vertical-outside-bend-90 | fiberrunner | 12x4-vertical-outside-bend-90 | FROVRA12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-downspout | fiberrunner | 12x4-downspout | FRVT12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-bend-90 | fiberrunner | 12x4-cover-bend-90 | FRRASC12LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-bend-45 | fiberrunner | 12x4-cover-bend-45 | FRH45SC12LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-tee | fiberrunner | 12x4-cover-tee | FRTSC12LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-cross | fiberrunner | 12x4-cover-cross | FRFWCSC12LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-vertical-outside-bend-45 | fiberrunner | 12x4-cover-vertical-outside-bend-45 | FROV45SC12LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-vertical-outside-bend-90 | fiberrunner | 12x4-cover-vertical-outside-bend-90 | FROVRASC12LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-side-exit-2 | fiberrunner | 12x4-side-exit-2 | FRSPJ2X2LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-side-exit-4 | fiberrunner | 12x4-side-exit-4 | FRSPJ4X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-tee-6x4 | fiberrunner | 12x4-tee-6x4 | FRT12X4W6LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cross-6x4 | fiberrunner | 12x4-cross-6x4 | FRFWC12X4W6LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-tee-6x4 | fiberrunner | 12x4-cover-tee-6x4 | FRTSC12W6LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-cover-cross-6x4 | fiberrunner | 12x4-cover-cross-6x4 | FRFWCSC12W6LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-reducer-6x4 | fiberrunner | 12x4-reducer-6x4 | FRRF126LSYL |  |  |  |  | [40] |
+| fiberrunner-12x4-reducer-6x4-left | fiberrunner | 12x4-reducer-6x4-left | FRRF126LLYL |  |  |  |  | [40] |
+| fiberrunner-12x4-reducer-6x4-right | fiberrunner | 12x4-reducer-6x4-right | FRRF126RLYL |  |  |  |  | [40] |
+| fiberrunner-12x4-reducer-6x4-dual | fiberrunner | 12x4-reducer-6x4-dual | FRY126LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-side-exit-12 | fiberrunner | 12x4-side-exit-12 | FRSPJ12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-trumpet-flare | fiberrunner | 12x4-trumpet-flare | FRTR12X4LYL |  |  |  |  | [40] |
+| fiberrunner-12x4-to-fiberguide | fiberrunner | 12x4-to-fiberguide | FRADC12X4BL |  |  |  |  | [40] |
+| fiberrunner-24x4-straight | fiberrunner | 24x4-straight | FR24X4YL10 |  |  |  |  | [41] |
+| fiberrunner-24x4-junction | fiberrunner | 24x4-junction | FRBC24X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-bend-45 | fiberrunner | 24x4-bend-45 | FRH4524X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-vertical-inside-bend-45 | fiberrunner | 24x4-vertical-inside-bend-45 | FRIV4524X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-vertical-outside-bend-45 | fiberrunner | 24x4-vertical-outside-bend-45 | FROV4524X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-tee | fiberrunner | 24x4-tee | FRT24X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cross | fiberrunner | 24x4-cross | FRFWC24X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-blind-end | fiberrunner | 24x4-blind-end | FREC24X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cover-straight | fiberrunner | 24x4-cover-straight | FRCV24YL10 |  |  |  |  | [41] |
+| fiberrunner-24x4-cover-bend-45 | fiberrunner | 24x4-cover-bend-45 | FRH45CV24LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cover-vertical-outside-bend-45 | fiberrunner | 24x4-cover-vertical-outside-bend-45 | FROV45CV24LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cover-cross | fiberrunner | 24x4-cover-cross | FRFWCCV24LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-side-exit-2 | fiberrunner | 24x4-side-exit-2 | FRSPJ2X2LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-side-exit-4 | fiberrunner | 24x4-side-exit-4 | FRSPJ4X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-tee-12x4 | fiberrunner | 24x4-tee-12x4 | FRT24X4W12LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cross-12x4 | fiberrunner | 24x4-cross-12x4 | FRFWC24X4W12LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cover-tee-12x4 | fiberrunner | 24x4-cover-tee-12x4 | FRTCV24W12LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-cover-cross-12x4 | fiberrunner | 24x4-cover-cross-12x4 | FRFWCCV24W12LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-reducer-12x4 | fiberrunner | 24x4-reducer-12x4 | FRRF2412LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-side-exit-12 | fiberrunner | 24x4-side-exit-12 | FRSPJ12X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-side-downspout-12 | fiberrunner | 24x4-side-downspout-12 | FRSDS24X4W12LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-side-downspout-24 | fiberrunner | 24x4-side-downspout-24 | FRSDS24X4LYL |  |  |  |  | [41] |
+| fiberrunner-24x4-trumpet-flare | fiberrunner | 24x4-trumpet-flare | FRTR24X4LYL |  |  |  |  | [41] |
 
 **Sources**
 
 1. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, product page of FGS-MSHA-C, read 2026-12-28 (needs validation, pending)
 2. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)
-3. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)
-4. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 10 (needs validation, pending)
-5. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)
-6. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-A/B/F, read 2026-12-28 (needs validation, pending)
-7. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-E-A/B/F, read 2026-12-28 (needs validation, pending)
-8. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26 (needs validation, pending)
-9. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)
-10. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MH4E-B, read 2026-12-28 (needs validation, pending)
-11. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MH9E-B, read 2026-12-28 (needs validation, pending)
-12. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MU4E-B, read 2026-12-28 (needs validation, pending)
-13. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MHRT-B, read 2026-12-28 (needs validation, pending)
-14. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MHXP-B, read 2026-12-28 (needs validation, pending)
-15. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MDSP-B, read 2026-12-28 (needs validation, pending)
-16. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)
-17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MH9E-F, read 2026-12-28 (needs validation, pending)
-18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MD9E-F, read 2026-12-28 (needs validation, pending)
-19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MHRT-F, read 2026-12-28 (needs validation, pending)
-20. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MHXP-F, read 2026-12-28 (needs validation, pending)
-21. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSP-F, read 2026-12-28 (needs validation, pending)
-22. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MTRM-F, read 2026-12-28 (needs validation, pending)
-23. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSA-FB, read 2026-12-28 (needs validation, pending)
-24. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSA-F2B, read 2026-12-28 (needs validation, pending)
-25. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-ISLAND-F, read 2026-12-28 (needs validation, pending)
-26. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)
-27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MH4E-H, read 2026-12-28 (needs validation, pending)
-28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MHXP-H, read 2026-12-28 (needs validation, pending)
-29. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MDSA-HF, read 2026-12-28 (needs validation, pending)
-30. Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)
-31. Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)
-32. Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)
-33. Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)
-34. Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)
+3. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 21 (needs validation, pending)
+4. CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 22 (needs validation, pending)
+5. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)
+6. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)
+7. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 26 (needs validation, pending)
+8. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 10; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)
+9. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 35 (needs validation, pending)
+10. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 33 (needs validation, pending)
+11. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)
+12. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)
+13. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-A/B/F, read 2026-12-28 (needs validation, pending)
+14. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-E-A/B/F, read 2026-12-28 (needs validation, pending)
+15. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26 (needs validation, pending)
+16. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)
+17. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 42 (needs validation, pending)
+18. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)
+19. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 41 (needs validation, pending)
+20. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MU4E-B, read 2026-12-28 (needs validation, pending)
+21. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MDSP-B, read 2026-12-28 (needs validation, pending)
+22. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 34 (needs validation, pending)
+23. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 27 (needs validation, pending)
+24. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 51 (needs validation, pending)
+25. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 49 (needs validation, pending)
+26. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)
+27. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MD9E-F, read 2026-12-28 (needs validation, pending)
+28. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50 (needs validation, pending)
+29. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MTRM-F, read 2026-12-28 (needs validation, pending)
+30. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSA-FB, read 2026-12-28 (needs validation, pending)
+31. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 50: its two 6 in ends measure 465 mm over both and 195 mm each (needs validation, pending)
+32. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-ISLAND-F, read 2026-12-28 (needs validation, pending)
+33. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 55 (needs validation, pending)
+34. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), p. 56 (needs validation, pending)
+35. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)
+36. CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MDSA-HF, read 2026-12-28 (needs validation, pending)
+37. Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)
+38. Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)
+39. Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)
+40. Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)
+41. Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)

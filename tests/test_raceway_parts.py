@@ -1,6 +1,7 @@
 """Makers' fiber raceway parts: sizes, adapters, mixed junctions, exits and orders (#1081)."""
 
 import collections
+import math
 from itertools import pairwise
 
 import pytest
@@ -13,6 +14,7 @@ from ictdesign.pathways.components import (
     check_widths,
     components,
     fitting_outline,
+    vertical_outline,
 )
 from ictdesign.pathways.raceway_parts import (
     RacewayPartError,
@@ -21,6 +23,7 @@ from ictdesign.pathways.raceway_parts import (
     cut_in,
     fittings,
     junction,
+    leg_mm,
     makers,
     order_list,
     part,
@@ -128,8 +131,8 @@ def test_a_tee_is_as_long_as_the_makers():
 def test_an_elbow_goes_straight_past_its_curve():
     layout = hall(("M", "12x4", ((500, 2000), (6000, 2000), (6000, 7000))))
     [bend] = pieces(layout).values()
-    # 440 mm from the outside of one arm to the end of the other: 152.4 + 50.8 + 152.4 + 84.6.
-    assert bend.reach_mm + 152.4 == pytest.approx(440, abs=0.5)
+    # 440 mm from the outside of one arm, 347 mm wide, to the end of the other, as drawn.
+    assert bend.reach_mm + 347 / 2 == pytest.approx(440, abs=0.5)
     outline, edges = fitting_outline(bend)
     outer = max(edges, key=lambda e: max(x - y for x, y in e))
     assert max(x for x, _ in outline) == pytest.approx(6152.4)
@@ -165,6 +168,30 @@ def test_the_adapters_and_their_joints_are_counted():
     assert order["12x4-reducer-6x4"].number == part("12x4-reducer-6x4", "fiberguide").number
 
 
+@pytest.mark.parametrize(
+    ("size", "kind", "angle", "drawn_mm"),
+    [("4x4", "tee", None, 330), ("6x2", "tee", None, 343), ("2x2", "tee", None, 203),
+     ("24x4", "tee", None, 838)])  # fmt: skip
+def test_legs_give_the_lengths_the_maker_draws(size, kind, angle, drawn_mm):
+    # Along the run: the branch, and its 2 in curve and leg on both sides.
+    wide = int(size.partition("x")[0]) * 25.4
+    assert wide + 2 * (50.8 + leg_mm(kind, size, angle)) == pytest.approx(drawn_mm, abs=1.5)
+
+
+def test_an_elbow_up_and_one_down_take_what_the_maker_draws():
+    # Over each other, 4 x 4 in: 218 mm up and 208 mm down, each less half the depth of 112 mm.
+    layout = hall(("Low", "4x4", ((1000, 1000), (1000, 6000))),
+                  ("High", "4x4", ((1000, 6000), (6000, 6000)), 3200))  # fmt: skip
+    bends = [c for c in pieces(layout).values() if c.vertical]
+    assert sum(c.reach_mm for c in bends) == pytest.approx(218 + 208 - 112, abs=1)
+    for c in bends:
+        ring = vertical_outline(c)[0]
+        assert min(math.dist(p, (0, c.depth_mm / 2 + (c.reach_mm if c.vertical == "up" else
+                                                     -c.reach_mm))) for p in ring) < 60  # fmt: skip
+    with pytest.raises(RacewayPartError, match="7x7"):
+        leg_mm("tee", "7x7")
+
+
 def test_a_level_change_between_sizes_has_the_elbows_that_are_made():
     # 6 x 2 in has no 90 degree elbow up, so the riser is 4 x 4 in with the adapter at the top.
     layout = hall(("Low", "4x4", ((1000, 1000), (1000, 6000))),
@@ -174,7 +201,7 @@ def test_a_level_change_between_sizes_has_the_elbows_that_are_made():
     [adapter] = [c for c in found.values() if c.kind == "reducer"]
     assert adapter.key.endswith(":top:reducer")
     assert adapter.points[0][2] == 3200
-    assert ends(layout, "High")[0][0] == pytest.approx(1000 + 101.6 + 152.4)
+    assert ends(layout, "High")[0][0] == pytest.approx(1000 + 101.6 + 55.5 + 221)
     assert not check(layout)
     # Between 12 x 4 and 6 x 4 in, it is the smaller.
     layout = hall(("Low", "12x4", ((1000, 1000), (1000, 6000))),
@@ -295,7 +322,9 @@ def test_a_flare_or_an_elbow_goes_on_an_open_end():
     assert max(wide) - min(wide) == pytest.approx(304.8 + 2 * 54, abs=1)  # published: 414 mm
     elbow = modeled(layout, "end-elbow:B:end")
     low = min(p[2] for g in elbow.geometry for p in g.points)
-    assert low == pytest.approx(-(50.8 + 63), abs=1)  # its 2 in curve, then the flare
+    assert low == pytest.approx(
+        -(50.8 + 55.5 + 51), abs=1
+    )  # curve, leg, flare
 
 
 def test_cords_leave_an_open_end_by_its_flare():
@@ -375,8 +404,8 @@ def test_one_adapter_takes_two_raceways_side_by_side_and_cables_through_it():
     from ictdesign.routing.graph import build
 
     layout = hall(("A", "12x4", ((500, 1000), (3000, 1000))),
-                  ("B", "6x4", ((3000, 923.8), (6000, 923.8))),
-                  ("C", "6x4", ((3000, 1076.2), (6000, 1076.2))))  # fmt: skip
+                  ("B", "6x4", ((3000, 865), (6000, 865))),
+                  ("C", "6x4", ((3000, 1135), (6000, 1135))))  # fmt: skip
     [got] = pieces(layout).values()
     assert piece(got) == "reducer-6x4-dual"
     assert 2 * got.reach_mm == pytest.approx(279)  # as CommScope publishes it
@@ -388,7 +417,7 @@ def test_one_adapter_takes_two_raceways_side_by_side_and_cables_through_it():
     assert all({e.a, e.b} <= runs for e in through)
     order = {x.slug: x.quantity for x in order_list(layout, "fiberguide")}
     assert order["12x4-reducer-6x4-dual"] == 1
-    assert [round(p[1]) for p in got.mouths()] == [924, 1076, 1000]
+    assert [round(p[1]) for p in got.mouths()] == [865, 1135, 1000]
     ports = [p for e in ifc_model(layout).elements if e.key == got.key for p in e.ports]
     assert len(ports) == 3
 

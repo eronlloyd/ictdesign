@@ -84,6 +84,7 @@ class RacewayPart:
     width_mm: float | None
     length_mm: float | None
     source: str
+    apart_mm: float | None = None  # between the centers of a dual adapter's two narrow ends
 
     @property
     def size(self) -> str:
@@ -134,7 +135,8 @@ def makers() -> tuple[Maker, ...]:
 @cache
 def _parts() -> tuple[RacewayPart, ...]:
     return tuple(RacewayPart(r["maker"], r["part"], r["number"], r.get("height_mm"),
-                             r.get("width_mm"), r.get("length_mm"), r["source"])
+                             r.get("width_mm"), r.get("length_mm"), r["source"],
+                             r.get("apart_mm"))
                  for r in data.rows("raceway_parts", "part"))  # fmt: skip
 
 
@@ -290,27 +292,32 @@ def adapter_length_mm(a: str, b: str) -> float:
     return next((v for v in given if v is not None), max(_inches(a)[0], _inches(b)[0]) * 25.4)
 
 
-def leg_mm(kind: str, angle_deg: float | None = None) -> float:
+def leg_mm(kind: str, size: str, angle_deg: float | None = None) -> float:
     """How far a fitting goes on straight past its curve before the next piece starts.
 
     Parameters
     ----------
     kind
-        ``bend``, ``tee`` or ``cross``.
+        ``bend``, ``tee``, ``cross``, or ``vertical`` for an elbow up or down.
+    size
+        The raceway's size, ``12x4``.
     angle_deg
-        A bend's turn; only the 90 degree elbows have a leg worked out.
+        An elbow's turn: they are made at 45 and 90 degrees, and one at any other angle has no leg.
 
     Returns
     -------
     float
         The length.
     """
-    given: dict[str, Any] = data.load("raceway_parts")["length"]
+    row = next((r for r in data.rows("raceway_parts", "leg") if size in r["sizes"]), None)
+    if row is None:
+        raise RacewayPartError(f"“{size}” is not a raceway size in the data.")
     if kind in ("tee", "cross"):
-        return float(given["tee_leg_mm"])
-    if kind == "bend" and angle_deg is not None and abs(angle_deg - 90) < 0.5:
-        return float(given["elbow_leg_mm"])
-    return 0.0
+        return float(row["tee_mm"])
+    made = next((a for a in (45, 90) if angle_deg is not None and abs(angle_deg - a) < 0.5), None)
+    if made is None:
+        return 0.0
+    return float(row["vertical_mm" if kind == "vertical" else f"bend_{made}_mm"])
 
 
 def _exit(kind: str, body: str, need: str) -> str:
@@ -549,7 +556,7 @@ def order_list(layout: Layout, maker: str, *, expandable: bool = False) -> tuple
 
 
 def _expands(size: str, maker: str, length_mm: float) -> bool:
-    given = data.load("raceway_parts")["length"]["expandable_mm"]
+    given = data.load("raceway_parts")["expandable"]["length_mm"]
     return given[0] <= length_mm <= given[1] and part(f"{size}-expandable", maker) is not None
 
 

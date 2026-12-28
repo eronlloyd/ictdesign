@@ -116,7 +116,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element, fdh, olt_card, ont, terminal | 40 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
-| [`raceway_parts.toml`](raceway_parts.md) | maker, part | 260 |  |
+| [`raceway_parts.toml`](raceway_parts.md) | leg, maker, part | 263 |  |
 | [`raceways.toml`](raceways.md) | size | 6 |  |
 | [`rack_equipment.toml`](rack_equipment.md) | item, holds, connection, port, power, control | 107 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |

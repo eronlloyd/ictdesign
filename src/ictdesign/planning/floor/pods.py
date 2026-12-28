@@ -40,7 +40,7 @@ from string import ascii_uppercase
 
 from ...geometry.plan import boxes_overlap
 from ...pathways.components import sweep_radius
-from ...pathways.raceway_parts import leg_mm
+from ...pathways.raceway_parts import leg_mm, size_slug
 from ...pathways.tray_supports import support
 from ...precision import COINCIDENT_MM, fmt
 from ...spaces.floor import Layout, Pathway, PlacedRack, RackGroup, RackRole, Space
@@ -176,7 +176,7 @@ class PodTrays:
                            carrier=self.carrier)  # fmt: skip
             reach += sweep_radius(tray)[0] + tray.width_mm / 2
             if self.carrier == "raceway":  # its tees go on straight past the curve
-                reach += leg_mm("tee")
+                reach += leg_mm("tee", size_slug(tray.width_mm, w[1] * IN))
         return reach + self.straight_mm
 
 
