@@ -48,7 +48,7 @@ and installation guides and a project should confirm them against the product it
 | basket-radius-kit | Wire basket radius kit (prefabricated turn) | radius-kit | accessory | each | [basket] | [7] |
 | hold-down-clip | Hold-down clip (tray to support) | hold-down | accessory | each | [ladder, ventilated, solid, basket, channel, wireway] | [8] |
 | floor-stand | Floor stand (pedestal post and base plate) | stand | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [9] |
-| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [10] |
+| wall-strut | Wall strut for a riser, with its anchors | strut | accessory | each | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway, conduit] | [10] |
 | slab-anchor | Slab anchor | anchor | hardware | each | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [11] |
 | jhook-fastener | J-hook fastener (beam clamp, screw or anchor) | fastener | hardware | each | [jhook] | [12] |
 | waterfall-bolt | Waterfall mounting bolt, nut and washer | bolt | hardware | each | [ladder, ventilated, solid, basket, channel, runway] | [13] |

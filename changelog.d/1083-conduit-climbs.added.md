@@ -1,0 +1,4 @@
+Conduits climb from one level to another, with elbows, risers, supports and couplings in the plan, the
+model and the bill of materials. [`pathways.drops.pull_runs`](https://docs.ictdesign.dev/reference/pathways/drops/) adds up the lengths and bends of
+conduits that run on into one another, so a check of the pull between boxes counts a climb. Risers
+are also fixed to a wall that is drawn as a `wall` keepout (#1083).
