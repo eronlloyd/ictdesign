@@ -1,0 +1,1917 @@
+# The parts makers sell for fiber raceway, by maker. Read by ictdesign.pathways.raceway_parts.
+#
+# [[maker]]: `section_ft` is the length its straight sections come in.
+#
+# [[part]]: `part` is the raceway's size and the piece as the parts list names it, without
+# "generic:raceway-": 12x4-tee-6x4 is a tee in 12 x 4 in raceway with a 6 x 4 in exit, and
+# 12x4-reducer-6x4 the adapter between the two sizes. `number` is the maker's catalog number in
+# yellow (CommScope's black ones begin FGSB-, Panduit's have BL for YL). `height_mm`, `width_mm`
+# and `length_mm` are its outside size, where the maker publishes it; a part without them has none
+# we could find.
+#
+# [length]: how fittings are drawn where no maker gives a length, and how far a fitting goes on
+# past its curve, worked out from the sizes that are published. An adapter with no published length
+# is drawn as long as its wider end is wide. `expandable_mm` is the shortest and longest gap an
+# expandable section closes.
+#
+# Facts from makers' public documents, and no text or pictures from them (needs validation,
+# pending). FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.
+
+[length]
+tee_leg_mm = 63.5
+elbow_leg_mm = 84.6
+expandable_mm = [356, 559]
+source = "Ours, from CommScope's product pages: tees and crosses of 6 x 4, 12 x 4 and 24 x 4 in are 229 mm longer than they are wide (381, 533 and 838 mm), so each end goes 114.3 mm past the side, 63.5 mm more than a 2 in curve; 90 degree elbows of 6 x 4 and 12 x 4 in reach 135.4 mm past it (288 and 440 mm), 84.6 mm more. The expandable sections are published at 356 mm (6 x 4 in) and 559 mm (12 x 4 in) with no range, so we take each to go from one to the other (needs validation, pending)"
+
+[[maker]]
+slug = "fiberguide"
+name = "CommScope FiberGuide"
+section_ft = 6
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), p. 8 (needs validation, pending)"
+
+[[maker]]
+slug = "fiberrunner"
+name = "Panduit FiberRunner"
+section_ft = 10
+source = "Panduit, FiberRunner 4x4, 6x4, 12x4 and 24x4 Routing System specification sheets (06/2026): 10 ft channel (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-straight"
+maker = "fiberguide"
+part = "2x2-straight"
+number = "FGS-MSHA-C"
+height_mm = 50.8
+width_mm = 50.8
+length_mm = 1829
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22; size: CommScope, product page of FGS-MSHA-C, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-junction"
+maker = "fiberguide"
+part = "2x2-junction"
+number = "FGS-MJWR-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-bend-45"
+maker = "fiberguide"
+part = "2x2-bend-45"
+number = "FGS-MH4A-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-bend-90"
+maker = "fiberguide"
+part = "2x2-bend-90"
+number = "FGS-MH9A-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-bend-90-extended"
+maker = "fiberguide"
+part = "2x2-bend-90-extended"
+number = "FGS-MH9A-C-45/2"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-vertical-inside-bend-45"
+maker = "fiberguide"
+part = "2x2-vertical-inside-bend-45"
+number = "FGS-MU4A-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-vertical-inside-bend-90"
+maker = "fiberguide"
+part = "2x2-vertical-inside-bend-90"
+number = "FGS-MU9A-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "2x2-vertical-outside-bend-45"
+number = "FGS-MD4A-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "2x2-vertical-outside-bend-90"
+number = "FGS-MD9A-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-tee"
+maker = "fiberguide"
+part = "2x2-tee"
+number = "FGS-MHTA-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-cross"
+maker = "fiberguide"
+part = "2x2-cross"
+number = "FGS-MHXP-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-downspout"
+maker = "fiberguide"
+part = "2x2-downspout"
+number = "FGS-MSDS-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-downspout-extended"
+maker = "fiberguide"
+part = "2x2-downspout-extended"
+number = "FGS-MDSP-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-trumpet-flare"
+maker = "fiberguide"
+part = "2x2-trumpet-flare"
+number = "FGS-MTRM-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-2x2-blind-end"
+maker = "fiberguide"
+part = "2x2-blind-end"
+number = "FGS-HMEC-C"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-straight"
+maker = "fiberguide"
+part = "6x2-straight"
+number = "FGS-MSHS-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-junction"
+maker = "fiberguide"
+part = "6x2-junction"
+number = "FGS-JUNC-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-cover-straight"
+maker = "fiberguide"
+part = "6x2-cover-straight"
+number = "FGS-MSNC-B/G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-bend-45"
+maker = "fiberguide"
+part = "6x2-bend-45"
+number = "FGS-MH4E-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-bend-90"
+maker = "fiberguide"
+part = "6x2-bend-90"
+number = "FGS-MH9E-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-vertical-inside-bend-45"
+maker = "fiberguide"
+part = "6x2-vertical-inside-bend-45"
+number = "FGS-MU4E-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "6x2-vertical-outside-bend-45"
+number = "FGS-MD4E-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "6x2-vertical-outside-bend-90"
+number = "FGS-MD9E-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-tee"
+maker = "fiberguide"
+part = "6x2-tee"
+number = "FGS-MHRT-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-cross"
+maker = "fiberguide"
+part = "6x2-cross"
+number = "FGS-MHXP-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-downspout"
+maker = "fiberguide"
+part = "6x2-downspout"
+number = "FGS-MDSP-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-side-exit-2-low"
+maker = "fiberguide"
+part = "6x2-side-exit-2-low"
+number = "FGS-MEXP-LP-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 10 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-trumpet-flare"
+maker = "fiberguide"
+part = "6x2-trumpet-flare"
+number = "FGS-MTRM-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x2-blind-end"
+maker = "fiberguide"
+part = "6x2-blind-end"
+number = "FGS-HMEC-G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 9 to 11 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-straight"
+maker = "fiberguide"
+part = "4x4-straight"
+number = "FGS-MSHS-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-junction"
+maker = "fiberguide"
+part = "4x4-junction"
+number = "FGS-MFAW-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-bend-45"
+maker = "fiberguide"
+part = "4x4-bend-45"
+number = "FGS-MH4E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-bend-90"
+maker = "fiberguide"
+part = "4x4-bend-90"
+number = "FGS-MH9E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-vertical-inside-bend-45"
+maker = "fiberguide"
+part = "4x4-vertical-inside-bend-45"
+number = "FGS-MU4E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-vertical-inside-bend-90"
+maker = "fiberguide"
+part = "4x4-vertical-inside-bend-90"
+number = "FGS-MU9E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "4x4-vertical-outside-bend-45"
+number = "FGS-MD4E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "4x4-vertical-outside-bend-90"
+number = "FGS-MD9E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-tee"
+maker = "fiberguide"
+part = "4x4-tee"
+number = "FGS-MHRT-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cross"
+maker = "fiberguide"
+part = "4x4-cross"
+number = "FGS-MHXP-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-bend-45"
+maker = "fiberguide"
+part = "4x4-cover-bend-45"
+number = "FGS-SH4E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-bend-90"
+maker = "fiberguide"
+part = "4x4-cover-bend-90"
+number = "FGS-SH9E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "4x4-cover-vertical-outside-bend-45"
+number = "FGS-SD4E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "4x4-cover-vertical-outside-bend-90"
+number = "FGS-SD9E-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-tee"
+maker = "fiberguide"
+part = "4x4-cover-tee"
+number = "FGS-SHRT-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-cross"
+maker = "fiberguide"
+part = "4x4-cover-cross"
+number = "FGS-SHXP-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-expandable"
+maker = "fiberguide"
+part = "4x4-expandable"
+number = "FGS-MVAR-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cut-in-tee"
+maker = "fiberguide"
+part = "4x4-cut-in-tee"
+number = "FGS-MHIS-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-downspout"
+maker = "fiberguide"
+part = "4x4-downspout"
+number = "FGS-MDSP-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-blind-end"
+maker = "fiberguide"
+part = "4x4-blind-end"
+number = "FGS-HMEC-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-side-exit-2"
+maker = "fiberguide"
+part = "4x4-side-exit-2"
+number = "FGS-MEXP-A/B/F"
+height_mm = 125
+width_mm = 254
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-side-exit-4"
+maker = "fiberguide"
+part = "4x4-side-exit-4"
+number = "FGS-MEXP-E-A/B/F"
+height_mm = 190
+width_mm = 316
+length_mm = 406
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-E-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-side-exit-2-low"
+maker = "fiberguide"
+part = "4x4-side-exit-2-low"
+number = "FGS-MEXP-LP-A/B/F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-cover-straight"
+maker = "fiberguide"
+part = "4x4-cover-straight"
+number = "FGS-MSNC-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-downspout-extended"
+maker = "fiberguide"
+part = "4x4-downspout-extended"
+number = "FGS-MDSP-EX-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-trumpet-flare"
+maker = "fiberguide"
+part = "4x4-trumpet-flare"
+number = "FGS-MTRM-A"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-reducer-2x2"
+maker = "fiberguide"
+part = "4x4-reducer-2x2"
+number = "FGS-MDSA-AC"
+source = "CommScope, FiberGuide Fiber Management Systems ordering guide (CO-112359-EN, 2023), pp. 18 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-4x4-reducer-6x2"
+maker = "fiberguide"
+part = "4x4-reducer-6x2"
+number = "FGS-MDSA-GA"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 4 to 8 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-straight"
+maker = "fiberguide"
+part = "6x4-straight"
+number = "FGS-MSHS-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-junction"
+maker = "fiberguide"
+part = "6x4-junction"
+number = "FGS-MFAW-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-bend-45"
+maker = "fiberguide"
+part = "6x4-bend-45"
+number = "FGS-MH4E-B"
+height_mm = 112
+width_mm = 152
+length_mm = 259
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MH4E-B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-bend-90"
+maker = "fiberguide"
+part = "6x4-bend-90"
+number = "FGS-MH9E-B"
+height_mm = 112
+width_mm = 152
+length_mm = 288
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MH9E-B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-vertical-inside-bend-45"
+maker = "fiberguide"
+part = "6x4-vertical-inside-bend-45"
+number = "FGS-MU4E-B"
+height_mm = 166
+width_mm = 213
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MU4E-B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-vertical-inside-bend-90"
+maker = "fiberguide"
+part = "6x4-vertical-inside-bend-90"
+number = "FGS-MU9E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "6x4-vertical-outside-bend-45"
+number = "FGS-MD4E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "6x4-vertical-outside-bend-90"
+number = "FGS-MD9E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-tee"
+maker = "fiberguide"
+part = "6x4-tee"
+number = "FGS-MHRT-B"
+height_mm = 112
+width_mm = 152
+length_mm = 381
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MHRT-B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cross"
+maker = "fiberguide"
+part = "6x4-cross"
+number = "FGS-MHXP-B"
+height_mm = 112
+width_mm = 152
+length_mm = 381
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MHXP-B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-bend-45"
+maker = "fiberguide"
+part = "6x4-cover-bend-45"
+number = "FGS-SH4E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-bend-90"
+maker = "fiberguide"
+part = "6x4-cover-bend-90"
+number = "FGS-SH9E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "6x4-cover-vertical-outside-bend-45"
+number = "FGS-SD4E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "6x4-cover-vertical-outside-bend-90"
+number = "FGS-SD9E-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-tee"
+maker = "fiberguide"
+part = "6x4-cover-tee"
+number = "FGS-SHRT-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-cross"
+maker = "fiberguide"
+part = "6x4-cover-cross"
+number = "FGS-SHXP-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-expandable"
+maker = "fiberguide"
+part = "6x4-expandable"
+number = "FGS-MVAR-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cut-in-tee"
+maker = "fiberguide"
+part = "6x4-cut-in-tee"
+number = "FGS-MHIS-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-downspout"
+maker = "fiberguide"
+part = "6x4-downspout"
+number = "FGS-MDSP-B"
+height_mm = 160
+width_mm = 195
+length_mm = 329
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16; size: CommScope, product page of FGS-MDSP-B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-blind-end"
+maker = "fiberguide"
+part = "6x4-blind-end"
+number = "FGS-HMEC-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-side-exit-2"
+maker = "fiberguide"
+part = "6x4-side-exit-2"
+number = "FGS-MEXP-A/B/F"
+height_mm = 125
+width_mm = 254
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-side-exit-4"
+maker = "fiberguide"
+part = "6x4-side-exit-4"
+number = "FGS-MEXP-E-A/B/F"
+height_mm = 190
+width_mm = 316
+length_mm = 406
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-E-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-side-exit-2-low"
+maker = "fiberguide"
+part = "6x4-side-exit-2-low"
+number = "FGS-MEXP-LP-A/B/F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-cover-straight"
+maker = "fiberguide"
+part = "6x4-cover-straight"
+number = "FGS-MSNC-B/G"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-downspout-extended"
+maker = "fiberguide"
+part = "6x4-downspout-extended"
+number = "FGS-MDSP-EX-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-downspout-dual"
+maker = "fiberguide"
+part = "6x4-downspout-dual"
+number = "FGS-MDSP-2B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-trumpet-flare"
+maker = "fiberguide"
+part = "6x4-trumpet-flare"
+number = "FGS-MTRM-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-slack-section"
+maker = "fiberguide"
+part = "6x4-slack-section"
+number = "FGS-MSHS-STOR-B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-reducer-4x4"
+maker = "fiberguide"
+part = "6x4-reducer-4x4"
+number = "FGS-MDSA-AB"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-6x4-reducer-6x2"
+maker = "fiberguide"
+part = "6x4-reducer-6x2"
+number = "FGS-MDSA-GB"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 12 to 16 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-straight"
+maker = "fiberguide"
+part = "12x4-straight"
+number = "FGS-MSHS-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-junction"
+maker = "fiberguide"
+part = "12x4-junction"
+number = "FGS-MFAW-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-bend-45"
+maker = "fiberguide"
+part = "12x4-bend-45"
+number = "FGS-MH4E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-bend-90"
+maker = "fiberguide"
+part = "12x4-bend-90"
+number = "FGS-MH9E-F"
+height_mm = 112
+width_mm = 347
+length_mm = 440
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MH9E-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-vertical-inside-bend-45"
+maker = "fiberguide"
+part = "12x4-vertical-inside-bend-45"
+number = "FGS-MU4E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "12x4-vertical-outside-bend-45"
+number = "FGS-MD4E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "12x4-vertical-outside-bend-90"
+number = "FGS-MD9E-F"
+height_mm = 112
+width_mm = 347
+length_mm = 208
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MD9E-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-tee"
+maker = "fiberguide"
+part = "12x4-tee"
+number = "FGS-MHRT-F"
+height_mm = 112
+width_mm = 347
+length_mm = 381
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MHRT-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cross"
+maker = "fiberguide"
+part = "12x4-cross"
+number = "FGS-MHXP-F"
+height_mm = 112
+width_mm = 347
+length_mm = 533
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MHXP-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-bend-45"
+maker = "fiberguide"
+part = "12x4-cover-bend-45"
+number = "FGS-SH4E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-bend-90"
+maker = "fiberguide"
+part = "12x4-cover-bend-90"
+number = "FGS-SH9E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "12x4-cover-vertical-outside-bend-45"
+number = "FGS-SD4E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-vertical-outside-bend-90"
+maker = "fiberguide"
+part = "12x4-cover-vertical-outside-bend-90"
+number = "FGS-SD9E-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-tee"
+maker = "fiberguide"
+part = "12x4-cover-tee"
+number = "FGS-SHRT-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-cross"
+maker = "fiberguide"
+part = "12x4-cover-cross"
+number = "FGS-SHXP-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-expandable"
+maker = "fiberguide"
+part = "12x4-expandable"
+number = "FGS-MVAR-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cut-in-tee"
+maker = "fiberguide"
+part = "12x4-cut-in-tee"
+number = "FGS-MHIS-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-downspout"
+maker = "fiberguide"
+part = "12x4-downspout"
+number = "FGS-MDSP-F"
+height_mm = 112
+width_mm = 347
+length_mm = 381
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSP-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-blind-end"
+maker = "fiberguide"
+part = "12x4-blind-end"
+number = "FGS-HMEC-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-side-exit-2"
+maker = "fiberguide"
+part = "12x4-side-exit-2"
+number = "FGS-MEXP-A/B/F"
+height_mm = 125
+width_mm = 254
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-side-exit-4"
+maker = "fiberguide"
+part = "12x4-side-exit-4"
+number = "FGS-MEXP-E-A/B/F"
+height_mm = 190
+width_mm = 316
+length_mm = 406
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-E-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-side-exit-2-low"
+maker = "fiberguide"
+part = "12x4-side-exit-2-low"
+number = "FGS-MEXP-LP-A/B/F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cover-straight"
+maker = "fiberguide"
+part = "12x4-cover-straight"
+number = "FGS-MSNC-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-trumpet-flare"
+maker = "fiberguide"
+part = "12x4-trumpet-flare"
+number = "FGS-MTRM-F"
+height_mm = 63
+width_mm = 414
+length_mm = 63
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MTRM-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-slack-section"
+maker = "fiberguide"
+part = "12x4-slack-section"
+number = "FGS-MSHS-STOR-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-tee-6x4"
+maker = "fiberguide"
+part = "12x4-tee-6x4"
+number = "FGS-MHRT-F/B"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-cross-6x4"
+maker = "fiberguide"
+part = "12x4-cross-6x4"
+number = "FGS-MHXP-B/F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-reducer-6x4"
+maker = "fiberguide"
+part = "12x4-reducer-6x4"
+number = "FGS-MDSA-FB"
+height_mm = 112
+width_mm = 347
+length_mm = 254
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSA-FB, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-reducer-6x4-left"
+maker = "fiberguide"
+part = "12x4-reducer-6x4-left"
+number = "FGS-MDSA-FB-L"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-reducer-6x4-right"
+maker = "fiberguide"
+part = "12x4-reducer-6x4-right"
+number = "FGS-MDSA-FB-R"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-reducer-6x4-dual"
+maker = "fiberguide"
+part = "12x4-reducer-6x4-dual"
+number = "FGS-MDSA-F2B"
+height_mm = 112
+width_mm = 305
+length_mm = 279
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-MDSA-F2B, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-downspout-rear-tee"
+maker = "fiberguide"
+part = "12x4-downspout-rear-tee"
+number = "FGS-MDRT-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-island-tee"
+maker = "fiberguide"
+part = "12x4-island-tee"
+number = "FGS-ISLAND-F"
+height_mm = 102
+width_mm = 347
+length_mm = 490
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22; size: CommScope, product page of FGS-ISLAND-F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-12x4-island-tee-recessed"
+maker = "fiberguide"
+part = "12x4-island-tee-recessed"
+number = "FGS-ISLAND3-F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 17 to 22 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-straight"
+maker = "fiberguide"
+part = "24x4-straight"
+number = "FGS-MSHS-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-junction"
+maker = "fiberguide"
+part = "24x4-junction"
+number = "FGS-MFAW-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-bend-45"
+maker = "fiberguide"
+part = "24x4-bend-45"
+number = "FGS-MH4E-H"
+height_mm = 120
+width_mm = 652
+length_mm = 701
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MH4E-H, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-vertical-inside-bend-45"
+maker = "fiberguide"
+part = "24x4-vertical-inside-bend-45"
+number = "FGS-MU4E-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-vertical-outside-bend-45"
+maker = "fiberguide"
+part = "24x4-vertical-outside-bend-45"
+number = "FGS-MD4E-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-tee"
+maker = "fiberguide"
+part = "24x4-tee"
+number = "FGS-MHRT-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-tee-12x4"
+maker = "fiberguide"
+part = "24x4-tee-12x4"
+number = "FGS-MHRT-H/F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-cross"
+maker = "fiberguide"
+part = "24x4-cross"
+number = "FGS-MHXP-H"
+height_mm = 120
+width_mm = 610
+length_mm = 838
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MHXP-H, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-cross-12x4"
+maker = "fiberguide"
+part = "24x4-cross-12x4"
+number = "FGS-MHXP-F/H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-reducer-12x4"
+maker = "fiberguide"
+part = "24x4-reducer-12x4"
+number = "FGS-MDSA-HF"
+height_mm = 120
+width_mm = 652
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25; size: CommScope, product page of FGS-MDSA-HF, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-side-downspout-12"
+maker = "fiberguide"
+part = "24x4-side-downspout-12"
+number = "FGS-ISLAND-H/F"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-trumpet-flare"
+maker = "fiberguide"
+part = "24x4-trumpet-flare"
+number = "FGS-MTRM-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-blind-end"
+maker = "fiberguide"
+part = "24x4-blind-end"
+number = "FGS-HMEC-H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-cut-in-tee-4x4"
+maker = "fiberguide"
+part = "24x4-cut-in-tee-4x4"
+number = "FGS-MHIS-A/H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-cut-in-tee-6x4"
+maker = "fiberguide"
+part = "24x4-cut-in-tee-6x4"
+number = "FGS-MHIS-B/H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-cut-in-tee-12x4"
+maker = "fiberguide"
+part = "24x4-cut-in-tee-12x4"
+number = "FGS-MHIS-F/H"
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 23 to 25 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-side-exit-2"
+maker = "fiberguide"
+part = "24x4-side-exit-2"
+number = "FGS-MEXP-A/B/F"
+height_mm = 125
+width_mm = 254
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberguide-24x4-side-exit-4"
+maker = "fiberguide"
+part = "24x4-side-exit-4"
+number = "FGS-MEXP-E-A/B/F"
+height_mm = 190
+width_mm = 316
+length_mm = 406
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 26; size: CommScope, product page of FGS-MEXP-E-A/B/F, read 2026-12-28 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-straight"
+maker = "fiberrunner"
+part = "2x2-straight"
+number = "H2X2YL10"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-junction"
+maker = "fiberrunner"
+part = "2x2-junction"
+number = "FBC2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-cover-straight"
+maker = "fiberrunner"
+part = "2x2-cover-straight"
+number = "HC2YL10"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-bend-90"
+maker = "fiberrunner"
+part = "2x2-bend-90"
+number = "FRA2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-vertical-inside-bend-45"
+maker = "fiberrunner"
+part = "2x2-vertical-inside-bend-45"
+number = "FIV452X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-vertical-inside-bend-90"
+maker = "fiberrunner"
+part = "2x2-vertical-inside-bend-90"
+number = "FIVRA2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "2x2-vertical-outside-bend-45"
+number = "FOV452X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "2x2-vertical-outside-bend-90"
+number = "FOVRA2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-tee"
+maker = "fiberrunner"
+part = "2x2-tee"
+number = "FT2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-cross"
+maker = "fiberrunner"
+part = "2x2-cross"
+number = "FFWC2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-downspout"
+maker = "fiberrunner"
+part = "2x2-downspout"
+number = "FVTHD2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-trumpet-flare"
+maker = "fiberrunner"
+part = "2x2-trumpet-flare"
+number = "FTR2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-2x2-blind-end"
+maker = "fiberrunner"
+part = "2x2-blind-end"
+number = "FHDEC2X2LYL"
+source = "Panduit, FiberRunner 2x2 Routing System specification sheet (FRSP19-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-straight"
+maker = "fiberrunner"
+part = "4x4-straight"
+number = "FR4X4YL10"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-junction"
+maker = "fiberrunner"
+part = "4x4-junction"
+number = "FRBC4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-bend-45"
+maker = "fiberrunner"
+part = "4x4-bend-45"
+number = "FRH454X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-vertical-inside-bend-45"
+maker = "fiberrunner"
+part = "4x4-vertical-inside-bend-45"
+number = "FRIV454X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "4x4-vertical-outside-bend-45"
+number = "FROV454X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-tee"
+maker = "fiberrunner"
+part = "4x4-tee"
+number = "FRT4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cross"
+maker = "fiberrunner"
+part = "4x4-cross"
+number = "FRFWC4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-blind-end"
+maker = "fiberrunner"
+part = "4x4-blind-end"
+number = "FREC4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-straight"
+maker = "fiberrunner"
+part = "4x4-cover-straight"
+number = "FRHC4YL10"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-bend-90"
+maker = "fiberrunner"
+part = "4x4-bend-90"
+number = "FRRA4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "4x4-vertical-outside-bend-90"
+number = "FROVRA4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-downspout"
+maker = "fiberrunner"
+part = "4x4-downspout"
+number = "FRVT4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-bend-90"
+maker = "fiberrunner"
+part = "4x4-cover-bend-90"
+number = "FRRASC4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-bend-45"
+maker = "fiberrunner"
+part = "4x4-cover-bend-45"
+number = "FRH45SC4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-tee"
+maker = "fiberrunner"
+part = "4x4-cover-tee"
+number = "FRTSC4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-cross"
+maker = "fiberrunner"
+part = "4x4-cover-cross"
+number = "FRFWCSC4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "4x4-cover-vertical-outside-bend-45"
+number = "FROV45SC4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-cover-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "4x4-cover-vertical-outside-bend-90"
+number = "FROVRASC4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-vertical-inside-bend-90"
+maker = "fiberrunner"
+part = "4x4-vertical-inside-bend-90"
+number = "FRIVRA4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-side-exit-2"
+maker = "fiberrunner"
+part = "4x4-side-exit-2"
+number = "FRSPJ2X2LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-side-exit-4"
+maker = "fiberrunner"
+part = "4x4-side-exit-4"
+number = "FRSPJ4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-reducer-2x2"
+maker = "fiberrunner"
+part = "4x4-reducer-2x2"
+number = "FRRF4FD2LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-trumpet-flare"
+maker = "fiberrunner"
+part = "4x4-trumpet-flare"
+number = "FRTR4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-up-spout"
+maker = "fiberrunner"
+part = "4x4-up-spout"
+number = "FRUPS4X4LYL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-4x4-to-fiberguide"
+maker = "fiberrunner"
+part = "4x4-to-fiberguide"
+number = "FRADC4X4BL"
+source = "Panduit, FiberRunner 4x4 Routing System specification sheet (FRSP16-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-straight"
+maker = "fiberrunner"
+part = "6x4-straight"
+number = "FR6X4YL10"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-junction"
+maker = "fiberrunner"
+part = "6x4-junction"
+number = "FRBC6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-bend-45"
+maker = "fiberrunner"
+part = "6x4-bend-45"
+number = "FRH456X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-vertical-inside-bend-45"
+maker = "fiberrunner"
+part = "6x4-vertical-inside-bend-45"
+number = "FRIV456X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "6x4-vertical-outside-bend-45"
+number = "FROV456X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-tee"
+maker = "fiberrunner"
+part = "6x4-tee"
+number = "FRT6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cross"
+maker = "fiberrunner"
+part = "6x4-cross"
+number = "FRFWC6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-blind-end"
+maker = "fiberrunner"
+part = "6x4-blind-end"
+number = "FREC6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-straight"
+maker = "fiberrunner"
+part = "6x4-cover-straight"
+number = "FRHC6YL10"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-bend-90"
+maker = "fiberrunner"
+part = "6x4-bend-90"
+number = "FRRA6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "6x4-vertical-outside-bend-90"
+number = "FROVRA6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-downspout"
+maker = "fiberrunner"
+part = "6x4-downspout"
+number = "FRVT6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-bend-90"
+maker = "fiberrunner"
+part = "6x4-cover-bend-90"
+number = "FRRASC6LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-bend-45"
+maker = "fiberrunner"
+part = "6x4-cover-bend-45"
+number = "FRH45SC6LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-tee"
+maker = "fiberrunner"
+part = "6x4-cover-tee"
+number = "FRTSC6LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-cross"
+maker = "fiberrunner"
+part = "6x4-cover-cross"
+number = "FRFWCSC6LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "6x4-cover-vertical-outside-bend-45"
+number = "FROV45SC6LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "6x4-cover-vertical-outside-bend-90"
+number = "FROVRASC6LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-vertical-inside-bend-90"
+maker = "fiberrunner"
+part = "6x4-vertical-inside-bend-90"
+number = "FRIVRA6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-side-exit-2"
+maker = "fiberrunner"
+part = "6x4-side-exit-2"
+number = "FRSPJ2X2LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-side-exit-4"
+maker = "fiberrunner"
+part = "6x4-side-exit-4"
+number = "FRSPJ4X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-reducer-4x4"
+maker = "fiberrunner"
+part = "6x4-reducer-4x4"
+number = "FRRF6FR4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-cover-reducer-4x4"
+maker = "fiberrunner"
+part = "6x4-cover-reducer-4x4"
+number = "FRRF6FR4SCLYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-downspout-dual"
+maker = "fiberrunner"
+part = "6x4-downspout-dual"
+number = "FRDDS6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-trumpet-flare"
+maker = "fiberrunner"
+part = "6x4-trumpet-flare"
+number = "FRTR6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-up-spout"
+maker = "fiberrunner"
+part = "6x4-up-spout"
+number = "FRUPS6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-6x4-to-fiberguide"
+maker = "fiberrunner"
+part = "6x4-to-fiberguide"
+number = "FRADC6X4LYL"
+source = "Panduit, FiberRunner 6x4 Routing System specification sheet (FRSP30-WW-ENG), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-straight"
+maker = "fiberrunner"
+part = "12x4-straight"
+number = "FR12X4YL10"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-junction"
+maker = "fiberrunner"
+part = "12x4-junction"
+number = "FRBC12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-bend-45"
+maker = "fiberrunner"
+part = "12x4-bend-45"
+number = "FRH4512X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-vertical-inside-bend-45"
+maker = "fiberrunner"
+part = "12x4-vertical-inside-bend-45"
+number = "FRIV4512X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "12x4-vertical-outside-bend-45"
+number = "FROV4512X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-tee"
+maker = "fiberrunner"
+part = "12x4-tee"
+number = "FRT12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cross"
+maker = "fiberrunner"
+part = "12x4-cross"
+number = "FRFWC12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-blind-end"
+maker = "fiberrunner"
+part = "12x4-blind-end"
+number = "FREC12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-straight"
+maker = "fiberrunner"
+part = "12x4-cover-straight"
+number = "FRHC12YL10"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-bend-90"
+maker = "fiberrunner"
+part = "12x4-bend-90"
+number = "FRRA12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "12x4-vertical-outside-bend-90"
+number = "FROVRA12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-downspout"
+maker = "fiberrunner"
+part = "12x4-downspout"
+number = "FRVT12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-bend-90"
+maker = "fiberrunner"
+part = "12x4-cover-bend-90"
+number = "FRRASC12LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-bend-45"
+maker = "fiberrunner"
+part = "12x4-cover-bend-45"
+number = "FRH45SC12LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-tee"
+maker = "fiberrunner"
+part = "12x4-cover-tee"
+number = "FRTSC12LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-cross"
+maker = "fiberrunner"
+part = "12x4-cover-cross"
+number = "FRFWCSC12LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "12x4-cover-vertical-outside-bend-45"
+number = "FROV45SC12LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-vertical-outside-bend-90"
+maker = "fiberrunner"
+part = "12x4-cover-vertical-outside-bend-90"
+number = "FROVRASC12LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-side-exit-2"
+maker = "fiberrunner"
+part = "12x4-side-exit-2"
+number = "FRSPJ2X2LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-side-exit-4"
+maker = "fiberrunner"
+part = "12x4-side-exit-4"
+number = "FRSPJ4X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-tee-6x4"
+maker = "fiberrunner"
+part = "12x4-tee-6x4"
+number = "FRT12X4W6LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cross-6x4"
+maker = "fiberrunner"
+part = "12x4-cross-6x4"
+number = "FRFWC12X4W6LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-tee-6x4"
+maker = "fiberrunner"
+part = "12x4-cover-tee-6x4"
+number = "FRTSC12W6LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-cover-cross-6x4"
+maker = "fiberrunner"
+part = "12x4-cover-cross-6x4"
+number = "FRFWCSC12W6LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-reducer-6x4"
+maker = "fiberrunner"
+part = "12x4-reducer-6x4"
+number = "FRRF126LSYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-reducer-6x4-left"
+maker = "fiberrunner"
+part = "12x4-reducer-6x4-left"
+number = "FRRF126LLYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-reducer-6x4-right"
+maker = "fiberrunner"
+part = "12x4-reducer-6x4-right"
+number = "FRRF126RLYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-reducer-6x4-dual"
+maker = "fiberrunner"
+part = "12x4-reducer-6x4-dual"
+number = "FRY126LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-side-exit-12"
+maker = "fiberrunner"
+part = "12x4-side-exit-12"
+number = "FRSPJ12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-trumpet-flare"
+maker = "fiberrunner"
+part = "12x4-trumpet-flare"
+number = "FRTR12X4LYL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-12x4-to-fiberguide"
+maker = "fiberrunner"
+part = "12x4-to-fiberguide"
+number = "FRADC12X4BL"
+source = "Panduit, FiberRunner 12x4 Routing System specification sheet (FRSP21-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-straight"
+maker = "fiberrunner"
+part = "24x4-straight"
+number = "FR24X4YL10"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-junction"
+maker = "fiberrunner"
+part = "24x4-junction"
+number = "FRBC24X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-bend-45"
+maker = "fiberrunner"
+part = "24x4-bend-45"
+number = "FRH4524X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-vertical-inside-bend-45"
+maker = "fiberrunner"
+part = "24x4-vertical-inside-bend-45"
+number = "FRIV4524X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "24x4-vertical-outside-bend-45"
+number = "FROV4524X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-tee"
+maker = "fiberrunner"
+part = "24x4-tee"
+number = "FRT24X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cross"
+maker = "fiberrunner"
+part = "24x4-cross"
+number = "FRFWC24X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-blind-end"
+maker = "fiberrunner"
+part = "24x4-blind-end"
+number = "FREC24X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cover-straight"
+maker = "fiberrunner"
+part = "24x4-cover-straight"
+number = "FRCV24YL10"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cover-bend-45"
+maker = "fiberrunner"
+part = "24x4-cover-bend-45"
+number = "FRH45CV24LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cover-vertical-outside-bend-45"
+maker = "fiberrunner"
+part = "24x4-cover-vertical-outside-bend-45"
+number = "FROV45CV24LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cover-cross"
+maker = "fiberrunner"
+part = "24x4-cover-cross"
+number = "FRFWCCV24LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-side-exit-2"
+maker = "fiberrunner"
+part = "24x4-side-exit-2"
+number = "FRSPJ2X2LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-side-exit-4"
+maker = "fiberrunner"
+part = "24x4-side-exit-4"
+number = "FRSPJ4X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-tee-12x4"
+maker = "fiberrunner"
+part = "24x4-tee-12x4"
+number = "FRT24X4W12LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cross-12x4"
+maker = "fiberrunner"
+part = "24x4-cross-12x4"
+number = "FRFWC24X4W12LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cover-tee-12x4"
+maker = "fiberrunner"
+part = "24x4-cover-tee-12x4"
+number = "FRTCV24W12LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-cover-cross-12x4"
+maker = "fiberrunner"
+part = "24x4-cover-cross-12x4"
+number = "FRFWCCV24W12LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-reducer-12x4"
+maker = "fiberrunner"
+part = "24x4-reducer-12x4"
+number = "FRRF2412LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-side-exit-12"
+maker = "fiberrunner"
+part = "24x4-side-exit-12"
+number = "FRSPJ12X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-side-downspout-12"
+maker = "fiberrunner"
+part = "24x4-side-downspout-12"
+number = "FRSDS24X4W12LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-side-downspout-24"
+maker = "fiberrunner"
+part = "24x4-side-downspout-24"
+number = "FRSDS24X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"
+
+[[part]]
+slug = "fiberrunner-24x4-trumpet-flare"
+maker = "fiberrunner"
+part = "24x4-trumpet-flare"
+number = "FRTR24X4LYL"
+source = "Panduit, FiberRunner 24x4 Routing System specification sheet (FRSP29-WW-ENG, 06/2026), p. 1 (needs validation, pending)"

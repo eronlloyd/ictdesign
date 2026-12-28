@@ -77,7 +77,8 @@ if TYPE_CHECKING:
     from .routing import CablePlan
     from .tray import LoadInput
 
-__all__ = ["Carried", "ConduitRoute", "HookRoute", "Issue", "Route", "RouteError", "TrayRoute",
+__all__ = ["Carried", "ConduitRoute", "HookRoute", "Issue", "RacewayRoute", "Route", "RouteError",
+           "TrayRoute",
            "issue_table", "mark", "route"]  # fmt: skip
 
 Point = tuple[float, float]
@@ -526,7 +527,26 @@ class HookRoute(Route):
     )  # fmt: skip
 
 
-FAMILIES: tuple[type[Route], ...] = (TrayRoute, ConduitRoute, HookRoute)
+def _raceways(r: Route, carried: Carried) -> list[Problem]:
+    """Raceway sizes, fittings and exits no one makes, and exits with too many cords."""
+    from .raceways import check
+
+    return [*check(r.layout, carried.plan)]
+
+
+@dataclass(frozen=True)
+class RacewayRoute(Route):
+    """A route of fiber raceway."""
+
+    family: ClassVar[str] = "raceway"
+    carriers: ClassVar[frozenset[str]] = frozenset(("raceway",))
+    checks: ClassVar[tuple[Callable[[Route, Carried], Sequence[Problem]], ...]] = (
+        _obstructed, _sized, _whole(check_moves), _whole(check_fittings), _raceways, _supports,
+        _firestop, _plan, _overloaded, _trapezes,
+    )  # fmt: skip
+
+
+FAMILIES: tuple[type[Route], ...] = (TrayRoute, RacewayRoute, ConduitRoute, HookRoute)
 
 
 def route(layout: Layout, of: str | Sequence[str]) -> Route:
