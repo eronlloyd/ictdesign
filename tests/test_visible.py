@@ -361,3 +361,17 @@ def test_a_face_too_thin_to_see_is_left_out():
     wall = Surface(((0, 0, 0), (100, 0, 0), (100, 100, 0), (0, 100, 0)))
     sliver = Surface(((20, 50, 30), (80, 50, 30), (80, 50 + TOUCH_MM, 90), (20, 50 + TOUCH_MM, 90)))
     assert [p.index for p in paint_order([wall, sliver])] == [0]
+
+
+def test_a_face_cut_in_parts_is_filled_whole_first_so_no_gap_shows():
+    # a rod through a hole in a plate: the plate's face is cut, part behind the rod, part before
+    plate = Surface(((0, 0, 0), (100, 0, 0), (100, 100, 100), (0, 100, 100)),
+                    (((40, 40, 40), (40, 60, 60), (60, 60, 60), (60, 40, 40)),))  # fmt: skip
+    rod = [Surface(((x, 0, 30), (x + 8, 0, 30), (x + 8, 100, 70), (x, 100, 70))) for x in (42, 50)]
+    pieces = [p for p in paint_order([plate, *rod]) if p.index == 0]
+    assert abs(_area(pieces[0].loop)) == pytest.approx(100 * 100 - 20 * 20)
+    assert not any(p.loop for p in pieces[1:])
+
+
+def _area(points):
+    return sum(points[i - 1][0] * p[1] - p[0] * points[i - 1][1] for i, p in enumerate(points)) / 2
