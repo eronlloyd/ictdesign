@@ -211,3 +211,11 @@ def test_a_riser_is_not_turned_round():
     way = Pathway("C-1", ((500, 500), (6000, 500)), 55.8, 2500, foot_mm=200)
     with pytest.raises(LayoutError, match="can't be drawn from the other end"):
         way.reversed()
+
+
+def test_only_the_first_piece_of_a_split_riser_keeps_its_foot():
+    lay = Layout(Floor("TR", rect(0, 0, 9000, 6000)))
+    lay.pathways.append(Pathway("C-1", ((500, 500), (6000, 500)), 55.8, 2500,
+                                product="conduit:emt-53", foot_mm=200))  # fmt: skip
+    systems.create(lay, "Riser", ["C-1"]).between((3000, 500), (4000, 500)).elevate(2200)
+    assert [w.foot_mm for w in lay.pathways] == [200, None, None]
