@@ -447,19 +447,47 @@ def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
 
     from .markups import (
         MarkupError,
+        compare_xfdf,
         crop_png,
         find_flattened,
         punch_list,
         read_markups,
+        read_xfdf,
         report_pdf,
         summary,
         to_csv,
         to_json,
+        to_xfdf,
     )
 
     data = _read_bytes(args.file, stdin)
+    name = Path(args.file).name if args.file != "-" else ""
+    comments = b""
+    if name.lower().endswith(".xfdf"):  # the comments alone: the PDF is another file
+        comments, name = data, Path(args.on or "").name
+        if args.on:
+            data = _read_bytes(args.on, stdin)
+        elif args.pdf or args.crops or args.clean or args.flattened or args.xfdf or args.compare:
+            raise InputError(f"{args.file} has only the comments; give the PDF with --on")
+    elif args.on or args.compare:
+        raise InputError("--on and --compare go with an .xfdf file")
     try:
-        ms = read_markups(data)
+        if args.compare:
+            found = compare_xfdf(comments, data)
+            added, missing = list(found.added), list(found.missing)
+            lists = {
+                "only in the XFDF file": added,
+                "only in the PDF": missing,
+                "changed, as the XFDF file has them": [b for _, b in found.changed],
+            }
+            text = "\n\n".join(f"{len(some)} {what}" + (f"\n{punch_list(some)}" if some else "")
+                               for what, some in lists.items())  # fmt: skip
+            changed = [dict(zip(("pdf", "xfdf"), to_json(list(pair)), strict=True))
+                       for pair in found.changed]  # fmt: skip
+            _emit(out, {"added": to_json(added), "missing": to_json(missing), "changed": changed},
+                  args.json, text)  # fmt: skip
+            return PASS
+        ms = read_xfdf(comments, data if args.on else None) if comments else read_markups(data)
         if args.flattened or args.clean:
             clean = None
             if args.clean:
@@ -486,6 +514,9 @@ def cmd_markups(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
     if args.csv:
         Path(args.csv).write_text(to_csv(ms), encoding="utf-8")
         files.append(args.csv)
+    if args.xfdf:
+        Path(args.xfdf).write_bytes(to_xfdf(ms, data, name=name))
+        files.append(args.xfdf)
     if args.pdf:
         title = args.title or (Path(args.file).name if args.file != "-" else "Markups")
         Path(args.pdf).write_bytes(report_pdf(data, ms, title=title, crops=not args.no_crops))
@@ -1794,7 +1825,11 @@ def parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_grid)
 
     p = command("markups", "List the markups on a PDF as a punch list, and write a report.")
-    p.add_argument("file", help="the marked-up PDF (- for standard input)")
+    p.add_argument("file", help="the marked-up PDF (- for standard input) or an .xfdf file")
+    p.add_argument("--on", metavar="PDF", help="the PDF that an .xfdf file's comments are on")
+    p.add_argument("--compare", action="store_true",
+                   help="list what the .xfdf file and the PDF don't both have")  # fmt: skip
+    p.add_argument("--xfdf", metavar="PATH", help="write the markups as XFDF, for another editor")
     p.add_argument("--csv", metavar="PATH", help="write the punch list as CSV")
     p.add_argument("--pdf", metavar="PATH", help="write a PDF report: key plans and crops")
     p.add_argument("--crops", metavar="FOLDER", help="write a PNG of each marked region")

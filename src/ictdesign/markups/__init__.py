@@ -16,6 +16,8 @@ punch list (#444).
   the markups back and the punch list across every file as CSV or JSON Lines.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
+* ``xfdf``: ``read_xfdf`` and ``to_xfdf``, the comments of a PDF as a file of their own, and
+  ``compare_xfdf`` with the PDF's.
 * ``design``: markups on a design itself (``DesignMarkup``), before there is a PDF to mark.
 * ``symbols``: the symbols, numbered labels and legend of what a count on a design counts.
 * ``outlets``: a count laid out over a room, and made into the real outlets it stands for.
@@ -58,12 +60,14 @@ from .store import FileRecord, Store, markup_from_json
 from .synth import Label, Synthetic, synth
 from .tamper import EDITS, Edit, Tampered, tamper
 from .write import KINDS, add_markup, label_pages, sample_pdf
+from .xfdf import XfdfChanges, compare_xfdf, read_xfdf, to_xfdf
 
 __all__ = [
     "CLOSED", "Markup", "MarkupError", "Reply", "crop_png", "markup_kind", "page_png",
     "pdf_date", "read_markups",
     "COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json",
     "KINDS", "add_markup", "label_pages", "sample_pdf",
+    "XfdfChanges", "compare_xfdf", "read_xfdf", "to_xfdf",
     "find_flattened", "flatten",
     "Located", "locate", "read_part_map",
     "FileResult", "Run", "find_pdfs", "read_file", "scan",

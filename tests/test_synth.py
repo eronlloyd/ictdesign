@@ -99,3 +99,16 @@ def test_quantities_match_the_text():
         for m in synth(seed).labels:
             if m.quantity_mm is not None:
                 assert f"{m.quantity_mm:.0f} mm" in m.text
+
+
+def test_arrows_and_pen_strokes_say_nothing_and_find_their_part():
+    s = synth(3, markups=12, flattened=0.25, general=0, drawn=1.0)
+    assert {m.kind for m in s.labels} == {"arrow", "pen"} and all(m.part for m in s.labels)
+    assert not any(m.text or m.intent for m in s.labels)
+    live = [m for m in s.labels if not m.flattened]
+    found = read_markups(s.pdf)
+    assert [(m.kind, m.text) for m in found] == [(m.kind, "") for m in live]
+    for m, label in zip(found, live, strict=True):
+        if m.kind == "arrow":
+            assert label.part in [p for p, _ in locate(m, s.part_map).parts]
+    assert synth(3, drawn=0.0).pdf == synth(3).pdf
