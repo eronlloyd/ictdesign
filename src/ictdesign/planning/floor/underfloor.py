@@ -63,7 +63,7 @@ from .areas import FloorGrid, ReservedArea
 from .equipment import EquipmentRoutes
 from .pod_cables import PodCable, PodCabling
 from .pods import IN, FloorTrays, PodTrays
-from .raised import HallRaisedFloor, RaisedHall, _floor, _posts, check_raised
+from .raised import HallRaisedFloor, RaisedHall, _floor, _holes, _posts, check_raised
 from .rules import RuleError
 
 __all__ = ["HallUnderfloor", "UnderfloorHall", "add_underfloor", "check_under", "notes", "said"]
@@ -136,7 +136,7 @@ class HallUnderfloor:
             A name in ``cables`` fits none of them.
         """
         every = list(cables)
-        for who in self.cables:
+        for who in self.cables if every else ():
             if not any(_is(c, who) for c in every):
                 there = ", ".join(dict.fromkeys(c.assembly.name for c in every)) or "none"
                 raise RuleError(f"underfloor.cables: no assembly or fabric is called {who}; the "
@@ -188,8 +188,8 @@ class HallUnderfloor:
         if lowest < -height_mm:
             many = "" if tiers == 1 else f", {tiers} tray tiers of it {TIER_MM:g} mm apart,"
             raise RuleError(f"underfloor: tray {deepest / IN:g} in deep{many} needs a floor at "
-                            f"least {fmt(math.ceil(-lowest), 'height_mm', places=0)} high: use shallower "
-                            "tray, or put the cables in one tray_tier.")  # fmt: skip
+                            f"least {fmt(math.ceil(-lowest), 'height_mm', places=0)} high: use "
+                            "shallower tray, or put the cables in one tray_tier.")  # fmt: skip
         pitch = by_slug("raised_floors", "understructure")["bolted-stringer"]["post_in"] * IN
         clear = tile_mm - pitch - 2 * floor_rule("post-clear-mm")
         widest = max(w for w, _ in sizes) * IN
@@ -303,7 +303,8 @@ def _by_racking(layout: Layout, trays: Sequence[Pathway]) -> list[Problem]:
             if boxes_overlap(box, b):
                 hit.setdefault(name, []).append(post)
     return [Problem("underfloor-racking", f"{name}: {_some(posts)} "
-                    f"{'goes' if len(posts) == 1 else 'go'} through it to the slab.",
+                    f"{'goes' if len(posts) == 1 else 'go'} through it to the slab. Try a "
+                    "narrower tray.",
                     (name, *posts)) for name, posts in hit.items()]  # fmt: skip
 
 
@@ -353,7 +354,8 @@ def check_under(layout: Layout, grid: FloorGrid, floor: HallRaisedFloor, want: H
             if (kw := _first(want.heat_kw, n, kinds.get(n, n))) is not None}  # fmt: skip
     laid: dict[str, str] = {}
     if heat:
-        cool = lay_airflow(_floor(layout, grid, floor, cut), layout, heat, slug=want.airflow_panel,
+        holed = _floor(layout, grid, floor, [*_holes(_posts(layout)), *cut])
+        cool = lay_airflow(holed, layout, heat, slug=want.airflow_panel,
                            pressure_pa=want.pressure_pa, rise_c=want.rise_c, front_mm=FRONT_MM,
                            skip=_over(bare, trays))  # fmt: skip
         laid = dict(cool.changed)

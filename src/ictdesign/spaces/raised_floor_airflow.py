@@ -185,9 +185,9 @@ def _fronts(left: Mapping[str, tuple[PlacedRack, float]], deep_mm: float) -> dic
     for r, _ in left.values():
         if r.group:
             k = 0 if r.facing in ("north", "south") else 1  # the axis the row runs along
-            b, line = r.box_mm, _front(r)[1 - k]
+            box, line = r.box_mm, _front(r)[1 - k]
             row = r.facing, r.group.name or r.group.slug, line
-            rows.setdefault(row, []).append((b[k], b[k + 2]))
+            rows.setdefault(row, []).append((box[k], box[k + 2]))
     out: dict[str, Box] = {}
     for (facing, name, line), spans in rows.items():
         spans.sort()

@@ -30,9 +30,11 @@ from ...parts.assembly import bom as _bom
 from ...supports.poles import Pole, choose, poles
 from ...units import in_to_mm
 from .hang import Body, Spot, drop
+from .rows import _slug
 
 if TYPE_CHECKING:
     from ...ifc.model import Element, IfcModel
+    from ...spaces.floor import Layout
     from ...supports.frames import Frame
     from .hall_results import Finished
 
@@ -144,8 +146,33 @@ def parts(devices: Iterable[Hung]) -> list[tuple[Any, ...]]:
     return _bom(_occurrences(devices))
 
 
+def _built(made: Finished) -> Layout:
+    """The layout with every tray tier under its floor as a tray of its own, and the bonds of the
+    grid there."""
+    if made.under is None:
+        return made.layout
+    over = [w for w in made.layout.pathways if w.kind != "underfloor"]
+    return replace(made.under.layout, pathways=[*over, *made.under.trays])
+
+
+def _floor_parts(made: Finished) -> list[tuple[Any, ...]]:
+    """The raised floor's panels, pedestals and stringers, and what its bonding grid takes."""
+    if made.raised is None:
+        return []
+    rows: list[tuple[str, float]] = [(name, n) for name, n in made.raised.floor.parts()]
+    if made.under and made.under.grid:
+        rows += made.under.grid.parts(made.under.layout)
+    out = []
+    for name, n in rows:
+        unit = "m" if name.endswith(", m") else "each"
+        name = name.removesuffix(", m")
+        out.append((n, unit, f"generic:{_slug(name)}", name, "accessory"))
+    return out
+
+
 def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
-    """The bill of materials over a hall's floor: trays, supports, racking and devices.
+    """The bill of materials of a hall but for its cabinets and cables: trays, supports, racking
+    and devices, and its raised floor and bonding grid if it has them.
 
     Parameters
     ----------
@@ -162,19 +189,20 @@ def materials(made: Finished, *, share: bool = False) -> list[tuple[Any, ...]]:
     """
     from ...pathways.assemblies import occurrences
 
+    built = _built(made)
     sizes = {f"pathway:{w.name}": f"{w.carrier or 'ladder'} tray {round(w.width_mm / in_to_mm(1))} "
              f"x {round(w.depth_mm / in_to_mm(1))} in"
-             for w in made.layout.pathways if not w.product}  # fmt: skip
+             for w in built.pathways if not w.product}  # fmt: skip
     longest = sorted(sizes, key=len, reverse=True)  # so that Row 1 is not taken for Row 12
     lines: dict[str, list[Any]] = {}
     for quantity, unit, part, name, level in _bom(
-            [*occurrences(made.layout, share=share), *_occurrences(hung(made))]):  # fmt: skip
+            [*occurrences(built, share=share), *_occurrences(hung(made))]):  # fmt: skip
         if way := next((k for k in longest if part.startswith(f"{k}-")), ""):
             part = f"generic:{sizes[way].replace(' x ', 'x').replace(' ', '-')}{part[len(way) :]}"
             name = name.replace(way, sizes[way])
         line = lines.setdefault(part, [0, unit, part, name, level])
         line[0] += quantity
-    return [tuple(line) for line in lines.values()]
+    return [*(tuple(line) for line in lines.values()), *_floor_parts(made)]
 
 
 def elements(devices: Iterable[Hung], *, schema: str = "IFC4X3_ADD2") -> list[Element]:
@@ -254,7 +282,8 @@ def _pole(h: Hung, assembly: tuple[str, str], member: tuple[str, str]) -> list[E
 
 
 def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel:
-    """The building model of a finished layout with its devices, for ``ifc.write.model_to_ifc``.
+    """The building model of a finished layout with its devices, its raised floor and the bonding
+    grid under it, for ``ifc.write.model_to_ifc``.
 
     Parameters
     ----------
@@ -275,5 +304,8 @@ def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel
     devices, floor = hung(made), made.layout.floor
     names = {h.name for h in devices}  # a light is a keepout of the layout too: draw it once
     clear = replace(floor, keepouts=[k for k in floor.keepouts if k.name not in names])
-    m = ifc_model(replace(made.layout, floor=clear), schema=schema, **kw)
+    if made.raised:
+        kw = {"raised_floor": made.raised.floor,
+              "bonding_grid": made.under.grid if made.under else None, **kw}  # fmt: skip
+    m = ifc_model(replace(_built(made), floor=clear), schema=schema, **kw)
     return replace(m, elements=[*m.elements, *elements(devices, schema=schema)])

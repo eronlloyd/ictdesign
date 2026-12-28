@@ -180,6 +180,12 @@ def _posts(layout: Layout) -> dict[str, Box]:
     return out
 
 
+def _holes(posts: Mapping[str, Box]) -> list[Box]:
+    """The hole each post needs in the panels."""
+    clear = floor_rule("post-clear-mm")
+    return [(a - clear, b - clear, c + clear, d + clear) for a, b, c, d in posts.values()]
+
+
 def _on_panels(layout: Layout) -> list[FloorLoad]:
     """The posts that stand on the panels, each with all it puts down on one spot."""
     if not any(r.footing == "panels" for r in layout.racking):
@@ -192,10 +198,6 @@ def _on_panels(layout: Layout) -> list[FloorLoad]:
             out.append(FloorLoad(r.label((x, y)), (x - half, y - half, x + half, y + half),
                                  p.down_kg, ((x, y),)))  # fmt: skip
     return out
-
-
-def _grown(b: Box, by: float) -> Box:
-    return b[0] - by, b[1] - by, b[2] + by, b[3] + by
 
 
 def _by_posts(floor: RaisedFloor, posts: Mapping[str, Box]) -> tuple[list[str], list[str]]:
@@ -303,8 +305,7 @@ def check_raised(layout: Layout, grid: FloorGrid, want: HallRaisedFloor, *,
         The floor can't be laid, such as on tiles of a size no panel has.
     """
     posts = _posts(layout)
-    clear = floor_rule("post-clear-mm")
-    floor = _floor(layout, grid, want, [*(_grown(b, clear) for b in posts.values()), *cutouts])
+    floor = _floor(layout, grid, want, [*_holes(posts), *cutouts])
     if airflow:
         floor = replace(floor, changed=dict(airflow))
     loads, unknown = _loads(layout, want, kinds or {}, areas)

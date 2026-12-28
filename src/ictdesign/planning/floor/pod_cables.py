@@ -342,8 +342,8 @@ class PodCabling:
             them: study each ``level`` alone.
         """
         if len({r.under for r in self.routes.values()}) > 1:
-            raise RuleError("These cables run overhead and under the floor: study each level alone, "
-                            "with level(under=True) and level(under=False).")  # fmt: skip
+            raise RuleError("These cables run overhead and under the floor: study each level "
+                            "alone, with level(under=True) and level(under=False).")  # fmt: skip
         chosen = {
             k
             for k, r in self.routes.items()
