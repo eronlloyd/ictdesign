@@ -4,14 +4,30 @@
 
 ```text
 Overhead busway: the track that carries power over a row of racks, tapped at each rack. Read by
-ictdesign.planning.power_cooling.
+ictdesign.planning.power_cooling, and by ictdesign.pathways.components as the products
+busway:track-1000a and so on.
 
 [[busway]]: one size of a track busway with five bars (three phases, neutral and ground):
 amperage_a it carries continuously, and its housing: width_in across the row, height_in, and
 weight_lb_per_ft without its tap boxes. max_v is the highest voltage between lines.
 
+[[support]]: how the track is held: supports at most span_in apart, and sections up to
+section_ft long.
+
 Generic names only, no makers' part numbers. Take the sizes from the busway chosen.
 ```
+
+## `[[support]]`
+
+1 row.
+
+| `slug` | `span_in` | `section_ft` | Source |
+|---|---|---|---|
+| track | 60 | 13 | [1] |
+
+**Sources**
+
+1. Vertiv Powerbar iMPB installer/user guide, SL-709272, sections 2.2 (brackets at most 60 in apart, and 30 in from the center of a joint) and 2.3 (sections of 3 to 13 ft): https://www.vertiv.com/globalassets/products/critical-power/busway-and-busduct/vertiv-powerbar-impb/vertiv-powerbar-impb-installer-user-guide-sl-709272.pdf. Other makers allow 10 ft: take it from the busway chosen (needs validation, pending)
 
 ## `[[busway]]`
 
