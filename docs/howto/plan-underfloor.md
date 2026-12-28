@@ -80,7 +80,7 @@ the [24 in of clear height](raised-floor-airflow.md) that the advice asks for.
 ```
 
 <!-- output: d as plan-underfloor.svg -->
-![The example hall in plan. Blue underfloor trays run under each row of cabinets and join along two corridors and two cross trays, green lines of the bonding grid cross the whole room, and airflow panels, drawn as blue slots, lie in front of the cabinets in the cold aisles](images/plan-underfloor.svg)
+![The example hall in plan. Trays, shaded blue by how full they are, run over and under each row of cabinets and join along two corridors, green lines of the bonding grid cross the whole room, and airflow panels, drawn as blue slots, lie in front of the cabinets in the cold aisles](images/plan-underfloor.svg)
 
 Blue slots are airflow panels, and green lines the bonding grid. No airflow panel lies over a tray. A row
 that faces no other row has its panels in the two tiles in front of it.

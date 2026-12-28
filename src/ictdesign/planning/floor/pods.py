@@ -209,15 +209,15 @@ class FloorTrays(PodTrays):
         """Each set of trays to lay, those overhead first."""
         return (self.over, self) if self.over else (self,)
 
-    def lane(self, want: float, start: float, half_mm: float, shut: Iterable[Span],
+    def lane(self, at_mm: float, start_mm: float, half_mm: float, shut: Iterable[Span],
              reach_mm: float) -> float:  # fmt: skip
         """The middle of the line of tiles nearest a place that has no column in a tray's way.
 
         Parameters
         ----------
-        want
+        at_mm
             The place, across the tray.
-        start
+        start_mm
             Where a tile begins, on the same axis.
         half_mm
             Half the tray's width.
@@ -232,12 +232,12 @@ class FloorTrays(PodTrays):
             The middle of the line.
         """
         columns = [(a - half_mm - self.gap_mm, b + half_mm + self.gap_mm) for a, b in shut]
-        first = floor((want - start) / self.tile_mm)
+        first = floor((at_mm - start_mm) / self.tile_mm)
         around = ceil(reach_mm / self.tile_mm)
-        lanes = sorted((start + (first + k + 0.5) * self.tile_mm
+        lanes = sorted((start_mm + (first + k + 0.5) * self.tile_mm
                         for k in range(-around, around + 1)),
-                       key=lambda v: (round(abs(v - want), 3), v))  # fmt: skip
-        good = (v for v in lanes if abs(v - want) <= reach_mm
+                       key=lambda v: (round(abs(v - at_mm), 3), v))  # fmt: skip
+        good = (v for v in lanes if abs(v - at_mm) <= reach_mm
                 and not any(a < v < b for a, b in columns))  # fmt: skip
         return next(good, lanes[0])
 

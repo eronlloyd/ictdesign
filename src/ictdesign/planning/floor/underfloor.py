@@ -195,7 +195,8 @@ class HallUnderfloor:
         widest = max(w for w, _ in sizes) * IN
         if widest > clear:
             raise RuleError(f"underfloor: tray {widest / IN:g} in wide doesn't fit between two "
-                            f"pedestals: {clear / IN:.1f} in is clear.")  # fmt: skip
+                            f"pedestals: {fmt(clear / IN, 'clear_in', places=1)} in is "
+                            "clear.")  # fmt: skip
         return FloorTrays(self.row_in, self.backbone_in, self.cross_in, self.carrier, lowest,
                           over.cross_trays, tile_mm=tile_mm, start_mm=start_mm,
                           over=None if all(c.under for c in every) else over)  # fmt: skip
@@ -546,7 +547,8 @@ def notes(found: UnderfloorHall) -> list[str]:
         tiers = f", {many} tray tiers" if (many := _most_tiers(found)) > 1 else ""
         held = (f" Brackets on the pedestals would carry up to {load_text(found.bracket.load_kn)} "
                 "each, with every tray at its rated load." if found.bracket else "")  # fmt: skip
-        out.append(f"under the floor, {found.tray_m:,.0f} m of tray between the pedestals{tiers}, "
+        long = fmt(found.tray_m, "tray_m", commas=True, places=0)
+        out.append(f"under the floor, {long} of tray between the pedestals{tiers}, "
                    f"and {len(found.cutouts):,} openings for cables.{held}")  # fmt: skip
     if air := found.airflow:
         kinds = {t.panel.label: 0 for t in found.floor.tiles if t.panel.kind == "airflow"}
@@ -559,8 +561,8 @@ def notes(found: UnderfloorHall) -> list[str]:
                    "joints and openings.")  # fmt: skip
     if g := found.grid:
         tied = any(isinstance(b, Busbar) for b in found.layout.bonding)
-        out.append(f"bonding grid: {g.length_m:,.0f} m of {g.size} copper on "
-                   f"{len(g.clamps):,} clamps"
+        long = fmt(g.length_m, "length_m", commas=True, places=0)
+        out.append(f"bonding grid: {long} of {g.size} copper on {len(g.clamps):,} clamps"
                    + ("." if tied else ". Say where the busbar is (underfloor.busbar_mm) to tie "
                       "it to the room's."))  # fmt: skip
     return out
