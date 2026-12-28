@@ -174,7 +174,7 @@ def test_it_goes_into_the_model_and_comes_back(tmp_path):
     assert drop.name.startswith("Exit over ")
     assert len(drop.geometry) == 4
     top = max(p[2] for g in drop.geometry for p in g.points)
-    assert top == pytest.approx(101.6 + 50.8 + 6, abs=1)  # the hood: 2 in over the wall
+    assert top == pytest.approx(101.6 + 101.6, abs=1)  # the hood: 4 in over the wall
     write_ifc(layout, tmp_path / "hall.ifc")
     read = site_from_ifc(tmp_path / "hall.ifc")
     assert {w.carrier for w in read.pathways} == {"raceway"}

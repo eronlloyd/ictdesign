@@ -273,7 +273,8 @@ def _cabinets(layout: Layout) -> list[Quantity]:
 
 def _pathways(layout: Layout, hung: Iterable[Trapeze]) -> list[Quantity]:
     """The pathway bill, with the pieces of trays that name no product listed by carrier and
-    size."""
+    size. A tray tier with a size of its own is a tray here."""
+    layout = layout.unstacked()
     own = sorted((w for w in layout.pathways if not w.product), key=lambda w: -len(w.name))
     long_m: defaultdict[str, float] = defaultdict(float)
     for w in own:

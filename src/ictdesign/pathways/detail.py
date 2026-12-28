@@ -58,6 +58,7 @@ from .components import (
     rods,
     runs,
 )
+from .raceways import opening_mm
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -282,9 +283,9 @@ def _centerlines(c: Component) -> list:
     from ..draw import Line
 
     p = c.points[0][:2]
-    reach = max(c.reach_mm, c.width_mm / 2)
+    ends = [(u, max(c.reach_along(u), c.width_mm / 2)) for u in c.arms]
     return [Line(p[0], p[1], p[0] + u[0] * reach, p[1] + u[1] * reach, style="centerline")
-            for u in c.arms]  # fmt: skip
+            for u, reach in ends]  # fmt: skip
 
 
 RADIUS_TEXT_MM = 90.0  # a radius tag's text height on the floor
@@ -567,7 +568,11 @@ def _waterfall(c: Component, mat: str) -> list:
     a = (p[0] - ux * w, p[1] - uy * w)
     b = (p[0] + ux * w, p[1] + uy * w)
     through = "bottom-drop-out" in c.fitted  # it curves down both ways from the tray's middle
-    tab = _quad(a, b, (nx, ny), -WATERFALL_MM if through else 0.0, WATERFALL_MM)
+    ends = -WATERFALL_MM if through else 0.0, WATERFALL_MM
+    if "downspout" in c.fitted:  # an opening in the raceway's floor
+        through, deep = True, opening_mm("downspout", c.product.width_mm, c.product.depth_mm)[1]
+        ends = -deep / 2, deep / 2
+    tab = _quad(a, b, (nx, ny), *ends)
     out: list = [Polygon(tab, style=f"waterfall-{mat}", title=f"{c.key}: waterfall to "
                          f"{c.mount.removeprefix('rack:')}", layer="pathways/waterfalls",
                          meta=_kind("waterfall"))]  # fmt: skip

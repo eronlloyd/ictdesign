@@ -158,3 +158,36 @@ def test_sleeves_side_by_side_do_not_cover_each_other_on_the_plan():
              and hasattr(i, "h")]  # fmt: skip
     a, b = boxes
     assert a.y + a.h < b.y
+
+
+def test_the_bend_at_the_foot_counts():
+    from ictdesign.pathways.bends import bends, total_bend_deg
+    from ictdesign.pathways.drops import pull_sections
+
+    lay = Layout(Floor("TR-1", rect(0, 0, 3600, 2400), ceiling_mm=3300))
+    points = ((190, 1000), (3000, 1000), (3000, 2300))
+    lay.pathways.append(Pathway("C-1", points, 55.8, 2500, product="conduit:emt-53", foot_mm=200))
+    assert [(b.way, b.along_mm) for b in bends(lay, "C-1")] == [("level", 2300), ("right", 5110)]
+    assert pull_sections(lay, "C-1") == [("C-1 start", "C-1 end", 6.41, 180.0)]
+    down = bends(lay, "C-1", start=(3000, 2300), end=(190, 1000))
+    assert [b.way for b in down] == ["left", "down"]
+    assert total_bend_deg(lay, "C-1") == down[-1].total_deg == 180
+
+
+def test_a_riser_in_a_run_of_two_counts_the_same_both_ways():
+    from ictdesign.pathways.bends import bends
+    from ictdesign.pathways.drops import pull_runs
+
+    lay = Layout(Floor("TR-1", rect(0, 0, 9000, 2400), ceiling_mm=3300))
+    conduit = {"width_mm": 55.8, "product": "conduit:emt-53"}
+    lay.pathways.append(
+        Pathway("C-2", ((8000, 1000), (3000, 1000)), elevation_mm=2500, foot_mm=200, **conduit)
+    )
+    lay.pathways.append(Pathway("C-1", ((1000, 1000), (3000, 1000)), elevation_mm=2500, **conduit))
+    ((_, sections),) = pull_runs(lay)
+    assert (sections[0][2], sections[0][3]) == (9.3, 90.0)
+    run = ["C-1", "C-2"]
+    there = bends(lay, run, start=(1000, 1000), end=(8000, 1000))
+    assert [(b.way, b.along_mm) for b in there] == [("down", 7000)]
+    back = bends(lay, run, start=(8000, 1000), end=(1000, 1000))
+    assert [(b.way, b.along_mm) for b in back] == [("level", 2300)]

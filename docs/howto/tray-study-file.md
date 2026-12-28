@@ -30,6 +30,8 @@ Without these there is no study:
 The first three can come from an [IFC model of the hall](#take-the-racks-and-trays-from-an-ifc-model)
 instead.
 
+A hall [planned by `ictutils hall-plan`](tray-tier-sizes.md#study-the-trays) writes the whole file.
+
 These can come later. Each adds something to the report:
 
 | Data | In the file | What it adds | When left out |
@@ -37,7 +39,7 @@ These can come later. Each adds something to the report:
 | Equipment and its rack unit | `devices` | The length inside the rack, down to the port | Length is counted to the top of the rack |
 | Ports at both ends | `ports` of a cable's `a` and `b` | Ports used twice, and a list cable by cable | A row with a `quantity` will do |
 | Which way each cable goes | `routes`, and a cable's `route` | The real path | The shortest way through the trays |
-| Stacked trays | `tray_tiers`, `tray_tier` | Fill of each tray tier | One tray tier |
+| Stacked trays | `tray_tiers`, `tray_tier`, and `tray_tiers_mm` of a tray for sizes of their own | Fill of each tray tier | One tray tier, or all of one size |
 | When each cable goes in | `phase` | Fill after each phase | All in phase 1 |
 | Slack coiled in a tray | `coils` | Its fill and height, and grips it blocks | None |
 | Slack at the ends | `slack_mm` | A longer reach | 0, and the report says so |
