@@ -174,6 +174,7 @@ Find the best layouts of a data hall, from one TOML file.
 | `--target` *TARGET* | also test which rule change would bring the first goal to N |
 | `--together` *TOGETHER* | with --target, the most rules to change at once (default: 1) (default `1`) |
 | `--workers` *WORKERS* | how many processes to run (default: 1) (default `1`) |
+| `--model` | with --out, also write the best layout's parts list (CSV) and building model (IFC), with the cameras, access points and lights |
 | `--quiet` | don't say how far the search is |
 | `--example` *EXAMPLE* | write an example hall and its rules there, to start from |
 
