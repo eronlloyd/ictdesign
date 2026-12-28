@@ -955,6 +955,94 @@ def cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Text
     return PASS
 
 
+# --- hall-netbox and hall-bom ------------------------------------------------------------
+
+
+def _csv_file(path: str, rows) -> None:
+    table = io.StringIO()
+    csv.writer(table, lineterminator="\n").writerows(rows)
+    _write(path, table.getvalue().encode())
+
+
+def cmd_hall_netbox(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .errors import ICTDesignError
+    from .planning.floor.hall_netbox import hall_netbox, import_tables, left_to_add
+
+    layout = _layout(args.layout, stdin)
+    there = [_layout(x, stdin) for x in args.after]
+    try:
+        data = hall_netbox(layout, args.site, hall=args.hall, status=args.status)
+        data = left_to_add(data, [hall_netbox(x, args.site) for x in there])
+        folder = Path(args.out)
+        folder.mkdir(parents=True, exist_ok=True)
+    except ICTDesignError as e:
+        raise InputError(str(e)) from None
+    except OSError as e:
+        raise InputError(f"cannot write {args.out}: {e.strerror}") from None
+    if any(folder.iterdir()):
+        raise InputError(f"{args.out} has files in it: give a new or empty folder, so no file of "
+                         "an earlier export is imported with these")  # fmt: skip
+    rows, files = [], []
+    for name, table in import_tables(data).items():
+        files.append(str(folder / name))
+        _csv_file(files[-1], table)
+        rows.append((name, len(table) - 1))
+    text = _table(rows, ("Import in this order", "Objects"))
+    text += f"\nThe site {args.site} has to be in NetBox first."
+    if n := len(data.get("devices", [])):
+        text += f"\n{_count(n, 'device')} in the cabinets left out: their types come first."
+    _emit(out, {"site": args.site, "objects": {k: len(v) for k, v in data.items()},
+                "files": files}, args.json, f"{text}\nWritten in {args.out}")  # fmt: skip
+    return PASS
+
+
+def cmd_hall_bom(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from dataclasses import asdict
+
+    from .errors import ICTDesignError
+    from .parts.prices import PriceList
+    from .planning.floor.cable_bom import read_bill
+    from .planning.floor.quantities import priced_rows, quantities
+
+    layout = _layout(args.layout, stdin)
+    try:
+        bill = read_bill(_read(args.cables, stdin)) if args.cables else None
+        got = quantities(layout, bill)
+        priced = got.priced(PriceList.from_csv(_read(args.prices, stdin))) if args.prices else None
+    except ICTDesignError as e:
+        raise InputError(str(e)) from None
+    table = got.rows() if priced is None else priced_rows(priced)
+    notes = list(got.notes)
+    if priced is not None:
+        bare = [str(p.refs[0]) for p in priced.problems if p.kind == "no-price"]
+        if bare:
+            notes.append(f"{_count(len(bare), 'part')} with no price in the list: "
+                         f"{'; '.join(bare)}.")  # fmt: skip
+        notes += [p.message for p in priced.problems if p.kind != "no-price"]
+    data: dict[str, Any] = {"lines": [asdict(x) for x in got.lines], "notes": notes, "files": []}
+    if priced is None:
+        lines = [(x.section, f"{round(x.quantity, 1):,}", x.unit, x.part, x.used_for)
+                 for x in got.lines]  # fmt: skip
+        text = _table(lines, ("Section", "Quantity", "Unit", "Part", "For"))
+    else:
+        data["totals"] = {k: str(v) for k, v in priced.totals.items()}
+        data["complete"] = priced.complete
+        text = _table([(r.line.part, f"{round(r.line.quantity, 1):,}", r.line.unit,
+                        *((f"{r.price.unit_price:,}", f"{r.amount:,}", r.price.currency)
+                          if r.price and r.amount is not None else ("", "", "")))
+                       for r in priced.rows],
+                      ("Part", "Quantity", "Unit", "Unit price", "Amount", "Currency"))  # fmt: skip
+        whole = "" if priced.complete else ", without the parts that have no price"
+        text += "".join(f"\nTotal: {v:,} {k}{whole}" for k, v in sorted(priced.totals.items()))
+    text += "".join(f"\nNote: {n}" for n in notes)
+    if args.out:
+        _csv_file(args.out, table)
+        data["files"] = [args.out]
+        text += f"\nWritten: {args.out}"
+    _emit(out, data, args.json, text)
+    return PASS
+
+
 # --- hall-score ---------------------------------------------------------------------------------
 
 
@@ -1698,6 +1786,28 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--date", metavar="YYYY-MM-DD", help="the date of issue (default: now)")
     p.add_argument("--notice", default="", metavar="WORDS", help="a copyright notice of your own")
     p.set_defaults(run=cmd_hall_ifc)
+
+    p = command("hall-netbox", "Write a hall's pods, rows and cabinets as NetBox import files.")
+    p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument("--site", required=True, metavar="SLUG", help="the NetBox site it is in")
+    p.add_argument("-o", "--out", required=True, metavar="FOLDER", help="a new or empty folder")
+    p.add_argument("--hall", default="", metavar="NAME",
+                   help="what its rows' names start with (default: the hall's name)")  # fmt: skip
+    p.add_argument("--status", default="planned", metavar="STATUS",
+                   help="the racks' status in NetBox (default: planned)")  # fmt: skip
+    p.add_argument("--after", action="append", default=[], metavar="LAYOUT",
+                   help="another hall that is imported before this one: leave out what they share; "
+                   "give it once for each")  # fmt: skip
+    p.set_defaults(run=cmd_hall_netbox)
+
+    p = command("hall-bom", "Count what a hall takes: cabinets, trays, supports and cables.")
+    p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument("--cables", metavar="FILE",
+                   help="its bill of cables, CSV, as hall-plan writes it")  # fmt: skip
+    p.add_argument("--prices", metavar="FILE", help="your price list, CSV, with the columns part, "
+                   "unit, unit_price, currency and date")  # fmt: skip
+    p.add_argument("-o", "--out", metavar="FILE", help="write the list, CSV")
+    p.set_defaults(run=cmd_hall_bom)
 
     p = command("hall-score", "Say what a hall's layout yields, or compare two layouts.")
     p.add_argument("halls", nargs="+", metavar="hall",
