@@ -599,7 +599,11 @@ def model_to_ifc(
     ifcopenshell = require_ifcopenshell()
     # a model knows no more which wall an opening cuts, and one that cuts nothing is not valid IFC
     solid = [e for e in model.elements if e.ifc_class != "IfcOpeningElement"]
-    w = _Writer(replace(model, elements=solid), ifcopenshell, style)
+    # a part of something that ``added_parts`` left out stands in the story
+    there = {e.key for e in (*solid, *model.spaces)}
+    solid, spaces = ([replace(e, parent="") if e.parent and e.parent not in there else e
+                      for e in x] for x in (solid, model.spaces))  # fmt: skip
+    w = _Writer(replace(model, elements=solid, spaces=spaces), ifcopenshell, style)
     return w.write(issued, author, organization or CREDIT, notice, __version__, ifcopenshell)
 
 
