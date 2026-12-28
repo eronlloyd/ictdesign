@@ -191,7 +191,7 @@ def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Rest
               ) -> tuple[Racking, list[Carried | Resting]]:  # fmt: skip
     """A racking and its loads as they stand on the slab. Over a raised floor the posts go through
     it, so they are longer by its height than the heights over the floor say; the panels don't hold
-    them sideways.
+    them sideways. One whose ``footing`` is the panels stands on those, and comes back as it is.
 
     Parameters
     ----------
@@ -208,6 +208,8 @@ def from_slab(layout: Layout, racking: Racking, carried: Iterable[Carried | Rest
         Both with every height from the slab, for ``supports.racking.analyze_racking``.
     """
     up = layout.floor.structure.raised_floor_mm or 0.0
+    if racking.footing == "panels":
+        up = 0.0
     levels = tuple(z + up for z in racking.levels_mm)
     return replace(racking, levels_mm=levels), [replace(c, z_mm=c.z_mm + up) for c in carried]
 

@@ -69,6 +69,7 @@ from .drawing import (
     Drawing,
     Layer,
     arc_points,
+    arrow_shaft,
     arrowheads,
     curve_points,
     dim_geometry,
@@ -632,13 +633,14 @@ def _fold_one(
     width = max(s.width * k, min_width) if s.width is not None else None
     common = {"layer": layer, "style": name} if hasattr(it, "style") else {"layer": layer}
     if isinstance(it, Line):
-        out: list = [Line(*t.apply(it.x1, it.y1), *t.apply(it.x2, it.y2), stroke=s.stroke,
+        head_size = max((s.width or src.stroke) * 6, src.font * 0.6)
+        drawn = arrow_shaft(it, head_size)
+        ends = (*t.apply(drawn.x1, drawn.y1), *t.apply(drawn.x2, drawn.y2))
+        out: list = [Line(*ends, stroke=s.stroke,
                     width=width, dash=s.dash, meta=it.meta, title=it.title, **common)]  # fmt: skip
-        if it.arrow:
-            size = max((s.width or src.stroke) * 6, src.font * 0.6)
-            for head in arrowheads(it, size):
-                out.append(Polygon(tuple(t.apply(*p) for p in head), fill=s.stroke,
-                                   stroke=s.stroke, width=width, layer=layer))  # fmt: skip
+        for head in arrowheads(it, head_size):
+            out.append(Polygon(tuple(t.apply(*p) for p in head), fill=s.stroke,
+                               stroke=s.stroke, width=width, layer=layer))  # fmt: skip
         return out
     if isinstance(it, Rect):
         if _axis_aligned(t):

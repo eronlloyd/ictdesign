@@ -116,6 +116,23 @@ it chooses their steel, and checks nothing of theirs against the panels. Each po
 and some land where a pedestal or a stringer is. The notes count those: move the tile grid's `start`, or
 have the floor's maker frame around them.
 
+Some older sites don't allow that: the slab can't be drilled, or the floor may not be cut. There, `footing`
+puts the posts on the panels:
+
+```pycon
+>>> legacy = replace(hall, racking=replace(hall.racking, footing="panels"))
+>>> found = search(**{**legacy.request(), "keep": 1})
+>>> on_panels = finish(legacy, found.designs, legacy.request()["rules"])[0]
+>>> for note in results(legacy, legacy.request()["rules"], found, [on_panels])["notes"]:
+...     if "racking post" in note:
+...         print("-", note)
+- 200 racking posts on the panels, each a load on them, 6.15 kN (1,383 lb) at most (Corridor 1 racking post 4-5). Ask the floor's maker how to fix them, and what the floor takes sideways.
+```
+
+In the file that is `footing = "panels"` under `[racking]`. Each post is then one load on one panel, with
+what its trays, the closed aisles and its own steel weigh, and the panel under it is made stronger where it
+has to be. How the posts are fixed to the panels, and what the floor takes sideways, isn't checked.
+
 ## What this doesn't check
 
 - The slab under the pedestals. The notes give the heaviest load for the structural engineer.
