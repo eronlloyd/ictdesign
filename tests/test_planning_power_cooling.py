@@ -1,13 +1,15 @@
 """Power and cooling on a hall plan, with the numbers worked out by hand (#980)."""
 
 import math
+from collections import Counter
 
 import pytest
 
 from ictdesign.data import by_slug
 from ictdesign.draw import to_svg
-from ictdesign.pathways.trapezes import check_trapezes, is_over
+from ictdesign.pathways.trapezes import TrapezeParts, check_trapezes, is_over
 from ictdesign.planning.floor.pods import PodRacks, pod_plans
+from ictdesign.planning.floor.quantities import quantities
 from ictdesign.planning.floor.rows import Room, Spacing, row_plans
 from ictdesign.planning.power_cooling import (
     OpenPlace,
@@ -279,13 +281,18 @@ def test_busways_have_a_rating_and_a_size():
         assert 1 < row["width_in"] < row["height_in"] < 12
 
 
-@pytest.mark.parametrize("turned", [False, True])
-@pytest.mark.parametrize("busways_per_path", [1, 2])
-def test_the_supports_hold_the_busways(turned, busways_per_path):
+def with_a_tray(busways_per_path, *, turned=False):
+    """A row of eight GPU racks with a tray and its busways over it."""
     room, _ = hall(gpus=8, turned=turned)
     ends = ((2535, 1000), (2535, 5800)) if turned else ((1000, 2535), (5800, 2535))
     room.pathways.append(Pathway("Row 1 tray", ends, 609.6, 2700, carrier="basket"))
-    plan = power_and_cooling(room, [GPU], services=Services(busways_per_path=busways_per_path))
+    return power_and_cooling(room, [GPU], services=Services(busways_per_path=busways_per_path))
+
+
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize("busways_per_path", [1, 2])
+def test_the_supports_hold_the_busways(turned, busways_per_path):
+    plan = with_a_tray(busways_per_path, turned=turned)
     busways = [w for w in plan.layout.pathways if w.service == "power"]
     assert {w.product for w in busways} == {"busway:track-1000a"}
     found = plan.supports()
@@ -298,6 +305,20 @@ def test_the_supports_hold_the_busways(turned, busways_per_path):
     assert any(is_over(r) for _, r in usual) == (busways_per_path == 2)
 
 
+@pytest.mark.parametrize("busways_per_path", [1, 2])
+def test_the_list_of_parts_counts_the_rods_and_clamps_picked(busways_per_path):
+    plan = with_a_tray(busways_per_path)
+    want = Counter(h.size for t, _ in plan.supports() for h in t.frame.hangers)
+    got = {x.part: x.quantity for x in quantities(plan.layout, share=True).lines}
+    assert {s: got[f"generic:beam-clamp-{s.replace('/', '-')}"] for s in want} == want
+    assert (set(want) != {"3/8"}) == (busways_per_path == 2)
+    slab = [t for t, _ in plan.supports(made_of=TrapezeParts(anchor="channel-insert"))]
+    got = {x.part: x.quantity for x in quantities(plan.layout, hung=slab).lines}
+    assert got["generic:channel-insert-3-8"] == want.total()
+    assert not any("clamp" in part for part in got)
+
+
 def test_supports_that_nothing_holds_are_an_error():
     plan = power_and_cooling(hall(gpus=8)[0], [GPU], services=Services(busways_per_path=9))
     assert "support" in kinds(plan)
+    assert "over a rating" in quantities(plan.layout, share=True).notes[0]

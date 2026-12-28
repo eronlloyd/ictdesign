@@ -157,6 +157,16 @@ error (anchor-load): rod-1: the beam clamp holds 185.3 kg, over its 149.7 kg rat
 []
 ```
 
+`fit_trapezes` picks the lightest rods, clamps and struts that hold each trapeze's load. `bom` counts 3/8 in
+rods unless you give it the trapezes as `hung=`:
+
+```pycon
+>>> from ictdesign.pathways.trapezes import fit_trapezes
+>>> held = [trapeze for trapeze, _ in fit_trapezes(hall, share=True)]
+>>> [(q, slug) for q, _, slug, *_ in bom(hall, hung=held) if "clamp" in slug]
+[(4, 'generic:beam-clamp-3-8'), (4, 'generic:beam-clamp-5-8')]
+```
+
 `plan=` takes a cable plan and loads the trapezes with the cables it routes instead. The trays' own
 weight is not in the library: add it with `kg_per_m`. The ratings need validation, and the
 building's structure and any seismic bracing stay with the structural engineer.
