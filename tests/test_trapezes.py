@@ -3,16 +3,25 @@
 import doctest
 import math
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
 from ictdesign.parts.assembly import Placement
 from ictdesign.pathways import trapezes as module
 from ictdesign.pathways.assemblies import bom, occurrences
-from ictdesign.pathways.components import ComponentError, check_supports, components, rods
+from ictdesign.pathways.components import (
+    ComponentError,
+    check_supports,
+    components,
+    product,
+    rods,
+)
 from ictdesign.pathways.trapezes import (
     TrapezeParts,
     check_trapezes,
+    fit_trapezes,
+    is_over,
     rated_kg_per_m,
     trapezes,
     tributaries_mm,
@@ -185,6 +194,50 @@ def test_the_load_is_the_trays_full_rating_and_reaches_the_anchors():
     strong = check_trapezes(lay, parts, share=True,
                             made_of=TrapezeParts(size="1/2", anchor="channel-insert"))  # fmt: skip
     assert not [p for _, r in strong for p in r.problems]
+
+
+def test_a_busway_knows_its_own_weight():
+    track = product("busway:track-1000a")
+    assert track.kg_per_m == pytest.approx(18.62 * 0.45359237 / 0.3048, abs=0.01)
+    lay = hall(("B", 2000, 3000, track.name))
+    lay.pathways[0] = replace(lay.pathways[0], service="power")
+    parts = components(lay)
+    found = check_trapezes(lay, parts)
+    assert not [p for _, r in found for p in r.problems]
+    # 8 m of busway, the struts and the rods, by hand.
+    steel = sum(m.length_mm / 1000 * m.section.weight_kg_per_m for t, _ in found
+                for m in t.frame.members)  # fmt: skip
+    steel += sum(h.length_mm / 1000 * 0.432 for t, _ in found for h in t.frame.hangers)
+    total = sum(a.load_kg for _, r in found for a in r.anchors)
+    assert total == pytest.approx(8 * track.kg_per_m + steel, rel=0.002)
+    # Tap boxes can be put on it, over the same 8 m.
+    more = check_trapezes(lay, parts, kg_per_m={"B": 5})
+    assert sum(a.load_kg for _, r in more for a in r.anchors) == pytest.approx(total + 40, abs=1.5)
+    at = sorted(c.points[0][0] for c in parts if c.kind == "support")
+    assert max(b - a for a, b in pairwise(at)) <= 1524
+    with pytest.raises(ComponentError, match="track-250a"):
+        product("busway:track-9a")
+
+
+def test_each_trapeze_gets_the_lightest_parts_that_hold_it():
+    lay = hall(("A", 2000, 3400, LADDER), ("B", 2000, 3000, LADDER), ("C", 5000, 3000, LADDER))
+    lay.pathways[2] = replace(lay.pathways[2], product="", carrier="basket", width_mm=100)
+    before = check_trapezes(lay, share=True)
+    after = fit_trapezes(lay, share=True)
+    assert [t.at for t, _ in before] == [t.at for t, _ in after]
+    assert any(is_over(r) for _, r in before)
+    assert not any(is_over(r) for _, r in after)
+    for (_, r), (t, _) in zip(before, after, strict=True):
+        assert (t.frame.hangers[0].size != "3/8") == is_over(r)
+
+
+def test_what_nothing_holds_keeps_its_problems():
+    lay = hall(("A", 2000, 3400, LADDER))
+    [*found] = fit_trapezes(lay, kg_per_m={"A": 5000})
+    assert all(is_over(r) for _, r in found)
+    assert {(t.frame.hangers[0].size, t.frame.members[0].profile) for t, _ in found} == {
+        ("3/4", "41x41-12ga-double")
+    }
 
 
 def test_a_conduits_weight_has_to_be_given():

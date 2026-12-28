@@ -37,22 +37,28 @@ plan each tray counts at its full rated load, the most anyone may put in it:
 ...     print(p)
 error (anchor-load): rod-2: the beam clamp holds 197.3 kg, over its 149.7 kg rating.
 
+``fit_trapezes`` gives each one that is over the next size of rod and clamp that holds it:
+
+>>> fitted = fit_trapezes(lay, share=True)
+>>> [t.frame.hangers[0].size for t, _ in fitted], [p for _, r in fitted for p in r.problems]
+(['5/8', '5/8'], [])
+
 ``pathways.assemblies.bom`` counts them, with ``share=True`` for shared ones.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..parts.assembly import Placement
 from ..problems import Problem
 from ..supports.checks import FrameResult, Load, analyze
 from ..supports.frames import INSET_MM, OVERHANG_MM, ROD_TAIL_MM, Frame, Tier, trapeze
-from ..supports.strut import profile
+from ..supports.strut import SupportError, anchor, nut, profile, profiles, rods
 from .components import (
     _TRAY_FILL,
     SNAP_MM,
@@ -73,8 +79,8 @@ if TYPE_CHECKING:
     from .tray import LoadInput
 
 __all__ = ["TrapezeParts", "Held", "Trapeze", "trapeze_of", "trapezes",
-           "rated_kg_per_m", "tributaries_mm", "check_trapezes", "Spacing",
-           "trapeze_spacing"]  # fmt: skip
+           "rated_kg_per_m", "tributaries_mm", "check_trapezes", "fit_trapezes", "is_over",
+           "Spacing", "trapeze_spacing"]  # fmt: skip
 
 LINE_UP_MM = 50.0  # supports this close along the run hang from one trapeze, about a strut's width
 GAP_MM = 300.0  # the widest gap between two pathways side by side on one trapeze
@@ -395,8 +401,9 @@ def check_trapezes(
     """Every trapeze with the load on its strut, rods and anchors, and what is over.
 
     Each support carries its pathway from halfway to the support before it to halfway to the
-    next (``tributaries_mm``), spread over the pathway's width. ``supports.checks`` says what is
-    checked and what is not.
+    next (``tributaries_mm``), spread over the pathway's width. A busway that names its product
+    (``busway:track-1000a``) counts at its own weight, without its tap boxes. ``supports.checks``
+    says what is checked and what is not.
 
     Parameters
     ----------
@@ -441,10 +448,12 @@ def check_trapezes(
     for t in trapezes(layout, parts, share=share, made_of=made_of):
         loads, problems = [], []
         for h in t.holds:
-            own, kg_m = by_key[h.key].product, 0.0
-            if own.conduit:
-                kg_m = empty_kg_per_m(own)
-            base = planned.get(h.key, 0.0) if plan is not None else rated_kg_per_m(by_key[h.key])
+            own = by_key[h.key].product
+            kg_m = empty_kg_per_m(own) if own.conduit else 0.0
+            base = own.kg_per_m  # a busway's own weight, with nothing laid in it
+            if base is None:
+                base = (planned.get(h.key, 0.0) if plan is not None
+                        else rated_kg_per_m(by_key[h.key]))  # fmt: skip
             if instead and h.pathway in more:
                 base = 0.0
             if base is None and h.pathway not in more and own.conduit:
@@ -465,6 +474,66 @@ def check_trapezes(
             loads.append(Load(h.member, kg, h.start_mm, h.end_mm, h.pathway))
         r = analyze(t.frame, loads, sag_ratio=sag_ratio, anchor_kg=anchor_kg)
         out.append((t, replace(r, problems=(*r.problems, *problems))))
+    return out
+
+
+def is_over(r: FrameResult) -> bool:
+    """Whether a part of a trapeze is over its rating; a load nobody knows doesn't count."""
+    return any(p.kind != "load-unknown" for p in r.problems)
+
+
+def _has_nut(size: str, gauge: int) -> bool:
+    try:
+        nut(size, gauge)
+    except SupportError:
+        return False
+    return True
+
+
+def _heavier(made_of: TrapezeParts) -> Iterator[TrapezeParts]:
+    """The parts from these up: each larger rod that the anchor and the channel nuts come for,
+    then the same with two struts back to back."""
+    rated = {s for s, _ in anchor(made_of.anchor).loads_kg}
+    gauge = profile(made_of.profile).gauge
+    sizes = [s for s in rods() if s in rated and _has_nut(s, gauge)]
+    sizes = sizes[sizes.index(made_of.size) :] if made_of.size in sizes else [made_of.size]
+    double = f"{made_of.profile}-double"
+    for strut in (made_of.profile, *([double] if double in profiles() else [])):
+        for size in sizes:
+            yield replace(made_of, profile=strut, size=size)
+
+
+def fit_trapezes(layout: Layout, parts: Sequence[Component] | None = None, *,
+                 made_of: TrapezeParts | None = None, **how: Any
+                 ) -> list[tuple[Trapeze, FrameResult]]:  # fmt: skip
+    """Every trapeze on the lightest parts that hold its load: a larger rod with its anchor and
+    nuts first, then two struts back to back too.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    parts
+        Its pathway components; ``components(layout)`` by default.
+    made_of
+        The lightest parts to use. Its ``anchor`` type stays, as that goes by the structure
+        above, and so do the struts named in ``tiers``.
+    how
+        The other arguments of ``check_trapezes``, such as ``share`` and ``kg_per_m``.
+
+    Returns
+    -------
+    list[tuple[Trapeze, FrameResult]]
+        Each trapeze and its result. One that nothing here holds keeps the heaviest parts tried,
+        and its problems.
+    """
+    parts = components(layout) if parts is None else list(parts)
+    out: list[tuple[Trapeze, FrameResult]] = []
+    for tried in _heavier(made_of or TrapezeParts()):
+        found = check_trapezes(layout, parts, made_of=tried, **how)
+        out = [b if is_over(a[1]) else a for a, b in zip(out or found, found, strict=True)]
+        if not any(is_over(r) for _, r in out):
+            break
     return out
 
 

@@ -471,6 +471,7 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
             continue
         given = next((v for k, v in kg_per_m.items() if fnmatchcase(w.name, k)), None)
         first = by[w.name][0]
+        given = first.product.kg_per_m if given is None else given
         rated = rated_kg_per_m(first)
         tiers, now, one = cables.get(w.name, (1, 0.0, None))
         if w.service == "power" and given is None:
@@ -582,7 +583,8 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
     posts
         What each racking post puts on the floor (``RackingFit.posts``).
     kg_per_m
-        What a pathway weighs itself, by its name, with ``*`` for any letters. Busways need it.
+        What a pathway weighs itself, by its name, with ``*`` for any letters. A busway that
+        names its product (``busway:track-1000a``) has its weight already; others need it.
     impact_factor
         What a wheel's load is multiplied by for joints and sills.
     kinds
