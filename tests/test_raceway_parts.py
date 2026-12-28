@@ -421,3 +421,12 @@ def test_the_planner_leaves_room_for_a_raceways_tees():
     tee = junction("tee", (EAST, WEST, SOUTH), ("24x4", "24x4", "24x4"))
     assert tee is not None
     assert lengths["raceway"] == pytest.approx(838.2 + 50)  # two halves of a 24 x 4 in tee
+
+
+def test_a_raceway_route_is_reviewed():
+    from ictdesign.pathways.review import RacewayRoute, route
+
+    layout = hall(("A", "24x4", ((500, 1000), (4000, 1000), (4000, 5000))))
+    way = route(layout, "A")
+    assert isinstance(way, RacewayRoute)
+    assert "raceway-fitting" in {i.problem.kind for i in way.review()}  # no 90 degree elbow
