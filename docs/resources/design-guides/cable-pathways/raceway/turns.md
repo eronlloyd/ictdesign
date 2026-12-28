@@ -86,7 +86,7 @@ smaller branches, and an adapter does the rest. `adapters` gives the way between
 24x4 to 12x4 to 6x4 to 4x4
 ```
 
-Each adapter takes length, up to the width of its wider end. Leave that much straight run at a branch, or the next
+Each adapter takes length: 167 to 279 mm where the maker gives one. Leave that much straight run at a branch, or the next
 fitting will not fit. `check_fittings` finds a run that is too short.
 
 ---
@@ -97,5 +97,4 @@ Sources: [`data/raceway_parts.toml`](../../../../reference/data/raceway_parts.md
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.
 
-© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and
-FiberRunner of Panduit.
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.

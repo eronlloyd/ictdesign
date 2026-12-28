@@ -29,8 +29,8 @@ of each:
 >>> add("Tee", "6x4", ((2000, 1500), (2000, 3500)), "end-elbow")
 >>> add("Cut in", "4x4", ((3500, 1500), (3500, 3500)), "cut-in-tee", "trumpet-flare")
 >>> add("Cross", "6x4", ((5500, 300), (5500, 3500)), "blind-end")
->>> add("Left", "6x4", ((7000, 1423.8), (11500, 1423.8)), "blind-end")
->>> add("Right", "6x4", ((7000, 1576.2), (8500, 1576.2), (8500, 3000)), "blind-end")
+>>> add("Left", "6x4", ((7000, 1365), (11500, 1365)), "blind-end")
+>>> add("Right", "6x4", ((7000, 1635), (8500, 1635), (8500, 3000)), "blind-end")
 >>> add("Tapers", "6x4", ((500, 5500), (3500, 5500)))
 >>> add("Thin", "4x4", ((3500, 5500), (6000, 5500), (7000, 4500), (8500, 4500)))
 >>> add("Low", "4x4", ((8500, 4500), (11500, 4500)), "end-elbow", up_mm=1700)
@@ -95,5 +95,4 @@ Sources: [`data/raceway_parts.toml`](../../../../reference/data/raceway_parts.md
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.
 
-© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and
-FiberRunner of Panduit.
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.

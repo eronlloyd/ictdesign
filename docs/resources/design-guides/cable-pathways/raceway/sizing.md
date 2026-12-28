@@ -73,5 +73,4 @@ Sources: Panduit, *Pathways and Cable Bundling* (2019); CommScope, FiberGuide da
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.
 
-© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and
-FiberRunner of Panduit.
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.

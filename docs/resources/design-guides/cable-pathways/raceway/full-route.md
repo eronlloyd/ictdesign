@@ -79,7 +79,7 @@ and rises through the slab.
 >>> issues = backbone.review()
 >>> for issue in issues:
 ...     print(issue.number, issue.problem.message)
-1 The riser of East and Level 2 is 4.4 m tall with no wall within 24 in to fix it to: move it to a wall, or stand it in a frame.
+1 The riser of East and Level 2 is 4.29 m tall with no wall within 24 in to fix it to: move it to a wall, or stand it in a frame.
 >>> first = mark(pathway_plan(level), issues)
 ```
 
@@ -154,5 +154,4 @@ Sources: [`pathways.moves`](../../../../reference/pathways/moves.md) and [`pathw
 The figures cited here come from makers' published documents and are still to be validated: check them against
 the product you buy and the code your project follows.
 
-© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and
-FiberRunner of Panduit.
+© 2026 ictdesign.dev · CC BY 4.0. This is an independent guide. FiberGuide is a trademark of CommScope, and FiberRunner of Panduit.

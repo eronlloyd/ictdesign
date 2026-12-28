@@ -531,6 +531,8 @@ def _fitting_shape(c: Component, detail: str = "usual") -> tuple[Geometry, ...]:
     if c.kind == "connector":
         return _splice_plates(c, d)
     if c.kind == "reducer" and c.arm_depths_mm:
+        if len(c.arms) > 2:  # a dual one, with a notch between its narrower ends
+            return _swept_shape(c, d)
         return _adapter_shape(c)
     if swept:
         shape = _swept_shape(c, d)
@@ -795,11 +797,11 @@ def _exit_shape(c: Component) -> tuple[Geometry, ...]:
             tube)  # fmt: skip
 
 
-def _flare_curve(n: int = 6) -> list[tuple[float, float]]:
+def _flare_curve(c: Component, n: int = 6) -> list[tuple[float, float]]:
     """How a trumpet flare opens: how far along it, and how far out each side is there."""
-    from ..pathways.components import accessories
+    from ..pathways.components import flare_mm
 
-    long, out = accessories()["trumpet-flare"]["flare_mm"]
+    long, out = flare_mm(c.product.width_mm, c.product.depth_mm)
     turns = [math.pi / 2 * i / n for i in range(n + 1)]
     return [(long * math.sin(a), out * (1 - math.cos(a))) for a in turns]
 
@@ -807,7 +809,7 @@ def _flare_curve(n: int = 6) -> list[tuple[float, float]]:
 def _flare_shape(c: Component) -> tuple[Geometry, ...]:
     """A trumpet flare on a raceway's end: its floor curves down and its sides curve out."""
     t, h, d = SHEET_MM * 2, c.width_mm / 2, c.depth_mm
-    line = _flare_curve()
+    line = _flare_curve(c)
     floor = [(x, -y) for x, y in line] + [(x, t - y) for x, y in reversed(line)]
     out = [_across(floor, -h, h)]
     for side in (1.0, -1.0):
@@ -820,17 +822,24 @@ def _flare_shape(c: Component) -> tuple[Geometry, ...]:
 
 def _end_elbow_shape(c: Component) -> tuple[Geometry, ...]:
     """A down elbow past a raceway's end, and the flare under it, open all the way round."""
+    from ..pathways.components import end_elbow_leg_mm
+
     t, h, d = SHEET_MM * 2, c.width_mm / 2, c.depth_mm
     r = c.radius_mm or 0.0
+    leg = end_elbow_leg_mm(c)
     turns = [math.pi / 2 * i / 8 for i in range(9)]
 
+    def edge(turned: float) -> list[tuple[float, float]]:
+        curve = [(leg + turned * math.sin(a), turned * math.cos(a) - r) for a in turns]
+        return [(0.0, turned - r), *curve, (leg + turned, -r - leg)]
+
     def sweep(inner: float, outer: float) -> list[tuple[float, float]]:
-        at = [(inner * math.sin(a), inner * math.cos(a) - r) for a in turns]
-        return at + [(outer * math.sin(a), outer * math.cos(a) - r) for a in reversed(turns)]
+        return edge(inner) + edge(outer)[::-1]
 
     out = [_across(sweep(r, r + d), -h, t - h), _across(sweep(r, r + d), h - t, h),
            _across(sweep(r, r + t), -h, h), _across(sweep(r + d - t, r + d), -h, h)]  # fmt: skip
-    line = [(-r - s, o) for s, o in _flare_curve()]
+    line = [(-r - leg - s, o) for s, o in _flare_curve(c)]
+    r += leg  # how far past the raceway's end the elbow's near side is
     near = [(r - o, z) for z, o in line] + [(r - o + t, z) for z, o in reversed(line)]
     far = [(r + d + o, z) for z, o in line] + [(r + d + o - t, z) for z, o in reversed(line)]
     out += [_across(near, -h, h), _across(far, -h, h)]
