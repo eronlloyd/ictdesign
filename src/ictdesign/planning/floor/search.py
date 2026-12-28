@@ -736,10 +736,13 @@ class _Kept:
     fingerprint, written whole as each start ends."""
 
     def __init__(self, folder: Path | None, ask: _Ask):
-        asked = replace(ask, rules=RuleSet(ask.rules.digest))
+        # Which file a room was read from changes nothing that is found in it.
+        room = replace(ask.room, building=None, mirrored_from="")
+        asked = replace(ask, rules=RuleSet(ask.rules.digest), room=room)
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
         # what says nothing new is left out, so that searches kept before still count
-        for nothing in (", uses=(), access=''", ", under=False"):
+        for nothing in (", uses=(), access=''", ", under=False",
+                        ", building=None, mirrored_from=''"):  # fmt: skip
             text = text.replace(nothing, "")
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None

@@ -254,6 +254,10 @@ package covers.
 - [Plan what runs under a hall's raised floor](plan-underfloor.md): plan a hall with some or all of
   its cables under the raised floor: trays between the pedestals, an opening at every cabinet,
   airflow panels for its heat, and the bonding grid.
+- [Check your layouts when the building changes](building-changes.md): saved layouts that name their
+  building file and hall, listed by hall with their pods and fullest tray, and checked when the
+  architect sends a newer model: what changed in the hall and which cabinets, trays and doors it
+  affects.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

@@ -201,6 +201,17 @@ Write a data hall's file from a short brief.
 | `--name` *NAME* | the hall's name (default: Hall 1) (default `Hall 1`) |
 | `--another-door` | also search the hall with one more door in each wall |
 
+## `ictutils hall check`
+
+List saved hall layouts, or check them in a newer building model.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `folder` | the folder with the layouts that hall-plan wrote |
+| `--building` *BUILDING* | the building's newer IFC file: say what changed in each hall and what no longer fits; it is only read |
+| `-o`, `--out` *OUT* | with --building, write each layout as it stands in the newer model |
+
 ## `ictutils hall ifc`
 
 Write a hall's layout as an IFC file that lies on the architect's.

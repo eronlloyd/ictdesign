@@ -657,7 +657,8 @@ class RowPlan:
     """The ``lines`` and ``rows`` of cabinet positions in a ``room``, at one ``spacing``. Lines,
     rows and places are numbered from the room's corner, or from the other side
     (``lines_from_far``) or the other end (``rows_from_far``), as in a mirrored hall
-    (``planning.floor.mirror``)."""
+    (``planning.floor.mirror``). ``mirror_of`` names the layout such a plan was mirrored from, and
+    ``place`` writes it on the layout."""
 
     room: Room
     spacing: Spacing
@@ -665,6 +666,7 @@ class RowPlan:
     rows: tuple[Row, ...]
     lines_from_far: bool = False
     rows_from_far: bool = False
+    mirror_of: str = ""
 
     def positions(self) -> list[tuple[int, int, int, Box]]:
         """Every position a cabinet can stand in: its line, its row and its place in the row, each
@@ -788,7 +790,8 @@ class RowPlan:
                 raise RuleError(f"The layout already has a {name}: pass a prefix for these rows.")
             racks.append(PlacedRack(rack, x, y, ways[lines[n].front > 0],
                                     RackGroup(_slug(name), name)))  # fmt: skip
-        return replace(layout, racks=[*layout.racks, *racks])
+        return replace(layout, racks=[*layout.racks, *racks],
+                       mirrored_from=self.mirror_of or layout.mirrored_from)  # fmt: skip
 
 
 def _slug(name: str) -> str:

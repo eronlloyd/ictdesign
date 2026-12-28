@@ -57,7 +57,8 @@ checks the slab and what hangs above, from the ratings in the hall's file.
 ``planning.floor.search`` tries hundreds of layouts against a rule file and returns the best, and
 ``planning.floor.advice`` says which rule to change when that falls short of a goal (#994).
 ``planning.floor.hall_file`` reads all of that from one TOML file, for ``ictutils hall-plan``, and
-``planning.floor.hall_results`` says and draws what a search found.
+``planning.floor.hall_results`` says and draws what a search found. ``planning.floor.recheck``
+lists the layouts saved for a building by hall, and checks them in a newer model of it.
 ``planning.floor.hang`` finds where a device can hang over a hall: ``planning.floor.cameras``
 places security cameras there, ``planning.floor.hall_wifi`` Wi-Fi access points and
 ``planning.floor.lights`` lights (#1155).
