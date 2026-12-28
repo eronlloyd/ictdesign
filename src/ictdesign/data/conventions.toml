@@ -845,6 +845,22 @@ data = []
 captured = "2026-12-24"
 source = "ictdesign design convention"
 
+[[convention]]
+slug = "exit-arrow-out"
+area = "drawings"
+rule = "On a plan, the arrow at a door that people only leave by points out of the room; at any other door in an outside wall it points in."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+enforced_by = [
+  "ictdesign.spaces.floor.floor_plan",
+  "tests/test_floor_doors.py::test_an_exits_arrow_points_out",
+]
+data = []
+source = "ictdesign design convention"
+captured = "2026-12-27"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

@@ -706,6 +706,11 @@ def _raised(up: RaisedHall) -> list[str]:
             notes.append(f"{_count(len(posts), 'racking post')} {stand} where {what} is "
                          f"({posts[0]} first): the floor's maker has to frame around "
                          f"{'it' if len(posts) == 1 else 'them'}.")  # fmt: skip
+    if up.on_panels:
+        most = max(up.on_panels, key=lambda f: f.weight_kg)
+        notes.append(f"{_count(len(up.on_panels), 'racking post')} on the panels, each a load on "
+                     f"them, {load_text(most.weight_kn)} at most ({most.name}). Ask the floor's "
+                     "maker how to fix them, and what the floor takes sideways.")  # fmt: skip
     if up.unweighed:
         notes.append(
             f"No weight is given for {_count(len(up.unweighed), 'cabinet')} "
