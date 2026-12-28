@@ -286,9 +286,9 @@ def dress(assignment: Assignment, layout: Layout, *, standard: str = "tia",
 
 
 def _is_tray(w) -> bool:
-    from .assign import _TRAYS
+    from .assign import _TRAYS, _carrier
 
-    return w.carrier in _TRAYS
+    return _carrier(w) in _TRAYS
 
 
 def _lay(w, cables: list[dict], state: _State) -> Dressed:

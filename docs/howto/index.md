@@ -95,6 +95,9 @@ package covers.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.
+- [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
+  conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
+  routed from end to end and each pathway held to its own limit.
 - [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
   points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
   put in a table, and flagged where it is over the limit. The same for one cable.

@@ -96,6 +96,7 @@ _WHERE = {
     "pathways.connections": ("Connection",),
     "pathways.drops": ("Drop", "PullBox", "Sleeve", "SurfaceRaceway"),
     "pathways.firestop": ("RatedBarrier",),
+    "pathways.guide_lines": ("GuideLine",),
     "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
     "routing.rules": ("Plenum",),

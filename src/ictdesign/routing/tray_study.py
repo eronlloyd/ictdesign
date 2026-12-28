@@ -67,7 +67,7 @@ from ..pathways.tray import STANDARDS
 from ..spaces.floor import Layout
 from ..spaces.keys import find_rack
 from . import core
-from .assign import Assignment, Placed, Request, _fills, _State
+from .assign import Assignment, Placed, Request, _carrier, _fills, _State
 from .branches import Branches, _judge, _key, _rank, branches
 from .graph import Edge, Graph, Node, RoutingError, build, digest
 from .search import Cost, Route, _bends, _route, edge_cost, moves, start
@@ -247,7 +247,7 @@ class TrayFills:
     ):
         self.assemblies, self._goal = assemblies, STANDARDS[standard].target
         self._state = _State(layout, standard, fill_limit_pct, conduits or {}, 0.0)
-        self._make = {w.name: w.name if w.carrier == "conduit" else (
+        self._make = {w.name: w.name if _carrier(w) == "conduit" else (
                           w.width_mm, w.depth_mm, w.carrier, w.product, w.divider)
                       for w in reversed(layout.pathways)}  # fmt: skip
         self._make |= {t.name: (t.width_mm, t.depth_mm, t.carrier, t.product, t.divider)

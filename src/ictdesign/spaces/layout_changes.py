@@ -40,9 +40,10 @@ if TYPE_CHECKING:
 __all__ = ["LayoutChange", "compare"]
 
 # The lists of a layout, in the order they are told. Spaces come with the building.
-LISTS = ("racks", "pathways", "pathway_items", "systems", "outlets", "consolidation_points",
-         "devices", "switches", "enclosures", "containment", "zones", "plenums", "barriers",
-         "bonding", "entrance", "risers", "racking", "service_runs", "connections")  # fmt: skip
+LISTS = ("racks", "pathways", "pathway_items", "systems", "guide_lines", "outlets",
+         "consolidation_points", "devices", "switches", "enclosures", "containment", "zones",
+         "plenums", "barriers", "bonding", "entrance", "risers", "racking", "service_runs",
+         "connections")  # fmt: skip
 _UNITS = {"mm": "mm", "m": "m", "m2": "m²", "w": "W", "kw": "kW", "kg": "kg", "h": "h",
           "kn": "kN", "db": "dB", "dbm": "dBm", "mhz": "MHz", "deg": "°"}  # fmt: skip
 _PLACE = ("x_mm", "y_mm", "points", "outline")

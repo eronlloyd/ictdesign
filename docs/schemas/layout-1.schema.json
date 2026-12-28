@@ -154,6 +154,12 @@
         "$ref": "#/$defs/PathwaySystem"
       }
     },
+    "guide_lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GuideLine"
+      }
+    },
     "bonding": {
       "type": "array",
       "items": {
@@ -1414,6 +1420,46 @@
         }
       },
       "required": [],
+      "additionalProperties": false
+    },
+    "GuideLine": {
+      "type": "object",
+      "title": "GuideLine",
+      "description": "A line through separate pathways that make one route: its ``name``, its ``points`` in plan, the names of the ``pathways`` on it, in order along it, and how far off it they may run (``within_mm``, to a pathway's middle).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "pathways": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "within_mm": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "points"
+      ],
       "additionalProperties": false
     },
     "Heights": {

@@ -10,7 +10,9 @@ cables before it are in:
   stacking depth: the cables' cross-section spread over the tray's width at the packing
   fraction of ``data/routing_rules.toml`` (row ``stacking-depth``), no deeper than its limit;
 * a conduit within its NEC Chapter 9 fill (``pathways.conduit.calculate``), its type and
-  size from ``conduits`` or, by default, EMT of the trade size nearest its width.
+  size from ``conduits``, else its product's, else EMT of the trade size nearest its width;
+* J-hooks on a guide line within the count their size holds (``pathways.jhooks.holds``). Check
+  the load on them afterwards, with ``pathways.jhooks.check_hooks``.
 
 A run also costs more the fuller it is (its length times its fill, times
 ``congestion_factor``), so later cables spread across parallel pathways rather than all
@@ -52,13 +54,17 @@ dropping rules one at a time, so it is irreducible but not always the smallest s
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..cabling.cables import CableLine
 from ..pathways import conduit as conduit_fill
+from ..pathways import jhooks
 from ..pathways import tray as tray_fill
-from ..spaces.floor import Layout
+from ..pathways.components import product
+from ..spaces.floor import Layout, Pathway
+from ..units import in_to_mm
 from .graph import Edge, Graph, RoutingError, digest
 from .rules import Finding, Rules, _length, rule_rows
 from .search import Cost, Route, shortest
@@ -128,12 +134,30 @@ class Assignment:
         return next(p.route for p in self.placed if p.request.name == name)
 
 
+def _carrier(w: Pathway) -> str:
+    """What a pathway is: its ``carrier``, else its product's ("" when it names neither)."""
+    return w.carrier or (product(w.product).carrier if w.product else "")
+
+
 def _conduit_of(layout: Layout, name: str, conduits: Mapping) -> tuple[str, int]:
     if name in conduits:
         return conduits[name]
     w = next(p for p in layout.pathways if p.name == name)
+    if w.product and (prod := product(w.product)).conduit:
+        return prod.conduit, prod.size
     size = min(conduit_fill.CONDUIT_SIZES, key=lambda s: (abs(s - w.width_mm), s))
     return "emt", size
+
+
+def _hook_share(w: Pathway, lines: list[CableLine]) -> tuple[float, float, None]:
+    """How much of a hook's count ``lines`` take, against all of it (``pathways.jhooks``)."""
+    slug = product(w.product).slug if w.product else ""
+    if slug in jhooks.open_supports():
+        most = jhooks.holds_open(slug, lines)
+    else:  # as ``jhooks.check_hooks`` takes its size
+        size = min(jhooks.sizes_in(), key=lambda s: abs(in_to_mm(s) - w.width_mm))
+        most = jhooks.holds(size, lines)
+    return 100 * sum(x.count for x in lines) / most if most else math.inf, 100.0, None
 
 
 class _Capacity:
@@ -241,7 +265,8 @@ class _State:
 
     def measure(self, pathway: str, lines: list[CableLine], mix: tuple | None = None):
         """(fill %, limit %, stacking depth or None) of ``lines`` in ``pathway``; None for a
-        carrier with no fill rule here (J-hooks, free air). ``mix`` is the lines' cables by
+        carrier with no fill rule here (free air). For J-hooks, the cables as a share of the
+        count the hook holds. ``mix`` is the lines' cables by
         (label, diameter) when the caller has it (``_mix``), so it isn't counted again."""
         if mix is None:
             mix = _count(lines)
@@ -262,11 +287,13 @@ class _State:
         w = self._way(pathway)
         if w is None or not lines:
             return None
-        if w.carrier == "conduit":
+        if _carrier(w) == "conduit":
             slug, size = _conduit_of(self.layout, pathway, self.conduits)
             c = conduit_fill.calculate(slug, size, lines)
             return c.fill_pct, c.limit_pct, None
-        tray = _TRAYS.get(w.carrier)
+        if _carrier(w) == "jhook":
+            return _hook_share(w, lines)
+        tray = _TRAYS.get(_carrier(w))
         if tray is None:
             return None
         r = tray_fill.calculate(self.standard, tray, w.width_mm, w.depth_mm, lines)
@@ -335,7 +362,8 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
     fill_limit_pct
         A project's own tray fill limit, in place of the standard's.
     conduits
-        Each conduit pathway's type and metric size, by name (``("pvc80", 35)``).
+        Each conduit pathway's type and metric size, by name (``("pvc80", 35)``), where its
+        product doesn't say.
     congestion_factor
         How much a run's fill adds to its cost (times its length); 0 for none.
     iterations
