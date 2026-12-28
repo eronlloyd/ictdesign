@@ -113,7 +113,7 @@ class Mdu:
         From floor to floor, how thick the floor is, and the corridor's ceiling height.
     floors_per_riser
         How many floors each riser tube cable serves.
-    spare
+    spare_pct
         The share of spare microducts in a riser tube cable, over those the homes need.
     jacket
         The jacket of every tube indoors: ``riser``, or ``plenum`` when the space over the corridor
@@ -131,7 +131,7 @@ class Mdu:
     slab_mm: float = 200.0
     ceiling_mm: float = 2440.0
     floors_per_riser: int = 2
-    spare: float = 0.15
+    spare_pct: float = 15.0
     jacket: str = "riser"
     cable_od_mm: float = 3.9
     fibers: int = 4
@@ -150,7 +150,7 @@ class Mdu:
 
     def _product(self, floors: int) -> Product:
         """The smallest tube cable for that many floors with the spares."""
-        needs = math.ceil(self.homes * floors * (1 + self.spare) - EPS)
+        needs = math.ceil(self.homes * floors * (1 + self.spare_pct / 100) - EPS)
         ways = sorted(w for j, w, m in INDOOR if j == self.jacket and m == SIZE and w > 1)
         fit = next((w for w in ways if w >= needs), None)
         if fit is None:
