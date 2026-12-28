@@ -87,7 +87,10 @@ List the markups on a PDF as a punch list, and write a report.
 | Argument | Description |
 |---|---|
 | `--json` | print JSON instead of text |
-| `file` | the marked-up PDF (- for standard input) |
+| `file` | the marked-up PDF (- for standard input) or an .xfdf file |
+| `--on` *ON* | the PDF that an .xfdf file's comments are on |
+| `--compare` | list what the .xfdf file and the PDF don't both have |
+| `--xfdf` *XFDF* | write the markups as XFDF, for another editor |
 | `--csv` *CSV* | write the punch list as CSV |
 | `--pdf` *PDF* | write a PDF report: key plans and crops |
 | `--crops` *CROPS* | write a PNG of each marked region |

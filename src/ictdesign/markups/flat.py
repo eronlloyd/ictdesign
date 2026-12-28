@@ -10,7 +10,8 @@ they take any other:
   PDF ictdesign wrote, which it writes the same every time. Each page is rendered from both
   files and compared; what differs is markup. This finds markups in any color.
 * **By color** (no ``clean``): reviewers mark up in color on drawings that are black and gray.
-  Saturated color on the page is taken as markup. A sheet drawn in color of its own needs the
+  Saturated color on the page is taken as markup, and so is a filled patch of highlighter
+  yellow, however pale. A sheet drawn in color of its own needs the
   clean copy.
 
 Either way the pixels found are grouped into regions (pieces within ``gap_mm`` of each other
@@ -35,6 +36,11 @@ from pathlib import Path
 from .read import Markup, MarkupError, _Frame, _numbers, _open, _pdfium, _pypdf
 
 __all__ = ["find_flattened", "flatten"]
+
+# What a highlighter leaves on white paper, found by its color
+HIGHLIGHT_HUE_DEG = (50, 70)  # yellow
+HIGHLIGHT_SATURATION = 0.3  # a room tinted for its use on a plan is paler
+HIGHLIGHT_FILLED = 0.6  # of its box: the drawing under it takes some away
 
 
 def _matrix_mul(a, b):
@@ -141,6 +147,27 @@ def _mask(image, clean_image, *, threshold: int, saturation: float):
     return ImageChops.multiply(s_mask, v_mask).convert("1")
 
 
+def _highlighted(image, cell_px: int):
+    """A 1-bit image of the patches of pale yellow, as a see-through highlighter leaves: filled
+    ones only, so that a thin yellow line or a smudge in a scan isn't one."""
+    from PIL import Image, ImageChops
+
+    h, s, v = image.convert("RGB").convert("HSV").split()
+    low, high = (round(d / 360 * 255) for d in HIGHLIGHT_HUE_DEG)
+    pale = ImageChops.multiply(
+        h.point(lambda x: 255 if low <= x <= high else 0),
+        ImageChops.multiply(s.point(lambda x: 255 if x >= HIGHLIGHT_SATURATION * 255 else 0),
+                            v.point(lambda x: 255 if x >= 230 else 0)))  # fmt: skip
+    out = Image.new("L", image.size, 0)
+    for box in _regions(pale.convert("1"), cell_px, 1):
+        patch = pale.crop(box)
+        if min(patch.size) >= 2 * cell_px and (
+            patch.histogram()[255] >= HIGHLIGHT_FILLED * patch.width * patch.height
+        ):
+            out.paste(patch, box[:2])
+    return out.convert("1")
+
+
 def _regions(mask, cell_px: int, gap_cells: int) -> list[tuple[int, int, int, int]]:
     """Boxes (x0, y0, x1, y1, in pixels) of the groups of set pixels: cells of ``cell_px``
     with any pixel set, joined when within ``gap_cells`` of each other."""
@@ -176,6 +203,12 @@ def _regions(mask, cell_px: int, gap_cells: int) -> list[tuple[int, int, int, in
                 boxes.append((box[0] + tight[0], box[1] + tight[1], box[0] + tight[2],
                               box[1] + tight[3]))  # fmt: skip
     return boxes
+
+
+def _together(a, b):
+    from PIL import ImageChops
+
+    return ImageChops.lighter(a.convert("L"), b.convert("L")).convert("1")
 
 
 def _any_cells(mask, cell_px: int, cols: int, rows: int) -> list[list[bool]]:
@@ -244,8 +277,9 @@ def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = N
 
     With ``clean``, the same set before markup, a region is where the page differs from it
     (by more than ``threshold`` of 255 in any channel); without, where the page is in color
-    (``saturation`` from 0 to 1). Pieces closer than ``gap_mm`` are one markup; regions
-    smaller than ``min_mm`` both ways are left out. ``dpi`` is the resolution compared.
+    (``saturation`` from 0 to 1) or highlighted in yellow. Pieces closer than
+    ``gap_mm`` are one markup; regions smaller than ``min_mm`` both ways are left
+    out. ``dpi`` is the resolution compared.
     ``pages`` (from 0) limits the search. Markups that are still annotations are not drawn
     in the comparison, so only flattened ones are found. Needs ``ictdesign[markups]``.
 
@@ -308,6 +342,8 @@ def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = N
                     raise MarkupError(f"Page {i + 1} of the clean copy is another size.")
             mask = _mask(image, clean_image, threshold=threshold, saturation=saturation)
             cell = max(1, round(px_mm * 1.0))
+            if clean_image is None:
+                mask = _together(mask, _highlighted(image, cell))
             boxes = _regions(mask, cell, max(1, round(gap_mm * px_mm / cell)))
             texts = _texts(reader.pages[i], frame)
             clean_texts = set()
