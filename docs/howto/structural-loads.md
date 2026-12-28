@@ -1,5 +1,5 @@
 ---
-index: 147
+index: 148
 group: "Spaces and data halls"
 summary: "what a planned hall puts on its floor and roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural engineer's ratings or assumed ones."
 ---
