@@ -38,6 +38,7 @@ from . import __version__
 from .precision import fmt
 
 PASS, FAIL, USAGE = 0, 1, 2
+_SHOWN = 10  # as many changes as hall-ifc prints
 
 
 class InputError(Exception):
@@ -797,6 +798,67 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
     return data, "\n".join([text, *(f"Note: {n}" for n in data["notes"])])
 
 
+# --- hall-ifc -----------------------------------------------------------------------------------
+
+
+def _layout(path: str, stdin: TextIO):
+    from .serialize import SerializationError, loads
+    from .spaces.floor import Layout
+
+    try:
+        layout = loads(_read(path, stdin))
+    except (SerializationError, ValueError) as e:
+        raise InputError(f"{path} is not a layout: {e}") from None
+    if not isinstance(layout, Layout):
+        raise InputError(f"{path} is a {type(layout).__name__}, not a layout, such as the "
+                         "layout-1.json that hall-plan writes")  # fmt: skip
+    return layout
+
+
+def cmd_hall_ifc(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from dataclasses import asdict
+
+    from .errors import ICTDesignError
+    from .ifc.beside import change_counts, change_rows, part_changes, write_ifc_beside
+
+    if args.changes and not args.since:
+        raise InputError("--changes lists what changed since a layout: give that one with --since")
+    layout = _layout(args.layout, stdin)
+    since = _layout(args.since, stdin) if args.since else None
+    if not Path(args.building).is_file():
+        raise InputError(f"cannot read {args.building}: no such file")
+    try:
+        host = write_ifc_beside(layout, args.out, args.building, story=args.story,
+                                scope=args.scope, schema=args.schema or "", since=since,
+                                issued=args.date, notice=args.notice)  # fmt: skip
+        changes = part_changes(since, layout, host.scope) if since is not None else []
+    except (ICTDesignError, ValueError, OSError) as e:
+        raise InputError(str(e)) from None
+    files = [args.out]
+    on = f"{host.story.name}, {host.space}" if host.space else host.story.name
+    text = (f"{_count(len(layout.racks), 'cabinet')} and {_count(len(layout.pathways), 'pathway')} "
+            f"on {on} of {host.file}")  # fmt: skip
+    if since is not None:
+        counts = [f"{part}, {kind}: {n:,}" for (part, kind), n in change_counts(changes).items()]
+        text += f"\nSince {args.since}: " + ("; ".join(counts) or "no changes")
+        if changes:
+            text += "\n" + _table([(c.kind, c.message, c.global_id) for c in changes[:_SHOWN]],
+                                  ("Change", "What changed", "GlobalId"))  # fmt: skip
+        if len(changes) > _SHOWN:
+            text += f"\n{len(changes) - _SHOWN:,} more lines: --changes writes them all"
+    if args.changes:
+        table = io.StringIO()
+        csv.writer(table, lineterminator="\n").writerows(change_rows(changes))
+        _write(args.changes, table.getvalue().encode())
+        files.append(args.changes)
+    data = {"building": host.file, "story": host.story.name, "space": host.space,
+            "scope": host.scope, "cabinets": len(layout.racks), "pathways": len(layout.pathways),
+            "changes": None if since is None else [asdict(c) for c in changes],
+            "files": files}  # fmt: skip
+    _emit(out, data, args.json, f"{text}\nWritten: {', '.join(files)}")
+    return PASS
+
+
 # --- hall-score ---------------------------------------------------------------------------------
 
 
@@ -1483,6 +1545,30 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--example", metavar="FOLDER",
                    help="write an example hall and its rules there, to start from")  # fmt: skip
     p.set_defaults(run=cmd_hall_plan)
+
+    p = command("hall-ifc", "Write a hall's layout as an IFC file that lies on the architect's.")
+    p.add_argument("layout", help="the layout, JSON, as hall-plan writes it")
+    p.add_argument(
+        "--building",
+        required=True,
+        metavar="FILE",
+        help="the architect's IFC file that the hall was read from; it is only read",
+    )
+    p.add_argument("-o", "--out", required=True, metavar="FILE", help="the IFC file to write")
+    p.add_argument("--since", metavar="LAYOUT",
+                   help="the layout as it was last issued, JSON: say what changed, and mark it in "
+                   "the model")  # fmt: skip
+    p.add_argument("--changes", metavar="FILE", help="with --since, write the changes, CSV")
+    p.add_argument("--story", metavar="NAME", help="the story it is on, by name or GlobalId "
+                   "(default: the one its room is on)")  # fmt: skip
+    p.add_argument("--scope", default="", metavar="GLOBALID",
+                   help="make its GlobalIds with this one and not the room's, for a second layout "
+                   "to open in the same room")  # fmt: skip
+    p.add_argument("--schema", choices=("IFC4", "IFC4X3_ADD2"),
+                   help="the IFC schema (default: the building's)")  # fmt: skip
+    p.add_argument("--date", metavar="YYYY-MM-DD", help="the date of issue (default: now)")
+    p.add_argument("--notice", default="", metavar="WORDS", help="a copyright notice of your own")
+    p.set_defaults(run=cmd_hall_ifc)
 
     p = command("hall-score", "Say what a hall's layout yields, or compare two layouts.")
     p.add_argument("halls", nargs="+", metavar="hall",

@@ -113,8 +113,8 @@ stay as they were. Name each one:
 ```
 
 A hall keeps its place in the building. The second hall's racks start 48 m east, where the
-architect has the room, so an IFC export of each layout (`write_ifc`) lines up with the building's
-model and with the other hall:
+architect has the room, so each layout [written beside the building's model](hall-ifc.md)
+lines up with it and with the other hall:
 
 ```pycon
 >>> second = building.crop("Data hall 2")

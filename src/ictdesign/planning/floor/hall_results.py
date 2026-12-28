@@ -230,7 +230,8 @@ def results(hall: HallFile, rules: RuleSet, found: Found,
         notes += _too_short(best.cabling, hall.stock_lengths())
         notes += billed.notes() if billed else []
         paths = diverse_paths(best.cabling)
-        notes += [_apart(x) for x in paths]
+        limited = any(r.measure == "shared_tray_m" for r in rules.limits)
+        notes += [_apart(x, limited=limited) for x in paths]
         notes += _closed(hall, rules, closed)
         notes += _racked(made)
         notes += _distribution(best.plan)
@@ -535,8 +536,9 @@ def _shared(x: SharedPaths) -> dict[str, Any]:
             "cut_off": list(x.cut_off)}  # fmt: skip
 
 
-def _apart(x: SharedPaths) -> str:
-    """Whether two MDAs' trunks run apart, in one note."""
+def _apart(x: SharedPaths, *, limited: bool) -> str:
+    """Whether two MDAs' trunks run apart, in one note. Where no rule has ``limited`` the tray they
+    share, it says that diverse paths are a preference."""
     if x.diverse:
         return f"the trunks of {x.a} and {x.b} share no tray and no main corridor."
     if not (x.a_trunks and x.b_trunks):
@@ -549,7 +551,9 @@ def _apart(x: SharedPaths) -> str:
         lost = f"Losing one tray or fitting can take a pod off both: {_and(x.cut_off)}."
     else:
         lost = "No pod loses both to one tray or fitting."
-    return f"the trunks of {x.a} and {x.b} share {_and(what)}. {lost}"
+    wish = "" if limited else (" Diverse paths are preferred; the hall's availability requirement "
+                               "says whether they are required.")  # fmt: skip
+    return f"the trunks of {x.a} and {x.b} share {_and(what)}. {lost}{wish}"
 
 
 def _and(names: Iterable[str]) -> str:

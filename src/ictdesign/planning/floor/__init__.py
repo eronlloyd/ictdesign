@@ -41,6 +41,8 @@ and compares what they do to the trays, and ``planning.floor.cable_bom`` counts 
 by stock length. ``planning.floor.pod_bridges`` suggests a cable bridge, an optional accessory,
 where busy flows cross in the trays, and ``planning.floor.diverse_paths`` checks that the trunks of
 two MDAs run apart.
+``planning.floor.floor_use`` splits the floor by what it is used for, and says how much longer a
+room must be to hold more pods.
 ``planning.floor.overhead`` cuts through a row to show what hangs over it, measures the clear
 heights and checks what runs into what.
 ``planning.floor.walks`` measures the walk to the nearest door, and ``planning.floor.open_floor``

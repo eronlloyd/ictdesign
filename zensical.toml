@@ -131,6 +131,7 @@ nav = [
         { "Fit a cage onto an existing raised floor" = "howto/raised-floor-retrofit.md" },
         { "Check that two MDAs' trunks run apart" = "howto/diverse-trunks.md" },
         { "Check a hall's structural loads" = "howto/structural-loads.md" },
+        { "Give a hall's layout back to the architect" = "howto/hall-ifc.md" },
         { "See what hangs over a row" = "howto/overhead-section.md" },
         { "Plan the services and the schedule of a small telecom building" = "howto/small-building.md" },
         { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
@@ -456,6 +457,7 @@ nav = [
       { "planning.floor.doors" = "reference/planning/floor/doors.md" },
       { "planning.floor.equipment" = "reference/planning/floor/equipment.md" },
       { "planning.floor.fabrics" = "reference/planning/floor/fabrics.md" },
+      { "planning.floor.floor_use" = "reference/planning/floor/floor_use.md" },
       { "planning.floor.hall_file" = "reference/planning/floor/hall_file.md" },
       { "planning.floor.hall_results" = "reference/planning/floor/hall_results.md" },
       { "planning.floor.hall_wifi" = "reference/planning/floor/hall_wifi.md" },
@@ -668,6 +670,7 @@ nav = [
     ] },
     { "IFC models" = [
       "reference/ifc/index.md",
+      { "ifc.beside" = "reference/ifc/beside.md" },
       { "ifc.fire" = "reference/ifc/fire.md" },
       { "ifc.furniture" = "reference/ifc/furniture.md" },
       { "ifc.guid" = "reference/ifc/guid.md" },
