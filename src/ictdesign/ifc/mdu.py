@@ -28,7 +28,8 @@ STEEL, COUPLER = "#ced4da", "#212529"
 
 
 def mdu_elements(mdu: Mdu, *, homes: Collection[str] | None = None, slabs: bool = True,
-                 boards: str = "", schema: str = "IFC4") -> list[Element]:  # fmt: skip
+                 boards: str = "", lines_mm: float = 0.0,
+                 schema: str = "IFC4") -> list[Element]:  # fmt: skip
     """The parts of the building, to add to a model's ``elements``.
 
     Parameters
@@ -41,6 +42,8 @@ def mdu_elements(mdu: Mdu, *, homes: Collection[str] | None = None, slabs: bool 
         Whether to draw the floors.
     boards
         The sides of the partitions that are closed, as ``framing_elements`` takes them.
+    lines_mm
+        Draw the tubes as plain lines this wide instead, for a view of the whole building.
     schema
         The IFC schema.
 
@@ -72,7 +75,7 @@ def mdu_elements(mdu: Mdu, *, homes: Collection[str] | None = None, slabs: bool 
                  (HUB_TOP_MM - tall, HUB_TOP_MM)), 2, ()),), STEEL)  # fmt: skip
     for box in mdu.boxes:
         add(f"box:{box.name}", "IfcJunctionBox", "DATA", box.name, _open_box(box), STEEL)
-    out += tube_elements(mdu.runs, schema)
+    out += tube_elements(mdu.runs, schema, lines_mm=lines_mm)
     for run in mdu.runs:
         if run.name.startswith("D-"):
             x, y, z = run.points[0]

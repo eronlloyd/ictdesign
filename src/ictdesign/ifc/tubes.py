@@ -36,10 +36,12 @@ from .model import Element, Geometry
 __all__ = ["tube_elements"]
 
 SIDES = 12  # of a microduct drawn round, and of a round corner of an oversheath
+LINE = "#d9480f"  # the color of a run drawn as a line
 STUB_MM = 40.0  # how much of a cut microduct shows at the far end of an opening: ours
 
 
-def tube_elements(runs: Iterable[TubeRun], schema: str = "IFC4") -> list[Element]:
+def tube_elements(runs: Iterable[TubeRun], schema: str = "IFC4", *,
+                  lines_mm: float = 0.0) -> list[Element]:  # fmt: skip
     """The parts of tube cables and microducts, to add to a model's ``elements``.
 
     Parameters
@@ -48,15 +50,23 @@ def tube_elements(runs: Iterable[TubeRun], schema: str = "IFC4") -> list[Element
         The runs (``pathways.tube_runs``), with the microducts that leave them.
     schema
         The IFC schema.
+    lines_mm
+        Draw each run as one plain line this wide in a strong color instead, for a view of a whole
+        building, where its shape and its color don't show.
 
     Returns
     -------
     list[Element]
-        An assembly for each tube cable, with its oversheath and the microducts that show; a part
-        for each microduct by itself.
+        The oversheath of each tube cable and the microducts that show; a part for each microduct
+        by itself.
     """
     out: list[Element] = []
     for run in runs:
+        if lines_mm:
+            path = tuple((round(x, 3), round(-y, 3), round(z, 3)) for x, y, z in centerline(run))
+            shape = Geometry("disk", radius=lines_mm / 2, path=path)
+            out.append(_part(f"tube:{run.name}", run.name, shape, LINE, schema))
+            continue
         out += _tube(run, schema) if run.product.kind == "md" else _cable(run, schema)
     return out
 

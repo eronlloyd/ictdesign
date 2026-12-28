@@ -49,7 +49,7 @@ __all__ = ["DistributionBox", "Mdu", "bom", "check", "distribution_box"]
 SIZE = "8.5-6"  # the only microduct with indoor jackets on file
 OPEN_MM = 420.0  # the oversheath taken off in a box
 APART_MM = 14.0  # from one drop to the next, side by side
-MOST_HOMES = 14  # what a box takes with every microduct turned round its own radius
+MOST_HOMES = 12  # what a box takes with every microduct turned round its own radius
 CLOSET_MM = 2400.0  # the closet's depth, at the corridor's end
 SIDE_MM = 70.0  # from the side of a box to the riser opened in it
 FRONT_MM = 36.0  # how far in front of its riser a microduct crosses the box
@@ -146,7 +146,7 @@ class Mdu:
             raise BlownFiberError("There is no room over the corridor ceiling: raise the floors.")
         if self.home_wide_mm < PARTITION_MM or self.home_deep_mm < PARTITION_MM + 500:
             raise BlownFiberError("The homes are too small for the partition with the outlet.")
-        self._product(1)  # refuses more homes than a tube cable can hold
+        self._product(min(self.floors_per_riser, self.floors))  # refuses more than it can hold
 
     def _product(self, floors: int) -> Product:
         """The smallest tube cable for that many floors with the spares."""

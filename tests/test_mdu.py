@@ -44,7 +44,7 @@ def test_the_length_to_a_home_by_hand():
 
 @pytest.mark.parametrize("change", [
     {"floors": 1}, {"floors": 5}, {"floors": 8}, {"homes": 10, "floors": 5}, {"homes": 2},
-    {"homes": 14, "floors_per_riser": 1}, {"jacket": "plenum"}, {"floors": 6, "homes": 6,
+    {"homes": 12, "floors_per_riser": 1}, {"jacket": "plenum"}, {"floors": 6, "homes": 6,
                                                                 "floors_per_riser": 3},
 ])  # fmt: skip
 def test_other_buildings_work_too(change):
@@ -54,7 +54,8 @@ def test_other_buildings_work_too(change):
 
 
 @pytest.mark.parametrize(("change", "said"), [
-    ({"homes": 12}, "don't fit"), ({"homes": 16}, "14 microducts"), ({"homes": 7}, "even number"), ({"story_mm": 2700}, "no room"),
+    ({"homes": 12}, "don't fit"), ({"homes": 16}, "12 microducts"),
+    ({"homes": 7}, "even number"), ({"story_mm": 2700}, "no room"),
     ({"home_wide_mm": 2000}, "too small"), ({"jacket": "hdpe"}, "at most"),
 ])  # fmt: skip
 def test_a_building_that_wont_work_is_refused(change, said):
@@ -106,3 +107,9 @@ def test_the_model_has_a_part_for_everything():
     assert sum(p.ifc_class == "IfcCovering" for p in parts) == 2 * 8
     only = mdu_elements(small, homes=("101",), slabs=False)
     assert {p.name.split(",")[0] for p in only if p.key.startswith("framing")} == {"Partition 101"}
+
+
+def test_a_whole_building_is_drawn_with_plain_lines():
+    tubes = [p for p in mdu_elements(BUILDING, homes=(), lines_mm=40) if p.key.startswith("tube:")]
+    assert len(tubes) == len(BUILDING.runs)
+    assert {(p.geometry[0].kind, p.geometry[0].radius) for p in tubes} == {("disk", 20)}
