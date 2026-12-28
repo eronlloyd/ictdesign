@@ -56,6 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable, Plant
     from ..draw.styles import StyleSheet
     from ..pathways.components import Component
+    from ..pathways.trapezes import Trapeze
     from ..spaces.floor import Keepout, Layout, PlacedRack
     from ..spaces.raised_floor import RaisedFloor
     from ..spaces.raised_floor_bonding import BondingGrid
@@ -1046,9 +1047,9 @@ def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
     return ((-h, -h), (h, -h), (h, -h + t), (-h + t, -h + t), (-h + t, h), (-h, h))
 
 
-def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
-                      ) -> tuple[list[ElementType], list[Element],
-                                 list[tuple[str, str]]]:  # fmt: skip
+def _pathway_elements(layout: Layout, schema: str, detail: str = "usual",
+                      hung: Sequence[Trapeze] | None = None) -> tuple[
+                          list[ElementType], list[Element], list[tuple[str, str]]]:  # fmt: skip
     from ..pathways.components import components
 
     parts = components(layout)
@@ -1086,6 +1087,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
 
     style = {"telecom": "telecom-carrier", "power": "power-carrier"}
     design = {w.name: _design(w) for w in layout.pathways}
+    held = {h.key for t in hung or () for h in t.holds}
     member_of = _named_systems(layout)
     for c in parts:
         system = "system:electrical" if c.service == "power" else "system:communication"
@@ -1178,7 +1180,8 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
                                ports=rports, systems=(system, *named)))  # fmt: skip
         elif c.kind == "support":
-            out += _support(c, schema)
+            if c.key not in held:
+                out += _support(c, schema)
         elif c.kind == "riser-support":
             out += _riser_support(c, schema)
         elif c.kind == "jhook":
@@ -1199,6 +1202,9 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
                                             ("Service", _label(c.service))),
                                       design[c.pathway]),
                                systems=(system, *named)))  # fmt: skip
+    of = {c.key: c for c in parts}
+    for t in hung or ():
+        out += _trapeze(t, [of[h.key] for h in t.holds if h.key in of], schema)
     connections = []
     for ks in ends.values():
         ks = sorted(ks)
@@ -1206,7 +1212,7 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
             connections += [(ks[0], k) for k in ks[1:2]] + [
                 (ks[i], ks[i + 1]) for i in range(2, len(ks) - 1, 2)
             ]
-    return list(types.values()), _with_parts(layout, parts, out, schema), connections
+    return list(types.values()), _with_parts(layout, parts, out, schema, hung), connections
 
 
 # Accessories the export already writes as parts with their own shape (a trapeze's strut and
@@ -1214,18 +1220,23 @@ def _pathway_elements(layout: Layout, schema: str, detail: str = "usual"
 _DRAWN_PARTS = {"support": ("strut", "rod")}
 
 
-def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
-                schema: str) -> list[Element]:  # fmt: skip
+def _with_parts(layout: Layout, parts: list[Component], out: list[Element], schema: str,
+                hung: Sequence[Trapeze] | None = None) -> list[Element]:  # fmt: skip
     """Each pathway piece with what it is made of (``pathways.assemblies``, #519): its
     assembly type in ``ICT_Assembly``, its accessories (splice kits, hold-down clips) as
     ``IfcDiscreteAccessory`` parts aggregated under it at its placement, and its hardware
     (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements. A conduit's end
-    fittings go under the length they end; its pull boxes are ``IfcJunctionBox``es."""
+    fittings go under the length they end; its pull boxes are ``IfcJunctionBox``es. What holds a
+    pathway to one of the trapezes ``hung`` goes under that trapeze."""
     from ..parts.assembly import Composite, explode
     from ..pathways.assemblies import occurrences
 
-    occ = {o.key: o for o in occurrences(layout, parts)}
-    kinds = {c.key: c.kind for c in parts}
+    occ = {o.key: o for o in occurrences(layout, parts, hung=hung)}
+    kinds = {c.key: c.kind for c in parts} | {t.frame.name: "support" for t in hung or ()}
+    clips = {t.frame.name: [replace(p, key=f"{t.frame.name}/{h.pathway}-{p.key.rpartition('/')[2]}")
+                            for h in t.holds for p in explode(occ[h.key])[1:]]
+             for t in hung or ()}  # fmt: skip
+    made_as = {t.frame.name: _trapeze_type(t) for t in hung or ()}
     fitted: dict[str, list] = {}  # a conduit length's key -> the ends on it
     for end in occ.values():
         if end.key.startswith("conduit-end:"):
@@ -1243,7 +1254,8 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
         skip = _DRAWN_PARTS.get(kinds.get(e.key, ""), ())
         hardware: dict[str, float] = {}
         accessories = []
-        for p in [*explode(o)[1:], *_end_parts(e.key, fitted.get(e.key, ()))]:
+        for p in [*explode(o)[1:], *_end_parts(e.key, fitted.get(e.key, ())),
+                  *clips.get(e.key, ())]:  # fmt: skip
             if isinstance(p.type, Composite):
                 continue
             level = p.type.level
@@ -1251,8 +1263,9 @@ def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
                 hardware[p.type.slug] = hardware.get(p.type.slug, 0) + p.quantity
             elif level == "accessory" and p.type.kind not in skip:
                 accessories.append(p)
-        psets = [_pset("ICT_Assembly", ("AssemblyType", ("IfcIdentifier", o.type.slug)),
-                       ("AssemblyName", _label(o.type.name)))]  # fmt: skip
+        slug, name = made_as.get(e.key) or (o.type.slug, o.type.name)
+        psets = [_pset("ICT_Assembly", ("AssemblyType", ("IfcIdentifier", slug)),
+                       ("AssemblyName", _label(name)))]  # fmt: skip
         if hardware:
             psets.append(
                 _pset(
@@ -1555,6 +1568,53 @@ _DEVICE = {"patching": ("IfcCommunicationsAppliance", "USERDEFINED", "PATCHPANEL
            "cable-management": ("IfcCableCarrierSegment", "USERDEFINED", "CABLEMANAGER"),
            "blank": ("IfcBuildingElementProxy", "USERDEFINED", "BLANKPANEL"),
            "shelf": ("IfcFurniture", "SHELF", "")}  # fmt: skip
+
+
+def _trapeze_type(t: Trapeze) -> tuple[str, str]:
+    """The assembly type of a trapeze and its name: its tiers, its rods' size and its width."""
+    tiers, size = len(t.frame.members), t.frame.hangers[0].size
+    wide = f"{_r(max(m.length_mm for m in t.frame.members)):g}"
+    return (
+        f"generic:trapeze-{tiers}-tier-{size.replace('/', '-')}-{wide}mm",
+        f"Trapeze, {tiers} {'tier' if tiers == 1 else 'tiers'}, {size} in rods, {wide} mm wide",
+    )
+
+
+def _trapeze(t: Trapeze, held: Sequence[Component], schema: str) -> list[Element]:
+    """A trapeze that holds one pathway or several: an assembly of a strut for each tier and its
+    rods, each of its own size."""
+    from ..supports.strut import rod
+
+    turn = math.radians(t.at.rotation_deg)  # the frame's x runs across the pathways
+    ax = _dir(math.cos(turn), -math.sin(turn))
+    origin = _xyz(t.at.x_mm, t.at.y_mm, min(m.z_mm for m in t.frame.members))
+    parts = []
+    for m in t.frame.members:
+        sec = m.section
+        parts.append((m.name, "Strut channel", Geometry("box", (
+            _r(min(m.start[0], m.end[0])), _r(-sec.width_mm / 2), _r(m.underside_mm - origin[2]),
+            _r(m.length_mm), _r(sec.width_mm), _r(sec.height_mm)))))  # fmt: skip
+    for h in t.frame.hangers:
+        r = rod(h.size)
+        d = r.diameter_mm
+        parts.append((h.name, r.name, Geometry("box", (
+            _r(h.x_mm - d / 2), _r(-d / 2), _r(h.bottom_mm - origin[2]), _r(d), _r(d),
+            _r(h.length_mm)))))  # fmt: skip
+    ways = list(dict.fromkeys(h.pathway for h in t.holds))
+    runs = tuple(dict.fromkeys(c.key.rsplit(":support:", 1)[0] for c in held))
+    p, o = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", object_type="")
+    name = ways[0] if len(ways) == 1 else f"{ways[0]} and {len(ways) - 1} more"
+    out = [Element(t.frame.name, "IfcElementAssembly", p, o, f"Trapeze support, {name}", origin, ax,
+                   psets=(_pset("ICT_Support", ("Mount", _label("trapeze")),
+                                ("Pathway", ("IfcText", ", ".join(ways))),
+                                ("Holds", ("IfcText", " ".join(map(global_id, runs)))),
+                                ("SupportSpan", ("IfcPositiveLengthMeasure", _r(min(
+                                    c.product.span_m for c in held) * 1000)))),),
+                   supports=runs)]  # fmt: skip
+    mp, mo = resolve(schema, "IfcMember", "MEMBER", object_type="")
+    return out + [Element(f"{t.frame.name}:{k}", "IfcMember", mp, mo, label, origin, ax,
+                          geometry=(g,), style="support", parent=t.frame.name)
+                  for k, label, g in parts]  # fmt: skip
 
 
 def _riser_support(c: Component, schema: str) -> list[Element]:
@@ -2381,6 +2441,7 @@ def ifc_model(
     bonding: bool = False,
     raised_floor: RaisedFloor | None = None,
     bonding_grid: BondingGrid | None = None,
+    hung: Iterable[Trapeze] | None = None,
 ) -> IfcModel:
     """The IFC model of a layout and, when given, the plant of its devices and cables.
 
@@ -2410,6 +2471,9 @@ def ifc_model(
         (``ifc.raised``); that of ``bonding_grid`` when left out.
     bonding_grid
         The bonding grid under that floor (``spaces.raised_floor_bonding``).
+    hung
+        The trapezes to draw in place of one for each pathway's support, such as those
+        ``pathways.trapezes.fit_trapezes`` or ``PowerCooling.supports`` picks.
 
     Returns
     -------
@@ -2443,7 +2507,9 @@ def ifc_model(
                            ("Level", ("IfcInteger", fl.level)
                                      if fl.level is not None else None)),)  # fmt: skip
     m.spaces = _space_elements(layout, schema, detail)
-    ptypes, pelems, pconns = _pathway_elements(layout, schema, detail)
+    ptypes, pelems, pconns = _pathway_elements(
+        layout, schema, detail, None if hung is None else list(hung)
+    )
     m.connections += pconns
     rtypes, relems, where = _rack_elements(layout, schema)
     m.types = ptypes + rtypes
@@ -2572,9 +2638,11 @@ def _collections(layout: Layout, elements: list[Element]) -> list[Group]:
         if p.group and rack_key(layout, p) in there:
             rows.setdefault(p.group.name, []).append(rack_key(layout, p))
     ways: dict[str, list[str]] = {}
+    # a trapeze that holds several pathways is the first one's too
     for c in components(layout):
-        if c.key in there:
-            ways.setdefault(c.pathway, []).append(c.key)
+        for key in (c.key, f"trapeze:{c.key}"):
+            if key in there:
+                ways.setdefault(c.pathway, []).append(key)
     return [Group(row_key(n), n, tuple(keys), "RACKGROUP") for n, keys in rows.items()] + [
         Group(pathway_key(w), w.name, tuple(ways[w.name]), "PATHWAY")
         for w in layout.pathways if w.name in ways]  # fmt: skip

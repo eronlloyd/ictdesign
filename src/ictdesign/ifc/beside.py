@@ -54,6 +54,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
     from ..cabling.connections import Plant
     from ..draw.styles import StyleSheet
+    from ..pathways.trapezes import Trapeze
     from ..spaces.floor import Layout, Space
     from ..spaces.layout_changes import LayoutChange
     from ..spaces.raised_floor import RaisedFloor
@@ -409,6 +410,7 @@ def beside_model(
     detail: str = "usual",
     raised_floor: RaisedFloor | None = None,
     bonding_grid: BondingGrid | None = None,
+    hung: Iterable[Trapeze] | None = None,
 ) -> IfcModel:
     """The parts of a layout that are not in the architect's model, on the architect's story.
 
@@ -431,6 +433,8 @@ def beside_model(
         The raised floor under it, when that is yours and not the architect's.
     bonding_grid
         The bonding grid under that floor.
+    hung
+        The trapezes to draw, as for ``ifc.model.ifc_model``.
 
     Returns
     -------
@@ -447,7 +451,7 @@ def beside_model(
     whole = ifc_model(layout, plant, schema=schema, project=layout.name or layout.floor.name,
                       site=host.site.name if host.site else "",
                       building=host.building.name if host.building else "", detail=detail,
-                      raised_floor=raised_floor, bonding_grid=bonding_grid)  # fmt: skip
+                      raised_floor=raised_floor, bonding_grid=bonding_grid, hung=hung)  # fmt: skip
     if not layout.spaces:  # the room that ifc_model makes of a floor that has none
         whole.spaces = []
     m = added_parts(whole)
@@ -587,6 +591,7 @@ def to_ifc_beside(
     style: StyleSheet | None = None,
     raised_floor: RaisedFloor | None = None,
     bonding_grid: BondingGrid | None = None,
+    hung: Iterable[Trapeze] | None = None,
 ) -> Any:
     """A layout as an ``ifcopenshell.file`` that lies on the architect's model.
 
@@ -623,6 +628,8 @@ def to_ifc_beside(
         The raised floor under it, when that is yours and not the architect's.
     bonding_grid
         The bonding grid under that floor.
+    hung
+        The trapezes to draw, as for ``ifc.model.ifc_model``.
 
     Returns
     -------
@@ -641,7 +648,7 @@ def to_ifc_beside(
     host = building if isinstance(building, Host) else host_of(building, layout, story=story,
                                                                scope=scope)  # fmt: skip
     m = beside_model(layout, host, plant, schema=schema, since=since, detail=detail,
-                     raised_floor=raised_floor, bonding_grid=bonding_grid)  # fmt: skip
+                     raised_floor=raised_floor, bonding_grid=bonding_grid, hung=hung)  # fmt: skip
     f = model_to_ifc(m, issued=issued, author=author, organization=organization, notice=notice,
                      style=style)  # fmt: skip
     _put(f, host)
