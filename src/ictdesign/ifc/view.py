@@ -253,8 +253,10 @@ def _paint(d: Drawing, piece: Piece, face: Surface, fill: str, edge: str, look: 
         d.add(Polygon(tuple((x, y) for x, y, _ in face.outline), fill=fill, stroke=edge,
                       width=1.0, style=look))  # fmt: skip
         return
-    d.add(*(Polygon(p, fill=fill, stroke=None, style=look) for p in piece.parts))
-    if not look:  # a line of the fill's color closes the hairline of a cut; it would show in glass
+    all_of_it = bool(piece.loop) and (piece.whole or not look)  # glass would be painted twice
+    fills = (piece.loop,) if all_of_it else piece.parts
+    d.add(*(Polygon(p, fill=fill, stroke=None, style=look) for p in fills))
+    if not look and not all_of_it:  # a line of the fill's color closes the hairline of a cut
         d.add(*(Polyline(cut, stroke=fill, width=w) for cut, w in _seams(piece, seam)))
     d.add(*(Polyline(ends, stroke=edge, width=1.0) for ends in piece.edges))
 

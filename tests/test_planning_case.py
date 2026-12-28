@@ -70,6 +70,16 @@ def test_bad_cases_say_why(text, match):
         run(loads(text))
 
 
+def test_a_hall_past_its_reference_architecture_says_so():
+    text = SMALL.replace("sus = 1", "sus = 32")
+    network = run(loads(text)).chosen.plan.profile("network")
+    assert "larger than its reference architecture" in network.fibers.source
+    study = run(loads(SMALL.replace("sus = 1", "sus = 300")))
+    assert "too many for three tiers" in study.options[0].error
+    small = run(loads(SMALL)).chosen.plan.profile("network")
+    assert "larger than" not in small.fibers.source
+
+
 def test_nothing_feasible_has_no_choice():
     s = run(loads("[requirement]\nname='x'\nsus=4\nutility_kw=100\n[study]\nfit=false\n"))
     assert s.chosen is None and not s.failures

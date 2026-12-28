@@ -98,9 +98,16 @@ package covers.
 - [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
   conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
   routed from end to end and each pathway held to its own limit.
+- [Plan blown fiber through microducts](blown-fiber.md): blown fiber through microducts: a tube
+  cable chosen by the space it runs in, laid in a tray like any cable, paths followed through
+  couplers from end to end, each cable checked in its tube, and the spares and parts counted.
 - [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
   points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
   put in a table, and flagged where it is over the limit. The same for one cable.
+- [Put a microduct in every home of an apartment building](mdu-microducts.md): microducts through an
+  apartment building: riser tube cables opened on each floor, a tube through the open framing to
+  every home, the holes in the studs checked, and one home's fiber replaced after the walls are
+  closed
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.

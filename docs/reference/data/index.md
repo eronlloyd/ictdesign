@@ -63,7 +63,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`devices.toml`](devices.md) | device_type | 9 |  |
 | [`dressing.toml`](dressing.md) | rule | 7 |  |
 | [`drops.toml`](drops.md) | rule, media_cable | 6 |  |
-| [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
+| [`duraline.toml`](duraline.md) | microduct, round, indoor, flat, flex | 107 |  |
 | [`enclosures.toml`](enclosures.md) | enclosure, rule | 8 |  |
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
@@ -76,6 +76,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fitted_racks.toml`](fitted_racks.md) | rack, option, place, module, patch | 18 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
+| [`framing.toml`](framing.md) | stud, box, rule | 10 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
 | [`glossary.toml`](glossary.md) | term | 29 |  |
 | [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 96 |  |
@@ -94,6 +95,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`manager_fill.toml`](manager_fill.md) | fill | 7 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
+| [`microducts.toml`](microducts.md) | space, arrangement, look, part, box | 24 |  |
 | [`microtrench_cover.toml`](microtrench_cover.md) | cover | 2 |  |
 | [`module_bays.toml`](module_bays.md) | module, bay, chassis, chassis_bay | 38 |  |
 | [`modules.toml`](modules.md) | module | 6 | provisional |
