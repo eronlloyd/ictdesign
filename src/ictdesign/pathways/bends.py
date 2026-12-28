@@ -512,7 +512,7 @@ def _label(drawing: Drawing, text: str, line: Sequence[tuple[Point3, Point3]], *
     on the drawing."""
     from ..draw import Line, Rect, Text
     from ..draw._clear import outlines
-    from ..draw.labels import _box, _ring
+    from ..draw.labels import text_box
     from ..draw.text import text_width
 
     if not line:
@@ -535,7 +535,8 @@ def _label(drawing: Drawing, text: str, line: Sequence[tuple[Point3, Point3]], *
     taken = [box for e in drawn for box in _clear_of(e, text_mm)]
     for it in drawing.items:
         if isinstance(it, Text) and it.text:
-            taken.append(_box(_ring(it)))
+            xs, ys = zip(*text_box(it), strict=True)
+            taken.append((min(xs), min(ys), max(xs), max(ys)))
         elif isinstance(it, Rect) and it.layer == "bends":
             taken.append((it.x, it.y, it.x + it.w, it.y + it.h))
     wide = text_width(text, text_mm) + text_mm
