@@ -12,6 +12,14 @@ A rack rarely has one power figure:
 - **Peak**, for moments. The power supplies and their feeds have to ride through it. Cooling is sized for the
   steady load.
 
+!!! mep "MEP for ICT: the plate, the demand and the bill"
+
+    Switch data sheets print the size of the power supply, such as 2 × 3,000 W. That is the **nameplate**, and it says what the supply could give and not what the switch
+    draws. Add nameplates up and a network row looks two or three times as hungry as it is. What the equipment really draws at its worst is its **demand**.
+
+    Engineers also use **diversity**: not everything peaks at once, so the whole is less than the sum. That is true of an office. It is not true of a training cluster,
+    where all of the racks work on one job and rise and fall together. Say so when somebody proposes a diversity factor for GPU racks.
+
 Use one figure through the whole design and write down which it is. This guide uses 120 kW and tries 135 kW
 at the end of the page.
 
@@ -67,13 +75,24 @@ A pod is 32 GPU racks and 12 network racks:
 <!-- output: pod_load as pod-load.svg -->
 ![Bar chart of one pod's heat: the GPU racks give 3,840 kW, of which 3,264 to the coolant, and the network racks 192 kW, all to the air](images/pod-load.svg)
 
-Four megawatts in 44 cabinets. The network racks are a quarter of the cabinets, a twentieth of the load
+Four megawatts in 44 cabinets. Your part of it is small and awkward: the network racks are a quarter of the cabinets, a twentieth of the load
 and a quarter of the heat left to the air.
+
+## Your own racks
+
+The 16 kW is the one load in this guide that is yours to give. The other engineers can't guess it, and it decides more than its size suggests:
+
+- **All of it is air.** Few switches are liquid-cooled yet. A row of network racks needs airflow that the GPU rows don't.
+- **Optics count.** Hundreds of high-speed transceivers in one rack can draw as much as the switches around them. Add them from their data sheets.
+- **Direction counts.** Switches come with fans that blow either way. Order those whose intake is on the cold aisle, whichever side the ports are on.
+
+Give the electrical and mechanical engineers a table with one line for each kind of network rack: how many there are, their demand in kW, their cords and plugs, and their
+airflow direction.
 
 ## The hall
 
-Five of these pods, with cooling units in their rows, fit in the example hall. [The last
-page](price-in-pods.md) shows why five. `power_and_cooling` adds the load up, with the 74 kW that the pumps
+Five of these pods, with cooling units in their rows, fit in the example hall. [The page on
+their price](price-in-pods.md) shows why five. `power_and_cooling` adds the load up, with the 74 kW that the pumps
 of each cooling unit draw:
 
 ```pycon
@@ -129,7 +148,7 @@ In a spreadsheet, a missing rack is an empty cell that adds up to a plausible to
 | --- | --- | --- |
 | A GPU rack's load | 120 kW, nominal | The rack's maker, and the owner |
 | Its liquid share | 85 %; no maker states it | The rack's maker |
-| A network rack's load | 16 kW, a planning default | Network designer |
+| A network rack's load | 16 kW, a planning default | You |
 
 ## Sources
 

@@ -1,11 +1,12 @@
-"""The figure of the design guide *Power and cooling for a dense hall* that explains an idea rather
-than draws a design: the way one rack's energy takes, in as power and out as heat.
+"""The figures of the design guide *Power and cooling for a dense hall* that explain an idea rather
+than draw a design: the way one rack's energy takes, in as power and out as heat, and the two loops
+that carry the heat away.
 
     python examples/guides/power_cooling.py [out_dir]
 
-Writes ``energy-path.svg``, with its credit, notice and license in the file's metadata. The rack's
-load is a row of ``data/planning.toml``; the guide's other images are drawn by its own code blocks
-(``scripts/docs_outputs.py``).
+Writes ``energy-path.svg`` and ``two-loops.svg``, with their credit, notice and license in the
+files' metadata. The rack's load is a row of ``data/planning.toml``; the guide's other images are
+drawn by its own code blocks (``scripts/docs_outputs.py``).
 """
 
 import sys
@@ -72,7 +73,7 @@ def energy_path() -> Drawing:
             arrow(near, liquid_y + mid, 82, liquid_y + mid, LIQUID),
             arrow(middle, liquid_y + mid, 34, liquid_y + mid, LIQUID),
             arrow(rack_x, air_y + mid, 130, air_y + mid, AIR),
-            Line(near, air_y + mid, 65, air_y + mid, stroke=AIR, width=0.9, layer="cabling"),
+            Line(near, air_y + mid, 64.55, air_y + mid, stroke=AIR, width=0.9, layer="cabling"),
             arrow(65, air_y + mid, 65, liquid_y + BOX_H, AIR)]  # fmt: skip
     for y, kw, what, color in ((power_y, s.heat_kw, "power", POWER),
                                (liquid_y, s.liquid_kw, "liquid", LIQUID),
@@ -81,9 +82,36 @@ def energy_path() -> Drawing:
                 label(138, y + mid + 4, what, 2.7, color)]  # fmt: skip
     out += [label(0, power_y - 5, "In as power", 3.4, POWER, "start"),
             label(48, liquid_y - 5, "Out as heat", 3.4, INK, "start")]  # fmt: skip
-    height = foot + 4
+    return page(out, foot + 4, "The way one rack's energy takes")
+
+
+def two_loops() -> Drawing:
+    """The racks' coolant and the building's water, which meet only in the cooling unit."""
+    top, high = 12.0, 50.0
+    hot_y, cold_y = top + 12, top + high - 12
+    boxes = ((0.0, 36.0, "Outdoors", ("dry coolers", "or chillers")),
+             (72.0, 36.0, "Cooling unit", ("heat crosses here,", "the liquids don't mix")),
+             (144.0, 36.0, "Racks", ("cold plates", "on the chips")))  # fmt: skip
+    out: list = []
+    for x, w, head, lines in boxes:
+        out += [Rect(x, top, w, high, fill=PAPER, stroke=INK, width=0.45, rx=1.0,
+                     layer="equipment"),
+                label(x + w / 2, top + 23, head, 3.6)]  # fmt: skip
+        out += [label(x + w / 2, top + 29 + 4.5 * n, line, 2.7, MUTED)
+                for n, line in enumerate(lines)]  # fmt: skip
+    for x, name, warm, cool in ((36.0, "Building loop", 45, 35), (108.0, "Rack loop", 50, 40)):
+        mid_x = x + 18
+        out += [arrow(x + 36, hot_y, x, hot_y, AIR), arrow(x, cold_y, x + 36, cold_y, LIQUID),
+                label(mid_x, top - 5, name, 3.6),
+                label(mid_x, hot_y - 4, f"{warm} °C", 3.4, AIR),
+                label(mid_x, cold_y + 6, f"{cool} °C", 3.4, LIQUID)]  # fmt: skip
+    return page(out, top + high + 4, "Two loops that never mix")
+
+
+def page(out: list, height: float, title: str) -> Drawing:
+    """The figure on a white ground, with the notice under it."""
     d = Drawing(view=(-4, -4, WIDTH_MM + 8, height + 12), units="mm",
-                title="The way one rack's energy takes",
+                title=title,
                 layers=standard_layers("frame", "equipment", "cabling", "labels", "notes"),
                 stroke=0.3, font=3.2)  # fmt: skip
     d.add(Rect(-4, -4, WIDTH_MM + 8, height + 12, fill=OPEN, stroke=OPEN, layer="frame"), *out,
@@ -93,11 +121,11 @@ def energy_path() -> Drawing:
 
 
 def drawings() -> dict[str, Drawing]:
-    return {"energy-path.svg": energy_path()}
+    return {"energy-path.svg": energy_path(), "two-loops.svg": two_loops()}
 
 
 def files() -> dict[str, bytes]:
-    """The figure as an SVG file, with its metadata."""
+    """The figures as SVG files, with their metadata."""
     return {name: svg_file(d, metadata={
         "title": d.title, "creator": CREDIT, "publisher": CREDIT, "date": YEAR,
         "rights": notice(YEAR), "license": LICENSE_URL,
