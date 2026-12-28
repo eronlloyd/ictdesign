@@ -72,3 +72,15 @@ def test_a_pull_box_goes_with_the_section_it_is_on():
     run[2].move(dy_mm=500)
     assert [(b.x_mm, b.y_mm) for b in lay.pathway_items] == [(9000, 4500), (2000, 1000)]
     assert not [p for p in check(lay) if p.kind == "pull-box"]
+
+
+def test_a_site_s_duct_is_cut_the_same_way():
+    from ictdesign.pathways.underground import DuctRoute
+    from ictdesign.spaces.site import Site
+
+    site = Site("Campus", boundary=rect(0, 0, 200000, 100000))
+    site.pathways.append(DuctRoute("D-1", ((1000, 1000), (90000, 1000), (90000, 50000))))
+    ducts = ps.create(site, "D", ["D-1"])
+    picked = ducts.between((20000, 1000), (30000, 1000)).isolate()
+    assert [(s.start, s.end) for s in picked] == [((20000, 1000), (30000, 1000))]
+    assert ducts.pathway_names == ("D-1", "D-1~2", "D-1~3")
