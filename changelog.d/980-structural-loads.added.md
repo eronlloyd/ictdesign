@@ -6,4 +6,4 @@ a suspended slab or a raised floor, and lists every rating you don't give as ass
 it all on a floor plan, and `load_types` lists the other loads on a building by their ASCE 7 chapter. A
 `[structure]` table in a hall's file has `ictutils hall-plan` check them (`planning.floor.structure`). New
 data: `structural_loads.toml`. The how-to guide
-[Check a hall's structural loads](https://docs.ictdesign.dev/howto/structural-loads/) uses it (#980).
+[Check a hall's structural loads](https://www.ictdesign.dev/howto/structural-loads/) uses it (#980).

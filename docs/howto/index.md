@@ -106,7 +106,7 @@ package covers.
   couplers from end to end, each cable checked in its tube, and the spares and parts counted.
 - [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
   points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
-  and put in a table.
+  put in a table, and flagged where it is over the limit. The same for one cable.
 - [Put a microduct in every home of an apartment building](mdu-microducts.md): microducts through an
   apartment building: riser tube cables opened on each floor, a tube through the open framing to
   every home, the holes in the studs checked, and one home's fiber replaced after the walls are

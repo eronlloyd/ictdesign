@@ -16,7 +16,7 @@ cross every line at the same place. Two exact searches place them, under the siz
 ``row_plans`` runs both and ranks what they find. A place is a whole millimeter, and no place is
 skipped: when a plan is not found, there is none under these sizes. The searches take each line and
 row on its own terms; pods, trays and cables come after them. A how-to guide,
-[Fit rows of cabinets around a room's columns](https://docs.ictdesign.dev/howto/rows-around-columns/),
+[Fit rows of cabinets around a room's columns](https://www.ictdesign.dev/howto/rows-around-columns/),
 goes with it. ``planning.floor.mirror`` carries a plan into a second hall, and
 ``planning.floor.pods`` puts pods, MDAs and trays on it. When pods matter more than cabinets,
 ``planning.floor.pod_fit`` picks the rows.

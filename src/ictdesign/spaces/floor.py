@@ -510,6 +510,32 @@ class Pathway:
     foot_mm: float | None = None  # the height it rises from at its first point; None: level there
     upper: tuple[tuple[float, float], ...] = ()  # width and depth of tray tier 2 and up, in mm
 
+    def reversed(self) -> Pathway:
+        """This pathway drawn the other way: from its last point to its first.
+
+        It takes the same way through the room. Its sections are numbered from the other end, and
+        its stock lengths are laid from there.
+
+        Returns
+        -------
+        Pathway
+            The pathway.
+
+        Raises
+        ------
+        LayoutError
+            It rises from the floor (``foot_mm``), which it does at its first point.
+
+        Examples
+        --------
+        >>> Pathway("Row 1 tray", ((0, 0), (6000, 0), (6000, 2000))).reversed().points
+        ((6000, 2000), (6000, 0), (0, 0))
+        """
+        if self.foot_mm is not None:
+            raise LayoutError(f"{self.name} rises from {self.foot_mm:g} mm at its first point, "
+                              "so it can't be drawn from the other end.")  # fmt: skip
+        return replace(self, points=self.points[::-1], corner_radii_mm=self.corner_radii_mm[::-1])
+
     def tray_tier(self, number: int) -> Pathway:
         """The tray of one tray tier over this one, as a pathway of its own.
 

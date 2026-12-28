@@ -16,7 +16,7 @@ doesn't, so that a page or a command can say both up front.
 ``HallBrief.assumptions`` lists each of them, with its reason and who confirms it, and
 ``HallBrief.write`` writes ``hall.toml`` and ``rules.toml`` for ``ictutils hall-plan``. ``ictutils
 hall-brief`` does both from a command line. The how-to guide
-[Start a hall from a short brief](https://docs.ictdesign.dev/howto/hall-brief/) uses it.
+[Start a hall from a short brief](https://www.ictdesign.dev/howto/hall-brief/) uses it.
 
 >>> brief = HallBrief(50000, 26000, doors=(BriefDoor("west", 800), BriefDoor("east", 23400)))
 >>> hall = brief.hall()

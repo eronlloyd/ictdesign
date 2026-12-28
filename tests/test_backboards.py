@@ -8,12 +8,14 @@ import pytest
 from ictdesign import serialize
 from ictdesign.draw import to_svg
 from ictdesign.ifc import ifc_model
+from ictdesign.pathways import systems
 from ictdesign.pathways.components import components
 from ictdesign.pathways.moves import check_moves
+from ictdesign.pathways.pull_status import pull_run
 from ictdesign.planning.floor.quantities import quantities
 from ictdesign.routing.graph import build
 from ictdesign.spaces.backboards import Backboard, BackboardError, check
-from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, rect
+from ictdesign.spaces.floor import Floor, Keepout, Layout, LayoutError, Pathway, rect
 from ictdesign.spaces.floor_plan import floor_plan
 from ictdesign.spaces.layout_changes import compare
 
@@ -191,3 +193,21 @@ def test_a_riser_in_a_run_of_two_counts_the_same_both_ways():
     assert [(b.way, b.along_mm) for b in there] == [("down", 7000)]
     back = bends(lay, run, start=(8000, 1000), end=(1000, 1000))
     assert [(b.way, b.along_mm) for b in back] == [("level", 2300)]
+
+
+def test_the_climb_from_the_foot_is_part_of_the_pull():
+    lay = Layout(Floor("TR", rect(0, 0, 9000, 6000)))
+    points = ((500, 500), (6000, 500))
+    lay.pathways.append(Pathway("C-1", points, 55.8, 2500, product="conduit:emt-53", foot_mm=200))
+    run = systems.create(lay, "Riser", ["C-1"])
+    (pull,) = run.pulls()
+    assert (pull.bends_deg, pull.length_m) == (90, 7.8)
+    kinds = [(s.kind, round(s.length_m, 3)) for s in pull_run(lay, pull).sections if s.length_m]
+    assert ("up", 2.3) in kinds
+    assert ("straight", 5.5) in kinds
+
+
+def test_a_riser_is_not_turned_round():
+    way = Pathway("C-1", ((500, 500), (6000, 500)), 55.8, 2500, foot_mm=200)
+    with pytest.raises(LayoutError, match="can't be drawn from the other end"):
+        way.reversed()

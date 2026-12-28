@@ -282,6 +282,7 @@ nav = [
       { "pathways.pole_lines" = "reference/pathways/pole_lines.md" },
       { "pathways.pole_loading" = "reference/pathways/pole_loading.md" },
       { "pathways.pull" = "reference/pathways/pull.md" },
+      { "pathways.pull_status" = "reference/pathways/pull_status.md" },
       { "pathways.raceway_parts" = "reference/pathways/raceway_parts.md" },
       { "pathways.raceways" = "reference/pathways/raceways.md" },
       { "pathways.racking" = "reference/pathways/racking.md" },

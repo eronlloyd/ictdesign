@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
@@ -68,8 +68,11 @@ from .components import runs as joined_runs
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.trace import Trace
     from ..draw import Drawing
+    from ..routing.bends import BendPoint
+    from ..routing.search import Route as RoutingRoute
     from ..spaces.floor import Layout
     from ..spaces.routes import Route
+    from .bends import Point3
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
            "SegmentFill", "Stretch", "TRACE_LINES", "bend_radius", "cables_from_trace",
@@ -114,6 +117,16 @@ class Cable:
             raise RoutingError("A cable needs a name.")
         if not (math.isfinite(self.slack_m) and self.slack_m >= 0):
             raise RoutingError(f"{self.name}: slack_m must be 0 or more.")
+
+    def reversed(self) -> Cable:
+        """The cable with its two ends swapped.
+
+        Returns
+        -------
+        Cable
+            The cable.
+        """
+        return replace(self, a=self.b, b=self.a)
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,6 +175,7 @@ class RoutedCable:
     waterfalls: tuple[str, ...]
     bends: tuple[str, ...] = ()  # the fittings where it turns, in order
     drops: tuple[str, ...] = ()  # the pathways it drops out of at end a and end b
+    path: RoutingRoute | None = field(default=None, repr=False, compare=False)  # edge by edge
 
     @property
     def name(self) -> str:
@@ -171,6 +185,127 @@ class RoutedCable:
     def length_m(self) -> float:
         """The route's length, horizontal and vertical, with the slack at both ends."""
         return self.route.length_m
+
+    def reversed(self) -> RoutedCable:
+        """The cable from its end ``b`` to its end ``a``, by the same way.
+
+        Returns
+        -------
+        RoutedCable
+            The cable, with everything it passes through in the new order.
+        """
+        r = self.route
+        return RoutedCable(
+            self.cable.reversed(),
+            replace(r, a=r.b, b=r.a, points=r.points[::-1], pathways=r.pathways[::-1]),
+            self.segments[::-1], self.fittings[::-1], self.waterfalls[::-1], self.bends[::-1],
+            self.drops[::-1], None if self.path is None else self.path.reversed())  # fmt: skip
+
+    def bend_points(self, start: tuple[float, float] | None = None,
+                    end: tuple[float, float] | None = None, *,
+                    od_multiple: float | None = None) -> tuple[BendPoint, ...]:  # fmt: skip
+        """Every bend the cable takes from rack to rack, in order: round each fitting, up or down,
+        and off the tray into each rack, each with its angle, its radius and how that suits this
+        cable: its ``risk`` is ``tight`` where the radius is under the cable's least
+        (``bend_radius``), ``square`` over a tray's side (``routing.bends``), and ``unknown`` for a
+        cable with no least radius to go by.
+
+        Parameters
+        ----------
+        start
+            A point on the plan (x, y) the cable passes, to start from; end ``a`` when None.
+        end
+            One to stop at; end ``b`` when None.
+        od_multiple
+            Judge the bends against this many times the cable's outside diameter, such as 10, in
+            place of the multiple for its type.
+
+        Returns
+        -------
+        tuple[BendPoint, ...]
+            The bends.
+
+        Raises
+        ------
+        RoutingError
+            The cable doesn't pass a point given, or wasn't routed by ``route_cables``.
+        """
+        if self.path is None:
+            raise RoutingError(f"{self.name} has no path to follow: route it with route_cables.")
+        line = self.cable.line
+        least_mm = None if od_multiple is None else od_multiple * line.od_mm
+        try:
+            found = self.path.bends(start, end, cable=line, bend_radius_mm=least_mm)
+        except ICTDesignError as e:
+            raise RoutingError(f"{self.name}: {e}") from None
+        if least_mm is None and bend_radius(line)[0] is None:  # nothing to judge them against
+            return tuple(b if b.risk == "square" else replace(b, risk="unknown", margin_mm=None)
+                         for b in found)  # fmt: skip
+        return found
+
+    def total_bend_deg(self, start: tuple[float, float] | None = None,
+                       end: tuple[float, float] | None = None) -> int:  # fmt: skip
+        """What the cable's bends add up to, in degrees: rack to rack, or between two points it
+        passes.
+
+        Parameters
+        ----------
+        start
+            As for ``bend_points``.
+        end
+            As for ``bend_points``.
+
+        Returns
+        -------
+        int
+            The total.
+        """
+        return sum(b.turn_deg for b in self.bend_points(start, end))
+
+    def label(self, drawing: Drawing, text: str = "{name}: {total_bend_deg:g}°", *,
+              od_multiple: float | None = None,
+              project: Callable[[Point3], tuple[float, float, float]] | None = None,
+              text_mm: float = 130.0) -> Drawing:  # fmt: skip
+        """Put one label on the whole cable, beside the middle of its longest straight, on a plan
+        or a 3D view. It is red when one of its bends is tight or square (``bend_points``).
+
+        Parameters
+        ----------
+        drawing
+            A view of the layout, as for ``bends.mark``. The label is added to it.
+        text
+            What it says, as a format string. ``{name}``, ``{length_m}``, ``{total_bend_deg}`` and
+            ``{bends}``, how many there are, are filled in.
+        od_multiple
+            As for ``bend_points``.
+        project
+            A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
+        text_mm
+            The height of the text, on the floor.
+
+        Returns
+        -------
+        Drawing
+            The drawing.
+
+        Raises
+        ------
+        RoutingError
+            It wasn't routed by ``route_cables``.
+        SystemError
+            ``text`` asks for something else.
+        """
+        from .bends import _label
+        from .systems import _filled
+
+        found = self.bend_points(od_multiple=od_multiple)
+        said = _filled(text, {
+            "name": lambda: self.name, "length_m": lambda: self.length_m,
+            "total_bend_deg": self.total_bend_deg, "bends": lambda: len(found)})  # fmt: skip
+        assert self.path is not None  # bend_points checked
+        return _label(drawing, said, list(itertools.pairwise(self.path.points())),
+                      tight=any(b.risk in ("tight", "square") for b in found),
+                      project=project, text_mm=text_mm)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -415,7 +550,7 @@ def route_cables(
         for i in (ia, ib):
             labels[i] = layout.label(layout.racks[i])
         routed.append(RoutedCable(cable, r, tuple(seg_keys), tuple(fit_keys), tuple(wf),
-                                  turns, (first, last)))  # fmt: skip
+                                  turns, (first, last), found))  # fmt: skip
         for k, span in spans.items():
             along_[(cable.name, k)] = span
     fills: list[SegmentFill] = []
@@ -706,6 +841,7 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                            (key, *(rc.cable.name for rc, _, _ in tight)), "error",
                            "; ".join(x for x in (worst[2], source) if x),
                            _center(c)))  # fmt: skip
+    out += _drop_problems(routed)
     ways = {w.name: w for w in layout.pathways}
     falls = {(c.mount, c.pathway) for c in parts if c.kind == "waterfall"}
     from ..spaces.keys import rack_key
@@ -728,6 +864,34 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                            f"{rk.removeprefix('rack:')} with no waterfall: fit one so the "
                            "cables do not bend over the tray's edge.", (pathway, *dropping),
                            "warning", "", where[(rk, pathway)]))  # fmt: skip
+    return out
+
+
+def _drop_problems(routed: list[RoutedCable]) -> list[Problem]:
+    """Cables that need more room than they have where they leave a tray for a rack: over the
+    waterfall there, or as they turn off the tray toward it."""
+    at: dict[tuple[str, int], list[tuple[RoutedCable, BendPoint]]] = {}
+    for rc in routed:
+        for b in rc.bend_points() if rc.path is not None else ():
+            if b.kind == "drop" and b.risk == "tight":
+                at.setdefault((b.plane, b.radius_mm or 0), []).append((rc, b))
+    out = []
+    for (plane, radius_mm), found in sorted(at.items(), key=lambda kv: kv[0]):
+        rc, worst = max(found, key=lambda f: f[1].need_mm)
+        names = list(dict.fromkeys(f[0].cable.name for f in found))
+        keys = list(dict.fromkeys(f[1].key for f in found))
+        verb = "bends" if len(names) == 1 else "bend"
+        over = plane == "vertical"
+        how = "over a waterfall of" if over else "off the tray round"
+        fix = ("fit a waterfall of a larger radius" if over
+               else "move the tray or the rack so there is more room to turn")  # fmt: skip
+        out.append(Problem("bend-radius", f"{', '.join(names)} {verb} {how} "
+                           f"{fmt(radius_mm, 'mm')} at "
+                           f"{', '.join(k.removeprefix('rack:') for k in keys)}, tighter than "
+                           f"the {fmt(worst.need_mm, 'mm')} {rc.cable.name} needs: {fix}.",
+                           (*keys, *names), "error" if over else "warning",
+                           bend_radius(rc.cable.line)[1],
+                           (float(worst.at[0]), float(worst.at[1]))))  # fmt: skip
     return out
 
 

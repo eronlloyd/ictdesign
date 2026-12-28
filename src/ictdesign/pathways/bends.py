@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from ..draw import Drawing
     from ..draw.sheets import Table
     from ..geometry.plan import Box
+    from ..routing.bends import BendPoint
     from ..spaces.floor import Layout, Pathway
 
 __all__ = ["Bend", "BendError", "bend_table", "bends", "mark", "total_bend_deg"]
@@ -59,6 +60,7 @@ Point = tuple[float, float]
 Point3 = tuple[float, float, float]
 End = tuple[str, int]  # a pathway's name, and 0 for its start or 1 for its end
 COLOR = "#1864ab"
+TIGHT = "#c92a2a"  # a bend too tight for the cable
 
 
 class BendError(ICTDesignError, ValueError):
@@ -473,7 +475,7 @@ def total_bend_deg(layout: Layout, of: str | Sequence[str], *, start: str | Poin
     return found[-1].total_deg if found else 0.0
 
 
-def mark(drawing: Drawing, found: Sequence[Bend], *,
+def mark(drawing: Drawing, found: Sequence[Bend] | Sequence[BendPoint], *,
          project: Callable[[Point3], tuple[float, float, float]] | None = None,
          text_mm: float = 130.0) -> Drawing:  # fmt: skip
     """The bends numbered on a view of the layout: a dot on each, and its number and angle beside
@@ -485,7 +487,8 @@ def mark(drawing: Drawing, found: Sequence[Bend], *,
         A plan of the layout (``pathways.detail.pathway_plan``) or a 3D view of its model
         (``ifc.view.model_view``). The marks are added to it.
     found
-        What ``bends`` gave.
+        What ``bends`` gave, or the bends of a cable (``pathways.routing.RoutedCable.bend_points``),
+        where one too tight for it is red.
     project
         A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
     text_mm
@@ -499,32 +502,101 @@ def mark(drawing: Drawing, found: Sequence[Bend], *,
     from ..draw import Circle, Line, Rect, Text
     from ..draw.text import text_width
 
-    spots: dict[Point, list[Bend]] = {}
-    for b in found:  # on a plan, the two bends of a riser are in one place
+    spots: dict[Point, list[_Mark]] = {}
+    for b in map(_mark_of, found):  # on a plan, the two bends of a riser are in one place
         x, y = (b.on[0], b.on[1]) if project is None else project(b.on)[:2]
         spots.setdefault((round(x, 1), round(y, 1)), []).append(b)
     taken = _clear_of(list(spots), text_mm)
+    vx, vy, vw, vh = drawing.view
     labels = []
     for at, there in spots.items():
         text = ", ".join(f"{b.number}: {b.turn_deg:g}°" for b in there)
         wide = text_width(text, text_mm) + text_mm
-        box = _beside(at, wide, text_mm * 1.7, text_mm, taken)
+        box = _beside(at, wide, text_mm * 1.7, text_mm, taken, (vx, vy, vx + vw, vy + vh))
         taken.append(box)
         labels.append((at, there, text, box))
     line = text_mm / 12
-    for at, _, _, (x0, y0, x1, y1) in labels:
-        drawing.add(Line(*at, (x0 + x1) / 2, (y0 + y1) / 2, stroke=COLOR, width=line,
+    for at, there, _, (x0, y0, x1, y1) in labels:
+        color = TIGHT if any(b.tight for b in there) else COLOR
+        drawing.add(Line(*at, (x0 + x1) / 2, (y0 + y1) / 2, stroke=color, width=line,
                          layer="bends"))  # fmt: skip
     for at, there, text, (x0, y0, x1, y1) in labels:
-        said = "; ".join(f"{b.number}. {b.turn_deg:g}° {b.way}, {b.total_deg:g}° so far"
-                         for b in there)  # fmt: skip
+        color = TIGHT if any(b.tight for b in there) else COLOR
+        said = "; ".join(b.said for b in there)
         drawing.add(
-            Circle(*at, r=text_mm * 0.3, fill=COLOR, stroke=None, layer="bends", title=said),
-            Rect(x0, y0, x1 - x0, y1 - y0, rx=text_mm / 4, fill="#ffffff", stroke=COLOR,
+            Circle(*at, r=text_mm * 0.3, fill=color, stroke=None, layer="bends", title=said),
+            Rect(x0, y0, x1 - x0, y1 - y0, rx=text_mm / 4, fill="#ffffff", stroke=color,
                  width=line, layer="bends", title=said),
-            Text((x0 + x1) / 2, (y0 + y1) / 2, text, text_mm, color=COLOR,
+            Text((x0 + x1) / 2, (y0 + y1) / 2, text, text_mm, color=color,
                  layer="bends"))  # fmt: skip
     return drawing
+
+
+def _label(drawing: Drawing, text: str, line: Sequence[tuple[Point3, Point3]], *, tight: bool,
+           project: Callable[[Point3], tuple[float, float, float]] | None,
+           text_mm: float) -> Drawing:  # fmt: skip
+    """One label for a whole run, tied to the middle of its longest straight and clear of the text
+    on the drawing."""
+    from ..draw import Line, Rect, Text
+    from ..draw._clear import outlines
+    from ..draw.labels import _box, _ring
+    from ..draw.text import text_width
+
+    if not line:
+        raise BendError(f"There is nothing to label with {text!r}.")
+
+    def flat(p: Point3) -> Point:
+        x, y = (p[0], p[1]) if project is None else project(p)[:2]
+        return (x, y)
+
+    drawn = [(flat(a), flat(b)) for a, b in line]
+    vx, vy, vw, vh = drawing.view
+
+    def rank(e: tuple[Point, Point]) -> tuple[bool, float]:
+        """A straight whose middle shows comes first, then a longer one."""
+        x, y = (e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2
+        return vx <= x <= vx + vw and vy <= y <= vy + vh, round(math.dist(*e), 1)
+
+    a, b = max(drawn, key=rank)
+    at = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    taken = [box for e in drawn for box in _clear_of(e, text_mm)]
+    for it in drawing.items:
+        if isinstance(it, Text) and it.text:
+            taken.append(_box(_ring(it)))
+        elif isinstance(it, Rect) and it.layer == "bends":
+            taken.append((it.x, it.y, it.x + it.w, it.y + it.h))
+    wide = text_width(text, text_mm) + text_mm
+    if project is None:
+        taken += outlines(drawing, vw * vh, text_mm * 0.4)  # off the walls
+    x0, y0, x1, y1 = _beside(at, wide, text_mm * 1.7, text_mm, taken, (vx, vy, vx + vw, vy + vh))
+    middle = ((x0 + x1) / 2, (y0 + y1) / 2)
+    color = TIGHT if tight else COLOR
+    return drawing.add(
+        Line(*at, *middle, stroke=color, width=text_mm / 12, layer="bends"),
+        Rect(x0, y0, x1 - x0, y1 - y0, rx=text_mm / 4, fill=color, stroke=color,
+             width=text_mm / 12, layer="bends", title=text),
+        Text(*middle, text, text_mm, color="#ffffff", layer="bends"))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class _Mark:
+    """What ``mark`` shows of a bend, of a pathway or of a cable."""
+
+    number: str
+    turn_deg: float
+    on: tuple[float, float, float]
+    said: str
+    tight: bool = False
+
+
+def _mark_of(b: Bend | BendPoint) -> _Mark:
+    if isinstance(b, Bend):
+        return _Mark(str(b.number), b.turn_deg, b.on, f"{b.number}. {b.turn_deg:g}° {b.way}, "
+                     f"{b.total_deg:g}° so far")  # fmt: skip
+    radius = "in free air" if b.radius_mm is None else f"inside radius {fmt(b.radius_mm, 'mm')}"
+    least = f", least {fmt(b.need_mm, 'mm', places=0)}" if b.need_mm else ""
+    return _Mark(b.name, b.turn_deg, b.at, f"{b.name}. {b.turn_deg:g}°, {radius}{least}: {b.risk}",
+                 b.risk in ("tight", "square"))  # fmt: skip
 
 
 def _clear_of(spots: Sequence[Point], text_mm: float) -> list[Box]:
@@ -538,8 +610,10 @@ def _clear_of(spots: Sequence[Point], text_mm: float) -> list[Box]:
     return out
 
 
-def _beside(at: Point, wide: float, high: float, text_mm: float, taken: Sequence[Box]) -> Box:
-    """A box near a point and clear of what is there: over it, under it, or to a side."""
+def _beside(at: Point, wide: float, high: float, text_mm: float, taken: Sequence[Box],
+            view: Box) -> Box:  # fmt: skip
+    """A box near a point, inside the view and clear of what is there: over it, under it, or to a
+    side. Where none is clear, the first inside the view."""
     from ..geometry.plan import boxes_overlap
 
     first: Box | None = None
@@ -547,11 +621,14 @@ def _beside(at: Point, wide: float, high: float, text_mm: float, taken: Sequence
         for ux, uy in ((0, -1), (0, 1), (1, -1), (-1, 1), (1, 1), (-1, -1), (1, 0), (-1, 0)):
             x, y = at[0] + ux * (gap + wide / 2), at[1] + uy * (gap + high / 2)
             box = (x - wide / 2, y - high / 2, x + wide / 2, y + high / 2)
+            if box[0] < view[0] or box[1] < view[1] or box[2] > view[2] or box[3] > view[3]:
+                continue
             first = first or box
             if not any(boxes_overlap(box, other) for other in taken):
                 return box
-    assert first is not None
-    return first
+    if first is not None:
+        return first
+    return (at[0] - wide / 2, at[1] - high / 2, at[0] + wide / 2, at[1] + high / 2)
 
 
 def bend_table(found: Sequence[Bend]) -> Table:
