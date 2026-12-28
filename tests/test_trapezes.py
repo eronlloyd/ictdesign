@@ -2,6 +2,7 @@
 
 import doctest
 import math
+from collections import Counter
 from dataclasses import replace
 from itertools import pairwise
 
@@ -9,7 +10,7 @@ import pytest
 
 from ictdesign.parts.assembly import Placement
 from ictdesign.pathways import trapezes as module
-from ictdesign.pathways.assemblies import bom, occurrences
+from ictdesign.pathways.assemblies import bom, bom_table, occurrences
 from ictdesign.pathways.components import (
     ComponentError,
     check_supports,
@@ -260,6 +261,31 @@ def test_a_shared_trapeze_saves_rods_and_counts_every_clip():
         assert shared[same] == alone[same]
     keys = [o.key for o in occurrences(lay, share=True)]
     assert len(keys) == len(set(keys))
+
+
+def test_the_parts_list_counts_the_trapezes_it_is_given():
+    lay = hall(("Top", 2000, 3400, LADDER), ("Low", 2000, 3000, LADDER))
+    held = [t for t, _ in fit_trapezes(lay, share=True)]
+    rods = Counter(h.size for t in held for h in t.frame.hangers)
+    assert len(rods) > 1
+    parts = {slug: q for q, _, slug, _, _ in bom(lay, hung=held)}
+    for size, n in rods.items():
+        assert parts[f"generic:beam-clamp-{size.replace('/', '-')}"] == n
+    usual = {slug: q for q, _, slug, _, _ in bom(lay, share=True)}
+    assert parts["generic:hold-down-clip"] == usual["generic:hold-down-clip"]
+    listed = bom_table(lay, hung=held).csv()
+    assert all(f"generic:rod-{size.replace('/', '-')}" in listed for size in rods)
+
+
+def test_trapezes_that_hold_other_supports_are_refused():
+    lay = hall(("Top", 2000, 3400, LADDER), ("Low", 2000, 3000, LADDER))
+    held = trapezes(lay, share=True)
+    assert bom(lay, hung=held) == bom(lay, share=True)
+    assert sorted(bom(lay, hung=trapezes(lay))) == sorted(bom(lay))
+    with pytest.raises(ComponentError, match="leave out 2, such as pathway:Top"):
+        bom(lay, hung=held[1:])
+    with pytest.raises(ComponentError, match=r"hold pathway:\S+ twice"):
+        bom(lay, hung=[*held, held[0]])
 
 
 def test_the_schedule_puts_anchors_over_the_rods():

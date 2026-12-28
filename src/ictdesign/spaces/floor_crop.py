@@ -58,6 +58,7 @@ the far face."""
 
 _KEPT = ("floor", "spaces", "racks", "pathways", "name", "perforated")
 _SETTINGS = ("power_separation_mm", "heights", "profile")
+_ORIGIN = ("building", "mirrored_from")
 
 
 def _reaches(room: Sequence[Point], box: Box) -> bool:
@@ -132,7 +133,7 @@ def crop_layout(layout: Layout, space: str | Space | Sequence[Point], *,
         layout holds what a crop can't divide (outlets, devices, containment and so on).
     """
     held = [f.name for f in fields(layout)
-            if f.name not in _KEPT + _SETTINGS and getattr(layout, f.name)]  # fmt: skip
+            if f.name not in _KEPT + _SETTINGS + _ORIGIN and getattr(layout, f.name)]  # fmt: skip
     if held:
         raise LayoutError(f"A crop keeps the room, its racks and its pathways, but this layout "
                           f"also holds {', '.join(held)}. Crop the building before they are "
@@ -158,6 +159,9 @@ def crop_layout(layout: Layout, space: str | Space | Sequence[Point], *,
     keepouts = [k for k in layout.floor.keepouts if _touches(outline, k)]
     floor = replace(layout.floor, name=title, outline=outline, keepouts=keepouts,
                     ceiling_mm=ceiling)  # fmt: skip
+    building = layout.building
+    if building and isinstance(room, Space):
+        building = replace(building, room=room.name, room_id=room.source_id.removeprefix("ifc:"))
     return Layout(
         floor,
         list(copies.values()),
@@ -165,5 +169,6 @@ def crop_layout(layout: Layout, space: str | Space | Sequence[Point], *,
         [w for w in layout.pathways if any(_reaches(outline, b) for b in w.boxes())],
         name=name or title,
         perforated=[p for p in layout.perforated if inside(p, outline)],
+        building=building,
         **{k: getattr(layout, k) for k in _SETTINGS},
     )
