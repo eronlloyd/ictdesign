@@ -4,6 +4,8 @@
 # [[outside]] rows give the outside diameters (od_in) of the conduit types in `types`, and
 # [[support]] rows the most distance between supports (spans_ft, or spans_m where the metric
 # value is used), each for the metric designators in `metric`, in the same order.
+# [[weight]] rows give what the empty conduit weighs (lb_per_100_ft), couplings included where the
+# source says so.
 # Confirm spacing against the code edition a project is built to (needs validation, pending).
 
 [[outside]]
@@ -16,16 +18,37 @@ source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): EMT outsid
 [[outside]]
 slug = "rmc"
 types = ["rmc"]
-metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
-od_in = [0.840, 1.050, 1.315, 1.660, 1.900, 2.375, 2.875, 3.500, 4.000, 4.500]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+od_in = [0.840, 1.050, 1.315, 1.660, 1.900, 2.375, 2.875, 3.500, 4.000, 4.500, 5.563, 6.625]
 source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid metal conduit outside diameters (needs validation, pending)"
 
 [[outside]]
 slug = "pvc"
 types = ["pvc40", "pvc80"]
-metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
-od_in = [0.840, 1.050, 1.315, 1.660, 1.900, 2.375, 2.875, 3.500, 4.000, 4.500]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+od_in = [0.840, 1.050, 1.315, 1.660, 1.900, 2.375, 2.875, 3.500, 4.000, 4.500, 5.563, 6.625]
 source = "Cantex, full line PVC electrical product catalog (2024), pp. 4-5: Schedule 40 and Schedule 80 conduit outside diameters, the same for both (needs validation, pending)"
+
+[[outside]]
+slug = "imc"
+types = ["imc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+od_in = [0.815, 1.029, 1.290, 1.638, 1.883, 2.360, 2.857, 3.476, 3.971, 4.466]
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): nominal IMC outside diameters, the mean of the least and most UL 1242 gives (needs validation, pending)"
+
+[[outside]]
+slug = "ent"
+types = ["ent"]
+metric = [16, 21, 27, 35, 41]
+od_in = [0.840, 1.050, 1.315, 1.660, 1.900]
+source = "Cantex, full line PVC electrical product catalog (2024), p. 94: the middle of the ENT outside diameters listed; no larger size is listed (needs validation, pending)"
+
+[[outside]]
+slug = "fmc"
+types = ["fmc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+od_in = [0.890, 1.075, 1.340, 1.590, 1.900, 2.400, 2.960, 3.460, 3.960, 4.460]
+source = "Southwire, Galflex Type RWS reduced wall steel flexible metal conduit, SPEC 60502, Table 2: the middle of the outside diameters listed (needs validation, pending)"
 
 [[support]]
 slug = "emt"
@@ -37,20 +60,90 @@ source = "NEC 358.30(A): EMT supported at least every 3 m (10 ft) (needs validat
 [[support]]
 slug = "rmc"
 types = ["rmc"]
-metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
-spans_m = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+spans_m = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
 source = "NEC 344.30(B): RMC supported at least every 3 m (10 ft) (needs validation, pending)"
 
 [[support]]
 slug = "rmc-threaded"
-types = ["rmc-threaded"]
-metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
-spans_ft = [10, 10, 12, 14, 14, 16, 16, 20, 20, 20]
-source = "NEC 344.30(B)(2), straight runs of RMC with threaded couplings, as California Title 8, section 2761 lists the distances (needs validation, pending)"
+types = ["rmc-threaded", "imc-threaded"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+spans_ft = [10, 10, 12, 14, 14, 16, 16, 20, 20, 20, 20, 20]
+source = "NEC 344.30(B)(2), straight runs of RMC with threaded couplings, as California Title 8, section 2761 lists the distances; 342.30(B)(2) refers IMC to the same table (needs validation, pending)"
 
 [[support]]
 slug = "pvc"
 types = ["pvc40", "pvc80"]
-metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
-spans_ft = [3, 3, 3, 5, 5, 5, 6, 6, 7, 7]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+spans_ft = [3, 3, 3, 5, 5, 5, 6, 6, 7, 7, 7, 8]
 source = "NEC Table 352.30, as Cantex, full line PVC electrical product catalog (2024), p. 157 lists it (needs validation, pending)"
+
+[[support]]
+slug = "imc"
+types = ["imc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+spans_m = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+source = "NEC 342.30(B): IMC supported at least every 3 m (10 ft) (needs validation, pending)"
+
+[[support]]
+slug = "ent"
+types = ["ent"]
+metric = [16, 21, 27, 35, 41]
+spans_ft = [3, 3, 3, 3, 3]
+source = "NEC 362.30(A): ENT fastened at least every 900 mm (3 ft) (needs validation, pending)"
+
+[[support]]
+slug = "fmc"
+types = ["fmc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+spans_ft = [4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5]
+source = "NEC 348.30(A): FMC fastened at least every 1.4 m (4-1/2 ft) (needs validation, pending)"
+
+[[weight]]
+slug = "emt"
+types = ["emt"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+lb_per_100_ft = [30, 46, 67, 101, 116, 148, 216, 263, 349, 393]
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): EMT weights (needs validation, pending)"
+
+[[weight]]
+slug = "rmc"
+types = ["rmc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+lb_per_100_ft = [82, 109, 161, 218, 263, 350, 559, 727, 880, 1030, 1400, 1840]
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): rigid metal conduit weights (needs validation, pending)"
+
+[[weight]]
+slug = "imc"
+types = ["imc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+lb_per_100_ft = [62, 84, 119, 158, 194, 256, 441, 543, 629, 700]
+source = "Wheatland Tube, EMT and Conduit brochure WEL-041825 (2025): IMC, the weight of ten 10 ft lengths with couplings (needs validation, pending)"
+
+[[weight]]
+slug = "pvc40"
+types = ["pvc40"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+lb_per_100_ft = [16, 22, 32, 44, 52, 77, 122, 159, 191, 227, 307, 400]
+source = "Cantex, full line PVC electrical product catalog (2024), p. 160: Schedule 40 weights. The table's title says pounds per 10 ft, but the pack weights on p. 164 show they are per 100 ft (needs validation, pending)"
+
+[[weight]]
+slug = "pvc80"
+types = ["pvc80"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103, 129, 155]
+lb_per_100_ft = [21, 28, 41, 57, 69, 105, 160, 215, 255, 311, 437, 600]
+source = "Cantex, full line PVC electrical product catalog (2024), p. 160: Schedule 80 weights, per 100 ft as the pack weights on p. 164 show; 3-1/2 in, left out there, from its pack weight on p. 164 (needs validation, pending)"
+
+[[weight]]
+slug = "ent"
+types = ["ent"]
+metric = [16, 21, 27, 35, 41]
+lb_per_100_ft = [10, 13.7, 17.8, 20, 20]
+source = "Cantex, full line PVC electrical product catalog (2024), p. 94: approximate ENT weights. The 1-1/2 in weight is the same as the 1-1/4 in one there, which looks low (needs validation, pending)"
+
+[[weight]]
+slug = "fmc"
+types = ["fmc"]
+metric = [16, 21, 27, 35, 41, 53, 63, 78, 91, 103]
+lb_per_100_ft = [27, 35, 57, 65, 78, 133, 150, 190, 220, 270]
+source = "Southwire, Galflex Type RWS reduced wall steel flexible metal conduit, SPEC 60502, Table 2: weights (needs validation, pending)"

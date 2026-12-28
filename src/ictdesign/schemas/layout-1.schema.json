@@ -2478,7 +2478,7 @@
     "PullBox": {
       "type": "object",
       "title": "PullBox",
-      "description": "A pull box at (``x_mm``, ``y_mm``) on the conduit ``Pathway`` named ``pathway``, ``size_mm`` on a side; None (the default) sizes it from the conduit (``box_side_mm``).",
+      "description": "A pull box at (``x_mm``, ``y_mm``) on the conduit ``Pathway`` named ``pathway``, ``size_mm`` on a side; None (the default) sizes it from the conduit (``box_side_mm``). With a ``body``, one of ``CONDUIT_BODIES``, it is a conduit body such as an LB, not a box.",
       "properties": {
         "is": {
           "const": "pull-box"
@@ -2504,6 +2504,9 @@
               "type": "null"
             }
           ]
+        },
+        "body": {
+          "type": "string"
         }
       },
       "required": [

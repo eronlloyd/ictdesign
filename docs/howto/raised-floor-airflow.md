@@ -161,6 +161,7 @@ panels.
 
 ## Learn more
 
+- [Plan what runs under a hall's raised floor](plan-underfloor.md): these panels laid by the hall planner.
 - [Run trays under a raised floor](underfloor-pathways.md).
 - [Bond a raised floor](raised-floor-bonding.md).
 - [Put a hall plan on a raised floor](raised-floor-hall.md).

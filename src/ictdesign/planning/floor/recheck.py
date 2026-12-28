@@ -355,6 +355,11 @@ def _wrong(layout: Layout) -> Iterator[Problem]:
     over = over_floor(layout)
     yield from _outside(layout, over)
     yield from (p for p in check_overhead(layout, over) if p.is_error)
+    under = {(o.name, _called(k)): None for o in over if o.high_mm <= 0
+             for k, at in building
+             if k.kind == "column" and boxes_overlap(o.box_mm, at)}  # fmt: skip
+    for run, what in under:  # a column stands on the slab, under a raised floor
+        yield Problem("underfloor-column", f"{run} runs into {what} under the floor.", (run,))
     try:
         ways = door_ways(layout)
     except RuleError:  # a slanted wall: what a door opens onto is not known
@@ -372,7 +377,7 @@ def _outside(layout: Layout, over: Iterable[Over]) -> Iterator[Problem]:
     ours = {k.name for k in layout.floor.keepouts}
     out: dict[str, Problem] = {}
     for o in over:
-        if o.name in ours or o.high_mm <= 0:
+        if o.name in ours:
             continue
         if not box_inside(o.box_mm, layout.floor.outline):
             out.setdefault(o.name, Problem("floor", f"{o.name} is not wholly inside the walls.",

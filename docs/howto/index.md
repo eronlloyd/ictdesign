@@ -90,6 +90,9 @@ package covers.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
   and its fastener are rated for, by maker, checked together at the distance between hooks, for one
   hook, a stack of them, and every J-hook run in a layout.
+- [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
+  load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
+  run needs.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
@@ -248,6 +251,9 @@ package covers.
 - [Count a planned hall and load it into NetBox](hall-netbox.md): a planned hall's cabinets, trays,
   supports and cables counted in one list with your own prices, and its pods, rows and cabinets as
   files that NetBox's import reads.
+- [Plan what runs under a hall's raised floor](plan-underfloor.md): plan a hall with some or all of
+  its cables under the raised floor: trays between the pedestals, an opening at every cabinet,
+  airflow panels for its heat, and the bonding grid.
 - [Check your layouts when the building changes](building-changes.md): saved layouts that name their
   building file and hall, listed by hall with their pods and fullest tray, and checked when the
   architect sends a newer model: what changed in the hall and which cabinets, trays and doors it

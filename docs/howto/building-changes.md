@@ -1,5 +1,5 @@
 ---
-index: 156
+index: 157
 group: "Spaces and data halls"
 summary: "saved layouts that name their building file and hall, listed by hall with their pods and fullest tray, and checked when the architect sends a newer model: what changed in the hall and which cabinets, trays and doors it affects."
 ---
@@ -128,7 +128,7 @@ What is checked, and what isn't:
 | Checked | How |
 |---|---|
 | Cabinets, posts and reserved areas | Inside the walls, and not on a column, a door or anything else that stands on the floor |
-| Trays, busways, pipes and supports | Clear of columns, ducts, beams and the ceiling, as in [the overhead section](overhead-section.md) |
+| Trays, busways, pipes and supports | Clear of columns, ducts, beams and the ceiling, as in [the overhead section](overhead-section.md), and those [under a raised floor](plan-underfloor.md) clear of columns |
 | Doors | One that opens onto a cabinet or an aisle and didn't before |
 | Aisles beside a column | A note with the room left. The least an aisle may have is in the hall's rules, not in its layout, so [plan the hall again](plan-a-hall.md) to test it |
 

@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING, Literal
 from ...draw import Drawing, Layer, Rect, Text, text_width
 from ...precision import EPS, fmt
 from ...problems import Problem
-from .pod_cables import BACKBONE, PodCabling, tray_strip
+from .pod_cables import PodCabling, tray_strip
 from .rules import gap_m
 
 if TYPE_CHECKING:
@@ -181,7 +181,8 @@ def diverse_paths(cabling: PodCabling) -> tuple[SharedPaths, ...]:
         for c, far in (ends, ends[::-1]):
             if c.kind == "MDA" and _area(c) != _area(far):
                 trunks[c.name.split("-")[1]][name] = prefix + _area(far)
-    over = {f"{prefix}Corridor {m + 1}{BACKBONE}": m + 1 for m in range(len(plan.rows.rows) // 2)}
+    over = {prefix + plan.tray_lines(t).backbone_name(m): m + 1 for t in plan.trays.systems()
+            for m in range(len(plan.rows.rows) // 2)}  # fmt: skip
     out = []
     for one, two in combinations(plan.mdas, 2):
         names = [f"{prefix}MDA {m.letter}" for m in (one, two)]

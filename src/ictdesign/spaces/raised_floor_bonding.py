@@ -26,7 +26,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
 from itertools import pairwise
-from math import dist
+from math import dist, floor
 from typing import TYPE_CHECKING
 
 from ..data import by_slug
@@ -151,7 +151,25 @@ class BondingGrid:
             (x0, x1), (y0, y1) = sorted((a[0], b[0])), sorted((a[1], b[1]))
             return snap(min(max(at[0], x0), x1)), snap(min(max(at[1], y0), y1))
 
-        return min((onto(a, b) for a, b in self.conductors), key=lambda p: dist(p, at))
+        cells, side = self._cells
+        near = cells.get((floor(at[0] / side), floor(at[1] / side)), ())
+        best = min((onto(a, b) for a, b in near), key=lambda p: dist(p, at), default=None)
+        if best is None or dist(best, at) > side - 1:  # there may be a nearer one farther out
+            best = min((onto(a, b) for a, b in self.conductors), key=lambda p: dist(p, at))
+        return best
+
+    @cached_property
+    def _cells(self) -> tuple[dict[tuple[int, int], list[tuple[Point, Point]]], float]:
+        """The stretches near each square of the plan, in order, and the squares' side: every
+        stretch no farther than a side from a place is with that place's square."""
+        side = 4 * max(self.floor.grid.pitch_mm, self.floor.grid.py)
+        out: dict[tuple[int, int], list[tuple[Point, Point]]] = {}
+        for a, b in self.conductors:
+            (x0, x1), (y0, y1) = sorted((a[0], b[0])), sorted((a[1], b[1]))
+            for i in range(floor((x0 - side) / side), floor((x1 + side) / side) + 1):
+                for j in range(floor((y0 - side) / side), floor((y1 + side) / side) + 1):
+                    out.setdefault((i, j), []).append((a, b))
+        return out, side
 
     def bonds(self, layout: Layout, busbar: Busbar, *, ties: int | None = None,
               tie_size: str = "", bond_size: str = "6 AWG") -> list[Bond]:  # fmt: skip

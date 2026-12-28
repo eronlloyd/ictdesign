@@ -438,6 +438,21 @@ def test_a_column_in_an_aisle_is_a_note_with_the_way_left():
                            "1,700 mm beside it. Check that against the hall's rules.",)  # fmt: skip
 
 
+def test_a_tray_under_the_floor_is_checked_too():
+    lay = drawn(column("C1", 8000, 8000))
+    run = ((1000, 3000), (6000, 3000))
+    lay.pathways.append(Pathway("Row 1 tray", run, kind="underfloor", elevation_mm=-300,
+                                width_mm=300, depth_mm=100))  # fmt: skip
+    by_it = drawn(column("C1", 8000, 8000), column("C2", 3000, 3150))
+    assert recheck_in(lay, by_it).fits
+    in_it = drawn(column("C1", 8000, 8000), column("C2", 3000, 3149))
+    assert [p.message for p in recheck_in(lay, in_it).problems] == [
+        "Row 1 tray runs into column C2 under the floor."
+    ]
+    narrower = recheck_in(lay, drawn(column("C1", 4000, 8000), wide=5500))
+    assert [p.message for p in narrower.problems] == ["Row 1 tray is not wholly inside the walls."]
+
+
 def test_a_column_the_model_names_a_column_is_named_once():
     before = drawn()
     before.place(cabinet("A"), 2000, 1800)

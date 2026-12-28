@@ -16,6 +16,7 @@ from ictdesign.pathways.underfloor import (
     brackets,
     check_brackets,
     check_cutouts,
+    check_fittings,
     check_stands,
     check_underfloor,
     cutout,
@@ -99,6 +100,15 @@ def test_columns_and_airflow_panels():
     a = run("A", (300, 1500), (5700, 1500))
     floor = room(columns=((2500, 1300, 2900, 1700),))
     assert "underfloor-column" in kinds(check_underfloor(floor, [a]))
+
+
+@pytest.mark.parametrize(("radius_mm", "found"), [(152.4, []), (400, ["underfloor-fitting"])])
+def test_a_fittings_corner_can_reach_a_pedestal(radius_mm, found):
+    ways = [run("A", (300, 1500), (2700, 1500), width_mm=450),
+            run("B", (2700, 1500), (2700, 3300), width_mm=450)]  # fmt: skip
+    ways = [replace(w, bend_radius_mm=radius_mm) for w in ways]
+    assert check_underfloor(room(), ways) == []
+    assert kinds(check_fittings(room(), components(laid(*ways)))) == found
 
 
 # --- moving a run --------------------------------------------------------------------------

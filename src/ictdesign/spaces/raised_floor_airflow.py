@@ -178,8 +178,34 @@ def _front(p: PlacedRack) -> Point:
     return {"north": (x, b), "south": (x, d), "west": (a, y), "east": (c, y)}[p.facing]
 
 
-def _aisles(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float]
-            ) -> tuple[list[_Aisle], list[str], list[str]]:  # fmt: skip
+def _fronts(left: Mapping[str, tuple[PlacedRack, float]], deep_mm: float) -> dict[str, Box]:
+    """A strip of floor in front of each unbroken stretch of racks that face no other row, by the
+    stretch's name."""
+    rows: dict[tuple[str, str, float], list[tuple[float, float]]] = {}
+    for r, _ in left.values():
+        if r.group:
+            k = 0 if r.facing in ("north", "south") else 1  # the axis the row runs along
+            box, line = r.box_mm, _front(r)[1 - k]
+            row = r.facing, r.group.name or r.group.slug, line
+            rows.setdefault(row, []).append((box[k], box[k + 2]))
+    out: dict[str, Box] = {}
+    for (facing, name, line), spans in rows.items():
+        spans.sort()
+        runs = [list(spans[0])]
+        for a, b in spans[1:]:
+            if a - runs[-1][1] < b - a:  # a gap for a post isn't the end of a stretch
+                runs[-1][1] = b
+            else:
+                runs.append([a, b])
+        lo, hi = (line - deep_mm, line) if facing in ("north", "west") else (line, line + deep_mm)
+        for n, (a, b) in enumerate(runs, 1):
+            said = name if len(runs) == 1 else f"{name}, part {n}"
+            out[said] = (a, lo, b, hi) if facing in ("north", "south") else (lo, a, hi, b)
+    return out
+
+
+def _aisles(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float],
+            front_mm: float = 0) -> tuple[list[_Aisle], list[str], list[str]]:  # fmt: skip
     """The cold aisles, the racks with heat that face none, and those with no heat given."""
     for who, kw in heat_kw.items():
         if not 0 <= kw < math.inf:
@@ -196,14 +222,13 @@ def _aisles(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float]
     shut = {(c.a, c.b) for c in layout.containment if c.kind == "cold"}
     rows = {r.group.slug: r.group.name or r.group.slug for r in layout.racks if r.group}
     out = []
-    for a, b, kind, _, box in layout.aisles():
-        if kind != "cold":
-            continue
+
+    def lay(called: str, box: Box, groups: Sequence[str], closed: bool) -> None:
         x0, y0, x1, y1 = box
         mine = []
         for name, (r, kw) in list(left.items()):
             x, y = _front(r)
-            if (r.group and r.group.slug in (a, b) and x0 - 1 <= x <= x1 + 1
+            if (r.group and r.group.slug in groups and x0 - 1 <= x <= x1 + 1
                     and y0 - 1 <= y <= y1 + 1):  # fmt: skip
                 mine.append((name, (x, y), kw))
                 del left[name]
@@ -215,9 +240,15 @@ def _aisles(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float]
             share = wide * deep / ((t.box[2] - t.box[0]) * (t.box[3] - t.box[1]))
             if share >= 0.5:
                 tiles.append((t, 1.0 if share > 0.999 else share))
-        out.append(_Aisle(f"{rows[a]} and {rows[b]}", box,
-                          tuple(sorted(mine, key=lambda m: m[1])), tuple(tiles),
-                          (a, b) in shut))  # fmt: skip
+        out.append(_Aisle(called, box, tuple(sorted(mine, key=lambda m: m[1])), tuple(tiles),
+                          closed))  # fmt: skip
+
+    for a, b, kind, _, box in layout.aisles():
+        if kind == "cold":
+            lay(f"{rows[a]} and {rows[b]}", box, (a, b), (a, b) in shut)
+    if front_mm:
+        for called, box in _fronts(left, front_mm).items():
+            lay(called, box, list(rows), closed=False)
     return out, list(left), unknown
 
 
@@ -250,7 +281,8 @@ def _place(aisle: _Aisle, p: Panel, pressure_pa: float, rise_c: float) -> tuple[
 
 def lay_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float], *,
                 slug: str = "", pressure_pa: float | None = None,
-                rise_c: float = 12.0) -> RaisedFloor:  # fmt: skip
+                rise_c: float = 12.0, front_mm: float = 0,
+                skip: Iterable[str] = ()) -> RaisedFloor:  # fmt: skip
     """The floor with as many airflow panels in each cold aisle as its racks need, laid one at a
     time in front of the rack that is shortest of air. Panels go on whole tiles in the aisle, in
     place of the airflow panels the floor has. An aisle without the room for enough of them gets
@@ -274,6 +306,11 @@ def lay_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float]
         The pressure under the floor; the ``plenum-pressure-pa`` rule when left out.
     rise_c
         How much warmer the air leaves a rack than it goes in.
+    front_mm
+        For racks that face no other row, such as those along a wall: how deep a strip of floor in
+        front of them takes panels. 0 leaves them out.
+    skip
+        The names of tiles to lay none on, such as those over a tray.
 
     Returns
     -------
@@ -288,7 +325,10 @@ def lay_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float]
     pa = _pressure(pressure_pa)
     kept = {t: s for t, s in floor.changed.items() if panel(s).kind != "airflow"}
     bare = replace(floor, changed=kept)
-    aisles, _, _ = _aisles(bare, layout, heat_kw)
+    aisles, _, _ = _aisles(bare, layout, heat_kw, front_mm)
+    if shut := set(skip):
+        aisles = [replace(a, tiles=tuple(x for x in a.tiles if x[0].name not in shut))
+                  for a in aisles]  # fmt: skip
     is_open = any(a.racks and not a.closed for a in aisles)
 
     def caught(p: Panel) -> float:
@@ -355,7 +395,8 @@ def leakage_m3_per_h(floor: RaisedFloor, pressure_pa: float | None = None, *,
 
 def check_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, float], *,
                   pressure_pa: float | None = None, rise_c: float = 12.0,
-                  joints_share: float | None = None, sealed: bool = True) -> Airflow:  # fmt: skip
+                  joints_share: float | None = None, sealed: bool = True,
+                  front_mm: float = 0) -> Airflow:  # fmt: skip
     """Whether each cold aisle gets the air its racks need, all under one pressure.
 
     The kinds of problem are ``aisle-air`` (an aisle's panels give its racks too little), and as
@@ -370,7 +411,7 @@ def check_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, floa
         ``RaisedFloor.of``, or of ``lay_airflow``.
     layout
         The layout, with its racks in rows and its containment.
-    heat_kw, pressure_pa, rise_c
+    heat_kw, pressure_pa, rise_c, front_mm
         As in ``lay_airflow``.
     joints_share, sealed
         As in ``leakage_m3_per_h``.
@@ -381,7 +422,7 @@ def check_airflow(floor: RaisedFloor, layout: Layout, heat_kw: Mapping[str, floa
         Each aisle's air, what the cooling units have to supply, and the problems.
     """
     pa = _pressure(pressure_pa)
-    aisles, lost, unknown = _aisles(floor, layout, heat_kw)
+    aisles, lost, unknown = _aisles(floor, layout, heat_kw, front_mm)
     problems: list[Problem] = []
     out, inside = [], set()
     for a in aisles:

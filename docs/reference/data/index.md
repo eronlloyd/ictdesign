@@ -43,8 +43,9 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductor_colors.toml`](conductor_colors.md) | color | 12 |  |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
-| [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support | 7 |  |
-| [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule | 42 |  |
+| [`conduit_dimensions.toml`](conduit_dimensions.md) | outside, support, weight | 20 |  |
+| [`conduit_fittings.toml`](conduit_fittings.md) | bend_rule, elbow, part, line, box_size, box_rule, expansion, movement, body_rule | 55 |  |
+| [`conduit_supports.toml`](conduit_supports.md) | support | 17 |  |
 | [`connectors.toml`](connectors.md) | connector | 13 |  |
 | [`conventions.toml`](conventions.md) | convention, profile | 55 |  |
 | [`cooling.toml`](cooling.md) | fluid, limit, coupling, loop, manifold, cdu, rear_door, branch_line | 19 |  |
@@ -151,7 +152,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`strut.toml`](strut.md) | profile, lateral, material, hole, rod, nut, anchor, deflection | 43 |  |
 | [`su_cables.toml`](su_cables.md) | architecture, fabric, part, length, count, total, question | 228 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
-| [`support_rules.toml`](support_rules.md) | rule | 7 |  |
+| [`support_rules.toml`](support_rules.md) | rule | 8 |  |
 | [`takeoff.toml`](takeoff.md) | pen | 4 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`tenant_drops.toml`](tenant_drops.md) | drop | 3 |  |

@@ -592,8 +592,9 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
                 d.add(Line(x - r, y + r, x + r, y - r, style="pathway-item"))
         elif isinstance(it, PullBox):
             d.add(Rect(x - w * 0.6, y - w * 0.6, w * 1.2, w * 1.2, style="pathway-item",
-                       title=f"{it.tag} · pull box on {it.pathway}"))  # fmt: skip
-            d.add(Text(x, y, "PB", 110, style="pathway-item-label"))
+                       title=f"{it.tag} · {it.body + ' conduit body' if it.body else 'pull box'} "
+                             f"on {it.pathway}"))  # fmt: skip
+            d.add(Text(x, y, it.body or "PB", 110, style="pathway-item-label"))
         if it.tag in flagged:
             d.add(Circle(x, y, w * 0.85, style="outlet-problem"))
         d.add(Text(x - w * 0.75, y - w * 0.6, it.tag, 120, anchor="end",
