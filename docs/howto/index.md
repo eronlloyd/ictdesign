@@ -279,6 +279,9 @@ package covers.
 - [Open a hall in phases](open-a-hall-in-phases.md): say which pods of a planned hall go in when,
   then get the tray fills, the cables to buy, the power and the way in for each phase, and one plan
   of each side by side.
+- [Hand a hall plan over](hand-a-hall-plan-over.md): list every value a planned hall assumes, print
+  a sheet for the architect and each engineer to confirm it on, and put what comes back into the
+  hall's file.
 - [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
   keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
   every hose, whip and bundle down to the cabinets.
