@@ -513,9 +513,7 @@ class Selection(Sequence[Section]):
                 name = w.name if k == 0 else _fresh(w.name, taken)
                 taken.add(name)
                 names.append(name)
-                piece = replace(w, name=name, points=w.points[first - 1:last + 1],
-                                corner_radii_mm=w.corner_radii_mm[first - 1:last - 1],
-                                source_id="" if k else w.source_id)  # fmt: skip
+                piece = _piece(w, name, first, last)
                 out.append(piece)
                 if chosen:
                     picked += [(name, n) for n in range(1, last - first + 2)]
@@ -570,6 +568,14 @@ class Selection(Sequence[Section]):
         return style_sheet(self._layout(), highlight={"selection": (self, style)})
 
 
+def _piece(w: Pathway, name: str, first: int, last: int) -> Pathway:
+    """The sections of a pathway from one to another, as a pathway of their own."""
+    more: dict[str, Any] = {} if first == 1 else {"source_id": ""}
+    if radii := getattr(w, "corner_radii_mm", ()):  # a site's duct has none
+        more["corner_radii_mm"] = radii[first - 1:last - 1]  # fmt: skip
+    return replace(w, name=name, points=w.points[first - 1:last + 1], **more)  # fmt: skip
+
+
 def _off_mm(w: Pathway, at: tuple[float, float]) -> float:
     """How far a point on the plan is from a pathway's line."""
     return min(_to_line(at, a, b)[0] for a, b in pairwise(w.points))
@@ -590,7 +596,7 @@ def _cut(w: Pathway, places_mm: Iterable[float]) -> Pathway:
     points, radii = [w.points[0]], []
     along = 0.0
     places = sorted(places_mm)
-    turns = w.corner_radii_mm
+    turns = getattr(w, "corner_radii_mm", ())  # a site's duct has none
     for n, (p, q) in enumerate(pairwise(w.points)):
         size = math.dist(p, q)
         for at_mm in places:
@@ -602,7 +608,8 @@ def _cut(w: Pathway, places_mm: Iterable[float]) -> Pathway:
         if n < len(turns):
             radii.append(turns[n])
         along += size
-    return replace(w, points=tuple(points), corner_radii_mm=tuple(radii) if turns else ())
+    more: dict[str, Any] = {"corner_radii_mm": tuple(radii)} if turns else {}
+    return replace(w, points=tuple(points), **more)
 
 
 def _to_pieces(layout: Layout, renamed: Mapping[str, Sequence[str]]) -> None:
