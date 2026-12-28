@@ -115,8 +115,9 @@ def _sections(
                 d.add(Circle(i * most * 1.25, y, product.size_mm[0] / 2, style="jacket"))
             cuts.append((product, i * most * 1.25, y))
             jacket = "" if alone or product.jacket == "hdpe" else JACKETS[product.jacket]
-            words = (product.label,) if alone else (
-                (f"{product.ways}-way " if product.ways > 1 else "") + MICRODUCTS[product.microduct].label, jacket)  # fmt: skip
+            ways = f"{product.ways}-way " if product.ways > 1 else ""
+            tubes = ways + MICRODUCTS[product.microduct].label
+            words = (product.label,) if alone else (tubes, jacket)
             across = f"{fmt(product.size_mm[0], 'mm')} across"
             for n, line in enumerate((*filter(None, words), across)):
                 at_y = y + tall / 2 + text * (1.8 + 1.6 * n)
