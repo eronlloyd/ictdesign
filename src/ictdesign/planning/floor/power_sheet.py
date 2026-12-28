@@ -37,8 +37,9 @@ from .rules import RuleError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from ...spaces.capacity import Parameter
     from ...spaces.floor import Layout
-    from ..power_cooling import PodService
+    from ..power_cooling import PodService, PowerCooling
     from .hall_services import Served
 
 __all__ = ["notes", "power_sheet", "said"]
@@ -103,8 +104,13 @@ def said(found: Served, layout: Layout) -> dict[str, Any]:
              "power_racks_needed": x.power_racks_needed, "positions": x.places_needed}
             for x in p.pods],
         "rows": rows,
-        "assumed": [{"what": a.note, "ask": a.owner} for a in p.assumptions.values()],
+        "assumed": [{"what": a.note, "ask": a.owner} for a in _open(p).values()],
     }  # fmt: skip
+
+
+def _open(p: PowerCooling) -> dict[str, Parameter]:
+    """What nobody has confirmed yet."""
+    return {k: a for k, a in p.assumptions.items() if a.status != "confirmed"}
 
 
 def notes(found: Served) -> list[str]:
@@ -129,9 +135,9 @@ def notes(found: Served) -> list[str]:
             f"{_kw(p.heat_kw - liquid)} to the room's air. With "
             f"{units:,} cooling unit{'' if units == 1 else 's'} the hall takes "
             f"{_kw(p.feed_kw)}."]  # fmt: skip
-    if p.assumptions:
+    if _open(p):
         said.append("power and cooling still assume "
-                    + "; ".join(a.note for a in p.assumptions.values()) + ".")  # fmt: skip
+                    + "; ".join(a.note for a in _open(p).values()) + ".")  # fmt: skip
     return said
 
 
@@ -181,7 +187,7 @@ def _table(found: Served) -> Table:
     """The power, heat and coolant of every pod, with a star at what rests on an assumption."""
     p = found.power
     assert p is not None
-    assumed = set(p.assumptions)
+    assumed = set(_open(p))
     guessed = {k for k, kind in found.kinds.items() if (x := found.load(k)) and x.assumed}
     of = {r.rack.name: r.space.name if r.space else "" for r in p.layout.racks}
     pods = {of.get(k, "") for k in guessed}

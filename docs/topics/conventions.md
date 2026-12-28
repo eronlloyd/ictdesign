@@ -552,6 +552,28 @@ Terms used in one sense only (`data/glossary.toml`).
 | hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carrying conductors composite. |
 | MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and is modeled as mpo. | A brand: maker names go only on a user's own vendor rows or notes. |
 | ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. |
+| corridor | A circulation route that runs across the rows, from one end of the hall's lines to the other, wide enough for people and equipment. | An aisle, which runs along the rows. A pathway for cables: a backbone tray runs over a corridor, and is not one. |
+| aisle | The clear floor between two rows that stand face to face or back to back, along their length. | A corridor, which runs across the rows. |
+| cold aisle | An aisle the cabinets' fronts face, where the cool air goes in. |  |
+| hot aisle | An aisle the cabinets' rears face, where the warm air comes out. |  |
+| row | Cabinets side by side in one line, from one corridor to the next. | The whole line from wall to wall: a corridor splits a line into rows. |
+| scalable unit (SU) | The smallest set of cabinets a pod grows by: its compute cabinets and the network cabinets they connect to. | A pod, which has several. |
+| main distribution area (MDA) | The cabinets where the trunks of every pod come together. | The main distribution frame of an office building. |
+| row tray | The cable tray along the top of one row. |  |
+| backbone tray | The cable tray along a main corridor that the row trays join. |  |
+| cross tray | A cable tray across the hall that joins one backbone tray to the next. | A row crossing, which stays in one pod. |
+| row crossing | A cable tray across the rows of one pod, between their two ends. | A cross tray, which joins backbone trays. |
+| cooling unit (CDU) | A coolant distribution unit: it moves heat from the cabinets' coolant to the building's water, and keeps the two apart. | An air handler. |
+| power rack | A cabinet that turns the building's AC into the DC that other cabinets take. |  |
+| busway | An enclosed run of bus bars over a row that cabinets take their power from. |  |
+| coolant pipe | A pipe over a row that brings coolant to its cabinets, the supply, or takes it back, the return. |  |
+| closed aisle | An aisle with walls, doors or a roof that keep the cool and the warm air apart. Also called containment. |  |
+| reserved area | Floor kept free of cabinets for a purpose, such as staging or parking a lift. |  |
+| racking | Steel posts and beams that stand on the floor and carry the trays over a pod. | The cabinets, or a rack that holds equipment. |
+| raised floor | Panels on pedestals over the slab, which the cabinets stand on. |  |
+| check-in door | The door people come in and go out by, where who they are is checked. |  |
+| emergency exit | A door that is only for leaving, and is free to open from inside. |  |
+| equipment door | A door that cabinets and other equipment come in by. |  |
 
 ## Profiles
 

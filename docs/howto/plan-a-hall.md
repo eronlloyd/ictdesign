@@ -93,6 +93,8 @@ processors and finds the same layouts. The folder then holds:
 - `layout-1-assemblies.pdf`, with `--assemblies`: [the schedule of cable assemblies](cable-bom.md#print-the-assembly-schedule);
 - `layout-1-study.json`, with `--study`: the cables as [a tray study](tray-tier-sizes.md#study-the-trays) reads
   them;
+- `layout-1-handoff.pdf` and `layout-1-assumptions.csv`, with `--handoff`: [a sheet for each
+  person](hand-a-hall-plan-over.md) who has to agree to the plan, and every value it assumes;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its

@@ -102,7 +102,8 @@ load:
 ![The hall's plan with each pod shaded by its heat, its cooling units in blue, the pipes and busways over its rows, and a table of load, coolant, cooling units and heat for each pod, with stars at assumed values](images/hall-power.svg)
 
 A star marks a number that rests on something the file doesn't give. What was assumed is listed under the plan,
-such as the coolant's rise and the spare paths. Give those values in `[power]` once someone has confirmed them.
+such as the coolant's rise and the spare paths. Give those values in `[power]` once someone has confirmed them; [Hand a hall plan
+over](hand-a-hall-plan-over.md) prints a sheet to ask for them.
 
 Coolant is checked by row. The flow follows from the row's liquid load and the coolant's rise:
 

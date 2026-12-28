@@ -77,7 +77,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor, tab_color | 32 |  |
 | [`furniture.toml`](furniture.md) | furniture | 9 |  |
-| [`glossary.toml`](glossary.md) | term | 7 |  |
+| [`glossary.toml`](glossary.md) | term | 29 |  |
+| [`hall_assumptions.toml`](hall_assumptions.md) | value, found | 96 |  |
 | [`hall_survey.toml`](hall_survey.md) | item | 15 | provisional |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
