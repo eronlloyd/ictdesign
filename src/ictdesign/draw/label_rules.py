@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from ..errors import ICTDesignError
 from ..precision import EPS
-from .expressions import Expression, ExpressionError, joined, parse
+from .expressions import UNDERLAY, Expression, ExpressionError, joined, parse
 from .labels import Label, Placement, place_labels
 from .shapes import Group, Meta, Style, Use
 
@@ -159,7 +159,7 @@ def things(drawing: Drawing, data: Mapping[str, Mapping[str, object]] | None = N
                 walk(it.items, t @ it.transform, mine)
             elif isinstance(it, Use):
                 walk(it.component.items, t @ it.transform, mine)
-            elif mine.id and type(it).__name__ in _DRAWN:
+            elif mine.id and type(it).__name__ in _DRAWN and not _under(mine):
                 records.setdefault(mine.id, {}).update(
                     {k: v for k, v in joined(mine, data).items() if v != ""})  # fmt: skip
                 drawn.setdefault(mine.id, []).append(
@@ -167,6 +167,10 @@ def things(drawing: Drawing, data: Mapping[str, Mapping[str, object]] | None = N
 
     walk(drawing.items, Transform(), Meta())
     return [Thing(record, tuple(drawn[key])) for key, record in records.items()]
+
+
+def _under(meta: Meta) -> bool:
+    return ("drawn", UNDERLAY) in meta.data
 
 
 _DRAWN = frozenset({"Rect", "Circle", "Polygon", "Polyline", "Curve", "Arc", "Line"})
@@ -286,6 +290,52 @@ def _label(r: LabelRule, t: Thing, text: str, size: float, known: Mapping[str, o
                  style=r.style if isinstance(r.style, str) else "",
                  color=color or None,
                  meta=Meta(kind="label", data=(("rule", r.name),)))  # fmt: skip
+
+
+def wanted(rules: Sequence[LabelRule], record: Mapping[str, object]) -> bool:
+    """Whether any rule could label a part with these attributes."""
+    return any(r.otherwise or not r.when or parse(r.when).test(record) for r in rules)
+
+
+def in_sight(t: Thing, seen: Sequence[Point]) -> Thing:
+    """A long part cut down to the longest stretch of it that can be seen, so that its label and the
+    line to it don't end on what is in front of it.
+
+    Parameters
+    ----------
+    t
+        The part.
+    seen
+        Points of it that nothing covers.
+
+    Returns
+    -------
+    Thing
+        The part, with the outline of that stretch. A part that is compact, seen whole or not at
+        all is left as it is.
+    """
+    (a, b), wide = _shape(t)
+    size = math.dist(a, b)
+    if not seen or size <= LONG * max(wide, EPS):
+        return t
+    ux, uy = (b[0] - a[0]) / size, (b[1] - a[1]) / size
+    step = max(wide, size / 40)
+    bins = {int(((x - a[0]) * ux + (y - a[1]) * uy) / step) for x, y in seen}
+    runs: list[list[int]] = []
+    for n in sorted(bins):
+        if runs and n - runs[-1][-1] <= 2:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    best = max(runs, key=len)
+    s0, s1 = max(0.0, best[0] * step), min(size, (best[-1] + 1) * step)
+    if s1 - s0 > size * 0.9 or s1 <= s0:
+        return t
+    vx, vy = -uy * wide / 2, ux * wide / 2
+    ends = [(a[0] + s * ux, a[1] + s * uy) for s in (s0, s1)]
+    (x0, y0), (x1, y1) = ends
+    band = ((x0 + vx, y0 + vy), (x1 + vx, y1 + vy), (x1 - vx, y1 - vy), (x0 - vx, y0 - vy))
+    return Thing(t.record, (band,))
 
 
 def _middle(line: tuple[Point, Point]) -> Point:

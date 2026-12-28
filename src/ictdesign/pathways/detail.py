@@ -178,6 +178,22 @@ def _kind(kind: str):
     return Meta(kind=kind)
 
 
+def _underlaid(items, keys: set[str]) -> list:
+    """The floor plan's outlines of the pathways, marked as under the pieces drawn over them, so
+    that a style and a label find each part once."""
+    from ..draw import Group
+    from ..draw.expressions import UNDERLAY
+
+    out = []
+    for it in items:
+        if isinstance(it, Group):
+            it = replace(it, items=tuple(_underlaid(it.items, keys)))
+        elif (meta := getattr(it, "meta", None)) and meta.id in keys:
+            it = replace(it, meta=replace(meta, data=(*meta.data, ("drawn", UNDERLAY))))
+        out.append(it)
+    return out
+
+
 def _keyed(item, c: Component):
     """A shape with the key of the piece it is of, for a style or a label to find what it is."""
     return replace(item, meta=replace(item.meta or _kind(""), id=c.key))
@@ -871,8 +887,11 @@ def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = Tr
     centerlines drawn through it unless ``centerlines`` is False. With ``share``, pathways
     that line up hang from one trapeze."""
     from ..spaces.floor import floor_plan
+    from ..spaces.keys import run_key
 
     d = floor_plan(layout, title=title or f"{layout.name or layout.floor.name}: pathways")
+    straights = {run_key(w, n) for w in layout.pathways for n in range(1, len(w.points))}
+    d.items[:] = _underlaid(d.items, straights)
     return add_pathways(d, layout, supports=supports, waterfalls=waterfalls,
                         radius_kits=radius_kits, problems=problems, look=look,
                         radii=radii, centerlines=centerlines, share=share)  # fmt: skip

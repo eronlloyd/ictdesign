@@ -5,7 +5,7 @@ import pytest
 from ictdesign.cabling.cables import CableLine
 from ictdesign.draw import Style, Text
 from ictdesign.draw.label_rules import LabelRule, fields, label, things
-from ictdesign.draw.styles import Material, Rule, RuleBased, StyleSheet
+from ictdesign.draw.styles import SEP, Material, Rule, RuleBased, StyleSheet, apply_style
 from ictdesign.ifc.model import ifc_model
 from ictdesign.ifc.view import model_view
 from ictdesign.pathways import systems
@@ -13,7 +13,7 @@ from ictdesign.pathways.detail import pathway_plan
 from ictdesign.pathways.drops import PullBox, check
 from ictdesign.pathways.routing import Cable, fill_plan, route_cables
 from ictdesign.spaces.attributes import AttributesError, attributes, where
-from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, floor_plan, rect
 from ictdesign.spaces.racks import Rack, rack_type
 
 ZIGZAG = ((500, 4000), (4000, 4000), (4000, 5000), (7000, 5000), (7000, 5800))
@@ -101,6 +101,50 @@ def test_a_tray_past_its_last_branch_is_not_as_full_as_before_it(room):
     assert table["pathway:Tray:1"]["fill_pct"] == max(own.values())
     past = [r for k, r in table.items() if k.startswith("pathway:Tray:1:2")]
     assert {r["fill_pct"] for r in past if r["part"] == "segment"} == {min(own.values())}
+
+
+def test_a_fitting_is_as_full_as_the_pieces_it_joins(room):
+    room.pathways += [Pathway(n, ((x, 1865), (x, 3500)), 304.8, 2700,
+                              product="generic:ladder-12x4")
+                      for n, x in (("First", 3800), ("Last", 5800))]  # fmt: skip
+    room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="C1"), 3500, 2900)
+    table = attributes(room, cables=route_cables(
+        room, [Cable("X", "A1", "C1", CableLine.of("cat6a", 150))]))  # fmt: skip
+    tees = {
+        r["joins"].replace("Tray, ", "").replace(", Tray", ""): r["fill_pct"]
+        for r in table.values()
+        if r["part"] == "tee"
+    }
+    assert tees["First"] == table["pathway:Tray:1"]["fill_pct"] > 20
+    assert tees["Last"] == 0
+
+
+def test_a_plan_s_outline_under_its_pieces_takes_no_rule(room):
+    rule = RuleBased("r", (Rule("tray", Style(fill="#ff0000"), "carrier = 'ladder'"),))
+    sheet = StyleSheet("R", renderers=(rule,), renderers_merge="over")
+    table = attributes(room)
+    red = {
+        it.meta.id for plan in (pathway_plan(room), floor_plan(room))
+        for it, _, _ in apply_style(plan, sheet, table).walk()
+        if "r" in getattr(it, "style", "").split(SEP)[0].split("#") and it.meta is not None
+    }  # fmt: skip
+    assert "pathway:Tray:1" in red
+    parts = [t for t in things(pathway_plan(room), table) if t.record.get("pathway") == "Tray"]
+    assert all(len(t.outlines) == 1 for t in parts if t.record["part"] == "segment")
+
+
+def test_a_label_points_at_what_can_be_seen(room):
+    room.pathways.append(Pathway("High", ((1000, 600), (8000, 600)), 304.8, 2700,
+                                 product="generic:ladder-12x4"))  # fmt: skip
+    room.floor.keepouts.append(Keepout("Duct", rect(3000, 0, 4000, 1500), "duct", 3000, 3400))
+    sheet = StyleSheet("L", labels=(
+        LabelRule("t", "pathway", when="pathway = 'High' and part = 'segment'",
+                  per="pathway"),))  # fmt: skip
+    model = ifc_model(room, detail="fine")
+    view = model_view(model, elevation_deg=80, azimuth_deg=0, labels=False, style=sheet,
+                      data=attributes(room))  # fmt: skip
+    text = next(it for it in view.items if isinstance(it, Text))
+    assert text.x < 3000
 
 
 def test_what_checks_found_marks_the_parts(room):
