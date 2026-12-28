@@ -124,14 +124,19 @@ duct, a light or another tray, as it does for a trapeze's two.
 2 each generic:beam-clamp-1-2
 ```
 
+With the wall drawn behind it, the narrow tray's arms and braces can be seen to end on it:
+
 ```pycon
 >>> from ictdesign.ifc import ifc_model
 >>> from ictdesign.ifc.view import model_view
->>> view = model_view(ifc_model(room), azimuth_deg=35, elevation_deg=20, labels=False)
+>>> from ictdesign.spaces.floor import Keepout
+>>> wall = Keepout("Wall", rect(0, -100, 5000, 100), "wall", 1700, 3200)
+>>> room.floor.keepouts.append(wall)
+>>> view = model_view(ifc_model(room, detail="fine"), azimuth_deg=35, elevation_deg=20, labels=False)
 ```
 
 <!-- output: view as tray-supports-model.svg -->
-![A 3D view of two ladder trays: the wider one hangs by one rod through its middle at each strut, the narrower one lies on two arms with a brace under each that runs back to the wall](images/tray-supports-model.svg)
+![A 3D view of two ladder trays: the wider one hangs by one rod through its middle at each strut, the narrower one runs along a wall on two arms, each with a brace under it that ends on the wall](images/tray-supports-model.svg)
 
 ## In the hall planner
 
