@@ -46,14 +46,18 @@ from .._compat import keywords
 from ..geometry.plan import inside
 from ..precision import EPS, PARALLEL, fmt
 from .components import (
+    END_PIECES,
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
     WATERFALL_LIP_MM,
     Component,
     ComponentError,
+    accessories,
     check_supports,
     components,
+    end_elbow_leg_mm,
     fitting_outline,
+    flare_mm,
     material_of,
     rods,
     runs,
@@ -283,6 +287,9 @@ def _centerlines(c: Component) -> list:
     from ..draw import Line
 
     p = c.points[0][:2]
+    if c.arm_offsets_mm:
+        *small, wide = c.mouths()
+        return [Line(*wide, *q, style="centerline") for q in small]
     ends = [(u, max(c.reach_along(u), c.width_mm / 2)) for u in c.arms]
     return [Line(p[0], p[1], p[0] + u[0] * reach, p[1] + u[1] * reach, style="centerline")
             for u, reach in ends]  # fmt: skip
@@ -558,9 +565,29 @@ def _blind_end(c: Component, mat: str) -> Polygon:
                    meta=_kind("blind-end"))  # fmt: skip
 
 
+def _end_piece(c: Component, mat: str) -> Polygon:
+    """A trumpet flare on a raceway's end, or the down elbow that ends in one, seen from above."""
+    from ..draw import Polygon
+
+    long, out = flare_mm(c.product.width_mm, c.product.depth_mm)
+    kind = c.fitted[0] if c.fitted else c.kind
+    (x, y), (ux, uy), h = c.points[0][:2], c.arms[0], c.width_mm / 2
+    steps = [(0.0, h), (long * 0.5, h + out * 0.13), (long * 0.87, h + out * 0.5), (long, h + out)]
+    if kind == "end-elbow":  # the flare hangs under it, and stands out past its far side
+        far = end_elbow_leg_mm(c) + (c.radius_mm or 0.0) + c.depth_mm
+        steps = [(0.0, h), (far, h)]
+    ring = tuple((x + ux * s - uy * v, y + uy * s + ux * v)
+                 for s, v in (*steps, *((s, -v) for s, v in reversed(steps))))  # fmt: skip
+    label = accessories()[kind]["label"].lower()
+    return Polygon(ring, style=f"waterfall-{mat}", title=f"{c.key}: {label}",
+                   layer="pathways/waterfalls", meta=_kind(c.kind))  # fmt: skip
+
+
 def _waterfall(c: Component, mat: str) -> list:
     from ..draw import Arc, Polygon
 
+    if c.fitted and c.fitted[0] in END_PIECES:
+        return [_end_piece(c, mat)]
     p = c.points[0][:2]
     nx, ny = c.arms[0] if c.arms else (0.0, 1.0)
     ux, uy = ny, -nx
@@ -753,8 +780,9 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     for c in parts:
         if c.kind == "riser":
             d.add(*_riser(c, key_of[material_of(c.product)]))
-        elif c.kind == "blind-end":
-            d.add(_blind_end(c, key_of[material_of(c.product)]))
+        elif c.kind in END_PIECES:
+            draw = _blind_end if c.kind == "blind-end" else _end_piece
+            d.add(draw(c, key_of[material_of(c.product)]))
     hung = [t for t in trapezes(layout, parts, share=True) if len(t.holds) > 1] if share else []
     rods_of = {h.key: t.rods for t in hung for h in t.holds}
     if supports:
