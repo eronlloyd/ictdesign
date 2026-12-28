@@ -34,6 +34,10 @@ side-exit-12: Side exit, 12 in, on raceway
 downspout: Downspout, on raceway
 side-downspout-12: Side downspout, 12 in, on raceway
 side-downspout-24: Side downspout, 24 in, on raceway
+island-tee: Island tee, 12 in, on raceway
+trumpet-flare: Trumpet flare, on raceway
+end-elbow: Down elbow with a trumpet flare, on raceway
+cut-in-tee: Cut-in tee, on raceway
 >>> room = Layout(Floor("Room", rect(0, 0, 4000, 6200), ceiling_mm=3500))
 >>> for n, (carrier, fitted) in enumerate(
 ...     (

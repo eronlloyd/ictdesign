@@ -73,7 +73,7 @@ def test_a_shared_bracket_counts_the_other_systems_cables():
 
 def test_two_kinds_of_pathway_are_not_one_route():
     lay = hall(conduit((500, 1000), (6000, 1000)), hooks((500, 2000), (6000, 2000)))
-    with pytest.raises(RouteError, match="tray, conduit, hook"):
+    with pytest.raises(RouteError, match="tray, raceway, conduit, hook"):
         route(lay, ["C", "H"])
 
 
