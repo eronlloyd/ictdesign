@@ -14,6 +14,7 @@ from ictdesign.planning.floor import columns, outline
 from ictdesign.planning.floor.areas import FloorGrid, ReservedArea, reserve
 from ictdesign.planning.floor.columns import HallColumnGrid, column_grid, columns_in, settle
 from ictdesign.planning.floor.doors import DoorUse, _lanes, check_doors, with_uses
+from ictdesign.planning.floor.floor_use import floor_use, length_steps
 from ictdesign.planning.floor.hall_file import example, example_texts, load, loads
 from ictdesign.planning.floor.hall_results import finish, plan, results
 from ictdesign.planning.floor.mirror import mirror, mirror_room
@@ -221,6 +222,22 @@ def test_n8_any_square_room_is_planned_inside_its_walls():
             assert all(in_walls(grown(here(c.box), 1200), corners) for c in p.cabinets())
             assert all(in_walls(b, corners) for w in p.pathways() for b in w.boxes())
     assert seen > 15
+
+
+def test_the_shares_of_an_l_shaped_floor():
+    plan = fit_pods(Room.of(room(ell(LONG, WIDE, INNER_X, INNER_Y)), "x"), SIZES, RACKS).best
+    use = floor_use(plan)
+    area = LONG * WIDE - (LONG - INNER_X) * (WIDE - INNER_Y)
+    assert sum(dataclasses.astuple(use)) == pytest.approx(area / 1e6)
+    assert use.cabinets_m2 == pytest.approx(8 * 20 * 0.6 * 1.07)
+    # by hand: 2 aisles between four rows each, and 2 between the two rows of the lower leg. East of
+    # the leg, the upper rows have only the 1.2 m to the inner wall behind them
+    lower = 2 * 12_000 * 2440
+    upper = 2 * 24_000 * 2440 + 12_000 * 1200
+    assert use.aisles_m2 == pytest.approx((lower + upper) / 1e6)
+    # the east wall moves with the missing corner beside it: a pod takes both legs' rows
+    steps = length_steps(plan, within_mm=2000)
+    assert (steps.pods, steps.spare_mm) == (8, 0)
 
 
 def test_an_l_shaped_room_mirrors_with_its_plan():
