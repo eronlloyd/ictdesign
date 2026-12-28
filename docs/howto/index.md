@@ -415,7 +415,8 @@ package covers.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included; the comments
-  as XFDF; and a design's own markups sent out on a PDF and read back.
+  as XFDF; what changed between two issues of a set; and a design's own markups sent out on a PDF
+  and read back.
 - [Check a marked-up PDF for redactions and pasted copies](pdf-integrity.md): redactions with the
   text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after
   signing, each found with its place on the sheet.

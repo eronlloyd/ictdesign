@@ -409,6 +409,62 @@ def cmd_markups_scan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: 
     return FAIL if args.fail_on_error and run.failed else PASS
 
 
+def _boxes_mm(places: Sequence[str]) -> dict[str, list[tuple[float, float, float, float]]]:
+    """The places of ``--ignore`` by sheet, those for every sheet under an empty name."""
+    out: dict[str, list[tuple[float, float, float, float]]] = {}
+    for text in places:
+        sheet, _, box = text.rpartition(":")
+        try:
+            x, y, w, h = (float(v) for v in box.split(","))
+        except ValueError:
+            raise InputError("--ignore takes X,Y,W,H in mm, or SHEET:X,Y,W,H, "
+                             f"not {text!r}") from None  # fmt: skip
+        out.setdefault(sheet, []).append((x, y, w, h))
+    return out
+
+
+def cmd_markups_diff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
+    from .markups import MarkupError, diff_sets
+
+    renamed = {}
+    for pair in args.rename or ():
+        was, _, now = pair.partition("=")
+        if not (was and now):
+            raise InputError(f"--rename takes OLD=NEW, such as T-101=T-201, not {pair!r}")
+        renamed[was] = now
+    given = {Path(p).resolve() for p in (args.old, args.new)}
+    for path in (args.pdf, args.marked, args.csv):
+        if path and Path(path).resolve() in given:
+            raise InputError(f"{path} is one of the sets compared; write to another file")
+    try:
+        found = diff_sets(_read_bytes(args.old, stdin), _read_bytes(args.new, stdin), by=args.by,
+                          sheets=renamed, ignore_mm=_boxes_mm(args.ignore or ()),
+                          dpi=args.dpi)  # fmt: skip
+    except MarkupError as e:
+        raise InputError(str(e)) from None
+    rows, files = found.rows(), []
+    if args.pdf:
+        _write(args.pdf, found.pdf(old_name=Path(args.old).name, new_name=Path(args.new).name))
+        files.append(args.pdf)
+    if args.marked:
+        _write(args.marked, found.marked())
+        files.append(args.marked)
+    if args.csv:
+        text = io.StringIO()
+        columns = ("sheet", "was", "old_page", "new_page", "number", "change", "x_mm", "y_mm",
+                   "w_mm", "h_mm", "before", "after")  # fmt: skip
+        table = csv.DictWriter(text, columns, lineterminator="\n")
+        table.writeheader()
+        table.writerows(rows)
+        _write(args.csv, text.getvalue().encode())
+        files.append(args.csv)
+    sheets = [{"sheet": s.sheet, "was": s.was, "status": s.status, "changes": len(s.changes)}
+              for s in found.sheets]  # fmt: skip
+    said = found.summary() + (f"\n\nWrote {', '.join(files)}" if files else "")
+    _emit(out, {"sheets": sheets, "changes": rows, "files": files}, args.json, said)
+    return FAIL if args.fail_on_change and found.changed else PASS
+
+
 def cmd_markups_export(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextIO) -> int:
     from .markups import MarkupError, Store
 
@@ -1867,6 +1923,27 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--fail-on-error", action="store_true", help="exit 1 if a file failed")
     p.set_defaults(run=cmd_markups_scan)
 
+    p = command("markups-diff", "Say what changed from one issue of a drawing set to the next, "
+                "sheet by sheet, from any two PDFs.", listed=False)  # fmt: skip
+    p.add_argument("old", help="the earlier set")
+    p.add_argument("new", help="the later set")
+    p.add_argument("--pdf", metavar="PATH",
+                   help="write the sheets that differ: old in blue, new in red")  # fmt: skip
+    p.add_argument("--marked", metavar="PATH", help="write the new set with a cloud on each change")
+    p.add_argument("--csv", metavar="PATH", help="write the changes as CSV")
+    p.add_argument("--by", choices=("sheet", "page"), default="sheet",
+                   help="pair the pages by sheet number or by their order")  # fmt: skip
+    p.add_argument("--rename", action="append", metavar="OLD=NEW",
+                   help="a sheet that was renumbered, repeatable")  # fmt: skip
+    p.add_argument("--ignore", action="append", metavar="[SHEET:]X,Y,W,H",
+                   help="a place not to compare, on every sheet or the one named, in mm from the "
+                        "sheet's top left corner; "
+                        "write it as --ignore=-150,-60,150,60 for a negative X or Y, which is "
+                        "from the right or bottom edge; repeatable")  # fmt: skip
+    p.add_argument("--dpi", type=float, default=100.0, help="the resolution compared")
+    p.add_argument("--fail-on-change", action="store_true", help="exit 1 if any sheet differs")
+    p.set_defaults(run=cmd_markups_diff)
+
     p = command("markups-export", "Write the punch list across every file of a markup "
                 "database.", listed=False)  # fmt: skip
     p.add_argument("--db", default="markups.sqlite", help="the database")
@@ -2171,8 +2248,8 @@ def main(
     """
     out, err, stdin = out or sys.stdout, err or sys.stderr, stdin or sys.stdin
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["markups"] and argv[1:2] in (["scan"], ["export"]):
-        argv = [f"markups-{argv[1]}", *argv[2:]]  # ictutils markups scan|export ...
+    if argv[:1] == ["markups"] and argv[1:2] in (["scan"], ["export"], ["diff"]):
+        argv = [f"markups-{argv[1]}", *argv[2:]]  # ictutils markups scan|export|diff ...
     try:
         args = parser().parse_args(argv)
     except SystemExit as e:  # --help, --version, or a usage error argparse has reported
