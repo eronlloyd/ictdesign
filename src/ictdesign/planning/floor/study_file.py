@@ -27,7 +27,7 @@ or the other, and the engine would mix them. ``ictutils hall-plan --study`` writ
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING, Literal, cast
@@ -55,7 +55,12 @@ _Facing = Literal["north", "south", "east", "west"]
 OVERHEAD, UNDERFLOOR = "overhead", "underfloor"
 
 
-def study_files(hall: HallFile, cabling: PodCabling, *names: str) -> dict[str, TrayRecords]:
+def study_files(
+    hall: HallFile,
+    cabling: PodCabling,
+    *names: str,
+    phase: Callable[[PodRoute], int] | None = None,
+) -> dict[str, TrayRecords]:
     """A planned hall's cables as a tray study's records.
 
     An assembly the hall's file gives stock lengths for is listed once for each length the routes
@@ -71,6 +76,9 @@ def study_files(hall: HallFile, cabling: PodCabling, *names: str) -> dict[str, T
     *names
         Only the cables that start or end at a cabinet so named, with ``*`` for any letters:
         ``P01-*`` is pod 1. All of them when none is given.
+    phase
+        The phase a route's cables go in with, for a hall that opens in phases
+        (``planning.floor.phases.Buildout.of_route``).
 
     Returns
     -------
@@ -104,18 +112,21 @@ def study_files(hall: HallFile, cabling: PodCabling, *names: str) -> dict[str, T
             notes.append(f"Only the cables of {', '.join(names)} are here: "
                          f"{sum(x.quantity for x in level.runs):,} of the {of:,} in these trays. "
                          "The trays are fuller with the others in.")  # fmt: skip
-        out[UNDERFLOOR if under else OVERHEAD] = _records(hall, level, notes)
+        out[UNDERFLOOR if under else OVERHEAD] = _records(hall, level, notes, phase)
     return out
 
 
-def _records(hall: HallFile, cabling: PodCabling, notes: Iterable[str]) -> TrayRecords:
+def _records(hall: HallFile, cabling: PodCabling, notes: Iterable[str],
+             phase: Callable[[PodRoute], int] | None) -> TrayRecords:  # fmt: skip
     lay = cabling.layout
     x0, y0, x1, y1 = lay.floor.bounds
     made = _Assemblies(hall.assemblies(), hall.stock_lengths())
     cables = [StudyCable(made.of(x.assembly, cabling.routes[x.route]),
                          StudyEnd(rack=cabling.routes[x.route].a),
                          StudyEnd(rack=cabling.routes[x.route].b), quantity=x.quantity,
-                         route=x.route, tray_tier=x.tray_tier) for x in cabling.runs]  # fmt: skip
+                         route=x.route, tray_tier=x.tray_tier,
+                         phase=phase(cabling.routes[x.route]) if phase else 1)
+              for x in cabling.runs]  # fmt: skip
     return TrayRecords(
         hall.name, tuple(made.used.values()), tuple(cables), x1 - x0, y1 - y0,
         tuple(StudyRack(p.rack.name, p.rack.rack_type.slug, p.x_mm - x0, p.y_mm - y0,

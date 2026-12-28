@@ -225,5 +225,21 @@ tray_tier = 2
 # impact_factor = 1.25                      # on what rolls in, over joints and sills
 # loads = {snow = "0.96 kN/m2"}             # what they gave for dead, live, wind, seismic and so on
 
+# To open the hall in phases, take the marks off these lines. The layout is still the finished hall's.
+# [buildout]
+# trays = "first-use"                       # or "phase-1", to lay them all at once
+# it_kw = {"*" = 5}                         # cabinets that are no known system under [structure]
+#
+# [[buildout.phase]]
+# pods = [1, 2, 3]                          # by their number on the plan
+# name = "Day one"
+# date = "2027-06"
+#
+# [[buildout.phase]]
+# rest = true                               # all the pods that no other phase lists
+# mdas = ["B"]                              # opens now; one that no phase lists is open from the start
+# # doors = ["Exit"]                        # the same for a door
+# # partition = [{name = "Dust wall", x_mm = 100, y_mm = 9000, width_mm = 9000, depth_mm = 100}]
+
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

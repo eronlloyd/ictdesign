@@ -31,6 +31,7 @@ import sys
 import tempfile
 import time
 import tomllib
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -88,7 +89,7 @@ def _count(n: int, one: str, many: str = "") -> str:
     return f"{n} {one if n == 1 else many or one + 's'}"
 
 
-def _table(rows: list[tuple], header: tuple) -> str:
+def _table(rows: list[tuple], header: Sequence[str]) -> str:
     cells = [tuple(str(c) for c in header)] + [tuple(str(c) for c in r) for r in rows]
     widths = [max(len(r[i]) for r in cells) for i in range(len(header))]
     lines = ["  ".join(c.ljust(w) for c, w in zip(r, widths, strict=True)).rstrip() for r in cells]
@@ -685,7 +686,10 @@ def cmd_hall_plan(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: Tex
             found = advice.now
     except (ICTDesignError, OSError) as e:
         raise InputError(str(e)) from None
-    made = finish(hall, found.designs, how["rules"])
+    try:
+        made = finish(hall, found.designs, how["rules"])
+    except ICTDesignError as e:
+        raise InputError(str(e)) from None
     files = _hall_files(hall, made, args) if args.out else []
     data, text = _hall_data(hall, how["rules"], found, made, advice)
     data["files"] = files
@@ -703,9 +707,11 @@ def _hall_files(hall, made, args) -> list[str]:
     """Each layout as a record, a plan of the best with how full its trays are, its bill of cables,
     a list of every cable when the hall has fabrics, and a section through what is overhead."""
     from .draw import svg_file
+    from .parts.assembly import BOM_HEADER
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
     from .planning.floor.overhead import overhead_section
+    from .planning.floor.phase_sheet import phase_sheet
     from .planning.floor.recheck import INDEX, write_index
     from .serialize import dumps
 
@@ -734,6 +740,9 @@ def _hall_files(hall, made, args) -> list[str]:
         "layout-1-assemblies.pdf",
         "layout-1-study.json",
         "layout-1-study-underfloor.json",
+        "layout-1-phases.svg",
+        "layout-1-phases-bom.csv",
+        "layout-1-phases-parts.csv",
     ):  # an earlier search's
         (folder / name).unlink(missing_ok=True)
     if made:
@@ -750,6 +759,14 @@ def _hall_files(hall, made, args) -> list[str]:
             tables["layout-1-cables.csv"] = cable_list(every_cable(hall, made[0].design))
         if hall.cables():
             tables["layout-1-bom.csv"] = bill(hall, made[0].design).rows()
+        if phased := made[0].buildout:
+            files.append(str(folder / "layout-1-phases.svg"))
+            _write(files[-1], svg_file(phase_sheet(phased)))
+            bills = [phased.bill(end.number).rows() for end in phased.ends]
+            if hall.cables():
+                tables["layout-1-phases-bom.csv"] = _by_phase(bills[0][0], [b[1:] for b in bills])
+            if args.model:
+                tables["layout-1-phases-parts.csv"] = _by_phase(BOM_HEADER, phased.materials)
         for name, rows in tables.items():
             files.append(str(folder / name))
             table = io.StringIO()
@@ -757,13 +774,19 @@ def _hall_files(hall, made, args) -> list[str]:
             _write(files[-1], table.getvalue().encode())
         files.append(str(folder / "layout-1-overhead.svg"))
         _write(files[-1], svg_file(overhead_section(made[0].layout)))
-        files += _hall_cabling(hall, made[0].design, args, folder)
+        files += _hall_cabling(hall, made[0], args, folder)
         if args.model:
             files += _hall_model(folder, made[0])
     return files
 
 
-def _hall_cabling(hall, design, args, folder: Path) -> list[str]:
+def _by_phase(head: Sequence, phases: Iterable[Iterable[Sequence]]) -> list[tuple]:
+    """The rows of each phase in one table, with the phase in its first column."""
+    rows = [(n, *row) for n, each in enumerate(phases, 1) for row in each]
+    return [("phase", *head), *rows]
+
+
+def _hall_cabling(hall, made, args, folder: Path) -> list[str]:
     """The best layout's schedule of cable assemblies, and its cables for a tray study."""
     from .planning.floor.assembly_schedule import schedule_pdf
     from .planning.floor.hall_results import every_cable
@@ -771,13 +794,14 @@ def _hall_cabling(hall, design, args, folder: Path) -> list[str]:
     from .planning.floor.study_file import OVERHEAD, study_files
     from .serialize import dumps
 
-    files = []
+    files, design = [], made.design
     if args.assemblies and hall.cables():
         files.append(str(folder / "layout-1-assemblies.pdf"))
         _write(files[-1], schedule_pdf(hall, every_cable(hall, design)))
     if args.study:
         try:
-            studies = study_files(hall, design.cabling, args.study)
+            phase = made.buildout.of_route if made.buildout else None
+            studies = study_files(hall, design.cabling, args.study, phase=phase)
         except RuleError as e:
             raise InputError(str(e)) from None
         for where, records in studies.items():
@@ -865,6 +889,16 @@ def _hall_data(hall, rules, found, made, advice) -> tuple[dict, str]:
         some = 0 if any(x["fabric"] for x in bought) else 1  # no column when there are no fabrics
         text += "\n\nCables to buy for layout 1:\n"
         text += _table([x[some:] for x in cables], columns[some:])
+    if phases := data.get("phases"):
+        heads = ["Phase", "Pods", "Cabinets", "Cables", "Tray nearest its limit", "Tray tier",
+                 "Fill (%)", "Limit (%)"]  # fmt: skip
+        lines = [(x["phase"], len(x["pods"]), x["cabinets"], x["cables"], x.get("tray", ""),
+                  x.get("tray_tier", ""), f"{x['fill_pct']:.4g}" if "tray" in x else "",
+                  "" if x.get("limit_pct") is None else f"{x['limit_pct']:g}",
+                  *([f"{x['it_kw']:,.0f}"] if "it_kw" in x else [])) for x in phases]  # fmt: skip
+        if "it_kw" in phases[0]:
+            heads.append("IT load (kW)")
+        text += "\n\nLayout 1 at the end of each phase:\n" + _table(lines, heads)
     if advice is not None:
         text += f"\n\n{advice}"
         data["advice"] = {
