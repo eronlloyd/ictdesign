@@ -84,6 +84,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
+| [`jhooks.toml`](jhooks.md) | hook, fastener, tree | 29 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`legibility.toml`](legibility.md) | clearance | 2 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 13 |  |

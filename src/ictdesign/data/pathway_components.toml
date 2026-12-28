@@ -175,6 +175,36 @@ span_ft = 5
 source = "UL 870 wireway, 8 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)"
 
 [[generic.products]]
+slug = "jhook-3-4"
+carrier = "jhook"
+width_in = 0.75
+depth_in = 0.75
+diameter_in = 0.75
+spacing_ft = 4
+span_ft = 4
+source = "Typical 3/4 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "jhook-1"
+carrier = "jhook"
+width_in = 1
+depth_in = 1
+diameter_in = 1
+spacing_ft = 4
+span_ft = 4
+source = "Typical 1 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "jhook-1-5-16"
+carrier = "jhook"
+width_in = 1.3125
+depth_in = 1.3125
+diameter_in = 1.3125
+spacing_ft = 4
+span_ft = 4
+source = "Typical 1-5/16 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
 slug = "raceway-6x2"
 carrier = "raceway"
 width_in = 6
@@ -223,6 +253,16 @@ diameter_in = 2
 spacing_ft = 4
 span_ft = 4
 source = "Typical 2 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "jhook-3"
+carrier = "jhook"
+width_in = 3
+depth_in = 3
+diameter_in = 3
+spacing_ft = 4
+span_ft = 4
+source = "Typical 3 in J-hook as makers publish it (data/jhooks.toml); spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
 
 [[generic.products]]
 slug = "jhook-4"

@@ -1,7 +1,7 @@
 {
   "sheet": "horizontal-pathways",
   "title": "Horizontal pathways: how many cables fit in a conduit",
-  "revision": 4,
+  "revision": 5,
   "pages": 1,
   "version": "0.6.1",
   "year": "2026",
@@ -11,12 +11,13 @@
   "sources": [
     "NEC Chapter 9, Tables 1 and 4 (NEC Art. 358 for EMT)",
     "Typical cable diameters (cabling.cables)",
-    "Typical 2 in J-hook as makers publish it",
-    "Typical 4 in J-hook as makers publish it"
+    "J-hook counts and loads by maker, the lowest of each (data/jhooks.toml): nVent F1185B (2018), Panduit WACB23 (2015) and FAQ (2008), Eaton B-Line catalog",
+    "J-hook spacing: ANSI/TIA-569-E, as the makers cite it"
   ],
   "verify": [
     "NEC Chapter 9, the edition the AHJ has adopted",
-    "ANSI/TIA-569 pathway rules (#571)"
+    "ANSI/TIA-569 pathway rules (#571)",
+    "J-hook figures, against the product bought (#1092)"
   ],
   "tables": [
     {

@@ -29,7 +29,7 @@ validation, pending). Standards are cited by document and clause, never quoted.
 | turn-cost | Cost of a turn | 600 |  |  |  | [7] |
 | open-ceiling-factor | Cost factor for ceiling with no support yet |  |  | 3 |  | [8] |
 | light-penalty | Cost of passing too close to a light fixture | 3000 |  |  |  | [9] |
-| hook-fill | Most fill of a J-hook |  |  |  | 40 | [10] |
+| hook-fill | Most fill of a J-hook for cables its makers don't list |  |  |  | 40 | [10] |
 | sag | Sag allowance on open supports |  |  |  | 1 | [11] |
 
 **Sources**
@@ -43,5 +43,5 @@ validation, pending). Standards are cited by document and clause, never quoted.
 7. Design default: a turn costs about what half a J-hook span does, since each turn needs its own hook (needs validation, pending)
 8. Design default: a stretch of ceiling with no tray or J-hook run on it costs three times its length, so cables take the supports the design has and branch off them only near the outlet (needs validation, pending)
 9. Design default: each run too close to a light fixture costs as much as 3 m more run, so routes keep the lighting clearance (data/routing_rules.toml lighting-clearance) where they can (needs validation, pending)
-10. Design default for the cross section of a J-hook the cables may fill; J-hook makers rate each size by a cable count, which a project should use in its place (needs validation, pending)
+10. Design default for the cross section of a J-hook filled by cables that data/jhooks.toml has no count for; a zone that gives its own value uses it for every cable, in place of the makers' counts (needs validation, pending)
 11. Design default: cable between J-hooks sags, adding about 1 % to the length along the run (BICSI TDMM, cable support; needs validation, pending)
