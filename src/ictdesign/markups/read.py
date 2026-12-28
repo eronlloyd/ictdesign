@@ -80,7 +80,7 @@ def _pypdf() -> Any:
     return pypdf
 
 
-def _pdfium():
+def _pdfium() -> Any:
     try:
         import PIL  # noqa: F401 (pypdfium2 renders to PIL images)
         import pypdfium2

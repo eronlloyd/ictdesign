@@ -28,6 +28,13 @@ pipes over electrical or telecom ones with no drip pan:
 >>> check_services(lay)
 []
 
+Each one weighs what its run says, a pipe full of coolant, and ``pathways.trapezes`` hangs them with
+the trays, or racking holds them:
+
+>>> from ictdesign.pathways.trapezes import trapezes
+>>> [[h.pathway for h in t.holds] for t in trapezes(lay, share=True)][2]
+['Row 1 DC busbar', 'Row 1 coolant supply', 'Row 1 coolant return']
+
 ``pathways.connections`` joins each one to the cabinets under it. Sizes are in
 ``data/row_services.toml`` and ``data/busway.toml``; the DC busbar's is a stand-in, since no
 data sheet with sizes for one was found.
@@ -45,14 +52,15 @@ from typing import TYPE_CHECKING
 from ..data import LENGTH_MM, WEIGHT_KG_PER_M, by_slug, required
 from ..errors import ICTDesignError
 from ..geometry.plan import Point, boxes_overlap, grow_box
+from ..precision import fmt
 from ..problems import Problem
 
 if TYPE_CHECKING:
     from ..geometry.plan import Box
-    from ..spaces.floor import Layout, PlacedRack
+    from ..spaces.floor import Layout, Pathway, PlacedRack
 
-__all__ = ["SERVICES", "ServiceError", "RowService", "ServiceRun", "service_rule", "over_row",
-           "check_services"]  # fmt: skip
+__all__ = ["SERVICES", "ServiceError", "RowService", "ServiceRun", "service_rule", "run_of",
+           "over_row", "as_pathways", "service_parts", "check_services"]  # fmt: skip
 
 SERVICES = {"telecom-tray": "telecom", "power-tray": "power", "ac-busway": "power",
             "dc-busbar": "power", "coolant-supply": "coolant",
@@ -135,7 +143,28 @@ class ServiceRun:
         return ax - h, min(ay, by), ax + h, max(ay, by)
 
 
-def _run(name: str, s: RowService, points: tuple[Point, Point]) -> ServiceRun:
+def run_of(name: str, s: RowService, points: tuple[Point, Point]) -> ServiceRun:
+    """A busway, a busbar or a pipe of a ``RowService``'s size and height, between two points.
+
+    Parameters
+    ----------
+    name
+        Its name.
+    s
+        What it is. Its ``back_mm`` isn't used.
+    points
+        Its ends.
+
+    Returns
+    -------
+    ServiceRun
+        The run, with its size and weight.
+
+    Raises
+    ------
+    ServiceError
+        There is no such size.
+    """
     size = s.size or _USUAL[s.kind]
     table = {"ac-busway": ("busway", "busway"), "dc-busbar": ("row_services", "busbar")}.get(
         s.kind, ("row_services", "pipe"))  # fmt: skip
@@ -221,9 +250,80 @@ def over_row(layout: Layout, row: str, services: Sequence[RowService], *,
                 )
             )
         else:
-            runs.append(_run(name, s, ends))
+            runs.append(run_of(name, s, ends))
     return replace(layout, pathways=[*layout.pathways, *ways],
                    service_runs=[*layout.service_runs, *runs])  # fmt: skip
+
+
+def as_pathways(layout: Layout) -> list[Pathway]:
+    """A layout's ``service_runs`` as pathways, for working out what holds them: each has the
+    product ``pathways.components.product`` knows its size and weight by.
+
+    Parameters
+    ----------
+    layout
+        The layout.
+
+    Returns
+    -------
+    list[Pathway]
+        One for each run, of the same name. They are not to be drawn or bought as pathways.
+    """
+    from ..spaces.floor import Pathway
+
+    catalog = {"ac-busway": "busway", "dc-busbar": "busbar"}
+    return [Pathway(r.name, r.points, r.width_mm, r.elevation_mm, service=r.service,
+                    product=f"{catalog.get(r.kind, 'pipe')}:{r.size or _USUAL[r.kind]}",
+                    depth_mm=r.height_mm) for r in layout.service_runs]  # fmt: skip
+
+
+def service_parts(layout: Layout) -> list[tuple[float, str, str, str, str]]:
+    """What a layout's ``service_runs`` take, and the hoses and whips that join its services to
+    their cabinets, as lines of a bill of materials.
+
+    Bundles of cables aren't parts: their cables are counted with the cabling. Fittings, valves and
+    joints aren't counted.
+
+    Parameters
+    ----------
+    layout
+        The layout, after ``pathways.connections.connect`` when its hoses and whips are to be
+        counted.
+
+    Returns
+    -------
+    list[tuple[float, str, str, str, str]]
+        Quantity, unit, part, name and level, as ``parts.assembly.bom`` gives them.
+    """
+    length: dict[tuple[str, str], float] = {}
+    for w in as_pathways(layout):
+        length[w.product, w.name] = math.dist(*w.points) / 1000
+    out: list[tuple[float, str, str, str, str]] = []
+    for product in dict.fromkeys(k for k, _ in length):
+        catalog, _, slug = product.partition(":")
+        table = ("busway", "busway") if catalog == "busway" else ("row_services", catalog)
+        name = by_slug(*table)[slug]["name"]
+        m = sum(v for (k, _), v in length.items() if k == product)
+        out.append((round(m, 3), "m", product, name, "element"))
+    joins: dict[tuple[str, float], list[float]] = {}
+    for c in layout.connections:
+        if c.service != "telecom":
+            joins.setdefault((c.service, c.od_mm), []).append(c.length_mm)
+    for (service, od), each in sorted(joins.items()):
+        what = "Coolant hose" if service == "coolant" else "Power whip"
+        size = fmt(od, "od_mm", places=0)
+        long = fmt(max(each) / 1000, "length_m", places=1)
+        out.append((len(each), "each", f"generic:{what.lower().replace(' ', '-')}-{od:.0f}",
+                    f"{what} to a cabinet, {size} outside, up to {long} overhead",
+                    "accessory"))  # fmt: skip
+    return out
+
+
+def _apart(a: Box, b: Box, up: float) -> float:
+    """The gap between two boxes, ``up`` apart in height."""
+    dx = max(a[0] - b[2], b[0] - a[2], 0.0)
+    dy = max(a[1] - b[3], b[1] - a[3], 0.0)
+    return math.hypot(dx, dy, max(up, 0.0))
 
 
 def check_services(layout: Layout, *, gap_mm: float | None = None) -> list[Problem]:
@@ -270,13 +370,16 @@ def check_services(layout: Layout, *, gap_mm: float | None = None) -> list[Probl
             continue
         near = any(boxes_overlap(grow_box(p, gap - 0.01), q) for p in a[2] for q in b[2])
         if near and a[3] - gap < b[4] - 0.01 and b[3] - gap < a[4] - 0.01:
-            out.append(Problem("service-gap", f"{a[0]} is less than {gap:g} mm from {b[0]}.",
+            up = max(a[3] - b[4], b[3] - a[4])
+            there = min(_apart(p, q, up) for p in a[2] for q in b[2])
+            out.append(Problem("service-gap", f"{a[0]} is {fmt(there, 'gap_mm', places=0)} from "
+                               f"{b[0]}; keep {fmt(gap, 'gap_mm', places=0)}.",
                                (a[0], b[0]), "warning"))  # fmt: skip
-        for up, low in ((a, b), (b, a)):
-            if (beside and up[1] == "coolant" and low[1] != "coolant" and up[3] >= low[4]
-                    and up[5] is not None and not up[5].drip_pan):  # fmt: skip
-                out.append(Problem("pipe-above", f"{up[0]} runs over {low[0]} with no drip pan.",
-                                   (up[0], low[0]), "warning"))  # fmt: skip
+        for over, low in ((a, b), (b, a)):
+            if (beside and over[1] == "coolant" and low[1] != "coolant" and over[3] >= low[4]
+                    and over[5] is not None and not over[5].drip_pan):  # fmt: skip
+                out.append(Problem("pipe-above", f"{over[0]} runs over {low[0]} with no drip pan.",
+                                   (over[0], low[0]), "warning"))  # fmt: skip
     for run in layout.service_runs:
         name, bottom = run.name, run.elevation_mm
         high = bottom + run.height_mm

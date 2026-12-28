@@ -95,9 +95,6 @@ package covers.
 - [Hold up conduit](conduit-supports.md): the clamps, hangers and clips that hold a conduit by the
   load each is rated for, every conduit of a layout checked, and the expansion fittings a long PVC
   run needs.
-- [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
-  conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
-  routed from end to end and each pathway held to its own limit.
 - [Plan blown fiber through microducts](blown-fiber.md): blown fiber through microducts: a tube
   cable chosen by the space it runs in, laid in a tray like any cable, paths followed through
   couplers from end to end, each cable checked in its tube, and the spares and parts counted.
@@ -108,6 +105,9 @@ package covers.
   apartment building: riser tube cables opened on each floor, a tube through the open framing to
   every home, the holes in the studs checked, and one home's fiber replaced after the walls are
   closed
+- [Route cables through tray, conduit and J-hooks](guide-lines.md): one route through a tray, the
+  conduits that take over from it and the J-hooks after them, joined by a guide line, with cables
+  routed from end to end and each pathway held to its own limit.
 - [Bring cables up the wall of a telecom room](telecom-room-riser.md): the common telecom room
   entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard,
   and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D
@@ -283,6 +283,9 @@ package covers.
 - [Open a hall in phases](open-a-hall-in-phases.md): say which pods of a planned hall go in when,
   then get the tray fills, the cables to buy, the power and the way in for each phase, and one plan
   of each side by side.
+- [Power and cool a planned hall](power-and-cool-a-planned-hall.md): give a planned hall its loads,
+  keep floor places for its cooling units, run busways and coolant pipes over its rows, and check
+  every hose, whip and bundle down to the cabinets.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
@@ -429,7 +432,8 @@ package covers.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included; the comments
-  as XFDF; and a design's own markups sent out on a PDF and read back.
+  as XFDF; what changed between two issues of a set; and a design's own markups sent out on a PDF
+  and read back.
 - [Check a marked-up PDF for redactions and pasted copies](pdf-integrity.md): redactions with the
   text left underneath, boxes drawn over a detail, hidden layers, pasted copies and edits made after
   signing, each found with its place on the sheet.

@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from .floor.equipment import EquipmentRoutes
     from .floor.pod_cables import PodCabling
     from .floor.raised import RaisedHall
+    from .power_cooling import Gear
 
 __all__ = ["FLOOR_TYPES", "FloorRatings", "HallLoads", "HangingLoad", "LoadCheck", "LoadType",
            "MovingLoad", "OverheadLoad", "RackAtRest", "RackWeight", "add_loads", "load_types",
@@ -294,11 +295,11 @@ class LoadCheck:
 class HallLoads:
     """What ``structural_loads`` found. ``racks`` are the cabinets at rest, ``moves`` the loads on
     the move, ``overhead`` the trays and services, ``hanging`` what the structure above carries, or
-    None. ``average_kn_m2`` is the weight of all the cabinets and racking over the
-    floor. ``checks`` hold them against ``ratings``, with every rating filled in; ``assumptions``
-    are the numbers someone has to confirm, by name, and ``problems`` what is over its rating or
-    unknown. A load over a rating that is only assumed, or that doesn't govern this type of floor,
-    is a warning."""
+    None. The cooling units and power racks of the hall are among the ``racks``.
+    ``average_kn_m2`` is the weight of all the cabinets and racking over the floor. ``checks`` hold
+    them against ``ratings``, with every rating filled in; ``assumptions`` are the numbers someone
+    has to confirm, by name, and ``problems`` what is over its rating or unknown. A load over a
+    rating that is only assumed, or that doesn't govern this type of floor, is a warning."""
 
     layout: Layout
     ratings: FloorRatings
@@ -382,6 +383,38 @@ def _at_rest(
         problems.append(Problem("weight-unknown", f"{len(empty):,} cabinets have no weight given "
                                 f"and count with what is in them now, such as {empty[0]}.",
                                 tuple(empty), "warning"))  # fmt: skip
+    return out
+
+
+def _gear(layout: Layout, gear: Sequence[Gear], racks: Sequence[RackAtRest], feet: int,
+          assumed: dict[str, Parameter], problems: list[Problem]) -> list[RackAtRest]:  # fmt: skip
+    """The cooling units and power racks at rest, with half of the aisles their row has."""
+    in_row = {p.group.name: p.rack.name for p in layout.racks if p.group}
+    at = {r.name: r for r in racks}
+    out, unknown = [], []
+    for g in gear:
+        kg = g.item.weight_kg or g.item.max_weight_kg
+        if kg is None:
+            unknown.append(g.name)
+            continue
+        x0, y0, x1, y1 = g.box_mm
+        kn, own = _kn(kg), (x1 - x0) * (y1 - y0) / 1e6
+        area = own
+        near = at.get(in_row.get(g.row, ""))
+        if near and near.with_aisles_kn_m2 and near.footprint_kn_m2:
+            area = own * near.footprint_kn_m2 / near.with_aisles_kn_m2
+        out.append(RackAtRest(g.name, kg, round(kn / own, 2), round(kn / area, 2),
+                              round(kn / feet, 2), g.box_mm))  # fmt: skip
+    if out:
+        kinds = dict.fromkeys(f"{g.item.name} {g.item.weight_kg or g.item.max_weight_kg:,g} kg"
+                              for g in gear if g.name not in unknown)  # fmt: skip
+        assumed["weight of cooling units"] = Parameter(
+            max(r.weight_kg for r in out), "mechanical", "assumed", gear[0].item.source,
+            f"{', '.join(kinds)}, on {feet} feet each")  # fmt: skip
+    if unknown:
+        problems.append(Problem("weight-unknown", f"{len(unknown):,} cooling units and power racks "
+                                f"have no weight and are left out, such as {unknown[0]}.",
+                                tuple(unknown), "warning"))  # fmt: skip
     return out
 
 
@@ -484,10 +517,11 @@ def _strips(layout: Layout, cabling: PodCabling | None, kg_per_m: Mapping[str, f
         given = first.product.kg_per_m if given is None else given
         rated = rated_kg_per_m(first)
         tiers, now, one = cables.get(w.name, (1, 0.0, None))
-        if w.service == "power" and given is None:
+        tray = bool(w.product) and rated is not None  # cables are laid in a power tray too
+        if w.service == "power" and given is None and not tray:
             unknown.append(w.name)
             continue
-        if w.service == "power":  # a busway: its weight, and nothing laid in it
+        if w.service == "power" and not tray:  # a busway: its weight, and nothing laid in it
             own, one, rated = given or 0.0, 0.0, None
         else:
             own = load_kg_per_m(first, given) - (rated or 0.0)
@@ -575,8 +609,8 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
                      ratings: FloorRatings | None = None, *, cabling: PodCabling | None = None,
                      routes: Iterable[EquipmentRoutes] = (), raised: RaisedHall | None = None,
                      posts: Iterable[PostLoad] = (), kg_per_m: Mapping[str, float] | None = None,
-                     impact_factor: float | None = None,
-                     kinds: Mapping[str, str] | None = None) -> HallLoads:  # fmt: skip
+                     impact_factor: float | None = None, kinds: Mapping[str, str] | None = None,
+                     gear: Sequence[Gear] = ()) -> HallLoads:  # fmt: skip
     """Work out what a hall puts on its floor and on the structure above, and check it.
 
     Parameters
@@ -605,6 +639,9 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
         What a wheel's load is multiplied by for joints and sills.
     kinds
         The kind of each cabinet, by its name; ``weights`` may then name kinds.
+    gear
+        The cooling units and power racks on the floor (``PowerCooling.gear``), each at its weight
+        in service.
 
     Returns
     -------
@@ -633,6 +670,15 @@ def structural_loads(layout: Layout, weights: Sequence[RackWeight] = (),
     problems: list[Problem] = []
     feet = max(layout.floor.structure.casters, 1)
     racks = _at_rest(layout, weights, feet, kinds or {}, assumed, problems)
+    if gear:
+        stood = _gear(layout, gear, racks, feet, assumed, problems)
+        racks += stood
+        if raised and stood:
+            most = fmt(max(x.weight_kg for x in stood), "mass_kg", commas=True, places=0)
+            problems.append(Problem("gear-on-floor", f"The raised floor isn't checked under "
+                                    f"{len(stood):,} cooling units and power racks, up to {most} "
+                                    "each: ask its maker, or stand them on the slab.",
+                                    tuple(x.name for x in stood), "warning"))  # fmt: skip
     moves = _on_the_move(routes, impact_factor)
     overhead, strips = _strips(layout, cabling, kg_per_m or {}, assumed, problems)
     hanging = _hanging(layout, strips)
@@ -746,7 +792,8 @@ def add_loads(d: Drawing, found: HallLoads, *, layer: str = "structural-loads") 
     size = max((bounds[2] - bounds[0]) / 140, 60)
     step = _round_up(max(r.with_aisles_kn_m2 for r in found.racks) / len(LOAD_COLORS))
     runs: list[tuple[int, list[RackAtRest]]] = []  # neighbors in a row with one shade
-    group = {p.rack.name: p.group.name if p.group else "" for p in found.layout.racks}
+    group = dict.fromkeys((r.name for r in found.racks), "")
+    group |= {p.rack.name: p.group.name if p.group else "" for p in found.layout.racks}
     for r in found.racks:
         n = min(max(math.ceil(r.with_aisles_kn_m2 / step - EPS), 1), len(LOAD_COLORS))
         last = runs[-1] if runs else None

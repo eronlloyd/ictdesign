@@ -15,7 +15,9 @@ and the tray tier it keeps. ``buildout`` then says of each phase:
 * what is wrong: an MDA or a door it needs that opens later, or a way in that something closes off.
 
 A cable goes in with the later of the two pods it joins; one to an MDA goes in with its pod. A tray
-goes in, whole, with the first phase that uses it. The racking, the raised floor and the devices on
+goes in, whole, with the first phase that uses it. A cooling unit or a power rack goes in with its
+pod, and the busways, pipes and other services over a row with the first cabinets of that row. The
+racking, the raised floor and the devices on
 the ceiling go in with phase 1.
 
 >>> from ictdesign.planning.floor.hall_file import example
@@ -46,6 +48,7 @@ from ..power_cooling import RackLoad
 from ..reference import PlanningError
 from .cable_bom import CableBill, cable_bill
 from .equipment import EquipmentRoutes, Route, equipment_routes
+from .hall_services import KEPT
 from .rows import Spacing
 from .rules import RuleError, RuleSet, _take
 
@@ -101,8 +104,8 @@ class HallBuildout:
 
     What the cabinets draw, by kind or by name with ``*`` for any letters: ``rack_systems`` names
     the rack-scale system some are, and ``it_kw`` gives the load of others, of which the coolant
-    takes ``liquid_pct``. The first that fits counts, systems first. ``[structure]``'s
-    ``rack_systems`` count too."""
+    takes ``liquid_pct``. The first that fits counts, systems first. The loads of ``[power]`` count
+    after them or, without it, ``[structure]``'s ``rack_systems``."""
 
     phase: tuple[HallPhase, ...]
     trays: Literal["first-use", "phase-1"] = "first-use"
@@ -196,7 +199,9 @@ class PhaseEnd:
     are in by then, and ``new_pods``, ``new_cabinets`` and ``new_cables`` what the phase adds; the
     cables are those of every fabric. ``fullest`` is the tray tier nearest its limit, with the
     cables of the scenario the hall is planned for. ``power`` and ``loads`` are None when the
-    hall's file gives nothing to work them out from. ``problems`` are what stands in its way."""
+    hall's file gives nothing to work them out from. ``problems`` are what stands in its way.
+    ``services`` are the busways, pipes and other services over the rows that go in with it, and
+    ``gear`` its cooling units and power racks."""
 
     number: int
     name: str
@@ -213,6 +218,8 @@ class PhaseEnd:
     loads: HallLoads | None
     ways: tuple[WayIn, ...]
     problems: tuple[Problem, ...]
+    services: tuple[str, ...] = ()
+    gear: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -276,6 +283,27 @@ class Buildout:
             out[w.name] = used.get(w.name) or min(under, default=len(self.phases))
         return out
 
+    @cached_property
+    def of_service(self) -> dict[str, int]:
+        """The phase each busway, pipe, busbar and power tray over a row goes in with, by its name:
+        that of the row's first cabinets."""
+        if not self.made.served:
+            return {}
+        rows: dict[str, int] = {}
+        for r in self.made.layout.racks:
+            if r.group and r.rack.name in self.of_cabinet:
+                n = self.of_cabinet[r.rack.name]
+                rows[r.group.name] = min(rows.get(r.group.name, n), n)
+        return {k: rows.get(row, 1) for k, row in self.made.served.row_of.items()}
+
+    @cached_property
+    def of_gear(self) -> dict[str, int]:
+        """The phase each cooling unit and power rack goes in with, by its name: its pod's."""
+        areas = {f"Pod {p}": n for p, n in self.of_pod.items()}
+        areas |= {f"MDA {m}": n for m, n in self.of_mda.items()}
+        gear = self.made.served.gear if self.made.served else ()
+        return {g.name: areas.get(g.pod, 1) for g in gear}
+
     def _in(self, cabling: PodCabling, phase: int, *, pulled: bool = True) -> PodCabling:
         return cabling.only(lambda r: self.of_route(r) <= phase,
                             (lambda r: self.of_route(r) == phase) if pulled else None)  # fmt: skip
@@ -321,10 +349,19 @@ class Buildout:
             return whole
         racks = [r for r in whole.racks if self.of_cabinet.get(r.rack.name, 1) <= phase]
         rows = {r.group.slug for r in racks if r.group}
+        laid = {**self.of_tray, **self.of_service}
+        there = {r.rack.name for r in racks}
+        room = self._open(whole, phase)
+        keepouts = [k for k in room.floor.keepouts if self.of_gear.get(k.name, 1) <= phase]
         return replace(
-            self._open(whole, phase),
+            room,
+            floor=replace(room.floor, keepouts=keepouts),
             racks=racks,
-            pathways=[w for w in whole.pathways if self.of_tray.get(w.name, 1) <= phase],
+            pathways=[w for w in whole.pathways if laid.get(w.name, 1) <= phase],
+            service_runs=[r for r in whole.service_runs if laid.get(r.name, 1) <= phase],
+            connections=[
+                c for c in whole.connections if laid.get(c.run, 1) <= phase and c.rack in there
+            ],
             containment=[c for c in whole.containment if c.a in rows and c.b in rows],
         )
 
@@ -382,7 +419,9 @@ class Buildout:
         gives them. They add up to the whole hall's."""
         from .hall_parts import materials_by_phase
 
-        return materials_by_phase(self.made, self.of_tray, len(self.phases))
+        return materials_by_phase(self.made, {**self.of_tray, **self.of_service},
+                                  len(self.phases), gear=self.of_gear,
+                                  cabinets=self.of_cabinet)  # fmt: skip
 
     def power(self, phase: int) -> PhasePower | None:
         """What the cabinets in by the end of a phase draw.
@@ -399,7 +438,9 @@ class Buildout:
         """
         self._checked(phase)
         want, frame = self.hall.buildout, self.hall.structure
-        loads = want.loads(frame.rack_systems if frame else None) if want else ()
+        power = self.hall.power.loads() if self.hall.power else ()
+        more = frame.rack_systems if frame and not power else None
+        loads = (*want.loads(more), *power) if want else power
         if not loads:
             return None
         it = liquid = 0.0
@@ -440,8 +481,9 @@ class Buildout:
                 made.design.cabling, phase, pulled=False))  # fmt: skip
             raised = under.raised if under else hall.check_floor(plan, layout, self.routes)
         every = self._in(self._every, phase, pulled=False) if self._every else None
+        gear = [g for g in made.served.gear if self.of_gear[g.name] <= phase] if made.served else ()
         return hall.check_loads(plan, layout, cabling=every, routes=self.routes, raised=raised,
-                                racking=made.racking)  # fmt: skip
+                                racking=made.racking, gear=gear)  # fmt: skip
 
     @cached_property
     def routes(self) -> list[EquipmentRoutes]:
@@ -611,6 +653,8 @@ class Buildout:
                 max(fills, key=lambda f: (limit_share(f), f.fill_pct), default=None),
                 tuple(t for t, at in self.of_tray.items() if at == n),
                 self.power(n), self.loads(n), tuple(ways), (*self._lacks(n), *closed),
+                tuple(k for k, at in self.of_service.items() if at == n),
+                tuple(k for k, at in self.of_gear.items() if at == n),
             ))  # fmt: skip
         return tuple(out)
 
@@ -683,6 +727,9 @@ def buildout(hall: HallFile, made: Finished, rules: RuleSet | None = None) -> Bu
         raise RuleError("\n".join(f"buildout: {w}" for w in wrong))
     of_mda = {m: of_mda.get(m, 1) for m in mdas}
     cabinets = {c.name: c for c in plan.cabinets()}
-    of_cabinet = {k: of_pod[c.pod] if c.pod else of_mda[_letter(c)] for k, c in cabinets.items()}
+    # a place kept for a cooling unit has no cabinet once the unit stands there
+    empty = KEPT if hall.power else ""
+    of_cabinet = {k: of_pod[c.pod] if c.pod else of_mda[_letter(c)] for k, c in cabinets.items()
+                  if c.kind != empty}  # fmt: skip
     return Buildout(hall, made, rules or hall.ruleset(), phases, of_pod, of_mda,
                     {d: of_door.get(d, 1) for d in doors}, of_cabinet, cabinets)  # fmt: skip

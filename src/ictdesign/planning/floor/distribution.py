@@ -39,14 +39,14 @@ from itertools import combinations, pairwise, product
 
 from .rules import RuleError
 
-__all__ = ["AREAS", "AreaRule", "AreaRules"]
+__all__ = ["AREAS", "AreaRule", "AreaRules", "row_numbers"]
 
 AREAS = ("MDA", "IDA", "HDA", "ZDA", "EDA")
 At = tuple[int, int]  # a line and a row beside it, both from 0
 
 
 @lru_cache
-def _numbers(text: str) -> tuple[int, ...]:
+def row_numbers(text: str) -> tuple[int, ...]:
     """The numbers in text such as ``"1-4, 9"``, in order; none when it can't be read."""
     out: set[int] = set()
     for part in text.split(","):
@@ -92,7 +92,7 @@ class AreaRule:
     @property
     def numbers(self) -> tuple[int, ...]:
         """The numbers of its rows, in order."""
-        return _numbers(self.rows)
+        return row_numbers(self.rows)
 
     @property
     def is_alone(self) -> bool:
