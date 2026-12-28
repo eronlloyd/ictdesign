@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from functools import cache
 
 from ..cabling.cables import FillError
@@ -16,9 +17,9 @@ from ..draw import Circle, Drawing, Line, Style, Text
 from ..draw.text import text_width
 from ..precision import EPS, fmt
 from .blown_fiber import Network, Path, _in, paths
-from .microducts import MICRODUCTS, Product
+from .microducts import JACKETS, MICRODUCTS, Product
 
-__all__ = ["section", "diagram"]
+__all__ = ["section", "sections", "diagram"]
 
 CABLE_COLORS = ("#1f6f8b", "#c2417f", "#e67700", "#6741d9", "#2b8a3e", "#c92a2a")
 
@@ -63,39 +64,88 @@ def section(product: Product, *, cables: dict[int, float] | None = None) -> Draw
     Drawing
         The drawing.
     """
-    if product.kind not in ("fp", "md"):
+    return _sections([product], cables or {}, columns=1, title=product.label)
+
+
+def sections(products: Sequence[Product], *, columns: int = 4) -> Drawing:
+    """Several round tube cables cut across, side by side at one scale.
+
+    Parameters
+    ----------
+    products
+        The tube cables: round bundles or single microducts.
+    columns
+        How many go in a row.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    if not products or columns < 1:
+        raise FillError("Give at least one tube cable, and at least one column.")
+    return _sections(products, {}, columns=columns, title="Tube cables at one scale")
+
+
+def _sections(
+    products: Sequence[Product], cables: dict[int, float], *, columns: int, title: str
+) -> Drawing:
+    if any(p.kind not in ("fp", "md") for p in products):
         raise FillError("A section is drawn of a round tube cable or a single microduct.")
-    size = MICRODUCTS[product.microduct]
-    od = product.size_mm[0]
-    d = Drawing(title=product.label)
+    most = max(p.size_mm[0] for p in products)
+    d = Drawing(title=title)
     d.styles.update({
-        "jacket": Style(stroke="#343a40", fill="#dee2e6", width=od * 0.008, layer="tube/jacket"),
-        "tube": Style(stroke="#343a40", fill="#adb5bd", width=od * 0.004, layer="tube/microducts"),
-        "bore": Style(stroke="#343a40", fill="#ffffff", width=od * 0.004, layer="tube/microducts"),
-        "cable": Style(stroke="#1f6f8b", fill="#1f6f8b", width=od * 0.002, layer="tube/cables"),
+        "jacket": Style(stroke="#343a40", fill="#dee2e6", width=most * 0.008, layer="tube/jacket"),
+        "tube": Style(stroke="#343a40", fill="#adb5bd", width=most * 0.004,
+                      layer="tube/microducts"),
+        "bore": Style(stroke="#343a40", fill="#ffffff", width=most * 0.004,
+                      layer="tube/microducts"),
+        "cable": Style(stroke="#1f6f8b", fill="#1f6f8b", width=most * 0.002, layer="tube/cables"),
         "note": Style(color="#343a40", layer="tube/labels"),
     })  # fmt: skip
-    if product.kind == "fp":
-        d.add(Circle(0, 0, od / 2, style="jacket"))
+    text = max(most * 0.05, 1.0)
+    alone = len(products) == 1
+    y = 0.0
+    cuts: list[tuple[Product, float, float]] = []
+    for start in range(0, len(products), columns):
+        row = products[start : start + columns]
+        tall = max(p.size_mm[0] for p in row)
+        for i, product in enumerate(row):
+            if product.kind == "fp":
+                d.add(Circle(i * most * 1.25, y, product.size_mm[0] / 2, style="jacket"))
+            cuts.append((product, i * most * 1.25, y))
+            jacket = "" if alone or product.jacket == "hdpe" else JACKETS[product.jacket]
+            words = (product.label,) if alone else (
+                (f"{product.ways}-way " if product.ways > 1 else "") + MICRODUCTS[product.microduct].label, jacket)  # fmt: skip
+            across = f"{fmt(product.size_mm[0], 'mm')} across"
+            for n, line in enumerate((*filter(None, words), across)):
+                at_y = y + tall / 2 + text * (1.8 + 1.6 * n)
+                d.add(Text(i * most * 1.25, at_y, line, text, style="note"))
+        below = products[start + columns : start + 2 * columns]
+        if below:
+            y += tall / 2 + text * 8 + max(p.size_mm[0] for p in below) / 2
+    for product, x, at in cuts:  # after every jacket, whose layer has to lie under theirs
+        _cut(d, product, cables, x, at)
+    d.fit(margin=most * 0.08)
+    return d
+
+
+def _cut(d: Drawing, product: Product, cables: dict[int, float], cx: float, cy: float) -> None:
+    size = MICRODUCTS[product.microduct]
     rings = _rings(product.ways)
     n = 0
     for count, radius in zip(rings, _radii(rings), strict=True):
         for i in range(count):
             n += 1
             a = 2 * math.pi * i / count - math.pi / 2
-            x, y = (radius * size.od_mm * f for f in (math.cos(a), math.sin(a)))
+            x, y = cx + radius * size.od_mm * math.cos(a), cy + radius * size.od_mm * math.sin(a)
             d.add(Circle(x, y, size.od_mm / 2, style="tube"))
             d.add(Circle(x, y, size.id_mm / 2, style="bore"))
-            held = (cables or {}).get(n)
+            held = cables.get(n)
             if held:
                 d.add(Circle(x, y + (size.id_mm - held) / 2, held / 2, style="cable"))
             else:
                 d.add(Text(x, y, str(n), size.id_mm * 0.45, style="note"))
-    text = max(od * 0.05, 1.0)
-    for i, line in enumerate((product.label, f"{fmt(od, 'mm')} across")):
-        d.add(Text(0, od / 2 + text * (1.8 + 1.6 * i), line, text, style="note"))
-    d.fit(margin=od * 0.08)
-    return d
 
 
 def diagram(network: Network, *, spare: bool = True) -> Drawing:

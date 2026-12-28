@@ -21,7 +21,7 @@ from ictdesign.pathways.blown_fiber import (
     schedule,
     spares,
 )
-from ictdesign.pathways.blown_fiber_views import _radii, _rings, diagram, section
+from ictdesign.pathways.blown_fiber_views import _radii, _rings, diagram, section, sections
 from ictdesign.pathways.microducts import INDOOR, MICRODUCTS, ROUND, Product, check_jetting
 from ictdesign.routing import build
 from ictdesign.routing.search import shortest
@@ -211,3 +211,16 @@ def test_the_diagram_draws_every_path_or_only_the_used_ones():
     assert "F-01, 325 m" in words and sum(w.startswith("Spare") for w in words) == 9
     used = [t.text for t in diagram(NET, spare=False).items if isinstance(t, Text)]
     assert not any(w.startswith("Spare") for w in used)
+
+
+def test_tube_cables_are_drawn_side_by_side_at_one_scale():
+    small = Product.make("fp", 4, microduct="8.5-6", jacket="riser")
+    large = Product.make("fp", 24, microduct="8.5-6", jacket="riser")
+    jackets = [i for i in sections([small, large], columns=2).items
+               if getattr(i, "style", "") == "jacket"]  # fmt: skip
+    assert [round(2 * c.r, 1) for c in jackets] == [23.6, 54.1]
+    assert jackets[1].cx - jackets[0].cx > (23.6 + 54.1) / 2
+
+
+def test_the_largest_tube_cable_can_be_laid_in_a_tray():
+    assert round(Product.make("fp", 24, microduct="8.5-6", jacket="riser").line().od_mm, 1) == 54.1
