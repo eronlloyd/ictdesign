@@ -99,7 +99,9 @@ pathway:Main-B1:1: 144 cables, 21 % full, ok
 >>> for problem in cables.problems:
 ...     print(problem)
 warning (dense-fill): Main (pathway:Main:1:1) is 35.3 % full from 0.5 to 2.04 m along it, over the 25 % kept for the initial installation (TIA-569 / BICSI practice): route some of its 240 cables another way or use a wider tray.
->>> plan = fill_plan(hall, cables)
+>>> from ictdesign.draw.styles import StyleSheet, apply_style
+>>> no_tags = StyleSheet("No tags", clear_labels=("pathways/labels",))
+>>> plan = apply_style(fill_plan(hall, cables), no_tags)
 ```
 
 <!-- output: plan as analyze-fill.svg -->

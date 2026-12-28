@@ -66,38 +66,34 @@ sign doesn't matter: a turn left and a turn right add up, they don't cancel. By 
 3. **Take the angle the conduit turns through**, not the angle between its two legs. Straight on is 0, a square corner is 90.
 4. **Add them**, and compare the sum with 180.
 
-This run goes over a duct and then turns a corner:
-
-| Bend | Where | Degrees | Total so far |
-| --- | --- | --- | --- |
-| 1 | Up, before the duct | 45 | 45 |
-| 2 | Level again, over it | 45 | 90 |
-| 3 | Down, past it | 45 | 135 |
-| 4 | Level again | 45 | 180 |
-| 5 | Right, at the corner | 90 | 270 |
-
-It is 90 degrees too many. `pull_runs` adds up the same bends from the layout:
+In a drawing you do this by eye, and the climbs are easy to miss on a plan. In code, make a system of the run and ask it. This one
+goes over a duct and then turns a corner:
 
 ```pycon
->>> from ictdesign.pathways.drops import PullBox, check, pull_runs
+>>> from ictdesign.pathways import systems
+>>> from ictdesign.pathways.drops import PullBox, check
 >>> from ictdesign.pathways.moves import go_over
 >>> duct = Keepout("Duct", rect(3000, 0, 700, 3000), "duct", 2550, 2900)
 >>> hall = Layout(Floor("Hall", rect(0, 0, 9000, 6000), ceiling_mm=3900, keepouts=[duct]))
 >>> hall.pathways += go_over(conduit("C-3", ((500, 1500), (8000, 1500), (8000, 5500))), duct)
->>> def totals():
-...     for start, end, length_m, bends_deg in pull_runs(hall)[0][1]:
-...         print(f"{start} to {end}: {length_m:.1f} m, {bends_deg:g} degrees")
->>> totals()
-C-3 start to C-3 after Duct end: 11.7 m, 270 degrees
+>>> run = systems.create(hall, "Backbone 3", connected_to="C-3")
+>>> run.total_bend_deg()
+270.0
+>>> for bend in run.bends():
+...     print(f"{bend.number}: {bend.turn_deg:g} {bend.way}, {bend.total_deg:g} so far")
+1: 45 up, 45 so far
+2: 45 level, 90 so far
+3: 45 down, 135 so far
+4: 45 level, 180 so far
+5: 90 right, 270 so far
 ```
 
-A pull box between the duct and the corner makes two pulls of it:
+It is 90 degrees too many. A pull box between the duct and the corner makes two pulls of it. Then ask for each side of the box:
 
 ```pycon
 >>> hall.pathway_items.append(PullBox("PB-1", 6500, 1500, "C-3 after Duct"))
->>> totals()
-C-3 start to PB-1: 6.2 m, 180 degrees
-PB-1 to C-3 after Duct end: 5.5 m, 90 degrees
+>>> run.total_bend_deg(end="PB-1"), run.total_bend_deg(start="PB-1")
+(180.0, 90.0)
 >>> check(hall)
 []
 >>> view = look(hall)
@@ -109,6 +105,9 @@ PB-1 to C-3 after Duct end: 5.5 m, 90 degrees
 If the drawing doesn't give a bend's angle, measure the direction of the leg before it and of the leg after it, and subtract
 one from the other. A leg that runs at 30 degrees and one that runs at 75 meet in a 45 degree bend. For an offset, count both
 of its bends: a 30 degree offset costs 60.
+
+[Analyze a system](../systems/analyze.md) goes on to the tension of each pull, and [Style and label a system](../systems/style.md) turns a
+conduit red by itself when it is over the limit.
 
 ## An array of conduits
 

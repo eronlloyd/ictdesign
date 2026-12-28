@@ -18,7 +18,9 @@ Everything is drawn and checked by code on the page, that you can run and change
    solved in all three.
 3. [Transitions](transitions.md): how many conduits carry a tray's cables across a closed ceiling, and back, and
    one guide line through them all.
-4. [What holds it all up](ceilings.md): the structure, grids of strut, and the structural ceilings makers sell.
+4. [Pathways as systems](systems/index.md): ask a route for its bends, pulls, tension and fill, move one stretch of it, and let
+   rules color and label the drawing.
+5. [What holds it all up](ceilings.md): the structure, grids of strut, and the structural ceilings makers sell.
 
 ## The parts, topic by topic
 
@@ -39,6 +41,18 @@ Each part stands alone. Read down a column to learn one, or across a row to comp
 | **The same full route** | [In tray](tray/full-route.md) | [In conduit](conduit/full-route.md) | [In J-hooks](j-hooks/full-route.md) | [In raceway](raceway/full-route.md) |
 
 [Planning the route](tray/planning.md) is in the tray's part, and holds for them all.
+
+### Pathways as systems
+
+One dense room, worked through from first line to finished drawing. It holds for every kind of pathway.
+
+| Topic | Page |
+| --- | --- |
+| **Why it matters, and what you can ask** | [Overview](systems/index.md) |
+| **Draw it, name its branches, set its direction** | [Build](systems/build.md) |
+| **Bends, pulls, tension, fill and a full review** | [Analyze](systems/analyze.md) |
+| **Move one stretch, and try every position** | [Change](systems/change.md) |
+| **Rules that color and label** | [Style and label](systems/style.md) |
 
 ### Microducts for blown fiber
 

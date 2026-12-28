@@ -78,6 +78,8 @@ top plate: 25.4 mm
 
 - **Bore in the middle of the stud.** A drywall screw reaches about an inch and a quarter in. Where less wood than that is
   left, put a steel plate over the hole.
+- **Ask for the framing model early.** A set for coordination often shows walls as layers, with no studs in it. The studs are in the
+  structural engineer's model or the framing contractor's, and by the time the boards go on it is too late to find out.
 - **Keep the holes small.** A bearing stud may lose less than a partition's. The framer has the last word.
 - **Turn wide.** The tube bends round its own radius between the plate and the stud, never against an edge.
 - **Work before the insulation**, and after the plumber and the electrician, who take the straight ways.
