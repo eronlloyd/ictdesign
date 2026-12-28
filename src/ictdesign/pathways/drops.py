@@ -531,6 +531,16 @@ def pull_runs(layout: Layout) -> list[tuple[tuple[str, ...], list[tuple[str, str
     between pull points, as ``pull_sections`` gives them. Where one conduit runs on into another,
     on its own level or up or down to another one, a cable is pulled through both, so their
     lengths and bends add up, with those of the climb."""
+    return [(run, [s for s, _ in sections]) for run, sections in _pull_runs(layout)]
+
+
+Section = tuple[str, str, float, float]  # from, to, length in meters, bends in degrees
+
+
+def _pull_runs(layout: Layout) -> list[tuple[tuple[str, ...], list[
+        tuple[Section, tuple[tuple[str, int], ...]]]]]:  # fmt: skip
+    """The same, each section with the stretches of pathway it goes through: the pathway's name, and
+    how many of its pull boxes come before the stretch."""
     from .bends import _joints
     from .components import carrier_of
 
@@ -550,15 +560,19 @@ def pull_runs(layout: Layout) -> list[tuple[tuple[str, ...], list[tuple[str, str
             end = (other, 1 - side)
         extra = bends = 0.0
         run: list[str] = []
-        sections: list[tuple[str, str, float, float]] = []
+        sections: list[tuple[Section, tuple[tuple[str, int], ...]]] = []
         while True:
-            one = pull_sections(layout, end[0])
+            one: list[tuple[Section, tuple[tuple[str, int], ...]]]
+            one = [(s, ((end[0], i),)) for i, s in enumerate(pull_sections(layout, end[0]))]
             if end[1]:  # drawn the other way
-                one = [(b, a, length, turn) for a, b, length, turn in reversed(one)]
+                one = [((b, a, length, turn), on) for (a, b, length, turn), on in reversed(one)]
             if sections:
-                (a0, _, len0, turn0), (_, b1, len1, turn1) = sections.pop(), one.pop(0)
-                one.insert(0, (a0, b1, round(len0 + extra / 1000 + len1, 3),
-                               round(turn0 + bends + turn1, 1)))  # fmt: skip
+                ((a0, _, len0, turn0), on0), ((_, b1, len1, turn1), on1) = (
+                    sections.pop(),
+                    one.pop(0),
+                )
+                one.insert(0, ((a0, b1, round(len0 + extra / 1000 + len1, 3),
+                                round(turn0 + bends + turn1, 1)), on0 + on1))  # fmt: skip
             sections += one
             run.append(end[0])
             done.add(end[0])

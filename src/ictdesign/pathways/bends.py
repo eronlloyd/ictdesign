@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from ..draw import Drawing
     from ..draw.sheets import Table
     from ..geometry.plan import Box
+    from ..routing.bends import BendPoint
     from ..spaces.floor import Layout, Pathway
 
 __all__ = ["Bend", "BendError", "bend_table", "bends", "mark", "total_bend_deg"]
@@ -59,6 +60,7 @@ Point = tuple[float, float]
 Point3 = tuple[float, float, float]
 End = tuple[str, int]  # a pathway's name, and 0 for its start or 1 for its end
 COLOR = "#1864ab"
+TIGHT = "#c92a2a"  # a bend too tight for the cable
 
 
 class BendError(ICTDesignError, ValueError):
@@ -446,7 +448,7 @@ def total_bend_deg(layout: Layout, of: str | Sequence[str], *, start: str | Poin
     return found[-1].total_deg if found else 0.0
 
 
-def mark(drawing: Drawing, found: Sequence[Bend], *,
+def mark(drawing: Drawing, found: Sequence[Bend] | Sequence[BendPoint], *,
          project: Callable[[Point3], tuple[float, float, float]] | None = None,
          text_mm: float = 130.0) -> Drawing:  # fmt: skip
     """The bends numbered on a view of the layout: a dot on each, and its number and angle beside
@@ -458,7 +460,8 @@ def mark(drawing: Drawing, found: Sequence[Bend], *,
         A plan of the layout (``pathways.detail.pathway_plan``) or a 3D view of its model
         (``ifc.view.model_view``). The marks are added to it.
     found
-        What ``bends`` gave.
+        What ``bends`` gave, or the bends of a cable (``pathways.routing.RoutedCable.bend_points``),
+        where one too tight for it is red.
     project
         A 3D view's ``ifc.view.projection`` with ``plan=True``; straight down by default.
     text_mm
@@ -472,8 +475,8 @@ def mark(drawing: Drawing, found: Sequence[Bend], *,
     from ..draw import Circle, Line, Rect, Text
     from ..draw.text import text_width
 
-    spots: dict[Point, list[Bend]] = {}
-    for b in found:  # on a plan, the two bends of a riser are in one place
+    spots: dict[Point, list[_Mark]] = {}
+    for b in map(_mark_of, found):  # on a plan, the two bends of a riser are in one place
         x, y = (b.on[0], b.on[1]) if project is None else project(b.on)[:2]
         spots.setdefault((round(x, 1), round(y, 1)), []).append(b)
     taken = _clear_of(list(spots), text_mm)
@@ -485,19 +488,41 @@ def mark(drawing: Drawing, found: Sequence[Bend], *,
         taken.append(box)
         labels.append((at, there, text, box))
     line = text_mm / 12
-    for at, _, _, (x0, y0, x1, y1) in labels:
-        drawing.add(Line(*at, (x0 + x1) / 2, (y0 + y1) / 2, stroke=COLOR, width=line,
+    for at, there, _, (x0, y0, x1, y1) in labels:
+        color = TIGHT if any(b.tight for b in there) else COLOR
+        drawing.add(Line(*at, (x0 + x1) / 2, (y0 + y1) / 2, stroke=color, width=line,
                          layer="bends"))  # fmt: skip
     for at, there, text, (x0, y0, x1, y1) in labels:
-        said = "; ".join(f"{b.number}. {b.turn_deg:g}° {b.way}, {b.total_deg:g}° so far"
-                         for b in there)  # fmt: skip
+        color = TIGHT if any(b.tight for b in there) else COLOR
+        said = "; ".join(b.said for b in there)
         drawing.add(
-            Circle(*at, r=text_mm * 0.3, fill=COLOR, stroke=None, layer="bends", title=said),
-            Rect(x0, y0, x1 - x0, y1 - y0, rx=text_mm / 4, fill="#ffffff", stroke=COLOR,
+            Circle(*at, r=text_mm * 0.3, fill=color, stroke=None, layer="bends", title=said),
+            Rect(x0, y0, x1 - x0, y1 - y0, rx=text_mm / 4, fill="#ffffff", stroke=color,
                  width=line, layer="bends", title=said),
-            Text((x0 + x1) / 2, (y0 + y1) / 2, text, text_mm, color=COLOR,
+            Text((x0 + x1) / 2, (y0 + y1) / 2, text, text_mm, color=color,
                  layer="bends"))  # fmt: skip
     return drawing
+
+
+@dataclass(frozen=True, slots=True)
+class _Mark:
+    """What ``mark`` shows of a bend, of a pathway or of a cable."""
+
+    number: str
+    turn_deg: float
+    on: tuple[float, float, float]
+    said: str
+    tight: bool = False
+
+
+def _mark_of(b: Bend | BendPoint) -> _Mark:
+    if isinstance(b, Bend):
+        return _Mark(str(b.number), b.turn_deg, b.on, f"{b.number}. {b.turn_deg:g}° {b.way}, "
+                     f"{b.total_deg:g}° so far")  # fmt: skip
+    radius = "in free air" if b.radius_mm is None else f"inside radius {fmt(b.radius_mm, 'mm')}"
+    least = f", least {fmt(b.need_mm, 'mm', places=0)}" if b.need_mm else ""
+    return _Mark(b.name, b.turn_deg, b.at, f"{b.name}. {b.turn_deg:g}°, {radius}{least}: {b.risk}",
+                 b.risk in ("tight", "square"))  # fmt: skip
 
 
 def _clear_of(spots: Sequence[Point], text_mm: float) -> list[Box]:

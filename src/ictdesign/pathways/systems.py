@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout, Pathway
     from .bends import Bend
+    from .pull_status import Pull
 
 __all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "SystemError",
            "check", "connected", "create", "delete", "discover", "get", "rename",
@@ -744,6 +745,20 @@ class System(Sequence[Section]):
         from .bends import bends
 
         return bends(self.layout, self.name, start=start, end=end)
+
+    def pulls(self) -> tuple[Pull, ...]:
+        """The sections of the system's conduit between pull points, each with its length, what its
+        bends add up to and its ``status`` (``pathways.pull_status``). A system may branch here.
+
+        Returns
+        -------
+        tuple[Pull, ...]
+            The sections.
+        """
+        from .pull_status import pulls
+
+        names = set(self.pathway_names)
+        return tuple(p for p in pulls(self.layout) if names & {n for n, _ in p.pieces})
 
     def total_bend_deg(self, start: str | tuple[float, float] | None = None,
                        end: str | tuple[float, float] | None = None) -> float:  # fmt: skip

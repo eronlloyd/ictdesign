@@ -26,14 +26,19 @@ import dataclasses
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any, Protocol
 
+from ..precision import EPS, fmt
 from . import core
 from .graph import ALGORITHM_VERSION, Edge, Graph, RoutingError, digest
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.cables import CableLine
+    from .bends import BendPoint
     from .rules import Finding
+
+NEAR_MM = 300.0  # how far beside a cable a point on the plan may be to mean a place on it: a tray
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -109,6 +114,95 @@ class Route:
     def turns(self) -> tuple[tuple[str, int, int | None], ...]:
         """Each turn it takes: (fitting key, degrees, inside radius)."""
         return tuple((e.key, e.turn_deg, e.radius_mm) for e in self.edges if e.turn_deg)
+
+    def bends(self, start: tuple[float, float] | None = None,
+              end: tuple[float, float] | None = None, *,
+              cable: CableLine | None = None,
+              bend_radius_mm: float | None = None) -> tuple[BendPoint, ...]:  # fmt: skip
+        """Every bend the cable takes, in order from ``a``: round each fitting, up or down, and off
+        the tray into each rack (``routing.bends``). A step in level too short for two bends of
+        its own, which the cable rolls over, has none.
+
+        >>> from ictdesign.routing.catalog import fixture
+        >>> from ictdesign.routing.graph import build
+        >>> f = fixture("G4")
+        >>> r = shortest(build(f.layout), f.a, f.b, bend_radius_mm=30)
+        >>> [(b.name, b.turn_deg, b.plane) for b in r.bends()]
+        [('B1', 90, 'vertical'), ('B2', 90, 'plan'), ('B3', 90, 'plan'), ('B4', 90, 'plan'), \
+('B5', 90, 'vertical')]
+        >>> r.total_bend_deg()
+        450
+
+        Parameters
+        ----------
+        start
+            A point on the plan (x, y) the cable passes, to start from; its first end when None.
+        end
+            One to stop at; its other end when None.
+        cable
+            A cable to judge the bends for, in place of the one the route was found for.
+        bend_radius_mm
+            The least radius to judge them against, in place of the cable's.
+
+        Returns
+        -------
+        tuple[BendPoint, ...]
+            The bends.
+
+        Raises
+        ------
+        RoutingError
+            The cable doesn't pass a point given.
+        """
+        from .bends import bends
+
+        found = bends(self, cable=cable, bend_radius_mm=bend_radius_mm)
+        if start is None and end is None:
+            return found
+        ends = [None if p is None else self._along_mm(p) for p in (start, end)]
+        lo, hi = ends[0] or 0.0, math.inf if ends[1] is None else ends[1]
+        lo, hi = min(lo, hi), max(lo, hi)
+        return tuple(b for b in found if lo < b.distance_mm <= hi)
+
+    def total_bend_deg(self, start: tuple[float, float] | None = None,
+                       end: tuple[float, float] | None = None) -> int:  # fmt: skip
+        """What the cable's bends add up to, in degrees: rack to rack, or between two points it
+        passes.
+
+        Parameters
+        ----------
+        start
+            As for ``bends``.
+        end
+            As for ``bends``.
+
+        Returns
+        -------
+        int
+            The total.
+        """
+        return sum(b.turn_deg for b in self.bends(start, end))
+
+    def _along_mm(self, at: tuple[float, float]) -> float:
+        """How far along the cable a point on the plan is."""
+        best, walked = (math.inf, 0.0), 0.0
+        for here, e in zip(self.nodes, self.edges, strict=False):
+            pts = e.points if e.a == here else e.points[::-1]
+            traced = sum(math.dist(p, q) for p, q in pairwise(pts))
+            done = 0.0
+            for p, q in pairwise(pts):
+                flat, size = math.dist(p[:2], q[:2]), math.dist(p, q)
+                dot = (at[0] - p[0]) * (q[0] - p[0]) + (at[1] - p[1]) * (q[1] - p[1])
+                t = min(1.0, max(0.0, dot / flat**2)) if flat > EPS else 0.0
+                off = math.dist(at, (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+                if off < best[0] - EPS:
+                    best = (off, walked + (done + size * t) / traced * e.length_mm)
+                done += size
+            walked += e.length_mm
+        if best[0] > NEAR_MM:
+            raise RoutingError(f"The cable from {self.a} to {self.b} doesn't pass "
+                               f"({fmt(at[0], 'mm')}, {fmt(at[1], 'mm')}).")  # fmt: skip
+        return best[1]
 
     def points(self) -> tuple[tuple[int, int, int], ...]:
         """The route traced from ``a`` to ``b`` as (x, y, z) points, for drawing."""
