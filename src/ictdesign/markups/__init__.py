@@ -19,6 +19,7 @@ punch list (#444).
 * ``xfdf``: ``read_xfdf`` and ``to_xfdf``, the comments of a PDF as a file of their own, and
   ``compare_xfdf`` with the PDF's.
 * ``setdiff``: ``diff_sets`` says what changed between two issues of a set, sheet by sheet.
+* ``clone``: ``clone_markups`` copies the markups on one set onto another, sheet by sheet.
 * ``design``: markups on a design itself (``DesignMarkup``), before there is a PDF to mark.
 * ``symbols``: the symbols, numbered labels and legend of what a count on a design counts.
 * ``outlets``: a count laid out over a room, and made into the real outlets it stands for.
@@ -42,6 +43,7 @@ needs ``ictdesign[pdf]``.
 """
 
 from .batch import FileResult, Run, find_pdfs, read_file, scan
+from .clone import Clone, clone_markups
 from .flat import find_flattened, flatten
 from .integrity import FINDINGS, Finding, check_integrity
 from .partmap import Located, locate, read_part_map
@@ -70,6 +72,7 @@ __all__ = [
     "COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json",
     "KINDS", "add_markup", "label_pages", "sample_pdf",
     "XfdfChanges", "compare_xfdf", "read_xfdf", "to_xfdf",
+    "Clone", "clone_markups",
     "find_flattened", "flatten",
     "Difference", "SetDiff", "SheetDiff", "diff_sets",
     "Located", "locate", "read_part_map",
