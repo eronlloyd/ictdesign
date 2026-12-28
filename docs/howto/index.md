@@ -224,6 +224,9 @@ package covers.
 - [Check that two MDAs' trunks run apart](diverse-trunks.md): check that two MDAs' trunks run apart:
   the trays and corridors they share, the pods one cut takes off both, and the same check with the
   routing engine.
+- [Check a hall's structural loads](structural-loads.md): what a planned hall puts on its floor and
+  roof: cabinets at rest, a rack rolling in, and full trays overhead, checked against the structural
+  engineer's ratings or assumed ones.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

@@ -112,3 +112,4 @@ to `"corridor"` or `"pod"`, and `posts` and `beams` to the tubes you can buy.
 
 On a raised floor the posts stand on the slab, so they are longer: see
 [Put a hall plan on a raised floor](raised-floor-hall.md).
+[Check a hall's structural loads](structural-loads.md) checks what each post puts on the slab.

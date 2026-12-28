@@ -38,6 +38,7 @@ and what makes one better. `hall.toml` says the rest:
 | Racking on the floor | `[racking]` | [Posts and beams that carry the trays](hall-racking.md). They hang from the building when it is left out |
 | Ceiling grids | `[ceiling]` | The [makers' ceiling grids](ceiling-grid.md#compare-the-makers-ceilings) that hold the hung trays at their full rated load, the fewest hangers first |
 | A raised floor | `[raised_floor]` | [Its height and panel, and what each cabinet weighs full](raised-floor-hall.md). The cabinets stand on the slab when it is left out |
+| What carries the hall | `[structure]` | [The slab, the structural engineer's ratings and what the cabinets weigh](structural-loads.md#check-them-from-the-halls-file). The structural loads aren't checked when it is left out |
 | Cameras, Wi-Fi and lights | `[cameras]`, `[wireless]`, `[lights]` | [What each must do](hall-devices.md); the best layout then gets them. None are placed when they are left out |
 | How to search | `[search]` | Which way the rows run, slack at the cable ends, how many layouts to keep |
 
@@ -149,4 +150,5 @@ Python, the same file gives the arguments of a search:
 
 This is the drawing the command writes to `layout-1.svg`.
 [Put power and cooling on a hall plan](power-and-cooling.md) says whether those pods can be fed and
-cooled. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
+cooled, and [Check a hall's structural loads](structural-loads.md) what they put on the floor and hang
+overhead. An agent can plan a hall too, with [the `hall_plan` tool](mcp-server.md#plan-a-data-hall).
