@@ -106,7 +106,7 @@ temperature on the day:
 >>> from ictdesign.pathways.conduit_supports import check_expansion
 >>> for problem in check_expansion(office, low_c=-10, high_c=40):
 ...     print(problem)
-warning (expansion): Yard feed, straight run 1: 30.0 m of PVC changes by 91 mm from -10 to 40 °C: put in 1 expansion fitting.
+warning (expansion): Yard feed, straight run 1: 30 m of PVC changes by 91.3 mm from -10 to 40 °C: put in 1 expansion fitting.
 ```
 
 ## Choose a conduit type
