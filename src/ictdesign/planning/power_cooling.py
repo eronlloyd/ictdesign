@@ -18,7 +18,7 @@ A hall full of racks at 120 kW or more is short of power and cooling before it i
 of ``Services`` comes from ``data/planning.toml``, and ``assumptions`` lists every such value with
 its source and who settles it. Air handlers, pipes, tap boxes and the rooms upstream are not
 placed. A how-to guide,
-[Put power and cooling on a hall plan](https://docs.ictdesign.dev/howto/power-and-cooling/), goes
+[Put power and cooling on a hall plan](https://www.ictdesign.dev/howto/power-and-cooling/), goes
 with it.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, RackGroup, Space, rect

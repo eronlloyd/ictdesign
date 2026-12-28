@@ -57,7 +57,7 @@ A section shows what runs along the row. It doesn't show what comes down. Each c
 >>> len([p for p in problems if p.severity == "error"])
 15
 >>> print(problems[0].message)
-No way was found from Busway A2 into GPU1: its openings are full, or something is in the way.
+No way was found from Busway A2 into GPU1: something is in the way, or its bends have no room.
 ```
 
 Eight whips, two hoses and a bundle of cables don't go through four openings. It fits **over** the row and not **into** the racks. But no

@@ -4,5 +4,5 @@ the pods that losing one tray or one fitting takes off both; `add_shared_trays` 
 `ictutils hall-plan` and the `hall_plan` tool say it of the best layout, and a rule file can limit or rank
 the shared length with the measure `shared_tray_m`. `routing.diverse.shared` names the shared risks of
 two groups of routes already chosen. A how-to guide,
-[Check that two MDAs' trunks run apart](https://docs.ictdesign.dev/howto/diverse-trunks/), goes with
+[Check that two MDAs' trunks run apart](https://www.ictdesign.dev/howto/diverse-trunks/), goes with
 it (#980).

@@ -504,7 +504,7 @@ def _over(s: _Source, p: PlacedRack, reach: float) -> bool:
             and box[1 - k] - reach <= s.at_mm <= box[3 - k] + reach)  # fmt: skip
 
 
-_NO_WAY = "something is in the way."
+_NO_WAY = "something is in the way, or its bends have no room."
 
 
 def _joins(sources: Sequence[_Source], links: Mapping[str, Link] | None,

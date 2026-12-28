@@ -5,7 +5,7 @@
 place, and under the plan the load, the heat and the coolant of every pod. Each number that rests on
 something the hall's file doesn't give has a star, and what was assumed is listed with who confirms
 it. ``ictutils hall-plan`` writes it as ``layout-1-power.svg``. The guide
-[Power and cool a planned hall](https://docs.ictdesign.dev/howto/power-and-cool-a-planned-hall/)
+[Power and cool a planned hall](https://www.ictdesign.dev/howto/power-and-cool-a-planned-hall/)
 uses it.
 
 >>> from ictdesign.planning.floor.hall_file import example

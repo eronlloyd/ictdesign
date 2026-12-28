@@ -16,7 +16,7 @@
 For each it deals as many pods as those rows hold: taking lines in order, each pod as few as it
 can, leaves none out. No cable is routed yet, so a tray here may still be too full.
 A how-to guide,
-[Deal pods, MDAs and trays onto the rows](https://docs.ictdesign.dev/howto/pods-and-trays/), goes
+[Deal pods, MDAs and trays onto the rows](https://www.ictdesign.dev/howto/pods-and-trays/), goes
 with it.
 
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans

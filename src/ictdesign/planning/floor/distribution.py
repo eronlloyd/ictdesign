@@ -16,7 +16,7 @@ Rows are numbered as the plan numbers them, line by line, or from where a pod st
 An area can have more than one rule, and may then stand in the rows of any of them. The MDA has its
 rows to itself unless ``alone`` is False; another area shares its rows unless ``alone`` is True.
 An area with no rule may stand in any row that no other area has to itself. A how-to guide,
-[Say which rows each area may use](https://docs.ictdesign.dev/howto/area-rules/), goes with it.
+[Say which rows each area may use](https://www.ictdesign.dev/howto/area-rules/), goes with it.
 
 >>> from ictdesign.planning.floor.pods import PodRacks, pod_plans
 >>> from ictdesign.planning.floor.rows import Room, Spacing, row_plans

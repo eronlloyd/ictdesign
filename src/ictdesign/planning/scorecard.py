@@ -21,7 +21,7 @@ Whatever wasn't given is assumed or left out, and ``Score.assumptions`` lists it
 confirm it. ``compare`` puts two scores in one table and says which is better in each line. It gives
 no overall winner, because what a megawatt is worth in walking distance is the owner's to say.
 ``score_sheets`` draws it all, and ``ictutils hall-score`` does the same from the hall's file. The
-how-to guide [Compare two hall layouts](https://docs.ictdesign.dev/howto/compare-hall-layouts/)
+how-to guide [Compare two hall layouts](https://www.ictdesign.dev/howto/compare-hall-layouts/)
 shows both.
 
 >>> from ictdesign.planning.floor.hall_file import example

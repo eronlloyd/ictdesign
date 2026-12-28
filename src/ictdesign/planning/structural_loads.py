@@ -18,7 +18,7 @@ against what the floor and the roof are rated for (#980).
 
 These are the loads to hand to the structural engineer, not a design of the slab or the roof.
 ``load_types`` lists the other loads on a building, by their type in ASCE 7. A how-to guide,
-[Check a hall's structural loads](https://docs.ictdesign.dev/howto/structural-loads/), goes with it.
+[Check a hall's structural loads](https://www.ictdesign.dev/howto/structural-loads/), goes with it.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, RackGroup, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type

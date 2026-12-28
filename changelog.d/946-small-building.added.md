@@ -1,1 +1,1 @@
-A how-to: [plan the services and the schedule of a small telecom building](https://docs.ictdesign.dev/howto/small-building/) (#946).
+A how-to: [plan the services and the schedule of a small telecom building](https://www.ictdesign.dev/howto/small-building/) (#946).

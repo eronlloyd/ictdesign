@@ -5,5 +5,5 @@ at the distance behind the cabinets' front and the height you give. `planning.fl
 the coolant of each row against its pipes and takes a hose, whips and a bundle to every cabinet, and
 `layout-1-power.svg` shows each pod's load and heat with what is still assumed. The structural loads, the
 phases, the parts list and the building model have all of it. The guide
-[Power and cool a planned hall](https://docs.ictdesign.dev/howto/power-and-cool-a-planned-hall/) goes with
+[Power and cool a planned hall](https://www.ictdesign.dev/howto/power-and-cool-a-planned-hall/) goes with
 it (#994, #1139, #980).
