@@ -697,11 +697,12 @@ def _goals(rules, got) -> str:
 
 
 def _hall_files(hall, made, args) -> list[str]:
-    """Each layout as a record, a plan of the best with how full its trays are, its bill of cables
-    and, when the hall has fabrics, a list of every cable."""
+    """Each layout as a record, a plan of the best with how full its trays are, its bill of cables,
+    a list of every cable when the hall has fabrics, and a section through what is overhead."""
     from .draw import svg_file
     from .planning.floor.fabrics import cable_list
     from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
+    from .planning.floor.overhead import overhead_section
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -736,6 +737,8 @@ def _hall_files(hall, made, args) -> list[str]:
             table = io.StringIO()
             csv.writer(table, lineterminator="\n").writerows(rows)
             _write(files[-1], table.getvalue().encode())
+        files.append(str(folder / "layout-1-overhead.svg"))
+        _write(files[-1], svg_file(overhead_section(made[0].layout)))
         if args.model:
             files += _hall_model(folder, made[0])
     return files
