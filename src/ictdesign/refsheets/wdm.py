@@ -311,7 +311,7 @@ def dwdm_grids() -> ReferenceSheet:
             "channel passes narrows its passband, so a long chain needs wider slots."
         ),
         body=dwdm_drawing(),
-        revision=4,  # r4: IBM Plex and the new logo
+        revision=5,  # r5: lines end inside their arrowheads
         alt=alt,
         notes=(
             "Channel counts are the channels whose whole spacing fits inside the band. "

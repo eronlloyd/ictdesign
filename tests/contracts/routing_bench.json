@@ -14,7 +14,7 @@
    "route_relaxed": 508,
    "route_settled": 502,
    "rows": 8,
-   "stamp": "4e110de7c451367736393b164ddfbfec48a056cbd17e2287c38bcb0a74b9d256"
+   "stamp": "e7fefc216254b37c33234d71fcc3d68f6063e420ac6781e9faeb060545317eff"
   },
   "40": {
    "assign_relaxed": 2787,
@@ -29,7 +29,7 @@
    "route_relaxed": 132,
    "route_settled": 130,
    "rows": 4,
-   "stamp": "3dd4dae0382140a64adb446360228041cfc6285c0d9e5900d75357b0d15b8377"
+   "stamp": "58636a1ac0b18344750351b9ac4114b43f441bbb523796a005e42abea9459651"
   }
  }
 }

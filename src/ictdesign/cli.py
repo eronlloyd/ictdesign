@@ -696,7 +696,7 @@ def _hall_files(hall, made, args) -> list[str]:
     and, when the hall has fabrics, a list of every cable."""
     from .draw import svg_file
     from .planning.floor.fabrics import cable_list
-    from .planning.floor.hall_results import bill, device_plans, every_cable, plan
+    from .planning.floor.hall_results import bill, device_plans, every_cable, loads_plan, plan
     from .serialize import dumps
 
     folder, files = Path(args.out), []
@@ -715,7 +715,10 @@ def _hall_files(hall, made, args) -> list[str]:
     if made:
         files.append(str(folder / "layout-1.svg"))
         _write(files[-1], svg_file(plan(hall, made[0].design, made[0])))
-        for name, d in device_plans(made[0]).items():
+        plans = device_plans(made[0])
+        if loads := loads_plan(hall, made[0]):
+            plans["loads"] = loads
+        for name, d in plans.items():
             files.append(str(folder / f"layout-1-{name}.svg"))
             _write(files[-1], svg_file(d))
         tables: dict[str, list[tuple]] = {}

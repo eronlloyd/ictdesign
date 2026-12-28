@@ -2131,6 +2131,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "held_by": {
+          "type": "string"
         }
       },
       "required": [
@@ -2672,7 +2675,7 @@
     "Racking": {
       "type": "object",
       "title": "Racking",
-      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes. ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam between them: a column of the building stands there. A post left with no beam along one way leans on those the other way.",
+      "description": "Posts where the lines ``xs_mm`` and ``ys_mm`` cross in plan, but for those ``without``, joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes. ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam between them: a column of the building stands there. A post left with no beam along one way leans on those the other way. Under a raised floor its posts go through to the ``\"slab\"``; where a site doesn't allow that, ``footing`` is ``\"panels\"`` and they stand on the floor's panels.",
       "properties": {
         "name": {
           "type": "string"
@@ -2758,6 +2761,13 @@
             "minItems": 2,
             "maxItems": 2
           }
+        },
+        "footing": {
+          "type": "string",
+          "enum": [
+            "slab",
+            "panels"
+          ]
         }
       },
       "required": [

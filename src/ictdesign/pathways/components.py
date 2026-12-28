@@ -1106,8 +1106,11 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
         f = t / length if length else 0.5
         x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
         by = f"racking:{held[t]}" if t in held else mount
+        arm = _held_by(layout, w, carrier, seg, (x, y), top_z) if by == "trapeze" else None
         if t in held:
             pts = (_pt(x, y, z), _pt(x, y, z))
+        elif arm:
+            by, pts = arm
         elif mount == "trapeze":
             pts = (_pt(x, y, top_z), _pt(x, y, z))
         else:
@@ -1117,6 +1120,33 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
                              pts, seg.width_mm, seg.depth_mm, w.service,
                              arms=(_unit((x0, y0), (x1, y1)),), mount=by))  # fmt: skip
     return out
+
+
+def _held_by(layout: Layout, w: Pathway, carrier: str, seg: Component, at: tuple[float, float],
+             top_z: float) -> tuple[str, tuple[Point3, Point3]] | None:  # fmt: skip
+    """The support a pathway's ``held_by`` names, at a place on it, and its two points: a wall arm's
+    from the tray to the wall, a center hanger's from the ceiling to the tray. None where it is not
+    made for the tray or has no wall in reach, and a trapeze stands in
+    (``pathways.tray_supports.check`` says so)."""
+    if not w.held_by:
+        return None
+    from .tray_supports import size_for, support, wall_beside
+
+    kind, z = support(w.held_by), seg.points[0][2]
+    if carrier not in kind.carriers:
+        return None
+    if kind.mount != "wall":
+        if kind.mount == "trapeze" or size_for(kind, seg.width_mm) is None:
+            return None
+        return kind.slug, (_pt(*at, top_z), _pt(*at, z))
+    (x0, y0, _), (x1, y1, _) = seg.points
+    found = wall_beside(layout, at, _unit((x0, y0), (x1, y1)))
+    if found is None:
+        return None
+    (nx, ny), far = found
+    if size_for(kind, seg.width_mm, max(0.0, far - seg.width_mm / 2)) is None:
+        return None
+    return kind.slug, (_pt(*at, z), _pt(at[0] + nx * far, at[1] + ny * far, z))
 
 
 def wall_by(layout: Layout, c: Component) -> tuple[tuple[float, float], float] | None:
@@ -1858,11 +1888,21 @@ FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installatio
                           "pending)")  # fmt: skip
 
 
+def _tray_supports() -> tuple:
+    from .tray_supports import supports
+
+    return supports()
+
+
 def rods(c: Component) -> list[tuple[float, float]]:
-    """Where a trapeze support's two hanger rods are, in plan; none for a stand."""
-    if c.kind != "support" or c.mount != "trapeze":
+    """Where a trapeze support's two hanger rods are, in plan, or a center hanger's one; none for
+    a stand or a wall arm."""
+    if c.kind != "support" or len(c.points) < 2:
         return []
     p = c.points[0][:2]
+    if c.mount != "trapeze":
+        slugs = {s.slug for s in _tray_supports() if s.mount == "center"}
+        return [p] if c.mount in slugs and c.points[0][2] - c.points[1][2] > _EPS else []
     u = c.arms[0] if c.arms else (1.0, 0.0)
     n = (u[1], -u[0])
     reach = c.width_mm / 2 + TRAPEZE_OVERHANG_MM - ROD_INSET_MM
@@ -1875,10 +1915,11 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
 
     Five kinds:
 
-    * ``support-clash``: a trapeze's hanger rod that runs through an overhead keepout (a light,
-      a sprinkler head, a duct, a beam), through another pathway above the tray it holds,
-      between the tray and the ceiling, or through a waterfall on the tray's edge (supports
-      are moved off waterfalls where the run has room, so this flags one that has none);
+    * ``support-clash``: the hanger rod of a trapeze or a center hanger that runs through an
+      overhead keepout (a light, a sprinkler head, a duct, a beam), through another pathway above
+      the tray it holds, between the tray and the ceiling, or through a waterfall on the tray's
+      edge (supports are moved off waterfalls where the run has room, so this flags one that has
+      none);
     * ``support-fitting``: an overhead bend, tee or cross with no support within
       ``FITTING_SUPPORT_MM`` of the fitting on one of its runs;
     * ``support-span``: supports further apart than the run's support span;
@@ -1913,13 +1954,16 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
     ways = {w.name: w for w in layout.pathways}
     out = []
     by_key = {c.key: c for c in parts}
-    for hung in trapezes(layout, parts, share=share):
-        held = {h.pathway for h in hung.holds}
-        # Its lowest tray is the one its rods run furthest past.
-        c = min((by_key[h.key] for h in hung.holds), key=lambda c: c.points[1][2])
-        top, bottom = max(h.top_mm for h in hung.frame.hangers), c.points[1][2]
-        lo = bottom + c.depth_mm
-        for q in hung.rods:
+    # Each: a support, the pathways it holds, the top of its rods, and where they are. A shared
+    # trapeze's lowest tray is the one its rods run furthest past.
+    hangers = [(min((by_key[h.key] for h in hung.holds), key=lambda c: c.points[1][2]),
+                {h.pathway for h in hung.holds}, max(h.top_mm for h in hung.frame.hangers),
+                hung.rods) for hung in trapezes(layout, parts, share=share)]  # fmt: skip
+    hangers += [(c, {c.pathway}, c.points[0][2], rods(c)) for c in parts
+                if c.kind == "support" and c.mount != "trapeze" and rods(c)]  # fmt: skip
+    for c, held, top, at in hangers:
+        lo = c.points[1][2] + c.depth_mm
+        for q in at:
             for k in layout.floor.keepouts:
                 if k.on_floor or not inside(q, k.outline):
                     continue

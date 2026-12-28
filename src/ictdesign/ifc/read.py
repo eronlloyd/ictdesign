@@ -685,7 +685,8 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
             layout = put_up(layout, Racking(
                 e.name, xs, ys, levels, r["Post"], r["Beam"], tuple(without),
                 tuple(Joist(*p) for p in zip(joists[::2], joists[1::2], strict=True)),
-                tuple(zip(broken[::2], broken[1::2], strict=True))))  # fmt: skip
+                tuple(zip(broken[::2], broken[1::2], strict=True)),
+                r.get("Footing", "slab")))  # fmt: skip
         c = _props(e).get("ICT_Containment")
         if c is not None:
             layout.containment.append(Containment(c["RowA"], c["RowB"], c.get("Kind", "cold"),

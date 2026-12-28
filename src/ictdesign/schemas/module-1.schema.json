@@ -983,6 +983,9 @@
           "items": {
             "type": "string"
           }
+        },
+        "held_by": {
+          "type": "string"
         }
       },
       "required": [
