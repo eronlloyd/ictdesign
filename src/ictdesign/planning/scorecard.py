@@ -10,6 +10,9 @@ the floor load. It changes nothing in the layout and finds no better one.
   share of the room's floor.
 * A **stranded position** is a place for a cabinet that has none. ``score`` tells those beside a pod
   or an MDA from those in rows that neither uses.
+* **Floor by use** splits the whole floor (``planning.floor.floor_use``): cabinets, aisles,
+  corridors, the way along the walls and the rest. It gives the most that cabinets could take under
+  the same sizes, and how much longer the room must be to hold more pods.
 * **What limited the count** is tested, not guessed: the most pods the room could hold is worked out
   again without its columns, without its doors, and with rows as long as the room
   (``planning.floor.pod_fit``). Each is a number none can pass, not one that is known to fit.
@@ -42,6 +45,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..precision import at_least, within
 from ..spaces.floor import G
+from .floor.floor_use import floor_use, length_steps, most_cabinet_share
 from .floor.hall_file import HallFile
 from .floor.pod_cables import PodCabling
 from .floor.pod_fit import PodFit, fit_pods
@@ -58,7 +62,15 @@ if TYPE_CHECKING:
 __all__ = ["Assumption", "Comparison", "CountLimit", "Measure", "Row", "Score", "SuLoad",
            "compare", "count_limits", "score", "score_hall", "score_sheets"]  # fmt: skip
 
-DIGITS = {"m": 1, "km": 1, "MW": 1, "%": 1, "kN/m²": 1, "kW/m²": 2}  # others are whole numbers
+DIGITS = {
+    "m": 1,
+    "km": 1,
+    "MW": 1,
+    "%": 1,
+    "m²": 1,
+    "kN/m²": 1,
+    "kW/m²": 2,
+}  # others are whole numbers
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,8 +311,9 @@ def score(design: Design | PodCabling, *, name: str = "", su: SuLoad | None = No
             told = {x.measure for x in rules.limits if x.id in {p.kind for p in found}}
         except RuleError as e:
             problems.append(str(e))
-    out = [*_yield(plan, su, taken), *_space(plan), *_trays(cabling, taken), *_lengths(cabling),
-           *_walks(cabling, rules),
+    out = [*_yield(plan, su, taken), *_space(plan),
+           *_floor_use(plan, spacing or plan.rows.spacing, mda_lines),
+           *_trays(cabling, taken), *_lengths(cabling), *_walks(cabling, rules),
            *_loads(cabling, rack_kg or {}, floor_rating_kn_m2, taken)]  # fmt: skip
     said = {"tray_fill": "tray_fill_pct", "walk": "walk_m"}
     for m in out:
@@ -396,6 +409,31 @@ def _space(plan: PodPlan) -> list[Measure]:
                      "neither uses"),
         Measure("columns", "Floor", "Positions lost to columns", rows.lost, want="least",
                 note=f"of {every:,}"),
+    ]  # fmt: skip
+
+
+def _floor_use(plan: PodPlan, spacing: Spacing, mda_lines: Sequence[int]) -> list[Measure]:
+    use, most = floor_use(plan), most_cabinet_share(spacing) * 100
+    steps = length_steps(plan, spacing=spacing, mda_lines=mda_lines)
+    names = (("cabinets", "Under cabinets", "most",
+              f"{most:.0f} % at most with these aisles and rows"),
+             ("aisles", "In aisles", "", "between the lines"),
+             ("corridors", "In corridors", "", "between the rows"),
+             ("edge", "Along the walls", "least", "all outside the rows"),
+             ("open", "Rows with no cabinet", "least", "stranded and lost positions"),
+             ("reserved", "In reserved areas", "", ""),
+             ("columns", "Under columns", "", ""))  # fmt: skip
+    each = use.room_m2 / max(len(plan.cabinets()), 1)
+    more = f"then {_pods(steps.more_pods)} fit, before cables" if steps.more_mm else (
+        "no more pods fit within 20 m")  # fmt: skip
+    return [
+        *(Measure(f"use:{part}", "Floor by use", name, use.share_pct(part), "%", want, note=note)
+          for part, name, want, note in names),
+        Measure("area_cabinet", "Floor by use", "Floor for each cabinet", each, "m²", "least"),
+        Measure("length_more", "Floor by use", "Longer room for more pods",
+                steps.more_mm / 1000 if steps.more_mm else None, "m", note=more),
+        Measure("length_spare", "Floor by use", "Length to spare", steps.spare_mm / 1000, "m",
+                note=f"{_pods(steps.pods)} would still fit"),
     ]  # fmt: skip
 
 
