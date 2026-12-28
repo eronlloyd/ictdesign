@@ -1,5 +1,5 @@
 ---
-index: 148
+index: 152
 group: "Spaces and data halls"
 summary: "a cut through a planned hall's row with every tray, busway, pipe, trapeze, light and closed aisle over it at its height, the clear height under them, and what runs into what."
 ---

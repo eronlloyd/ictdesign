@@ -1,5 +1,5 @@
 ---
-index: 149
+index: 147
 group: "Pathways"
 summary: "hold a cable tray from the wall it runs along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on each, the parts list, the 3D model and the hall planner."
 ---
