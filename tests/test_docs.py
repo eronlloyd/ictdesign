@@ -407,10 +407,12 @@ def test_commands_in_the_scorecard_guide_print_what_they_show(tmp_path, monkeypa
     run_commands(CONSOLE.findall(page.read_text()))
 
 
-def test_commands_in_the_hall_ifc_guide_print_what_they_show(tmp_path, monkeypatch):
-    """The page writes the building's file and the two layouts that its command reads."""
-    pytest.importorskip("ifcopenshell")
-    page = ROOT / "docs" / "howto" / "hall-ifc.md"
+@pytest.mark.parametrize("name", ["hall-ifc", "hall-netbox"])
+def test_commands_in_a_hall_guide_print_what_they_show(name, tmp_path, monkeypatch):
+    """The page's own Python writes the files that its commands read."""
+    if name == "hall-ifc":
+        pytest.importorskip("ifcopenshell")
+    page = ROOT / "docs" / "howto" / f"{name}.md"
     monkeypatch.chdir(tmp_path)
     text = "\n".join(PYCON.findall(page.read_text()))
     test = doctest.DocTestParser().get_doctest(text, {}, page.name, str(page), 0)

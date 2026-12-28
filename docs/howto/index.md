@@ -233,6 +233,9 @@ package covers.
 - [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
   exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
   the next, and a list of what changed between two layouts.
+- [Count a planned hall and load it into NetBox](hall-netbox.md): a planned hall's cabinets, trays,
+  supports and cables counted in one list with your own prices, and its pods, rows and cabinets as
+  files that NetBox's import reads.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.

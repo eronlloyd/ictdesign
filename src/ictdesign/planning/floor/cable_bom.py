@@ -30,6 +30,8 @@ A hall's file gives an assembly's stock lengths as its ``lengths_m`` (``planning
 
 from __future__ import annotations
 
+import csv
+import io
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -38,7 +40,7 @@ from ...precision import fmt, within
 from .pod_cables import PodCabling
 from .rules import RuleError
 
-__all__ = ["NOT_COVERED", "ROUTED", "STOCK", "BillLine", "CableBill", "cable_bill"]
+__all__ = ["NOT_COVERED", "ROUTED", "STOCK", "BillLine", "CableBill", "cable_bill", "read_bill"]
 
 STOCK, ROUTED, NOT_COVERED = "stock", "routed", "not covered"
 COLUMNS = ("fabric", "assembly", "listed_by", "stock_m", "shortest_run_m", "longest_run_m",
@@ -174,4 +176,47 @@ def cable_bill(cabling: PodCabling, stock_lengths_m: Mapping[str, Iterable[float
         runs = [round(need_m, 3) for need_m, _ in got]
         lines.append(BillLine(fabric, assembly, how, at if how == STOCK else None, min(runs),
                               max(runs), sum(n for _, n in got)))  # fmt: skip
+    return CableBill(tuple(lines))
+
+
+def read_bill(text: str) -> CableBill:
+    """The bill in a CSV file that ``CableBill.rows`` was written to, such as the
+    ``layout-1-bom.csv`` that ``ictutils hall-plan`` writes.
+
+    >>> line = BillLine("", "MPO cord", STOCK, 5.0, 2.5, 4.9, 12)
+    >>> text = "\\n".join(",".join("" if v is None else str(v) for v in row)
+    ...                  for row in CableBill((line,)).rows())
+    >>> read_bill(text).lines == (line,)
+    True
+
+    Parameters
+    ----------
+    text
+        The file's text.
+
+    Returns
+    -------
+    CableBill
+        The bill.
+
+    Raises
+    ------
+    RuleError
+        It is not such a file.
+    """
+    table = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    if missing := [c for c in COLUMNS if c not in (table.fieldnames or ())]:
+        raise RuleError(f"This is not a bill of cables: it has no column {', '.join(missing)}.")
+    lines = []
+    for row in table:
+        try:
+            how = row["listed_by"]
+            if how not in (STOCK, ROUTED, NOT_COVERED):
+                raise ValueError(how)
+            lines.append(BillLine(row["fabric"], row["assembly"], how,
+                                  float(row["stock_m"]) if how == STOCK else None,
+                                  float(row["shortest_run_m"]), float(row["longest_run_m"]),
+                                  int(row["quantity"])))  # fmt: skip
+        except (TypeError, ValueError):
+            raise RuleError(f"Line {table.line_num} of the bill of cables can't be read.") from None
     return CableBill(tuple(lines))

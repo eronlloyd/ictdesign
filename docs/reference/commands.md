@@ -195,6 +195,32 @@ Write a hall's layout as an IFC file that lies on the architect's.
 | `--date` *DATE* | the date of issue (default: now) |
 | `--notice` *NOTICE* | a copyright notice of your own (default ``) |
 
+## `ictutils hall netbox`
+
+Write a hall's pods, rows and cabinets as NetBox import files.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `layout` | the layout, JSON, as hall-plan writes it |
+| `--site` *SITE* | the NetBox site it is in |
+| `-o`, `--out` *OUT* | a new or empty folder |
+| `--hall` *HALL* | what its rows' names start with (default: the hall's name) (default ``) |
+| `--status` *STATUS* | the racks' status in NetBox (default: planned) (default `planned`) |
+| `--after` *AFTER* | another hall that is imported before this one: leave out what they share; give it once for each (default `[]`) |
+
+## `ictutils hall bom`
+
+Count what a hall takes: cabinets, trays, supports and cables.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `layout` | the layout, JSON, as hall-plan writes it |
+| `--cables` *CABLES* | its bill of cables, CSV, as hall-plan writes it |
+| `--prices` *PRICES* | your price list, CSV, with the columns part, unit, unit_price, currency and date |
+| `-o`, `--out` *OUT* | write the list, CSV |
+
 ## `ictutils hall score`
 
 Say what a hall's layout yields, or compare two layouts.
