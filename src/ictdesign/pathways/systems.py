@@ -50,6 +50,9 @@ system, and the change of level between them becomes the vertical fittings
 >>> t1.pathway_names
 ('Main', 'Main~2', 'Row A')
 
+**A stretch between two places**: ``System.between`` picks any part of a pathway, not only from
+corner to corner, to edit on its own.
+
 **Names**: ``rename_pathways`` renames pathways everywhere the layout names them, and
 ``System.branch_names`` suggests a name for each branch after the pathway it leaves
 (``Main-B1``).
@@ -84,6 +87,7 @@ from string import Formatter
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM, EPS
 from ..problems import Problem as BaseProblem
 
 if TYPE_CHECKING:
@@ -98,6 +102,7 @@ __all__ = ["PathwaySystem", "Problem", "Section", "Selection", "System", "System
            "check", "connected", "create", "delete", "discover", "get", "rename",
            "rename_pathways", "style_sheet", "systems"]  # fmt: skip
 
+NEAR_MM = 300.0  # how far beside a pathway a place given for it may be
 SPLIT = "~"  # between a pathway's name and the number of a piece split off it
 PLAN_LAYER = (
     "pathways"  # the floor plan's layer for pathways; a system style without one goes on it
@@ -398,6 +403,7 @@ class Selection(Sequence[Section]):
             out.append(replace(w, points=tuple(pts)))
         lay.pathways[:] = [_follow(w, moved, spans) if w.name not in picked else w
                            for w in out]  # fmt: skip
+        _boxes_follow(lay, set(picked), spans)
         return self._system._reselect(self.keys)
 
     def move(self, dx_mm: float = 0.0, dy_mm: float = 0.0, dz_mm: float = 0.0) -> Selection:
@@ -484,7 +490,6 @@ class Selection(Sequence[Section]):
         pathways of their own; the pieces join the system in place of the pathway. Returns
         the same sections under their new keys."""
         lay = self._layout()
-        rec = self._system.record
         runs: dict[str, set[int]] = {}
         for s in self._items:
             runs.setdefault(s.pathway, set()).add(s.run)
@@ -509,6 +514,7 @@ class Selection(Sequence[Section]):
                 taken.add(name)
                 names.append(name)
                 piece = replace(w, name=name, points=w.points[first - 1:last + 1],
+                                corner_radii_mm=w.corner_radii_mm[first - 1:last - 1],
                                 source_id="" if k else w.source_id)  # fmt: skip
                 out.append(piece)
                 if chosen:
@@ -517,7 +523,7 @@ class Selection(Sequence[Section]):
         lay.pathways[:] = out
         for system in lay.systems:
             system.pathways[:] = [n for m in system.pathways for n in renamed.get(m, [m])]
-        del rec
+        _to_pieces(lay, renamed)
         return self._system._pick(picked)
 
     def copy(self, dx_mm: float = 0.0, dy_mm: float = 0.0, dz_mm: float = 0.0, *,
@@ -562,6 +568,68 @@ class Selection(Sequence[Section]):
         """A style file that draws these sections in ``style`` (a ``draw.Style`` or a style
         name), over any drawing whose pathway runs carry their keys (``floor_plan`` does)."""
         return style_sheet(self._layout(), highlight={"selection": (self, style)})
+
+
+def _off_mm(w: Pathway, at: tuple[float, float]) -> float:
+    """How far a point on the plan is from a pathway's line."""
+    return min(_to_line(at, a, b)[0] for a, b in pairwise(w.points))
+
+
+def _to_line(at: tuple[float, float], a: tuple[float, float], b: tuple[float, float]
+             ) -> tuple[float, float]:  # fmt: skip
+    """How far a point is from a line, and how far along it, from 0 to 1, the nearest place is."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    size = dx * dx + dy * dy
+    t = 0.0 if size <= EPS else ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / size
+    t = min(max(t, 0.0), 1.0)
+    return math.dist(at, (a[0] + dx * t, a[1] + dy * t)), t
+
+
+def _cut(w: Pathway, places_mm: Iterable[float]) -> Pathway:
+    """A pathway with a point at each place, so far along it, where it has none."""
+    points, radii = [w.points[0]], []
+    along = 0.0
+    places = sorted(places_mm)
+    turns = w.corner_radii_mm
+    for n, (p, q) in enumerate(pairwise(w.points)):
+        size = math.dist(p, q)
+        for at_mm in places:
+            if along + COINCIDENT_MM < at_mm < along + size - COINCIDENT_MM:
+                t = (at_mm - along) / size
+                points.append((_r(p[0] + (q[0] - p[0]) * t), _r(p[1] + (q[1] - p[1]) * t)))
+                radii.append(max(turns, default=0.0))  # it goes straight on here
+        points.append(q)
+        if n < len(turns):
+            radii.append(turns[n])
+        along += size
+    return replace(w, points=tuple(points), corner_radii_mm=tuple(radii) if turns else ())
+
+
+def _to_pieces(layout: Layout, renamed: Mapping[str, Sequence[str]]) -> None:
+    """Pull boxes and drops on a pathway that was split are on the piece nearest them."""
+    ways = _by_name(layout)
+    items = getattr(layout, "pathway_items", [])
+    for i, item in enumerate(items):
+        pieces = renamed.get(getattr(item, "pathway", ""))
+        if pieces:
+            at = (item.x_mm, item.y_mm)
+            items[i] = replace(item, pathway=min(pieces, key=lambda n: _off_mm(ways[n], at)))
+
+
+def _boxes_follow(layout: Layout, moved: set[str], spans: Sequence[tuple]) -> None:
+    """Pull boxes on a section that moved go with it."""
+    from .drops import PullBox
+
+    items = getattr(layout, "pathway_items", [])
+    for i, box in enumerate(items):
+        if not isinstance(box, PullBox) or box.pathway not in moved:
+            continue
+        for a, b, new_a, new_b, _ in spans:
+            off_mm, t = _to_line((box.x_mm, box.y_mm), a, b)
+            if off_mm <= COINCIDENT_MM:
+                x, y = (_r(p + (q - p) * t) for p, q in zip(new_a, new_b, strict=True))
+                items[i] = replace(box, x_mm=x, y_mm=y)
+                break
 
 
 def _chunks(n_runs: int, mine: set[int]) -> list[tuple[int, int, bool]]:
@@ -854,6 +922,60 @@ class System(Sequence[Section]):
         line = [((*s.start, s.elevation_mm), (*s.end, s.elevation_mm)) for s in self.sections]
         return _label(drawing, said, line, tight=any(p.status != "ok" for p in self.pulls()),
                       project=project, text_mm=text_mm)  # fmt: skip
+
+    def between(self, start: tuple[float, float], end: tuple[float, float]) -> Selection:
+        """The stretch of one of the system's pathways between two places on the plan, to edit on
+        its own: the pathway gets a point at each place, so the stretch is sections of its own. The
+        pathway stays where it is, and stays whole until an edit splits it.
+
+        >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+        >>> lay = Layout(Floor("Hall", rect(0, 0, 9000, 6000)))
+        >>> lay.pathways.append(Pathway("Main", ((0, 1000), (9000, 1000)), elevation_mm=2700))
+        >>> t = create(lay, "T-1", ["Main"])
+        >>> t.between((3000, 1000), (5000, 1000)).elevate(2400).pathways()
+        ('Main~2',)
+        >>> [(w.points, w.elevation_mm) for w in t.pathways]
+        [(((0, 1000), (3000, 1000)), 2700), (((3000, 1000), (5000, 1000)), 2400), \
+(((5000, 1000), (9000, 1000)), 2700)]
+
+        Parameters
+        ----------
+        start
+            A place on the pathway, or beside it: the nearest place on it is taken.
+        end
+            Another on the same pathway, before or after the first.
+
+        Returns
+        -------
+        Selection
+            The sections between them.
+
+        Raises
+        ------
+        SystemError
+            No one pathway of the system passes both, or the two are one place.
+        """
+        from .pull_status import _nearest_mm
+
+        def off(w: Pathway) -> float:
+            return max(_off_mm(w, start), _off_mm(w, end))
+
+        way = min(self.pathways, key=off)
+        if off(way) > NEAR_MM:
+            raise SystemError(f"No one pathway of {self.name} passes both places: pick a stretch "
+                              "of one at a time.")  # fmt: skip
+        a, b = sorted((_nearest_mm(way, start), _nearest_mm(way, end)))
+        if b - a <= COINCIDENT_MM:
+            raise SystemError(f"Those are one place on {way.name}.")
+        cut = _cut(way, (a, b))
+        self.layout.pathways[:] = [cut if w.name == way.name else w for w in self.layout.pathways]
+        along, picked = 0.0, []
+        for n, (p, q) in enumerate(pairwise(cut.points), 1):
+            size = math.dist(p, q)
+            if a - COINCIDENT_MM < along + size / 2 < b + COINCIDENT_MM:
+                picked.append((way.name, n))
+            along += size
+        return self._pick(picked)
 
     def rename_pathways(self, names: Mapping[str, str]) -> System:
         """Rename some of the system's pathways, everywhere the layout names them
