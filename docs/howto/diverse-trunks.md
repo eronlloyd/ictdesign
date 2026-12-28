@@ -159,7 +159,7 @@ breaks it:
 ... args = {a = "MDA-A*", b = "MDA-B*"}
 ... at_most = 0
 ... basis = "owner"
-... source = "The owner's availability requirement"
+... tied_to = "The hall's availability requirement: diverse paths"
 ... why = "One cut must not take a pod off both MDAs"
 ... ask = "owner"
 ... """)
