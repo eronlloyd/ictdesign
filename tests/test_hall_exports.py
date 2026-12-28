@@ -247,6 +247,8 @@ def test_a_bill_of_cables_comes_back_from_its_file():
     assert read_bill(as_csv(BILL.rows())) == BILL
     with pytest.raises(RuleError, match="no column fabric"):
         read_bill("a,b\n1,2\n")
+    with pytest.raises(RuleError, match="listed by weight"):
+        read_bill(as_csv([BILL.rows()[0], ("", "Cord", "weight", 5, 1, 2, 3)]))
     with pytest.raises(RuleError, match="Line 2"):
         read_bill(as_csv([BILL.rows()[0], ("", "Cord", "stock", "five", 1, 2, 3)]))
 

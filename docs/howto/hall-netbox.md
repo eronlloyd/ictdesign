@@ -1,5 +1,5 @@
 ---
-index: 153
+index: 154
 group: "Spaces and data halls"
 summary: "a planned hall's cabinets, trays, supports and cables counted in one list with your own prices, and its pods, rows and cabinets as files that NetBox's import reads."
 ---
@@ -96,12 +96,15 @@ The library has no prices. Keep a list of your own, a CSV with one line for each
 quantities name it:
 
 ```pycon
->>> _ = Path("prices.csv").write_text("""part,unit,unit_price,currency,date
+>>> _ = Path("prices.csv").write_text(
+...     """part,unit,unit_price,currency,date
 ... generic-cabinet-42u-600x1070,each,1000.00,USD,2026-12-01
 ... generic:basket-24x6-straight,each,100.00,USD,2026-12-01
 ... generic:basket-30x6-straight,each,120.00,USD,2026-12-01
 ... "MPO cord, 5 m",each,20.00,USD,2026-12-01
-... """, encoding="utf-8")
+... """,
+...     encoding="utf-8",
+... )
 ```
 
 These prices are made up. With `--prices` the list has one line for each part, and a total that says it is

@@ -209,10 +209,11 @@ def read_bill(text: str) -> CableBill:
         raise RuleError(f"This is not a bill of cables: it has no column {', '.join(missing)}.")
     lines = []
     for row in table:
+        how = row["listed_by"]
+        if how not in (STOCK, ROUTED, NOT_COVERED):
+            raise RuleError(f"Line {table.line_num} of the bill of cables is listed by {how}, not "
+                            f"{STOCK}, {ROUTED} or {NOT_COVERED}.")  # fmt: skip
         try:
-            how = row["listed_by"]
-            if how not in (STOCK, ROUTED, NOT_COVERED):
-                raise ValueError(how)
             lines.append(BillLine(row["fabric"], row["assembly"], how,
                                   float(row["stock_m"]) if how == STOCK else None,
                                   float(row["shortest_run_m"]), float(row["longest_run_m"]),
