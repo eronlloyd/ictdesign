@@ -223,6 +223,15 @@ def test_a_busway_needs_its_weight():
     assert found.problems == ()
 
 
+def test_a_busway_that_names_its_product_has_its_weight():
+    bus = Pathway("Row 1 busway A1", ((1000, 4500), (11000, 4500)), 50, 2700, service="power",
+                  product="busway:track-400a")  # fmt: skip
+    found = structural_loads(hall(pathways=[bus]), [GPU], GIVEN)
+    # 6.72 lb/ft over 10 m
+    assert found.hanging.weight_kg == pytest.approx(100, rel=0.01)
+    assert found.problems == ()
+
+
 def pods(cord_kg_per_m=0.009, tiers=(1, 2)):
     sizes = Spacing(aisle_mm=(1829, 2440), corridor_mm=(1830, 3050), row_cabinets=(10, 26))
     racks = PodRacks(su=("NET", "R1", "R2", "R3"), sus=8, network=(("SPINE", 4),), mda=4, mdas=1)

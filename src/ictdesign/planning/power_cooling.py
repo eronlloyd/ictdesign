@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from ..data import LENGTH_MM, WEIGHT_KG_PER_M, by_slug, required
 from ..draw import Drawing, Layer, Rect, Style, Text, text_width
 from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap
+from ..pathways.trapezes import Trapeze, fit_trapezes, is_over
 from ..power.circuits import Feed
 from ..precision import EPS, within
 from ..problems import Problem
@@ -63,6 +64,7 @@ from ..spaces.cooling import Fluid, flow_lpm, fluid, limit
 from ..spaces.floor import Keepout, Layout, Pathway, PlacedRack, rect
 from ..spaces.hall import rack_kw
 from ..spaces.rack_equipment import Equipment, equipment
+from ..supports.checks import FrameResult
 from .reference import PlanningError, default, system
 
 if TYPE_CHECKING:
@@ -331,6 +333,24 @@ class PowerCooling:
         """All the hall's racks, CDUs and power racks draw."""
         return round(sum(p.feed_kw for p in self.pods), 1)
 
+    def supports(self, **how: Any) -> list[tuple[Trapeze, FrameResult]]:
+        """The trapezes that hold the hall's trays and busways, each on the lightest rods and
+        clamps that carry it (``pathways.trapezes.fit_trapezes``). Trays count at their full rated
+        load and busways at their own weight, without tap boxes.
+
+        Parameters
+        ----------
+        how
+            Its other arguments: ``made_of`` for another anchor, or ``plan`` for the cables
+            routed there in place of the trays' rating.
+
+        Returns
+        -------
+        list[tuple[Trapeze, FrameResult]]
+            Each trapeze and the load on its strut, rods and anchors.
+        """
+        return fit_trapezes(self.layout, **{"share": True, **how})
+
     def check(self) -> list[Problem]:
         """What falls short.
 
@@ -340,7 +360,8 @@ class PowerCooling:
             ``cdu`` and ``power-rack``: not enough, or no spare; ``row``, ``pod`` and ``hall``:
             more load than the feed; ``ceiling``: busways higher than the room; ``dc-run``: a
             power rack too far off; ``air``: racks that leave more to the air than an aisle cools;
-            ``load``: racks with no load given.
+            ``load``: racks with no load given; ``support``: trapezes that no rod and clamp of
+            ``supports`` holds.
         """
         s, out = self.services, []
         for p in self.pods:
@@ -389,6 +410,12 @@ class PowerCooling:
                                f"the room's air, up to {max(kw for _, kw in hot):g} kW: give them "
                                "rear doors or in-row coolers.", tuple(n for n, _ in hot),
                                "warning"))  # fmt: skip
+        if self.rows and (over := [t for t, r in self.supports() if is_over(r)]):
+            holds = list(dict.fromkeys(h.pathway for t in over for h in t.holds))
+            out.append(Problem("support", f"{len(over):,} trapezes are over their ratings on the "
+                               f"largest rods and clamps, such as one under {holds[0]}: hang them "
+                               "from inserts in the slab, or closer together.",
+                               tuple(holds)))  # fmt: skip
         if self.without_load:
             out.append(Problem("load", f"{len(self.without_load):,} racks have no load given and "
                                f"count as 0 kW, such as {self.without_load[0]}.",
@@ -803,9 +830,9 @@ def _busways(layout: Layout, draws: list[_Draw], gear: list[Gear], trays: list[P
             ends = ((box[0], c), (box[2], c)) if along == 0 else ((c, box[1]), (c, box[3]))
             path, k = i % s.paths, i // s.paths
             label = f"{name} busway {'ABCDEFGH'[path] if s.paths <= 8 else path + 1}{k + 1}"
-            out.append(Pathway(label, ends, round(wide, 1),
-                               round(base + layer * (high + gap.value), 1), service="power",
-                               depth_mm=round(high, 1)))  # fmt: skip
+            out.append(Pathway(label, ends, round(wide, 1), product=f"busway:{track['slug']}",
+                               elevation_mm=round(base + layer * (high + gap.value), 1),
+                               service="power", depth_mm=round(high, 1)))  # fmt: skip
         layers = math.ceil(total / abreast)
         top = base + layers * high + (layers - 1) * gap.value
         rows.append(RowPower(name, round(kw, 1), s.paths, s.spare_paths, many, round(each, 1),

@@ -45,10 +45,14 @@ A pod keeps 16 positions here, and some rows have a few more open. GB300 racks a
 ...     print(problem)
 error (ceiling): The busways over 5 rows reach 4,053 mm, over the 4,000 mm ceiling.
 warning (air): 236 racks leave more than 15 kW each to the room's air, up to 37.5 kW: give them rear doors or in-row coolers.
+error (support): 41 trapezes are over their ratings on the largest rods and clamps, such as one under Row 6 tray: hang them from inserts in the slab, or closer together.
 ```
 
 A third layer of busways reaches 53 mm into a 4 m ceiling. That is before the tap boxes, the hangers, the sprinklers and your second tray. Half a meter more
 height costs little while the building is on paper. Afterwards it can't be bought.
+
+Twelve busways are also too heavy for clamps on the beams, where they share a trapeze. Inserts cast into the slab [would hold
+them](../../../howto/power-and-cooling.md#see-what-holds-the-busways), and those go in before the concrete does.
 
 !!! mep "MEP for ICT: day one and day two"
 
