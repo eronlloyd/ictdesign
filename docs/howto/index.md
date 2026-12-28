@@ -86,10 +86,6 @@ package covers.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
-- [Bring cables up the wall of a telecom room](telecom-room-riser.md): the common telecom room
-  entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard,
-  and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D
-  model and the parts.
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
@@ -112,6 +108,10 @@ package covers.
   apartment building: riser tube cables opened on each floor, a tube through the open framing to
   every home, the holes in the studs checked, and one home's fiber replaced after the walls are
   closed
+- [Bring cables up the wall of a telecom room](telecom-room-riser.md): the common telecom room
+  entrance: cables come through sleeves in the floor, up a ladder fixed through a plywood backboard,
+  and onto the overhead ladder: the sleeves, the board, the ladder, the checks, the plan, the 3D
+  model and the parts.
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
