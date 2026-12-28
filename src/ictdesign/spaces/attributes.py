@@ -238,8 +238,8 @@ def _fill(table: dict[str, Row], cables: CablePlan) -> None:
         for key in (s.key, *_within(s.key, table)):  # a straight is as full as its fullest piece
             if _number(table[key].get("fill_pct")) <= _number(said.get("fill_pct")):
                 table[key].update(said)
-    filled: dict[str, Row] = {k: {f: v for f, v in row.items() if f in _FILL} for k, row in table.items()
-              if "cables" in row}  # fmt: skip
+    filled: dict[str, Row] = {k: {f: v for f, v in row.items() if f in _FILL}
+                              for k, row in table.items() if "cables" in row}  # fmt: skip
     for key, row in table.items():
         if key not in filled:
             near = [filled[k] for k in _within(key, table) or _joined(key) if k in filled]
