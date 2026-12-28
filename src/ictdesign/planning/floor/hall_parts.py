@@ -284,7 +284,9 @@ def _pole(h: Hung, assembly: tuple[str, str], member: tuple[str, str]) -> list[E
                       geometry=(shape,)) for k, name, shape in shapes)]  # fmt: skip
 
 
-def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel:
+def model(
+    made: Finished, *, share: bool = False, schema: str = "IFC4X3_ADD2", **kw: Any
+) -> IfcModel:
     """The building model of a finished layout with its devices, its raised floor and the bonding
     grid under it, for ``ifc.write.model_to_ifc``.
 
@@ -292,6 +294,9 @@ def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel
     ----------
     made
         The layout, from ``hall_results.finish``.
+    share
+        Hang pathways that line up from shared trapezes, on the rods that ``materials`` counts with
+        ``share``.
     schema
         The IFC schema.
     **kw
@@ -303,6 +308,7 @@ def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel
         The model.
     """
     from ...ifc import ifc_model
+    from ...pathways.trapezes import fit_trapezes
 
     devices, floor = hung(made), made.layout.floor
     names = {h.name for h in devices}  # a light is a keepout of the layout too: draw it once
@@ -310,5 +316,8 @@ def model(made: Finished, *, schema: str = "IFC4X3_ADD2", **kw: Any) -> IfcModel
     if made.raised:
         kw = {"raised_floor": made.raised.floor,
               "bonding_grid": made.under.grid if made.under else None, **kw}  # fmt: skip
-    m = ifc_model(replace(_built(made), floor=clear), schema=schema, **kw)
+    built = replace(_built(made), floor=clear)
+    if share:
+        kw = {"hung": [t for t, _ in fit_trapezes(built, share=True)], **kw}
+    m = ifc_model(built, schema=schema, **kw)
     return replace(m, elements=[*m.elements, *elements(devices, schema=schema)])

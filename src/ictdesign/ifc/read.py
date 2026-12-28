@@ -379,7 +379,7 @@ class _Reader:
                        ports=self.ports(obj, origin), parent=part_of, space=space,
                        systems=systems,
                        assigned_to=tuple(f"ifc:{g}" for g in str(carriers).split()),
-                       supports=(f"ifc:{holds}",) if holds else ())  # fmt: skip
+                       supports=tuple(f"ifc:{g}" for g in str(holds).split()))  # fmt: skip
 
     def element_type(self, t) -> ElementType:
         psets = tuple(self.pset(d) for d in t.HasPropertySets or () if d.is_a("IfcPropertySet"))
