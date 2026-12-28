@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from ..cabling.cables import CableLine
 from ..cabling.constructions import cable as fiber_cable
@@ -62,6 +63,11 @@ from ..pathways import tray as trays
 from ..precision import EPS
 from ..units import in_to_mm
 from .reference import PlanningError, system
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..network.topology import Topology
+    from ..spaces.floor import Layout
+
 
 __all__ = ["ROUTES", "Cord", "Derating", "FiberScaling", "RouteCheck", "RouteLoad",
            "SwitchRacks", "TrayPlan", "cord", "cords", "fiber_scaling", "paths_needed",
@@ -120,7 +126,7 @@ class Derating:
     coiled_fraction: float = 1.0
 
     @classmethod
-    def left_in_place(cls, share: float, fill_fraction: float = 0.25, **kw) -> Derating:
+    def left_in_place(cls, share: float, fill_fraction: float = 0.25, **kw: Any) -> Derating:
         """Abandoned cable as a share of the cables a tray sized at ``fill_fraction`` was
         designed for: 0.4 is two cables left for every five live ones.
 
@@ -1079,8 +1085,8 @@ class RouteCheck:
     why: str = ""
 
 
-def route_loads(topology, layout, *, racks: dict[str, str] | None = None,
-                slack_mm: int = 2000, **kw) -> tuple[RouteCheck, ...]:  # fmt: skip
+def route_loads(topology: Topology, layout: Layout, *, racks: dict[str, str] | None = None,
+                slack_mm: int = 2000, **kw: Any) -> tuple[RouteCheck, ...]:  # fmt: skip
     """Route a fabric's cables through a layout and check each route class: lengths against
     reach, and fill.
 

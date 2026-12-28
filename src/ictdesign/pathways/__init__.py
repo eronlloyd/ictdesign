@@ -3,9 +3,12 @@
 (``ductbank_views``), the APWA colors buried utilities are marked in (``marking``), microtrenches
 (``microtrench``), the installed pieces of a layout's pathways and J-hooks (``components``),
 how many cables a J-hook holds and the load on it, its fastener or its tree (``jhooks``),
-cables routed through them with the fill of every segment (``routing``), the pathways drawn as
-installed (``detail``), every piece as an assembly of its parts for a bill of materials
-(``assemblies``), the horizontal pathway's drops, sleeves, surface raceway and pull boxes
+cables routed through them with the fill of every segment (``routing``), one cable's route in
+elevation (``elevation``), a breakout's fan-out and legs in the trays (``breakouts``), the
+pathways drawn as installed (``detail``), trays under a raised
+floor (``underfloor``), what runs into what (``clashes``),
+every piece as an assembly of its parts for a bill of
+materials (``assemblies``), the horizontal pathway's drops, sleeves, surface raceway and pull boxes
 (``drops``), firestop where it passes through rated barriers (``firestop``), named pathway
 systems picked, styled and edited as a whole or by section (``systems``), the outside
 plant's hand holes, maintenance holes, pull boxes, pedestals and poles (``structures``), the duct
@@ -14,5 +17,6 @@ strand between poles with the cables lashed to them, sagged under ice and wind a
 of the ground and of power (``aerial``), what the poles and their guys carry
 (``pole_loading``), how buried plant keeps clear of other utilities and is found again
 (``locates``), a plate that keeps two flows apart in a cross fitting (``bridges``, drawn in plan
-and section by ``bridge_views``), and where the outside plant is bonded and grounded
-(``osp_bonding``)."""
+and section by ``bridge_views``), moves that take a tray past what is in its way (``moves``), its
+joints and their bonding (``joints``), a whole route reviewed at once (``review``), and where the
+outside plant is bonded and grounded (``osp_bonding``)."""

@@ -143,15 +143,17 @@ Code blocks in Markdown are formatted too, so keep `pycon` examples formatter-cl
 
 The package ships `py.typed`, so its annotations are a promise to anyone who type-checks
 against it. CI runs mypy, configured in `pyproject.toml`, through `scripts/typecheck.py`, which
-compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counts the errors
-in code written before the check, and it may only shrink:
-
-- A new type error fails CI. Fix it; don't add it to the baseline.
-- A fixed one fails too, until you lower the baseline in the same pull request with
-  `uv run python scripts/typecheck.py --update`.
+compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counted the errors
+in code written before the check; it has been empty since 0.6.1 and may not grow, so a type error
+fails CI. Fix it; don't add it to the baseline.
 
 `uv run mypy` lists the errors themselves. Annotate every public function's parameters and
-return value.
+return value: `tests/test_annotations.py` fails on one without a type. Take `Iterable` for what
+you go through once and `Sequence` for the rest, so callers may pass a list or a tuple.
+
+A new module is also checked with `mypy --strict`. The modules written before that are listed in
+`scripts/mypy_lenient.txt`, a list that only shrinks: `uv run python scripts/typecheck.py --update`
+takes out the ones that are clean.
 
 ### Private names
 
@@ -214,6 +216,8 @@ These are how the library is already written. Reviewers check them.
   `@dataclass` is for a model you build up step by step (`Drawing`, `Layout`, `Rack`).
 - **Clear errors.** A module that validates input raises its own subclass of `ValueError`
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
+  A design that breaks a rule is not an error: see
+  [errors and problems](topics/errors-and-problems.md).
 - **One problem shape.** A check reports what it finds as
   [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
   kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
@@ -400,10 +404,11 @@ uv run zensical serve
 
 - After adding or removing a module, run `uv run python scripts/docs_reference.py` to update
   the API reference pages and navigation. CI checks that they're up to date.
-- A new how-to guide lists itself: give it `index` (its place on the list; leave gaps) and
-  `summary` (what it covers, after its title) in its front matter, then run
-  `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
-  CI checks that the list is up to date.
+- A new how-to guide lists itself: give it `group` (its discipline, one of `GROUPS` in the
+  script), `index` (its place in the group; leave gaps) and `summary` (what it covers, after its
+  title) in its front matter, then run `uv run python scripts/docs_indexes.py`, which writes the
+  list on `docs/howto/index.md` and the same groups in the navigation. CI checks that both are up
+  to date.
 - The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
   copy of each page outside the blog (`index.md` at the page's address). After a build,
   `uv run python scripts/docs_descriptions.py` gives each page its description, in `llms.txt`
@@ -411,6 +416,9 @@ uv run zensical serve
   first paragraph, so open a page by saying what it covers. Then
   `uv run python scripts/check_docs_weight.py` checks that every page is listed and described
   and that no page or menu is too heavy. If a page reaches the limit, split it.
+- The home page's newest posts and releases aren't written by hand. After a build,
+  `uv run python scripts/docs_home.py` fills them in from the built blog and releases pages, and
+  the daily build does the same, so a post shows there on its date.
 - `uv run python scripts/check_docs_links.py` follows every link inside the built site. The strict
   build misses links in text that a page includes from another file, such as the changelog: write
   those in full (`https://www.ictdesign.dev/howto/ifc/`), so they work on GitHub too.
@@ -420,6 +428,8 @@ uv run zensical serve
   `sys.path`, and name a file the docs offer to download by its bare name (`hall-rev-A.json`),
   as it lands in the reader's folder. A `python` block runs on its own, so give it its
   imports, including around a `--8<--` snippet. Show output exactly as Python prints it.
+  The site hides the `>>>` of a `pycon` block and leaves its output out when a reader copies it, so
+  keep both in the source.
 - The tests run them: `pycon` sessions page by page, and `python` blocks one at a time (with
   their snippets filled in), each in an empty folder holding the files in
   `docs/blog/files/`. A block that shows another library (schemdraw, on its topic page) is
@@ -465,6 +475,14 @@ uv run zensical serve
   it's published. To read one before then, run `uv run zensical serve` on your machine, which
   shows drafts and future posts. A merged draft is public in the repository, so keep anything
   private out of it.
+
+### Package icons
+
+Each package has an icon, an SVG in
+[`overrides/.icons/ict`](https://github.com/eronlloyd/ictdesign/tree/main/overrides/.icons/ict).
+Write `:ict-spaces:` in a page to show one. Use them where a reader picks between areas of the
+library, such as an index or an area's title, and always beside the area's name. An icon is drawn
+on a 64-unit grid in the text's color, with one part in the accent.
 
 ### What goes on this site
 

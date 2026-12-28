@@ -1,5 +1,6 @@
 ---
 index: 161
+group: "Pathways"
 summary: "how many cables a J-hook holds and what it and its fastener are rated for, by maker, checked together at the distance between hooks, for one hook, a stack of them, and every J-hook run in a layout."
 ---
 

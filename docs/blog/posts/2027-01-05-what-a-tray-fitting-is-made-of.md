@@ -99,7 +99,7 @@ The fittings' parts join the run's in one list. Only the pieces and accessories 
     5 each generic:ladder-18x4-straight
     1 each generic:ladder-18x4-tee
     1 each generic:ladder-18x4-bend-90
-4.858 m    generic:strut-41x41-12ga-slotted
+ 5.69 m    generic:strut-41x41-12ga-slotted
 11.06 m    generic:rod-3-8
    16 each generic:hold-down-clip
     6 each generic:splice-plate-kit

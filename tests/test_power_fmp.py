@@ -135,7 +135,7 @@ def test_graph_and_drawing():
     assert "pair:L-1:1" in single_points_of_failure(g, ["ac"], ["load:L-1"])
     d = from_fmp(TX, [idf, _link(cable="CL4", space="plenum")], name="TX-1")
     svg = d.to_svg()
-    assert "TX-1" in svg and "IDF-3" in svg and "plenum space (use CL4P)" in svg
+    assert "TX-1" in svg and "IDF-3" in svg and "plenum" in svg and "(use CL4P)" in svg
 
 
 # --- limit cases (docs/contributing.md#testing): under, at and over each limit -------------------

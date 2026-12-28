@@ -1,0 +1,167 @@
+# Firestop devices that cables pass through in a wall or a floor, one at a time or several side by
+# side behind one plate. Read by ictdesign.pathways.sleeves, with conduit sleeves, whose sizes are in
+# conduit_dimensions.toml.
+#
+# [[device]]: outer_mm is its width and height (one number for a round one, its diameter), inner_mm
+# the same of the way through; length_mm is front to back; area_mm2 is what its maker gives for
+# cables; most_barrier_mm the thickest wall or floor with no extension. od_mm and cables, in step,
+# are the maker's count of cables of each diameter: a guide, not a promise. A device with no counts
+# is filled like a plain sleeve.
+# [[plate]]: what holds `ways` devices side by side, the opening it needs (width and height, or one
+# number for a round one) and, where it is known, its own size. A row with several ways has a value
+# for each in ways, opening_w_mm.
+# Facts only, from makers' public documents. They say nothing of which listed system a wall needs,
+# which pathways.firestop leaves to the designer: a device goes in only as its system shows it.
+# Confirm every value against the product bought (needs validation, pending).
+
+[[device]]
+slug = "sti-ez-path-22"
+name = "STI EZ-Path 22 fire-rated pathway"
+part_number = "EZD22"
+shape = "square"
+outer_mm = [38, 38]
+inner_mm = [28.4, 28.4]
+length_mm = 267
+area_mm2 = 806
+most_barrier_mm = 216
+weight_kg = 0.86
+od_mm = [5.99]
+cables = [15]
+source = "STI, EZ-Path Series 22 product data sheet ZSFOD5087 (2025), pp. 1-2; inner size worked out from the loading area (needs validation, pending)"
+
+[[device]]
+slug = "sti-ez-path-33"
+name = "STI EZ-Path 33 fire-rated pathway"
+part_number = "EZD33FWS"
+shape = "square"
+outer_mm = [76, 76]
+inner_mm = [56.9, 56.9]
+length_mm = 267
+area_mm2 = 3243
+weight_kg = 1.22
+od_mm = [3, 5, 7, 9, 12.5, 15, 18, 20, 25, 30, 35, 50]
+cables = [368, 130, 63, 35, 20, 12, 6, 6, 4, 2, 2, 1]
+source = "Size: STI, EZ-Path Series 33 specification sheet FOD-5079 (2017); weight: STI summary brochure ZSTI3569; area and cable counts: Legrand, technical sheet FT0702 (2022), theoretical filling table; inner size worked out from the area (needs validation, pending)"
+
+[[device]]
+slug = "sti-ez-path-44"
+name = "STI EZ-Path 44+ fire-rated pathway"
+part_number = "EZD44S2"
+shape = "square"
+outer_mm = [101.6, 118]
+inner_mm = [86, 95]
+length_mm = 356
+area_mm2 = 7820
+most_barrier_mm = 305
+weight_kg = 2.52
+od_mm = [3, 5, 7, 9, 12.5, 15, 18, 20, 25, 30, 35, 50, 80]
+cables = [868, 323, 156, 90, 42, 30, 20, 16, 9, 6, 4, 2, 1]
+source = "Size, weight and thickest wall: STI, EZ-Path Series 44+ product data sheet ZSFOD5139 (2025), pp. 1 and 3; area and cable counts: Legrand, technical sheet FT0702 (2022), theoretical filling table (needs validation, pending)"
+
+[[device]]
+slug = "hilti-cp-653-2in"
+name = "Hilti CP 653 2 in speed sleeve"
+part_number = "2365150"
+shape = "round"
+outer_mm = [60]
+inner_mm = [43]
+length_mm = 315
+flange_mm = 120
+source = "Hilti, Speed Sleeve CP 653 product information (07/23); the sheet gives the inside as 1.7 in and as 48 mm, and the smaller is taken (needs validation, pending)"
+
+[[device]]
+slug = "hilti-cp-653-4in"
+name = "Hilti CP 653 4 in speed sleeve"
+part_number = "2365151"
+shape = "round"
+outer_mm = [110]
+inner_mm = [91]
+length_mm = 315
+flange_mm = 170
+source = "Hilti, Speed Sleeve CP 653 product information (07/23) (needs validation, pending)"
+
+[[plate]]
+slug = "sti-ez-path-22-none"
+name = "No plate: a complete kit"
+device = "sti-ez-path-22"
+barriers = ["wall", "floor"]
+ways = [1]
+part_numbers = [""]
+opening_w_mm = [38]
+opening_h_mm = 38
+source = "STI, EZ-Path ordering and installation page: Series 22 is a complete kit; no opening is given, so the device's own size is taken (needs validation, pending)"
+
+[[plate]]
+slug = "sti-ez-path-33-wall"
+name = "Wall plates"
+device = "sti-ez-path-33"
+barriers = ["wall"]
+ways = [1, 2, 3, 4, 7]
+part_numbers = ["EZP133W", "EZP233W", "EZP333W", "EZP433W", "EZP733W"]
+opening_w_mm = [78, 155, 230, 308, 540]
+opening_h_mm = 81
+source = "Legrand, technical sheet FT0702 (2022), Series 33 wall openings; four ways: STI installation sheet (08-18-09), Table A (needs validation, pending)"
+
+[[plate]]
+slug = "sti-ez-path-33-floor"
+name = "Kick-in floor plate"
+device = "sti-ez-path-33"
+barriers = ["floor"]
+ways = [1]
+part_numbers = ["EZP133K"]
+opening_diameter_mm = 102
+source = "STI, EZ-Path ordering and installation page: 4 in core-drilled opening (needs validation, pending)"
+
+[[plate]]
+slug = "sti-ez-path-44-wall"
+name = "Wall plates"
+device = "sti-ez-path-44"
+barriers = ["wall"]
+ways = [1]
+part_numbers = ["EZP144W"]
+opening_w_mm = [105]
+opening_h_mm = 118
+plate_mm = [178, 191]
+source = "Opening: STI installation sheet ZIS1050; plate size: Legrand, EZ-Path Series 44+ selection chart, p. 6 (needs validation, pending)"
+
+[[plate]]
+slug = "sti-ez-path-44-bracket"
+name = "Multi-gang wall bracket"
+device = "sti-ez-path-44"
+barriers = ["wall"]
+ways = [2, 3, 4, 5]
+part_numbers = ["EZP544W", "EZP544W", "EZP544W", "EZP544W"]
+opening_w_mm = [206, 309, 412, 515]
+opening_h_mm = 118
+plate_mm = [610, 196]
+source = "Legrand, EZ-Path Series 44+ selection chart, p. 6, for the bracket sold in Europe as EZP544WE (needs validation, pending)"
+
+[[plate]]
+slug = "sti-ez-path-44-floor"
+name = "Split floor plate"
+device = "sti-ez-path-44"
+barriers = ["floor"]
+ways = [1]
+part_numbers = ["EZP144F"]
+opening_diameter_mm = 152
+source = "STI, EZ-Path 44+ split floor plate installation sheet: 6 in round opening (needs validation, pending)"
+
+[[plate]]
+slug = "hilti-cp-653-2in-none"
+name = "No plate: flanges come with it"
+device = "hilti-cp-653-2in"
+barriers = ["wall", "floor"]
+ways = [1]
+part_numbers = [""]
+opening_diameter_mm = 63.5
+source = "Hilti, typical CP 653 speed sleeve details (February 2015): most opening for a 2 in device in a gypsum wall, 2-1/2 in (needs validation, pending)"
+
+[[plate]]
+slug = "hilti-cp-653-4in-none"
+name = "No plate: flanges come with it"
+device = "hilti-cp-653-4in"
+barriers = ["wall", "floor"]
+ways = [1]
+part_numbers = [""]
+opening_diameter_mm = 114.3
+source = "Hilti, typical CP 653 speed sleeve details (February 2015): most opening for a 4 in device in a gypsum wall, 4-1/2 in (needs validation, pending)"

@@ -1,7 +1,8 @@
 # Resources
 
-Two kinds of reading go with the library: design guides, which teach a topic in depth over several
-pages, and reference sheets, which put one topic on one page to look up, print and pin up.
+Three kinds of reading go with the library: design guides, which teach a topic in depth over several
+pages; reference sheets, which put one topic on one page to look up, print and pin up; and cable
+sheets for NVIDIA's reference architectures.
 
 ## Design guides
 
@@ -37,6 +38,12 @@ sources, as PDF, PNG, SVG and data files. They cover:
   DAS](reference-sheets.md#wireless-and-das) and [networking](reference-sheets.md#networking)
 - [Physical security and A/V](reference-sheets.md#physical-security-and-av), and [standards and
   units](reference-sheets.md#standards-and-units)
+
+## NVIDIA cable sheets
+
+[NVIDIA DGX SuperPOD cable sheets](nvidia-cable-sheets.md) list every cable that one scalable unit of
+nine reference architectures takes, from the H100 to Vera Rubin, by fabric: each one drawn, with the
+optic at each end, NVIDIA's part, the count and how that count is known.
 
 ## More to look up
 

@@ -1,5 +1,6 @@
 ---
 index: 103
+group: "Spaces and data halls"
 summary: "where a data hall's columns could stand when there is no structural model yet: a column grid fitted around the cabinets and corridors, the spans and column size as parameters to adjust, and first sizes for the columns and the members over them."
 ---
 
@@ -227,3 +228,4 @@ the edition a project names.
 - [Lay out a data hall](floor-plan.md): floors, keepouts and rows of racks.
 - [Model a telecom room in IFC](ifc.md): start from the room model when there is one.
 - [Route cables through a data hall's trays](tray-routing.md): the trays the columns must miss.
+- [Plan a room whose columns are not known](room-shapes.md#estimate-the-columns): let the hall planner assume a grid.

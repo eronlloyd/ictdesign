@@ -236,6 +236,13 @@ This guide adds 5 % of each part number as spares, and never fewer than two:
 - **Test** each link before the racks are handed over: first light and error counts for each port,
   then a traffic test of all of them together.
 
+## Compare with the other architectures
+
+NVIDIA's document for this cluster names no cables or optics. The [NVIDIA cable
+sheets](../../nvidia-cable-sheets.md) show which parts can be inferred for one scalable unit, how
+each count is known, and the same for eight other DGX SuperPOD architectures. They infer multimode
+cords for the Ethernet network, where this guide chooses single-mode.
+
 ## Sources
 
 The 800 Gb/s optics are NVIDIA's

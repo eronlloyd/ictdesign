@@ -66,7 +66,7 @@ from typing import Any
 from ... import __version__
 from ...spaces.floor import Layout
 from ...spaces.racks import Rack
-from .pod_cables import PodCable, PodCabling, cabling
+from .pod_cables import PodCable, PodCabling, PodStretch, cabling
 from .pod_fit import fit_pods
 from .pods import Mda, Pod, PodPlan, PodRacks, PodTrays
 from .rows import Line, Room, Row, RowPlan, Spacing
@@ -76,7 +76,7 @@ __all__ = ["Design", "Found", "Progress", "search", "starts"]
 
 VERSION = 1  # a change that finds other layouts for the same request takes the next number
 # the measures that read only where things stand
-OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "open_floor_m2")
+OF_LAYOUT = ("racks", "areas", "gap_m", "walk_m", "check_in_walk_m", "open_floor_m2")
 Start = tuple[str, str, Spacing]  # its name, the axis its rows run along, and its sizes
 FILLS = ("tray_fill_pct", "limit_used_pct")
 
@@ -120,8 +120,10 @@ class Found:
     than ``at_most`` pods. ``finished`` is False when the search was stopped, and ``done`` of its
     ``total`` starts had ended. ``broken`` counts the plans that broke each limit, by its id; a
     plan that could not have been among the best isn't measured.
-    ``why`` is the first reason a plan couldn't be measured. ``digest`` is the fingerprint of all
-    that was asked."""
+    ``why`` is the first reason a plan couldn't be measured. ``crowded`` names the area rule
+    (``planning.floor.distribution``) or the fabrics (``planning.floor.fabrics``) that first put
+    too many cables in a tray, with the fill and the limit; it is empty when none did. ``digest``
+    is the fingerprint of all that was asked."""
 
     designs: tuple[Design, ...]
     at_most: int
@@ -131,6 +133,12 @@ class Found:
     broken: Mapping[str, int]
     why: str
     digest: str
+    crowded: str = ""
+
+    @property
+    def reason(self) -> str:
+        """What is known of why no layout, or no better one, was found; empty when nothing is."""
+        return " ".join(x for x in (self.crowded, self.why) if x)
 
     @property
     def best(self) -> Design:
@@ -145,7 +153,39 @@ class Found:
             return self.designs[0]
         by = ", ".join(f"{k} {n}" for k, n in Counter(self.broken).most_common())
         said = f". Plans that broke each: {by}." if by else ": the search was stopped too soon."
-        raise RuleError(f"No layout found meets every limit{said} {self.why}".rstrip())
+        raise RuleError(f"No layout found meets every limit{said} {self.reason}".rstrip())
+
+
+def sizes(rules: RuleSet, post_gap_mm: int = 0,
+          bay_cabinets: Sequence[int] = (4,)) -> list[Spacing]:  # fmt: skip
+    """The sizes the rules give, with the gaps for the posts of racking: one for each bay.
+
+    Parameters
+    ----------
+    rules
+        The rules.
+    post_gap_mm
+        The gap for each post; 0 for none.
+    bay_cabinets
+        How many cabinets stand between two gaps.
+
+    Returns
+    -------
+    list[Spacing]
+        One for each of ``bay_cabinets``, or one when there are no gaps.
+
+    Raises
+    ------
+    RuleError
+        A size is out of range, or there is no bay.
+    """
+    s = Spacing.of(rules)
+    if not post_gap_mm:
+        return [s]
+    if not bay_cabinets:
+        raise RuleError("bay_cabinets: a bay has a cabinet or more.")
+    return [replace(s, post_gap_mm=post_gap_mm, bay_cabinets=n)
+            for n in dict.fromkeys(bay_cabinets)]  # fmt: skip
 
 
 def starts(spacing: Spacing) -> list[tuple[str, Spacing]]:
@@ -186,6 +226,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
            trays: PodTrays | None = None, *, rows_along: str = "xy",
            mda_lines: Sequence[int] = (1, 2), slack_mm: int = 0, standard: str = "tia",
            keep: int = 5, target_value: float | None = None,
+           post_gap_mm: int = 0, bay_cabinets: Sequence[int] = (4,),
+           fabrics: Sequence[str] = (),
            workers: int = 1, folder: str | Path | None = None,
            progress: Callable[[Progress], object] | None = None,
            stop: Callable[[], bool] | None = None) -> Found:  # fmt: skip
@@ -219,6 +261,12 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     target_value
         Look only for layouts whose first goal measures this or better. It is much faster, since
         no other plan has its cables laid.
+    post_gap_mm
+        The gap every row keeps for the posts of racking (``planning.floor.racking``); 0 for none.
+    bay_cabinets
+        How many cabinets stand between two of those gaps, each number tried.
+    fabrics
+        The fabrics of ``cables`` that are on; the others lie in no tray. All of them by default.
     workers
         How many processes to run. With more than one, a script that is run directly keeps its own
         work under ``if __name__ == "__main__":``.
@@ -246,10 +294,12 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     if not any(k.kind == "door" for k in room.floor.keepouts):
         raise RuleError(f"{room.floor.name} has no door: nobody could get in, or out.")
     ask = _Ask(room, rules, racks, tuple(cables), rack, trays or PodTrays(),
-               tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value)  # fmt: skip
-    sizes = starts(Spacing.of(rules))
-    todo = [(f"rows along {axis}, {name}", axis, x) for axis in dict.fromkeys(rows_along)
-            for name, x in sizes]  # fmt: skip
+               tuple(sorted(set(mda_lines))), slack_mm, standard, keep, target_value,
+               post_gap_mm, tuple(fabrics))  # fmt: skip
+    bays = {s: f", a post every {s.bay_cabinets} cabinets" if post_gap_mm else ""
+            for s in sizes(rules, post_gap_mm, bay_cabinets)}  # fmt: skip
+    todo = [(f"rows along {axis}, {name}{bay}", axis, x) for axis in dict.fromkeys(rows_along)
+            for s, bay in bays.items() for name, x in starts(s)]  # fmt: skip
     kept = _Kept(Path(folder) if folder else None, ask)
     done: dict[str, dict] = {k: v for k, v in kept.read().items() if k in {t[0] for t in todo}}
     partial: dict[str, dict] = {}
@@ -278,7 +328,8 @@ def search(room: Layout, rules: RuleSet, racks: PodRacks, cables: Sequence[PodCa
     why = next((x["why"] for x in base if x["at_most"] and x["why"]), "")
     designs = tuple(ask.design(name, x) for name, x in _merge(ask, todo, everything)[:keep])
     return Found(designs, max((x["at_most"] for x in base), default=0), finished, len(done),
-                 len(todo), dict(broken), why, kept.digest)  # fmt: skip
+                 len(todo), dict(broken), why, kept.digest,
+                 next((x["crowded"] for x in base if x.get("crowded")), ""))  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -296,6 +347,8 @@ class _Ask:
     standard: str
     keep: int
     target_value: float | None = None
+    post_gap_mm: int = 0
+    fabrics: tuple[str, ...] = ()
 
     @property
     def bar(self) -> tuple[float, ...] | None:
@@ -306,8 +359,9 @@ class _Ask:
         return (-self.target_value if most else self.target_value, float("inf"))
 
     def cabling(self, plan: PodPlan, layout: Layout) -> PodCabling:
-        return cabling(plan, layout, self.cables,
-                       slack_mm=self.slack_mm, standard=self.standard)  # fmt: skip
+        every = cabling(plan, layout, self.cables,
+                        slack_mm=self.slack_mm, standard=self.standard)  # fmt: skip
+        return every.on(*self.fabrics) if self.fabrics else every
 
     def design(self, start: str, x: dict) -> Design:
         """A layout again, from what was kept of it."""
@@ -453,6 +507,8 @@ def _judge(ask: _Ask, plans: Sequence[PodPlan], halt: Callable[[], bool],
             )
             continue
         broken[wrong.id] += 1
+        if "crowded" not in out and (said := _crowded(t, wrong)):
+            out["crowded"] = said
         t.wrong = wrong
         t.rest()
         heapq.heappush(line, (t.after(), n, t))
@@ -464,10 +520,13 @@ def _trimmed(t: _Try, wrong: Limit) -> _Try | None:
     """The plan without the pods that add most to the limit its cables break, one after another
     until they keep it. None when no pod can stay, or it isn't the cables."""
     keep = {p.number for p in t.plan.pods}
+    areas = t.plan.racks.areas
+    # The MDA stands by these pods, so they stay, and so do the ones before them.
+    stay = max((r.pod for r in areas.rule if isinstance(r.pod, int)), default=0) if areas else 0
     pod = {c.name: c.pod for c in t.plan.cabinets()}
     got = t.cabling
     while len(keep) > 1:
-        adds = _adds(got, wrong, pod)
+        adds = {q: v for q, v in _adds(got, wrong, pod).items() if q > stay}
         if not adds:
             return None
         keep.discard(max(adds, key=lambda q: (adds[q], q)))
@@ -486,11 +545,8 @@ def _adds(got: PodCabling, wrong: Limit, pod: Mapping[str, int]) -> dict[int, fl
     adds: dict[int, float] = defaultdict(float)
     args = wrong.args
     if wrong.at_most is not None and wrong.measure in FILLS:
-        name, tier = args.get("pathway", "*"), args.get("tray_tier")
-        share = wrong.measure == "limit_used_pct"
-        there = [s for s in got.stretches()
-                 if fnmatchcase(s.fill.pathway, name) and tier in (None, s.fill.tier)]  # fmt: skip
-        worst = max(there, key=lambda s: s.fill.fill_pct / ((share and s.fill.limit_pct) or 1))
+        worst = _worst(got, wrong)
+        assert worst is not None  # it broke the limit
         for assembly, r, n in got.at(worst):
             for q in {pod[r.a], pod[r.b]}:
                 adds[q] += n * got.assemblies[assembly].cable.od_mm ** 2
@@ -503,6 +559,51 @@ def _adds(got: PodCabling, wrong: Limit, pod: Mapping[str, int]) -> dict[int, fl
                     adds[q] = max(adds[q], r.length_mm)
     adds.pop(0, None)  # the MDAs stay
     return adds
+
+
+def _worst(got: PodCabling, wrong: Limit) -> PodStretch | None:
+    """The fullest stretch of tray that a limit on the fill reads."""
+    name, tier = wrong.args.get("pathway", "*"), wrong.args.get("tray_tier")
+    share = wrong.measure == "limit_used_pct"
+    there = [s for s in got.stretches()
+             if fnmatchcase(s.fill.pathway, name) and tier in (None, s.fill.tier)]  # fmt: skip
+    return max(there, key=lambda s: s.fill.fill_pct / ((share and s.fill.limit_pct) or 1),
+               default=None)  # fmt: skip
+
+
+def _crowded(t: _Try, wrong: Limit) -> str:
+    """The area rule whose racks send the most cable through the tray that breaks a limit on the
+    fill, and the fabric that adds most to it, with the fill and the limit; empty when it isn't the
+    fill, or there is neither."""
+    areas = t.plan.racks.areas
+    named = any(t.cabling.fabrics)
+    if not (areas or named) or wrong.measure not in FILLS or wrong.at_most is None:
+        return ""
+    worst = _worst(t.cabling, wrong)
+    assert worst is not None  # it broke the limit
+    area_of = {c.name: t.plan.racks.area(c.kind) for c in t.plan.cabinets()}
+    adds: dict[str, float] = defaultdict(float)
+    for assembly, r, n in t.cabling.at(worst):
+        for area in {area_of[r.a], area_of[r.b]}:
+            adds[area] += n * t.cabling.assemblies[assembly].cable.od_mm ** 2
+    ruled = [a for a in adds if areas and areas.of(a)]
+    most = ""
+    if named:
+        parts = t.cabling.area_mm2(worst)
+        most = f" {max(parts, key=lambda f: parts[f])} adds most to it."
+    if areas and ruled:
+        cause = f"With the {areas.of(max(ruled, key=lambda a: (adds[a], a)))[0].name}"
+    elif named:
+        cause = f"With {_and(t.cabling.fabrics)} on"
+    else:
+        return ""
+    unit = "% full" if wrong.measure == "tray_fill_pct" else "% of its fill limit"
+    return (f"{cause}, {worst.fill.pathway} would be {t.limits[wrong.id]:.0f} {unit}; "
+            f"the limit is {wrong.at_most:g} %.{most}")  # fmt: skip
+
+
+def _and(names: Sequence[str]) -> str:
+    return " and ".join(filter(None, (", ".join(names[:-1]), names[-1])))
 
 
 def _places(plan: PodPlan) -> tuple:
@@ -637,6 +738,7 @@ class _Kept:
     def __init__(self, folder: Path | None, ask: _Ask):
         asked = replace(ask, rules=RuleSet(ask.rules.digest))
         text = re.sub(r" at 0x[0-9a-f]+", "", repr((VERSION, __version__, asked)))
+        text = text.replace(", uses=(), access=''", "")  # doors with no use, as before they had any
         self.digest = hashlib.sha256(text.encode()).hexdigest()[:16]
         self.path = folder / f"{self.digest}.json" if folder else None
 

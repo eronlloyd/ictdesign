@@ -25,6 +25,7 @@ sublayer of the layer it annotates, so it shows and hides with it:
 'doors/labels'
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from math import cos, hypot, pi, sin
 
@@ -133,7 +134,7 @@ def _half(tag: Tag, size: float) -> tuple[float, float]:
 
 
 def place(
-    tags,
+    tags: Iterable[Tag],
     *,
     size: float = 2.5,
     obstacles: tuple[Box, ...] = (),

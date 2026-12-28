@@ -1,0 +1,27 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "hall": {
+        "type": "string"
+      },
+      "rules": {
+        "type": "string"
+      },
+      "svg": {
+        "default": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "hall",
+      "rules"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

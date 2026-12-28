@@ -9,8 +9,10 @@ and optics, by fabric. Read by ictdesign.network.su_cables.
 [[architecture]]: one document: its number, version and dates (published, and updated, when
 its web page last changed), the nodes in an SU and what a node is, whether it names cables and
 optics (names_parts), and its fabric's row in superpods.toml (superpod).
+[[fabric]]: what one of an architecture's fabrics runs on: the network and its port speed.
 [[part]]: a cord or an optic: media (mmf, smf or copper), connectors, an optic's ports and
-reach, NVIDIA's part number and model, and a cord's assembly string for cabling.build.
+reach, NVIDIA's part number and model, and a cord's assembly string for cabling.build, at an
+example length.
 [[length]]: the part number of a cord at each length NVIDIA lists.
 [[count]]: how many of one item an SU takes. A cord is counted once, in the SU that holds its
 lower end; spine and core optics are the SU's share. status says how the quantity is known
@@ -54,39 +56,93 @@ or needs; confirm them with NVIDIA before ordering.
 8. NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, https://docs.nvidia.com/dgx-superpod-reference-architecture-with-dgx-vera-rubin-nvl72.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file
 9. NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27
 
+## `[[fabric]]`
+
+33 rows.
+
+| `architecture` | `fabric` | `network` | Source |
+|---|---|---|---|
+| dgx-h100 | compute | InfiniBand NDR, 400G | [1] |
+| dgx-h100 | storage | InfiniBand NDR, 400G | [1] |
+| dgx-h100 | in-band | Ethernet, 100G | [1] |
+| dgx-h100 | out-of-band | Ethernet, 1G | [1] |
+| dgx-h200 | compute | InfiniBand NDR, 400G | [2] |
+| dgx-h200 | storage | InfiniBand NDR, 400G | [2] |
+| dgx-h200 | in-band | Ethernet, 200G | [2] |
+| dgx-h200 | out-of-band | Ethernet, 1G | [2] |
+| dgx-b200 | compute | InfiniBand NDR, 400G | [3] |
+| dgx-b200 | storage | InfiniBand NDR, 400G | [3] |
+| dgx-b200 | in-band | Ethernet | [3] |
+| dgx-b200 | out-of-band | Ethernet, 1G | [3] |
+| dgx-b300-ethernet | compute | Spectrum-4 Ethernet, 400G | [4] |
+| dgx-b300-ethernet | storage | Ethernet, 400G | [4] |
+| dgx-b300-ethernet | in-band | Ethernet | [4] |
+| dgx-b300-ethernet | out-of-band | Ethernet, 1G | [4] |
+| dgx-b300-xdr | compute | InfiniBand XDR, 800G | [5] |
+| dgx-b300-xdr | storage | Ethernet, 400G | [5] |
+| dgx-b300-xdr | in-band | Ethernet | [5] |
+| dgx-b300-xdr | out-of-band | Ethernet, 1G | [5] |
+| dgx-gb200 | compute | InfiniBand NDR, 400G, three switch tiers | [6] |
+| dgx-gb200 | front end | Ethernet, 4 × 200G a tray | [6] |
+| dgx-gb200 | out-of-band | Ethernet, 1G | [6] |
+| dgx-gb300 | compute | InfiniBand XDR, 800G | [7] |
+| dgx-gb300 | front end | Ethernet, 2 × 400G a tray | [7] |
+| dgx-gb300 | out-of-band | Ethernet, 1G | [7] |
+| dgx-vera-rubin-nvl72 | compute | InfiniBand XDR, 800G, two planes | [8] |
+| dgx-vera-rubin-nvl72 | front end | Ethernet, 2 × 400G a tray | [8] |
+| dgx-vera-rubin-nvl72 | out-of-band | Ethernet, 1G | [8] |
+| dgx-rubin-nvl8 | compute | InfiniBand XDR, 800G | [9] |
+| dgx-rubin-nvl8 | storage | Ethernet, 400G | [9] |
+| dgx-rubin-nvl8 | in-band | Ethernet | [9] |
+| dgx-rubin-nvl8 | out-of-band | Ethernet, 1G | [9] |
+
+**Sources**
+
+1. NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/, read 2026-12-27
+2. NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/, read 2026-12-27
+3. NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/, read 2026-12-27
+4. NVIDIA DGX SuperPOD with DGX B300, Spectrum-4 Ethernet reference architecture (RA-11337-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/, read 2026-12-27
+5. NVIDIA DGX SuperPOD with DGX B300, Quantum-X800 InfiniBand reference architecture (RA-11339-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300-xdr/latest/, read 2026-12-27
+6. NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/, read 2026-12-27
+7. NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture, https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file
+8. NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture, https://docs.nvidia.com/dgx-superpod-reference-architecture-with-dgx-vera-rubin-nvl72.pdf, read 2026-12-27; the PDF has no document number or version, so updated is the date of the file
+9. NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001 V01), https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-rubinx86/latest/, read 2026-12-27
+
 ## `[[part]]`
 
 15 rows.
 
 | `slug` | `kind` | `name` | `media` | `connectors` | `model` | `assembly` | `ports` | `reach_m` | `part_number` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|
-| mpo12-smf-cord | cord | MPO-12 single-mode cord | smf | MPO-12/APC to MPO-12/APC | MFP7E30 | MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 30 m, type B, od 3 mm |  |  |  | [1] |
-| mpo12-mmf-cord | cord | MPO-12 multimode cord | mmf | MPO-12/APC to MPO-12/APC | MFP7E10 | MPO-12/APC/unpinned → MPO-12/APC/unpinned, OM4, 30 m, type B, od 3 mm |  |  |  | [1] |
-| mpo12-mmf-splitter | cord | MPO-12 multimode splitter cord, one 400G port to two 200G ports | mmf | MPO-12/APC to 2 × MPO-12/APC | MFP7E20 |  |  |  |  | [1] |
-| cat6-cord | cord | Cat 6 cord, 1G management | copper | RJ45 to RJ45 |  | RJ45 → RJ45, Cat6, 30 m, type A |  |  |  | [2] |
-| osfp-2x400g-ndr-finned | optic | 2 × 400G NDR, twin-port OSFP, finned (switch) | mmf | 2 × MPO-12/APC | MMA4Z00-NS |  | 2 | 50 | 980-9I510-00NS00 | [3] |
-| osfp-2x400g-ndr-flat | optic | 2 × 400G NDR, twin-port OSFP, flat (DGX) | mmf | 2 × MPO-12/APC | MMA4Z00-NS-FLT |  | 2 | 50 | 980-9I51A-00NS00 | [3] |
-| osfp-400g-ndr-flat | optic | 400G NDR, single-port OSFP, flat (adapter) | mmf | MPO-12/APC | MMA4Z00-NS400 |  | 1 | 50 | 980-9I51S-00NS00 | [4] |
-| qsfp112-400g-ndr | optic | 400G NDR, QSFP112, flat (BlueField-3, InfiniBand) | mmf | MPO-12/APC | MMA1Z00-NS400 |  | 1 | 50 | 980-9I693-00NS00 | [5] |
-| qsfp112-400gbe | optic | 400GbE, QSFP112, flat (BlueField, Ethernet) | mmf | MPO-12/APC | MMA1Z00-NS400-T |  | 1 | 50 | 980-9I693-F4NS00 | [5] |
-| osfp-2x400gbe | optic | 2 × 400GbE, twin-port OSFP (switch) | mmf | 2 × MPO-12/APC |  |  | 2 | 50 | 980-9I510-F4NS00 | [6] |
-| osfp-800g-xdr-cx8 | optic | 800G XDR, single-port OSFP, flat (ConnectX-8) | smf | MPO-12/APC | MMS4A20 |  | 1 | 500 | 980-9IAT0-00XM00 | [5] |
-| osfp-800g-xdr-cx9 | optic | 800G XDR, single-port OSFP, flat (ConnectX-9) | smf | MPO-12/APC |  |  | 1 | 500 | 980-9IAY0-00XM00 | [5] |
-| osfp-2x800g-xdr-finned | optic | 2 × 800G XDR, twin-port OSFP, finned (Q3400 switch) | smf | 2 × MPO-12/APC | MMS4A00 |  | 2 | 500 | 980-9IAH1-00XM00 | [7] |
-| osfp-2x800g-xdr-rubin | optic | 2 × 800G XDR, twin-port OSFP (switch, Rubin generation) | smf | 2 × MPO-12/APC |  |  | 2 | 500 | 980-9IAU0-00XM01 | [8] |
-| qsfp56-200g-aoc | cord | 200G active optical cable | mmf | QSFP56 to QSFP56 |  | QSFP56 → QSFP56, AOC, 30 m |  |  | 980-9I440-00H030 | [9] |
+| mpo12-smf-cord | cord | MPO-12 single-mode cord | smf | MPO-12/APC to MPO-12/APC | MFP7E30 | MPO-12/APC/unpinned → MPO-12/APC/unpinned, OS2, 30 m, type B, fibers 8, od 3 mm |  |  |  | [1] |
+| mpo12-mmf-cord | cord | MPO-12 multimode cord | mmf | MPO-12/APC to MPO-12/APC | MFP7E10 | MPO-12/APC/unpinned → MPO-12/APC/unpinned, OM4, 30 m, type B, fibers 8, od 3 mm |  |  |  | [2] |
+| mpo12-mmf-splitter | cord | MPO-12 multimode splitter cord, one 400G port to two 200G ports | mmf | MPO-12/APC to 2 × MPO-12/APC | MFP7E20 | MPO-12/APC/unpinned → 2 × MPO-12/APC/unpinned, OM4, 30 m, type B, legs 0.5 m,… |  |  |  | [3] |
+| cat6-cord | cord | Cat 6 cord, 1G management | copper | RJ45 to RJ45 |  | RJ45 → RJ45, Cat6, 30 m, type A |  |  |  | [4] |
+| osfp-2x400g-ndr-finned | optic | 2 × 400G NDR, twin-port OSFP, finned (switch) | mmf | 2 × MPO-12/APC | MMA4Z00-NS |  | 2 | 50 | 980-9I510-00NS00 | [5] |
+| osfp-2x400g-ndr-flat | optic | 2 × 400G NDR, twin-port OSFP, flat (DGX) | mmf | 2 × MPO-12/APC | MMA4Z00-NS-FLT |  | 2 | 50 | 980-9I51A-00NS00 | [5] |
+| osfp-400g-ndr-flat | optic | 400G NDR, single-port OSFP, flat (adapter) | mmf | MPO-12/APC | MMA4Z00-NS400 |  | 1 | 50 | 980-9I51S-00NS00 | [6] |
+| qsfp112-400g-ndr | optic | 400G NDR, QSFP112, flat (BlueField-3, InfiniBand) | mmf | MPO-12/APC | MMA1Z00-NS400 |  | 1 | 50 | 980-9I693-00NS00 | [7] |
+| qsfp112-400gbe | optic | 400GbE, QSFP112, flat (BlueField, Ethernet) | mmf | MPO-12/APC | MMA1Z00-NS400-T |  | 1 | 50 | 980-9I693-F4NS00 | [7] |
+| osfp-2x400gbe | optic | 2 × 400GbE, twin-port OSFP (switch) | mmf | 2 × MPO-12/APC |  |  | 2 | 50 | 980-9I510-F4NS00 | [8] |
+| osfp-800g-xdr-cx8 | optic | 800G XDR, single-port OSFP, flat (ConnectX-8) | smf | MPO-12/APC | MMS4A20 |  | 1 | 500 | 980-9IAT0-00XM00 | [7] |
+| osfp-800g-xdr-cx9 | optic | 800G XDR, single-port OSFP, flat (ConnectX-9) | smf | MPO-12/APC |  |  | 1 | 500 | 980-9IAY0-00XM00 | [7] |
+| osfp-2x800g-xdr-finned | optic | 2 × 800G XDR, twin-port OSFP, finned (Q3400 switch) | smf | 2 × MPO-12/APC | MMS4A00 |  | 2 | 500 | 980-9IAH1-00XM00 | [9] |
+| osfp-2x800g-xdr-rubin | optic | 2 × 800G XDR, twin-port OSFP (switch, Rubin generation) | smf | 2 × MPO-12/APC |  |  | 2 | 500 | 980-9IAU0-00XM01 | [10] |
+| qsfp56-200g-aoc | cord | 200G active optical cable | mmf | QSFP56 to QSFP56 |  | QSFP56 → QSFP56, AOC, 30 m |  |  | 980-9I440-00H030 | [11] |
 
 **Sources**
 
-1. NVIDIA ConnectX-8 firmware release notes, validated and supported cables
-2. NVIDIA DGX SuperPOD with DGX B300 reference architectures (RA-11337-001, RA-11339-001), Major Components: Cat6. The H100, H200 and B200 documents say Cat5e
-3. NVIDIA MMA4Z00-NS ordering page
-4. NVIDIA MMA4Z00-NS400 ordering page
-5. NVIDIA ConnectX-9 firmware release notes, validated and supported cables
-6. NVIDIA DGX SuperPOD with DGX B300 reference architectures (RA-11337-001, RA-11339-001), Major Components
-7. NVIDIA MMS4A00 ordering page
-8. NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001), Major Components
-9. NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components, Table 8
+1. NVIDIA ConnectX-8 firmware release notes, validated and supported cables; NVIDIA MFP7E30-Nxxx product specifications: 8 active fibers, crossed (type B), 3 mm, and the pin map
+2. NVIDIA ConnectX-8 firmware release notes, validated and supported cables; NVIDIA MFP7E10-Nxxx product specifications: 8 active fibers, crossed (type B), 3 mm, and the pin map
+3. NVIDIA ConnectX-8 firmware release notes, validated and supported cables; NVIDIA MFP7E20-Nxxx product specifications: 8 fibers, crossed (type B), 3 mm, and the pin map. The 0.5 m legs are assumed: the text gives no leg length
+4. NVIDIA DGX SuperPOD with DGX B300 reference architectures (RA-11337-001, RA-11339-001), Major Components: Cat6. The H100, H200 and B200 documents say Cat5e
+5. NVIDIA MMA4Z00-NS ordering page
+6. NVIDIA MMA4Z00-NS400 ordering page
+7. NVIDIA ConnectX-9 firmware release notes, validated and supported cables
+8. NVIDIA DGX SuperPOD with DGX B300 reference architectures (RA-11337-001, RA-11339-001), Major Components
+9. NVIDIA MMS4A00 ordering page
+10. NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture (SP-12834-001), Major Components
+11. NVIDIA DGX SuperPOD with DGX H200 reference architecture (RA-11336-001 V2), Major Components, Table 8
 
 ## `[[length]]`
 
@@ -304,7 +360,7 @@ or needs; confirm them with NVIDIA before ordering.
 
 ## `[[question]]`
 
-8 rows.
+9 rows.
 
 | `architectures` | `text` | Source |
 |---|---|---|
@@ -316,6 +372,7 @@ or needs; confirm them with NVIDIA before ordering.
 | [dgx-gb200, dgx-gb300, dgx-vera-rubin-nvl72] | The document names no cables or optics, so every part is inferred from its po… | [4] |
 | [dgx-h100] | The table doesn't say what its 100G in-band cable is | [5] |
 | [dgx-rubin-nvl8] | The document counts no management cords | [2] |
+| [dgx-b200, dgx-b300-ethernet, dgx-b300-xdr, dgx-gb200, dgx-rubin-nvl8] | NVIDIA's text gives no leg length for the splitter cord. The assembly line he… | [6] |
 
 **Sources**
 
@@ -324,3 +381,4 @@ or needs; confirm them with NVIDIA before ordering.
 3. NVIDIA DGX SuperPOD with DGX B200 reference architecture (RA-11334-001 V08)
 4. NVIDIA DGX SuperPOD with DGX GB200 NVL72 reference architecture (RA-11338-001 V01); NVIDIA DGX SuperPOD with DGX GB300 NVL72 reference architecture; NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture
 5. NVIDIA DGX SuperPOD with DGX H100 reference architecture (RA-11333-001 V11)
+6. NVIDIA MFP7E20-Nxxx product specifications

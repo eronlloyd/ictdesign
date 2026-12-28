@@ -1,0 +1,167 @@
+# Square steel tube for floor-supported racking over cabinets, and the numbers its checks use.
+# Read by ictdesign.supports.racking.
+#
+# [[tube]]: a square hollow section (HSS) with its section properties, as published.
+# [[steel]]: the tube's yield stress and modulus.
+# [[rule]]: a factor a check uses, its `basis` "standard" or "ours" (our own design choice, open to
+# change), and its source.
+#
+# Storage racks have their own specification, ANSI MH16.1, which was not read for this file. The
+# structural engineer decides what applies to racking that carries cable trays.
+
+[[tube]]
+slug = "hss-3x3x3/16"
+name = "Square steel tube, 3 x 3 x 3/16 in"
+side_in = 3
+wall_in = 0.174
+weight_lb_per_ft = 6.87
+area_in2 = 1.89
+inertia_in4 = 2.46
+section_modulus_in3 = 1.64
+gyration_in = 1.14
+plastic_modulus_in3 = 1.97
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[tube]]
+slug = "hss-3x3x1/4"
+name = "Square steel tube, 3 x 3 x 1/4 in"
+side_in = 3
+wall_in = 0.233
+weight_lb_per_ft = 8.81
+area_in2 = 2.44
+inertia_in4 = 3.02
+section_modulus_in3 = 2.01
+gyration_in = 1.11
+plastic_modulus_in3 = 2.48
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[tube]]
+slug = "hss-4x4x3/16"
+name = "Square steel tube, 4 x 4 x 3/16 in"
+side_in = 4
+wall_in = 0.174
+weight_lb_per_ft = 9.42
+area_in2 = 2.58
+inertia_in4 = 6.21
+section_modulus_in3 = 3.11
+gyration_in = 1.55
+plastic_modulus_in3 = 3.67
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[tube]]
+slug = "hss-4x4x1/4"
+name = "Square steel tube, 4 x 4 x 1/4 in"
+side_in = 4
+wall_in = 0.233
+weight_lb_per_ft = 12.21
+area_in2 = 3.37
+inertia_in4 = 7.8
+section_modulus_in3 = 3.9
+gyration_in = 1.52
+plastic_modulus_in3 = 4.69
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[tube]]
+slug = "hss-4x4x3/8"
+name = "Square steel tube, 4 x 4 x 3/8 in"
+side_in = 4
+wall_in = 0.349
+weight_lb_per_ft = 17.27
+area_in2 = 4.78
+inertia_in4 = 10.3
+section_modulus_in3 = 5.15
+gyration_in = 1.47
+plastic_modulus_in3 = 6.39
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[tube]]
+slug = "hss-5x5x1/4"
+name = "Square steel tube, 5 x 5 x 1/4 in"
+side_in = 5
+wall_in = 0.233
+weight_lb_per_ft = 15.62
+area_in2 = 4.3
+inertia_in4 = 16.0
+section_modulus_in3 = 6.4
+gyration_in = 1.93
+plastic_modulus_in3 = 7.61
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[tube]]
+slug = "hss-6x6x1/4"
+name = "Square steel tube, 6 x 6 x 1/4 in"
+side_in = 6
+wall_in = 0.233
+weight_lb_per_ft = 19.02
+area_in2 = 5.24
+inertia_in4 = 28.6
+section_modulus_in3 = 9.53
+gyration_in = 2.34
+plastic_modulus_in3 = 11.2
+source = "Atlas Tube, HSS Section Properties (Square), ASTM A500 (needs validation, pending)"
+
+[[steel]]
+slug = "a500-b"
+yield_psi = 46000
+modulus_psi = 29000000
+source = "ASTM A500 Grade B, shaped tubing: yield strength; ANSI/AISC 360, Specification for Structural Steel Buildings: modulus of elasticity (needs validation, pending)"
+
+[[rule]]
+slug = "safety-factor"
+value = 1.67
+basis = "standard"
+source = "ANSI/AISC 360 Chapters E and F: safety factor for compression and for bending, allowable strength design (needs validation, pending)"
+
+[[rule]]
+slug = "load-factor"
+value = 1.6
+basis = "standard"
+source = "ANSI/AISC 360 Section C2.1: for allowable strength design, second-order analysis is under 1.6 times the load, and its results are divided by 1.6 (needs validation, pending)"
+
+[[rule]]
+slug = "stiffness-left"
+value = 0.8
+basis = "standard"
+source = "ANSI/AISC 360 Section C2.3: the direct analysis method takes 0.8 of every stiffness, and less for members past half their yield load (needs validation, pending)"
+
+[[rule]]
+slug = "slenderness-limit"
+value = 200
+basis = "standard"
+source = "ANSI/AISC 360 Section E2, user note: slenderness of a compression member (needs validation, pending)"
+
+[[rule]]
+slug = "sideways-share"
+value = 0.02
+basis = "ours"
+source = "Our own choice: a sideways push of 2 % of the load on each level, for racking out of plumb and for knocks. It is not a seismic load (needs validation, pending)"
+
+[[rule]]
+slug = "sway-ratio"
+value = 200
+basis = "ours"
+source = "Our own choice: sideways movement under that push of no more than the height over 200 (needs validation, pending)"
+
+[[rule]]
+slug = "sag-ratio"
+value = 240
+basis = "ours"
+source = "Our own choice: a beam sags no more than its span over 240, as supports.strut does (needs validation, pending)"
+
+[[rule]]
+slug = "tray-weight-kg-m2"
+value = 25.0
+basis = "ours"
+source = "Our own assumption: a tray and its fittings weigh 25 kg per square meter of plan area, about 10 lb/ft for a 24 in tray. Give the maker's weight where it is known (needs validation, pending)"
+
+[[rule]]
+slug = "roof-weight-kg-m2"
+value = 15.0
+basis = "ours"
+source = "Our own assumption: aisle containment roof panels and their frame, per square meter of roof (needs validation, pending)"
+
+[[rule]]
+slug = "door-weight-kg-m2"
+value = 30.0
+basis = "ours"
+source = "Our own assumption: aisle containment doors hung from the racking, per square meter of door (needs validation, pending)"

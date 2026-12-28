@@ -1,5 +1,6 @@
 ---
 index: 401
+group: "A/V"
 summary: "bookings checked, free time, iCalendar, the scheduling panel beside the door, the door card and the utilization report."
 ---
 

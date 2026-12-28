@@ -3,9 +3,9 @@ supports, J-hooks and waterfalls, worked out from each pathway's centerline.
 
 A ``spaces.floor.Pathway`` is a centerline with a width, depth and elevation. Give it a
 ``carrier`` (``ladder``, ``ventilated``, ``solid``, ``basket``, ``channel``, ``runway`` for
-ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a catalog
-(``generic:ladder-12x4``, from ``data/pathway_components.toml``; conduit as
-``conduit:emt-27``, a type of ``pathways.conduit`` and its metric designator).
+ladder rack, ``wireway``, ``raceway`` for fiber raceway, ``conduit`` or ``jhook``) or a
+``product`` from a catalog (``generic:ladder-12x4``, from ``data/pathway_components.toml``;
+conduit as ``conduit:emt-27``, a type of ``pathways.conduit`` and its metric designator).
 ``components(layout)`` then gives, in a fixed order:
 
 * ``segment``: a straight section, the run between two fittings cut into stock lengths
@@ -24,10 +24,16 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
   at another elevation: a ``vertical-outside-bend`` at the upper level turning down, a
   ``riser`` (a vertical straight section), and a ``vertical-inside-bend`` at the lower level,
   or a ``vertical-tee`` where the riser meets the other pathway part way along its run. They
-  sweep round the same inside radius, 90 degrees; ``vertical_outline`` gives their side view.
+  sweep round the same inside radius; ``vertical_outline`` gives their side view. Two pathways
+  that run on in line may change level as an offset: two 60, 45 or 30 degree bends and a
+  sloping ``riser`` between them, centered on the point where the pathways meet. That is at
+  ``Pathway.climb_deg`` where one of them asks for an angle (``pathways.moves`` places a tray
+  past an obstacle that way), and otherwise only where the levels are too close for two 90
+  degree bends, at the steepest angle that fits;
   Every fitting kind is a row of ``data/tray_fittings.toml`` (``fitting_kinds``);
 * ``support`` under each segment, at most one support span apart (a trapeze hung from the
-  ceiling over the floor, a stand on the slab under a raised floor);
+  ceiling over the floor, a stand on the slab under a raised floor), and ``riser-support``
+  behind or beside a riser that stands by a wall, fixed to it;
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
 * ``waterfall`` on an open tray's edge over each rack that drops out of it, one a rack
   (``spaces.routes.drops``), on the edge toward the rack front, where its cables are
@@ -74,12 +80,12 @@ import math
 from dataclasses import dataclass, field, replace
 from functools import cache
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from .. import data
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import PARALLEL, coincident
+from ..precision import PARALLEL, at_least, close, coincident, fmt, round_up
 from ..supports.frames import INSET_MM, OVERHANG_MM
 from ..units import ft_to_m, in_to_mm
 
@@ -88,13 +94,16 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
     from ..cabling.cables import CableLine
     from ..spaces.floor import Layout, Pathway
-    from .tray import LoadInput
+    from .conduit import ConduitFillResult
+    from .routing import CablePlan
+    from .tray import LoadInput, TrayFillResult
 
-__all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
-           "Material", "along", "products", "product", "carrier_of", "components", "fill",
-           "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
-           "check_supports", "check_fittings", "check_waterfalls", "check_widths", "runs",
-           "fitting_outline",
+__all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "DROPS_OUT", "Product", "Component",
+           "ComponentError", "Material", "along", "products", "product", "carrier_of",
+           "components", "fill", "material_of", "material_key", "fitting_radius",
+           "sweep_radius", "section_length", "rods",
+           "check_supports", "check_fittings", "accessories",
+           "check_power_trays", "check_waterfalls", "check_widths", "runs", "fitting_outline",
            "SupportLoad", "support_loads",
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
@@ -104,10 +113,12 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
 Point3 = tuple[float, float, float]
 
 CARRIERS = ("ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway",
-            "conduit", "jhook")  # fmt: skip
+            "raceway", "conduit", "jhook")  # fmt: skip
 OPEN_TRAYS = ("ladder", "ventilated", "solid", "basket", "channel", "runway")
+DROPS_OUT = (*OPEN_TRAYS, "raceway")  # cables leave these over a rack, by a waterfall or an exit
 _TRAY_FILL = {"ladder": "ladder", "ventilated": "ladder", "runway": "ladder", "channel": "ladder",
-              "basket": "basket", "solid": "solid"}  # fmt: skip  # pathways.tray types
+              "basket": "basket", "solid": "solid",
+              "raceway": "raceway"}  # fmt: skip  # pathways.tray types
 CONDUIT_SPAN_M = 3.0  # a conduit with no product: as EMT and RMC, NEC 358.30(A) and 344.30(B)
 CONDUIT_WALL_MM = 1.5  # a nominal wall for a conduit with no product, for drawing only
 _THREADED = "-threaded"  # conduit:rmc-threaded-53: straight runs with threaded couplings
@@ -177,16 +188,26 @@ MATERIALS = {
     "stainless-steel": Material("Stainless steel", "#9aa4ae"),
     "fiberglass": Material("Fiberglass (FRP)", "#d8a83a"),
     "painted-steel": Material("Painted steel", "#5d6670"),
+    "black-steel": Material("Black powder-coated steel", "#3a3f45"),
+    "yellow-plastic": Material("Yellow plastic (ABS or PVC)", "#f2c230"),
+    "black-plastic": Material("Black plastic (ABS or PVC)", "#2f3338"),
 }
-# The finish a carrier is usually bought in, when its product names none: a design default.
-USUAL_MATERIAL = {"basket": "electro-zinc-steel", "wireway": "painted-steel",
-                  "runway": "painted-steel"}  # fmt: skip
+# The finish a carrier is usually bought in, when neither the pathway nor its product names one:
+# aluminum, or black for basket and runway (the design convention ``tray-finish``).
+USUAL_MATERIAL = {"ladder": "aluminum", "ventilated": "aluminum", "solid": "aluminum",
+                  "channel": "aluminum", "basket": "black-steel", "runway": "black-steel",
+                  "wireway": "painted-steel", "raceway": "yellow-plastic"}  # fmt: skip
 
 
 def material_of(prod: Product) -> Material:
-    """A product's material: its own, else the usual one for its carrier (pre-galvanized steel
-    for tray and the rest)."""
-    return MATERIALS[prod.material or USUAL_MATERIAL.get(prod.carrier, "pregalvanized-steel")]
+    """A product's material: its own, else the usual one for its carrier (aluminum or black for
+    tray, pre-galvanized steel for the rest)."""
+    return MATERIALS[material_key(prod)]
+
+
+def material_key(prod: Product) -> str:
+    """The key in ``MATERIALS`` of what a product is made of."""
+    return prod.material or USUAL_MATERIAL.get(prod.carrier, "pregalvanized-steel")
 
 
 @cache
@@ -244,6 +265,46 @@ def sweep_radius(w: Pathway, carrier: str | None = None,
     if radius is not None:
         return radius, source
     return (BEND_MULTIPLIER - 0.5) * prod.outer_mm, BEND_MULTIPLIER_SOURCE
+
+
+@cache
+def accessories() -> dict[str, dict]:
+    """What can be fitted to a tray (``Pathway.fitted``), by slug, from
+    ``data/tray_accessories.toml``: its ``label``, where it goes (``on``) and the carriers it is
+    made for, each with a ``source``.
+
+    >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
+    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'divider', 'hinged-splice',
+     'side-exit-2', 'side-exit-4', 'side-panels', 'solid-bottom']
+    """
+    return data.by_slug("tray_accessories", "accessory")
+
+
+def _exit(w: Pathway, carrier: str) -> tuple[str, ...]:
+    """The exit cords leave a fiber raceway by: the one fitted to it, else the smaller one."""
+    if carrier != "raceway":
+        return ()
+    return next(((a,) for a in w.fitted if accessories()[a]["on"] == "drops"), ("side-exit-2",))
+
+
+def _exit_width_mm(fitted: tuple[str, ...], usual_mm: float) -> float:
+    return _r(in_to_mm(accessories()[fitted[0]]["opening_in"])) if fitted else usual_mm
+
+
+ALONG = ("top", "bottom", "sides", "middle")  # where an accessory runs along the whole tray
+
+
+def _fitted(w: Pathway, carrier: str) -> tuple[str, ...]:
+    """What is fitted to a pathway, with its divider."""
+    known = accessories()
+    for slug in w.fitted:
+        if slug not in known:
+            raise ComponentError(f"{w.name}: “{slug}” is not an accessory; use some of "
+                                 f"{', '.join(known)}.")  # fmt: skip
+        if carrier not in known[slug]["carriers"]:
+            raise ComponentError(f"{w.name}: {known[slug]['label'].lower()} is not made for "
+                                 f"{carrier}.")  # fmt: skip
+    return w.fitted + (("divider",) if w.divider and "divider" not in w.fitted else ())
 
 
 @cache
@@ -394,6 +455,7 @@ def _generic(w: Pathway, carrier: str) -> Product:
         "basket": 1.524,
         "runway": 1.524,
         "wireway": 1.524,
+        "raceway": 1.524,
         "jhook": 1.2192,
         "conduit": CONDUIT_SPAN_M,
         "channel": 2.4384,
@@ -423,12 +485,22 @@ def carrier_of(w: Pathway) -> tuple[str, Product]:
         if w.carrier and w.carrier != p.carrier:
             raise ComponentError(f"{w.name}: carrier {w.carrier} differs from its product's "
                                  f"({p.carrier}).")  # fmt: skip
-        return p.carrier, p
+        return p.carrier, _finished(w, p)
     carrier = w.carrier or "ladder"
     if carrier not in CARRIERS:
         raise ComponentError(f"{w.name}: “{carrier}” is not a carrier; use one of "
                              f"{', '.join(CARRIERS)}.")  # fmt: skip
-    return carrier, _generic(w, carrier)
+    return carrier, _finished(w, _generic(w, carrier))
+
+
+def _finished(w: Pathway, prod: Product) -> Product:
+    """The product in the finish the pathway asks for."""
+    if not w.finish:
+        return prod
+    if w.finish not in MATERIALS:
+        raise ComponentError(f"{w.name}: “{w.finish}” is not a finish; use one of "
+                             f"{', '.join(MATERIALS)}.")  # fmt: skip
+    return replace(prod, material=w.finish)
 
 
 @dataclass(frozen=True, slots=True)
@@ -439,8 +511,8 @@ class Component:
     directions of the runs that meet at a fitting; ``angle_deg`` is a bend's turn. A fitting
     sweeps round at ``radius_mm`` on the inside and reaches ``reach_mm`` from its center along
     each arm, where the runs' segments start. A vertical fitting's ``vertical`` is the way its
-    vertical arm goes (``up`` or ``down``); a riser's points are its two ends on its
-    centerline."""
+    vertical arm goes (``up`` or ``down``), sloping on past its center where ``angle_deg`` is
+    less than 90 (``slope``); a riser's points are its two ends on its centerline."""
 
     key: str
     kind: str  # segment, a fitting kind (data/tray_fittings.toml), riser, support, jhook
@@ -459,6 +531,7 @@ class Component:
     reach_mm: float = 0.0  # a fitting's length from its center to the end of each arm
     arm_widths_mm: tuple[float, ...] = ()  # a fitting's width at each arm's mouth, as arms
     vertical: str = ""  # a vertical fitting's vertical arm: up or down
+    fitted: tuple[str, ...] = ()  # what is fitted to it (``accessories``): a cover, a divider
 
     @property
     def length_mm(self) -> float:
@@ -467,6 +540,38 @@ class Component:
             return 0.0
         (x0, y0, z0), (x1, y1, z1) = self.points[:2]
         return math.hypot(x1 - x0, y1 - y0, z1 - z0)
+
+    @property
+    def sloped(self) -> bool:
+        """Whether this is part of an offset: a vertical bend of less than 90 degrees, or the
+        sloping riser between two of them."""
+        return ((bool(self.vertical) or self.kind == "riser") and self.angle_deg is not None
+                and not close(self.angle_deg, 90.0))  # fmt: skip
+
+    @property
+    def slope(self) -> Point3:
+        """The way a vertical fitting's vertical arm points, as a unit vector (x, y, z): straight
+        up or down for a 90 degree bend or a tee, sloping on past the fitting for a 30, 45 or
+        60 degree bend. (0, 0, 0) for other pieces."""
+        if not self.vertical:
+            return (0.0, 0.0, 0.0)
+        z = 1.0 if self.vertical == "up" else -1.0
+        if not self.sloped:
+            return (0.0, 0.0, z)
+        ux, uy = self.arms[0]
+        turn = math.radians(self.angle_deg or 0.0)
+        return (-ux * math.cos(turn), -uy * math.cos(turn), z * math.sin(turn))
+
+    @property
+    def mouth(self) -> Point3:
+        """Where a vertical fitting's vertical arm ends, on its centerline, and its riser
+        begins; the fitting's own point for other pieces."""
+        x, y, z = self.points[0]
+        if not self.vertical:
+            return (x, y, z)
+        dx, dy, dz = self.slope
+        return _pt(x + dx * self.reach_mm, y + dy * self.reach_mm,
+                   z + self.depth_mm / 2 + dz * self.reach_mm)  # fmt: skip
 
 
 # --- geometry ---------------------------------------------------------------------------------
@@ -477,7 +582,9 @@ def _unit(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
-def along(a, b, p, *, bounded: bool = True) -> float | None:
+def along(
+    a: tuple[float, float], b: tuple[float, float], p: tuple[float, float], *, bounded: bool = True
+) -> float | None:
     """How far, in mm, plan point ``p`` lies along the straight run ``a`` to ``b``.
 
     None when ``p`` is off the run (more than ``SNAP_MM`` from its line, or, when ``bounded``,
@@ -689,6 +796,19 @@ class _Link:
     other: Pathway
     arms: dict[str, tuple[tuple[float, float], ...]]
 
+    @property
+    def in_line(self) -> bool:
+        """Whether both pathways end here and run straight on from one to the other."""
+        a, b = self.arms[self.ends.name], self.arms[self.other.name]
+        return len(a) == len(b) == 1 and _same_way(a[0], (-b[0][0], -b[0][1]))
+
+    @property
+    def asked_deg(self) -> float | None:
+        """The slope asked for between the levels: the gentler of the two pathways', and None
+        where neither asks for one or they are not in line."""
+        asked = [w.climb_deg for w in (self.ends, self.other) if w.climb_deg is not None]
+        return min(asked) if asked and self.in_line else None
+
 
 def _links(layout: Layout, carriers) -> list[_Link]:
     """Every vertical link: a pathway's end over or under another pathway's run or end, the
@@ -760,11 +880,57 @@ def _falls_past(w: Pathway, o: Pathway, p) -> bool:
     return any(abs(ax * by - ay * bx) <= PARALLEL for ax, ay in ways[0] for bx, by in ways[1])
 
 
-def _vertical(link: _Link, carriers, fit_of) -> tuple[list[Component], tuple | None]:
+@dataclass(frozen=True, slots=True)
+class _LinkFit:
+    """How a link changes level: its bends' inside radius, their turn, how far each reaches
+    along its arms, and how far each one's center lies from the link's point along its own
+    level run (0 for 90 degree bends, which stand over one another)."""
+
+    radius: float
+    angle: float
+    reach: float
+    shift: float
+    needs: float  # the least change of level the two bends take
+
+    @property
+    def cut(self) -> float:
+        """How far the change of level takes from each pathway's run."""
+        return self.shift + self.reach
+
+
+def _link_fit(link: _Link, radius: float, depth: float) -> _LinkFit:
+    """The bends for ``link``: at the slope one of its pathways asks for, or 90 degrees where
+    they fit, else, for two pathways that run on in line, the steepest offset both bends are made
+    in that fits the change of level."""
+    rise = abs(link.ends.elevation_mm - link.other.elevation_mm)
+    rc = radius + depth / 2  # the bends' centerline radius
+    upright = _LinkFit(radius, 90.0, rc, 0.0, 2 * rc)
+
+    def offset(angle: float) -> _LinkFit:
+        turn = math.radians(angle)
+        return _LinkFit(radius, float(angle), rc * math.tan(turn / 2),
+                        rise / math.tan(turn) / 2, 2 * rc * (1 - math.cos(turn)))  # fmt: skip
+
+    asked = link.asked_deg
+    if asked is not None:
+        return offset(asked) if asked < 90 else upright
+    if at_least(rise, 2 * rc) or not link.in_line:
+        return upright
+    rows = fitting_kinds()
+    angles = set(rows["vertical-outside-bend"]["angles_deg"]) & set(
+        rows["vertical-inside-bend"]["angles_deg"])  # fmt: skip
+    best = upright
+    for angle in sorted((x for x in angles if 0 < x < 90), reverse=True):
+        best = offset(angle)
+        if at_least(rise, best.needs):
+            break
+    return best
+
+
+def _vertical(link: _Link, carriers, fit: _LinkFit) -> tuple[list[Component], tuple | None]:
     """A link's riser and its two vertical fittings, and the riser's shortfall (key, pathway,
     height, the height the bends take) when the levels are too close for the bends."""
     w, o = link.ends, link.other
-    radius, reach = fit_of(link)
     hi, lo = (w, o) if w.elevation_mm > o.elevation_mm else (o, w)
     carrier, prod = carriers[w.name]
     d = prod.depth_mm
@@ -772,27 +938,28 @@ def _vertical(link: _Link, carriers, fit_of) -> tuple[list[Component], tuple | N
     x, y = link.point
     out: list[Component] = []
     rise = hi.elevation_mm - lo.elevation_mm
-    z0, z1 = lo.elevation_mm + d / 2 + reach, hi.elevation_mm + d / 2 - reach
-    short = None
-    up_arms = link.arms[hi.name]
-    if z1 - z0 > _EPS:
-        out.append(Component(f"riser:{link.base}", "riser", w.name, carrier, prod,
-                             (_pt(x, y, z0), _pt(x, y, z1)), prod.outer_mm, d, w.service,
-                             arms=(up_arms[0],), angle_deg=90.0,
-                             pathways=names))  # fmt: skip
-    elif z1 - z0 < -_EPS:
-        short = (f"riser:{link.base}", w.name, rise, 2 * reach)
+    bends: list[Component] = []
     for level, where, (bend, way) in ((hi, "top", ("vertical-outside-bend", "down")),
                                       (lo, "bottom", ("vertical-inside-bend", "up"))):  # fmt: skip
         arms = link.arms[level.name]
         c, p = carriers[level.name]
         kind = bend if len(arms) == 1 else "vertical-tee"
-        out.append(Component(f"fitting:{link.base}:{where}", kind, level.name, c, p,
-                             (_pt(x, y, level.elevation_mm),), p.outer_mm, d, w.service,
-                             arms, 90.0, pathways=names, radius_mm=_r(radius),
-                             reach_mm=_r(reach), arm_widths_mm=(p.outer_mm,) * len(arms),
-                             vertical=way))  # fmt: skip
-    return out, short
+        ux, uy = arms[0] if fit.shift else (0.0, 0.0)
+        at = _pt(x + ux * fit.shift, y + uy * fit.shift, level.elevation_mm)
+        bends.append(Component(f"fitting:{link.base}:{where}", kind, level.name, c, p, (at,),
+                               p.outer_mm, d, w.service, arms, fit.angle, pathways=names,
+                               radius_mm=_r(fit.radius), reach_mm=_r(fit.reach),
+                               arm_widths_mm=(p.outer_mm,) * len(arms),
+                               vertical=way))  # fmt: skip
+    if rise - fit.needs > _EPS:
+        out.append(Component(f"riser:{link.base}", "riser", w.name, carrier, prod,
+                             (bends[1].mouth, bends[0].mouth), prod.outer_mm, d, w.service,
+                             arms=(link.arms[hi.name][0],), angle_deg=fit.angle,
+                             pathways=names))  # fmt: skip
+    short = None
+    if fit.needs - rise > _EPS:
+        short = (f"riser:{link.base}", w.name, rise, fit.needs)
+    return out + bends, short
 
 
 def _run_name(o: Pathway, r: int, a, b, t: float) -> str:
@@ -854,7 +1021,50 @@ def _near_splices(
                 break
         else:
             at = sorted([*at, pos])
-    return at
+    return _off_splices(at, section, length, span, reach)
+
+
+SPLICE_CLEAR_MM = 125.0  # from a splice to a support: half its plates, and the strut's half width
+
+
+def _off_splices(at: list[float], section: float, length: float, span: float,
+                 reach: tuple[float, float]) -> list[float]:  # fmt: skip
+    """The same number of supports or fewer, moved so that as few as can be stand on a splice, where
+    the strut would be in the way of its plates: all of them evenly from one end, in step with the
+    sections, or only the ones that do, by the least that clears it."""
+    splices = [k * section for k in range(1, math.ceil((length - _EPS) / section))]
+
+    def on(places: list[float]) -> int:
+        return sum(any(abs(p - s) < SPLICE_CLEAR_MM - _EPS for s in splices) for p in places)
+
+    def holds(places: list[float]) -> bool:
+        quarter = span * _support_rules()["splice"]["fraction_of_span"]
+        return (all(q - p <= span + _EPS for p, q in pairwise(places))
+                and places[0] <= reach[0] + _EPS and places[-1] >= length - reach[1] - _EPS
+                and all(min(abs(p - s) for p in places) <= quarter + _EPS
+                        for s in splices))  # fmt: skip
+
+    if not splices or not on(at):
+        return at
+    tries = []
+    moved = list(at)
+    for i, p in enumerate(at):
+        near = min(splices, key=lambda s: abs(s - p))
+        if abs(near - p) < SPLICE_CLEAR_MM - _EPS:
+            ways = sorted(
+                (near - SPLICE_CLEAR_MM, near + SPLICE_CLEAR_MM), key=lambda q: abs(q - p)
+            )
+            for q in ways:
+                if holds([*moved[:i], q, *moved[i + 1 :]]):
+                    moved[i] = q
+                    break
+    tries.append(moved)
+    step = section / math.ceil((section - _EPS) / span)
+    first, last = at[0], at[-1]
+    even = [first + i * step for i in range(math.ceil((last - first - _EPS) / step))]
+    tries.append([*even, last])
+    fit = [t for t in tries if len(t) <= len(at) and holds(t)]
+    return min([at, *fit], key=on)
 
 
 def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Product,
@@ -865,7 +1075,8 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
     tray; 3 ft of a conduit's end), and the rest spread evenly between at most a span apart.
     A run short enough for one support within reach of both ends gets one, not two. Where
     the run comes in ``section`` lengths, each splice gets a support within a quarter span
-    of it: the nearest one moved onto it where the spans either side allow, else one more."""
+    of it: the nearest one moved up to it where the spans either side allow, else one more. None
+    stands on a splice where the spans leave room to move it."""
     (x0, y0, z), (x1, y1, _) = seg.points
     length = seg.length_mm
     span = prod.span_m * 1000
@@ -881,17 +1092,147 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
         at = _near_splices(at, section, length, span, (reach0, reach1))
     mount = "trapeze" if w.kind == "overhead" else "stand"
     out = []
+    held = _on_racking(layout, seg)
+    if held:  # a racking's beams hold it, and trapezes where they don't reach or are too far apart
+        lo, hi = min(held), max(held)
+        between = [
+            p + (q - p) * i / n
+            for p, q in pairwise(sorted(held))
+            for n in [math.ceil((q - p) / span - _EPS / span)]
+            for i in range(1, n)
+        ]
+        at = sorted([*held, *between, *(t for t in at if lo - t > reach0 or t - hi > reach1)])
     for i, t in enumerate(at):
         f = t / length if length else 0.5
         x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
-        if mount == "trapeze":
+        by = f"racking:{held[t]}" if t in held else mount
+        arm = _held_by(layout, w, carrier, seg, (x, y), top_z) if by == "trapeze" else None
+        if t in held:
+            pts = (_pt(x, y, z), _pt(x, y, z))
+        elif arm:
+            by, pts = arm
+        elif mount == "trapeze":
             pts = (_pt(x, y, top_z), _pt(x, y, z))
         else:
             slab = -(layout.floor.structure.raised_floor_mm or abs(z) + seg.depth_mm)
             pts = (_pt(x, y, z), _pt(x, y, min(slab, z)))
         out.append(Component(f"{seg.key}:support:{i + 1}", "support", w.name, carrier, prod,
                              pts, seg.width_mm, seg.depth_mm, w.service,
-                             arms=(_unit((x0, y0), (x1, y1)),), mount=mount))  # fmt: skip
+                             arms=(_unit((x0, y0), (x1, y1)),), mount=by))  # fmt: skip
+    return out
+
+
+def _held_by(layout: Layout, w: Pathway, carrier: str, seg: Component, at: tuple[float, float],
+             top_z: float) -> tuple[str, tuple[Point3, Point3]] | None:  # fmt: skip
+    """The support a pathway's ``held_by`` names, at a place on it, and its two points: a wall arm's
+    from the tray to the wall, a center hanger's from the ceiling to the tray. None where it is not
+    made for the tray or has no wall in reach, and a trapeze stands in
+    (``pathways.tray_supports.check`` says so)."""
+    if not w.held_by:
+        return None
+    from .tray_supports import size_for, support, wall_beside
+
+    kind, z = support(w.held_by), seg.points[0][2]
+    if carrier not in kind.carriers:
+        return None
+    if kind.mount != "wall":
+        if kind.mount == "trapeze" or size_for(kind, seg.width_mm) is None:
+            return None
+        return kind.slug, (_pt(*at, top_z), _pt(*at, z))
+    (x0, y0, _), (x1, y1, _) = seg.points
+    found = wall_beside(layout, at, _unit((x0, y0), (x1, y1)))
+    if found is None:
+        return None
+    (nx, ny), far = found
+    if size_for(kind, seg.width_mm, max(0.0, far - seg.width_mm / 2)) is None:
+        return None
+    return kind.slug, (_pt(*at, z), _pt(at[0] + nx * far, at[1] + ny * far, z))
+
+
+def wall_by(layout: Layout, c: Component) -> tuple[tuple[float, float], float] | None:
+    """The wall a riser stands by: the way to it in plan and how far it is from the riser's
+    center, when an edge of the floor or of a room is within reach of it behind or beside the
+    tray (``support_rules``' ``riser-wall``); None for a riser that stands free."""
+    reach = in_to_mm(_support_rules()["riser-wall"]["within_in"])
+    p, (ux, uy) = c.points[0][:2], c.arms[0]
+    best = None
+    for outline in (layout.floor.outline, *(s.outline for s in layout.spaces)):
+        for a, b in pairwise((*outline, outline[0])):
+            if a == b:
+                continue
+            foot = _foot(p, a, b)
+            gap = math.dist(p, foot)
+            if _EPS < gap <= reach and (best is None or gap < best[1] - _EPS):
+                to = _unit(p, foot)
+                if min(abs(to[0] * ux + to[1] * uy), abs(to[0] * uy - to[1] * ux)) <= PARALLEL:
+                    best = to, gap
+    return best
+
+
+def _wall_supports(layout: Layout, c: Component) -> list[Component]:
+    """Struts across a riser that stands by a wall, fixed to it: one near each end and the rest
+    at most the tray's span apart, clear of any slab the riser passes."""
+    found = wall_by(layout, c)
+    if found is None:
+        return []
+    (wx, wy), gap = found
+    (x, y, z0), (_, _, z1) = c.points
+    near = in_to_mm(_support_rules()["fitting"]["within_in"]) / 2
+    span, length = c.product.span_m * 1000, z1 - z0
+    lo, hi = z0 + min(near, length / 2), z1 - min(near, length / 2)
+    n = max(1, math.ceil((hi - lo) / span - _EPS / span)) if hi - lo > near else 0
+    at = [lo + (hi - lo) * i / n for i in range(n + 1)] if n else [(lo + hi) / 2]
+    slabs = [(k.z_min_mm, k.z_max_mm) for k in layout.floor.keepouts
+             if k.kind == "slab" and k.z_max_mm is not None]  # fmt: skip
+    keep = near / 2  # a strut's distance from a slab's face, to leave room for the firestop
+    placed = []
+    for z in at:
+        for low, high in slabs:
+            if low - keep < z < high + keep:
+                z = low - keep if z - low < high - z else high + keep
+        placed.append(z)
+    return [Component(f"{c.key}:support:{i}", "riser-support", c.pathway, c.carrier, c.product,
+                      (_pt(x, y, z), _pt(x + wx * gap, y + wy * gap, z)), c.width_mm, c.depth_mm,
+                      c.service, arms=c.arms, mount="wall", pathways=c.pathways)
+            for i, z in enumerate(placed, 1)]  # fmt: skip
+
+
+def _on_racking(layout: Layout, seg: Component) -> dict[float, str]:
+    """How far along a run each racking beam under it is, with the racking's name."""
+    (x0, y0, z), (x1, y1, _) = seg.points
+    out: dict[float, str] = {}
+    for r in layout.racking:
+        if r.level_under(z) is None:
+            continue
+        for v in r.crossed((x0, y0), (x1, y1), seg.width_mm):
+            out.setdefault(_r(abs(v - (x0 if y0 == y1 else y0))), r.name)
+    return out
+
+
+def _riser_supports(layout: Layout, riser: Component, w: Pathway) -> list[Component]:
+    """The struts up a riser: fixed to the wall it stands by, or else, for an overhead riser
+    taller than the ``riser`` rule allows between the supports that hold the bends at its ends,
+    across its back and hung on rods from the ceiling, evenly spaced. One under a raised floor
+    needs none of its own."""
+    if riser.angle_deg == 90 and (fixed := _wall_supports(layout, riser)):
+        return fixed
+    if w.kind != "overhead":
+        return []
+    most = riser.product.span_m * 1000 * _support_rules()["riser"]["fraction_of_span"]
+    gaps = max(1, math.ceil(riser.length_mm / most - _EPS / most))
+    (x0, y0, z0), (x1, y1, z1) = riser.points
+    ux, uy = riser.arms[0]  # its back is on the side the upper run goes
+    back = riser.depth_mm / 2
+    out = []
+    for i in range(1, gaps):
+        f = i / gaps
+        x, y = x0 + (x1 - x0) * f + ux * back, y0 + (y1 - y0) * f + uy * back
+        z = z0 + (z1 - z0) * f
+        out.append(Component(f"{riser.key}:support:{i}", "support", riser.pathway, riser.carrier,
+                             riser.product, (_pt(x, y, _ceiling(layout, (x, y), z)), _pt(x, y, z)),
+                             riser.width_mm,
+                             riser.depth_mm, riser.service, arms=(riser.arms[0],),
+                             mount="trapeze"))  # fmt: skip
     return out
 
 
@@ -901,7 +1242,7 @@ def _jhooks(w: Pathway, prod: Product, top_z: float) -> list[Component]:
     pts = w.points
     for r, (a, b) in enumerate(pairwise(pts), 1):
         length = math.hypot(b[0] - a[0], b[1] - a[1])
-        n = max(1, math.ceil(length / spacing - 1e-9))
+        n = max(1, round_up(length / spacing))
         first = 0 if r == 1 else 1
         for i in range(first, n + 1):
             f = i / n
@@ -913,7 +1254,19 @@ def _jhooks(w: Pathway, prod: Product, top_z: float) -> list[Component]:
     return out
 
 
-def _ceiling(layout: Layout, p) -> float:
+def _ceiling(layout: Layout, p, z: float = 0.0) -> float:
+    """What a support over ``p`` hangs from: the ceiling, or for a tray at ``z`` above a slab of
+    the building over it (a ``slab`` keepout), the next slab up."""
+    from ..geometry.plan import inside
+
+    under = [k.z_min_mm for k in layout.floor.keepouts
+             if k.kind == "slab" and k.z_min_mm > z and inside(p, k.outline)]  # fmt: skip
+    over = [k for k in layout.floor.keepouts
+            if k.kind == "slab" and k.z_min_mm >= 0 and k.z_max_mm is not None
+            and k.z_max_mm <= z and inside(p, k.outline)]  # fmt: skip
+    if over:  # on a floor above: its next slab, or as high over it as this floor's ceiling
+        top = max(k.z_max_mm for k in over if k.z_max_mm is not None)
+        return min(under, default=top + layout.floor.ceiling_mm)
     for s in layout.spaces:
         if s.ceiling_mm and s.holds((p[0] - 1, p[1] - 1, p[0] + 1, p[1] + 1)):
             return s.ceiling_mm
@@ -928,7 +1281,10 @@ _WIDER_MM = 0.05  # a run this much wider than a bend's narrower width is the re
 
 def _reach(kind: str, angle: float | None, radius: float, half: float) -> float:
     """How far a fitting reaches along each arm from its center: a bend to where its sweep
-    meets the straight runs, a tee or cross past its swept inside corners."""
+    meets the straight runs, a tee or cross past its swept inside corners. A splice takes no
+    length: its plates are on the outside of the two runs."""
+    if kind == "connector":
+        return 0.0
     if kind == "bend" and angle is not None:
         return (radius + half) * math.tan(math.radians(angle) / 2)
     if kind in ("tee", "cross"):
@@ -953,6 +1309,30 @@ def components(layout: Layout) -> list[Component]:
     return _build(layout)[0]
 
 
+def _hinged(n: _Node, ways: dict[str, Pathway]) -> bool:
+    """Whether a turn is made with hinged splices: they are fitted, and no bend is made for it."""
+    kind, angle = n.kind()
+    if kind != "bend" or angle is None or n.reduced():
+        return False
+    return (min(abs(angle - a) for a in fitting_kinds()["bend"]["angles_deg"]) > 0.5
+            and all("hinged-splice" in ways[name].fitted for name in n.pathways))  # fmt: skip
+
+
+def _blind_ends(w: Pathway, carrier: str, prod: Product, taken: Sequence[Point3]
+                ) -> list[Component]:  # fmt: skip
+    """A blind end on each end of ``w`` that is at none of the points ``taken``."""
+    out = []
+    for which, (x, y), before in (("start", w.points[0], w.points[1]),
+                                  ("end", w.points[-1], w.points[-2])):  # fmt: skip
+        at = (x, y, w.elevation_mm)
+        if any(math.dist(at, p) <= SNAP_MM for p in taken):
+            continue
+        out.append(Component(f"blind-end:{w.name}:{which}", "blind-end", w.name, carrier, prod,
+                             (_pt(*at),), prod.outer_mm, prod.depth_mm, w.service,
+                             arms=(_unit(before, (x, y)),)))  # fmt: skip
+    return out
+
+
 def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float, float]]]:
     """The components, and every straight run too short for the fittings at its ends: its
     key, pathway, length and the length its fittings take, in mm."""
@@ -968,6 +1348,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
         if kind != "bend" and all(carriers[name][0] == "conduit" for name in n.pathways):
             radius = 0.0  # conduits meet three or four ways in a box, not in a sweep
+        if _hinged(n, ways):
+            radius = 0.0  # two lengths cut at an angle, with no fitting between them
         half = min(n.widths) / 2 if n.reduced() else n.half
         fit[id(n)] = (radius, _reach(kind, angle, radius, half))
 
@@ -983,15 +1365,14 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
 
     links = _links(layout, carriers)
     cut_nodes = list(nodes.values())
-    link_fit: dict[str, tuple[float, float]] = {}
+    link_fit: dict[str, _LinkFit] = {}
     for lk in links:  # each riser's sweeps cut back both pathways at their own levels
         radius = max(sweep_radius(ways[n], *carriers[n])[0] for n in (lk.ends.name,
                                                                       lk.other.name))  # fmt: skip
-        reach = radius + carriers[lk.ends.name][1].depth_mm / 2
-        link_fit[lk.base] = (radius, reach)
+        lf = link_fit[lk.base] = _link_fit(lk, radius, carriers[lk.ends.name][1].depth_mm)
         for level in (lk.ends, lk.other):
             vn = _Node(lk.point, level.elevation_mm, level.service)
-            fit[id(vn)] = (radius, reach)
+            fit[id(vn)] = (radius, lf.cut)
             cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []
@@ -1039,7 +1420,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                     layout,
                     carrier,
                     prod,
-                    _ceiling(layout, a),
+                    _ceiling(layout, a, w.elevation_mm),
                     (n0 is not None, n1 is not None),
                     section,
                 )
@@ -1083,8 +1464,10 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                              radius_mm=_r(radius) if kind in ("bend", "tee", "cross") else None,
                              reach_mm=_r(reach), arm_widths_mm=widths))  # fmt: skip
     for lk in links:
-        riser, gap = _vertical(lk, carriers, lambda lk: link_fit[lk.base])
+        riser, gap = _vertical(lk, carriers, link_fit[lk.base])
         out += riser
+        for c in [c for c in riser if c.kind == "riser"]:
+            out += _riser_supports(layout, c, ways[c.pathway])
         if gap:
             short.append(gap)
     served: dict[int, list[Pathway]] = {}
@@ -1100,7 +1483,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         # meets the first in a fitting over the rack
         w = layout.pathways[d.index]
         carrier, prod = carriers[w.name]
-        if carrier not in OPEN_TRAYS or w.kind != "overhead":
+        if carrier not in DROPS_OUT or w.kind != "overhead":
             continue
         if not all(apart(w, o, d.point) or _falls_past(w, o, d.point)
                    for o in served.get(d.rack, ())):  # fmt: skip
@@ -1120,8 +1503,9 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                                  w.name, carrier, prod,
                                  (_pt(d.point[0], d.point[1], w.elevation_mm),),
-                                 prod.outer_mm, prod.depth_mm, w.service,
-                                 arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
+                                 _exit_width_mm(_exit(w, carrier), prod.outer_mm),
+                                 prod.depth_mm, w.service, arms=((nx + 0.0, ny + 0.0),),
+                                 mount=rk, fitted=_exit(w, carrier)))  # fmt: skip
             continue
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
         if abs(side) <= _EPS:
@@ -1141,12 +1525,40 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         if not lo - _EPS <= h <= hi + _EPS and lo - _EPS <= -h <= hi + _EPS:
             nx, ny = -nx, -ny
         rk = rack_key(layout, p)
+        if "bottom-drop-out" in w.fitted:
+            h = 0.0  # in the middle of the tray
         out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                              w.name, carrier, prod,
                              (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
-                             min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
-                             arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
+                             _exit_width_mm(_exit(w, carrier), min(prod.outer_mm, 300.0)),
+                             prod.depth_mm, w.service,
+                             arms=((nx + 0.0, ny + 0.0),), mount=rk,
+                             fitted=_exit(w, carrier) if h else ("bottom-drop-out",)))  # fmt: skip
+    where = {slug: row["on"] for slug, row in accessories().items()}
+    fitted = {w.name: _fitted(w, carriers[w.name][0]) for w in layout.pathways}
+    along_it = {
+        name: tuple(s for s in slugs if where[s] in ALONG) for name, slugs in fitted.items()
+    }
+    out = [replace(c, fitted=along_it[c.pathway]) if along_it[c.pathway] and c.kind not in _PLAIN
+           else c for c in out]  # fmt: skip
+    hinges = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if _hinged(n, ways)}
+    out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
+    met = [(*n.point, n.z) for n in cut_nodes]
+    met += [c.points[0] for c in out if c.kind == "waterfall"]
+    for w in layout.pathways:
+        if "blind-end" in fitted[w.name]:
+            out += _blind_ends(w, *carriers[w.name], met)
     return _clear_waterfalls(out), short
+
+
+_PLAIN = (
+    "support",
+    "riser-support",
+    "jhook",
+    "waterfall",
+    "connector",
+    "blind-end",
+)  # nothing fits along these
 
 
 def _free_end(layout: Layout, w: Pathway, at, toward) -> tuple[float, float] | None:
@@ -1180,6 +1592,7 @@ def _across_end(w: Pathway | None, c: Component) -> bool:
 
 
 ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
+SPLICE_MM = 200.0  # how long the plates that splice two lengths of tray are, for drawing
 WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
 
 
@@ -1217,7 +1630,8 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
             placed.setdefault(c.key.rsplit(":support:", 1)[0], []).append(c)
     out = []
     for c in parts:
-        if c.kind != "support" or c.mount != "trapeze" or c.pathway not in falls:
+        if (c.kind != "support" or c.mount != "trapeze" or c.pathway not in falls
+                or c.key.startswith("riser:")):  # fmt: skip
             out.append(c)
             continue
         run = c.key.rsplit(":support:", 1)[0]
@@ -1316,7 +1730,7 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
     p = c.points[0][:2]
     h = c.width_mm / 2
     radius = c.radius_mm or 0.0
-    reach = c.reach_mm or h
+    reach = c.reach_mm or (SPLICE_MM / 2 if c.kind == "connector" else h)
     half_of = dict(zip(c.arms, (w / 2 for w in c.arm_widths_mm), strict=False))
     arms = sorted(c.arms, key=lambda u: math.atan2(u[1], u[0]))
     k = len(arms)
@@ -1392,12 +1806,14 @@ def centerline(c: Component, step_deg: float = 7.5) -> tuple[tuple[float, float]
 def vertical_outline(c: Component, *, step_deg: float = 7.5,
                      band: tuple[float, float] | None = None) -> tuple[
         tuple[tuple[float, float], ...], ...]:  # fmt: skip
-    """A vertical bend's or vertical tee's side view: for each of its arms, the swept quarter
-    between the arm and the riser, as a ring of (along, up) points in mm from the fitting's
-    point at its level's underside, ``along`` measured out along the arm. The sweep turns
+    """A vertical bend's or vertical tee's side view: for each of its arms, the sweep
+    (a quarter turn, or 30, 45 or 60 degrees in an offset) between the arm and the riser, as
+    a ring of (along, up) points in mm from the fitting's point at its level's underside,
+    ``along`` measured out along the arm. The sweep turns
     round ``radius_mm`` on the inside: the tray's bottom for an outside bend (down), its top
-    for an inside bend (up). Arcs are drawn as chords of at most ``step_deg``. ``band`` gives
-    only the part between two heights above the tray's bottom, such as its bottom sheet.
+    for an inside bend (up), through ``angle_deg``. Arcs are drawn as chords of at
+    most ``step_deg``. ``band`` gives only the part between two heights above the tray's bottom,
+    such as its bottom sheet.
 
     >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
     >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3500))
@@ -1412,11 +1828,11 @@ def vertical_outline(c: Component, *, step_deg: float = 7.5,
     """
     radius = c.radius_mm or 0.0
     d = c.depth_mm
-    rc = c.reach_mm
     sign = 1.0 if c.vertical == "up" else -1.0
-    cx, cz = rc, d / 2 + sign * rc
-    a0, a1 = -sign * math.pi / 2, math.pi
-    turn = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    rise = radius + d / 2 if c.sloped else c.reach_mm  # its centerline radius
+    cx, cz = c.reach_mm, d / 2 + sign * rise
+    a0 = -sign * math.pi / 2
+    turn = -sign * math.radians(90.0 if c.angle_deg is None else c.angle_deg)
     n = max(1, math.ceil(abs(math.degrees(turn)) / step_deg))
     angles = [a0 + turn * i / n for i in range(n + 1)]
     b0, b1 = band or (0.0, d)
@@ -1472,11 +1888,21 @@ FITTING_SUPPORT_SOURCE = ("NEMA BI 50016 (formerly VE 2), Cable Tray Installatio
                           "pending)")  # fmt: skip
 
 
+def _tray_supports() -> tuple:
+    from .tray_supports import supports
+
+    return supports()
+
+
 def rods(c: Component) -> list[tuple[float, float]]:
-    """Where a trapeze support's two hanger rods are, in plan; none for a stand."""
-    if c.kind != "support" or c.mount != "trapeze":
+    """Where a trapeze support's two hanger rods are, in plan, or a center hanger's one; none for
+    a stand or a wall arm."""
+    if c.kind != "support" or len(c.points) < 2:
         return []
     p = c.points[0][:2]
+    if c.mount != "trapeze":
+        slugs = {s.slug for s in _tray_supports() if s.mount == "center"}
+        return [p] if c.mount in slugs and c.points[0][2] - c.points[1][2] > _EPS else []
     u = c.arms[0] if c.arms else (1.0, 0.0)
     n = (u[1], -u[0])
     reach = c.width_mm / 2 + TRAPEZE_OVERHANG_MM - ROD_INSET_MM
@@ -1489,10 +1915,11 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
 
     Five kinds:
 
-    * ``support-clash``: a trapeze's hanger rod that runs through an overhead keepout (a light,
-      a sprinkler head, a duct, a beam), through another pathway above the tray it holds,
-      between the tray and the ceiling, or through a waterfall on the tray's edge (supports
-      are moved off waterfalls where the run has room, so this flags one that has none);
+    * ``support-clash``: the hanger rod of a trapeze or a center hanger that runs through an
+      overhead keepout (a light, a sprinkler head, a duct, a beam), through another pathway above
+      the tray it holds, between the tray and the ceiling, or through a waterfall on the tray's
+      edge (supports are moved off waterfalls where the run has room, so this flags one that has
+      none);
     * ``support-fitting``: an overhead bend, tee or cross with no support within
       ``FITTING_SUPPORT_MM`` of the fitting on one of its runs;
     * ``support-span``: supports further apart than the run's support span;
@@ -1527,13 +1954,16 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
     ways = {w.name: w for w in layout.pathways}
     out = []
     by_key = {c.key: c for c in parts}
-    for hung in trapezes(layout, parts, share=share):
-        held = {h.pathway for h in hung.holds}
-        # Its lowest tray is the one its rods run furthest past.
-        c = min((by_key[h.key] for h in hung.holds), key=lambda c: c.points[1][2])
-        top, bottom = max(h.top_mm for h in hung.frame.hangers), c.points[1][2]
-        lo = bottom + c.depth_mm
-        for q in hung.rods:
+    # Each: a support, the pathways it holds, the top of its rods, and where they are. A shared
+    # trapeze's lowest tray is the one its rods run furthest past.
+    hangers = [(min((by_key[h.key] for h in hung.holds), key=lambda c: c.points[1][2]),
+                {h.pathway for h in hung.holds}, max(h.top_mm for h in hung.frame.hangers),
+                hung.rods) for hung in trapezes(layout, parts, share=share)]  # fmt: skip
+    hangers += [(c, {c.pathway}, c.points[0][2], rods(c)) for c in parts
+                if c.kind == "support" and c.mount != "trapeze" and rods(c)]  # fmt: skip
+    for c, held, top, at in hangers:
+        lo = c.points[1][2] + c.depth_mm
+        for q in at:
             for k in layout.floor.keepouts:
                 if k.on_floor or not inside(q, k.outline):
                     continue
@@ -1594,7 +2024,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None, *,
                 bare.append(_compass(ax, ay))
         if bare:
             out.append(Problem("support-fitting", f"{c.key} ({c.kind}) has no support within "
-                               f"{FITTING_SUPPORT_MM:.0f} mm on its {', '.join(bare)} run"
+                               f"{fmt(FITTING_SUPPORT_MM, 'mm')} on its {', '.join(bare)} run"
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
                                (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
     out += _check_stands(layout, parts)
@@ -1654,8 +2084,9 @@ LOAD_SOURCE = ("The tray's working load at its support span, from pathways.tray:
                "(formerly VE 1) class or a maker's rating (needs validation, pending)")  # fmt: skip
 
 
-def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
-                  ) -> tuple[list[SupportLoad], list]:  # fmt: skip
+def support_loads(
+    layout: Layout, plan: CablePlan, parts: Sequence[Component] | None = None
+) -> tuple[list[SupportLoad], list]:
     """The cable load on every support of the trays a cable plan uses, and the supports loaded
     past their rating.
 
@@ -1715,9 +2146,9 @@ def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
                               rated_kg, len(unweighted))  # fmt: skip
             loads.append(rec)
             if rec.rated_kg and rec.cable_kg > rec.rated_kg + _EPS:
-                out.append(Problem("support-load", f"{key} carries {rec.cable_kg:.0f} kg of "
-                                   f"cable over {rec.tributary_m:.2f} m of {c.pathway}, over "
-                                   f"the {rec.rated_kg:.0f} kg its tray is rated for at its "
+                out.append(Problem("support-load", f"{key} carries {fmt(rec.cable_kg, 'kg')} of "
+                                   f"cable over {fmt(rec.tributary_m, 'm')} of {c.pathway}, over "
+                                   f"the {fmt(rec.rated_kg, 'kg')} its tray is rated for at its "
                                    "span: add supports or use a heavier load class.",
                                    (key, c.pathway), "warning", LOAD_SOURCE))  # fmt: skip
     return sorted(loads, key=lambda r: r.key), out
@@ -1748,8 +2179,8 @@ def _check_runs(parts: Sequence[Component]) -> list:
         gaps = [q - p for p, q in pairwise([0.0, *at, length])]
         inner = gaps[1:-1] if len(gaps) > 2 else []
         if any(g > span + _EPS for g in inner):
-            out.append(Problem("support-span", f"{run.key} has supports {max(inner):.0f} mm "
-                               f"apart, more than its {span:.0f} mm span: add one between.",
+            out.append(Problem("support-span", f"{run.key} has supports {fmt(max(inner), 'mm')} "
+                               f"apart, more than its {fmt(span, 'mm')} span: add one between.",
                                (run.key,), "warning", rules["span"]["source"]))  # fmt: skip
         for end, gap in ((a, gaps[0]), (b, gaps[-1])):
             at_fitting = any(
@@ -1761,7 +2192,7 @@ def _check_runs(parts: Sequence[Component]) -> list:
             if not at_fitting and gap > reach + _EPS:
                 slug = "conduit-end" if run.carrier == "conduit" else "free-end"
                 out.append(Problem("support-end", f"{run.key}'s free end has no support within "
-                                   f"{reach:.0f} mm ({gap:.0f} mm to the nearest): add one "
+                                   f"{fmt(reach, 'mm')} ({fmt(gap, 'mm')} to the nearest): add one "
                                    "near the end.", (run.key,), "warning",
                                    rules[slug]["source"]))  # fmt: skip
         if run.carrier not in rules["splice"]["carriers"] or not at:
@@ -1777,8 +2208,8 @@ def _check_runs(parts: Sequence[Component]) -> list:
             off = min(abs(t - q) for q in at)
             if off > quarter + _EPS:
                 out.append(Problem("support-splice", f"The splice at the start of {c.key} is "
-                                   f"{off:.0f} mm from the nearest support, past a quarter span "
-                                   f"({quarter:.0f} mm): move a support or the splice.",
+                                   f"{fmt(off, 'mm')} from the nearest support, past a quarter "
+                                   f"span ({fmt(quarter, 'mm')}): move a support or the splice.",
                                    (c.key,), "warning", rules["splice"]["source"]))  # fmt: skip
     return out
 
@@ -1799,7 +2230,8 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
     ``FRONT_TOLERANCE_MM`` behind the face or out over the aisle is reported with the
     distance to move the tray. A tray that ends at a cabinet front drops its cables off its
     end, the waterfall across it: there the lip should meet the face and the cabinet sit on
-    the tray's centerline. A tray that crosses the rack front to back is left alone."""
+    the tray's centerline. A tray that crosses the rack front to back is left alone, and so is a
+    drop-out through the bottom."""
     from ..problems import Problem
     from ..spaces.floor import FACINGS
     from ..spaces.keys import rack_key
@@ -1809,7 +2241,7 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
     ways = {w.name: w for w in layout.pathways}
     out = []
     for c in parts:
-        if c.kind != "waterfall" or c.mount not in racks:
+        if c.kind != "waterfall" or c.mount not in racks or "bottom-drop-out" in c.fitted:
             continue
         p = racks[c.mount]
         fx, fy = FACINGS[p.facing]
@@ -1825,24 +2257,122 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
             off = (mx - lip[0]) * -fy + (my - lip[1]) * fx  # the cabinet off the centerline
             if abs(move) > FRONT_TOLERANCE_MM + _EPS:
                 out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
-                                   f"{abs(move):.0f} mm {'short of' if move < 0 else 'past'} "
+                                   f"{fmt(abs(move), 'mm')} {'short of' if move < 0 else 'past'} "
                                    f"the front of {name}: "
                                    f"{'extend' if move < 0 else 'shorten'} the tray "
-                                   f"{abs(move):.0f} mm so the lip meets the cabinet face.",
+                                   f"{fmt(abs(move), 'mm')} so the lip meets the cabinet face.",
                                    (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
             if abs(off) > FRONT_TOLERANCE_MM + _EPS:
-                out.append(Problem("waterfall-front", f"{c.key}: {name} is {abs(off):.0f} mm "
+                out.append(Problem("waterfall-front", f"{c.key}: {name} is {fmt(abs(off), 'mm')} "
                                    "off the tray's centerline: center the cabinet on the tray "
                                    "end.", (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
             continue
         if abs(move) > FRONT_TOLERANCE_MM + _EPS:
             way = "forward" if move > 0 else "back"
             out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
-                               f"{abs(move):.0f} mm {'behind' if move > 0 else 'in front of'} "
+                               f"{fmt(abs(move), 'mm')} {'behind' if move > 0 else 'in front of'} "
                                f"the front of {c.mount.removeprefix('rack:')}: move the tray "
-                               f"{abs(move):.0f} mm {way}, so the waterfall's lip meets the "
+                               f"{fmt(abs(move), 'mm')} {way}, so the waterfall's lip meets the "
                                "cabinet face.", (c.key, c.mount),
                                "warning", FRONT_SOURCE))  # fmt: skip
+    return out
+
+
+POWER_TRAY_SOURCE = (
+    "Design practice: a row's power tray runs below its telecom tray and over the rear of the "
+    "cabinets, where their power inlets are (needs validation, pending)"
+)
+
+
+def check_power_trays(layout: Layout, *, tier: Literal["below", "above", "any"] = "below",
+                      side: Literal["rear", "front", "any"] = "rear") -> list:  # fmt: skip
+    """Power trays in the wrong place over a row, as ``ictdesign.problems.Problem`` warnings.
+
+    Where power runs is the design's choice: say it in ``tier`` and ``side``. Unless you do, a
+    row's power tray runs below its telecom tray (``power-tray-tier``) and over the rear half of
+    its cabinets (``power-tray-side``), so that the power cables drop straight to the rear, clear
+    of the telecom cables that fall at the front. Power cables need no waterfall, and
+    ``components`` puts none on a power tray: they leave it at their own bend radius.
+
+    Only overhead pathways of service ``power`` with an open tray for a ``carrier`` or a
+    ``product`` are checked, not a busway. A tray that crosses a row is left alone.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    tier
+        Where a row's power tray runs from its telecom trays: ``below`` or ``above`` them, or
+        ``any`` for either.
+    side
+        The half of the cabinets it runs over: the ``rear``, the ``front``, or ``any``.
+
+    Returns
+    -------
+    list[Problem]
+        One warning for each tray and kind, with how far to move the tray.
+
+    Raises
+    ------
+    ComponentError
+        ``tier`` or ``side`` is none of these.
+    """
+    from ..geometry.plan import boxes_overlap
+    from ..problems import Problem
+    from ..spaces.floor import FACINGS
+    from ..spaces.keys import rack_key
+
+    for name, value, known in (("tier", tier, ("below", "above", "any")),
+                               ("side", side, ("rear", "front", "any"))):  # fmt: skip
+        if value not in known:
+            raise ComponentError(f"{name} is one of {', '.join(known)}, not “{value}”.")
+    up, rear = 1 if tier == "above" else -1, 1 if side == "rear" else -1
+    out = []
+    overhead = [w for w in layout.pathways if w.kind == "overhead"]
+    for w in overhead:
+        if w.service != "power" or not (w.carrier or w.product):
+            continue
+        if carrier_of(w)[0] not in OPEN_TRAYS:
+            continue
+        amiss: dict[str, float] = {}  # the telecom trays on its wrong side, by their height
+        short: dict[str, float] = {}  # how far the tray is from the right half of each rack
+        for p in layout.racks:
+            fx, fy = FACINGS[p.facing]
+            x0, y0, x1, y1 = p.box_mm
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            for a, b in pairwise(w.points):
+                ux, uy = _unit(a, b)
+                foot = _foot((cx, cy), a, b)
+                ahead = (foot[0] - cx) * fx + (foot[1] - cy) * fy  # toward the front: +
+                deep = (x1 - x0) * abs(fx) + (y1 - y0) * abs(fy)
+                if (abs(ux * fx + uy * fy) > PARALLEL  # the tray crosses the row
+                        or abs(ahead) > (deep + w.width_mm) / 2
+                        or abs((foot[0] - cx) * ux + (foot[1] - cy) * uy) > _EPS):  # fmt: skip
+                    continue
+                if side != "any" and ahead * rear > _EPS:
+                    short[rack_key(layout, p)] = ahead * rear
+                for o in overhead:
+                    if (
+                        tier == "any"
+                        or o.service == "power"
+                        or (w.elevation_mm - o.elevation_mm) * up > _EPS
+                    ):
+                        continue  # fmt: skip
+                    if any(boxes_overlap(p.box_mm, box) for box in o.boxes()):
+                        amiss[o.name] = o.elevation_mm
+        for name, elevation in amiss.items():
+            out.append(Problem("power-tray-tier", f"{w.name} runs at "
+                               f"{fmt(w.elevation_mm, 'mm', places=0)} and the telecom tray {name} "
+                               f"at {fmt(elevation, 'mm', places=0)}: put the power tray {tier} "
+                               "the telecom tray.",
+                               (w.name, name), "warning", POWER_TRAY_SOURCE))  # fmt: skip
+        if short:
+            names = ", ".join(k.removeprefix("rack:") for k in short)
+            wrong = "front" if side == "rear" else "rear"
+            out.append(Problem("power-tray-side", f"{w.name} runs over the {wrong} half of "
+                               f"{names}: move it at least "
+                               f"{fmt(max(short.values()), 'mm', places=0)} toward the {side}.",
+                               (w.name, *short), "warning", POWER_TRAY_SOURCE))  # fmt: skip
     return out
 
 
@@ -1856,8 +2386,8 @@ def check_fittings(layout: Layout) -> list:
     return [
         Problem(
             "fitting-overlap",
-            f"{key} is {length:.0f} mm long but its fittings take "
-            f"{need:.0f} mm at their radius: move a turn apart or use a tighter "
+            f"{key} is {fmt(length, 'mm')} long but its fittings take "
+            f"{fmt(need, 'mm')} at their radius: move a turn apart or use a tighter "
             "radius.",
             (key, name),
             "warning",
@@ -1924,6 +2454,7 @@ def _compass(x: float, y: float) -> str:
 def tray_load(c: Component) -> LoadInput:
     """How a segment of open tray or runway is rated, for ``pathways.tray``: its product's
     support span, with a maker's working load for channel (``pathways.tray.channel_rating``) and
+    fiber raceway (``pathways.raceways.rating``), and
     the tray type's typical rating for the rest.
 
     Parameters
@@ -1940,14 +2471,20 @@ def tray_load(c: Component) -> LoadInput:
 
     if c.carrier == "channel":
         return channel_rating(c.width_mm, c.product.span_m)
+    if c.carrier == "raceway":
+        from .raceways import rating
+
+        return rating(c.width_mm, c.depth_mm, c.product.span_m)
     return LoadInput(span_m=c.product.span_m)
 
 
 @keywords("standard")
-def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
+def fill(
+    c: Component, lines: Sequence[CableLine], *, standard: str = "tia"
+) -> TrayFillResult | ConduitFillResult | None:
     """A segment's fill and load for the cables through it: a ``pathways.tray``
-    ``TrayFillResult`` for open trays and runway, a ``pathways.conduit`` result for conduit,
-    and None for a wireway or J-hooks, which these modules do not size.
+    ``TrayFillResult`` for open trays, runway and fiber raceway, a ``pathways.conduit`` result
+    for conduit, and None for a wireway or J-hooks, which these modules do not size.
 
     Parameters
     ----------
@@ -1968,7 +2505,9 @@ def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
     if c.carrier in _TRAY_FILL:
         from .tray import calculate
 
-        return calculate(standard, _TRAY_FILL[c.carrier], c.width_mm, c.depth_mm, list(lines),
+        lined = any(accessories()[a].get("solid_bottom") for a in c.fitted)
+        kind = "solid" if lined else _TRAY_FILL[c.carrier]
+        return calculate(standard, kind, c.width_mm, c.depth_mm, list(lines),
                          load=tray_load(c))  # fmt: skip
     if c.carrier == "conduit" and c.product.conduit:
         from .conduit import calculate as conduit_fill

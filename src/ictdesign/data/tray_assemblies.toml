@@ -16,6 +16,7 @@
 #   field-turn     a turn cut and bent in the field from a straight section (wire basket)
 #   prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
 #   trapeze        a trapeze support, besides its strut, rods and anchors (strut.toml)
+#   riser-support  a riser's fixing to a wall
 #   stand          a floor stand under a raised floor
 #   jhook          a J-hook
 #   waterfall      a waterfall (drop-out)
@@ -106,8 +107,17 @@ name = "Floor stand (pedestal post and base plate)"
 kind = "stand"
 level = "accessory"
 unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit", "raceway"]
 source = "Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "wall-strut"
+name = "Wall strut for a riser, with its anchors"
+kind = "strut"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "raceway"]
+source = "Ours: a riser fixed to a wall by a strut across its back at each support, cut to suit (needs validation)"
 
 [[part]]
 slug = "slab-anchor"
@@ -115,7 +125,7 @@ name = "Slab anchor"
 kind = "anchor"
 level = "hardware"
 unit = "each"
-carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit", "raceway"]
 source = "A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)"
 
 [[part]]
@@ -137,6 +147,60 @@ carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway"]
 source = "A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)"
 
 # --- lines ---------------------------------------------------------------------------------------
+
+[[part]]
+slug = "expansion-splice-kit"
+name = "Expansion splice kit (two slotted plates)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "channel", "basket"]
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28: a pair of expansion plates, each side with a jumper (needs validation, pending)"
+
+[[part]]
+slug = "hinged-splice-kit"
+name = "Hinged splice kit (two adjustable plates)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid"]
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): sold in pairs with hardware (needs validation, pending)"
+
+[[part]]
+slug = "bonding-jumper"
+name = "Bonding jumper, 16 in"
+kind = "jumper"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "channel", "basket", "runway", "wireway"]
+source = "Snake Tray, aluminum cable tray accessories (snaketray.com): 16 in long, from 6 AWG copper up (needs validation, pending)"
+
+[[part]]
+slug = "raceway-junction"
+name = "Raceway junction kit"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["raceway"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 5 to 25: every joint between sections and fittings takes one junction kit (needs validation, pending)"
+
+[[part]]
+slug = "raceway-bracket"
+name = "Raceway support bracket"
+kind = "hold-down"
+level = "accessory"
+unit = "each"
+carriers = ["raceway"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 28 to 30: a bracket kit holds the raceway on a rod, a strut or a ladder rack (needs validation, pending)"
+
+[[part]]
+slug = "raceway-exit-tube"
+name = "Flexible tube from an exit to the rack, 5 ft"
+kind = "tube"
+level = "accessory"
+unit = "each"
+carriers = ["raceway"]
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15), pp. 7 and 27: tubes of 5, 10 and 15 ft fit the exits; a trumpet flare is the other way to finish one (needs validation, pending)"
 
 [[line]]
 slug = "section-joint-splice-plate-kit"
@@ -276,6 +340,20 @@ quantity = 2
 source = "NEMA BI 50016 (formerly VE 2): a hold-down clamp each side of the tray at each support (needs validation, pending)"
 
 [[line]]
+slug = "riser-support-wall-strut"
+on = "riser-support"
+part = "wall-strut"
+quantity = 1
+source = "One strut a support (needs validation, pending)"
+
+[[line]]
+slug = "riser-support-hold-down-clip"
+on = "riser-support"
+part = "hold-down-clip"
+quantity = 2
+source = "As at a trapeze: a clamp each side of the tray at each support (needs validation, pending)"
+
+[[line]]
 slug = "stand-floor-stand"
 on = "stand"
 part = "floor-stand"
@@ -309,3 +387,45 @@ on = "waterfall"
 part = "waterfall-bolt"
 quantity = 2
 source = "Two bolts a waterfall (needs validation, pending)"
+
+[[line]]
+slug = "hinged-turn-hinged-splice-kit"
+on = "hinged-turn"
+part = "hinged-splice-kit"
+quantity = 1
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN): a pair joins two lengths cut to the angle (needs validation, pending)"
+
+[[line]]
+slug = "section-joint-raceway-junction"
+on = "section-joint"
+part = "raceway-junction"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)"
+
+[[line]]
+slug = "fitting-arm-raceway-junction"
+on = "fitting-arm"
+part = "raceway-junction"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): two for an elbow, three for a tee, four for a cross (needs validation, pending)"
+
+[[line]]
+slug = "connector-raceway-junction"
+on = "connector"
+part = "raceway-junction"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a joint (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-raceway-bracket"
+on = "trapeze"
+part = "raceway-bracket"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one a support (needs validation, pending)"
+
+[[line]]
+slug = "waterfall-raceway-exit-tube"
+on = "waterfall"
+part = "raceway-exit-tube"
+quantity = 1
+source = "CommScope, FiberGuide System Overview (CA-310902.1-AE, 11/15): one an exit, as our default (needs validation, pending)"

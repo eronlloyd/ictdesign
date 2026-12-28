@@ -31,6 +31,10 @@ distribution ports and parking ports (where an unused splitter output waits), an
 outside size. No standard sets these; the rows are typical of outside plant FDH data
 sheets, planning values that need validation against the cabinet a project names.
 
+[[olt_card]], [[ont]], [[terminal]]: generic parts to order (network.pon.parts): an OLT line
+card's PON ports, an ONT's Ethernet ports and a drop terminal's drops. No standard sets these
+either; they are planning values, and no row names a product.
+
 Values are paraphrased from the tables cited in each row's source. GPON classes A, B and C
 (G.984.2 Table 2) are not here yet; B+ and C+ are the GPON budgets in use.
 ```
@@ -151,3 +155,45 @@ Values are paraphrased from the tables cited in each row's source. GPON classes 
 **Sources**
 
 1. typical pad-mounted FDH cabinet data sheet; a planning value, needs validation
+
+## `[[olt_card]]`
+
+3 rows.
+
+| `slug` | `name` | `system` | `ports` | Source |
+|---|---|---|---|---|
+| olt-card-gpon-16 | OLT line card, 16 G-PON ports | gpon | 16 | [1] |
+| olt-card-xgs-pon-8 | OLT line card, 8 XGS-PON ports | xgs-pon | 8 | [1] |
+| olt-card-xgs-pon-16 | OLT line card, 16 XGS-PON ports | xgs-pon | 16 | [1] |
+
+**Sources**
+
+1. typical chassis OLT line card data sheet; a planning value, needs validation
+
+## `[[ont]]`
+
+3 rows.
+
+| `slug` | `name` | `system` | `ports` | `ethernet` | Source |
+|---|---|---|---|---|---|
+| ont-gpon-1 | ONT, G-PON, 1 × 1000BASE-T | gpon | 1 | 1000BASE-T | [1] |
+| ont-gpon-4 | ONT, G-PON, 4 × 1000BASE-T | gpon | 4 | 1000BASE-T | [1] |
+| ont-xgs-pon-1 | ONT, XGS-PON, 1 × 10GBASE-T | xgs-pon | 1 | 10GBASE-T | [1] |
+
+**Sources**
+
+1. typical residential ONT data sheet; a planning value, needs validation
+
+## `[[terminal]]`
+
+3 rows.
+
+| `slug` | `name` | `ports` | Source |
+|---|---|---|---|
+| terminal-4 | Drop terminal, 4 ports | 4 | [1] |
+| terminal-8 | Drop terminal, 8 ports | 8 | [1] |
+| terminal-12 | Drop terminal, 12 ports | 12 | [1] |
+
+**Sources**
+
+1. typical hardened multiport terminal data sheet; a planning value, needs validation

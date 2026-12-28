@@ -34,10 +34,11 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from functools import cache
 from math import ceil, cos, pi, sin
-from typing import Literal, get_args
+from typing import TYPE_CHECKING, Literal, get_args
 
 from .._compat import keywords
 from ..data import rows
@@ -62,9 +63,14 @@ from ..draw import Line as DrawLine
 from ..draw.route import least_radius_mm, s_bend, s_bend_run_mm
 from ..errors import ICTDesignError
 from ..parts.assembly import Line, PartType
+from ..precision import COINCIDENT_MM, fmt
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from .connectors import connector, connector_component
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..power.conductors import Conductor
+    from .bends import BendRadii
 
 
 class AssemblyError(ICTDesignError):
@@ -105,24 +111,63 @@ _PROFILE = re.compile(r"^(single|trunk|breakout)-(\d+)c(\d+)p(?:-(\d+)c(\d+)p)?(
 
 @dataclass(frozen=True, slots=True)
 class Profile:
-    """Connectors and positions on each end, as a NetBox cable profile."""
+    """Connectors and positions on each end, as a NetBox cable profile. ``fibers`` is how many
+    fibers the cable has when they don't fill its plugs' positions, as in a cord for parallel
+    optics: eight fibers between two MPO-12 plugs, or from one to two of four fibers each.
+
+    >>> Profile(1, 12, 2, 12, fibers=8).lit("A"), Profile(1, 12, 2, 12, fibers=8).lit("B")
+    ((1, 2, 3, 4, 9, 10, 11, 12), (1, 2, 11, 12))
+    """
 
     a_connectors: int
     a_positions: int
     b_connectors: int
     b_positions: int
+    fibers: int | None = None  # None: every position carries one
 
     def __post_init__(self):
         if min(self.a_connectors, self.a_positions, self.b_connectors, self.b_positions) < 1:
             raise AssemblyError("A cable profile needs at least one connector and position a side.")
+        if self.fibers is not None:
+            self._check_fibers(self.fibers)
+            return
         if self.lanes != self.b_connectors * self.b_positions:
             a = f"{self.a_connectors}C{self.a_positions}P"
             b = f"{self.b_connectors}C{self.b_positions}P"
             raise AssemblyError(f"{a} cannot meet {b}: the lanes differ.")
 
+    def _check_fibers(self, fibers: int) -> None:
+        """Refuse a fiber count the plugs can't share evenly, half on each side of a row."""
+        a, b = self.a_connectors, self.b_connectors
+        if b % a:
+            raise AssemblyError(f"{a} plugs on end A can't split evenly over {b} on end B.")
+        for side, n, positions in (("A", a, self.a_positions), ("B", b, self.b_positions)):
+            if fibers < 1 or fibers % (2 * n):
+                raise AssemblyError(f"{fibers} fibers do not give each of the {n} plug(s) on end "
+                                    f"{side} an even count, half for each direction.")  # fmt: skip
+            if fibers // n > positions:
+                raise AssemblyError(f"{fibers} fibers do not fit the {n} plug(s) of {positions} "
+                                    f"positions on end {side}.")  # fmt: skip
+            if positions > 16:
+                raise AssemblyError(f"A plug of {positions} positions has two rows, and which "
+                                    "ones a part-filled plug uses is not modeled.")  # fmt: skip
+        if fibers == a * self.a_positions == b * self.b_positions:
+            raise AssemblyError(f"{fibers} fibers fill every position: leave the count out.")
+
     @property
     def lanes(self) -> int:
-        return self.a_connectors * self.a_positions
+        return self.fibers or self.a_connectors * self.a_positions
+
+    def lit(self, side: str) -> tuple[int, ...]:
+        """The positions of each plug on end ``A`` or ``B`` that carry a fiber: all of them, or
+        with ``fibers`` the outer ones, half from each end of the row, as parallel optics use
+        them."""
+        n, positions = ((self.a_connectors, self.a_positions) if side == "A"
+                        else (self.b_connectors, self.b_positions))  # fmt: skip
+        half = (self.fibers or 0) // n // 2
+        if not half:
+            return tuple(range(1, positions + 1))
+        return (*range(1, half + 1), *range(positions - half + 1, positions + 1))
 
     @property
     def kind(self) -> str:
@@ -340,7 +385,7 @@ class Conductors:
         self.spec  # noqa: B018 (a known conductor, or a ConductorError)
 
     @property
-    def spec(self):
+    def spec(self) -> Conductor:
         """The ``power.conductors.Conductor``: size, material, stranding and resistance."""
         from ..power.conductors import conductor
 
@@ -454,6 +499,9 @@ class Assembly:
                 raise AssemblyError(f"{who}: power pairs go under a fiber cable's jacket, a "
                                     "hybrid cable; a twisted-pair or coax cable is its own "
                                     "assembly.")  # fmt: skip
+            if self.profile.fibers:
+                raise AssemblyError(f"{who}: a hybrid cable with part-filled plugs is not "
+                                    "modeled yet.")  # fmt: skip
             if len({c.conductor for c in self.power}) != len(self.power):
                 raise AssemblyError(f"{who}: give each power conductor once, with its count.")
             for c in self.power:
@@ -493,6 +541,9 @@ class Assembly:
             return
         for side, end, positions in ends:
             c = connector(end.connector)
+            if self.profile.fibers and c.positions <= 2:
+                raise AssemblyError(f"{who}: only multi-fiber plugs (MPO, MMC) can be part "
+                                    f"filled, and end {side} is {c.name}.")  # fmt: skip
             # Fixed connectors carry their own positions (an LC is one fiber, an SN two);
             # multi-fiber ones (MPO, MMC) come in several counts.
             if c.positions <= 2 and c.positions != positions:
@@ -613,9 +664,21 @@ class Assembly:
     def lanes(self) -> list[Lane]:
         """Each lane from end A to end B, by the profile and the polarity: lanes are counted
         connector by connector, position by position, on both ends; type A keeps the count,
-        type B reverses it, type C swaps each pair."""
+        type B reverses it, type C swaps each pair.
+
+        A cable with fewer fibers than positions (``Profile.fibers``) gives each leg its share of
+        both directions, from the outside of the row in, and applies the polarity leg by leg:
+
+        >>> from ictdesign.cabling.build import parse
+        >>> split = parse("MPO-12/APC/unpinned → 2 × MPO-12/APC/unpinned, OM4, 30 m, type B, "
+        ...               "legs 0.5 m, fibers 8")
+        >>> [(k.a[1], k.b) for k in split.lanes()][:4]
+        [(1, (1, 12)), (2, (1, 11)), (3, (2, 12)), (4, (2, 11))]
+        """
         p = self.profile
         n = p.lanes
+        if p.fibers:
+            return self._part_filled_lanes()
 
         def at(k: int, positions: int) -> tuple[int, int]:
             return k // positions + 1, k % positions + 1
@@ -625,6 +688,24 @@ class Assembly:
             j = {"A": k, "B": n - 1 - k, "C": k ^ 1}[self.polarity]
             out.append(Lane(at(k, p.a_positions), at(j, p.b_positions)))
         return out
+
+    def _part_filled_lanes(self) -> list[Lane]:
+        """``lanes`` where fibers don't fill the plugs, in end A's order."""
+        p = self.profile
+        a_lit, b_lit = p.lit("A"), p.lit("B")
+        legs, half, n = p.b_connectors // p.a_connectors, len(b_lit) // 2, len(b_lit)
+        out = []
+        for a in range(p.a_connectors):
+            for leg in range(legs):
+                cut = leg * half
+                mine = (
+                    *a_lit[cut : cut + half],
+                    *a_lit[len(a_lit) - cut - half : len(a_lit) - cut],
+                )
+                for k, position in enumerate(mine):
+                    j = {"A": k, "B": n - 1 - k, "C": k ^ 1}[self.polarity]
+                    out.append(Lane((a + 1, position), (a * legs + leg + 1, b_lit[j])))
+        return sorted(out, key=lambda lane: lane.a)
 
     def to_netbox(self) -> list[dict]:
         """The NetBox cable fields for the assembly: its ``type``, ``profile`` (where NetBox
@@ -670,7 +751,8 @@ class Assembly:
 def _assembly(r: dict) -> Assembly:
     legs = r.get("legs")
     return Assembly(
-        name=r["name"], type=r["type"], profile=Profile.parse(r["profile"]),
+        name=r["name"], type=r["type"],
+        profile=replace(Profile.parse(r["profile"]), fibers=r.get("fibers")),
         a=End(**r["a"]), b=End(**r["b"]), length=r["length"],
         length_unit=r.get("length_unit", "m"), polarity=r.get("polarity", "A"),
         legs=Legs(**legs) if legs else None, label=r.get("label", ""),
@@ -738,7 +820,7 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
     out = [
         ("Name", asm.name),
         ("Cable type", asm.type),
-        ("Profile", f"{p.slug} ({p.lanes} lanes)"),
+        ("Profile", f"{p.slug} ({p.lanes} {'fibers' if p.fibers else 'lanes'})"),
         ("End A", asm.end_label("A")),
         ("End B", asm.end_label("B")),
         ("Length", f"{asm.length:g} {asm.length_unit}"),
@@ -823,6 +905,8 @@ def bom(items: list[Assembly]) -> list[tuple]:
 BOOT_MM, BODY_MM = 18.0, 14.0
 CABLE_MM = 120.0  # drawn length of the cable, not to scale
 LEG_MM = 46.0
+PAGE_TEXT_MM = 60.0  # ``assembly_pages``: how much narrower than the page notes are set
+NOTE_MM = 120.0  # and no narrower than this
 BEND_MM = 14.0  # where a cord curves into its neighbor at a split
 SLACK_OVER_M = 3.0  # an assembly longer than this is drawn with a slack coil
 SLACK_MAX_LOOPS = 8  # the most loops a slack coil is drawn with, however long the cable
@@ -986,6 +1070,40 @@ def coil_radius(d: Drawing, x0_mm: float, x1_mm: float, y_mm: float, loops: int,
                style="quiet"))  # fmt: skip
 
 
+def spare_width_mm(least_mm: float, width_mm: float | None) -> float:
+    """How much straight cable to add for a drawing ``least_mm`` wide to be ``width_mm`` wide.
+
+    Parameters
+    ----------
+    least_mm
+        The width the drawing takes by itself.
+    width_mm
+        The width asked for; None for its own.
+
+    Returns
+    -------
+    float
+        The length to add, 0 for none.
+
+    Raises
+    ------
+    AssemblyError
+        The width asked for is less than the drawing takes.
+
+    Examples
+    --------
+    >>> spare_width_mm(180.0, 200.0), spare_width_mm(180.0, None)
+    (20.0, 0.0)
+    """
+    if width_mm is None:
+        return 0.0
+    spare_mm = round(width_mm - least_mm, 6)  # its own width leaves nothing over
+    if not spare_mm >= 0:
+        raise AssemblyError(f"This drawing takes at least {ceil(least_mm * 10) / 10:g} mm; "
+                            f"width_mm is {width_mm:g}.")  # fmt: skip
+    return spare_mm
+
+
 RADIUS_STYLES = {
     "radius": Style(stroke=INK, width=0.25),
     "radius-leader": Style(stroke=INK, width=0.25),
@@ -1056,7 +1174,7 @@ def bend_problems(d: Drawing, *, tolerance: float = 0.01) -> list[str]:
         drawn = least_radius_mm(item.points) - float(data["od-mm"]) / 2
         if drawn < need * (1 - tolerance):
             what = item.title or f"A {item.meta.kind or 'run'}"
-            out.append(f"{what} bends to R {drawn:.1f} mm, under its least bend radius of "
+            out.append(f"{what} bends to R {fmt(drawn, 'mm')}, under its least bend radius of "
                        f"R {need:g} mm.")  # fmt: skip
     return out
 
@@ -1088,7 +1206,7 @@ def bend_rule_for(asm: Assembly, *, cord: bool = False) -> str:
     """
     t = asm.type
     if t.startswith(("smf", "mmf")) or t == "aoc":
-        fibers = asm.profile.b_positions if cord else asm.profile.lanes
+        fibers = len(asm.profile.lit("B")) if cord else asm.profile.lanes
         return "fiber-indoor-2-4" if fibers <= 4 else "fiber-indoor"
     if t.startswith("dac"):
         return "twinax-dac"
@@ -1101,7 +1219,7 @@ def bend_rule_for(asm: Assembly, *, cord: bool = False) -> str:
     return "utp-4pair"  # twisted pair, and USB, which bends as a patch cord does
 
 
-def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = False):
+def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = False) -> BendRadii:
     """An assembly's least bend radius at rest and while pulled (``bends.BendRadii``), by its
     cable's rule (``bend_rule_for``) and outside diameter: its own ``cable_od_mm`` where it
     gives one, else the diameter of its ``cable`` type, else ``od_mm`` (as a drawing draws the
@@ -1146,7 +1264,7 @@ def assembly_bend(asm: Assembly, od_mm: float | None = None, *, cord: bool = Fal
     return bend_radii(bend_rule_for(asm, cord=cord), od)
 
 
-def bend_note(asm: Assembly, cable, cords=None) -> str:
+def bend_note(asm: Assembly, cable: BendRadii, cords: BendRadii | None = None) -> str:
     """The note an assembly drawing carries of its least bend radii: the cable's at rest and
     while pulled, and its legs' or cords' where they differ.
 
@@ -1195,7 +1313,8 @@ def bend_note(asm: Assembly, cable, cords=None) -> str:
 
 
 def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
-                     slack_over_m: float | None = SLACK_OVER_M) -> Drawing:  # fmt: skip
+                     slack_over_m: float | None = SLACK_OVER_M,
+                     width_mm: float | None = None) -> Drawing:  # fmt: skip
     """The assembly from the side, cable length not to scale: end A's connectors on the left,
     the cable, and end B's connectors (on legs from the breakout for a breakout) on the right,
     the length dimensioned, and the lane map under it. An assembly with ``power`` (a hybrid
@@ -1212,6 +1331,14 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     more loops the longer it is (``slack_loops``), so a long run reads as long although its
     length is not to scale.
 
+    ``width_mm`` lines drawings up in a table: the drawing is made that wide by lengthening
+    only its straight cable, so plugs, legs, breakouts and the coil keep their size and shape:
+
+    >>> from ictdesign.cabling.build import parse
+    >>> cords = [parse("LC/UPC → LC/UPC, OS2, 30 m"), parse("8P8C → 8P8C, Cat6, 2 m")]
+    >>> [round(assembly_drawing(c, width_mm=400).view[2], 3) for c in cords]
+    [400.0, 400.0]
+
     Parameters
     ----------
     asm
@@ -1220,18 +1347,65 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         ``detailed`` or ``simple``.
     slack_over_m
         The length past which the cable is drawn coiled, 3 m by default; None for no coil.
+    width_mm
+        The drawing's width (its ``view``'s), no less than it takes by itself; None for that.
 
     Returns
     -------
     Drawing
         The assembly drawing.
+
+    Raises
+    ------
+    AssemblyError
+        ``detail`` is neither of the two, or ``width_mm`` is less than the drawing needs.
     """
     if detail not in ("detailed", "simple"):
         raise AssemblyError("detail is detailed or simple.")
     if asm.power:
         from ._hybrid import from_assembly, hybrid_drawing
 
-        return hybrid_drawing(from_assembly(asm), detail, slack_over_m=slack_over_m)
+        return hybrid_drawing(from_assembly(asm), detail, slack_over_m=slack_over_m,
+                              width_mm=width_mm)  # fmt: skip
+    return _assembly_drawing(asm, detail, slack_over_m, width_mm=width_mm)
+
+
+@dataclass
+class _ToScale:
+    """How ``assembly_pages`` has an assembly drawn: its cable at ``scale`` millimeters per
+    meter, no more than ``coil_over_m`` of it drawn out, its notes no wider than ``text_mm``.
+    The drawing sets ``span``, where the cable starts and ends in it, and ``coil``, the part of
+    that its slack coil takes, which no page may cut."""
+
+    scale: float
+    coil_over_m: float
+    text_mm: float
+    span: tuple[float, float] = (0.0, 0.0)
+    coil: tuple[tuple[float, float], ...] = ()
+
+    def cable_mm(self, length_m: float) -> float:
+        """The length to draw the cable."""
+        return min(length_m, self.coil_over_m) * self.scale
+
+    def text_width(self, coil_x: float) -> float:
+        """How wide the notes under the drawing may be: clear of a coil that starts at
+        ``coil_x``, so that a page can end between them, but wide enough to read."""
+        return min(self.text_mm, max(NOTE_MM, coil_x - 14.0))
+
+    def drew(self, x0: float, x1: float, points: Sequence[tuple[float, float]],
+             y: float) -> None:  # fmt: skip
+        """Note the cable drawn along ``points`` from ``x0`` to ``x1``: its coil is what
+        leaves ``y``, the line it runs along."""
+        self.span = (x0, x1)
+        off = [px for px, py in points if abs(py - y) > COINCIDENT_MM]
+        self.coil = ((min(off) - 4.0, max(off) + 4.0),) if off else ()
+
+
+def _assembly_drawing(asm: Assembly, detail: str, slack_over_m: float | None,
+                      to_scale: _ToScale | None = None,
+                      width_mm: float | None = None) -> Drawing:  # fmt: skip
+    """``assembly_drawing`` of an assembly with no power, its cable drawn ``to_scale``
+    or widened to ``width_mm``."""
     loops = slack_loops(asm.length_m, slack_over_m)
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
 
@@ -1301,14 +1475,20 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     leg_mm = max(LEG_MM, s_bend_run_mm(rise_b, rc_leg) + 2) if asm.legs else 0.0
     coil_mm = 2 * rc + 8 + (loops - 1) * max(1.5 * cord_a + 0.8, 0.3 * rc) if loops else 0.0
     cable_mm = max(CABLE_MM, split_a + split_b + coil_mm)
-    note = wrap(bend_note(asm, bend, cords), 2.6, 2 * 22 + len_a + len_b + cable_mm + leg_mm)
+    if to_scale:
+        cable_mm = max(cable_mm, to_scale.cable_mm(asm.length_m))
+    spare_mm = spare_width_mm(2 * 22 + len_a + len_b + cable_mm + leg_mm + 8, width_mm)
+    cable_mm += spare_mm
+    width = 2 * 22 + len_a + len_b + cable_mm + leg_mm
+    coil_x = 22 + len_a + (cable_mm - coil_mm) / 2
+    text_w = min(width, to_scale.text_width(coil_x)) if to_scale else width
+    note = wrap(bend_note(asm, bend, cords), 2.6, text_w)
     total_h = height + 34 + face_h + lane_rows * 5 + 10 + 4.5 * len(note)
     if asm.head:
         from .pulling import _draw_head, head_height_mm, head_styles
 
         total_h += head_height_mm(asm)
         styles |= head_styles()
-    width = 2 * 22 + len_a + len_b + cable_mm + leg_mm
     from .build import describe  # build reads assemblies from here
     from .catalog import part_number
 
@@ -1317,11 +1497,14 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
     title_y = min(-8.0, height / 2 - 2 * rc - 4) if loops else -8.0
     d = Drawing(view=(-4, title_y - 6, width + 8, total_h - title_y + 6), units="mm",
                 stroke=0.35, font=3.0,
-                title=asm.name, desc=f"{line} ({p.slug}). Cable length not to scale"
+                title=asm.name, desc=f"{line} ({p.slug}). "
+                f"{'Cable to scale' if to_scale else 'Cable length not to scale'}"
                 f"{', its slack drawn coiled' if loops else ''}"
                 f"{'; plugs 1:1, bodies schematic' if detailed else ''}.",
                 styles=styles)  # fmt: skip
-    d.add(Text(0, title_y, truncate(asm.name, 4.0, width), 4.0, anchor="start", style="label"))
+    if not to_scale:  # a page has its own title
+        d.add(Text(0, title_y, truncate(asm.name, 4.0, width), 4.0, anchor="start",
+                   style="label"))  # fmt: skip
     mid = height / 2
 
     def simple(x: float, y: float, end: End, k: int, left: bool) -> None:
@@ -1394,7 +1577,12 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         runs.append((((ea, y),) + tuple(s_bend((join_a - bend_a, y), (join_a, mid), rc_cord)),
                      "cable", r_cord, cord_a))  # fmt: skip
     trunk = len(runs)  # the cable itself, which carries the assembly's line and part number
-    runs.append((slack_coil(join_a, join_b, mid, loops, cord_a, rc), "cable",
+    coil_a, coil_b = join_a + spare_mm / 2, join_b - spare_mm / 2  # the coil keeps its shape
+    coil = slack_coil(coil_a, coil_b, mid, loops, cord_a, rc)
+    coiled = ((join_a, mid), *coil[1:-1], (join_b, mid))
+    if to_scale:
+        to_scale.drew(ea, ea + cable_mm, coiled, mid)
+    runs.append((coiled, "cable",
                  bend.installed.radius_mm, cord_a))  # fmt: skip
     for y in ys_b if join_b < xb else ():
         if asm.legs:  # legs fan out from the furcation all the way to their plugs
@@ -1420,7 +1608,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         d.add(Text((join_b + xb) / 2, mid - height / 2 - 3, legs, 2.6, style="quiet"))
     d.add(Dim(xa, height + 6, xb + len_b, height + 6,
               f"{asm.length:g} {asm.length_unit}", -4))  # fmt: skip
-    coil_radius(d, join_a, join_b, mid, loops, cord_a, rc, bend.installed.radius_mm)
+    coil_radius(d, coil_a, coil_b, mid, loops, cord_a, rc, bend.installed.radius_mm)
     y = height + 18
     if detailed:
         y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
@@ -1428,9 +1616,84 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
         d.add(Text(0, y + k * 4.5, text, 2.6, anchor="start", style="quiet"))
     y += 4.5 * len(note)
     if asm.head:
-        y = _draw_head(d, asm, 0, y, width)
-    draw_lane_map(d, asm, 0, y + 2, width)
+        y = _draw_head(d, asm, 0, y, text_w)
+    draw_lane_map(d, asm, 0, y + 2, text_w)
     return d
+
+
+def assembly_pages(asm: Assembly, paper: str = "letter", *, orientation: str = "landscape",
+                   scale: float = 10.0, detail: str = "detailed", title: str = "",
+                   overlap_mm: float = 6.0, coil_over_m: float = 15.0,
+                   sheets: Sequence[str] = ()) -> list[Drawing]:  # fmt: skip
+    """The assembly with its cable drawn at ``scale`` millimeters of paper per meter (10:
+    1:100) and spread over pages of ``paper`` (``draw.paginate``), cut only along plain cable,
+    never through a plug, a leg, a label or a coil. A hybrid cable is drawn the same way.
+
+    A cable longer than ``coil_over_m`` is drawn that long with the rest in its slack coil.
+    Plugs, legs and bends stay 1:1. Each cut is a lettered continuation mark on both pages,
+    naming the other page and how far along the cable it is from end A.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    paper
+        The paper: a ``draw.sheets`` paper's name, ``letter`` or ``tabloid``.
+    orientation
+        ``landscape`` or ``portrait``.
+    scale
+        Millimeters of paper per meter of cable.
+    detail
+        ``detailed`` or ``simple``, as ``assembly_drawing`` takes it.
+    title
+        The title, the assembly's name when empty.
+    overlap_mm
+        How far each page reaches back past the cut it continues from.
+    coil_over_m
+        The length past which the cable is coiled; ``math.inf`` for no coil.
+    sheets
+        The sheet numbers the pages go on in a sheet set, as ``draw.paginate`` takes them.
+
+    Returns
+    -------
+    list of Drawing
+        The pages, each the size of the paper in mm, for ``draw.pdf.pdf_pages``.
+
+    Raises
+    ------
+    PaginateError
+        When the drawing is taller than the page, or an end with its legs is wider.
+    """
+    from ..draw.paginate import page_size, paginate
+
+    if detail not in ("detailed", "simple"):
+        raise AssemblyError("detail is detailed or simple.")
+    if scale <= 0 or coil_over_m <= 0:
+        raise AssemblyError("scale and coil_over_m are more than 0.")
+    fit = _ToScale(scale, coil_over_m, page_size(paper, orientation)[0] - PAGE_TEXT_MM)
+    if asm.power:
+        from ._hybrid import from_assembly, hybrid_drawing
+
+        d = hybrid_drawing(from_assembly(asm), detail, slack_over_m=coil_over_m, to_scale=fit)
+    else:
+        d = _assembly_drawing(asm, detail, coil_over_m, fit)
+    x0, x1 = fit.span
+    drawn_mm = fit.cable_mm(asm.length_m)
+    true = x1 - x0 <= drawn_mm + COINCIDENT_MM  # a short cable is drawn longer, for its bends
+
+    def at(x: float) -> str:
+        if not true:
+            return ""
+        near_a = x < (x0 + x1) / 2  # the coil is in the middle: measure from the nearer end
+        along_m = (x - x0) / scale if near_a else asm.length_m - (x1 - x) / scale
+        return f"{fmt(along_m, 'm')} from end A"
+
+    words = f"Cable 1:{1000 / scale:g}, plugs and bends 1:1" if true else "Cable not to scale"
+    if asm.length_m > coil_over_m:
+        words += f", over {coil_over_m:g} m coiled"
+    return paginate(d, paper, orientation=orientation, at=at, keep=fit.coil,
+                    title=title or asm.name, scale_label=words, overlap_mm=overlap_mm,
+                    anchor="assembly", sheets=sheets)  # fmt: skip
 
 
 def _module_styles() -> dict:
@@ -1493,7 +1756,8 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
         pl = plug(end.connector)
         mag = min(3.0, (face_h - 8) / max(pl.housing_w_mm, pl.housing_h_mm + 1.6))
         face = plug_face(end.connector, positions if pl.ferrule == "mt" else 0,
-                         pins=end.pins, tone=tone_for(asm.type, end.polish))  # fmt: skip
+                         pins=end.pins, tone=tone_for(asm.type, end.polish),
+                         lit=p.lit(name) if p.fibers else ())  # fmt: skip
         d.add(Use(face, translate(x, y + face_h / 2 - 4) @ scale(mag),
                   title=f"End {name} face"))  # fmt: skip
         d.add(Text(x, y + face_h - 6, zoom_label(name, mag), 2.4, style="quiet"))
@@ -1545,8 +1809,9 @@ __all__ = ["AssemblyError",
     "POLISHES",
     "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
     "Polish", "Profile", "PullingHead", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
-    "assembly_drawing", "bom", "breakout_rows", "draw_faces", "draw_lane_map", "power_row",
-    "slack_coil", "slack_loops", "slack_radius_mm", "RADIUS_STYLES", "assembly_bend",
-    "bend_meta", "bend_note", "bend_problems", "bend_rule_for", "coil_radius", "spec",
-    "zoom_label",
+    "assembly_drawing", "assembly_pages", "bom", "breakout_rows", "draw_faces", "draw_lane_map",
+    "power_row",
+    "slack_coil", "slack_loops", "slack_radius_mm", "spare_width_mm", "RADIUS_STYLES",
+    "assembly_bend", "bend_meta", "bend_note", "bend_problems", "bend_rule_for", "coil_radius",
+    "spec", "zoom_label",
 ]  # fmt: skip

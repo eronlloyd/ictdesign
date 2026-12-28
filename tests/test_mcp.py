@@ -112,6 +112,22 @@ def test_a_design_round_trips_through_the_tools():
     assert drawn.structured_content["svg"].startswith("<svg")
 
 
+def test_a_hall_is_planned_and_drawn():
+    async def calls(c):
+        e = (await c.call_tool("hall_example", {})).structured_content
+        hall = {"hall": e["hall"], "rules": e["rules"]}
+        planned = await c.call_tool("hall_plan", {**hall, "svg": True})
+        model = hall["hall"].replace("length_mm = 50000", 'ifc = "secret.ifc"')
+        model = model[: model.index("width_mm = 26000")] + model[model.index("[pods]") :]
+        return planned, await c.call_tool("hall_plan", {**hall, "hall": model})
+
+    planned, model = run(calls)
+    r = planned.structured_content
+    assert r["ok"] and r["finished"] and r["layouts"][0]["goals"]["pods"] == 8
+    assert r["svg"].startswith("<svg")
+    assert model.is_error and "reads no files" in model.content[0].text
+
+
 def test_resources():
     async def calls(c):
         templates = (await c.list_resource_templates()).resource_templates

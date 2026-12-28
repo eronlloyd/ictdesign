@@ -10,6 +10,10 @@ an agent:
 - ``severity``, ``"error"`` for a mistake or ``"warning"`` for advice;
 - ``source``, the standard or data row behind the rule, where there is one.
 
+A check raises an ``errors.ICTDesignError`` only for input it can't read, such as a device type
+that doesn't exist. What it finds in a design it can read, however wrong the design is, comes
+back as problems, and an empty list means it found none.
+
 A module's checks may return a subclass of ``Problem`` that names its kinds and keeps the
 module's own extras (``position_m`` on an OTDR acceptance), but every problem is a
 ``Problem``:
@@ -58,6 +62,15 @@ class Problem:
 
     def __str__(self) -> str:
         return f"{self.severity} ({self.kind}): {self.message}"
+
+
+@dataclass(frozen=True, slots=True)
+class Placed(Problem):
+    """A problem that knows its own place in a layout, in mm: a point (``at_mm``) or an area
+    (``area_mm``)."""
+
+    at_mm: tuple[float, float, float] | None = None
+    area_mm: tuple[tuple[float, float, float], ...] = ()
 
 
 def errors(problems: Iterable[Problem]) -> list[Problem]:

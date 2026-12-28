@@ -19,10 +19,11 @@ An end is ``[count]CODE[positions][polish][pins]``: the count of plugs when more
 connector code; the positions of a multi-fiber (MT) plug; ``U`` UPC, ``A`` APC, ``P`` PC; ``M``
 pinned (male), ``F`` unpinned (female). Then the cable type (``OS2``, ``OM4``, ``C6A``), the
 length and unit, the TIA-568 polarity type and, for a breakout, ``L`` leg length in meters with
-an optional ``S`` stagger. A breakout with different plugs on its legs joins end B's groups
-with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``. A hybrid cable with its breakouts given ends
-with ``F`` fiber leg and ``P`` power leg in meters, once for both ends or end A's then end B's:
-``2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B-F1P3F0.5P2``.
+an optional ``S`` stagger. ``F`` ends the number with the cable's fiber count when its multi-fiber
+plugs are not full: ``MPO12AF-2MPO12AF-OM4-30M-B-L0.5-F8``. A breakout with different plugs on its
+legs joins end B's groups with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``. A hybrid cable with its
+breakouts given ends with ``F`` fiber leg and ``P`` power leg in meters, once for both ends or end
+A's then end B's: ``2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B-F1P3F0.5P2``.
 
 A catalog holds more than cable assemblies. ``[[transceiver]]`` rows name an optic from
 ``optical.transceivers``, ``[[cable]]`` rows are SKU rows by another name (DAC and AOC cables
@@ -65,9 +66,10 @@ import io
 import re
 import tomllib
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
@@ -78,6 +80,7 @@ from ..optical import components, media
 from ..optical.transceivers import Transceiver, transceiver_drawing, transceivers
 from ..parts.joins import JOIN_STYLES, Join, join, join_face, join_open, join_side, joins
 from ..parts.plugs import fiber_positions, plugs, tone_for
+from ..precision import fmt
 from ..problems import Problem as BaseProblem
 from .assemblies import (
     NETBOX_CABLE_TYPES,
@@ -113,6 +116,7 @@ _POLISH: dict[Polish, str] = {"upc": "U", "apc": "A", "pc": "P", "": ""}
 _PINS: dict[Pins, str] = {"pinned": "M", "unpinned": "F", "": ""}
 _END = re.compile(r"^(\d+)?(RJ45|MPO|MMC|LC|SC|SN|F)(\d+)?([UAP])?([MF])?$")
 _LENGTH = re.compile(r"^(\d+(?:\.\d+)?)(KM|CM|MI|FT|IN|M)$")
+_FIBERS = re.compile(r"^F(\d+)$")
 _LEGS = re.compile(r"^L(\d+(?:\.\d+)?)(?:S(\d+(?:\.\d+)?))?$")
 _N = r"(\d+(?:\.\d+)?)"
 _BREAKOUT = re.compile(rf"^F{_N}P{_N}(?:F{_N}P{_N})?$")  # a hybrid's breakouts: A, then B
@@ -306,6 +310,8 @@ def part_number(asm: Assembly) -> str:
     if asm.legs:
         stagger = f"S{_num(asm.legs.stagger_m)}" if asm.legs.stagger_m else ""
         parts.append(f"L{_num(asm.legs.leg_length_m)}{stagger}")
+    if p.fibers:
+        parts.append(f"F{p.fibers}")
     if asm.breakouts:
         parts.append(breakout_code(asm.breakouts))
     return "-".join(parts)
@@ -354,7 +360,7 @@ def _name(asm: Assembly) -> str:
     return f"{ends} {kind}, {media_code(asm.type)}, {_num(asm.length)} {asm.length_unit}"
 
 
-def from_part_number(pn: str, **extra) -> Assembly:
+def from_part_number(pn: str, **extra: Any) -> Assembly:
     """The assembly a part number describes. ``extra`` sets the fields a part number does not
     carry: ``name`` (generated when left out), ``label``, ``color``, ``cable``.
 
@@ -378,8 +384,13 @@ def from_part_number(pn: str, **extra) -> Assembly:
         from ._hybrid import from_part_number as hybrid
 
         return as_assembly(hybrid(pn, **extra))
+    fibers = None
+    if len(tokens) in (6, 7) and (fm := _FIBERS.match(tokens[-1])):
+        fibers = int(fm.group(1))
+        tokens = tokens[:-1]
     if len(tokens) not in (5, 6):
-        raise CatalogError(f"{pn}: a part number is END-END-MEDIA-LENGTH-POLARITY[-LEGS].")
+        raise CatalogError(f"{pn}: a part number is END-END-MEDIA-LENGTH-POLARITY[-LEGS]"
+                           "[-FIBERS].")  # fmt: skip
     a, na, pa = _parse_end(tokens[0], pn)
     groups = [_parse_end(t, pn) for t in tokens[1].split("+")]
     b, nb, pb = groups[0]
@@ -403,7 +414,7 @@ def from_part_number(pn: str, **extra) -> Assembly:
         legs = Legs(float(lm.group(1)), float(lm.group(2) or 0))
     asm = Assembly(
         name=extra.get("name", ""), part_number=pn.strip().upper(),  # for any error's subject
-        type=_MEDIA[tokens[2]], profile=Profile(na, pa, nb, pb), a=a, b=b,
+        type=_MEDIA[tokens[2]], profile=Profile(na, pa, nb, pb, fibers), a=a, b=b,
         length=_number(m.group(1)), length_unit=m.group(2).lower(), polarity=tokens[4],
         legs=legs, label=extra.get("label", ""), color=extra.get("color", ""),
         cable=extra.get("cable", ""), b_mixed=mixed,
@@ -816,7 +827,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
 
 
 @keywords("catalog")
-def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel:
+def channel(items: Iterable[str], name: str = "", *, catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug or a join slug (``lc-adapter``). A hybrid
     cable goes in by its own part number; ``unit fiber, PART NUMBER`` is deprecated and
@@ -906,7 +917,8 @@ def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[t
         out.append(
             (
                 "Insertion loss, per mated pair",
-                f"≤ {g.max_db:.2f} dB, mean ≤ {g.mean_db:.2f} dB (grade {g.grade})",
+                f"≤ {fmt(g.max_db, 'max_db')}, mean ≤ {fmt(g.mean_db, 'mean_db')} (grade "
+                f"{g.grade})",
             )
         )
         for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
@@ -1355,8 +1367,8 @@ def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1"
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Parts", kit_bom(kit))
     y = _table(d, tx, y, TABLE_W, "Channel", [("Length", f"{ch.length_m:g} m")])
     for nm in kit.wavelengths_nm:
-        rows = [(r.what, f"{r.db:.2f} dB") for r in ch.loss(nm)]
-        rows.append(("Total, at most", f"{ch.total_loss(nm):.2f} dB"))
+        rows = [(r.what, fmt(r.db, "loss_db")) for r in ch.loss(nm)]
+        rows.append(("Total, at most", fmt(ch.total_loss(nm), "loss_db")))
         y = _table(d, tx, y, TABLE_W, f"Loss at {nm} nm (TIA-568.3 maxima)", rows)
     _title_block(d, w, h, cat, kit.name, kit.part_number, sheet)
     return d

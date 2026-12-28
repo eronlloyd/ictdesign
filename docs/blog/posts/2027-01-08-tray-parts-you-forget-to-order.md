@@ -74,7 +74,7 @@ And what holds them up and joins them:
 >>> for q, unit, slug, name, level in bom(lay, levels=("accessory", "hardware")):
 ...     print(f"{q:>5.4g} {unit:<4} {name}")
    23 each Splice plate kit (two plates)
-12.74 m    Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
+15.24 m    Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
 47.58 m    Threaded rod, 3/8 in
    48 each Hold-down clip (tray to support)
   184 each Splice bolt, nut and washer

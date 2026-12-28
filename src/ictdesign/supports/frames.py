@@ -8,18 +8,18 @@ holds every member its rod passes through, so one pair of rods carries every tie
 >>> [m.name for m in t.members], [h.name for h in t.hangers]
 (['tier-1', 'tier-2'], ['rod-1', 'rod-2'])
 >>> [(at, h.name) for at, h in t.hung_on("tier-2")]
-[(30, 'rod-1'), (720, 'rod-2')]
+[(30, 'rod-1'), (824, 'rod-2')]
 
 ``cut_list`` is what to cut, and ``parts.assembly.bom`` counts a frame like any assembly:
 
 >>> for row in cut_list([t]):
 ...     print(row)
-(2, 'Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted', 750)
+(2, 'Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted', 854)
 (2, 'Threaded rod, 3/8 in', 1392)
 >>> from ictdesign.parts.assembly import Occurrence, bom
 >>> for qty, unit, _, name, _ in bom([Occurrence("support:T1", t)]):
 ...     print(qty, unit, name)
-1.5 m Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
+1.708 m Strut channel, 1-5/8 x 1-5/8 in, 12 gauge, slotted
 2.7826 m Threaded rod, 3/8 in
 2 each Beam clamp, 3/8 in rod
 8 each Hex nut, 3/8 in
@@ -44,7 +44,7 @@ from .strut import Profile, SupportError, anchor, hole_factor, nut, profile, rod
 __all__ = ["Member", "Hanger", "Joint", "Seat", "Frame", "Tier", "trapeze", "cut_list"]
 
 _TOL_MM = 1.0  # how far off a member's axis a rod still passes through it
-OVERHANG_MM = 75.0  # a trapeze strut past each side of what it carries
+OVERHANG_MM = 127.0  # a trapeze strut past each side of what it carries: 5 in (trapeze-width)
 INSET_MM = 30.0  # a trapeze rod from its strut's end
 ROD_TAIL_MM = 50.0  # rod below the lowest strut's underside, for its nut and washer
 Point = tuple[float, float]
@@ -309,8 +309,11 @@ class Tier:
 
 def trapeze(name: str, tiers: Sequence[Tier], top_mm: float, *, profile: str = "41x41-12ga",
             hole: str = "slotted", size: str = "3/8", anchor: str = "beam-clamp",
-            braced: bool = False) -> Frame:  # fmt: skip
+            braced: bool = False, inner_rods_mm: Sequence[float] = (),
+            tier_profiles: Sequence[str] = ()) -> Frame:  # fmt: skip
     """A trapeze: a strut under each tier on one pair of rods, centered on the origin along x.
+    A wide or heavy one may take more rods between the two, and a different strut on some
+    tiers: fiberglass, which doesn't conduct, or two back to back.
 
     Parameters
     ----------
@@ -324,22 +327,34 @@ def trapeze(name: str, tiers: Sequence[Tier], top_mm: float, *, profile: str = "
         The struts' channel and hole pattern, the rods' size, and what holds them.
     braced
         The struts are held sideways all along.
+    inner_rods_mm
+        How far from the middle each rod between the outer two is: in a gap between the trays.
+    tier_profiles
+        The channel of each tier from the top, in place of ``profile``; the tiers past the last
+        one given take ``profile``.
 
     Returns
     -------
     Frame
-        The frame, its struts ``tier-1``, ``tier-2`` from the top and its rods ``rod-1`` and
-        ``rod-2``.
+        The frame, its struts ``tier-1``, ``tier-2`` from the top and its rods ``rod-1``,
+        ``rod-2`` from the start of the struts.
     """
     if not tiers:
         raise SupportError(f"{name}: a trapeze needs at least one tier.")
+    if len(tier_profiles) > len(tiers):
+        raise SupportError(f"{name}: {len(tier_profiles)} tier profiles for {len(tiers)} tiers.")
     half = max(t.width_mm for t in tiers) / 2 + OVERHANG_MM
     levels = sorted(tiers, key=lambda t: -t.z_mm)
-    members = tuple(Member(f"tier-{i}", (-half, 0), (half, 0), t.z_mm, profile, hole, braced)
+    made_of = [*tier_profiles, *[profile] * (len(tiers) - len(tier_profiles))]
+    members = tuple(Member(f"tier-{i}", (-half, 0), (half, 0), t.z_mm, made_of[i - 1], hole, braced)
                     for i, t in enumerate(levels, 1))  # fmt: skip
     bottom = members[-1].underside_mm - ROD_TAIL_MM
+    reach = half - INSET_MM
+    if any(abs(x) >= reach for x in inner_rods_mm):
+        raise SupportError(f"{name}: an inner rod must be between the outer two.")
+    places = [-reach, *sorted(inner_rods_mm), reach]
     hangers = tuple(Hanger(f"rod-{i}", x, 0, top_mm, bottom, size, anchor)
-                    for i, x in enumerate((-half + INSET_MM, half - INSET_MM), 1))  # fmt: skip
+                    for i, x in enumerate(places, 1))  # fmt: skip
     return Frame(name, members, hangers)
 
 

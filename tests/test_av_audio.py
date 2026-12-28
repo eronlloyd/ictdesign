@@ -18,8 +18,9 @@ from ictdesign.av.audio import (
     spl_db,
     target,
 )
-from ictdesign.av.rooms import Room
+from ictdesign.av.rooms import Opening, Room
 from ictdesign.av.seating import arrange
+from ictdesign.draw import to_svg
 from ictdesign.spaces.floor import rect
 
 
@@ -96,3 +97,12 @@ def test_coverage_at_seats_and_the_plot():
     assert d.title == "Lecture: loudspeaker coverage"
     with pytest.raises(AudioError):
         coverage(r, [])
+
+
+def test_the_coverage_plot_swings_the_door():
+    door = Opening(3, 915, 2135, offset_mm=800, hinge="start", swing="in")
+    r = Room("Training", rect(0, 0, 9000, 9000), type="training", seats=12, openings=(door,))
+    placed = layout(r, speaker("ceiling-8in"))
+    d = coverage_plot(coverage(r, placed), placed)
+    assert "spaces/doors" in [layer for _, _, layer in d.walk()]
+    assert "Arc: door swing." in to_svg(d)

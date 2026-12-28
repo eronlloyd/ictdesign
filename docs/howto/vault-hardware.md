@@ -1,5 +1,6 @@
 ---
 index: 318
+group: "Outside plant"
 summary: "cable racks, arms, saddles, anchors and closure brackets on a maintenance hole's wall, racked for the cables through it, checked, drawn in elevation and section, and counted for a site."
 ---
 

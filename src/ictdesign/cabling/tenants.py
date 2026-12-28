@@ -49,7 +49,7 @@ import io
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import ceil, dist
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ..data import by_slug
 from ..draw import Drawing, Polyline, Rect, Style, Text
@@ -404,7 +404,9 @@ def check(layout: Layout, connections: Sequence[Connection] | None = None) -> li
     return out
 
 
-def plan(layout: Layout, connections: Sequence[Connection] | None = None, **options) -> Drawing:
+def plan(
+    layout: Layout, connections: Sequence[Connection] | None = None, **options: Any
+) -> Drawing:
     """The floor plan with each tenant's demarcation point and the way to it.
 
     Parameters

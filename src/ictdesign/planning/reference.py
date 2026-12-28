@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 
 __all__ = ["CLASSES", "PlanningError", "AvailabilityClass", "System", "Default",
            "availability_class", "availability_classes", "system", "systems", "default",
@@ -161,3 +162,8 @@ def default(slug: str) -> Default:
     if found is None:
         raise KeyError(f"No planning default “{slug}” in data/planning.toml.")
     return found
+
+
+def _kw(load_kw: float) -> str:
+    """A load in whole kW with its thousands grouped, as a plan states it."""
+    return fmt(load_kw, "load_kw", places=0, commas=True)

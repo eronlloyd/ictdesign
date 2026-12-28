@@ -23,6 +23,7 @@ from __future__ import annotations
 import datetime as _dt
 import os
 from dataclasses import replace
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
@@ -39,6 +40,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Plant
     from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout
+    from ..spaces.raised_floor import RaisedFloor
+    from ..spaces.raised_floor_bonding import BondingGrid
 
 __all__ = ["to_ifc", "write_ifc", "model_to_ifc", "CREDIT", "header_time"]
 
@@ -485,7 +488,7 @@ def _circle(r: float, cy: float, cz: float, n: int = 16):
              round(cz + r * math.sin(2 * math.pi * k / n), 3) + 0.0) for k in range(n)]  # fmt: skip
 
 
-def _extrude(outer, holes, lift):
+def _extrude(outer: Any, holes: Any, lift: Any) -> tuple[list[Any], list[Any]]:
     """Points and faces of a planar outline (with holes) swept straight by ``lift``: a
     function of a 2D point and a distance to a 3D point. Faces face outward. A point repeated
     in a row is dropped: it would make an empty side face and a shell that is not closed; so
@@ -493,7 +496,8 @@ def _extrude(outer, holes, lift):
     outer = _ccw(_distinct(outer))
     holes = [list(reversed(_ccw(h))) for h in map(_distinct, holes) if len(h) >= 3]
     loops = [outer] + holes
-    pts, idx = [], []
+    pts: list[Any] = []
+    idx = []
     for loop in loops:
         base = len(pts)
         pts += [lift(p, 0.0) for p in loop] + [lift(p, 1.0) for p in loop]
@@ -558,8 +562,15 @@ def _mesh(g: Geometry):
     raise ICTDesignError(f"Unknown geometry {g.kind}")  # pragma: no cover
 
 
-def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization: str = "",
-                 notice: str = "", style: StyleSheet | None = None):  # fmt: skip
+def model_to_ifc(
+    model: IfcModel,
+    *,
+    issued: datetime | date | str | None = None,
+    author: str = "",
+    organization: str = "",
+    notice: str = "",
+    style: StyleSheet | None = None,
+) -> Any:
     """An ``ifcopenshell.file`` of an ``IfcModel``.
 
     Parameters
@@ -588,14 +599,30 @@ def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization
     ifcopenshell = require_ifcopenshell()
     # a model knows no more which wall an opening cuts, and one that cuts nothing is not valid IFC
     solid = [e for e in model.elements if e.ifc_class != "IfcOpeningElement"]
-    w = _Writer(replace(model, elements=solid), ifcopenshell, style)
+    # a part of something that ``added_parts`` left out stands in the story
+    there = {e.key for e in (*solid, *model.spaces)}
+    solid, spaces = ([replace(e, parent="") if e.parent and e.parent not in there else e
+                      for e in x] for x in (solid, model.spaces))  # fmt: skip
+    w = _Writer(replace(model, elements=solid, spaces=spaces), ifcopenshell, style)
     return w.write(issued, author, organization or CREDIT, notice, __version__, ifcopenshell)
 
 
-def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_ADD2",
-           project: str = "", site: str = "", building: str = "", issued=None,
-           author: str = "", organization: str = "", notice: str = "",
-           style: StyleSheet | None = None):  # fmt: skip
+def to_ifc(
+    layout: Layout,
+    plant: Plant | None = None,
+    *,
+    schema: str = "IFC4X3_ADD2",
+    project: str = "",
+    site: str = "",
+    building: str = "",
+    issued: datetime | date | str | None = None,
+    author: str = "",
+    organization: str = "",
+    notice: str = "",
+    style: StyleSheet | None = None,
+    raised_floor: RaisedFloor | None = None,
+    bonding_grid: BondingGrid | None = None,
+) -> Any:
     """The IFC model of a layout and its plant, as an ``ifcopenshell.file``.
 
     Parameters
@@ -623,19 +650,25 @@ def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_
     style
         A style sheet whose styles' ``material`` give the surface styles their colors
         (``draw.styles.material_of``); None keeps the library's colors (``model.STYLES``).
+    raised_floor
+        The raised floor under it (``spaces.raised_floor``), as its panels, pedestals and stringers
+        (``ifc.raised``); that of ``bonding_grid`` when left out.
+    bonding_grid
+        The bonding grid under that floor (``spaces.raised_floor_bonding``).
 
     Returns
     -------
     object
         The ``ifcopenshell.file``.
     """
-    m = ifc_model(layout, plant, schema=schema, project=project, site=site, building=building)
+    m = ifc_model(layout, plant, schema=schema, project=project, site=site, building=building,
+                  raised_floor=raised_floor, bonding_grid=bonding_grid)  # fmt: skip
     return model_to_ifc(m, issued=issued, author=author, organization=organization,
                         notice=notice, style=style)  # fmt: skip
 
 
 @keywords("plant")
-def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw) -> None:
+def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw: Any) -> None:
     """Write the IFC model of a layout and its plant to ``path`` (an ``.ifc`` file); the
     keywords are ``to_ifc``'s. The header names the file.
 

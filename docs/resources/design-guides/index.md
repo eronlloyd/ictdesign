@@ -78,6 +78,42 @@ hubs](pon-neighborhood/images/network-levels.svg)](pon-neighborhood/index.md)
 - [Cables, cords and their catalog](pon-neighborhood/cabling.md), with a PDF to download.
 - [From one neighborhood to a town](pon-neighborhood/scaling.md).
 
+### [Designing with cable tray](cable-tray/index.md)
+
+Ladder, basket and solid tray: what each is for, how to choose, size and hang it, and one floor that uses
+all three.
+
+[![A ladder, a basket, a ventilated trough and a solid tray side by
+side](cable-tray/images/four-trays.svg)](cable-tray/index.md)
+
+- [Cable tray fundamentals](cable-tray/fundamentals.md), then [ladder](cable-tray/ladder.md),
+  [basket](cable-tray/basket.md), and [solid and ventilated trough](cable-tray/solid.md).
+- [Choosing a tray](cable-tray/choosing.md), [fill and load](cable-tray/sizing.md), and [supports
+  and working room](cable-tray/details.md).
+- The route: [planning](cable-tray/planning.md), [turns and obstacles](cable-tray/turns.md),
+  [elevations](cable-tray/elevations.md), [widths and crossings](cable-tray/widths.md), and
+  [risers between floors](cable-tray/risers.md).
+- The parts: [every fitting](cable-tray/fittings.md), [waterfalls and cable
+  bridges](cable-tray/waterfalls.md), [covers and dividers](cable-tray/accessories.md), [splicing
+  and bonding](cable-tray/splicing.md), [firestop](cable-tray/penetrations.md), and [weight limits
+  and how trays fail](cable-tray/strength.md).
+- Two designs: [one floor, three trays](cable-tray/worked-design.md), and [a full route with every
+  move](cable-tray/full-route.md).
+
+### [Power and cooling for a dense hall](power-cooling/index.md)
+
+A hall of liquid-cooled racks, from its load to a layout that can be powered and cooled, and what the
+cooling units cost, counted in pods.
+
+[![One rack's energy: power in through a busway, heat out by liquid and by
+air](power-cooling/images/energy-path.svg)](power-cooling/index.md)
+
+- [Power and cooling fundamentals](power-cooling/fundamentals.md) and [the load](power-cooling/load.md).
+- [Busways over a row](power-cooling/busways.md) and [how many cooling
+  units](power-cooling/cooling-units.md).
+- [The price of cooling, in pods](power-cooling/price-in-pods.md): eight pods fit, and five or six can be
+  cooled.
+
 ## Which page do you need?
 
 | You want to | Read |

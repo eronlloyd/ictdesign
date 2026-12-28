@@ -33,10 +33,11 @@ from .lines import LineError
 from .problems import Problem, as_dict
 
 __all__ = [
-    "EDITS", "MAX_FILE_CHARS", "MAX_ITEMS", "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES",
+    "EDITS", "MAX_FILE_CHARS", "MAX_HALL_M", "MAX_HALL_RACKS", "MAX_ITEMS", "MAX_SECONDS",
+    "MAX_TEXT_CHARS", "RENDERS", "TABLES",
     "ApiError",
     "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_drawing",
-    "design_from_text",
+    "design_from_text", "hall_example", "hall_plan",
     "ip_check", "ip_plan", "lookup", "power_budget", "rack", "render", "rules", "RULES",
 ]  # fmt: skip
 
@@ -786,6 +787,144 @@ def ip_check(subnets: list[dict], parent: str = "") -> dict:
     except (ValueError, TypeError) as e:
         return _failed(e)
     return _result(found, subnets=[_subnet_dict(s) for s in given])
+
+
+# --- hall plans --------------------------------------------------------------------------------
+
+MAX_HALL_M = 150  # the longest side of a hall to plan in one call
+MAX_HALL_RACKS = 800  # the most cabinets a plan is drawn for in one call
+MAX_MOVE_M2 = 3_000  # the largest room whose estimated columns are moved to fit more pods
+SEARCH_SECONDS = 15.0  # how long a hall's search may go on; the rest of the call takes what is left
+
+
+def hall_example() -> dict:
+    """A small made-up hall to change and give to ``hall_plan``.
+
+    Returns
+    -------
+    dict
+        ``hall``, the text of its hall file, and ``rules``, the text of its rule file. Comments
+        in both say what each part is.
+
+    Examples
+    --------
+    >>> hall_example()["hall"].splitlines()[4]
+    'format = "ictdesign.hall-layout"'
+    """
+    from .planning.floor.hall_file import example_texts
+
+    hall, rules = example_texts()
+    return _result([], hall=hall, rules=rules)
+
+
+def hall_plan(hall: str, rules: str, svg: bool = False) -> dict:
+    """The best layouts of a data hall: pods, MDAs, trays and corridors fitted around its columns
+    and doors, under a rule file (``planning.floor.search``). ``hall_example`` gives a hall and its
+    rules to start from.
+
+    It reads no files, so the hall's own text has the room's size, columns and doors, and not a
+    building model. For a model, a large hall or advice on which rule to change, use the command
+    ``ictutils hall-plan``.
+
+    Parameters
+    ----------
+    hall
+        The hall, as TOML (``planning.floor.hall_file``).
+    rules
+        What a layout must meet and what makes one better, as TOML (``planning.floor.rules``).
+    svg
+        Whether to draw the best layout too.
+
+    Returns
+    -------
+    dict
+        The layouts, best first, with what each goal and limit measures; the most pods the room
+        could hold; how many plans broke each limit; notes on the best layout; and whether the
+        search ``finished`` in its time. A hall that can't be read, or no layout that meets the
+        rules, is a problem.
+
+    Examples
+    --------
+    >>> e = hall_example()
+    >>> r = hall_plan(e["hall"].replace("sus = 8", "sus = 80"), e["rules"])
+    >>> r["ok"], r["problems"][0]["message"][:27]
+    (False, "The room can't hold a pod: ")
+    """
+    from time import monotonic
+
+    from .geometry.plan import polygon_area
+    from .planning.floor.hall_file import loads
+    from .planning.floor.hall_results import finish, plan, results
+    from .planning.floor.rules import loads as rules_from
+    from .planning.floor.search import search
+    from .precision import fmt
+
+    hall, rules = _text(hall, "hall"), _text(rules, "rules")
+    try:
+        file = loads(hall)
+        room = file.room
+        if room.ifc:
+            raise ApiError(
+                "This call reads no files, so it can't open a building model (room.ifc): give "
+                "the room's size, columns and doors, or use ictutils hall-plan."
+            )
+        if file.fabric_maps:
+            raise ApiError(
+                "This call reads no files, so it can't open fabric maps: put their assemblies and "
+                "cables in the hall's own text, each cable with its fabric, or use ictutils "
+                "hall-plan."
+            )
+        sides = [[p[k] for p in room.corners] for k in (0, 1)]
+        longest_m = max(max(s) - min(s) for s in sides) / 1000
+        if not longest_m <= MAX_HALL_M:
+            raise ApiError(f"The hall is {longest_m:g} m long; the limit is {MAX_HALL_M} m. "
+                           "Use ictutils hall-plan for a larger one.")  # fmt: skip
+        area_m2 = polygon_area(room.corners) / 1e6
+        if room.column_grid and room.column_grid.move and area_m2 > MAX_MOVE_M2:
+            size = fmt(area_m2, "area_m2", commas=True, places=0)
+            raise ApiError(f"room.column_grid: moving the columns of a room of {size} takes too "
+                           f"long here; the limit is {MAX_MOVE_M2:,} m². Leave move out, or use "
+                           "ictutils hall-plan.")  # fmt: skip
+        if room.column_grid and longest_m * 1000 / room.column_grid.longest_span_mm > 50:
+            raise ApiError("room.column_grid: the longest span leaves more than 50 columns in a "
+                           "line: give a longer one.")  # fmt: skip
+        _items([*room.column, *room.door], "The columns and doors")
+        _items(list(file.cable), "cable")
+        _items(list(file.scenario), "scenario")
+        _items(list(file.area), "area")
+        by = rules_from(rules)
+        until = monotonic() + SEARCH_SECONDS
+        found = search(**file.request(by), stop=lambda: monotonic() > until)
+        made = finish(file, found.designs, by)
+        said = results(file, by, found, made)
+    except ApiError:
+        raise
+    except (ICTDesignError, ValueError) as e:
+        return _failed(e)
+    wrong: list = []
+    if not found.finished and not found.designs:
+        wrong.append(f"The search found no layout in the {SEARCH_SECONDS:g} s it has here: use "
+                     "ictutils hall-plan, or plan a part of the hall.")  # fmt: skip
+    elif not found.finished:
+        wrong.append(Problem("search", f"The search stopped after {SEARCH_SECONDS:g} s, with "
+                             f"{found.done} of {found.total} starts done: ictutils hall-plan "
+                             "searches them all.", severity="warning"))  # fmt: skip
+    elif not found.designs:
+        wrong.append(f"No layout found meets every limit. {found.reason}".rstrip())
+    if svg and found.designs:
+        racks = len(made[0].layout.racks)
+        if racks > MAX_HALL_RACKS:
+            wrong.append(Problem("drawing", f"The best layout has {racks:,} cabinets, and a call "
+                                 f"draws {MAX_HALL_RACKS:,} at most: ictutils hall-plan draws it.",
+                                 severity="warning"))  # fmt: skip
+        else:
+            from .draw.svg import to_svg
+
+            said["svg"] = to_svg(plan(file, made[0].design, made[0]), standalone=True)
+            if len(said["svg"]) > MAX_SVG_CHARS:
+                raise ApiError(f"The drawing is {len(said['svg']):,} characters, past "
+                               f"{MAX_SVG_CHARS:,}: leave svg out.")  # fmt: skip
+    return _result(wrong, finished=found.finished, **_clean(said))
 
 
 # --- drawings ----------------------------------------------------------------------------------

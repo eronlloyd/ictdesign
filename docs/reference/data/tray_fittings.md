@@ -7,7 +7,8 @@ The kinds of fitting and accessory that pathways.components cuts a pathway into,
 slug: the `kind` of each Component, the predefined type it is written as in IFC
 (ictdesign.ifc), and its label in plans and schedules. `plane` is the plane a fitting turns
 in (horizontal or vertical), `arms` how many runs it joins, `angles_deg` the angles makers
-commonly offer (components builds 90 degree vertical bends; other angles are pending), and
+commonly offer (components builds a change of level with 90 degree vertical bends, or an
+offset at one of the vertical bends' smaller angles where the levels are too close), and
 `carriers` the carriers it applies to. Generic names only. Typical values that a project
 should confirm against the product it buys (needs validation, pending).
 ```
@@ -18,16 +19,16 @@ should confirm against the product it buys (needs validation, pending).
 
 | `slug` | `label` | `plane` | `arms` | `angles_deg` | `ifc` | `carriers` | Source |
 |---|---|---|---|---|---|---|---|
-| bend | Horizontal bend | horizontal | 2 | [30, 45, 60, 90] | BEND | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [1] |
-| tee | Horizontal tee | horizontal | 3 | [90] | TEE | [ladder, ventilated, solid, basket, channel, runway, wireway] | [2] |
-| cross | Horizontal cross | horizontal | 4 | [90] | CROSS | [ladder, ventilated, solid, basket, channel, runway, wireway] | [3] |
-| connector | Splice connector | horizontal | 2 | [0] | CONNECTOR | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [4] |
-| reducer | Reducer | horizontal | 2 | [0] | REDUCER | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit] | [5] |
-| vertical-outside-bend | Vertical outside bend | vertical | 2 | [30, 45, 60, 90] | BEND | [ladder, ventilated, solid, basket, channel, runway, wireway] | [6] |
-| vertical-inside-bend | Vertical inside bend | vertical | 2 | [30, 45, 60, 90] | BEND | [ladder, ventilated, solid, basket, channel, runway, wireway] | [7] |
-| vertical-tee | Vertical tee | vertical | 3 | [90] | TEE | [ladder, ventilated, solid, basket, channel, runway, wireway] | [8] |
-| riser | Riser (vertical straight section) | vertical | 2 | [90] | SEGMENT | [ladder, ventilated, solid, basket, channel, runway, wireway] | [9] |
-| waterfall | Waterfall (drop-out) | vertical | 1 | [90] | TRANSITION | [ladder, ventilated, solid, basket, channel, runway] | [10] |
+| bend | Horizontal bend | horizontal | 2 | [30, 45, 60, 90] | BEND | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [1] |
+| tee | Horizontal tee | horizontal | 3 | [90] | TEE | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [2] |
+| cross | Horizontal cross | horizontal | 4 | [90] | CROSS | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [3] |
+| connector | Splice connector | horizontal | 2 | [0] | CONNECTOR | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [4] |
+| reducer | Reducer | horizontal | 2 | [0] | REDUCER | [ladder, ventilated, solid, basket, channel, runway, wireway, conduit, raceway] | [5] |
+| vertical-outside-bend | Vertical outside bend | vertical | 2 | [30, 45, 60, 90] | BEND | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [6] |
+| vertical-inside-bend | Vertical inside bend | vertical | 2 | [30, 45, 60, 90] | BEND | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [7] |
+| vertical-tee | Vertical tee | vertical | 3 | [90] | TEE | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [8] |
+| riser | Riser (vertical straight section) | vertical | 2 | [90] | SEGMENT | [ladder, ventilated, solid, basket, channel, runway, wireway, raceway] | [9] |
+| waterfall | Waterfall (drop-out) | vertical | 1 | [90] | TRANSITION | [ladder, ventilated, solid, basket, channel, runway, raceway] | [10] |
 
 **Sources**
 

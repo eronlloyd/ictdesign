@@ -1,11 +1,12 @@
 """The JSON API (#58): plain data in and out, problems an agent can act on, inputs capped."""
 
 import doctest
+import io
 import json
 
 import pytest
 
-from ictdesign import api
+from ictdesign import api, cli
 
 RACK = (
     "rack A01, generic-cabinet-42u-600x1070\nU42 PP-A01-1, patch-panel-24-1u\nU40 SW, switch-48-1u"
@@ -96,6 +97,59 @@ def test_renders():
     assert not r["ok"] and "svg" not in r and r["problems"][0]["kind"] == "line"
     with pytest.raises(api.ApiError, match="the drawings are"):
         api.render("hall", RACK)
+
+
+@pytest.fixture
+def hall():
+    return api.hall_example()
+
+
+def test_a_hall_plan_says_what_the_command_says(hall, tmp_path):
+    from ictdesign.planning.floor.hall_file import write_example
+
+    path, _ = write_example(tmp_path / "hall")
+    out = io.StringIO()
+    assert cli.main(["hall-plan", str(path), "--json", "--quiet"], out=out) == 0
+    said, r = json.loads(out.getvalue()), api.hall_plan(hall["hall"], hall["rules"])
+    assert (r["ok"], r["finished"], r["problems"]) == (True, True, [])
+    assert "svg" not in r
+    for key in ("layouts", "notes", "most_pods_possible", "plans_broken", "search"):
+        assert r[key] == said[key], key
+
+
+def test_a_hall_plan_reads_no_files(hall, tmp_path):
+    rules = tmp_path / "rules.toml"
+    rules.write_text(hall["rules"])
+    elsewhere = hall["hall"].replace('"rules.toml"', json.dumps(str(rules)), 1)
+    r = api.hall_plan(elsewhere, "")  # the rules are those sent, not the file's
+    assert not r["ok"]
+    r = api.hall_plan(hall["hall"], f"extends = {json.dumps(str(rules))}\n")
+    assert "extend a file" in r["problems"][0]["message"]
+
+
+def test_a_hall_plan_that_cannot_be_says_why(hall):
+    r = api.hall_plan(hall["hall"].replace("width_mm = 26000", "width_mm = 3000", 1), hall["rules"])
+    assert not r["ok"]
+    assert "can't hold a pod" in r["problems"][0]["message"]
+    r = api.hall_plan(hall["hall"].replace("[pods]", "[pots]"), hall["rules"])
+    assert "pots" in r["problems"][0]["message"]
+    with pytest.raises(api.ApiError, match="limit is 150 m"):
+        api.hall_plan(hall["hall"].replace("50000", "150001"), hall["rules"])
+
+
+def test_a_hall_plan_keeps_to_its_time(hall, monkeypatch):
+    monkeypatch.setattr(api, "SEARCH_SECONDS", 0)
+    r = api.hall_plan(hall["hall"], hall["rules"])
+    assert (r["ok"], r["finished"], r["layouts"]) == (False, False, [])
+    assert "ictutils hall-plan" in r["problems"][0]["message"]
+
+
+def test_a_large_plan_is_not_drawn(hall, monkeypatch):
+    monkeypatch.setattr(api, "MAX_HALL_RACKS", 10)
+    r = api.hall_plan(hall["hall"], hall["rules"], svg=True)
+    assert r["ok"]
+    assert "svg" not in r
+    assert r["problems"][0]["severity"] == "warning"
 
 
 def test_inputs_are_capped():

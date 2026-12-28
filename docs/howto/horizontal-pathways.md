@@ -1,5 +1,6 @@
 ---
 index: 160
+group: "Pathways"
 summary: "conduit drops checked for fill, the smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes."
 ---
 

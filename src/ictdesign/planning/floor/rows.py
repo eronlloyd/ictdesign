@@ -41,6 +41,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
+from functools import cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
@@ -48,6 +49,7 @@ from ...geometry.plan import bounding_box
 from ...spaces.floor import Layout, PlacedRack, RackGroup
 from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
+from .outline import check_walls, outside
 from .rules import RuleError
 
 if TYPE_CHECKING:
@@ -76,9 +78,11 @@ class Door:
 
 @dataclass(frozen=True, slots=True)
 class Room:
-    """A rectangular room in the rows' own frame: ``length_mm`` along the rows (x) and
-    ``width_mm`` across them (y), from one corner. ``columns`` are boxes (x0, y0, x1, y1);
-    ``turned`` says the rows run along the building's y."""
+    """A room in the rows' own frame: ``length_mm`` along the rows (x) and ``width_mm`` across them
+    (y), from one corner. ``columns`` are boxes (x0, y0, x1, y1), as are ``areas``, the floor kept
+    free of cabinets (``planning.floor.areas``), and ``missing``, what a rectangle of that size
+    takes in outside the room's walls (``planning.floor.outline``). ``turned`` says the rows run
+    along the building's y."""
 
     length_mm: int
     width_mm: int
@@ -86,10 +90,13 @@ class Room:
     doors: tuple[Door, ...] = ()
     turned: bool = False
     origin_mm: tuple[float, float] = (0.0, 0.0)
+    areas: tuple[Box, ...] = ()
+    missing: tuple[Box, ...] = ()
 
     @classmethod
     def of(cls, layout: Layout, rows_along: str = "x") -> Room:
-        """The room of a layout: its floor, and the columns and doors among its keepouts.
+        """The room of a layout: its floor, and the columns, doors and reserved areas among its
+        keepouts.
 
         Parameters
         ----------
@@ -101,42 +108,52 @@ class Room:
         Returns
         -------
         Room
-            The room, its columns rounded outward to whole millimeters.
+            The room, its columns and areas rounded outward to whole millimeters.
 
         Raises
         ------
         RuleError
-            The room is not a rectangle square to the axes, or ``rows_along`` is not an axis.
+            A wall is not square to the axes, or ``rows_along`` is not an axis.
         """
         if rows_along not in ("x", "y"):
             raise RuleError('Rows run along "x" or "y".')
         floor, turned = layout.floor, rows_along == "y"
         x0, y0, x1, y1 = floor.bounds
         missing_mm2 = (x1 - x0) * (y1 - y0) - floor.area_m2 * 1_000_000
+        gone: list[tuple[float, ...]] = []
         if missing_mm2 > x1 - x0 + y1 - y0:  # more than a millimeter off two walls
-            raise RuleError(
-                f"{floor.name}: the search needs a rectangular room, square to the axes."
-            )
+            try:
+                check_walls(floor.outline)
+            except RuleError as e:
+                raise RuleError(f"{floor.name}: {e}") from None
+            gone = [*outside(floor.outline)]
+
+        def framed(at: Sequence[float]) -> Box:
+            a, b, c, d = _down(at[0] - x0), _down(at[1] - y0), _up(at[2] - x0), _up(at[3] - y0)
+            return (b, a, d, c) if turned else (a, b, c, d)
 
         def box(outline: Sequence[tuple[float, float]]) -> Box:
-            a, b, c, d = bounding_box(outline)
-            a, b, c, d = _down(a - x0), _down(b - y0), _up(c - x0), _up(d - y0)
-            return (b, a, d, c) if turned else (a, b, c, d)
+            return framed(bounding_box(outline))
 
         width, length = _down(y1 - y0), _down(x1 - x0)
         if turned:
             width, length = length, width
         on_floor = [k for k in floor.keepouts if k.on_floor]
         columns = tuple(sorted({box(k.outline) for k in on_floor if k.kind == "column"}))
+        areas = tuple(sorted({box(k.outline) for k in on_floor if k.kind == "reserved"}))
+        missing = tuple(sorted(framed(g) for g in gone))
+        # every wall a door can stand in: across the rows' ends, and beside the lines
+        ends_at = {0, length, *(v for g in missing for v in (g[0], g[2]))}
+        sides_at = {0, width, *(v for g in missing for v in (g[1], g[3]))}
         doors = []
         for k in on_floor:
             if k.kind == "door":
                 a, b, c, d = box(k.outline)
-                ends = min(abs(a + c), abs(2 * length - a - c))
-                sides = min(abs(b + d), abs(2 * width - b - d))
+                ends = min(abs(a + c - 2 * v) for v in ends_at)
+                sides = min(abs(b + d - 2 * v) for v in sides_at)
                 doors.append(Door(k.name, (b, d) if ends < sides else (a, c), ends < sides))
         doors.sort(key=lambda d: (d.at_row_ends, d.span_mm, d.name))
-        return cls(length, width, columns, tuple(doors), turned, (x0, y0))
+        return cls(length, width, columns, tuple(doors), turned, (x0, y0), areas, missing)
 
     def in_building(self, box: tuple[float, float, float, float]) -> tuple[float, ...]:
         """A box of the rows' frame, (x0, y0, x1, y1), in the building's own."""
@@ -162,7 +179,12 @@ class Spacing:
     clear way along the walls. A column within ``door_swing_mm`` of a cabinet's front or rear takes
     its place, as one within ``column_gap_mm`` beside it does. The tray over a line runs
     ``tray_mm`` behind the cabinets' fronts (its near and far edge) and keeps ``tray_gap_mm`` from
-    any column. A cabinet is ``cabinet_mm`` wide and deep."""
+    any column. A cabinet is ``cabinet_mm`` wide and deep, and keeps ``beside_area_mm`` from a
+    reserved area before and behind it.
+
+    Racking that stands on the floor (``planning.floor.racking``) needs places for its posts: with
+    ``post_gap_mm``, every row keeps a gap that wide at each end and between bays of up to
+    ``bay_cabinets`` cabinets, the same from either end of the row."""
 
     aisle_mm: Span
     corridor_mm: Span
@@ -174,22 +196,55 @@ class Spacing:
     tray_mm: Span = (100, 710)
     tray_gap_mm: int = 50
     cabinet_mm: tuple[int, int] = (600, 1070)
+    beside_area_mm: int = 1200
+    post_gap_mm: int = 0
+    bay_cabinets: int = 4
 
     def __post_init__(self):
+        if self.post_gap_mm < 0 or self.bay_cabinets < 1:
+            raise RuleError("A gap for posts is not below zero, and a bay has a cabinet or more.")
         for name in ("aisle_mm", "corridor_mm", "row_cabinets", "tray_mm"):
             a, b = getattr(self, name)
             if not 0 <= a <= b:
                 raise RuleError(f"{name}: {a} to {b} is not a range.")
         if min(*self.cabinet_mm, self.row_cabinets[0]) <= 0 or min(
             self.beside_column_mm, self.wall_mm, self.door_swing_mm, self.column_gap_mm,
-            self.tray_gap_mm) < 0:  # fmt: skip
+            self.tray_gap_mm, self.beside_area_mm) < 0:  # fmt: skip
             raise RuleError("A cabinet and a row have a size, and no clearance is below zero.")
+
+    def bays(self, cabinets: int) -> tuple[int, ...]:
+        """How many cabinets stand in each bay of a row, between the gaps for posts: one bay when
+        there are no gaps.
+
+        >>> s = Spacing((1829, 2440), (1830, 3050), (10, 26), post_gap_mm=120, bay_cabinets=4)
+        >>> s.bays(8), s.bays(10), s.bays(13), s.long_mm(10)
+        ((4, 4), (3, 4, 3), (3, 2, 3, 2, 3), 6480)
+        """
+        return _bays(cabinets, self.bay_cabinets) if self.post_gap_mm else (cabinets,)
+
+    def gaps_mm(self, cabinets: int) -> tuple[int, ...]:
+        """How far along a row each of its gaps for posts starts; none when it keeps no gaps."""
+        if not self.post_gap_mm:
+            return ()
+        out = [0]
+        for n in self.bays(cabinets):
+            out.append(out[-1] + self.post_gap_mm + n * self.cabinet_mm[0])
+        return tuple(out)
+
+    def places_mm(self, cabinets: int) -> tuple[int, ...]:
+        """How far along a row each of its cabinets starts."""
+        return _places(self.cabinet_mm[0], self.post_gap_mm, self.bays(cabinets))
+
+    def long_mm(self, cabinets: int) -> int:
+        """How long a row of so many cabinets is, with its gaps for posts."""
+        gaps = len(self.bays(cabinets)) + 1 if self.post_gap_mm else 0
+        return cabinets * self.cabinet_mm[0] + gaps * self.post_gap_mm
 
     @classmethod
     def of(cls, rules: RuleSet) -> Spacing:
         """The sizes a rule file sets. ``aisle-min``, ``aisle-max``, ``corridor-min``,
         ``corridor-max``, ``row-min`` and ``row-max`` must be there; ``beside-column``, ``wall``,
-        ``door-swing``, ``column-gap`` and ``tray-gap`` may be.
+        ``door-swing``, ``column-gap``, ``tray-gap`` and ``beside-area`` may be.
 
         Parameters
         ----------
@@ -210,7 +265,7 @@ class Spacing:
         needed = {"aisle-min", "aisle-max", "corridor-min", "corridor-max", "row-min", "row-max"}
         more = {"beside-column": "beside_column_mm", "wall": "wall_mm",
                 "door-swing": "door_swing_mm", "column-gap": "column_gap_mm",
-                "tray-gap": "tray_gap_mm"}  # fmt: skip
+                "tray-gap": "tray_gap_mm", "beside-area": "beside_area_mm"}  # fmt: skip
         bad = [f"{i}: missing; the search for rows needs it" for i in sorted(needed - have.keys())]
         got: dict[str, int] = {}
         for i in sorted((needed | more.keys()) & have.keys()):
@@ -230,6 +285,32 @@ class Spacing:
 
 
 # --- sets of places ------------------------------------------------------------------------
+
+
+@cache
+def _bays(cabinets: int, most: int) -> tuple[int, ...]:
+    """Bays of at most ``most``, as few and as even as they come and the same from either end."""
+    count = max(1, -(-cabinets // most))
+    if count % 2 == 0 and cabinets % 2:
+        count += 1  # an odd row has a bay in its middle
+    half, middle = count // 2, 0
+    if count % 2:
+        sizes = [n for n in range(1, most + 1) if (cabinets - n) % 2 == 0
+                 and half <= (cabinets - n) // 2 <= half * most] or [cabinets]  # fmt: skip
+        middle = min(sizes, key=lambda n: (abs(n - cabinets / count), -n))
+    side, more = divmod((cabinets - middle) // 2, half) if half else (0, 0)
+    near = tuple(side + (i < more) for i in range(half))
+    return (*near, *((middle,) if middle else ()), *reversed(near))
+
+
+@cache
+def _places(wide: int, gap: int, bays: tuple[int, ...]) -> tuple[int, ...]:
+    out, x = [], 0
+    for n in bays:
+        x += gap
+        out += [x + i * wide for i in range(n)]
+        x += n * wide
+    return tuple(out)
 
 
 def _join(spans: Iterable[Span]) -> list[Span]:
@@ -399,7 +480,7 @@ def _holds(spans: Sequence[Span], v: int) -> bool:
 @dataclass(frozen=True, slots=True)
 class Row:
     """The same stretch of every line, from one corridor to the next: it starts at ``x_mm`` and
-    is ``cabinets`` positions long."""
+    is ``cabinets`` positions long, with any gaps for posts (``Spacing.long_mm``)."""
 
     x_mm: int
     cabinets: int
@@ -443,9 +524,26 @@ def _gaps(room: Room) -> list[Span]:
 def _taken(columns: Sequence[Span], s: Spacing, x: int, k: int) -> frozenset[int]:
     """The positions of a row of ``k`` cabinets from ``x`` that columns take."""
     wide, gap = s.cabinet_mm[0], s.column_gap_mm
+    if s.post_gap_mm:
+        at = s.places_mm(k)
+        near = [(a - gap - x, b + gap - x) for a, b in columns]
+        return frozenset(
+            i for i, p in enumerate(at) if any(a < p + wide and b > p for a, b in near)
+        )
     return frozenset(i for a, b in columns if b + gap > x and a - gap < x + k * wide
                      for i in range(max(0, (a - gap - x) // wide), min(k, -((x - b - gap) // wide)))
                      if a - gap < x + (i + 1) * wide and b + gap > x + i * wide)  # fmt: skip
+
+
+def _turns(room: Room, columns: Sequence[Span], s: Spacing, k: int) -> list[int]:
+    """The places where a row's start changes which of its ``k`` positions a column takes."""
+    wide, gap = s.cabinet_mm[0], s.column_gap_mm
+    if s.post_gap_mm:
+        return sorted({at for p in s.places_mm(k) for a, b in columns
+                       for at in (a - gap - p - wide + 1, b + gap - p)
+                       if 0 < at <= room.length_mm})  # fmt: skip
+    turns = sorted({t % wide for a, b in columns for t in (a - gap + 1, b + gap)})
+    return [m * wide + t for m in range(room.length_mm // wide + 1) for t in turns]
 
 
 def fit_rows(room: Room, spacing: Spacing, *, clean: int = 1, touched: int = 0,
@@ -473,16 +571,14 @@ def fit_rows(room: Room, spacing: Spacing, *, clean: int = 1, touched: int = 0,
     tuple[Row, ...]
         The rows, in order. Empty when none fits or none is worth anything.
     """
-    s, wide = spacing, spacing.cabinet_mm[0]
+    s = spacing
     value = worth or float
     columns, gaps = sorted({(c[0], c[2]) for c in room.columns}), _gaps(room)
     doors = [d.span_mm for d in room.doors if not d.at_row_ends]
     least, most = s.corridor_mm
     each = [value(k) for k in range(s.row_cabinets[1] + 1)]
-    gap = s.column_gap_mm
-    turns = sorted({t % wide for a, b in columns for t in (a - gap + 1, b + gap)})
-    # places where a row's start changes which of its positions a column takes
-    cuts = [m * wide + t for m in range(room.length_mm // wide + 1) for t in turns]
+    lengths = range(max(1, s.row_cabinets[0]), s.row_cabinets[1] + 1)
+    turns = {k: _turns(room, columns, s, k) for k in lengths}
     kept: dict[tuple[int, int], float] = {}
 
     def worth_at(x: int, k: int) -> float:
@@ -501,8 +597,8 @@ def fit_rows(room: Room, spacing: Spacing, *, clean: int = 1, touched: int = 0,
     layers: list[tuple[list[Step], list[Step]]] = []
     while starts:
         ends: list[Step] = []
-        for k in range(max(1, s.row_cabinets[0]), s.row_cabinets[1] + 1):
-            long = k * wide
+        for k in lengths:
+            long, cuts = s.long_mm(k), turns[k]
             shut = [(a - long + 1, b - 1) for a, b in doors]
             for a, b, v in starts:
                 for lo, hi in _less([(a, min(b, after[0] - long))], shut):
@@ -523,11 +619,11 @@ def fit_rows(room: Room, spacing: Spacing, *, clean: int = 1, touched: int = 0,
     out: list[Row] = []
     while True:
         begin, _ = layers[n]
-        x, k, v = next((end - k * wide, k, u) for k in range(s.row_cabinets[1], 0, -1)
-                       if k >= s.row_cabinets[0]
-                       and (u := _value(begin, end - k * wide)) is not None
-                       and not any(a < end and b > end - k * wide for a, b in doors)
-                       and u + worth_at(_cut(cuts, end - k * wide), k) == v)  # fmt: skip
+        x, k, v = next((x, k, u) for k in reversed(lengths)
+                       for x in [end - s.long_mm(k)]
+                       if (u := _value(begin, x)) is not None
+                       and not any(a < end and b > x for a, b in doors)
+                       and u + worth_at(_cut(turns[k], x), k) == v)  # fmt: skip
         out.append(Row(x, k))
         if not n:
             return tuple(reversed(out))
@@ -573,8 +669,11 @@ class RowPlan:
     def positions(self) -> list[tuple[int, int, int, Box]]:
         """Every position a cabinet can stand in: its line, its row and its place in the row, each
         from 0 as the plan numbers them, and its footprint in the rows' frame. In the order of
-        those numbers."""
+        those numbers. A position on a reserved area, or whose working floor is, isn't one; nor is
+        one that would narrow a corridor beside an area, or stands outside the room's walls or in
+        the way along them."""
         s, (wide, depth) = self.spacing, self.spacing.cabinet_mm
+        along = [[row.x_mm + p for p in s.places_mm(row.cabinets)] for row in self.rows]
         out = []
         for n, line in enumerate(self.lines):
             y0, y1 = line.y_mm, line.y_mm + depth
@@ -582,14 +681,55 @@ class RowPlan:
                     if b < y1 + s.door_swing_mm and d > y0 - s.door_swing_mm]  # fmt: skip
             for m, row in enumerate(self.rows):
                 taken = _taken(near, s, row.x_mm, row.cabinets)
-                out += [(n, m, i, (row.x_mm + i * wide, y0, row.x_mm + (i + 1) * wide, y1))
-                        for i in range(row.cabinets) if i not in taken]  # fmt: skip
+                out += [(n, m, i, (x, y0, x + wide, y1))
+                        for i, x in enumerate(along[m]) if i not in taken]  # fmt: skip
+        if self.room.missing:
+            out = self._in_the_walls(out)
+        for area in self.room.areas:
+            out = self._clear_of(area, out)
         if self.lines_from_far:
             out = [(len(self.lines) - 1 - n, m, i, box) for n, m, i, box in out]
         if self.rows_from_far:
             out = [(n, len(self.rows) - 1 - m, self.rows[m].cabinets - 1 - i, box)
                    for n, m, i, box in out]  # fmt: skip
         return sorted(out)
+
+    def _in_the_walls(self, spots: list[tuple[int, int, int, Box]]
+                      ) -> list[tuple[int, int, int, Box]]:  # fmt: skip
+        """The positions inside the room's walls that leave the way along them clear. Where rows
+        keep gaps for posts, a wall takes whole bays, so that a post stands at the row's new end."""
+        s = self.spacing
+        wall, end = s.wall_mm, s.wall_mm + s.post_gap_mm
+        keep = [(a - end, b - wall, c + end, d + wall) for a, b, c, d in self.room.missing]
+        gone = {(n, m, i) for n, m, i, (x0, y0, x1, y1) in spots for a, b, c, d in keep
+                if x0 < c and x1 > a and y0 < d and y1 > b}  # fmt: skip
+        if s.post_gap_mm:
+            bay = [[n for n, long in enumerate(s.bays(row.cabinets)) for _ in range(long)]
+                   for row in self.rows]  # fmt: skip
+            shut = {(n, m, bay[m][i]) for n, m, i in gone}
+            return [x for x in spots if (x[0], x[1], bay[x[1]][x[2]]) not in shut]
+        return [x for x in spots if x[:3] not in gone]
+
+    def _clear_of(self, area: Box, spots: list[tuple[int, int, int, Box]]
+                  ) -> list[tuple[int, int, int, Box]]:  # fmt: skip
+        """The positions that leave an area free, and each corridor its width beside it."""
+        a, b, c, d = area
+        work, least = self.spacing.beside_area_mm, self.spacing.corridor_mm[0]
+        least += self.spacing.post_gap_mm  # a post may stand at the row's end
+        spots = [s for s in spots if s[3][0] >= c or s[3][2] <= a
+                 or s[3][1] - work >= d or s[3][3] + work <= b]  # fmt: skip
+        if not (any(s[3][3] <= b for s in spots) and any(s[3][1] >= d for s in spots)):
+            return spots  # the corridors end at it
+        for one, two in pairwise(self.rows):
+            if a >= two.x_mm or c <= one.x_mm + self.spacing.long_mm(one.cabinets):
+                continue
+            level = [s for s in spots if s[3][1] < d and s[3][3] > b]
+            before = [s for s in level if s[3][2] <= a and s[3][2] > a - least]
+            after = [s for s in level if s[3][0] >= c and s[3][0] < c + least]
+            if before and after:  # the side that takes fewer makes way
+                gone = {s[:3] for s in min((after, before), key=len)}
+                spots = [s for s in spots if s[:3] not in gone]
+        return spots
 
     def row_number(self, line: int, row: int) -> int:
         """The number a row goes by on the floor, from 1, counted line by line: ``line`` and
@@ -603,7 +743,7 @@ class RowPlan:
 
     @property
     def lost(self) -> int:
-        """How many positions columns take."""
+        """How many positions columns and reserved areas take."""
         return len(self.lines) * sum(r.cabinets for r in self.rows) - self.cabinets
 
     def place(self, layout: Layout, rack: Rack, *, prefix: str = "") -> Layout:

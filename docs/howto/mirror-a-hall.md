@@ -1,5 +1,6 @@
 ---
 index: 106
+group: "Spaces and data halls"
 summary: "a data hall's rows mirrored into the building's other hall, what that hall's own doors and columns have against them, and one layout fitted to both halls at once."
 ---
 

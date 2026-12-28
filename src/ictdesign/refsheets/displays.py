@@ -156,7 +156,7 @@ def display_size() -> ReferenceSheet:
     biggest = panels()[-1]
     return ReferenceSheet(
         slug="display-size",
-        revision=2,  # r2: the ruler's Panel label clear of the notes
+        revision=4,  # r4: IBM Plex and the new logo
         title="Display size from viewing distance: DISCAS at a glance",
         lede=(
             "Size an image from its farthest viewer. To read it (basic decision making) the "

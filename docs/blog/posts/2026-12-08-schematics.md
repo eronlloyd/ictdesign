@@ -42,7 +42,7 @@ the direction it is given, so a chain of equipment reads like the path it draws:
 ...     d += Arrow().right().length(30).label("2 × 100G")
 ...     d += (core := Box("Core-1"))
 >>> sw.east, core.west, d.here
-((15.0, 0.0), (45.0, 0.0), (57.5, 0.0))
+((14.5, 0.0), (44.5, 0.0), (56.5, 0.0))
 ```
 
 <!-- output: d as uplink.svg -->

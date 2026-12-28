@@ -1,5 +1,6 @@
 ---
 index: 70
+group: "Spaces and data halls"
 summary: "cabinets, panels, a cable runway with its supports and cords connected port to port, written as an IFC4X3 file that validates, and read back."
 ---
 
@@ -139,6 +140,12 @@ its support span (from [`pathways.components.fill`](../reference/pathways/compon
 
 <!-- output: d as ifc-room.svg -->
 ![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
+
+A design planned in an architect's model goes back to them as a file of its own, with none of their parts
+in it: see [Give a hall's layout back to the architect](hall-ifc.md).
+
+A raised floor and its bonding grid go in with `raised_floor` and `bonding_grid`: see
+[Fit a cage onto an existing raised floor](raised-floor-retrofit.md#hand-over-a-model).
 
 Named pathway systems (`layout.systems`) are written as `IfcDistributionSystem`s of their
 own, beside these service systems: see [Work with a pathway system](pathway-systems.md#write-the-systems-to-ifc).

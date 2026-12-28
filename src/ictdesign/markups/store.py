@@ -30,6 +30,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from .read import Markup, MarkupError, Reply
 from .report import COLUMNS, rows, to_json
@@ -342,7 +343,7 @@ class Store:
         """How many markups the store holds."""
         return int(self.db.execute("SELECT COUNT(*) FROM markups").fetchone()[0])
 
-    def rows(self, **where) -> list[dict[str, object]]:
+    def rows(self, **where: Any) -> list[dict[str, object]]:
         """The punch list across every file: ``report.rows`` with the file's path first.
         Takes the filters ``markups`` takes."""
         out = []
@@ -351,7 +352,7 @@ class Store:
             out.append({"file": path, **row})
         return out
 
-    def to_csv(self, **where) -> str:
+    def to_csv(self, **where: Any) -> str:
         """The punch list across every file as CSV, a ``file`` column first."""
         buf = io.StringIO()
         w = csv.DictWriter(buf, fieldnames=("file", *COLUMNS), lineterminator="\n")
@@ -359,7 +360,7 @@ class Store:
         w.writerows(self.rows(**where))
         return buf.getvalue()
 
-    def to_jsonl(self, **where) -> str:
+    def to_jsonl(self, **where: Any) -> str:
         """Every markup in full, one JSON object a line, with its file's ``path``."""
         lines = []
         for path, m in self._query(**where):

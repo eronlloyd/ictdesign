@@ -133,10 +133,17 @@ def files() -> dict[Path, bytes]:
             ("gb300-cluster", "gb300_cluster"),
             ("telecom-room", "telecom_room"),
             ("pon-neighborhood", "pon_neighborhood"),
+            ("cable-tray", "cable_tray"),
+            ("power-cooling", "power_cooling"),
         ):
             guide = ROOT / "docs/resources/design-guides" / folder / "images"
             for name, data in example(f"guides/{script}.py").files().items():
                 out[guide / name] = data
+        # the NVIDIA cable sheets, as a PDF and the two that their page shows
+        sheets = example("sheets/su_cables.py")
+        out[ROOT / "docs/resources/files/nvidia-su-cables.pdf"] = sheets.pdf()
+        for name, data in sheets.images().items():
+            out[ROOT / "docs/resources/images" / name] = data
         # a thumbnail for each area of the API reference, with its credit in the metadata
         for name, data in example("reference/thumbnails.py").files().items():
             out[ROOT / "docs/reference/images" / name] = data

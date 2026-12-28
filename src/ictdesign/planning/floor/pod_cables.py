@@ -60,12 +60,16 @@ from ...spaces.floor import Layout
 from .pods import PodCabinet, PodPlan, _centers, _tray_lines
 from .rules import RuleError
 
-__all__ = ["PodCable", "PodCabling", "PodRoute", "PodStretch", "add_fills", "cabling"]
+__all__ = ["PodCable", "PodCabling", "PodRoute", "PodRun", "PodStretch", "add_fills",
+           "cabling", "tray_strip"]  # fmt: skip
 
 _like = lru_cache(maxsize=1 << 16)(fnmatchcase)  # a search asks the same of every plan
 WITHIN = ("su", "pod", "hall")
 BACKBONE = " backbone tray"  # what every backbone tray's name ends with
+Box = tuple[float, float, float, float]
 Leg = tuple[str, float, float]  # a tray, and from where to where along it
+# from where to where along a tray, the assembly, how many, their route and their fabric
+Laid = tuple[float, float, str, int, str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +81,8 @@ class PodCable:
     (``"MDA-A-*"``); ``*`` stands for any letters. Only cabinets of the same SU or pod are joined,
     or any in the hall, as ``within`` says. Each ``a`` sends ``quantity`` to every ``b`` there, or
     with ``in_turn`` to one of them: the first to the first, the second to the second, and round
-    again."""
+    again. ``fabric`` is the network they belong to, such as production or out-of-band management,
+    when a hall has several (``planning.floor.fabrics``)."""
 
     assembly: TrayAssembly
     a: str
@@ -86,6 +91,7 @@ class PodCable:
     within: str = "pod"
     in_turn: bool = False
     tray_tier: int = 1
+    fabric: str = ""
 
     def __post_init__(self):
         if self.within not in WITHIN:
@@ -109,6 +115,18 @@ class PodRoute:
 
 
 @dataclass(frozen=True, slots=True)
+class PodRun:
+    """The ``quantity`` of one ``assembly`` that a ``fabric`` has on a ``route`` (by name), in one
+    ``tray_tier``."""
+
+    fabric: str
+    assembly: str
+    route: str
+    quantity: int
+    tray_tier: int = 1
+
+
+@dataclass(frozen=True, slots=True)
 class PodStretch:
     """A length of tray that the same cables follow, from ``start_mm`` to ``end_mm`` along the
     rows (or across them, for a backbone tray) in the rows' frame, and its ``fill``."""
@@ -121,8 +139,8 @@ class PodStretch:
 @dataclass(frozen=True)
 class PodCabling:
     """The cables of a ``plan`` in the trays of its ``layout``: the ``assemblies``, each pair of
-    cabinets joined (``routes``, by name) and how many of each assembly run there (``loads``).
-    Made by ``cabling``."""
+    cabinets joined (``routes``, by name), how many of each assembly run there (``loads``), and the
+    same by fabric (``runs``). Made by ``cabling``."""
 
     plan: PodPlan
     layout: Layout
@@ -132,9 +150,8 @@ class PodCabling:
     slack_mm: int
     standard: str
     fill_limit_pct: float | None
-    _runs: Mapping[tuple[str, int], Sequence[tuple[float, float, str, int, str]]] = field(
-        repr=False, compare=False
-    )
+    runs: tuple[PodRun, ...]
+    _runs: Mapping[tuple[str, int], Sequence[Laid]] = field(repr=False, compare=False)
     _measured: dict[tuple[str, int], list[PodStretch]] = field(
         repr=False, compare=False, default_factory=dict
     )
@@ -145,7 +162,7 @@ class PodCabling:
             if (name, tier) in self._measured:
                 continue
             step: dict[float, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-            for a, b, assembly, n, _ in runs:
+            for a, b, assembly, n, *_ in runs:
                 step[a][assembly] += n
                 step[b][assembly] -= n
             now: dict[str, int] = defaultdict(int)
@@ -169,8 +186,62 @@ class PodCabling:
     def at(self, stretch: PodStretch) -> list[tuple[str, PodRoute, int]]:
         """What runs along a stretch: each assembly, its route and how many."""
         return [(assembly, self.routes[route], n)
-                for a, b, assembly, n, route in self._runs[stretch.fill.pathway, stretch.fill.tier]
-                if a <= stretch.start_mm and stretch.end_mm <= b]  # fmt: skip
+                for *_, assembly, n, route, _ in self._along(stretch)]  # fmt: skip
+
+    def _along(self, stretch: PodStretch) -> list[Laid]:
+        """The cables that run the whole length of a stretch."""
+        return [x for x in self._runs[stretch.fill.pathway, stretch.fill.tier]
+                if x[0] <= stretch.start_mm and stretch.end_mm <= x[1]]  # fmt: skip
+
+    def area_mm2(self, stretch: PodStretch) -> dict[str, float]:
+        """The cross section of each fabric's cables along a stretch.
+
+        Parameters
+        ----------
+        stretch
+            One of ``stretches``.
+
+        Returns
+        -------
+        dict[str, float]
+            The sum of the cables' round sections, by fabric, in the order the fabrics were given.
+        """
+        by = dict.fromkeys(self.fabrics, 0.0)
+        for *_, assembly, n, _, fabric in self._along(stretch):
+            by[fabric] += n * math.pi / 4 * self.assemblies[assembly].cable.od_mm ** 2
+        return {k: v for k, v in by.items() if v}
+
+    def spans(self, fabric: str) -> dict[str, list[tuple[float, float]]]:
+        """Where a fabric's cables lie, in any tray tier.
+
+        Parameters
+        ----------
+        fabric
+            The fabric.
+
+        Returns
+        -------
+        dict[str, list[tuple[float, float]]]
+            For each tray, from where to where along it.
+        """
+        out: dict[str, list[tuple[float, float]]] = {}
+        for tray in dict.fromkeys(name for name, _ in self._runs):
+            spans: list[tuple[float, float]] = []
+            there = {(x[0], x[1]) for (name, _), v in self._runs.items() if name == tray
+                     for x in v if x[5] == fabric}  # fmt: skip
+            for a, b in sorted(there):
+                if spans and a <= spans[-1][1]:
+                    spans[-1] = (spans[-1][0], max(b, spans[-1][1]))
+                else:
+                    spans.append((a, b))
+            if spans:
+                out[tray] = spans
+        return out
+
+    @property
+    def fabrics(self) -> tuple[str, ...]:
+        """The fabrics that have cables here, in the order they were given."""
+        return tuple(dict.fromkeys(x.fabric for x in self.runs))
 
     def only(self, keep: Callable[[PodRoute], bool]) -> PodCabling:
         """The same plan with only some of its cables.
@@ -185,13 +256,41 @@ class PodCabling:
         PodCabling
             The cabling without the others.
         """
-        routes = {k: r for k, r in self.routes.items() if keep(r)}
-        runs = {k: [x for x in v if x[4] in routes] for k, v in self._runs.items()}
+        stay = {k for k, r in self.routes.items() if keep(r)}
+        return self._keep(lambda route, _: route in stay)
+
+    def on(self, *fabrics: str) -> PodCabling:
+        """The same plan with only some of its fabrics turned on. Every cable that stays keeps its
+        way and its length, so fabrics can be turned on and off to compare them.
+
+        Parameters
+        ----------
+        *fabrics
+            The fabrics to keep.
+
+        Returns
+        -------
+        PodCabling
+            The cabling without the others.
+
+        Raises
+        ------
+        RuleError
+            There is no such fabric, or none was given.
+        """
+        _known(fabrics, self.fabrics, "These cables")
+        return self._keep(lambda _, fabric: fabric in fabrics)
+
+    def _keep(self, stays: Callable[[str, str], bool]) -> PodCabling:
+        """The same plan with the cables of some routes and fabrics."""
+        left = tuple(x for x in self.runs if stays(x.route, x.fabric))
+        used = {x.route for x in left}
+        routes = {k: r for k, r in self.routes.items() if k in used}
+        runs = {k: [x for x in v if stays(x[4], x[5])] for k, v in self._runs.items()}
         # a tray that keeps all its cables is as full as it was
         same = {k: v for k, v in self._measured.items() if len(runs[k]) == len(self._runs[k])}
         out = replace(self, routes=routes, _runs={k: v for k, v in runs.items() if v},
-                      loads=tuple(x for x in self.loads if x.route in routes),
-                      _measured=same)  # fmt: skip
+                      loads=_loads(left), runs=left, _measured=same)  # fmt: skip
         out.__dict__["_trays"] = self._trays
         return out
 
@@ -238,6 +337,11 @@ class PodCabling:
         at = [n for n in self._ports.get(route.cross_tray, ())
               if f"Corridor {corridor + 1} backbone tray" in n.id]  # fmt: skip
         return (min(at, key=lambda n: math.dist(n.at[:2], end[:2])).id,)
+
+    @cached_property
+    def boxes(self) -> dict[str, Box]:
+        """The left, top, right and bottom of each tray, by name."""
+        return {w.name: w.boxes()[0] for w in self.layout.pathways}
 
     @cached_property
     def _ports(self) -> dict[str, list[Node]]:
@@ -291,8 +395,8 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
             raise RuleError(f"The layout has no {name}: give the one the plan was placed on.")
     assemblies: dict[str, TrayAssembly] = {}
     routes: dict[str, PodRoute] = {}
-    held: dict[tuple[str, str, int], int] = defaultdict(int)
-    runs: dict[tuple[str, int], list[tuple[float, float, str, int, str]]] = defaultdict(list)
+    held: dict[tuple[str, str, str, int], int] = defaultdict(int)
+    runs: dict[tuple[str, int], list[Laid]] = defaultdict(list)
     laid: dict[str, tuple[list[Leg], float, str]] = {}
     drops_mm, lead_mm = _drops(cabinets, layout, prefix)
     ways = _Ways(plan, prefix, lead_mm)
@@ -306,12 +410,30 @@ def cabling(plan: PodPlan, layout: Layout, cables: Iterable[PodCable], *, prefix
             laid[route] = legs, flat_mm, tied
             routes[route] = PodRoute(prefix + a.name, prefix + b.name,
                                      flat_mm + drops_mm + 2 * slack_mm, tied)  # fmt: skip
-            held[cable.name, route, x.tray_tier] += x.quantity
+            held[x.fabric, cable.name, route, x.tray_tier] += x.quantity
             for tray, s, e in legs:
-                runs[tray, x.tray_tier].append((s, e, cable.name, x.quantity, route))
-    loads = tuple(Load(c, r, n, t) for (c, r, t), n in held.items())
-    return PodCabling(plan, layout, assemblies, routes, loads, slack_mm, standard,
-                      fill_limit_pct, runs)  # fmt: skip
+                runs[tray, x.tray_tier].append((s, e, cable.name, x.quantity, route, x.fabric))
+    each = tuple(PodRun(f, c, r, n, t) for (f, c, r, t), n in held.items())
+    return PodCabling(plan, layout, assemblies, routes, _loads(each), slack_mm, standard,
+                      fill_limit_pct, each, runs)  # fmt: skip
+
+
+def _loads(runs: Iterable[PodRun]) -> tuple[Load, ...]:
+    """The cables of every fabric together, as a tray study has them."""
+    held: dict[tuple[str, str, int], int] = defaultdict(int)
+    for x in runs:
+        held[x.assembly, x.route, x.tray_tier] += x.quantity
+    return tuple(Load(c, r, n, t) for (c, r, t), n in held.items())
+
+
+def _known(asked: Sequence[str], there: Iterable[str], what: str) -> None:
+    """Refuse a fabric that isn't there, and no fabric at all."""
+    said = ", ".join(there) or "none"
+    if not asked:
+        raise RuleError(f"{what}: turn on at least one fabric; there are: {said}.")
+    for name in asked:
+        if name not in there:
+            raise RuleError(f"{what}: no fabric is called {name}; there are: {said}.")
 
 
 def _pairs(x: PodCable, cabinets: Sequence[PodCabinet]) -> list[tuple[PodCabinet, PodCabinet]]:
@@ -337,8 +459,42 @@ def _pairs(x: PodCable, cabinets: Sequence[PodCabinet]) -> list[tuple[PodCabinet
             out += [(a, b) for b in ([stops[i % len(stops)]] if x.in_turn else stops)
                     if a.name != b.name]  # fmt: skip
     if not out:
-        raise RuleError(f"{x.assembly.name}: no {x.a} and {x.b} are in the same {x.within}.")
+        what = f"{x.fabric}, {x.assembly.name}" if x.fabric else x.assembly.name
+        raise RuleError(f"{what}: no {x.a} and {x.b} are in the same {x.within}.")
     return out
+
+
+def tray_strip(cabling: PodCabling, tray: str, start_mm: float, end_mm: float, lane: int = 0,
+               lanes: int = 1) -> Box:  # fmt: skip
+    """The part of a tray from one place along it to another, in the building's coordinates.
+
+    Parameters
+    ----------
+    cabling
+        The cables whose plan has the tray.
+    tray
+        The tray's name.
+    start_mm, end_mm
+        From where to where along it, as a ``PodStretch`` has them.
+    lane, lanes
+        Only one of so many equal strips side by side in the tray, counted from 0.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        Its left, top, right and bottom.
+    """
+    room = cabling.plan.rows.room
+    across = BACKBONE in tray  # the rows' frame has backbone trays run across it
+    strip = ((0, start_mm, room.length_mm, end_mm) if across else
+             (start_mm, 0, end_mm, room.width_mm))  # fmt: skip
+    x0, y0, x1, y1 = room.in_building(strip)
+    w0, z0, w1, z1 = cabling.boxes[tray]
+    if across != room.turned:  # it runs north to south in the building
+        w0, w1 = w0 + (w1 - w0) * lane / lanes, w0 + (w1 - w0) * (lane + 1) / lanes
+    else:
+        z0, z1 = z0 + (z1 - z0) * lane / lanes, z0 + (z1 - z0) * (lane + 1) / lanes
+    return max(x0, w0), max(y0, z0), min(x1, w1), min(y1, z1)
 
 
 def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
@@ -371,14 +527,10 @@ def add_fills(d: Drawing, cabling: PodCabling, *, tray_tier: int | None = None,
     )
 
     d.layers.setdefault(layer, Layer(label="Tray fill"))
-    room, trays = cabling.plan.rows.room, {w.name: w for w in cabling.layout.pathways}
     shown = [s for s in cabling.stretches() if tray_tier in (None, s.fill.tier)]
     for s in sorted(shown, key=lambda s: (s.fill.status == "over", limit_share(s.fill))):
-        f, (a, b) = s.fill, (s.start_mm, s.end_mm)
-        strip = (0, a, room.length_mm, b) if BACKBONE in f.pathway else (a, 0, b, room.width_mm)
-        x0, y0, x1, y1 = room.in_building(strip)
-        w0, z0, w1, z1 = trays[f.pathway].boxes()[0]
-        x0, y0, x1, y1 = max(x0, w0), max(y0, z0), min(x1, w1), min(y1, z1)
+        f = s.fill
+        x0, y0, x1, y1 = tray_strip(cabling, f.pathway, s.start_mm, s.end_mm)
         share, over = limit_share(f), f.status == "over"
         d.add(Rect(x0, y0, x1 - x0, y1 - y0, fill=share_color(share, over), layer=layer,
                    title=f"{f.pathway}, tray tier {f.tier}: {f.cables:,} cables, {f.fill_pct:.1f} "

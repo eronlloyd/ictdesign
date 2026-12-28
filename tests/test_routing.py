@@ -153,7 +153,7 @@ def test_drops_from_under_a_raised_floor_bend_in_free_air():
 
 def test_g9_a_gap_within_snap_joins_and_a_wider_one_does_not():
     r = _route(fixture("G9"))
-    assert "fitting:Tray A:v1+Tray B:v0" in r.keys
+    assert {"pathway:Tray A:1:s2", "pathway:Tray B:1:s1"} <= set(r.keys)  # spliced end to end
     with pytest.raises(RoutingError, match="No pathway route"):
         _route(fixture("G9b"))
 
@@ -270,7 +270,7 @@ def test_edges_are_canonical_and_route_points_are_continuous():
     pts = r.points()
     assert pts[0][2] == g.nodes[f.a].at[2] and pts[-1][2] == g.nodes[f.b].at[2]  # rack tops
     assert all(isinstance(v, int) for p in pts for v in p)
-    assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 9
+    assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 12
 
 
 def test_unknown_rack():

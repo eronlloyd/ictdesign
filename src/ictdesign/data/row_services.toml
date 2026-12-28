@@ -1,0 +1,88 @@
+# What runs over a row of cabinets besides trays and busways: coolant pipes and DC busbars, and
+# what connects each of them to a cabinet. Read by ictdesign.pathways.services and
+# ictdesign.pathways.connections. AC busways are in busway.toml, trays in tray_sizes.toml.
+#
+# [[pipe]]: a row header, by its outside diameter od_in and wall wall_in. Its weight is worked out
+# from them, full of coolant.
+# [[busbar]]: a DC busbar's housing: width_in across the row, height_in, weight_lb_per_ft.
+# [[link]]: what joins a service to a cabinet, by the service it is for: od_mm and the least
+# bend_radius_mm.
+# [[rule]]: a number a check uses.
+#
+# `basis` is "published", or "ours" for a stand-in of our own, to be replaced by the product
+# chosen. All of it needs validation (pending).
+
+[[pipe]]
+slug = "dn100"
+name = "4 in / DN100 stainless pipe, schedule 10S"
+od_in = 4.5
+wall_in = 0.12
+basis = "published"
+source = "ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel (needs validation, pending)"
+
+[[pipe]]
+slug = "dn150"
+name = "6 in / DN150 stainless pipe, schedule 10S"
+od_in = 6.625
+wall_in = 0.134
+basis = "published"
+source = "ASME B36.19M pipe sizes, schedule 10S; Vertiv CoolChip fluid network data sheet SL-80583 gives 4 and 6 in row headers in 304L stainless steel (needs validation, pending)"
+
+[[busbar]]
+slug = "dc-busbar"
+name = "DC busbar, stand-in size"
+width_in = 4.09
+height_in = 9.13
+weight_lb_per_ft = 18.62
+basis = "ours"
+source = "ictdesign.dev stand-in: no data sheet with sizes for an 800 V DC row busbar was found, so it has the housing of the 1,000 A track busway in busway.toml (needs validation, pending)"
+
+[[link]]
+slug = "telecom"
+name = "All the cables of one cabinet as one bundle"
+od_mm = 36
+bend_radius_mm = 75
+basis = "ours"
+source = "ictdesign.dev stand-in: 72 cords of 3 mm, their area half of the bundle, over a 3 in waterfall; take both from the cables chosen"
+
+[[link]]
+slug = "power"
+name = "Power whip"
+od_mm = 32
+bend_radius_mm = 130
+basis = "ours"
+source = "ictdesign.dev stand-in: about a 1 in liquidtight whip, bent to four times its diameter; take both from the whip chosen"
+
+[[link]]
+slug = "dn25"
+name = "Coolant hose, 1 in / DN25"
+od_mm = 38
+bend_radius_mm = 150
+basis = "ours"
+source = "ictdesign.dev stand-in: hose about four times its diameter in bend; take both from the hose chosen"
+
+[[link]]
+slug = "dn50"
+name = "Coolant hose, 2 in / DN50"
+od_mm = 67
+bend_radius_mm = 270
+basis = "ours"
+source = "ictdesign.dev stand-in: hose about four times its diameter in bend; take both from the hose chosen"
+
+[[rule]]
+slug = "service-gap-mm"
+value = 25
+basis = "ours"
+source = "ictdesign.dev design choice: room for a hand between two services; take the makers' access clearances where they give them"
+
+[[rule]]
+slug = "steel-kg-m3"
+value = 8000
+basis = "published"
+source = "Density of 304L stainless steel, about 8,000 kg/m3"
+
+[[rule]]
+slug = "coolant-kg-m3"
+value = 1020
+basis = "ours"
+source = "ictdesign.dev design choice: 25 % propylene glycol in water, about 1,020 kg/m3 at room temperature"

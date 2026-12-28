@@ -7,6 +7,7 @@ Every result is the library's own call; the equations only show how it was reach
 """
 
 import math
+from typing import TYPE_CHECKING
 
 from ..cabling.cables import CableLine
 from ..draw import Text
@@ -22,6 +23,10 @@ from .blocks import GAP_MM, Block, column, compose
 from .data import DataTable, Field
 from .data import Row as DataRow
 from .layout import ReferenceSheet
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+
 
 FONT_MM = 3.6
 EQ_MM = 4.2
@@ -124,10 +129,11 @@ def equations() -> list[tuple[str, Aligned, str]]:
             Unit(_n(PULL["straight_m"]), "m")),
         Unit(_n(r["straight_n"], 0), "N"), size=EQ_MM)  # fmt: skip
     theta = math.radians(PULL["bend_deg"])
+    e = Sym("e", upright=True)  # the constant
     bend = worked(
-        Sub("T", "out"), Row(Sub("T", "in"), Op("·"), Sup("e", Row(Sym("μ"), Sym("θ")))),
+        Sub("T", "out"), Row(Sub("T", "in"), Op("·"), Sup(e, Row(Sym("μ"), Sym("θ")))),
         Row(Unit(_n(r["straight_n"], 0), "N"), times,
-            Sup("e", Row(Sym(_n(PULL["friction"])), Op("·"), Sym(_n(theta, 3))))),
+            Sup(e, Row(Sym(_n(PULL["friction"])), Op("·"), Sym(_n(theta, 3))))),
         Unit(_n(r["bend_n"], 0), "N"), size=EQ_MM)  # fmt: skip
     return [
         ("Power in dBm", dbm, "Every 3 dB doubles the power and every 10 dB multiplies it by "
@@ -169,7 +175,7 @@ def card(title: str, eq: Aligned, note: str) -> Block:
     return Block(max(CARD_W_MM, eq.width), height, parts)
 
 
-def equations_drawing():
+def equations_drawing() -> "Drawing":
     """The cards in two columns."""
     cards = [card(*e) for e in equations()]
     half = (len(cards) + 1) // 2
@@ -227,4 +233,5 @@ def common_equations() -> ReferenceSheet:
         formats=("letter-portrait", "a4-portrait"),
         data=(results_table(),),
         category="Standards and units",
+        revision=3,  # r3: IBM Plex and the new logo
     )

@@ -1,0 +1,774 @@
+"""What a hall plan's search found, as plain data and as a drawing (#994).
+
+``results`` gives each layout with what its rules measure, the most pods the room could hold, and
+notes on the best layout: cables too short for their run or with no stock lengths, what the trunks
+of its MDAs share, what closing its aisles takes, where its reserved areas are, how far each load of
+equipment goes, and what it puts on the structure. ``plan`` draws a layout with how full its trays
+are.
+``ictutils hall-plan`` and the MCP server's ``hall_plan`` tool say the same, from here.
+
+>>> from ictdesign.planning.floor.hall_file import example
+>>> from ictdesign.planning.floor.search import search
+>>> hall = example()
+>>> request = hall.request()
+>>> found = search(**request, target_value=8)
+>>> said = results(hall, request["rules"], found)
+>>> said["layouts"][0]["goals"]["pods"], said["most_pods_possible"], len(said["notes"])
+(8, 9, 3)
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, replace
+from itertools import groupby
+from typing import TYPE_CHECKING, Any
+
+from ...draw import Layer, Text
+from ...geometry.plan import bounding_box
+from ...pathways.raceways import check as check_raceways
+from ...pathways.tray_supports import check as check_tray_supports
+from ...precision import fmt
+from ...spaces.containment import closures, open_rows
+from ...spaces.floor import floor_plan
+from ...spaces.raised_floor import load_text
+from ...supports.racking import tube
+from ..structural_loads import add_loads
+from .areas import RESERVED, add_grid
+from .cable_bom import CableBill, cable_bill
+from .cameras import add_cameras
+from .columns import assumed_note
+from .diverse_paths import diverse_paths
+from .doors import door_ways, pod_walks
+from .equipment import add_route
+from .fabrics import add_fabrics, compare
+from .hall_wifi import add_access_points
+from .lights import add_lights
+from .open_floor import floor_left_m2
+from .overhead import check_overhead, clear_heights, over_floor
+from .pod_cables import add_fills, cabling
+from .raised import add_raised
+from .rows import Spacing
+from .rules import RuleError
+from .structure import notes as load_notes
+from .structure import said as loads_said
+from .walks import Walk, add_walk, walks
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping, Sequence
+
+    from ...draw import Drawing
+    from ...problems import Problem
+    from ...spaces.floor import Layout
+    from ...supports.makers_grids import GridCheck
+    from ..structural_loads import HallLoads
+    from .cameras import CameraPlan
+    from .diverse_paths import SharedPaths
+    from .equipment import EquipmentRoutes
+    from .hall_file import HallFile
+    from .hall_wifi import WirelessPlan
+    from .lights import LightPlan
+    from .pod_cables import PodCabling
+    from .pods import PodPlan
+    from .racking import RackingFit
+    from .raised import RaisedHall
+    from .rules import RuleSet
+    from .search import Design, Found
+
+__all__ = [
+    "Finished",
+    "bill",
+    "device_plans",
+    "every_cable",
+    "finish",
+    "loads_plan",
+    "plan",
+    "results",
+]
+
+ROUTE_COLORS = ("#7c3aed", "#0f766e", "#be185d", "#4d7c0f")
+
+
+@dataclass(frozen=True, slots=True)
+class Finished:
+    """A ``design`` as it is to be built: its ``layout`` with the aisles closed and the racking up,
+    and the areas near a door in place, as the hall's file asks. ``racking`` is None when it asks
+    for none or, with the reason in ``why``, when none works. ``problems`` are what is wrong with
+    its reserved areas. ``cameras``, ``wireless`` and ``lights`` are None when it asks
+    for none, and on every layout but the best, the only one they are worked out for."""
+
+    design: Design
+    layout: Layout
+    racking: RackingFit | None = None
+    why: str = ""
+    problems: tuple[Problem, ...] = ()
+    cameras: CameraPlan | None = None
+    wireless: WirelessPlan | None = None
+    lights: LightPlan | None = None
+
+
+def finish(hall: HallFile, designs: Iterable[Design],
+           rules: RuleSet | None = None) -> list[Finished]:  # fmt: skip
+    """Each layout with its aisles closed, its racking up and every reserved area in its place.
+    ``results`` and ``plan`` take them, so that the steel is sized once. Layouts that the rules
+    can't tell apart are put in the order of their racking (``RackingFit.order``): the fewest posts
+    first, then the least steel.
+
+    Parameters
+    ----------
+    hall
+        The hall they were found for.
+    designs
+        The search's ``designs``.
+    rules
+        The rules, when they were read already.
+
+    Returns
+    -------
+    list[Finished]
+        One for each design, best first.
+    """
+
+    def by_racking(m: Finished) -> tuple[float, ...]:
+        return (0, *m.racking.order()) if m.racking else (1,)
+
+    if hall.area and rules is None:
+        rules = hall.ruleset()
+    out = []
+    for d in designs:
+        layout, fit, why = hall.close(d.layout), None, ""
+        try:
+            fit = hall.rack_up(d.plan, layout)
+        except RuleError as e:
+            why = str(e)
+        # The areas go in last, so that none takes the place of a post.
+        layout, wrong = hall.place_areas(fit.layout if fit else layout, rules)
+        out.append(Finished(d, layout, fit, why, tuple(wrong)))
+    if hall.racking:
+        alike = groupby(out, key=lambda m: (tuple(m.design.goals.values()), m.design.left_out))
+        out = [m for _, tied in alike for m in sorted(tied, key=by_racking)]
+    return [_with_devices(hall, m) for m in out[:1]] + out[1:]
+
+
+def _with_devices(hall: HallFile, made: Finished) -> Finished:
+    """A layout with its lights first, since they need even spacing; then its cameras, which need a
+    clear view; then its access points."""
+    lit = hall.light(made.layout)
+    layout = lit.layout if lit else made.layout
+    seen = hall.watch(layout)
+    layout = seen.layout if seen else layout
+    air = hall.cover(layout)
+    layout = air.layout if air else layout
+    return replace(made, layout=layout, cameras=seen, wireless=air, lights=lit)
+
+
+def results(hall: HallFile, rules: RuleSet, found: Found,
+            finished: Sequence[Finished] | None = None) -> dict[str, Any]:  # fmt: skip
+    """What a search found, as plain data.
+
+    Parameters
+    ----------
+    hall
+        The hall it was asked for.
+    rules
+        The rules it was judged by.
+    found
+        What ``planning.floor.search`` returned.
+    finished
+        What ``finish`` made of its designs, when it was called already.
+
+    Returns
+    -------
+    dict
+        ``hall``, the fingerprints of its ``rules`` and ``search``, ``most_pods_possible``, the
+        ``layouts`` best first (what each goal and limit measures, by its id), ``plans_broken`` (how
+        many plans broke each limit) and ``notes`` on the best layout. When the hall's file asks for
+        racking, each layout has its ``racking``: the ``frame``, the ``post`` and ``beam`` tubes,
+        the number of ``posts``, the ``steel_kg``, the ``heaviest_post_kg`` and the supports still
+        ``hung``. When it asks for cameras, the best has its ``cameras``: how many are at
+        ``doors`` and over the ``floor``, the share of the open floor they cover
+        (``covered_pct``), and where each one hangs and looks (``places``).
+        ``wireless`` says the same of its access points, with each one's ``channel``, and ``lights``
+        how many there are, what they draw and how bright each aisle and corridor is (``lanes``).
+        When the hall has fabrics, ``scenarios`` compares them on the best layout: each
+        ``scenario`` with its ``fabrics``, how many ``cables``, the ``tray`` nearest its limit with
+        its ``tray_tier``, ``fill_pct`` and ``limit_pct``, whether every tray ``keeps`` its limit,
+        and the fabric that ``adds_most`` to that tray. When it has cables, ``bill`` is the best
+        layout's bill of materials for every fabric (``bill``), with one line for all the cables of
+        an assembly that have no stock length. When the file says what its doors are for, ``doors``
+        has each ``door`` of the best layout with its ``use``, its ``access``, what it
+        ``opens_onto`` and how far it stands off the corridor's middle (``off_mm``), and ``walks``
+        the longest walk to a way out, with every door (``out_m``) and with each one ``blocked``,
+        and the walk from the check-in door ``to_pods``, the ``longest_m`` and the ``mean_m``.
+        When it has a raised floor, ``raised_floor`` says of the best layout: how many tiles take
+        each of its ``panels``, the ``stronger`` panel of each tile that needs one, the tiles that
+        need ``support``, the ``pedestals`` and what the heaviest puts on the slab, and whether it
+        is ``ok``. When it says what carries it, ``structure`` has the structural loads of the best
+        layout and their checks (``structure.said``). When it asks for a ceiling, ``ceilings`` are
+        the makers' grids that hold the best layout's trays: each ``system``, its hangers
+        ``along_ft`` and ``across_ft`` apart, how many ``hangers``, and the ``used_pct`` of its
+        rating. When its columns are assumed, ``columns`` is where each one stands in the best
+        layout, by its center.
+        When it has two MDAs or more, ``paths`` says what the trunks of each two share in the best
+        layout: the MDAs ``a`` and ``b``, the ``gap_m`` between them, whether they are ``diverse``,
+        the ``corridors`` and the ``shared_tray_m``, and the pods that losing one tray or fitting
+        ``cut_off`` from both. ``overhead`` is the ``row`` of the best layout with the least room
+        over its cabinets, ``clear_mm``, and what is ``lowest`` there (``planning.floor.overhead``).
+    """
+    made = finish(hall, found.designs, rules) if finished is None else finished
+    notes: list[str] = []
+    ceilings: list[GridCheck] = []
+    billed = None
+    doors: dict[str, Any] = {}
+    floor: dict[str, Any] = {}
+    overhead: dict[str, Any] = {}
+    paths: tuple[SharedPaths, ...] = ()
+    if hall.room.assumed:
+        notes.append("the room is made up: give a building model (ifc) before relying on it.")
+    columns: dict[str, Any] = {}
+    if hall.room.column_grid:
+        room = made[0].layout if made else hall.layout()
+        notes.append(assumed_note(room))
+        columns = {"columns": [
+            {"name": k.name, "x_mm": (a + c) / 2, "y_mm": (b + e) / 2, "size_mm": c - a}
+            for k in room.floor.keepouts if k.kind == "column"
+            for a, b, c, e in [bounding_box(k.outline)]]}  # fmt: skip
+    if found.crowded and found.designs:
+        notes.append(found.crowded + " The layouts listed keep the limit.")
+    if found.designs:
+        best = made[0].design
+        closed = made[0].layout
+        billed = bill(hall, best) if hall.cables() else None
+        notes += _too_short(best.cabling, hall.stock_lengths())
+        notes += billed.notes() if billed else []
+        paths = diverse_paths(best.cabling)
+        limited = any(r.measure == "shared_tray_m" for r in rules.limits)
+        notes += [_apart(x, limited=limited) for x in paths]
+        notes += _closed(hall, rules, closed)
+        notes += _racked(made)
+        notes += _distribution(best.plan)
+        notes += _areas(hall, closed, made[0].problems)
+        notes += _first(check_raceways(closed)) + _first(check_tray_supports(closed))
+        overhead, said = _overhead(closed)
+        notes += said
+        if hall.ceiling:
+            ceilings = hall.ceilings(closed)
+            notes += _ceiling(ceilings)
+        routes = hall.equipment_routes(closed)
+        notes += _moved(hall, routes)
+        if up := hall.check_floor(best.plan, closed, routes):
+            notes += _raised(up)
+            floor = {"raised_floor": _floor(up)}
+        if hall.structure and (loads := _loads(hall, made[0], routes, up)):
+            notes += load_notes(loads)
+            floor["structure"] = loads_said(hall.structure, loads)
+        doors, said = _doors(hall, rules, closed)
+        notes += said
+        notes += _hung(made[0])
+    return {"hall": hall.name, "rules": rules.digest, "search": found.digest,
+            "most_pods_possible": found.at_most,
+            "layouts": [{"layout": n, "goals": dict(d.goals), "limits": dict(d.limits),
+                         "left_out": d.left_out, "start": d.start,
+                         **({"racking": _racking(m)} if hall.racking else {}),
+                         **({"cameras": _cameras(m.cameras)} if m.cameras else {}),
+                         **({"wireless": _wireless(m.wireless)} if m.wireless else {}),
+                         **({"lights": _lights(m.lights)} if m.lights else {})}
+                        for n, m in enumerate(made, 1) for d in [m.design]],
+            **({"ceilings": [_grid(c) for c in ceilings]} if hall.ceiling else {}),
+            **_scenarios(hall, rules, made), **floor,
+            **({"overhead": overhead} if overhead else {}),
+            **({"paths": [_shared(x) for x in paths]} if paths else {}),
+            **({"bill": [asdict(x) for x in billed.summary()]} if billed else {}),
+            **doors, **columns,
+            "plans_broken": dict(found.broken), "notes": notes}  # fmt: skip
+
+
+def plan(hall: HallFile, design: Design, finished: Finished | None = None) -> Drawing:
+    """A layout as a floor plan, with how full its trays are, the fabrics in them, its closed
+    aisles, its racking, its reserved areas, floor grid and raised floor, and the longest route of
+    each load of equipment.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    design
+        One of the search's ``designs``.
+    finished
+        What ``finish`` made of it, when it was called already.
+
+    Returns
+    -------
+    Drawing
+        The plan.
+    """
+    made = finished or finish(hall, [design])[0]
+    closed = made.layout
+    d = add_fills(_bare(made), design.cabling)
+    if hall.room.column_grid:
+        said = assumed_note(closed)
+        _under(d, said[0].upper() + said[1:])
+    if planned := hall.planned():
+        add_fabrics(d, design.cabling, planned.name, order=hall.fabrics())
+    if up := hall.check_floor(design.plan, closed):
+        add_raised(d, up)
+    if hall.grid or hall.area or up:
+        add_grid(d, closed, hall.floor_grid(closed) if hall.grid or up else None)
+    for n, routes in enumerate(hall.equipment_routes(closed)):
+        if routes.longest:
+            add_route(d, routes.longest, color=ROUTE_COLORS[n % len(ROUTE_COLORS)])
+    if hall.doors:
+        _add_walks(d, closed)
+    if made.lights:
+        add_lights(d, made.lights, levels=False)
+    if made.cameras:
+        add_cameras(d, made.cameras, fans=False)
+    if made.wireless:
+        add_access_points(d, made.wireless, signal=False)
+    return d
+
+
+def _under(d: Drawing, said: str) -> None:
+    """Words under a plan, on its notes layer."""
+    if box := d.bounds():
+        size = max((box[2] - box[0]) / 140, 150)
+        d.layers.setdefault("notes", Layer(label="Notes"))
+        d.add(Text(box[0], box[3] + size * 1.5, said, size, anchor="start", layer="notes"))
+
+
+def _add_walks(d: Drawing, layout: Layout) -> None:
+    """The longest walk out, and the walk from the check-in door to the farthest pod, each on a
+    layer of its own that is hidden at first."""
+    try:
+        add_walk(d, walks(layout).longest, layer="walks/out", label="Longest walk out",
+                 visible=False)  # fmt: skip
+        pod, far = pod_walks(layout).longest
+    except RuleError:  # the notes say why
+        return
+    add_walk(d, far, color="#1c5aa3", layer="walks/check-in", label="Longest walk from check-in",
+             said=f"{pod}: {fmt(far.length_m, 'walk_m', places=1)} from {far.door}",
+             visible=False)  # fmt: skip
+
+
+def _loads(hall: HallFile, made: Finished, routes: Sequence[EquipmentRoutes] | None = None,
+           up: RaisedHall | None = None) -> HallLoads | None:  # fmt: skip
+    """What a layout puts on the structure, with the cables of every fabric in its trays."""
+    if hall.structure is None:
+        return None
+    return hall.check_loads(made.design.plan, made.layout, routes=routes, raised=up,
+                            cabling=every_cable(hall, made.design) if hall.cables() else None,
+                            racking=made.racking)  # fmt: skip
+
+
+def loads_plan(hall: HallFile, made: Finished) -> Drawing | None:
+    """A layout's structural loads on its plan (``planning.structural_loads.add_loads``).
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    made
+        A design, as ``finish`` made it.
+
+    Returns
+    -------
+    Drawing | None
+        The plan, or None when the hall's file has no ``[structure]``.
+    """
+    found = _loads(hall, made)
+    return add_loads(_bare(made), found) if found else None
+
+
+def _bare(made: Finished) -> Drawing:
+    """The plan without the devices and lights placed on it, which have their own symbols."""
+    placed = {c.name for c in made.cameras.cameras} if made.cameras else set()
+    placed |= {p.name for p in made.wireless.points} if made.wireless else set()
+    placed |= {e.name for e in made.lights.lights} if made.lights else set()
+    layout = made.layout
+    floor = replace(layout.floor, keepouts=[k for k in layout.floor.keepouts
+                                            if k.name not in placed])  # fmt: skip
+    devices = [d for d in layout.devices if d.tag not in placed]
+    return floor_plan(replace(layout, floor=floor, devices=devices), clearances=False,
+                      problems=False)  # fmt: skip
+
+
+def device_plans(made: Finished) -> dict[str, Drawing]:
+    """What the cameras see, how strong the signal is and how bright the floor is, a plan of each.
+
+    Parameters
+    ----------
+    made
+        A design, as ``finish`` made it.
+
+    Returns
+    -------
+    dict[str, Drawing]
+        The plans by name, ``cameras``, ``wireless`` and ``lights``: those its hall's file asks for.
+    """
+    out: dict[str, Drawing] = {}
+    if made.cameras:
+        out["cameras"] = add_cameras(_bare(made), made.cameras)
+    if made.wireless:
+        out["wireless"] = add_access_points(_bare(made), made.wireless)
+    if made.lights:
+        out["lights"] = add_lights(_bare(made), made.lights)
+    return out
+
+
+def _cameras(plan: CameraPlan) -> dict[str, Any]:
+    at_doors = sum(c.job != "floor" for c in plan.cameras)
+    return {"doors": at_doors, "floor": len(plan.cameras) - at_doors,
+            "covered_pct": plan.covered_pct,
+            "places": [{"name": c.name, "for": c.job, "x_mm": c.spot.at[0], "y_mm": c.spot.at[1],
+                        "height_mm": c.spot.z_mm, "facing_deg": c.placement.facing_deg,
+                        "tilt_deg": c.placement.mount.tilt_deg,
+                        **({"rack": c.rack, "cable_m": c.cable_m} if c.rack else {})}
+                       for c in plan.cameras]}  # fmt: skip
+
+
+def _wireless(plan: WirelessPlan) -> dict[str, Any]:
+    return {"band": plan.needs.band, "signal_dbm": plan.needs.signal_dbm,
+            "covered_pct": plan.covered_pct,
+            "places": [{"name": p.name, "x_mm": p.spot.at[0], "y_mm": p.spot.at[1],
+                        "height_mm": p.spot.z_mm, "channel": p.channel,
+                        **({"rack": p.rack, "cable_m": p.cable_m} if p.rack else {})}
+                       for p in plan.points]}  # fmt: skip
+
+
+def _lights(plan: LightPlan) -> dict[str, Any]:
+    return {"count": len(plan.lights), "draw_w": plan.draw_w, "height_mm": plan.needs.height_mm,
+            "lanes": [{"name": e.name, "lights": e.count, "lux": e.lux, "least_lux": e.least_lux,
+                       **({} if e.face_lux is None else {"face_lux": e.face_lux})}
+                      for e in plan.lanes]}  # fmt: skip
+
+
+def _overhead(layout: Layout) -> tuple[dict[str, Any], list[str]]:
+    """The room over the row that has the least, as data, and what runs into what."""
+    over = over_floor(layout)
+    least = min((c for c in clear_heights(layout, over) if c.kind == "row"),
+                key=lambda c: c.clear_mm)  # fmt: skip
+    return ({"row": least.place, "clear_mm": least.clear_mm, "lowest": least.lowest},
+            _first(check_overhead(layout, over)))  # fmt: skip
+
+
+def _hung(made: Finished) -> list[str]:
+    """The cameras, access points and lights, and what they can't do."""
+    out = []
+    if made.cameras:
+        said = _cameras(made.cameras)
+        out.append(f"{len(made.cameras.cameras)} cameras: {said['doors']} at doors and "
+                   f"{said['floor']} over the floor, which cover {made.cameras.covered_pct:g} % "
+                   "of it.")  # fmt: skip
+    if made.wireless:
+        w = made.wireless
+        out.append(f"{_count(len(w.points), 'access point')}: {w.covered_pct:g} % of the floor has "
+                   f"{w.needs.signal_dbm:g} dBm or more at {w.needs.band}.")  # fmt: skip
+    if made.lights:
+        e = made.lights
+        dim = sum(p.kind == "dim" for p in e.problems)
+        out.append(f"{_count(len(e.lights), 'light')} that draw {e.draw_w:g} W; "
+                   + (f"{_count(dim, 'level')} under what is asked for." if dim
+                      else "every aisle and corridor has its level."))  # fmt: skip
+    return out + [p.message for plan in (made.cameras, made.wireless, made.lights) if plan
+                  for p in plan.problems]  # fmt: skip
+
+
+def every_cable(hall: HallFile, design: Design) -> PodCabling:
+    """The cables of every fabric in a layout, also those the search left off.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    design
+        One of the search's ``designs``.
+
+    Returns
+    -------
+    PodCabling
+        The cables, each the way it had in the search.
+    """
+    got = design.cabling
+    return cabling(got.plan, got.layout, hall.cables(), slack_mm=got.slack_mm,
+                   standard=got.standard, fill_limit_pct=got.fill_limit_pct)  # fmt: skip
+
+
+def bill(hall: HallFile, design: Design) -> CableBill:
+    """A layout's bill of materials, for the cables of every fabric.
+
+    Parameters
+    ----------
+    hall
+        The hall it was found for.
+    design
+        One of the search's ``designs``.
+
+    Returns
+    -------
+    CableBill
+        The bill, by the stock lengths the hall's file gives.
+    """
+    return cable_bill(every_cable(hall, design), hall.stock_lengths())
+
+
+def _scenarios(hall: HallFile, rules: RuleSet, made: Sequence[Finished]) -> dict[str, Any]:
+    """The hall's scenarios side by side on the best layout."""
+    planned = hall.planned()
+    if not made or planned is None:
+        return {}
+    every = compare(every_cable(hall, made[0].design), hall.scenarios(), rules)
+    return {"planned_for": planned.name,
+            "scenarios": [{"scenario": x.scenario.name, "fabrics": list(x.scenario.fabrics),
+                           "cables": x.cables, "tray": x.tray, "tray_tier": x.at.fill.tier,
+                           "fill_pct": x.fill_pct, "limit_pct": x.limit_pct, "keeps": x.keeps,
+                           "adds_most": x.adds_most} for x in every]}  # fmt: skip
+
+
+def _count(n: int, one: str) -> str:
+    return f"{n:,} {one if n == 1 else one + 's'}"
+
+
+def _too_short(cabling: PodCabling, stock: Mapping[str, object]) -> list[str]:
+    """The assemblies of one length that don't reach where the best layout runs them."""
+    need: dict[str, float] = {}
+    for x in cabling.loads:
+        need[x.assembly] = max(need.get(x.assembly, 0), cabling.routes[x.route].length_mm / 1000)
+    return [f"{name} is {a.length_m:g} m long, and its longest run is {need[name]:.1f} m."
+            for name, a in cabling.assemblies.items()
+            if name not in stock and a.length_m is not None
+            and need.get(name, 0) > a.length_m]  # fmt: skip
+
+
+def _closed(hall: HallFile, rules: RuleSet, closed: Layout) -> list[str]:
+    """What closing the best layout's aisles takes, and the first thing of each kind in its way."""
+    if hall.containment is None:
+        return []
+    kind = hall.containment.aisle
+    aisles, left = closures(closed), len(open_rows(closed, kind))
+    blanks = sum(len(c.blanks) for c in aisles)
+    notes = [f"{_count(len(aisles), f'{kind} aisle')} closed, "
+             f"with {_count(blanks, 'blanking panel')}; "
+             f"{_count(left, 'row')} with no {kind} aisle to close."]  # fmt: skip
+    return notes + _first(hall.check_closed(closed, rules))
+
+
+def _shared(x: SharedPaths) -> dict[str, Any]:
+    """What two MDAs' trunks share, in numbers."""
+    return {"a": x.a, "b": x.b, "gap_m": x.gap_m, "diverse": x.diverse,
+            "corridors": list(x.corridors), "shared_tray_m": round(x.shared_m, 3),
+            "cut_off": list(x.cut_off)}  # fmt: skip
+
+
+def _apart(x: SharedPaths, *, limited: bool) -> str:
+    """Whether two MDAs' trunks run apart, in one note. Where no rule has ``limited`` the tray they
+    share, it says that diverse paths are a preference."""
+    if x.diverse:
+        return f"the trunks of {x.a} and {x.b} share no tray and no main corridor."
+    if not (x.a_trunks and x.b_trunks):
+        return x.problems()[0].message
+    corridors = f"main corridor{'s' if x.corridors[1:] else ''} {_and(map(str, x.corridors))}"
+    what = [corridors] if x.corridors else []
+    if x.trays:
+        what.append(f"{fmt(x.shared_m, 'length_m', places=1)} of tray")
+    if x.cut_off:
+        lost = f"Losing one tray or fitting can take a pod off both: {_and(x.cut_off)}."
+    else:
+        lost = "No pod loses both to one tray or fitting."
+    wish = "" if limited else (" Diverse paths are preferred; the hall's availability requirement "
+                               "says whether they are required.")  # fmt: skip
+    return f"the trunks of {x.a} and {x.b} share {_and(what)}. {lost}{wish}"
+
+
+def _and(names: Iterable[str]) -> str:
+    *some, last = names
+    return f"{', '.join(some)} and {last}" if some else last
+
+
+def _distribution(plan: PodPlan) -> list[str]:
+    """Where each area with a rule stands, and which kinds of rack have the usual area."""
+    racks, areas = plan.racks, plan.racks.areas
+    if areas is None:
+        return []
+    rows: dict[str, set[int]] = {}
+    for c in plan.cabinets():
+        rows.setdefault(racks.area(c.kind), set()).add(plan.rows.row_number(c.line, c.row))
+    notes = [f"{a} racks stand in rows {', '.join(map(str, sorted(rows[a])))} "
+             f"(asked for: {' and '.join(r.name for r in areas.of(a))})."
+             for a in dict.fromkeys(r.area for r in areas.rule)]  # fmt: skip
+    given = {k for k, _ in areas.racks}
+    kinds = [k for k in (*racks.su, *(k for k, _ in racks.network)) if k not in given]
+    if kinds:
+        said = ", ".join(f"{k} {racks.area(k)}" for k in kinds)
+        notes.append(f"no area is given for some racks, so they have the usual one: {said}.")
+    return notes
+
+
+def _areas(hall: HallFile, closed: Layout, wrong: Iterable[Problem]) -> list[str]:
+    """Where each reserved area is, the open floor left, and what is wrong with the areas."""
+    if not hall.area:
+        return []
+    grid = hall.floor_grid(closed)
+    where = {k.name: bounding_box(k.outline) for k in closed.floor.keepouts
+             if k.kind == RESERVED}  # fmt: skip
+    notes = []
+    for a in hall.area:
+        if a.name in where:
+            x0, y0, x1, y1 = where[a.name]
+            near = f", near {a.near}" if a.near else ""
+            notes.append(f"{a.name}: {x1 - x0:g} by {y1 - y0:g} mm at "
+                         f"{grid.around(where[a.name])}{near}.")  # fmt: skip
+    notes.append(f"Open floor left: {floor_left_m2(closed):.1f} m².")
+    return notes + [p.message for p in wrong]
+
+
+def _racking(made: Finished) -> dict[str, Any] | None:
+    """A layout's racking in numbers, or None when none works."""
+    fit = made.racking
+    if fit is None:
+        return None
+    steel = fit.layout.racking[0]
+    return {"frame": fit.frame, "post": steel.post, "beam": steel.beam, "posts": len(fit.posts),
+            "steel_kg": fit.steel_kg, "heaviest_post_kg": fit.heaviest_kg,
+            "hung": fit.hung}  # fmt: skip
+
+
+def _racked(made: Sequence[Finished]) -> list[str]:
+    """What holds the best layout's trays up, and which layouts no racking works for."""
+    notes = []
+    if fit := made[0].racking:
+        steel = fit.layout.racking[0]
+        post, beam = (tube(t).name.partition(", ")[2] for t in (steel.post, steel.beam))
+        n = len(fit.layout.racking)
+        notes.append(f"racking in {_count(n, 'frame')} on {_count(len(fit.posts), 'post')} carries "
+                     f"every tray at its full rated load: {post} posts and {beam} "
+                     f"beams, square steel tube; {fit.steel_kg:,.0f} kg of steel, "
+                     f"{fit.heaviest_kg:,.0f} kg under the heaviest post. "
+                     "A structural engineer has to approve it.")  # fmt: skip
+        if fit.hung:
+            notes.append(f"{_count(fit.hung, 'tray support')} still to hang from the building, "
+                         "where no beam reaches.")  # fmt: skip
+    return notes + [f"layout {n}: {m.why}" for n, m in enumerate(made, 1) if m.why]
+
+
+def _first(problems: Iterable[Problem]) -> list[str]:
+    """The first problem of each kind, and how many more there are."""
+    kinds: dict[str, list[str]] = {}
+    for p in problems:
+        kinds.setdefault(p.kind, []).append(p.message)
+    return [m[0] + (f" So for {len(m) - 1} more." if m[1:] else "") for m in kinds.values()]
+
+
+def _doors(hall: HallFile, rules: RuleSet, closed: Layout) -> tuple[dict[str, Any], list[str]]:
+    """The best layout's doors and walks as data, and what to say of them."""
+    if not hall.doors:
+        return {}, []
+    known = {k.name: k for k in closed.floor.keepouts if k.kind == "door"}
+    ways = door_ways(closed, widest_mm=Spacing.of(rules).corridor_mm[1])
+    data: dict[str, Any] = {"doors": [
+        {"door": w.door, "use": list(known[w.door].uses), "access": known[w.door].access,
+         "wall": w.wall, "width_mm": w.width_mm, "opens_onto": w.onto, "name": w.name,
+         "off_mm": w.off_mm} for w in ways]}  # fmt: skip
+    notes = [p.message for p in hall.check_doors(closed, rules)]
+    said: dict[str, Any] = {}
+
+    def long(w: Walk) -> str:
+        return fmt(w.length_m, "walk_m", places=1)
+
+    try:
+        out = walks(closed)
+        blocked = {}
+        for door in out.doors if len(out.doors) > 1 else ():
+            blocked[door] = out.without(door).longest
+        said |= {"out_m": out.longest.length_m,
+                 "blocked": {door: w.length_m for door, w in blocked.items()}}  # fmt: skip
+        worst = max(blocked, key=lambda door: blocked[door].length_mm, default=None)
+        also = f", and {long(blocked[worst])} with {worst} blocked" if worst else ""
+        notes.append(f"the longest walk to a way out is {long(out.longest)}{also}.")
+        inside = pod_walks(closed)
+        pod, far = inside.longest
+        said |= {"to_pods": {p: w.length_m for p, w in inside.walks.items()},
+                 "longest_m": far.length_m, "mean_m": inside.mean_m}  # fmt: skip
+        notes.append(f"the walk from {far.door} to a pod is {long(far)} at most, to {pod}, and "
+                     f"{fmt(inside.mean_m, 'walk_m', places=1)} on average.")  # fmt: skip
+    except RuleError as e:
+        notes += str(e).splitlines()
+    return data | {"walks": said}, notes
+
+
+def _grid(c: GridCheck) -> dict[str, Any]:
+    r = c.rating
+    return {"system": r.system.name, "along_ft": r.along_ft, "across_ft": r.across_ft,
+            "hangers": c.hangers, "used_pct": c.used_pct}  # fmt: skip
+
+
+def _ceiling(ceilings: Sequence[GridCheck]) -> list[str]:
+    if not ceilings:
+        return ["none of the ceiling grids holds the trays at their full rated load: use "
+                "racking, or more supports for each tray."]  # fmt: skip
+    c = ceilings[0]
+    return [f"{c.rating.name} holds the trays at their full rated load, on {c.hangers:,} hangers, "
+            f"with {fmt(c.used_pct, 'pct', places=0)} of its rating used. The structural engineer "
+            "confirms it."]  # fmt: skip
+
+
+def _tiles(names: Sequence[str]) -> str:
+    """How many tiles, and the first few."""
+    more = len(names) - 4
+    return (f"{_count(len(names), 'tile')} ({', '.join(names[:4])}"
+            f"{f' and {more:,} more' if more > 0 else ''})")  # fmt: skip
+
+
+def _floor(up: RaisedHall) -> dict[str, Any]:
+    """A hall's raised floor in numbers."""
+    return {"height_mm": up.floor.height_mm, "panels": dict(up.panels()),
+            "pedestals": len(up.floor.pedestals), "stronger": dict(up.stronger),
+            "support": list(up.support), "heaviest_pedestal_kn": up.result.heaviest.load_kn,
+            "ok": up.ok}  # fmt: skip
+
+
+def _raised(up: RaisedHall) -> list[str]:
+    """What the raised floor under the best layout takes."""
+    laid = ", ".join(f"{n:,} of “{label}”" for label, n in up.panels())
+    top = up.result.heaviest
+    notes = [f"raised floor, {up.floor.height_mm:g} mm: {_count(len(up.floor.tiles), 'tile')}, "
+             f"{laid}. The heaviest pedestal puts {load_text(top.load_kn)} on the slab, at "
+             f"{up.floor.grid.location(top.x_mm, top.y_mm)}, for the structural engineer "
+             "to check."]  # fmt: skip
+    if up.stronger:
+        notes.append(f"A stronger panel is laid at {_tiles(tuple(up.stronger))}.")
+    if up.support:
+        notes.append(f"More pedestals are needed under {_tiles(up.support)}: a cabinet stands on a "
+                     "cut panel, or a corner has no pedestal.")  # fmt: skip
+    for posts, what in (
+        (up.posts_by_base, "a pedestal's base"),
+        (up.posts_by_stringer, "a stringer"),
+    ):
+        if posts:
+            stand = "stands" if len(posts) == 1 else "stand"
+            notes.append(f"{_count(len(posts), 'racking post')} {stand} where {what} is "
+                         f"({posts[0]} first): the floor's maker has to frame around "
+                         f"{'it' if len(posts) == 1 else 'them'}.")  # fmt: skip
+    if up.on_panels:
+        most = max(up.on_panels, key=lambda f: f.weight_kg)
+        notes.append(f"{_count(len(up.on_panels), 'racking post')} on the panels, each a load on "
+                     f"them, {load_text(most.weight_kn)} at most ({most.name}). Ask the floor's "
+                     "maker how to fix them, and what the floor takes sideways.")  # fmt: skip
+    if up.unweighed:
+        notes.append(
+            f"No weight is given for {_count(len(up.unweighed), 'cabinet')} "
+            f"({up.unweighed[0]} first), so each counts empty: give raised_floor.weight_kg."
+        )
+    return notes + _first(up.problems)
+
+
+def _moved(hall: HallFile, every: Iterable[EquipmentRoutes]) -> list[str]:
+    """How far each load of equipment goes in the best layout, and what is in its way."""
+    notes = []
+    for routes in every:
+        if far := routes.longest:
+            notes.append(f"{routes.load.name}: the longest route is {far.length_m:.1f} m, from "
+                         f"{far.door} to {far.rack}; its tightest place is "
+                         f"{far.pinch.width_mm:g} mm wide.")  # fmt: skip
+        # A raised floor is checked panel by panel, not by one rating for all of it.
+        skip = "floor" if hall.raised_floor else ""
+        notes += _first(p for p in routes.problems if p.kind != skip)
+    return notes

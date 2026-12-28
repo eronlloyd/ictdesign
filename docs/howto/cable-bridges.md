@@ -1,5 +1,6 @@
 ---
 index: 117
+group: "Pathways"
 summary: "an optional plate over a cross fitting that keeps two busy flows of cable apart: its fill over and under, routing spools, a drawing to scale, and where in a hall one is worth a look."
 ---
 

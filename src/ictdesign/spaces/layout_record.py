@@ -93,8 +93,10 @@ _WHERE = {
     "modules.rollup": ("Supply",),
     "modules.stamps": ("Module",),
     "network.wireless.wifi": ("AccessPoint",),  # a Device: imported, it is one to read
+    "pathways.connections": ("Connection",),
     "pathways.drops": ("Drop", "PullBox", "Sleeve", "SurfaceRaceway"),
     "pathways.firestop": ("RatedBarrier",),
+    "pathways.services": ("ServiceRun",),
     "pathways.systems": ("PathwaySystem",),
     "routing.rules": ("Plenum",),
     "spaces.backbone": ("Riser",),
@@ -104,6 +106,7 @@ _WHERE = {
     "spaces.entrance": ("Demarc", "EntranceCable", "EntranceConduit", "Protector"),
     "spaces.floor": ("Keepout", "Layout", "Pathway", "Rack", "RackRole", "Space"),
     "spaces.hall": ("Containment", "CoordinationZone", "Heights"),
+    "supports.racking": ("Joist", "Racking"),
 }
 
 
@@ -153,10 +156,12 @@ def _options(hint: Any) -> list:
 
 
 def _subclasses(cls: type) -> list[type]:
+    """A model and those made from it. A subclass that is no dataclass of its own only behaves
+    differently, so it is not another kind of entry."""
     out = [cls]
     sub: type
     for sub in cls.__subclasses__():
-        if is_dataclass(sub):
+        if "__dataclass_fields__" in vars(sub):
             out += [s for s in _subclasses(sub) if s not in out]
     return out
 
@@ -294,7 +299,7 @@ class _Writer:
         return out
 
 
-def to_data(obj) -> dict:
+def to_data(obj: Any) -> dict:
     """A layout's or a module's record without its header: its fields, then the ``types`` it
     uses that the catalog doesn't have."""
     from .floor import Layout

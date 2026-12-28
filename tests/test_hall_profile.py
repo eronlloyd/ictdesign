@@ -82,7 +82,7 @@ def test_stricter_profile_governs():
 
 def test_pitch_warning():
     [p] = [p for p in check_profile(hall(cold=2400, hot=1500)) if p.kind == "pitch"][:1]
-    assert p.warning and "7,315" in p.message
+    assert p.warning and "7315.2 mm" in p.message
 
 
 def test_row_density_per_foot():

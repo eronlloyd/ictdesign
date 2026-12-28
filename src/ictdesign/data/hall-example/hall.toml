@@ -12,6 +12,10 @@ cabinet = "generic-cabinet-42u-600x1070"
 #   [room]
 #   ifc = "building.ifc"
 #   space = "Data hall 1"
+# Without one, give its size, columns and doors. An L-shaped or stepped room has its corners in place of
+# the two sizes, and columns nobody knows yet are estimated from the longest span, in place of the list:
+#   outline = [[0, 0], [50000, 0], [50000, 26000], [30000, 26000], [30000, 42000], [0, 42000]]
+#   column_grid = {longest_span_mm = 12000, move = true}    # move the lines if more pods fit
 [room]
 length_mm = 50000                           # west to east
 width_mm = 26000                            # north to south
@@ -39,6 +43,7 @@ mdas = 2
 name = "MPO cord"
 build = "MPO-12/APC/unpinned -> MPO-12/APC/unpinned, OS2, 30 m"
 od_mm = 3.0
+# lengths_m = [5, 10, 15, 20, 30]           # the stock lengths it comes in, for the cables to buy
 
 [[assembly]]
 name = "MPO trunk"
@@ -76,11 +81,32 @@ within = "hall"
 in_turn = true
 tray_tier = 2
 
+# Several fabrics: give each cable above a fabric = "Production", name the files that hold the others
+# (put fabric_maps at the top of this file), and name the scenarios to compare.
+# fabric_maps = ["oobm.toml"]               # format = "ictdesign.fabric-map": a name, assemblies, cables
+#
+# [[scenario]]
+# name = "Day one"
+# fabrics = ["Production"]                  # the search can plan for one by its name; all are on if not
+
 # To close the hot or the cold aisles, take the marks off these lines. The search is the same.
 # [containment]
 # aisle = "cold"                            # or "hot"
 # height_mm = 2400                          # the roof; the tallest cabinet's height when left out
 # swing = true                              # doors that swing into the corridor; they slide if not
+
+# What each door is for: its place is the room's. Each is restricted (locked from outside, free to
+# leave from inside) unless you give access = "open".
+# [doors]
+# no_doors_on = ["north", "south"]          # walls that should have no door
+#
+# [[doors.door]]
+# name = "Way in"
+# use = ["check-in", "equipment"]           # one door for people; cabinets may come in by it too
+#
+# [[doors.door]]
+# name = "*"                                # every other door
+# use = ["emergency"]
 
 # What has to get to every cabinet, and by which doors: made-up sizes, so put your own in.
 # [equipment]
@@ -93,6 +119,97 @@ tray_tier = 2
 # height_mm = 2200
 # weight_kg = 1200
 # side_mm = 100                             # the room to keep on each side of it
+
+# To carry the trays on racking that stands on the floor, take the marks off these lines. Every row
+# then keeps a gap for each post, and the racking holds up the closed aisles too.
+# [racking]
+# gap_mm = 120                              # in the row, for each post
+# bay_cabinets = [4, 6]                     # how many cabinets between two gaps: each is tried
+# footing = "slab"                          # on a raised floor: "panels" where posts can't go through it
+
+# When the trays hang from the building, the makers' ceiling grids that would hold them.
+# [ceiling]
+# systems = ["tate-strut", "tate-grid"]     # leave it out to try every one
+# safety_factor = 2                         # every maker's rating is brought to this
+
+# To place security cameras, take the marks off these lines. The camera is a made-up one, so put your
+# own picture size and lens angle in.
+# [cameras]
+# doors = "identify"                        # who came in; or recognize, observe, detect
+# floor = "observe"                         # what they do in the aisles and corridors
+# covered_pct = 95                          # of the open floor
+# height_mm = 2600                          # the lens, under the trays
+# h_px = 2560
+# v_px = 1440
+# hfov_deg = 90
+# to = ["MDA-*"]                            # the racks their cables go to
+
+# To place Wi-Fi access points, take the marks off these lines. What a row of cabinets takes from the
+# signal is a guess until a survey of a hall like yours.
+# [wireless]
+# type = "wifi6e-tri-band"
+# band = "5 GHz"
+# signal_dbm = -67                          # at least this, 1 m above the floor
+# covered_pct = 95                          # of the open floor
+# height_mm = 2600
+# row_loss_db = 10                          # through a row of cabinets
+# to = ["MDA-*"]
+
+# To place lights, take the marks off these lines. The levels and the light are made up, so put in the
+# levels your project works to and your maker's figures.
+# [lights]
+# lux = 500                                 # average down the middle of each aisle, 1 m up
+# face_lux = 200                            # average on the cabinets' fronts and rears, 1 m up
+# light_lm = 6000                           # lumens from one light
+# draw_w = 45
+# length_mm = 1200
+# height_mm = 2600                          # its underside, under the trays
+
+# Which distribution area each kind of rack is in, and which rows an area may stand in. This gives the
+# MDA the first four rows where pod 1 would start; the pod takes the rows that follow.
+# [distribution]
+# racks = {SPINE = "HDA"}                   # the others keep the usual: a pod's shared racks HDA, SUs EDA
+#
+# [[distribution.rule]]
+# area = "MDA"
+# rows = "1-4"                              # by number, such as "1-4, 9"
+# pod = 1                                   # counted from this pod's first row; the hall's rows if not
+
+# The floor's tiles, and areas to keep free of cabinets: made-up places and sizes, so put your own in.
+# [grid]
+# tile = 600                                # a side in mm, or text: "2 ft"
+# start = [0, 0]                            # a corner of any real tile, from the room's corner
+# split = 4                                 # units each way in a tile, for names such as B2.1.4
+#
+# [[area]]
+# name = "Staging"
+# tiles = "AK3:AP8"                         # or corner = [1200, 21600] and size = [3600, 3600]
+#
+# [[area]]
+# name = "Lift parking"
+# size = ["6 ft 3 in", "32 in"]
+# near = "Exit"                             # the nearest place that breaks no rule
+# weight_kg = 1500                          # checked if the room has distributed_kn_m2
+
+# To stand the cabinets on a raised floor, take the marks off these lines. Its tiles are those of
+# [grid], and every height in this file is then over its panels.
+# [raised_floor]
+# height = 600                              # slab to the top of the panels: mm, or text: "24 in"
+# panel = "concrete-1250"                   # the usual one; tiles that need more get a stronger one
+# weight_kg = {"GPU*" = 1470, "*" = 900}    # each kind of cabinet, full; the first that fits counts
+
+# To check the structural loads, take the marks off these lines. Each rating left out is assumed, and
+# going over an assumed one only warns. The spread and wheel ratings, distributed_kn_m2 and
+# rolling_kn, go under [room]. What rolls in is under [equipment].
+# [structure]
+# floor = "suspended-slab"                  # or "slab-on-grade": it decides which ratings govern
+# rack_systems = {"GPU*" = "dgx-gb200"}     # cabinets that are a known system, for its weight
+# weight_kg = {"*" = 900}                   # the others, full; the first that fits counts
+# concentrated_kn = 9                       # on one foot or post: the structural engineer's
+# hanging_kn_m2 = 1.2                       # hung from the structure above: theirs too
+# source = "Drawing S-001"                  # where their ratings are
+# impact_factor = 1.25                      # on what rolls in, over joints and sills
+# loads = {snow = "0.96 kN/m2"}             # what they gave for dead, live, wind, seismic and so on
 
 [search]
 rows_along = "x"                            # "x", "y" or "xy" to try both

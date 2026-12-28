@@ -52,11 +52,19 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from .structures import Window
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..draw import Drawing
+    from ..parts.assembly import AssemblyType
+    from ..spaces.site import Site
+    from .structures import Structure
+
 
 __all__ = [
     "PenetrationError",
@@ -145,7 +153,7 @@ def _structure(site, tag: str):
     raise PenetrationError(f"{site.name} has no structure {tag!r}.")
 
 
-def penetrations(site, structure: str) -> tuple[Penetration, ...]:
+def penetrations(site: Site, structure: str) -> tuple[Penetration, ...]:
     """The duct routes coming in through the walls of one of a site's structures, at their
     true size and spacing.
 
@@ -211,7 +219,7 @@ def penetrations(site, structure: str) -> tuple[Penetration, ...]:
     return tuple(out)
 
 
-def knockouts(site, structure: str, *, kind: str = "knockout", rule_slug: str = "typical",
+def knockouts(site: Site, structure: str, *, kind: str = "knockout", rule_slug: str = "typical",
               start: int = 1) -> tuple[Window, ...]:  # fmt: skip
     """A window for each duct route coming in through a structure's walls: centered on its
     ducts, the rule's margin round them, each side rounded up to 25 mm, tagged ``KO-1``,
@@ -261,7 +269,9 @@ def _bend_mm(site, names) -> float:
     return out
 
 
-def sweep_mm(s, wall: str, u0_mm: float, u1_mm: float, reach_mm: float) -> tuple[float, ...]:
+def sweep_mm(
+    s: Structure, wall: str, u0_mm: float, u1_mm: float, reach_mm: float
+) -> tuple[float, ...]:
     """The floor area in front of a stretch of wall, ``u0_mm`` to ``u1_mm`` along it, out to
     ``reach_mm`` into the structure: (x0, y0, x1, y1) on the structure's own plan, x along its
     length from the west wall and y across it from the north wall, as it faces unturned.
@@ -305,7 +315,7 @@ class Problem(BaseProblem):
     ``work``, ``unsealed``, ``seal``, ``projection``), a ``message`` and what it concerns."""
 
 
-def check(site, structure: str | None = None, *, rule_slug: str = "typical") -> list[Problem]:
+def check(site: Site, structure: str | None = None, *, rule_slug: str = "typical") -> list[Problem]:
     """What is wrong with the windows of a site's structures (one, or every below-grade one)
     and what comes in through them.
 
@@ -498,7 +508,7 @@ SCHEDULE_HEADER = ("Structure", "Wall", "Window", "Route", "Ducts", "From left (
                    "Below ceiling (mm)", "Opening W×H (mm)", "Cables")  # fmt: skip
 
 
-def schedule(site, structure: str | None = None) -> list[tuple]:
+def schedule(site: Site, structure: str | None = None) -> list[tuple]:
     """The penetration schedule: a row for each duct route coming in through a wall of a
     site's structures (one, or every below-grade one), with the columns of
     ``SCHEDULE_HEADER``: the window it comes in through (empty: cored), its ducts, where
@@ -552,7 +562,7 @@ def schedule(site, structure: str | None = None) -> list[tuple]:
     return out
 
 
-def wall_drawing(site, structure: str, wall: str, *, title: str | None = None):
+def wall_drawing(site: Site, structure: str, wall: str, *, title: str | None = None) -> Drawing:
     """One wall of a structure in elevation, seen from inside, to scale: its windows
     (knockouts dashed) and the ducts of each route coming in through it, at their true size
     and depth, each window dimensioned from the wall's left end and from the ceiling, with its
@@ -624,7 +634,7 @@ def wall_drawing(site, structure: str, wall: str, *, title: str | None = None):
 WALL_LETTERS = {"north": "N", "east": "E", "south": "S", "west": "W"}
 
 
-def duct_ids(site, structure: str) -> dict[tuple[str, str], str]:
+def duct_ids(site: Site, structure: str) -> dict[tuple[str, str], str]:
     """Each duct's ID in a structure's walls: the wall's letter (``WALL_LETTERS``) and the
     duct's number on that wall, counted across the routes through it from the left, seen from
     inside, and down each route's rows (``W1``, ``W2`` ...). An innerduct adds its number after
@@ -690,7 +700,7 @@ def _picked(innerducts: int, cables) -> str:
     return "cable-seal" if len(cables) == 1 else "multi-cable-seal"
 
 
-def duct_ends(site, structure: str) -> tuple[DuctEnd, ...]:
+def duct_ends(site: Site, structure: str) -> tuple[DuctEnd, ...]:
     """Every duct and innerduct end in a structure's walls, with the cables through it and the
     seal that closes it: a duct with innerducts is sealed round them and each innerduct on its
     own; an empty end takes a plug, one cable a cable seal, more a multi-cable seal. A
@@ -759,7 +769,7 @@ SEAL_HEADER = ("Structure", "Duct", "Route", "Position", "Inside (mm)", "Cables"
                "Projection (mm)")  # fmt: skip
 
 
-def seal_schedule(site, structure: str | None = None) -> list[tuple]:
+def seal_schedule(site: Site, structure: str | None = None) -> list[tuple]:
     """The duct seal schedule: a row for each duct and innerduct end of a site's structures
     (one, or every below-grade one), with the columns of ``SEAL_HEADER``.
 
@@ -788,7 +798,7 @@ def seal_schedule(site, structure: str | None = None) -> list[tuple]:
 
 
 def seal_details(*, wall_mm: float = 152.4, duct_mm: float = 114.3,
-                 title: str = "Duct end seals"):  # fmt: skip
+                 title: str = "Duct end seals") -> Drawing:  # fmt: skip
     """The typical duct end details, each a section through a wall at a duct, inside face to
     the right, dimensioned: an empty duct closed by a plug, a duct round one cable closed by a
     cable seal, a duct round several cables closed by a multi-cable transit seal, and a duct
@@ -881,7 +891,7 @@ def seal_details(*, wall_mm: float = 152.4, duct_mm: float = 114.3,
     return d
 
 
-def seal_assembly(site, structure: str):
+def seal_assembly(site: Site, structure: str) -> AssemblyType | None:
     """The seals of a structure's duct ends as a ``parts.assembly.AssemblyType``, for a bill
     of materials: one line for each seal, counted over ``duct_ends``. None where it has no
     sealed ends.

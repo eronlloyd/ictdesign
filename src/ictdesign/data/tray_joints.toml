@@ -1,0 +1,57 @@
+# Joints in metal cable tray: how much each material grows with heat, and which joints need a
+# bonding jumper. Read by ictdesign.pathways.joints.
+#
+# [[growth]]: a tray material's growth, as the longest run (max_run_ft) that moves 1 in over a
+# temperature change of 25 °F, which is how makers publish it.
+# [[joint]]: a kind of joint, the jumpers it takes (none unless given), and why.
+
+[[growth]]
+slug = "aluminum"
+materials = ["aluminum"]
+max_run_ft = 260
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28, Table 1: distance between expansion joints for 1 in of movement (needs validation, pending)"
+
+[[growth]]
+slug = "steel"
+materials = ["pregalvanized-steel", "hot-dip-galvanized-steel", "electro-zinc-steel", "painted-steel", "black-steel"]
+max_run_ft = 512
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28, Table 1: distance between expansion joints for 1 in of movement (needs validation, pending)"
+
+[[growth]]
+slug = "stainless"
+materials = ["stainless-steel"]
+max_run_ft = 379
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28, Table 1: 316 stainless steel (needs validation, pending)"
+
+[[joint]]
+slug = "splice"
+label = "Splice between sections"
+why = "A plate or clamp the maker lists for bonding, tight on bare metal, carries the fault; a painted one doesn't until the paint is off."
+source = "Panduit, Wyr-Grid overhead cable tray guide (FRAG01-SA-ENG): bolted splices bond when paint is removed under them (needs validation, pending)"
+
+[[joint]]
+slug = "expansion"
+label = "Expansion splice"
+jumpers = 2
+why = "Its plates slide in slotted holes, so they can't be counted on to conduct: one jumper on each side."
+source = "ABB Thomas & Betts, metal cable tray catalog, technical information (tnb.ca.abb.com), p. A28 (needs validation, pending)"
+
+[[joint]]
+slug = "hinge"
+label = "Hinged splice"
+why = "The makers we read list theirs as bonded without a jumper. Check yours, and add one on each side if it isn't listed."
+source = "Eaton, flexible horizontal adjustable splice plate instructions (IL302022EN); Snake Tray, aluminum cable tray accessories (snaketray.com): no bonding jumper required (needs validation, pending)"
+
+[[joint]]
+slug = "site-turn"
+label = "Basket turned or joined on site"
+jumpers = 1
+why = "The wires that carried the current were cut to make the turn."
+source = "Panduit, Wyr-Grid overhead cable tray guide (FRAG01-SA-ENG): radius intersections must be bonded, by a listed splice or a split bolt and conductor (needs validation, pending)"
+
+[[joint]]
+slug = "gap"
+label = "Gap in the tray"
+jumpers = 1
+why = "Two trays that stop short of each other, at a wall or between levels, are two separate pieces of metal."
+source = "NEC 392.60 and NEMA BI 50016 (formerly VE 2): tray that is not continuous is bonded across the break (needs validation, pending)"

@@ -1,5 +1,6 @@
 ---
 index: 119
+group: "Spaces and data halls"
 summary: "find how a crated cabinet or a lift gets from a hall's door to every rack: the longest route, its tightest place, and the racks it can't get to, with the door, column, tray or turn that stops it."
 ---
 
@@ -100,7 +101,7 @@ The floor has no rolling load: Tall crate puts up to 5.9 kN on one wheel.
 ```
 
 [Closed aisles](close-the-aisles.md) count too: a load has to fit through their doors and under their
-roofs.
+roofs. [Reserved areas](reserve-floor-areas.md) are in the way of one as a column is.
 
 ## Check the floor
 
@@ -146,3 +147,13 @@ side_mm = 100
 A made-up room gives a door's height as `height_mm` and the floor's rolling load as `rolling_kn`. The
 notes under the results have each load's longest route, its tightest place and the rows it can't get to.
 What stops a load is a note, and doesn't rule a layout out.
+
+## Check a raised floor panel by panel
+
+The check above compares a load with one rolling load for the whole floor.
+[Bring racks in over a raised floor](raised-floor-access.md) follows the routes over a raised floor's
+panels, and finds the ones that have to be stronger. [Put a hall plan on a raised floor](raised-floor-hall.md)
+does so for every cabinet of a planned hall.
+
+[Check a hall's structural loads](structural-loads.md) checks the floor and the structure above it for
+everything else in the hall.

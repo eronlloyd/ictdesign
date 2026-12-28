@@ -32,15 +32,20 @@ with it.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import product
+from itertools import combinations, pairwise, product
+from math import hypot
 from string import ascii_uppercase
 
+from ...geometry.plan import boxes_overlap
 from ...pathways.components import sweep_radius
+from ...pathways.tray_supports import support
+from ...precision import COINCIDENT_MM, fmt
 from ...spaces.floor import Layout, Pathway, PlacedRack, RackGroup, RackRole, Space
 from ...spaces.rack_views import frame
 from ...spaces.racks import Rack
+from .distribution import AreaRule, AreaRules, Dealer, runs, splits
 from .rows import RowPlan, _slug
 from .rules import RuleError
 
@@ -51,19 +56,22 @@ Box = tuple[float, float, float, float]
 Span = tuple[float, float]
 IN = 25.4
 AISLES = 2  # an MDA is reached from both sides: a cross tray each
+MOST_PLACES = 100  # the places tried for the MDAs under area rules, those with the most pods first
 
 
 @dataclass(frozen=True, slots=True)
 class PodRacks:
     """What a pod and an MDA are made of. ``su`` names the cabinets of one SU in the order they
     stand, from the main corridor outward; a pod has ``sus`` of them and shares ``network`` racks,
-    each kind with how many. There are ``mdas`` MDAs of ``mda`` racks."""
+    each kind with how many. There are ``mdas`` MDAs of ``mda`` racks. ``areas`` says which
+    distribution area each kind belongs to, and which rows each may stand in."""
 
     su: tuple[str, ...]
     sus: int
     network: tuple[tuple[str, int], ...] = ()
     mda: int = 16
     mdas: int = 2
+    areas: AreaRules | None = None
 
     def __post_init__(self):
         if not self.su or self.sus < 1:
@@ -73,6 +81,8 @@ class PodRacks:
                             "name.")  # fmt: skip
         if any(n < 1 for _, n in self.network) or self.mdas < 0 or (self.mdas and self.mda < 1):
             raise RuleError("Give at least one of each kind of network rack and MDA rack.")
+        if self.areas:
+            self.areas.check(self.su, [k for k, _ in self.network], self.mdas)
 
     @property
     def network_racks(self) -> int:
@@ -83,6 +93,31 @@ class PodRacks:
     def racks(self) -> int:
         """The cabinets of one pod."""
         return self.sus * len(self.su) + self.network_racks
+
+    def dealer(self, across: int) -> Dealer | None:
+        """What keeps the pods to the area rules on lines of ``across`` rows; None when there are
+        no rules to keep to."""
+        if not self.areas or not self.areas.rule:
+            return None
+        return Dealer(self.areas, self.su, self.sus, self.network, across)
+
+    def area(self, kind: str) -> str:
+        """The distribution area a kind of cabinet belongs to, ``MDA`` among the kinds."""
+        areas = self.areas or AreaRules()
+        return "MDA" if kind == "MDA" else areas.area(kind, kind in self.su)
+
+    def role(self, kind: str) -> RackRole:
+        """The role of a kind of cabinet on a plan: its distribution area when ``areas`` is given,
+        and otherwise whether it is in the MDA, a network rack or part of an SU."""
+        if self.areas:
+            return AREA_ROLES[self.area(kind)]
+        return MDA_ROLE if kind == "MDA" else SU_ROLE if kind in self.su else NETWORK_ROLE
+
+    def roles(self) -> list[RackRole]:
+        """Every role its cabinets have, each once: the SUs' first, then the network racks' and
+        the MDA's."""
+        kinds = [*self.su, *(k for k, _ in self.network), *(["MDA"] if self.mdas else [])]
+        return list(dict.fromkeys(map(self.role, kinds)))
 
     def worth(self, cabinets: int) -> float:
         """What a row of so many cabinets is worth to ``rows.fit_rows``: the whole SUs it holds,
@@ -96,7 +131,8 @@ class PodTrays:
     """The trays to lay: the width and depth in inches of the row, backbone and cross trays, what
     they are made of (``carrier``, as ``spaces.floor.Pathway`` takes it) and the height of their
     undersides. ``cross_trays`` is how many have to join the backbone trays, ``straight_mm`` the
-    straight piece kept between two fittings, and ``gap_mm`` what a tray keeps from a column."""
+    straight piece kept between two fittings, and ``gap_mm`` what a tray keeps from a column.
+    ``held_by`` hangs them from another support than a trapeze (``pathways.tray_supports``)."""
 
     row_in: tuple[float, float] = (24, 6)
     backbone_in: tuple[float, float] = (30, 6)
@@ -106,10 +142,14 @@ class PodTrays:
     cross_trays: int = AISLES
     straight_mm: float = 50.0
     gap_mm: float = 50.0
+    held_by: str = ""
 
     def __post_init__(self):
         if self.cross_trays not in (1, 2):
             raise RuleError("One or two cross trays join the backbone trays.")
+        if self.held_by and support(self.held_by).mount != "center":
+            raise RuleError(f"Row trays run over cabinets, away from the walls, so {self.held_by} "
+                            "cannot hold them: use center-hanger.")  # fmt: skip
 
     def fittings_mm(self, one_in: tuple[float, float], two_in: tuple[float, float]) -> float:
         """The least distance between the centers of two trays that meet a third, wider or as
@@ -218,7 +258,10 @@ class PodPlan:
         for area in areas:
             lines.setdefault(area.corridor, set()).update(area.lines)
         out = []
+        spots = _spots(rows) if rows.room.missing else {}
         for m, used in sorted(lines.items()):
+            if spots:
+                used = {n for n in used if spots[n, 2 * m] or spots[n, 2 * m + 1]}
             x = center[m]
             across = [*(tray[n] for n in used), *self.cross_mm]
             if min(across) < max(across):
@@ -226,7 +269,12 @@ class PodPlan:
                                       (x, max(across)),
                                       t.backbone_in))  # fmt: skip
             for n, side in product(sorted(used), (0, 1)):
-                far = max(ends[2 * m + side], key=lambda v: abs(v - x))
+                far: float = max(ends[2 * m + side], key=lambda v: abs(v - x))
+                if spots:  # a wall may cut the row short, or take all of it
+                    at = [v for s in spots[n, 2 * m + side] for v in (s[3][0], s[3][2])]
+                    if not at:
+                        continue
+                    far = max(at) if side else min(at)
                 out.append(self._tray(f"Row {rows.row_number(n, 2 * m + side)} tray", (x, tray[n]),
                                       (far, tray[n]), t.row_in))  # fmt: skip
         xs = [center[m] for m in lines]
@@ -238,12 +286,19 @@ class PodPlan:
                                   (c.x_mm, max(ys)), t.row_in))  # fmt: skip
         return out
 
+    def trays_fit(self) -> bool:
+        """Whether every tray hangs inside the room's walls, which it may not in a room that isn't
+        a rectangle."""
+        walls = [self.rows.room.in_building(c) for c in self.rows.room.missing]
+        return not any(boxes_overlap(box, (a, b, c, d)) for w in self.pathways()
+                       for box in w.boxes() for a, b, c, d in walls)  # fmt: skip
+
     def _tray(self, name: str, a: Span, b: Span, size_in: tuple[float, float]) -> Pathway:
         x0, y0, *_ = self.rows.room.in_building((*a, *a))
         x1, y1, *_ = self.rows.room.in_building((*b, *b))
         return Pathway(name, ((x0, y0), (x1, y1)), round(size_in[0] * IN, 1),
                        elevation_mm=self.trays.elevation_mm, depth_mm=round(size_in[1] * IN, 1),
-                       carrier=self.trays.carrier)  # fmt: skip
+                       carrier=self.trays.carrier, held_by=self.trays.held_by)  # fmt: skip
 
     def with_row_crossing(self, pod: int, side: int) -> PodPlan:
         """The plan with a tray across a pod's rows on one side of its main corridor, as near the
@@ -275,6 +330,15 @@ class PodPlan:
         if any((c.pod, c.side) == (pod, side) for c in self.crossings):
             raise RuleError(f"Pod {pod} already has a row crossing on that side.")
         x, (a, b) = _centers(rows)[p.corridor], _row_spans(rows)[2 * p.corridor + side]
+        if rows.room.missing:  # only as far as every row goes
+            spots = _spots(rows)
+            each = [[s[3] for s in spots[n, 2 * p.corridor + side]] for n in p.lines]
+            if not all(each):
+                raise RuleError(f"Pod {pod} has rows on that side for some of its lines only.")
+            if a > x:
+                b = int(min(max(s[2] for s in boxes) for boxes in each))
+            else:
+                a = int(max(min(s[0] for s in boxes) for boxes in each))
         ys = [_tray_lines(rows)[n] for n in p.lines]
         half, off = t.row_in[0] * IN / 2, t.fittings_mm(t.row_in, t.backbone_in)
         # past the backbone tray's fittings at one end, its own at the other
@@ -341,7 +405,7 @@ class PodPlan:
             x, y, *_ = rows.room.in_building(c.box)
             row = f"{prefix}Row {rows.row_number(c.line, c.row)}"
             area = areas["pod", c.pod] if c.pod else areas["MDA", ord(c.name.split("-")[1])]
-            role = MDA_ROLE if not c.pod else SU_ROLE if c.su else NETWORK_ROLE
+            role = MDA_ROLE if not c.pod else self.racks.role(c.kind)
             placed.append(PlacedRack(replace(rack, name=prefix + c.name), x, y,
                                      ways[lines[c.line].front > 0], RackGroup(_slug(row), row),
                                      role, space=area))  # fmt: skip
@@ -350,6 +414,8 @@ class PodPlan:
                        spaces=[*layout.spaces, *areas.values()])  # fmt: skip
 
     def _outline(self, area: Pod | Mda) -> tuple[tuple[float, float], ...]:
+        if self.rows.room.missing:
+            return self._stepped(area)
         lines, spans = _lines(self.rows), _row_spans(self.rows)
         ys = [lines[n].y_mm for n in area.lines]
         xs = [v for side in (0, 1) for v in spans[2 * area.corridor + side]]
@@ -358,10 +424,38 @@ class PodPlan:
         )
         return ((a, b), (c, b), (c, d), (a, d))
 
+    def _stepped(self, area: Pod | Mda) -> tuple[tuple[float, float], ...]:
+        """The outline of an area whose rows a wall may cut short: as wide at each line as the
+        line's cabinets."""
+        spots, depth = _spots(self.rows), self.rows.spacing.cabinet_mm[1]
+        lines = _lines(self.rows)
+        strips = []  # from the first line down: how wide each is, and where it starts and ends
+        for n in sorted(area.lines, key=lambda n: lines[n].y_mm):
+            boxes = [s[3] for side in (0, 1) for s in spots[n, 2 * area.corridor + side]]
+            if not boxes:
+                continue
+            y = lines[n].y_mm
+            strips.append([min(b[0] for b in boxes), max(b[2] for b in boxes), y, y + depth])
+        for one, two in pairwise(strips):  # the aisle between goes with the narrower line
+            if two[1] - two[0] < one[1] - one[0]:
+                two[2] = one[3]
+            else:
+                one[3] = two[2]
+        left = [p for a, _, y0, y1 in strips for p in ((a, y0), (a, y1))]
+        right = [p for _, c, y0, y1 in strips for p in ((c, y0), (c, y1))]
+        corners = [*right, *reversed(left)]
+        around = [q for p, q, r in zip([corners[-1], *corners], corners,
+                                       [*corners[1:], corners[0]], strict=False)
+                  if q != p and not (p[0] == q[0] == r[0] or p[1] == q[1] == r[1])]  # fmt: skip
+        return tuple(self.rows.room.in_building((*p, *p))[:2] for p in around)  # type: ignore[misc]
+
 
 MDA_ROLE = RackRole("mda", "MDA", "#2a78d6")
 NETWORK_ROLE = RackRole("network", "Network", "#eda100")
 SU_ROLE = RackRole("su", "Scalable unit", "#1baf7a")
+AREA_ROLES = {a: RackRole(a.lower(), a, color) for a, color in (
+    ("MDA", MDA_ROLE.color), ("IDA", "#7a5cd0"), ("HDA", NETWORK_ROLE.color), ("ZDA", "#d1568f"),
+    ("EDA", SU_ROLE.color))}  # fmt: skip
 
 
 # --- the row plan, as it numbers itself ----------------------------------------------------
@@ -380,8 +474,8 @@ def _tray_lines(plan: RowPlan) -> list[float]:
 
 def _row_spans(plan: RowPlan) -> list[Span]:
     """Where each row starts and ends along the lines."""
-    wide = plan.spacing.cabinet_mm[0]
-    out: list[Span] = [(r.x_mm, r.x_mm + r.cabinets * wide) for r in plan.rows]
+    long = plan.spacing.long_mm
+    out: list[Span] = [(r.x_mm, r.x_mm + long(r.cabinets)) for r in plan.rows]
     return out[::-1] if plan.rows_from_far else out
 
 
@@ -412,7 +506,53 @@ def _spots(plan: RowPlan) -> dict[tuple[int, int], list[Spot]]:
     }
     for s in plan.positions():
         out[s[0], s[1]].append(s)
+    if plan.room.missing:
+        out = _reached(plan, out)
     return {k: v if k[1] % 2 else v[::-1] for k, v in out.items()}
+
+
+def _past(plan: RowPlan, line: int, x: float) -> tuple[float, float]:
+    """How far a line's tray can run either way from its main corridor's middle, at ``x``, before it
+    meets a wall."""
+    y0 = _lines(plan)[line].y_mm
+    beside = [c for c in plan.room.missing if c[1] < y0 + plan.spacing.cabinet_mm[1] and c[3] > y0]
+    return (max((c[2] for c in beside if c[0] < x), default=0),
+            min((c[0] for c in beside if c[2] > x), default=plan.room.length_mm))  # fmt: skip
+
+
+def _reached(plan: RowPlan, spots: dict[tuple[int, int], list[Spot]]
+             ) -> dict[tuple[int, int], list[Spot]]:  # fmt: skip
+    """The positions that the trays reach from their main corridor without passing a wall. The
+    lines beside a corridor are those its backbone tray joins in one run: where a wall parts them,
+    the run with the most positions."""
+    tray, beside = _tray_lines(plan), plan.spacing.wall_mm / 2
+    out: dict[tuple[int, int], list[Spot]] = {k: [] for k in spots}
+    for m, x in enumerate(_centers(plan)):
+        shut = [c for c in plan.room.missing if c[0] < x + beside and c[2] > x - beside]
+
+        def clear(a: float, b: float, shut: Sequence[Box] = shut) -> bool:
+            return not any(c[1] < max(a, b) + beside and c[3] > min(a, b) - beside for c in shut)
+
+        together: list[list[int]] = []
+        for n in range(len(plan.lines)):
+            if not clear(tray[n], tray[n]):
+                continue
+            if together and together[-1][-1] == n - 1 and clear(tray[n - 1], tray[n]):
+                together[-1].append(n)
+            else:
+                together.append([n])
+        kept = []
+        for lines in together:
+            found: dict[tuple[int, int], list[Spot]] = {}
+            for n in lines:
+                lo, hi = _past(plan, n, x)
+                for r in (2 * m, 2 * m + 1):
+                    found[n, r] = [s for s in spots.get((n, r), ()) if s[3][0] >= lo
+                                   and s[3][2] <= hi]  # fmt: skip
+            kept.append(found)
+        best = max(kept, key=lambda f: sum(map(len, f.values())), default={})
+        out |= best
+    return out
 
 
 def _nearest(spots: dict[tuple[int, int], list[Spot]], corridor: int, lines: Iterable[int],
@@ -447,6 +587,19 @@ def _fill(racks: PodRacks, pod: Pod, spots: dict[tuple[int, int], list[Spot]]
     """A pod's cabinets. Every row takes the whole SUs it holds; those the pod doesn't need are
     left out nearest its middle, and the network racks share out what is left."""
     rows = [(n, 2 * pod.corridor + side) for n in pod.lines for side in (0, 1)]
+    # the kinds mixed evenly, so that no row holds all of one
+    kinds = [k for _, _, k in sorted(((i + 0.5) / n, at, k)
+             for at, (k, n) in enumerate(racks.network) for i in range(n))]  # fmt: skip
+    if dealer := racks.dealer(1 + max(r for _, r in spots)):
+        long = {r: len(spots[r]) for r in rows}
+        split = dealer.fit(rows, long)
+        assert split is not None  # the pod was dealt onto these lines
+        net = dict.fromkeys(rows, 0)
+        seats = []
+        for r in dealer.seat(rows, long, split, kinds):
+            seats.append(spots[r][net[r]])
+            net[r] += 1
+        return _named(racks, pod.number, spots, rows, kinds, seats, net, split)
     mid = (pod.lines[0] + pod.lines[-1]) / 2
     central = sorted(rows, key=lambda r: (abs(r[0] - mid), r))
     size = len(racks.su)
@@ -461,12 +614,18 @@ def _fill(racks: PodRacks, pod: Pod, spots: dict[tuple[int, int], list[Spot]]
     for _ in range(racks.network_racks):
         r = min((r for r in central if net[r] < spare[r]), key=lambda r: net[r])
         net[r] += 1
-    # the kinds mixed evenly, so that no row holds all of one
-    kinds = [k for _, _, k in sorted(((i + 0.5) / n, at, k)
-             for at, (k, n) in enumerate(racks.network) for i in range(n))]  # fmt: skip
     seats = [s for r in rows for s in spots[r][: net[r]]]
+    return _named(racks, pod.number, spots, rows, kinds, seats, net, sus)
+
+
+def _named(racks: PodRacks, p: int, spots: dict[tuple[int, int], list[Spot]],
+           rows: Sequence[tuple[int, int]], kinds: Sequence[str], seats: Sequence[Spot],
+           net: dict[tuple[int, int], int], sus: dict[tuple[int, int], int]
+           ) -> list[PodCabinet]:  # fmt: skip
+    """The cabinets of pod ``p``: a network rack of each of ``kinds`` on its seat, then the SUs of
+    each row, past its network racks."""
     count = dict.fromkeys(kinds, 0)
-    out, p = [], pod.number
+    out = []
     for k, s in zip(kinds, seats, strict=True):
         count[k] += 1
         out.append(PodCabinet(f"P{p:02d}-{k}{count[k]}", k, p, 0, *s))
@@ -500,8 +659,11 @@ def _cross_places(plan: RowPlan, trays: PodTrays) -> list[float | None]:
     room, depth, center = plan.room, plan.spacing.cabinet_mm[1], _centers(plan)
     half = trays.cross_in[0] * IN / 2
     off = trays.fittings_mm(trays.cross_in, trays.row_in)
+    if room.missing and (spots := _spots(plan)):  # the corridors with cabinets beside them
+        center = [x for m, x in enumerate(center)
+                  if any(v for (_, r), v in spots.items() if r // 2 == m)] or center  # fmt: skip
     x0, x1 = min(center) - half - trays.gap_mm, max(center) + half + trays.gap_mm
-    shut = [(c[1], c[3]) for c in room.columns if c[0] < x1 and c[2] > x0]
+    shut = [(c[1], c[3]) for c in (*room.columns, *room.missing) if c[0] < x1 and c[2] > x0]
     tray = _tray_lines(replace(plan, lines_from_far=False))
     out: list[float | None] = []
     for n in range(len(plan.lines) + 1):
@@ -518,13 +680,17 @@ def _cross_places(plan: RowPlan, trays: PodTrays) -> list[float | None]:
 
 
 def _crosses(places: Sequence[float | None], mdas: Sequence[Mda], lines: int,
-             count: int) -> tuple[float, ...] | None:  # fmt: skip
+             count: int, *, one_side: bool = False) -> tuple[float, ...] | None:  # fmt: skip
     """The cross trays nearest either side of the MDAs (of the middle line when there are none).
-    None when there are not as many as there have to be."""
+    None when there are not as many as there have to be. With ``one_side``, for MDAs that rules put
+    beside a wall, both may be on the same side of them."""
     first = min((m.lines[0] for m in mdas), default=lines // 2)
     last = max((m.lines[-1] for m in mdas), default=lines // 2 - 1)
     before = [y for y in places[: first + 1] if y is not None][-1:]
     after = [y for y in places[last + 1 :] if y is not None][:1]
+    if one_side and count == 2 and len(before) + len(after) < 2:
+        before = [y for y in places[: first + 1] if y is not None][-2 + len(after) :]
+        after = [y for y in places[last + 1 :] if y is not None][: 2 - len(before)]
     found = [*before, *after]
     if count == 1 and len(found) == 2:
         near = [abs(i - (first + last + 1) / 2) for y in found for i in [places.index(y)]]
@@ -533,6 +699,224 @@ def _crosses(places: Sequence[float | None], mdas: Sequence[Mda], lines: int,
 
 
 # --- everything together -------------------------------------------------------------------
+
+
+Stand = tuple[int, tuple[int, ...]]  # an MDA's main corridor and its lines
+Dealt = Mapping[int, list[tuple[int, ...]]]  # the lines of each pod, by main corridor
+Spots = dict[tuple[int, int], list[Spot]]
+
+
+def _in_the_room(rows: RowPlan, spots: Spots) -> list[frozenset[int]]:
+    """The lines that have a cabinet beside each main corridor; none when the room is a rectangle,
+    where every line has."""
+    if not rows.room.missing:
+        return []
+    return [frozenset(n for (n, r), v in spots.items() if r // 2 == m and v)
+            for m in range(len(rows.rows) // 2)]  # fmt: skip
+
+
+def _in_the_middle(rows: RowPlan, racks: PodRacks, dealer: Dealer | None, spots: Spots,
+                   center: Sequence[float], count: int, mda_lines: Sequence[int],
+                   ) -> list[tuple[list[Stand], Dealt]]:  # fmt: skip
+    """Each place for the MDAs beside the middle main corridors, one beside each, with the pods
+    dealt round them."""
+    halls = len(center)
+    there = _in_the_room(rows, spots)
+    if halls < racks.mdas:
+        raise RuleError(f"{racks.mdas} MDAs need a main corridor each, and the room has {halls}.")
+    long_rows = {k: len(v) for k, v in spots.items()}
+
+    def deal(m: int, lines: Iterable[int]) -> list[tuple[int, ...]]:
+        if there:
+            lines = [n for n in lines if n in there[m]]
+        if dealer:
+            return dealer.deal(m, tuple(lines), long_rows)
+        return _deal(racks, spots, m, lines)
+
+    def may(m: int, lines: Iterable[int]) -> bool:
+        return not dealer or all(dealer.may("MDA", (n, 2 * m + side))
+                                 for n in lines for side in (0, 1))  # fmt: skip
+
+    may_stand: Sequence[int] = range(halls)
+    if there:
+        may_stand = [m for m in may_stand if len(_nearest(spots, m, there[m], center[m]))
+                     >= racks.mda] if racks.mdas else []  # fmt: skip
+        if len(may_stand) < racks.mdas:
+            raise RuleError(f"{racks.mdas} MDAs need a main corridor each with {racks.mda} "
+                            f"positions, and the room has {len(may_stand)}.")  # fmt: skip
+    beside = sorted(sorted(may_stand, key=lambda m: (abs(m - (halls - 1) / 2), m))[: racks.mdas])
+    whole = {m: deal(m, range(count)) for m in range(halls) if m not in beside}
+    starts: dict[tuple[int, int, int], list[tuple[int, ...]]] = {}  # corridor, lines, first line
+    for m, long in product(beside, sorted(set(mda_lines))):
+        for a in range(count - long + 1):
+            keep = range(a, a + long)
+            if there and not there[m].issuperset(keep):
+                continue
+            if len(_nearest(spots, m, keep, center[m])) >= racks.mda and may(m, keep):
+                starts[m, long, a] = [*deal(m, range(a)), *deal(m, range(a + long, count))]
+    choices: dict[tuple[tuple[int, int], ...], None] = {}  # (lines, first line) of each MDA
+    for long in sorted(set(mda_lines)):
+        can = [[a for a in range(count - long + 1) if (m, long, a) in starts] for m in beside]
+        if not all(can):
+            continue
+        choices |= dict.fromkeys(((long, a),) * len(beside) for a in can[0]
+                                 if all(a in x for x in can)) if beside else {(): None}  # fmt: skip
+        middle = (count - long) / 2
+        choices[tuple((long, min(x, key=lambda a: (-len(starts[m, long, a]), abs(a - middle), a)))
+                      for m, x in zip(beside, can, strict=True))] = None  # fmt: skip
+    if not choices:
+        raise RuleError(f"No {' or '.join(map(str, sorted(set(mda_lines))))} lines beside the "
+                        f"middle corridors have {racks.mda} positions for an MDA.")  # fmt: skip
+    out: list[tuple[list[Stand], Dealt]] = []
+    for choice in choices:
+        at = list(zip(beside, choice, strict=True))
+        out.append(([(m, tuple(range(a, a + long))) for m, (long, a) in at],
+                    whole | {m: starts[m, long, a] for m, (long, a) in at}))  # fmt: skip
+    return out
+
+
+class _ByRule:
+    """The places the area rules leave the MDAs, with the pods dealt round them."""
+
+    def __init__(self, rows: RowPlan, racks: PodRacks, dealer: Dealer, spots: Spots,
+                 center: Sequence[float], count: int):  # fmt: skip
+        self.there = _in_the_room(rows, spots)
+        self.racks, self.dealer, self.spots, self.center = racks, dealer, spots, center
+        self.count, self.halls = count, len(center)
+        self.long = {k: len(v) for k, v in spots.items()}
+        self.kept: dict[tuple[int, frozenset[int]], list[tuple[int, ...]]] = {}
+        assert racks.areas
+        self.rules = racks.areas.of("MDA")
+        self.others = [r for r in racks.areas.rule if r.area != "MDA" and r.is_alone]
+
+    def deal(self, taken: Iterable[tuple[int, int]]) -> Dealt:
+        """The pods of every main corridor, off the lines ``taken``, each a corridor and a line."""
+        out = {}
+        for m in range(self.halls):
+            shut = frozenset(n for c, n in taken if c == m)
+            if (m, shut) not in self.kept:
+                lines = self.there[m] if self.there else frozenset(range(self.count))
+                self.kept[m, shut] = [p for run in runs(lines - shut)
+                                      for p in self.dealer.deal(m, run, self.long)]  # fmt: skip
+            out[m] = self.kept[m, shut]
+        return out
+
+    def lines(self) -> tuple[dict[tuple[int, int], bool], list[tuple[AreaRule, int, int]]]:
+        """The lines the MDAs may take, each a corridor and a line, with whether no pod may, and
+        the corridor and first line of each rule that counts from a pod."""
+        open_: dict[tuple[int, int], bool] = {}
+        begin = []
+        across = 2 * self.halls
+        for r in sorted(self.rules, key=lambda r: (r.pod is not None, r.pod or 0)):
+            if r.pod is None:
+                m0, first, wide = 0, 0, across
+            else:
+                pods = [(m, p) for m, x in self.deal(k for k, v in open_.items() if v).items()
+                        for p in x]  # fmt: skip
+                assert isinstance(r.pod, int)
+                if r.pod > len(pods):
+                    raise RuleError(f"{r.name}: the hall has {len(pods)} "
+                                    f"pod{'s' * (len(pods) != 1)}.")  # fmt: skip
+                (m0, lines), wide = pods[r.pod - 1], 2
+                first = lines[0]
+                begin.append((r, m0, first))
+            for n in r.numbers:
+                line, row = first + (n - 1) // wide, 2 * m0 + (n - 1) % wide
+                if line >= self.count:  # of a pod; the hall's rows are counted already
+                    raise RuleError(f"{r.name}: there is no row {n}; the last is "
+                                    f"{(self.count - first) * wide}.")  # fmt: skip
+                other = n + 1 if n % 2 else n - 1
+                if other not in r.numbers:
+                    raise RuleError(f"{r.name}: an MDA takes the rows on both sides of a main "
+                                    f"corridor, so row {n} needs row {other}.")  # fmt: skip
+                if x := next((x for x in self.others if x.pod is None
+                              and line * across + row + 1 in x.numbers), None):  # fmt: skip
+                    raise RuleError(f"{r.name} and {x.name} can't both be: they need the same row, "
+                                    f"{line * across + row + 1}.")  # fmt: skip
+                at = (row // 2, line)
+                open_[at] = open_.get(at, False) or r.is_alone
+        return open_, begin
+
+    def choices(self, mda_lines: Sequence[int]) -> list[tuple[list[Stand], Dealt]]:
+        open_, begin = self.lines()
+        mine = {k for k, v in open_.items() if v}
+        parts = [(m, run, None if alone else sorted(set(mda_lines)))
+                 for m in range(self.halls) for alone in (True, False)
+                 for run in runs(n for (c, n), v in open_.items() if c == m and v == alone)
+                 ]  # fmt: skip
+        fits = list(self._stands(parts, self.racks.mdas))
+        if not fits:
+            raise RuleError(self._too_few(open_))
+        apart = max(r.apart_mm for r in self.rules)
+        if apart and self.racks.mdas > 1:
+            gaps = [self._gap_mm(s) for s in fits]
+            fits = [s for s, g in zip(fits, gaps, strict=True) if g >= apart - COINCIDENT_MM]
+            if not fits:
+                most, least = (fmt(v, "gap_mm", commas=True, places=0) for v in (max(gaps), apart))
+                raise RuleError(f"{self._named()}: two MDAs stand {most} apart at most, "
+                                f"and the rule needs {least}.")  # fmt: skip
+        out, left = [], None
+        for s in fits:
+            dealt = self.deal(mine | {(m, n) for m, x in s for n in x})
+            left = next((r for r, m, first in begin if r.is_alone
+                         and not self._follows(dealt, r, m, first)), None)  # fmt: skip
+            if not left:
+                out.append((s, dealt))
+        if not out and left:
+            raise RuleError(f"{left.name}: the rows that follow beside that main corridor have no "
+                            f"room for pod {left.pod}.")  # fmt: skip
+        out.sort(key=lambda x: -sum(map(len, x[1].values())))
+        return out[:MOST_PLACES]
+
+    def _stands(self, parts: Sequence[tuple[int, tuple[int, ...], list[int] | None]], many: int
+                ) -> Iterator[list[Stand]]:  # fmt: skip
+        """Every way to share the MDAs out over the lines they may take, where each has positions
+        enough."""
+        if not parts:
+            if not many:
+                yield []
+            return
+        (m, run, long), rest = parts[0], parts[1:]
+        for here in range(min(many, len(run)) + 1):
+            for cut in splits(run, here, long):
+                if all(len(_nearest(self.spots, m, x, self.center[m])) >= self.racks.mda
+                       for x in cut):  # fmt: skip
+                    for more in self._stands(rest, many - here):
+                        yield [*((m, x) for x in cut), *more]
+
+    def _named(self) -> str:
+        return " and ".join(r.name for r in self.rules)
+
+    def _too_few(self, open_: Iterable[tuple[int, int]]) -> str:
+        need = self.racks.mdas * self.racks.mda
+        got = sum(self.long[n, 2 * m + side] for m, n in open_ for side in (0, 1))
+        what = f"{self.racks.mdas} MDAs of {self.racks.mda} racks need"
+        if self.racks.mdas == 1:
+            what = f"an MDA of {self.racks.mda} racks needs"
+        if got < need:
+            return f"{self._named()}: {what} {need} positions, and those rows have {got}."
+        return (f"{self._named()}: {what} {self.racks.mda} positions each beside one main "
+                f"corridor, in rows of their own, and those rows, with {got} in all, can't be "
+                "shared out so.")  # fmt: skip
+
+    def _gap_mm(self, stands: Sequence[Stand]) -> float:
+        """The least distance between the cabinets of two MDAs."""
+        boxes = [[s[3] for s in _nearest(self.spots, m, x, self.center[m])[: self.racks.mda]]
+                 for m, x in stands]  # fmt: skip
+        return min(hypot(max(q[0] - p[2], p[0] - q[2], 0), max(q[1] - p[3], p[1] - q[3], 0))
+                   for one, two in combinations(boxes, 2) for p in one for q in two)  # fmt: skip
+
+    @staticmethod
+    def _follows(dealt: Dealt, r: AreaRule, corridor: int, first: int) -> bool:
+        """Whether the pod a rule counts from still stands beside its corridor, after the MDA."""
+        pods = [(m, p) for m, x in sorted(dealt.items()) for p in x]
+        assert isinstance(r.pod, int)
+        return (r.pod <= len(pods) and pods[r.pod - 1][0] == corridor
+                and pods[r.pod - 1][1][0] > first)  # fmt: skip
+
+
+def _said(areas: AreaRules) -> str:
+    return " and ".join(r.name for r in areas.rule)
 
 
 def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
@@ -571,57 +955,46 @@ def pod_plans(rows: RowPlan, racks: PodRacks, trays: PodTrays | None = None, *,
     if t.row_in[0] * IN > far - near:
         raise RuleError(f"A row tray {t.row_in[0]:g} in wide is wider than the {far - near} mm "
                         "the rows keep clear for it (Spacing.tray_mm).")  # fmt: skip
-    if halls < racks.mdas:
-        raise RuleError(f"{racks.mdas} MDAs need a main corridor each, and the room has {halls}.")
     spots, center = _spots(rows), _centers(rows)
-    beside = sorted(sorted(range(halls), key=lambda m: (abs(m - (halls - 1) / 2), m))[: racks.mdas])
-    whole = {m: _deal(racks, spots, m, range(count)) for m in range(halls) if m not in beside}
-    starts: dict[tuple[int, int, int], list[tuple[int, ...]]] = {}  # corridor, lines, first line
-    for m, long in product(beside, sorted(set(mda_lines))):
-        for a in range(count - long + 1):
-            keep = range(a, a + long)
-            if len(_nearest(spots, m, keep, center[m])) >= racks.mda:
-                starts[m, long, a] = [*_deal(racks, spots, m, range(a)),
-                                      *_deal(racks, spots, m, range(a + long, count))]  # fmt: skip
-    choices: dict[tuple[tuple[int, int], ...], None] = {}  # (lines, first line) of each MDA
-    for long in sorted(set(mda_lines)):
-        may = [[a for a in range(count - long + 1) if (m, long, a) in starts] for m in beside]
-        if not all(may):
-            continue
-        choices |= dict.fromkeys(((long, a),) * len(beside) for a in may[0]
-                                 if all(a in x for x in may)) if beside else {(): None}  # fmt: skip
-        middle = (count - long) / 2
-        choices[tuple((long, min(x, key=lambda a: (-len(starts[m, long, a]), abs(a - middle), a)))
-                      for m, x in zip(beside, may, strict=True))] = None  # fmt: skip
-    if not choices:
-        raise RuleError(f"No {' or '.join(map(str, sorted(set(mda_lines))))} lines beside the "
-                        f"middle corridors have {racks.mda} positions for an MDA.")  # fmt: skip
+    dealer = racks.dealer(len(rows.rows))
+    ruled = bool(racks.areas and racks.areas.of("MDA"))
+    every = count * len(rows.rows)
+    for r in racks.areas.rule if racks.areas else ():
+        if r.pod is None and r.numbers[-1] > every:
+            raise RuleError(f"{r.name}: there is no row {r.numbers[-1]}; the last is {every}.")
+    if ruled:
+        assert dealer
+        choices = _ByRule(rows, racks, dealer, spots, center, count).choices(mda_lines)
+    else:
+        choices = _in_the_middle(rows, racks, dealer, spots, center, count, mda_lines)
     places, out, shut = _cross_places(rows, t), [], False
-    for choice in choices:
-        taken = zip(beside, choice, strict=True)
-        mdas = tuple(Mda(ascii_uppercase[i], m, tuple(range(a, a + long)))
-                     for i, (m, (long, a)) in enumerate(taken))  # fmt: skip
-        dealt = dict(whole)
-        dealt.update({m: starts[m, long, a] for m, (long, a) in zip(beside, choice, strict=True)})
+    for stand, dealt in choices:
+        mdas = tuple(Mda(ascii_uppercase[i], m, x) for i, (m, x) in enumerate(stand))
         found = [(m, x) for m in range(halls) for x in dealt[m]]
         if not found:
             continue
         cross: tuple[float, ...] | None = ()
-        if len({m for m, _ in found} | set(beside)) > 1:
-            cross = _crosses(places, mdas, count, t.cross_trays)
+        if len({m for m, _ in (*found, *stand)}) > 1:
+            cross = _crosses(places, mdas, count, t.cross_trays,
+                             one_side=ruled or bool(rows.room.missing))  # fmt: skip
         if cross is None:
             shut = True
             continue
         pods = tuple(Pod(n, m, x) for n, (m, x) in enumerate(found, 1))
-        out.append(PodPlan(rows, racks, t, pods, mdas, cross))
+        made = PodPlan(rows, racks, t, pods, mdas, cross)
+        if rows.room.missing and not made.trays_fit():
+            shut = True
+            continue
+        out.append(made)
     if not out and shut:
         raise RuleError(f"No aisle beside the MDAs has room for a cross tray {t.cross_in[0]:g} in "
                         "wide, its fittings and the columns: allow a wider aisle, or one cross "
                         "tray.")  # fmt: skip
     if not out:
+        by = f", under {_said(racks.areas)}" if dealer and racks.areas else ""
         raise RuleError(f"No main corridor holds a pod: it takes {racks.sus} SUs of "
                         f"{len(racks.su)} cabinets, each in one row, and {racks.network_racks} "
-                        "network racks beside the MDAs' own lines.")  # fmt: skip
+                        f"network racks beside the MDAs' own lines{by}.")  # fmt: skip
 
     def rank(p: PodPlan):
         off = sum(abs(m.lines[0] + m.lines[-1] - count + 1) for m in p.mdas)
