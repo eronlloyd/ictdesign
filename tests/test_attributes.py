@@ -84,7 +84,23 @@ def test_every_piece_and_fitting_of_a_tray_says_how_full_it_is(room):
     assert all("fill_pct" in r for r in tray if r["part"] == "segment")
     assert {s.key for s in plan.segments} <= table.keys()
     assert all(table[s.key]["pathway"] == s.pathway for s in plan.segments)
-    assert "fill_pct" not in table["pathway:Branch:1"]
+    assert table["pathway:Branch:1"]["fill_pct"] == 0
+
+
+def test_a_tray_past_its_last_branch_is_not_as_full_as_before_it(room):
+    room.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="C1"), 3700, 3400)
+    room.pathways.append(Pathway("Branch", ((4000, 1865), (4000, 4000)), 304.8, 2700,
+                                 product="generic:ladder-12x4"))  # fmt: skip
+    lines = (Cable("X", "A1", "C1", CableLine.of("cat6a", 150)),
+             Cable("Y", "A1", "B1", CableLine.of("cat6a", 20)))  # fmt: skip
+    plan = route_cables(room, lines)
+    table = attributes(room, cables=plan)
+    own = {s.key: round(s.fill_pct, 1) for s in plan.segments}
+    assert len(own) == 4
+    assert {k: table[k]["fill_pct"] for k in own} == own
+    assert table["pathway:Tray:1"]["fill_pct"] == max(own.values())
+    past = [r for k, r in table.items() if k.startswith("pathway:Tray:1:2")]
+    assert {r["fill_pct"] for r in past if r["part"] == "segment"} == {min(own.values())}
 
 
 def test_what_checks_found_marks_the_parts(room):

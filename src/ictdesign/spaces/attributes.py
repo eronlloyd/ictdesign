@@ -228,27 +228,37 @@ def _within(key: str, table: Mapping[str, Row]) -> list[str]:
 
 
 def _fill(table: dict[str, Row], cables: CablePlan) -> None:
+    """How full each piece is. A straight and a fitting are as full as the fullest piece they are
+    made of or join, and a piece no cable runs along is empty."""
+    own: dict[str, Row] = {}
     for s in cables.segments:
-        said = _said({"cables": s.count, "fill_pct": _round(s.fill_pct),
-                      "limit_pct": _round(s.limit_pct), "fill_status": s.status})  # fmt: skip
+        own[s.key] = _said({"cables": s.count, "fill_pct": _round(s.fill_pct),
+                            "limit_pct": _round(s.limit_pct),
+                            "fill_status": s.status})  # fmt: skip
         if s.key not in table:  # a stretch between two branches
             whole = next(iter(_within(s.key, table)), "")
             table[s.key] = {**table.get(whole, {}), **_is(s.key, "segment"),
                             "length_m": _m(s.component.length_mm)}  # fmt: skip
-        for key in (s.key, *_within(s.key, table)):  # a straight is as full as its fullest piece
-            if _number(table[key].get("fill_pct")) <= _number(said.get("fill_pct")):
-                table[key].update(said)
-    filled: dict[str, Row] = {k: {f: v for f, v in row.items() if f in _FILL}
-                              for k, row in table.items() if "cables" in row}  # fmt: skip
+    rolled: dict[str, Row] = {}
+    for key, said in own.items():
+        for k in (key, *_within(key, table)):
+            rolled[k] = _fuller(rolled.get(k), said)
+    empty: Row = {"cables": 0, "fill_pct": 0.0, "fill_status": "ok"}
     for key, row in table.items():
-        if key not in filled:
-            near = [filled[k] for k in _within(key, table) or _joined(key) if k in filled]
-            if near:
-                fullest: Row = max(near, key=lambda r: _number(r.get("fill_pct")))
-                row.update(fullest)
+        if row["part"] == "segment":
+            piece_of = next((own[k] for k in _within(key, table) if k in own), empty)
+            row.update(rolled.get(key, piece_of))
+        elif near := [rolled.get(k, empty) for k in _joined(key) if k in table]:
+            fullest: Row = {}
+            for said in near:
+                fullest = _fuller(fullest, said)
+            row.update(fullest)
 
 
-_FILL = ("cables", "fill_pct", "limit_pct", "fill_status")
+def _fuller(a: Row | None, b: Row) -> Row:
+    return a if a and _number(a.get("fill_pct")) > _number(b.get("fill_pct")) else b
+
+
 _ARM = re.compile(r"(?:^fitting:|\+)(.+?):([vr])(\d+)(?=\+|$)")
 
 

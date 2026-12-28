@@ -84,7 +84,7 @@ turns through more than 180 degrees between two pull points?
 
 ```pycon
 >>> where(table, "part = 'segment' and fill_pct > 40")
-['pathway:Main:1', 'pathway:Main:1:1:s1', 'pathway:Main:1:1:s2', 'pathway:Main:1:2', 'pathway:Main:1:1']
+['pathway:Main:1', 'pathway:Main:1:1:s1', 'pathway:Main:1:1:s2', 'pathway:Main:1:1']
 >>> where(table, "part = 'segment' and pull_bends_deg > 180")
 ['pathway:C-1:1', 'pathway:C-1:2', 'pathway:C-1:3', 'pathway:C-1:4', 'pathway:C-1:5']
 >>> where(table, "part = 'cable' and tightest_mm < least_mm")
