@@ -74,7 +74,7 @@ MPO trunk  routed                37.39            768
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layouts.csv, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
 Without `--quiet`, it says how far it is on standard error. `--workers 4` shares a large hall between four
@@ -82,7 +82,10 @@ processors and finds the same layouts. The folder then holds:
 
 - `layout-1.json` and so on: each layout as [a record](../standards/records.md), best first, to open in
   Python with `ictdesign.serialize.load`, check, change, [count and load into NetBox](hall-netbox.md) or
-  [give back to the architect as IFC](hall-ifc.md);
+  [give back to the architect as IFC](hall-ifc.md), and to
+  [check again when the building changes](building-changes.md);
+- `layouts.csv`: how many pods each layout has and how full its fullest tray is, for
+  [`hall-check`](building-changes.md#list-the-layouts-of-a-building) to list;
 - `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
 - `layout-1-bom.csv`: [the cables to buy](cable-bom.md) for the best, by assembly and length;
 - `layout-1-overhead.svg`: [a section](overhead-section.md) through the row with the most over it, with the
@@ -125,7 +128,7 @@ Pods: 8 under the rules as they are; 9 asked for.
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layouts.csv, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
 Only the changes that `rules.toml` lists under `try` are tested, and `ask` says who has to agree.

@@ -50,6 +50,7 @@ level.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from dataclasses import replace
@@ -63,10 +64,11 @@ from .read import IfcReadError
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..pathways.drops import Sleeve
-    from ..spaces.floor import Layout, Pathway, PlacedRack
+    from ..spaces.floor import BuildingRoom, Layout, Pathway, PlacedRack
 
 __all__ = ["KEEPOUT_CLASSES", "CARRIER_TYPES", "RACK_CLASSES", "RACK_WORDS", "site_layout",
-           "site_from_ifc", "building_from_ifc", "floors_from_ifc"]  # fmt: skip
+           "site_from_ifc", "building_from_ifc", "floors_from_ifc",
+           "read_again"]  # fmt: skip
 
 KEEPOUT_CLASSES = {
     "IfcColumn": "column", "IfcWall": "wall", "IfcWallStandardCase": "wall",
@@ -618,16 +620,75 @@ def site_from_ifc(path: str | Path, *, story: str | None = None, space: str | No
     from .read import _open, from_ifc
 
     f = _open(path)
-    if space is None:
-        return site_layout(from_ifc(f, story=story, kernel=True), kinds=kinds, racks=racks,
-                           uses=uses)  # fmt: skip
-    key, level = _find_space(f, space, story)
-    site = site_layout(from_ifc(f, story=level, kernel=True), kinds=kinds, racks=racks,
-                       uses=uses)  # fmt: skip
+    key, level = (None, story) if space is None else _find_space(f, space, story)
+    model = from_ifc(f, story=level, kernel=True)
+    site = site_layout(model, kinds=kinds, racks=racks, uses=uses)
+    site.building = _named(path, model, _sha256(path))
+    if space is None or key is None:
+        return site
     room = next((s for s in site.spaces if s.source_id == f"ifc:{key}"), None)
     if room is None:
         raise IfcReadError(f"Space “{space}” has no shape to crop to, or is a shaft.")
-    return site.crop(room, name="" if space == key else space)
+    hall = site.crop(room, name="" if space == key else space)
+    called = f.by_guid(key).LongName or room.name if space == key else space
+    hall.building = replace(site.building, room=called, room_id=key)
+    return hall
+
+
+def _sha256(path: str | Path) -> str:
+    with Path(path).open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def _named(path: str | Path, model: IfcModel, sha256: str) -> BuildingRoom:
+    """The story of a file a model was read from, as a layout names it."""
+    from ..spaces.floor import BuildingRoom
+
+    return BuildingRoom(Path(path).name, sha256, model.story,
+                        model.story_key.removeprefix("ifc:"))  # fmt: skip
+
+
+def read_again(path: str | Path, layout: Layout) -> Layout:
+    """The room a layout was planned in, read from a newer model of its building.
+
+    Parameters
+    ----------
+    path
+        The newer IFC file. It is only read, never written.
+    layout
+        The layout, planned in a room or on a whole story that ``site_from_ifc`` read.
+
+    Returns
+    -------
+    Layout
+        The empty room as the newer model has it. It is found by its id in the model, or by its
+        name when the file was exported with new ids.
+
+    Raises
+    ------
+    IfcReadError
+        The layout wasn't planned in a building model, the file can't be read, or it has no such
+        room. The message lists the rooms there are.
+    """
+    from .beside import _room
+    from .read import _open
+
+    at, room = layout.building, _room(layout)
+    room_id = at.room_id if at else room.source_id[4:] if room else ""
+    name = at.room if at else room.name if room else ""
+    f = _open(path)
+    if room_id or name:
+        if any(s.GlobalId == room_id for s in f.by_type("IfcSpace")):
+            return site_from_ifc(path, space=room_id)
+        try:
+            return site_from_ifc(path, space=name)
+        except IfcReadError as e:
+            raise IfcReadError(f"{Path(path).name} doesn't have {name}, where this layout was "
+                               f"planned. {e}") from None  # fmt: skip
+    if at is None:
+        raise IfcReadError("This layout wasn't planned in a building model.")
+    ids = {s.GlobalId for s in f.by_type("IfcBuildingStorey")}
+    return site_from_ifc(path, story=at.story_id if at.story_id in ids else at.story)
 
 
 def _numbered(floors: list[Layout]) -> None:
@@ -708,7 +769,7 @@ def floors_from_ifc(path: str | Path, *, kinds: dict[str, str] | None = None,
 
     from .read import _open, from_ifc
 
-    f = _open(path)
+    f, sha256 = _open(path), _sha256(path)
     held = {at.id() for s in f.by_type("IfcSpace") if (at := _story_of(s)) is not None}
     buildings: dict[int, tuple[str, list[tuple[Layout, IfcModel]]]] = {}
     for story in sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id()):
@@ -718,6 +779,7 @@ def floors_from_ifc(path: str | Path, *, kinds: dict[str, str] | None = None,
         lay = site_layout(model, kinds=kinds, racks=racks, uses=uses, name=story.Name or "")
         if not lay.spaces:
             continue
+        lay.building = _named(path, model, sha256)
         whole = ue.get_aggregate(story)
         key, name = (whole.id(), whole.Name or "") if whole is not None else (0, "")
         buildings.setdefault(key, (name, []))[1].append((lay, model))

@@ -14,7 +14,9 @@ component's own key, placed at its first point and turned along its first arm. I
   support's hold-down clips;
   a stand's post and slab anchors; a J-hook's fastener and a waterfall's bolts;
 * for a trapeze, its strut and hanger rods by cut length, anchors, nuts and washers, from its
-  frame (``pathways.trapezes``). ``share=True`` hangs pathways that line up from one trapeze.
+  frame (``pathways.trapezes``). ``share=True`` hangs pathways that line up from one trapeze, and
+  ``hung=`` takes trapezes already chosen, such as those ``trapezes.fit_trapezes`` puts on the
+  lightest rods and clamps that hold the load. The usual parts are on 3/8 in rods, unchecked.
 
 A wire basket turns in the field: a bend, tee or cross is cut from a straight section and closed
 with bolted clamps, more of them the wider the tray. ``field_turns`` lists the carriers made
@@ -30,7 +32,7 @@ its radius kit. Every count is a typical value and needs validation.
 3 each generic:ladder-12x4-straight element
 1 each generic:ladder-12x4-bend-90 element
 3 each generic:splice-plate-kit accessory
-2.274 m generic:strut-41x41-12ga-slotted accessory
+2.794 m generic:strut-41x41-12ga-slotted accessory
 6.913 m generic:rod-3-8 accessory
 10 each generic:hold-down-clip accessory
 24 each generic:splice-bolt hardware
@@ -73,6 +75,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from functools import cache
@@ -87,11 +90,13 @@ from .components import (
     ALONG,
     SNAP_MM,
     Component,
+    ComponentError,
     accessories,
     carrier_of,
     components,
     fitting_kinds,
 )
+from .jhooks import open_supports
 from .trapezes import trapeze_of, trapezes
 from .tray_supports import lines as support_lines
 from .tray_supports import support, supports
@@ -100,6 +105,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..draw import Drawing
     from ..draw.sheets import Table
     from ..spaces.floor import Layout
+    from .trapezes import Trapeze
 
 __all__ = ["FIELD_TURNS", "TURNS", "part_types", "assembly_lines", "assembly_type",
            "occurrences", "bom", "bom_table", "bom_drawing"]  # fmt: skip
@@ -209,7 +215,8 @@ def _piece(c: Component) -> PartType:
         slug = c.fitted[0] if c.fitted else c.kind
         return _sized(c, slug, accessories()[slug]["label"], "accessory")
     if c.kind in ("jhook", "waterfall"):
-        label = fitting_kinds().get(c.kind, {}).get("label", "J-hook")
+        other = open_supports().get(c.product.slug)
+        label = fitting_kinds().get(c.kind, {}).get("label", other.name if other else "J-hook")
         return _sized(c, "" if c.kind == "jhook" else "waterfall", label)
     label = fitting_kinds().get(c.kind, {}).get("label", c.kind.replace("-", " ").capitalize())
     if c.carrier == "raceway" and c.kind in ("tee", "cross", "reducer"):
@@ -485,24 +492,44 @@ def _with_fitted(t: AssemblyType, c: Component) -> AssemblyType:
 
 def occurrences(layout: Layout, parts: Sequence[Component] | None = None, *,
                 field_turns: Sequence[str] = FIELD_TURNS,
-                share: bool = False, bonding: bool = False) -> list[Occurrence]:  # fmt: skip
+                share: bool = False, bonding: bool = False,
+                hung: Iterable[Trapeze] | None = None) -> list[Occurrence]:  # fmt: skip
     """One occurrence for each component of the layout (or of ``parts``), in their order,
     keyed by the component's key; then the ends and pull boxes of the conduit pathways among
     them. With ``share``, pathways that line up hang from shared trapezes
     (``pathways.trapezes``), each an occurrence of its own keyed ``trapeze:`` and the first
-    support it stands for. With ``bonding``, the expansion splices and bonding jumpers of
-    ``pathways.joints`` are counted too, the jumpers of each joint an occurrence keyed
-    ``joint:``."""
+    support it stands for. ``hung`` gives the trapezes to count in place of those, and has to
+    hold the same supports as the layout. With ``bonding``, the expansion splices and bonding
+    jumpers of ``pathways.joints`` are counted too, the jumpers of each joint an occurrence
+    keyed ``joint:``."""
     parts = components(layout) if parts is None else parts
-    out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=not share), c),
+    if hung is not None:
+        hung = _all_held(layout, parts, hung)
+    elif share:
+        hung = trapezes(layout, parts, share=True)
+    out = [Occurrence(c.key, _with_fitted(assembly_type(c, field_turns, framed=hung is None), c),
                       _placement(c)) for c in parts if not _is_body(layout, c)]  # fmt: skip
-    if share:
-        out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at)
-                for t in trapezes(layout, parts, share=True)]  # fmt: skip
+    out += [Occurrence(t.frame.name, cast("AssemblyType", t.frame), t.at) for t in hung or ()]
     out += [Occurrence(f"racking:{r.name}", cast("AssemblyType", r)) for r in layout.racking]
     if bonding:
         out = _bonding(layout, out)
     return out + _conduit_ends(layout, parts) + _sleeves(layout)
+
+
+def _all_held(layout: Layout, parts: Sequence[Component],
+              hung: Iterable[Trapeze]) -> list[Trapeze]:  # fmt: skip
+    """``hung``, when it holds each hung support of ``parts`` once and nothing else."""
+    hung = list(hung)
+    need = Counter(h.key for t in trapezes(layout, parts) for h in t.holds)
+    have = Counter(h.key for t in hung for h in t.holds)
+    if need != have:
+        missing, extra = need - have, have - need
+        if missing:
+            said = f"leave out {missing.total()}, such as {next(iter(missing))}"
+        else:
+            said = f"hold {next(iter(extra))} twice, or it is not a support to hang"
+        raise ComponentError(f"The trapezes given {said}: take them from this layout, as it is.")
+    return hung
 
 
 def _sleeves(layout: Layout) -> list[Occurrence]:
@@ -541,12 +568,25 @@ def _bonding(layout: Layout, out: list[Occurrence]) -> list[Occurrence]:
 def bom(layout: Layout, parts: Sequence[Component] | None = None, *,
         field_turns: Sequence[str] = FIELD_TURNS,
         levels: Iterable[str] = ("element", "accessory", "hardware"),
-        share: bool = False, bonding: bool = False) -> list[tuple]:  # fmt: skip
+        share: bool = False, bonding: bool = False,
+        hung: Iterable[Trapeze] | None = None) -> list[tuple]:  # fmt: skip
     """The layout's pathway bill of materials, as ``parts.assembly.bom`` gives it: (quantity,
     unit, part, name, level) lines, elements first; with ``share``, on shared
-    trapezes, and with ``bonding``, with the jumpers and expansion splices its joints take."""
+    trapezes, or on those of ``hung``, and with ``bonding``, with the jumpers and expansion
+    splices its joints take.
+
+    >>> from ictdesign.pathways.trapezes import fit_trapezes
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
+    >>> for name, z in (("Data", 2600), ("Power", 2300)):
+    ...     lay.pathways.append(Pathway(name, ((500, 500), (5500, 500)),
+    ...                                 product="generic:ladder-24x4", elevation_mm=z))
+    >>> held = [t for t, _ in fit_trapezes(lay, share=True)]
+    >>> [(n, slug) for n, _, slug, *_ in bom(lay, hung=held) if "clamp" in slug]
+    [(4, 'generic:beam-clamp-3-8'), (2, 'generic:beam-clamp-1-2')]
+    """
     return _bom(occurrences(layout, parts, field_turns=field_turns, share=share,
-                            bonding=bonding), tuple(levels))  # fmt: skip
+                            bonding=bonding, hung=hung), tuple(levels))  # fmt: skip
 
 
 _LEVEL_HEADINGS = {"element": "Pathway pieces", "accessory": "Accessories",
@@ -555,10 +595,12 @@ _LEVEL_HEADINGS = {"element": "Pathway pieces", "accessory": "Accessories",
 
 def bom_table(layout: Layout, parts: Sequence[Component] | None = None, *,
               field_turns: Sequence[str] = FIELD_TURNS, title: str = "Pathway bill of materials",
-              size: float = 2.0) -> Table:  # fmt: skip
+              size: float = 2.0, share: bool = False,
+              hung: Iterable[Trapeze] | None = None) -> Table:  # fmt: skip
     """The bill of materials as a schedule (``draw.sheets.Table``) for a sheet: the pieces,
     then the accessories, then the hardware, each under a heading, with a note that the counts
-    are typical and need validation. ``Table.csv`` writes it for a spreadsheet.
+    are typical and need validation. ``share`` and ``hung`` are those of ``bom``. ``Table.csv``
+    writes it for a spreadsheet.
 
     >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
     >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
@@ -571,7 +613,8 @@ def bom_table(layout: Layout, parts: Sequence[Component] | None = None, *,
 
     rows: list = []
     level = ""
-    for q, unit, slug, name, lv in bom(layout, parts, field_turns=field_turns):
+    for q, unit, slug, name, lv in bom(layout, parts, field_turns=field_turns, share=share,
+                                     hung=hung):  # fmt: skip
         if lv != level:
             level = lv
             rows.append(Heading(_LEVEL_HEADINGS[lv]))
@@ -585,10 +628,11 @@ def bom_table(layout: Layout, parts: Sequence[Component] | None = None, *,
 
 def bom_drawing(layout: Layout, parts: Sequence[Component] | None = None, *,
                 field_turns: Sequence[str] = FIELD_TURNS,
-                title: str = "Pathway bill of materials") -> Drawing:  # fmt: skip
+                title: str = "Pathway bill of materials", share: bool = False,
+                hung: Iterable[Trapeze] | None = None) -> Drawing:  # fmt: skip
     """``bom_table`` drawn on its own, to place on a sheet or show in a page."""
     from ..draw import Drawing
 
-    t = bom_table(layout, parts, field_turns=field_turns, title=title)
+    t = bom_table(layout, parts, field_turns=field_turns, title=title, share=share, hung=hung)
     return Drawing(view=(0, 0, t.width, t.height()), units="mm", stroke=0.25, font=2.0,
                    title=title).add(*t.draw(0, 0))  # fmt: skip

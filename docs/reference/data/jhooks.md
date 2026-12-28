@@ -15,6 +15,11 @@ other. largest_hook_in is the largest hook it is made for, where the maker gives
 carry, the most the tree may carry however many hooks it has, and the kind of
 fastener it takes the place of.
 
+[[open]]: other supports of open cable (loops, U-hooks, double J-hooks, slings and bridle rings),
+each under the slug of its product in data/pathway_components.toml: its width_in, the counts it is
+listed for, its area_in2 where the maker gives one, and its load_lb with its own mounting. One
+with no load_lb has none published.
+
 Eaton's and Panduit's pages were read through a text extractor. A project confirms every figure
 against the product it buys (needs validation, pending).
 ```
@@ -106,3 +111,33 @@ against the product it buys (needs validation, pending).
 2. nVent CADDY F1185B-NAEN (2018), p. 26 (needs validation, pending)
 3. nVent CADDY F1185B-NAEN (2018), p. 24, static load 1 (needs validation, pending)
 4. nVent CADDY F1185B-NAEN (2018), p. 24, static load 2 (needs validation, pending)
+
+## `[[open]]`
+
+10 rows.
+
+| `slug` | `name` | `maker` | `width_in` | `counts` | `area_in2` | `load_lb` | Source |
+|---|---|---|---|---|---|---|---|
+| u-hook-8 | U-hook, 8 in | nvent | 8 | {cat5e = 450, cat6 = 315, cat6a = 215} | 21 |  | [1] |
+| u-hook-12 | U-hook, 12 in | nvent | 12 | {cat5e = 700, cat6 = 470, cat6a = 325} | 32 |  | [2] |
+| double-jhook-7 | Double J-hook, 7-1/4 in | nvent | 7.25 | {cat5e = 70, cat6 = 50, cat6a = 30} | 3.16 |  | [3] |
+| sling-6x4 | Adjustable cable sling, 6 x 4 in | nvent | 6 | {cat5e = 425, cat6 = 265, cat6a = 210} | 20.43 | 100 | [4] |
+| sling-6x4-pedestal | Adjustable cable sling on a floor pedestal, 6 x 4 in | nvent | 6 | {cat5e = 425, cat6 = 265, cat6a = 210} | 20.43 | 50 | [5] |
+| loop-2 | Cable loop, 2 in | arlington | 2 | {cat5e = 60} |  | 25 | [6] |
+| loop-2-1-2 | Cable loop, 2-1/2 in | arlington | 2.5 | {cat5e = 100} |  | 25 | [7] |
+| loop-5 | Cable loop, 5 in | arlington | 5 | {cat5e = 300} |  | 75 | [8] |
+| bridle-ring-1-1-4 | Bridle ring, 1-1/4 in | eaton | 1.25 |  |  | 15 | [9] |
+| bridle-ring-2 | Bridle ring, 2 in | eaton | 2 |  |  | 15 | [10] |
+
+**Sources**
+
+1. nVent CADDY, F1185B-NAEN (2018), pp. 39, 47: CAT200CM. Page 39 lists 500 Cat 5e and 315 Cat 6, page 47 lists 450, 350 and 215 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)
+2. nVent CADDY, F1185B-NAEN (2018), pp. 39, 47: CAT300CM. Page 39 lists 750 Cat 5e and 470 Cat 6, page 47 lists 700, 525 and 325 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)
+3. nVent CADDY, F1185B-NAEN (2018), pp. 40, 47: CAT100CM, both sides together. Page 40 lists 80 Cat 5e and 50 Cat 6, page 47 lists 70, 50 and 30 Cat 6A, at 70 % fill: the lower of each is used. No load rating is given (needs validation, pending)
+4. nVent CADDY, F1185B-NAEN (2018), pp. 43-47: CAT425. Pages 43 to 46 list 425 Cat 5e and 265 Cat 6, page 47 lists 425, 325 and 210 Cat 6A, at 70 % fill: the lower of each is used. 100 lb on every mounting but the floor pedestal's (needs validation, pending)
+5. nVent CADDY, F1185B-NAEN (2018), pp. 46-47: CAT425WMCD1B. Counts as for the other slings; 50 lb on a pedestal clamp (needs validation, pending)
+6. Arlington Industries, catalog page O-10, The Loop: TL20, 60 Cat 5 cables, load rating 25. The page prints no unit; a distributor lists it as 25 lb (needs validation, pending)
+7. Arlington Industries, catalog page O-10, The Loop: TL25, 100 Cat 5 cables, load rating 25. The page prints no unit; a distributor lists the 2 in size as 25 lb (needs validation, pending)
+8. Arlington Industries, catalog page O-10, The Loop: TL50, 300 Cat 5 cables, load rating 75. The page prints no unit; a distributor lists the 2 in size as 25 lb (needs validation, pending)
+9. Eaton, B-Line series fasteners catalog CA306002EN, p. 175: bridle ring assemblies, static load. No cable count is given (needs validation, pending)
+10. Eaton, B-Line series fasteners catalog CA306002EN, p. 175: bridle ring assemblies, static load; a distributor lists 50 lb for the 2 in ring by itself. No cable count is given (needs validation, pending)

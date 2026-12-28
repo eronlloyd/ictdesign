@@ -128,5 +128,9 @@ True
 When the second hall is the first one's mirror image,
 [mirror the layout into it](mirror-a-hall.md) instead.
 
+A hall read with `site_from_ifc` names its building file and room, and a saved layout keeps that. So you
+can [list the layouts of a building and check them](building-changes.md) when the architect sends a newer
+model.
+
 Crop the building before adding outlets, devices or containment. A crop can't tell which room those
 belong to, so it stops and says so instead of leaving them out.

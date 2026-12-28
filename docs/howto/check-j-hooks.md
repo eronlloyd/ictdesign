@@ -1,7 +1,7 @@
 ---
 index: 161
 group: "Pathways"
-summary: "how many cables a J-hook holds and what it and its fastener are rated for, by maker, checked together at the distance between hooks, for one hook, a stack of them, and every J-hook run in a layout."
+summary: "how many cables a J-hook holds and what it and its fastener are rated for, by maker, checked together at the distance between hooks, for one hook, a stack of them, and every J-hook run in a layout; and the same for loops, U-hooks, slings and bridle rings."
 ---
 
 # Check J-hooks for count and load
@@ -94,6 +94,42 @@ depends on how it is fastened. List the tiers from the top, with the hooks on ea
 ceiling-3/8 88.0 of 217.76 kg []
 ceiling-3/16 88.0 of 81.65 kg ['tree-load']
 ```
+
+## Use loops, U-hooks, slings and rings
+
+`open_supports` lists the other supports for open cable, each with its maker's counts and load:
+
+```pycon
+>>> from ictdesign.pathways.jhooks import open_supports
+>>> for one in open_supports().values():
+...     load = f"{one.load_kg:.1f} kg" if one.load_kg else "no load published"
+...     print(f"{one.slug:<19}{dict(one.counts).get('cat6a', '-'):>4} Cat 6A, {load}")
+u-hook-8            215 Cat 6A, no load published
+u-hook-12           325 Cat 6A, no load published
+double-jhook-7       30 Cat 6A, no load published
+sling-6x4           210 Cat 6A, 45.4 kg
+sling-6x4-pedestal  210 Cat 6A, 22.7 kg
+loop-2                - Cat 6A, 11.3 kg
+loop-2-1-2            - Cat 6A, 11.3 kg
+loop-5                - Cat 6A, 34.0 kg
+bridle-ring-1-1-4     - Cat 6A, 6.8 kg
+bridle-ring-2         - Cat 6A, 6.8 kg
+```
+
+`check_open` checks one the same way as a hook. No load is published for the U-hooks and the double J-hook,
+and the check says so with a warning:
+
+```pycon
+>>> from ictdesign.pathways.jhooks import check_open
+>>> found = check_open("u-hook-8", [CableLine.of("cat6a", 200)])
+>>> print(found.cables, "of", found.holds)
+200 of 215
+>>> print(found.problems[0])
+warning (load-unknown): U-hook, 8 in: its maker publishes no load rating, and it carries 14.5 kg: ask for one.
+```
+
+The loops are listed for Cat 5 cables only, and the bridle rings for none. Cables that aren't listed may fill
+40 % of the loop or ring. Each support is also a product, such as `generic:u-hook-8`, for a pathway or a J-hook run.
 
 ## Check every run in a layout
 
