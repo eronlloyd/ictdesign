@@ -8,8 +8,9 @@ every page outside the blog the site's own. This takes each page's description f
 already written, so there is nothing more to keep up to date: the ``description`` or ``summary``
 in the page's front matter, or else its first paragraph, which on an API reference page is the
 first line of the module's docstring and on a data file's page the comment that opens the file.
-It writes the description into the page's meta tags and
-after the page's link in ``llms.txt``. The Docs workflow runs it after the strict build, and
+It writes the description into the page's meta tags and after the page's link in ``llms.txt``. It
+also takes the indents out of the page's menus, so that the content starts sooner for an agent
+that keeps only the first part of a page. The Docs workflow runs it after the strict build, and
 ``scripts/check_docs_weight.py`` then fails if a link in ``llms.txt`` has none."""
 
 import argparse
@@ -86,6 +87,17 @@ def description(page: str, site: Path, docs: Path) -> str:
     return shorten(first_paragraph((site / page / "index.md").read_text(encoding="utf-8")))
 
 
+def without_indents(page: str) -> str:
+    """A page's HTML with no indents or empty lines in its menus, which show nothing and are half of
+    what comes before the content. Scripts and the content stay as they are."""
+    start, end = page.find("<nav"), page.find("<article")
+    if not 0 <= start < end:
+        return page
+    parts = re.split(r"(<(?:script|style)\b.*?</(?:script|style)>)", page[start:end], flags=re.S)
+    parts[::2] = [re.sub(r"\s*\n\s*", "\n", part) for part in parts[::2]]
+    return page[:start] + "".join(parts) + page[end:]
+
+
 def write(site: Path, docs: Path) -> tuple[int, list[str]]:
     """Write the descriptions into the site: how many, and the pages that have none."""
     llms = site / "llms.txt"
@@ -104,7 +116,8 @@ def write(site: Path, docs: Path) -> tuple[int, list[str]]:
         content = html.escape(text)
         if page:  # the home page keeps the site's own description
             old = file.read_text(encoding="utf-8")
-            file.write_text(META.sub(lambda m: f"{m[1]}{content}{m[2]}", old), encoding="utf-8")
+            new = without_indents(META.sub(lambda m: f"{m[1]}{content}{m[2]}", old))
+            file.write_text(new, encoding="utf-8")
         return f"{match['link']}: {text}"
 
     llms.write_text(LINK.sub(described, llms.read_text(encoding="utf-8")), encoding="utf-8")

@@ -411,9 +411,9 @@ uv run zensical serve
   to date.
 - The site is for agents too. The build writes `llms.txt`, which lists the pages, and a Markdown
   copy of each page outside the blog (`index.md` at the page's address). After a build,
-  `uv run python scripts/docs_descriptions.py` gives each page its description, in `llms.txt`
-  and in the page's meta tags: the `description` or `summary` in its front matter, or else its
-  first paragraph, so open a page by saying what it covers. Then
+  `uv run python scripts/docs_descriptions.py` takes the indents out of the menus and gives each
+  page its description, in `llms.txt` and in the page's meta tags: the `description` or `summary`
+  in its front matter, or else its first paragraph, so open a page by saying what it covers. Then
   `uv run python scripts/check_docs_weight.py` checks that every page is listed and described
   and that no page or menu is too heavy. If a page reaches the limit, split it.
 - The home page's newest posts and releases aren't written by hand. After a build,
