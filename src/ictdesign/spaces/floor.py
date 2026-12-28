@@ -484,6 +484,7 @@ class Pathway:
     climb_deg: float | None = None  # the slope to a level in line with it; None for 90
     finish: str = ""  # a key of pathways.components.MATERIALS; "" for the usual one
     fitted: tuple[str, ...] = ()  # what runs along it, of data/tray_accessories.toml: a cover...
+    held_by: str = ""  # a slug of data/tray_supports.toml: a wall arm...; "" for trapezes
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2

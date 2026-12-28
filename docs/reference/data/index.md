@@ -163,6 +163,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_joints.toml`](tray_joints.md) | growth, joint | 8 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 7 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 3 |  |
+| [`tray_supports.toml`](tray_supports.md) | support | 5 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
