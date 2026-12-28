@@ -1,5 +1,5 @@
 ---
-index: 158
+index: 167
 group: "Pathways"
 summary: "microducts through an apartment building: riser tube cables opened on each floor, a tube through the open framing to every home, the holes in the studs checked, and one home's fiber replaced after the walls are closed"
 ---

@@ -86,10 +86,6 @@ package covers.
 - [Hold trays from a wall or one rod](tray-supports.md): hold a cable tray from the wall it runs
   along, or by one rod through its middle: which arm holds it, how far apart, what the load puts on
   each, the parts list, the 3D model and the hall planner.
-- [Put a microduct in every home of an apartment building](mdu-microducts.md): microducts through an
-  apartment building: riser tube cables opened on each floor, a tube through the open framing to
-  every home, the holes in the studs checked, and one home's fiber replaced after the walls are
-  closed
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for fill, the
   smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes.
 - [Check J-hooks for count and load](check-j-hooks.md): how many cables a J-hook holds and what it
@@ -108,6 +104,10 @@ package covers.
 - [Add up the bends of a conduit run](total-bend.md): the total bend of a conduit run between two
   points: every bend on the plan and up or down, listed, added up, numbered on the plan and in 3D,
   put in a table, and flagged where it is over the limit. The same for one cable.
+- [Put a microduct in every home of an apartment building](mdu-microducts.md): microducts through an
+  apartment building: riser tube cables opened on each floor, a tube through the open framing to
+  every home, the holes in the studs checked, and one home's fiber replaced after the walls are
+  closed
 - [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of a
   fabric takes per MW of IT load, the routed lengths checked against reach, and the tray rolled up
   with a module's power and cooling.
