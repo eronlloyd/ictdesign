@@ -330,8 +330,9 @@ def check_hook(size_in: float, lines: Sequence[CableLine], spacing_m: float = SP
     found, problems = _check_one(size_in, lines, spacing_m, held, maker, name, fill_pct)
     if found.cable_kg > held.load_kg + EPS:
         problems.append(Problem("fastener-load", f"{name}: {fmt(found.cable_kg, 'kg')} of cable on "
-                                f"its {_lower(held.name)}, over the {fmt(held.load_kg, 'kg')} rating"
-                                ": bring the hooks closer or use another fastener.", (name,),
+                                f"its {_lower(held.name)}, over the "
+                                f"{fmt(held.load_kg, 'kg')} rating: bring the hooks closer or "
+                                "use another fastener.", (name,),
                                 source=held.source))  # fmt: skip
     return replace(found, problems=tuple(problems))
 
