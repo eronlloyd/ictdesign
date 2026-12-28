@@ -408,6 +408,17 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     return length, round(math.degrees(turn)), math.floor(inside), plane, [mi, ti, *arc, tj, mj]
 
 
+def _offset_adapter(b: _Builder, c: Component, owner: str) -> None:
+    """An adapter's ways from its wider end to each narrower one, which are off its centerline."""
+    z = c.points[0][2]
+    *small, wide = ((x, y, z) for x, y in c.mouths())
+    start = b.node(wide, f"{c.key}/wide", "port", owner)
+    for i, end in enumerate(small, 1):
+        port = b.node(end, f"{c.key}/narrow{i}", "port", owner)
+        b.edge(start, port, "fitting", c.key, math.dist(wide, end), pathway=owner,
+               points=[wide, end])  # fmt: skip
+
+
 def _split(b: _Builder, serial: int, e: Edge, p, id_: str, pathway: str) -> str:
     """Split run ``e`` (serial number ``serial``) at point ``p`` (on it) with a new node,
     unless an end is within SNAP_MM; the node at ``p``."""
@@ -466,6 +477,9 @@ def build(layout: Layout, *, system: str | None = None) -> Graph:
         if c.kind in _NOT_FITTINGS:
             continue
         owner = min(c.pathways) if c.pathways else c.pathway  # whatever order they were drawn
+        if c.arm_offsets_mm:
+            _offset_adapter(b, c, owner)
+            continue
         ports = []
         for name, d in _directions(c):
             x, y, z = c.points[0]  # a vertical arm's mouth is on the centerline, as risers are

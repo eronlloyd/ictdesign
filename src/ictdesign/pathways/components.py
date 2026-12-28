@@ -96,7 +96,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.cables import CableLine
     from ..spaces.floor import Layout, Pathway
     from .conduit import ConduitFillResult
-    from .raceway_parts import Junction
+    from .raceway_parts import Junction, RacewayPart
     from .routing import CablePlan
     from .tray import LoadInput, TrayFillResult
 
@@ -104,7 +104,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "DROPS_OUT", "Product", "Compo
            "ComponentError", "Material", "along", "products", "product", "carrier_of",
            "components", "fill", "material_of", "material_key", "fitting_radius",
            "sweep_radius", "section_length", "rods",
-           "check_supports", "check_fittings", "accessories",
+           "check_supports", "check_fittings", "accessories", "flare_mm",
            "check_power_trays", "check_waterfalls", "check_widths", "runs", "fitting_outline",
            "SupportLoad", "support_loads",
            "SNAP_MM",
@@ -287,9 +287,10 @@ def accessories() -> dict[str, dict]:
     made for, each with a ``source``.
 
     >>> sorted(accessories())  # doctest: +NORMALIZE_WHITESPACE
-    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'divider', 'downspout',
-     'hinged-splice', 'side-downspout-12', 'side-downspout-24', 'side-exit-12', 'side-exit-2',
-     'side-exit-2-low', 'side-exit-4', 'side-panels', 'solid-bottom']
+    ['blind-end', 'bottom-drop-out', 'cover', 'cover-ventilated', 'cut-in-tee', 'divider',
+     'downspout', 'end-elbow', 'hinged-splice', 'island-tee', 'side-downspout-12',
+     'side-downspout-24', 'side-exit-12', 'side-exit-2', 'side-exit-2-low', 'side-exit-4',
+     'side-panels', 'solid-bottom', 'trumpet-flare']
     """
     return data.by_slug("tray_accessories", "accessory")
 
@@ -303,6 +304,14 @@ def _exit(w: Pathway, carrier: str, prod: Product) -> tuple[str, ...]:
 
     return next(((a,) for a in w.fitted if accessories()[a]["on"] == "drops"),
                 (usual_exit(prod.width_mm, prod.depth_mm),))  # fmt: skip
+
+
+END_PIECES = ("blind-end", "trumpet-flare", "end-elbow")  # what an end that meets nothing takes
+
+
+def _end_piece(w: Pathway) -> str:
+    """What is fitted to the ends of ``w`` that cords leave over: a flare, or an elbow down."""
+    return next((a for a in w.fitted if a in END_PIECES[1:]), "")
 
 
 def _exit_width_mm(fitted: tuple[str, ...], usual_mm: float, prod: Product) -> float:
@@ -591,6 +600,9 @@ class Component:
     arm_widths_mm: tuple[float, ...] = ()  # a fitting's width at each arm's mouth, as arms
     arm_depths_mm: tuple[float, ...] = ()  # its depth there too, where a raceway's size changes
     arm_reaches_mm: tuple[float, ...] = ()  # each arm's own reach, where they differ
+    # how far each arm's mouth lies off the centerline, along (-y, x) of the first arm, for an
+    # adapter that keeps one side in line or takes two raceways side by side
+    arm_offsets_mm: tuple[float, ...] = ()
     vertical: str = ""  # a vertical fitting's vertical arm: up or down
     fitted: tuple[str, ...] = ()  # what is fitted to it (``accessories``): a cover, a divider
 
@@ -607,6 +619,14 @@ class Component:
         own, as a raceway tee's with a smaller branch do."""
         return next((mm for u, mm in zip(self.arms, self.arm_reaches_mm, strict=False)
                      if coincident(u, arm)), self.reach_mm)  # fmt: skip
+
+    def mouths(self) -> tuple[tuple[float, float], ...]:
+        """Where each arm ends in plan, in the order of ``arms``."""
+        (x, y), (ux, uy) = self.points[0][:2], self.arms[0]
+        offs = self.arm_offsets_mm or (0.0,) * len(self.arms)
+        return tuple((x + vx * r - uy * off, y + vy * r + ux * off)
+                     for (vx, vy), r, off in zip(self.arms, map(self.reach_along, self.arms), offs,
+                                                 strict=True))  # fmt: skip
 
     @property
     def sloped(self) -> bool:
@@ -733,6 +753,7 @@ class _Node:
     pathways: list[str] = field(default_factory=list)
     carriers: list[tuple[str, Product]] = field(default_factory=list)
     arm_pathways: list[str] = field(default_factory=list)  # the pathway of each arm, as arms
+    cut_in: bool = False  # a tee whose branch is cut into the side of a run that goes through
 
     def pathways_of(self) -> list[str]:
         return self.arm_pathways
@@ -764,7 +785,7 @@ class _Node:
                         if coincident(a, u)), key=lambda p: p.width_mm * p.depth_mm)
                    for u in arms]  # fmt: skip
         sizes = [size_slug(p.width_mm, p.depth_mm) for p in largest]
-        found = junction(self.kind()[0], arms, sizes) if all(sizes) else None
+        found = junction(self.kind()[0], arms, sizes, cut_in=self.cut_in) if all(sizes) else None
         return None if found is None else (arms, found)
 
     def reduced(self) -> bool:
@@ -987,23 +1008,30 @@ class _LinkFit:
         return self.shift + self.reach
 
 
-def _link_fit(link: _Link, radius: float, depth: float) -> _LinkFit:
+def _link_fit(link: _Link, radius: float, depth: float, raceway: str = "") -> _LinkFit:
     """The bends for ``link``: at the slope one of its pathways asks for, or 90 degrees where
     they fit, else, for two pathways that run on in line, the steepest offset both bends are made
-    in that fits the change of level."""
+    in that fits the change of level. The elbows of a ``raceway`` of a size go on straight past
+    their curves."""
+    from .raceway_parts import leg_mm
+
+    def leg(angle: float) -> float:
+        return leg_mm("vertical", raceway, angle) if raceway else 0.0
+
     rise = abs(link.ends.elevation_mm - link.other.elevation_mm)
     rc = radius + depth / 2  # the bends' centerline radius
-    upright = _LinkFit(radius, 90.0, rc, 0.0, 2 * rc)
+    upright = _LinkFit(radius, 90.0, rc + leg(90), 0.0, 2 * (rc + leg(90)))
 
     def offset(angle: float) -> _LinkFit:
         turn = math.radians(angle)
-        return _LinkFit(radius, float(angle), rc * math.tan(turn / 2),
-                        rise / math.tan(turn) / 2, 2 * rc * (1 - math.cos(turn)))  # fmt: skip
+        return _LinkFit(radius, float(angle), rc * math.tan(turn / 2) + leg(angle),
+                        rise / math.tan(turn) / 2,
+                        2 * (rc * (1 - math.cos(turn)) + leg(angle) * math.sin(turn)))  # fmt: skip
 
     asked = link.asked_deg
     if asked is not None:
         return offset(asked) if asked < 90 else upright
-    if at_least(rise, 2 * rc) or not link.in_line:
+    if at_least(rise, upright.needs) or not link.in_line:
         return upright
     rows = fitting_kinds()
     angles = set(rows["vertical-outside-bend"]["angles_deg"]) & set(
@@ -1456,7 +1484,7 @@ def _duct_reaches(kind: str, angle: float | None, radius: float,
         beside = [m for v, m in zip(arms, made.mouths, strict=True)
                   if kind == "bend" or abs(u[0] * v[0] + u[1] * v[1]) < 1 - PARALLEL]  # fmt: skip
         half = in_to_mm(max(int(m.partition("x")[0]) for m in beside)) / 2
-        out.append(_reach(kind, angle, radius, half) + leg_mm(kind, angle))
+        out.append(_reach(kind, angle, radius, half) + leg_mm(kind, made.body, angle))
     return out
 
 
@@ -1540,6 +1568,89 @@ def _duct_fitting(n: _Node, key: str, radius: float,
     return out
 
 
+def _ends_at(c: Component) -> list[tuple[float, float]]:
+    """Where the runs an offset adapter joins end in the layout: level with its own point."""
+    (x, y), (ux, uy) = c.points[0][:2], c.arms[0]
+    return [(_r(x - uy * off), _r(y + ux * off)) for off in c.arm_offsets_mm]
+
+
+def flare_mm(width_mm: float, depth_mm: float) -> tuple[float, float]:
+    """How far a trumpet flare on a raceway of a size goes on past its end, and how far it opens out
+    past each side, in mm.
+
+    >>> flare_mm(152.4, 101.6), flare_mm(304.8, 101.6)
+    ((51.0, 55.0), (63.5, 54.5))
+    """
+    from .raceway_parts import size_slug
+
+    row, size = accessories()["trumpet-flare"], size_slug(width_mm, depth_mm)
+    long, out = next((r[1:] for r in row["flares_mm"] if r[0] == size), row["flare_mm"])
+    return float(long), float(out)
+
+
+OFFSET_MM = 10.0  # how far off its place a raceway's end may be for an offset adapter to take it
+
+
+def _offset_part(big: Product, small: Product, off: float) -> RacewayPart | None:
+    """The adapter made for a raceway whose center is ``off`` mm to the right of a wider one's: a
+    left or right one where one side of both is in line, a dual one where it is as far out as one of
+    that adapter's narrow ends."""
+    from .raceway_parts import part, size_slug
+
+    a, b = (size_slug(p.width_mm, p.depth_mm) for p in (big, small))
+    dual = part(f"{a}-reducer-{b}-dual")
+    if dual is not None and dual.apart_mm and abs(abs(off) - dual.apart_mm / 2) <= OFFSET_MM:
+        return dual
+    if abs(abs(off) - (big.width_mm - small.width_mm) / 2) <= OFFSET_MM:
+        return part(f"{a}-reducer-{b}-{'right' if off > 0 else 'left'}")
+    return None
+
+
+def _offset_adapters(layout: Layout, carriers) -> list[Component]:
+    """The adapters between raceways that go on past each other's ends off the centerline: one that
+    keeps a side in line (``left`` or ``right``, as seen from the wider raceway), or one from a wide
+    raceway to two beside each other, as far apart as it is made for (``dual``)."""
+    from .raceway_parts import adapter_length_mm, size_slug
+
+    ways = [w for w in layout.pathways if carriers[w.name][0] == "raceway"]
+    ends = [(w, v, end, _unit(before, end)) for w in ways
+            for v, end, before in ((0, w.points[0], w.points[1]),
+                                   (len(w.points) - 1, w.points[-1], w.points[-2]))]  # fmt: skip
+    out = []
+    for w, v, (x, y), (ux, uy) in ends:
+        big = carriers[w.name][1]
+        beside = []
+        for o, i, (px, py), (vx, vy) in ends:
+            p = carriers[o.name][1]
+            off = -(px - x) * uy + (py - y) * ux
+            if (o is w or joins(o.service) != joins(w.service) or ux * vx + uy * vy > PARALLEL - 1
+                    or abs(o.elevation_mm - w.elevation_mm) > _EPS or p.width_mm >= big.width_mm
+                    or abs((px - x) * ux + (py - y) * uy) > _EPS):  # fmt: skip
+                continue
+            found = _offset_part(big, p, off)
+            if found is None:
+                continue
+            beside.append((off, f"{o.name}:v{i}", o, p, found))
+        beside.sort(key=lambda b: b[:2])
+        if (not beside or len({b[3].slug for b in beside}) > 1 or len({b[4] for b in beside}) > 1
+                or len(beside) != (2 if beside[0][4].apart_mm else 1)):  # fmt: skip
+            continue
+        small, found = beside[0][3:]
+        length = found.length_mm or adapter_length_mm(
+            *(size_slug(p.width_mm, p.depth_mm) for p in (big, small)))  # fmt: skip
+        names = tuple(sorted({w.name, *(b[2].name for b in beside)}))
+        arms = (*((ux, uy) for _ in beside), (-ux + 0.0, -uy + 0.0))
+        out.append(Component(
+            "fitting:" + "+".join(sorted((f"{w.name}:v{v}", *(b[1] for b in beside)))),
+            "reducer", w.name, "raceway", big, (_pt(x, y, w.elevation_mm),), big.outer_mm,
+            max(big.depth_mm, small.depth_mm), w.service, arms, pathways=names,
+            reach_mm=_r(length / 2),
+            arm_widths_mm=(*(_r(small.outer_mm) for _ in beside), _r(big.outer_mm)),
+            arm_depths_mm=(*(_r(small.depth_mm) for _ in beside), _r(big.depth_mm)),
+            arm_offsets_mm=(*(_r(off) for off, *_ in beside), 0.0)))  # fmt: skip
+    return out
+
+
 def _riser_size(lk: _Link, carriers) -> Product | None:
     """Where two raceways of different sizes change level end to end, the one whose size the elbows
     and the riser have: the smaller, unless only the larger is made with both elbows. None anywhere
@@ -1582,18 +1693,40 @@ def _hinged(n: _Node, ways: dict[str, Pathway]) -> bool:
             and all("hinged-splice" in ways[name].fitted for name in n.pathways))  # fmt: skip
 
 
-def _blind_ends(w: Pathway, carrier: str, prod: Product, taken: Sequence[Point3]
-                ) -> list[Component]:  # fmt: skip
-    """A blind end on each end of ``w`` that is at none of the points ``taken``."""
+def _is_cut_in(n: _Node, ways: dict[str, Pathway]) -> bool:
+    """Whether a tee is cut into a raceway that runs through it: its branch has the cut-in tee
+    fitted, and the run is one pathway's, with no end or turn there."""
+    if n.kind()[0] != "tee" or len(n.pathways) != 2:
+        return False
+    for run, branch in (n.pathways, n.pathways[::-1]):
+        if "cut-in-tee" in ways[branch].fitted and any(
+                name.startswith(f"{run}:r") for name in n.names):  # fmt: skip
+            return True
+    return False
+
+
+def end_elbow_leg_mm(c: Component) -> float:
+    """How far the elbow down on a raceway's end goes on straight at both ends of its curve."""
+    from .raceway_parts import leg_mm, size_slug
+
+    return leg_mm("vertical", size_slug(c.product.width_mm, c.product.depth_mm), 90)
+
+
+def _open_ends(w: Pathway, carrier: str, prod: Product, taken: Sequence[Point3]
+               ) -> list[Component]:  # fmt: skip
+    """What is fitted to each end of ``w`` that is at none of the points ``taken``: a flare or an
+    elbow down that cords leave by, or a blind end."""
+    kind = _end_piece(w) or "blind-end"
     out = []
     for which, (x, y), before in (("start", w.points[0], w.points[1]),
                                   ("end", w.points[-1], w.points[-2])):  # fmt: skip
         at = (x, y, w.elevation_mm)
         if any(math.dist(at, p) <= SNAP_MM for p in taken):
             continue
-        out.append(Component(f"blind-end:{w.name}:{which}", "blind-end", w.name, carrier, prod,
+        radius = _r(sweep_radius(w, carrier, prod)[0]) if kind == "end-elbow" else None
+        out.append(Component(f"{kind}:{w.name}:{which}", kind, w.name, carrier, prod,
                              (_pt(*at),), prod.outer_mm, prod.depth_mm, w.service,
-                             arms=(_unit(before, (x, y)),)))  # fmt: skip
+                             arms=(_unit(before, (x, y)),), radius_mm=radius))  # fmt: skip
     return out
 
 
@@ -1602,10 +1735,13 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     key, pathway, length and the length its fittings take, in mm."""
     from ..spaces.keys import rack_key, run_key
     from ..spaces.routes import drops
+    from .raceway_parts import size_slug
 
     carriers = {w.name: carrier_of(w) for w in layout.pathways}
     ways = {w.name: w for w in layout.pathways}
     nodes = _nodes(layout, carriers)
+    for n in nodes.values():
+        n.cut_in = _is_cut_in(n, ways)
     fit: dict[int, tuple[float, float]] = {}  # id(node) -> (inside radius, reach)
     ducts: dict[int, tuple[list[tuple[float, float]], Junction]] = {}  # raceways of made sizes
     # id(node) -> what adapters take beyond the reach, by the arm they are on
@@ -1649,14 +1785,22 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         radius = max(sweep_radius(ways[n], *carriers[n], lk.point)[0]
                      for n in (lk.ends.name, lk.other.name))  # fmt: skip
         shared = _riser_size(lk, carriers)
-        depth = (shared or carriers[lk.ends.name][1]).depth_mm
-        lf = link_fit[lk.base] = _link_fit(lk, radius, depth)
+        carrier, own = carriers[lk.ends.name]
+        prod = shared or own
+        made = size_slug(prod.width_mm, prod.depth_mm) if carrier == "raceway" else ""
+        lf = link_fit[lk.base] = _link_fit(lk, radius, prod.depth_mm, made)
         for level in (lk.ends, lk.other):
             vn = _Node(lk.point, level.elevation_mm, level.service)
             fit[id(vn)] = (radius, lf.cut)
             if shared is not None:
                 beyond[id(vn)] = [(lk.arms[level.name][0],
                                    _chain_mm(_chain(shared, carriers[level.name][1])))]  # fmt: skip
+            cut_nodes.append(vn)
+    offsets = _offset_adapters(layout, carriers)
+    for c in offsets:  # an adapter between raceways off each other's centerline cuts both back
+        for spot in {c.points[0][:2], *_ends_at(c)}:
+            vn = _Node(spot, c.points[0][2], joins(c.service))
+            fit[id(vn)] = (0.0, c.reach_mm)
             cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []
@@ -1756,6 +1900,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                              pathways=tuple(sorted(n.pathways)),
                              radius_mm=_r(radius) if kind in ("bend", "tee", "cross") else None,
                              reach_mm=_r(reach), arm_widths_mm=widths))  # fmt: skip
+    out += offsets
     for lk in links:
         riser, gap = _vertical(lk, carriers, link_fit[lk.base])
         out += riser
@@ -1793,12 +1938,15 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         if end is not None:  # the tray stops at the rack: the waterfall across its end
             nx, ny = end
             rk = rack_key(layout, p)
+            last = _end_piece(w)
+            leaves = (last,) if last else _exit(w, carrier, prod)
+            turns = _r(sweep_radius(w, carrier, prod)[0]) if last == "end-elbow" else None
             out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                                  w.name, carrier, prod,
                                  (_pt(d.point[0], d.point[1], w.elevation_mm),),
-                                 _exit_width_mm(_exit(w, carrier, prod), prod.outer_mm, prod),
+                                 _exit_width_mm(() if last else leaves, prod.outer_mm, prod),
                                  prod.depth_mm, w.service, arms=((nx + 0.0, ny + 0.0),),
-                                 mount=rk, fitted=_exit(w, carrier, prod)))  # fmt: skip
+                                 mount=rk, fitted=leaves, radius_mm=turns))  # fmt: skip
             continue
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
         if abs(side) <= _EPS:
@@ -1838,11 +1986,13 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
            else c for c in out]  # fmt: skip
     hinges = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if _hinged(n, ways)}
     out = [replace(c, fitted=(*c.fitted, "hinged-splice")) if c.key in hinges else c for c in out]
+    cuts_in = {"fitting:" + "+".join(sorted(n.names)) for n in nodes.values() if n.cut_in}
+    out = [replace(c, fitted=(*c.fitted, "cut-in-tee")) if c.key in cuts_in else c for c in out]
     met = [(*n.point, n.z) for n in cut_nodes]
     met += [c.points[0] for c in out if c.kind == "waterfall"]
     for w in layout.pathways:
-        if "blind-end" in fitted[w.name]:
-            out += _blind_ends(w, *carriers[w.name], met)
+        if any(a in END_PIECES for a in fitted[w.name]):
+            out += _open_ends(w, *carriers[w.name], met)
     return _one_hook_each(layout, _clear_waterfalls(out)), short
 
 
@@ -1852,7 +2002,7 @@ _PLAIN = (
     "jhook",
     "waterfall",
     "connector",
-    "blind-end",
+    *END_PIECES,
 )  # nothing fits along these
 
 
@@ -2022,6 +2172,8 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
     >>> len(edges), [tuple(round(v) for v in pt) for pt in (edges[0][0], edges[0][-1])]
     (2, [(5348, 957), (5043, 652)])
     """
+    if c.arm_offsets_mm:
+        return _offset_outline(c)
     p = c.points[0][:2]
     h = c.width_mm / 2
     radius = c.radius_mm or 0.0
@@ -2085,6 +2237,31 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
     return tuple(outline), tuple(edges)
 
 
+def _offset_outline(c: Component) -> tuple[
+        tuple[tuple[float, float], ...], tuple[tuple[tuple[float, float], ...], ...]]:  # fmt: skip
+    """An offset adapter's outline and its two sides, from its narrower end to its wider one, and on
+    a dual one the edge of the notch between its narrower ends."""
+    ux, uy = c.arms[0]
+    spans = [(m, w / 2) for m, w in zip(c.mouths(), c.arm_widths_mm, strict=True)]
+    (wide, half), near = spans[-1], spans[:-1]
+
+    def beside(at: tuple[float, float], by: float) -> tuple[float, float]:
+        return _r(at[0] - uy * by), _r(at[1] + ux * by)
+
+    one = (beside(near[0][0], -near[0][1]), beside(wide, -half))
+    other = (beside(wide, half), beside(near[-1][0], near[-1][1]))
+    if len(near) < 2:
+        return (*one, *other), (one, other)
+    (p, hp), (q, hq) = near[0], near[-1]
+    a, b = beside(p, hp), beside(q, -hq)
+    half = math.dist(a, b) / 2
+    x, y = (a[0] + b[0]) / 2 - ux * c.reach_mm / 3, (a[1] + b[1]) / 2 - uy * c.reach_mm / 3
+    round_ = [(math.cos(t), math.sin(t)) for t in (math.pi * i / 12 for i in range(13))]
+    notch = (b, *((_r(x + (-uy * co - ux * si) * half), _r(y + (ux * co - uy * si) * half))
+                  for co, si in round_), a)  # fmt: skip
+    return (*one, *other, *notch), (one, other, notch)
+
+
 def centerline(c: Component, step_deg: float = 7.5) -> tuple[tuple[float, float], ...]:
     """The plan centerline of a swept bend, from its first arm's mouth to its second's, its arc
     drawn as chords of at most ``step_deg``.
@@ -2132,18 +2309,27 @@ def vertical_outline(c: Component, *, step_deg: float = 7.5,
     radius = c.radius_mm or 0.0
     d = c.depth_mm
     sign = 1.0 if c.vertical == "up" else -1.0
-    rise = radius + d / 2 if c.sloped else c.reach_mm  # its centerline radius
-    cx, cz = c.reach_mm, d / 2 + sign * rise
+    rise = radius + d / 2 if c.sloped or c.carrier == "raceway" else c.reach_mm  # its centerline
     a0 = -sign * math.pi / 2
     turn = -sign * math.radians(90.0 if c.angle_deg is None else c.angle_deg)
+    leg = 0.0  # a raceway's elbow goes on straight at both ends of its curve
+    if c.carrier == "raceway":
+        leg = c.reach_mm - rise * math.tan(abs(turn) / 2)
+    cx, cz = c.reach_mm - leg, d / 2 + sign * rise
     n = max(1, math.ceil(abs(math.degrees(turn)) / step_deg))
     angles = [a0 + turn * i / n for i in range(n + 1)]
     b0, b1 = band or (0.0, d)
     lo, hi = radius + b0, radius + b1
     if sign > 0:  # the bottom sweeps round the outside: start the ring at the bottom
         lo, hi = radius + d - b0, radius + d - b1
-    ring = [(cx + lo * math.cos(a), cz + lo * math.sin(a)) for a in angles]
-    ring += [(cx + hi * math.cos(a), cz + hi * math.sin(a)) for a in reversed(angles)]
+    ring: list[tuple[float, float]] = []
+    for r, way in ((lo, 1), (hi, -1)):
+        side = [(cx + r * math.cos(a), cz + r * math.sin(a)) for a in angles]
+        if leg > _EPS:
+            out, up = -math.cos(turn), sign * math.sin(abs(turn))
+            side = [(side[0][0] + leg, side[0][1]), *side,
+                    (side[-1][0] + leg * out, side[-1][1] + leg * up)]  # fmt: skip
+        ring += side[::way]
     one = tuple((_r(u), _r(v)) for u, v in ring)
     return tuple(one for _ in c.arms)
 
