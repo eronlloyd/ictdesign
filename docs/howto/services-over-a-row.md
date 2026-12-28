@@ -182,3 +182,4 @@ own weight, a pipe full of coolant:
 ```
 
 [Power and cooling](power-and-cooling.md) works out how much of each a hall needs.
+[See what hangs over a row](overhead-section.md) cuts through it all and gives the clear height left.

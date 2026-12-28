@@ -73,7 +73,7 @@ MPO trunk  routed                37.39            768
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
 Without `--quiet`, it says how far it is on standard error. `--workers 4` shares a large hall between four
@@ -84,6 +84,8 @@ processors and finds the same layouts. The folder then holds:
   [give back to the architect as IFC](hall-ifc.md);
 - `layout-1.svg`: a plan of the best, its trays shaded by how much of their fill limit is used;
 - `layout-1-bom.csv`: [the cables to buy](cable-bom.md) for the best, by assembly and length;
+- `layout-1-overhead.svg`: [a section](overhead-section.md) through the row with the most over it, with the
+  clear height over the cabinets and in the aisles;
 - `searched`: what was tried, so that the same question is answered at once the next time.
 
 [Compare two hall layouts](compare-hall-layouts.md) scores any of them: its GPUs and megawatts, its
@@ -122,7 +124,7 @@ Pods: 8 under the rules as they are; 9 asked for.
 Note: the room is made up: give a building model (ifc) before relying on it.
 Note: no stock lengths were given for MPO cord, MPO trunk: the bill lists the routed lengths.
 Note: the trunks of MDA A and MDA B share main corridors 1 and 2 and 99.6 m of tray. Losing one tray or fitting can take a pod off both: Pod 1, Pod 3, Pod 4, Pod 5, Pod 6, Pod 7 and Pod 8. Diverse paths are preferred; the hall's availability requirement says whether they are required.
-Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv
+Written: hall-1/layouts/layout-1.json, hall-1/layouts/layout-2.json, hall-1/layouts/layout-3.json, hall-1/layouts/layout-4.json, hall-1/layouts/layout-5.json, hall-1/layouts/layout-1.svg, hall-1/layouts/layout-1-bom.csv, hall-1/layouts/layout-1-overhead.svg
 ```
 
 Only the changes that `rules.toml` lists under `try` are tested, and `ask` says who has to agree.

@@ -33,10 +33,10 @@ from ..errors import ICTDesignError
 from ..precision import EPS
 
 __all__ = [
-    "Box", "Point", "area_and_centroid", "bounding_box", "box_inside", "boxes_overlap",
-    "clip_to_box", "PlanError", "fan_polygon", "fillet", "grow_box", "inside", "line_length",
-    "line_spans", "line_substring", "offset_curve", "point_along", "polygon_area", "rect",
-    "signed_area", "visibility",
+    "Box", "Point", "area_and_centroid", "bounding_box", "box_covered", "box_inside",
+    "boxes_overlap", "clip_to_box", "PlanError", "fan_polygon", "fillet", "grow_box", "inside",
+    "line_length", "line_spans", "line_substring", "offset_curve", "point_along",
+    "polygon_area", "rect", "signed_area", "visibility",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -85,6 +85,35 @@ def boxes_overlap(a: Box, b: Box, *, tol: float = 1e-6) -> bool:
         Whether they overlap.
     """
     return a[0] < b[2] - tol and b[0] < a[2] - tol and a[1] < b[3] - tol and b[1] < a[3] - tol
+
+
+def box_covered(b: Box, boxes: Iterable[Box]) -> bool:
+    """Whether a box lies wholly within several boxes taken together.
+
+    Parameters
+    ----------
+    b
+        The box.
+    boxes
+        The boxes that may cover it, each of them in part.
+
+    Returns
+    -------
+    bool
+        Whether they leave none of it out.
+
+    >>> box_covered((0, 0, 1000, 600), [(0, 0, 600, 600), (500, 0, 1200, 600)])
+    True
+    >>> box_covered((0, 0, 1000, 600), [(0, 0, 600, 600)])
+    False
+    """
+    # cut it at their edges: every piece's middle is inside one of them
+    over = list(boxes)
+    xs = sorted({b[0], b[2], *(v for o in over for v in (o[0], o[2]) if b[0] < v < b[2])})
+    ys = sorted({b[1], b[3], *(v for o in over for v in (o[1], o[3]) if b[1] < v < b[3])})
+    middles = [((x0 + x1) / 2, (y0 + y1) / 2) for x0, x1 in itertools.pairwise(xs)
+               for y0, y1 in itertools.pairwise(ys)]  # fmt: skip
+    return all(any(o[0] <= x <= o[2] and o[1] <= y <= o[3] for o in over) for x, y in middles)
 
 
 def grow_box(b: Box, d: float) -> Box:

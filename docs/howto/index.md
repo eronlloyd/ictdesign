@@ -233,6 +233,9 @@ package covers.
 - [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
   exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
   the next, and a list of what changed between two layouts.
+- [See what hangs over a row](overhead-section.md): a cut through a planned hall's row with every
+  tray, busway, pipe, trapeze, light and closed aisle over it at its height, the clear height under
+  them, and what runs into what.
 - [Count a planned hall and load it into NetBox](hall-netbox.md): a planned hall's cabinets, trays,
   supports and cables counted in one list with your own prices, and its pods, rows and cabinets as
   files that NetBox's import reads.
