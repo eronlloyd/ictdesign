@@ -233,6 +233,9 @@ package covers.
 - [Give a hall's layout back to the architect](hall-ifc.md): a planned hall as an IFC file that lies
   exactly on the architect's model, with nothing in it twice, GlobalIds that last from one issue to
   the next, and a list of what changed between two layouts.
+- [See what hangs over a row](overhead-section.md): a cut through a planned hall's row with every
+  tray, busway, pipe, trapeze, light and closed aisle over it at its height, the clear height under
+  them, and what runs into what.
 - [Plan the services and the schedule of a small telecom building](small-building.md): a hut's heat
   and air conditioners, lights, generator and fuel, a budget from your own price list, and the work
   on a calendar with its critical path and hold points.
