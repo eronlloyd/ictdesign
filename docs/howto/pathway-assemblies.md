@@ -140,6 +140,10 @@ Trays side by side, or one above another, can hang from one trapeze.
 4 trapezes, 8 beam clamps
 ```
 
+Where only the lower tray has a support, a rod could still go up through whatever runs beside it. With
+`share=True` the strut reaches past that pathway, on that side only, so the rod passes outside it. A
+[busway over a row's tray](overhead-section.md#check-what-runs-into-what) is the usual case.
+
 Fewer anchors each hold more. `check_trapezes` loads every tray to its full rating, the most
 anyone may put in it, and checks each strut, rod and anchor
 ([`supports.checks`](../reference/supports/checks.md)). The clamps here are too light, and a 1/2 in

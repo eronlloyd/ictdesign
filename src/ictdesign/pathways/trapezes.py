@@ -18,6 +18,17 @@ those at one height share its strut, and each other height is a tier of its own:
 >>> [m.length_mm for m in t.frame.members], len(t.frame.hangers)
 ([1008.8, 1008.8], 2)
 
+Supports of two pathways don't always line up. Where a rod would go up through a pathway beside
+its own, the shared trapeze's strut reaches past it on that side, so the rod passes outside:
+
+>>> bus = Pathway("Busway", ((300, 1250), (3500, 1250)), 100, 3200, service="power")
+>>> row = Layout(lay.floor, pathways=[lay.pathways[0], bus])
+>>> for share in (False, True):
+...     t = trapezes(row, share=share)[0]
+...     print([h.pathway for h in t.holds], t.frame.members[0].length_mm, round(max(t.rods)[1]))
+['Data'] 558.8 1249
+['Data'] 706.4 1397
+
 ``check_trapezes`` puts the load on them and checks every strut, rod and anchor. With no cable
 plan each tray counts at its full rated load, the most anyone may put in it:
 
@@ -34,12 +45,14 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from ..parts.assembly import Placement
 from ..problems import Problem
 from ..supports.checks import FrameResult, Load, analyze
-from ..supports.frames import Frame, Tier, trapeze
+from ..supports.frames import INSET_MM, OVERHANG_MM, ROD_TAIL_MM, Frame, Tier, trapeze
+from ..supports.strut import profile
 from .components import (
     _TRAY_FILL,
     SNAP_MM,
@@ -167,29 +180,96 @@ def _gaps(spans: Sequence[tuple[float, float]], mid: float) -> list[float]:
     return out
 
 
-def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None) -> Trapeze:
-    """One trapeze for supports that line up (one support, for a trapeze of its own)."""
+@dataclass(frozen=True, slots=True)
+class _Leg:
+    """A straight length of an overhead pathway, which a rod must not go through."""
+
+    pathway: str
+    start: tuple[float, float]
+    end: tuple[float, float]
+    width_mm: float
+    low_mm: float
+    high_mm: float
+
+
+def _legs(layout: Layout, parts: Sequence[Component]) -> list[_Leg]:
+    size = {c.pathway: (c.width_mm, c.depth_mm) for c in parts if c.kind == "segment"}
+    out = []
+    for w in layout.pathways:
+        if w.kind == "overhead":
+            wide, deep = size.get(w.name, (w.width_mm, w.depth_mm))
+            out += [_Leg(w.name, a, b, wide, w.elevation_mm, w.elevation_mm + deep)
+                    for a, b in pairwise(w.points)]  # fmt: skip
+    return out
+
+
+def _beside(first: Component, legs: Sequence[_Leg], low_mm: float, high_mm: float
+            ) -> list[tuple[float, float]]:  # fmt: skip
+    """The span across the run of each leg that runs along it past ``first``, between two
+    heights. One that crosses the run is left out: no width of strut gets a rod round it."""
+    nx, ny = _across(first)
+    x, y = first.points[0][:2]
+    near = ROD_GAP_MM / 2
+    out = []
+    for g in legs:
+        if g.high_mm <= low_mm or g.low_mm >= high_mm:
+            continue
+        (ax, ay), (bx, by) = ((px - x, py - y) for px, py in (g.start, g.end))
+        a, b = sorted((ay * nx - ax * ny, by * nx - bx * ny))
+        if b - a < _PARALLEL_COS * math.dist(g.start, g.end) or not a - near <= 0 <= b + near:
+            continue
+        side = ax * nx + ay * ny
+        out.append((side - g.width_mm / 2, side + g.width_mm / 2))
+    return out
+
+
+def _in_a(spans: Sequence[tuple[float, float]], at: float) -> tuple[float, float] | None:
+    """The span that a rod there goes through, or passes with no room for its nuts."""
+    near = ROD_GAP_MM / 2
+    return next((s for s in spans if s[0] - near < at < s[1] + near), None)
+
+
+def _past_them(lo: float, hi: float, spans: Sequence[tuple[float, float]]) -> tuple[float, float]:
+    """What a trapeze from ``lo`` to ``hi`` must reach across for its outer rods to pass outside
+    the ``spans``: each side goes out only as far as it has to."""
+    rod = OVERHANG_MM - INSET_MM
+    while hit := _in_a(spans, lo - rod):
+        lo = hit[0]
+    while hit := _in_a(spans, hi + rod):
+        hi = hit[1]
+    return lo, hi
+
+
+def trapeze_of(group: Sequence[Component], made_of: TrapezeParts | None = None,
+               legs: Sequence[_Leg] = ()) -> Trapeze:  # fmt: skip
+    """One trapeze for supports that line up (one support, for a trapeze of its own). Its strut
+    reaches past any of the ``legs`` of other pathways that its rods would go through."""
     made_of = made_of or TrapezeParts()
     first = group[0]
     spans = []
     for c in group:
         side = _offsets(first, c)[0]
         spans.append((side - c.width_mm / 2, side + c.width_mm / 2))
-    lo, hi = min(s for s, _ in spans), max(e for _, e in spans)
-    nx, ny = _across(first)
-    x, y = first.points[0][:2]
-    mid = (lo + hi) / 2
-    at = Placement(round(x + nx * mid, 3), round(y + ny * mid, 3), 0,
-                   round(math.degrees(math.atan2(-ny, nx)) % 360, 6))  # fmt: skip
     levels: list[float] = []
     for z in sorted((c.points[1][2] for c in group), reverse=True):
         if not levels or levels[-1] - z > _LEVEL_MM:
             levels.append(z)
     top = max(c.points[0][2] for c in group)
+    held = {c.pathway for c in group}
+    struts = [*made_of.tiers[: len(levels)], *[made_of.profile] * len(levels)]
+    foot = levels[-1] - profile(struts[len(levels) - 1]).height_mm - ROD_TAIL_MM
+    others = _beside(first, [g for g in legs if g.pathway not in held], foot, top)
+    lo, hi = _past_them(min(s for s, _ in spans), max(e for _, e in spans), others)
+    nx, ny = _across(first)
+    x, y = first.points[0][:2]
+    mid = (lo + hi) / 2
+    at = Placement(round(x + nx * mid, 3), round(y + ny * mid, 3), 0,
+                   round(math.degrees(math.atan2(-ny, nx)) % 360, 6))  # fmt: skip
+    inner = [x for x in _gaps(spans, mid) if not _in_a(others, x + mid)] if made_of.gap_rods else ()
     frame = trapeze(f"trapeze:{first.key}", [Tier(z, hi - lo) for z in levels], top,
                     profile=made_of.profile, hole=made_of.hole, size=made_of.size,
                     anchor=made_of.anchor, tier_profiles=made_of.tiers[:len(levels)],
-                    inner_rods_mm=_gaps(spans, mid) if made_of.gap_rods else ())  # fmt: skip
+                    inner_rods_mm=inner)  # fmt: skip
     start = frame.members[0].length_mm / 2 - (hi - lo) / 2
     holds = []
     for c, (s, e) in zip(group, spans, strict=True):
@@ -203,7 +283,8 @@ def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share:
              made_of: TrapezeParts | None = None) -> list[Trapeze]:  # fmt: skip
     """The layout's trapezes, one for each hung support or, with ``share``, one for all the
     supports that line up: parallel runs, within ``LINE_UP_MM`` of each other along the run and
-    ``GAP_MM`` apart side by side. Stands on the floor are left out.
+    ``GAP_MM`` apart side by side. A shared trapeze whose rods would go up through a pathway
+    beside its own is wide enough to pass it. Stands on the floor are left out.
 
     Parameters
     ----------
@@ -224,7 +305,8 @@ def trapezes(layout: Layout, parts: Sequence[Component] | None = None, *, share:
     parts = components(layout) if parts is None else parts
     hung = [c for c in parts if c.kind == "support" and c.mount == "trapeze"
             and c.points[0][2] > c.points[1][2]]  # fmt: skip
-    return [trapeze_of(g, made_of) for g in _groups(hung, share)]
+    legs = _legs(layout, parts) if share else ()
+    return [trapeze_of(g, made_of, legs) for g in _groups(hung, share)]
 
 
 def rated_kg_per_m(c: Component) -> float | None:
