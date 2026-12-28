@@ -67,7 +67,7 @@ unit. Ask the engineer how close the answer is to the next step, not only what i
 
 !!! mep "MEP for ICT: who is who"
 
-    **MEP** is short for mechanical, electrical and plumbing. In a data hall the *mechanical* engineer owns
+    In a data hall the *mechanical* engineer owns
     cooling, from the chips' coolant to the equipment outdoors. The *electrical* engineer owns everything from the
     utility to the socket or tap box. *Plumbing* covers drains and water supply, and often the fire sprinklers are
     drawn by yet another firm.

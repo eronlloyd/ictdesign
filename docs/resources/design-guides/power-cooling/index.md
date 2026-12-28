@@ -36,7 +36,7 @@ planner](../../../howto/plan-a-hall.md) finds its layouts. This guide takes them
 | --- | --- | --- | --- |
 | One pod | 44 racks, 4.0 MW | A quarter of the racks are yours, and a twentieth of the load | [The load](load.md) |
 | Over its fullest row | 8 busways of 1,000 A | One tray along the row, and it has to share | [Busways over a row](busways.md) |
-| Cooling units for one pod | 4 at a 10 °C rise, 3 at 14 °C, one of them spare | 9 or 12 cabinet positions gone, and longer trunks | [How many cooling units](cooling-units.md) |
+| Cooling units for one pod | 4 at a 10 °C rise, 3 at 14 °C, one of them spare | 12 or 9 cabinet positions gone, and longer trunks | [How many cooling units](cooling-units.md) |
 | Pods that fit | 8 without cooling, 5 or 6 with it | A smaller network than the one first asked for | [The price of cooling](price-in-pods.md) |
 | The next racks | Fit on the floor, not under the ceiling | Reserve height now | [The next rack](next-rack.md) |
 
@@ -53,25 +53,25 @@ planner](../../../howto/plan-a-hall.md) finds its layouts. This guide takes them
 4. [Paths and redundancy](paths.md): what may fail, and where your two cords go.
 5. [Busways over a row](busways.md): how many, how big and how heavy.
 6. [Inside the rack](inside-the-rack.md): from the tap box to the chips, and the ports in between.
-7. [DC power racks](power-racks.md): what 800 V changes in the rows.
-8. [Upstream of the hall](upstream.md): the UPS, the generators and the rooms you share with them.
+7. [Racks fed with DC](power-racks.md): what 800 V changes in the rows.
+8. [What stands behind the busway](upstream.md): the UPS, the generators and the rooms you share with them.
 
 **Part 3. Liquid cooling**
 
-9. [Two loops](two-loops.md): the racks' coolant, the building's water, and what keeps them apart.
+9. [Two loops and the coolant rise](two-loops.md): the racks' coolant, the building's water, and what keeps them apart.
 10. [How many cooling units](cooling-units.md): why the flow sets the count, not the heat.
-11. [Pipes over the rows](pipes.md): how large, how heavy, and what they do to a tray.
+11. [Pipes, hoses and couplings](pipes.md): how large, how heavy, and what they do to a tray.
 12. [When the coolant stops](coolant-stops.md): how long the racks last, and what has to stay on.
 
 **Part 4. Air**
 
 13. [The heat left to the air](air-share.md): 18 kW a rack that is easy to forget.
-14. [Closed aisles](closed-aisles.md): which aisle, and what crosses its roof.
-15. [Air through a raised floor](airflow-panels.md): panels, and the holes that your cables make.
+14. [Closing the aisles](closed-aisles.md): which aisle, and what crosses its roof.
+15. [Airflow panels in a raised floor](airflow-panels.md): panels, and the holes that your cables make.
 
 **Part 5. Fitting it together**
 
-16. [Heat density](heat-density.md): one map for the mechanical engineer.
+16. [Heat density by pod](heat-density.md): one map for the mechanical engineer.
 17. [The price of cooling, in pods](price-in-pods.md): what the cooling units cost on the floor.
 18. [Services over a row](over-a-row.md): one section with everything in it.
 19. [Tray against busway](tray-and-busway.md): what happens where they cross.
