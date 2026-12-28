@@ -1,7 +1,7 @@
 ---
 index: 322
 group: "Drawings and sheets"
-summary: "read a telecom room off a bare vector sheet, find its racks from one example, settle the scale, rebuild the room as a native layout, check the clearance in front of each rack and mark up the sheet."
+summary: "read a telecom room off a bare vector sheet, find its racks from one example, settle the scale, rebuild the room as a native layout with its overhead tray and rack heights, check the clearance in front of each rack and mark up the sheet."
 ---
 
 # Recreate a drawing from a PDF
@@ -139,12 +139,44 @@ What a plan can't say is written down instead of guessed quietly:
 >>> for note in t.notes:
 ...     print("-", note)
 - North taken as up the page; facings are on the page.
-- Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint: a plan gives no height.
+- Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint.
+- Heights read from the rack elevation: A01 2000 mm, A02 2000 mm.
+- No elevation shows A03, A04, A05, A06: taken as high as the others of the same footprint.
 - Kept clear of but not identified: BENCH-1, CRAC-1, UPS-1.
-- 2 lines in the room are not explained; a clearance they cross is unknown.
+- Trays taken as 100 mm deep, their underside at 2300 mm, 300 mm over the tallest rack: a plan gives neither.
 - Door heights taken as 2100 mm: a plan gives none.
 - Floor load rating and ceiling height are the library's defaults: a plan gives neither.
 ```
+
+## Heights and the overhead tray
+
+A plan has no heights, but the elevation beside it does. Its two racks are named, so their
+outlines are measured at the elevation's own scale:
+
+```pycon
+>>> for h in t.heights.values():
+...     print(h.rack, h.height_mm, "mm, seen from the", h.side, "at", h.scale)
+A01 2000 mm, seen from the front at 3/4" = 1'-0"
+A02 2000 mm, seen from the front at 3/4" = 1'-0"
+```
+
+The height counts only when the outline is as wide as the rack is on the plan, or as deep from
+the side. Racks with no elevation take the height of the others of the same footprint. When no
+elevation shows any of them, the height is the rack type's, and a note says so.
+
+A straight ladder tray is two dashed lines with rungs across them at an even pitch. It comes
+back as a [`Pathway`](../reference/spaces/floor.md):
+
+```pycon
+>>> for tray in t.layout.pathways:
+...     print(tray.name, tray.points, tray.width_mm, tray.elevation_mm)
+Tray 1 ((300, 1285), (6683, 1285)) 300.0 2300.0
+```
+
+Its width and route are measured. How high it hangs is not on this sheet, so its underside is
+taken 300 mm over the tallest rack, a gap this library assumes and no standard gives. Give your
+own with `recreate(..., tray_above_rack_mm=450)`. Two dashed lines *without* rungs could be a
+duct, a beam or a tray drawn plainly: a note gives their size, and nothing is recreated.
 
 ## Check the clearance
 
@@ -186,7 +218,7 @@ reject in Bluebeam Revu or any other PDF editor:
 ```
 
 <!-- output: marked as takeoff-marked.png -->
-![The sheet with a blue box round each rack found, green boxes round the other objects, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
+![The sheet with a blue box round each rack found, green boxes round the other objects, an orange box round the tray, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
 
 ## From the command line
 
@@ -215,6 +247,7 @@ Qty    Unit  Kind          Item                         Confidence  Names
 1      ea    unidentified  1200 × 750 mm                1.00        BENCH-1
 1      ea    unidentified  900 × 800 mm                 1.00        CRAC-1
 1      ea    door          900 mm wide                  -           Door 1
+6.38   m     tray          ladder, 300 mm wide          1.00        Tray 1
 25.04  m2    room          floor area                   -
 22.14  m     room          wall length, inside face     -
 
@@ -223,9 +256,11 @@ Not counted: 1 copy outside the room, such as a legend's or another room's
 
 Assumed or left out:
   North taken as up the page; facings are on the page.
-  Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint: a plan gives no height.
+  Racks taken as “Cabinet, 42U, 600 × 1070 mm”, the library's type with that footprint.
+  Heights read from the rack elevation: A01 2000 mm, A02 2000 mm.
+  No elevation shows A03, A04, A05, A06: taken as high as the others of the same footprint.
   Kept clear of but not identified: BENCH-1, CRAC-1, UPS-1.
-  2 lines in the room are not explained; a clearance they cross is unknown.
+  Trays taken as 100 mm deep, their underside at 2300 mm, 300 mm over the tallest rack: a plan gives neither.
   Door heights taken as 2100 mm: a plan gives none.
   Floor load rating and ceiling height are the library's defaults: a plan gives neither.
 T-401.pdf: A01 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
@@ -234,11 +269,11 @@ T-401.pdf: A02 has 599 mm clear in front of it, up to BENCH-1; 900 mm needed.
 
 Only the room with the most racks is counted. A copy of the symbol anywhere else, in the legend or
 in another room, is reported as not counted, so check that line on a sheet with several rooms.
-Name other symbols to count them by kind, `--symbol ups=295,101,25,45`, and give one `--rack` for
+`--tray-above-rack 450` sets the gap from the racks to the tray. Name other symbols to count them by kind, `--symbol ups=295,101,25,45`, and give one `--rack` for
 each size of rack.
 
 `--csv` writes the quantities for a spreadsheet, or prints them with `-` for a path. `--json` has
-them with each object's place on the sheet, the clearances and the notes:
+them with each object's place on the sheet, the trays, the rack heights, the clearances and the notes:
 
 ```console
 $ ictutils takeoff T-401.pdf --rack 565,360,25,45 --csv -
@@ -249,6 +284,7 @@ unidentified,1070 × 600 mm,1,ea,1.0,UPS-1
 unidentified,1200 × 750 mm,1,ea,1.0,BENCH-1
 unidentified,900 × 800 mm,1,ea,1.0,CRAC-1
 door,900 mm wide,1,ea,,Door 1
+tray,"ladder, 300 mm wide",6.38,m,1.0,Tray 1
 room,floor area,25.04,m2,,
 room,"wall length, inside face",22.14,m,,
 ...
@@ -268,7 +304,7 @@ $ echo $?
 1
 ```
 
-![The sheet with a blue box round each rack found, green boxes round the other objects, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
+![The sheet with a blue box round each rack found, green boxes round the other objects, an orange box round the tray, red clouds round the racks short of clearance and a note with the scale and the findings](images/takeoff-marked.png)
 
 Without that option a finished takeoff exits 0, whatever it found, since its findings rest on
 detections a person hasn't confirmed. A sheet it can't work from, such as a scan, exits 2.
@@ -329,4 +365,7 @@ This is a prototype ([#717](https://github.com/eronlloyd/ictdesign/issues/717)):
 - A scan is refused. So is a sheet with too many lines missing or too coarse a plot.
 - Lettering drawn as shapes isn't read: racks are still found, without their names, and the
   scale rests on a cabinet of known size, with a warning.
-- The tray and the rack elevation aren't recreated, and heights are assumed.
+- Only straight ladder trays along the page's edges are recreated: no bends, tees, wire basket or
+  solid tray, and nothing else overhead. A tray's height is assumed.
+- Only the racks' heights are read from an elevation, and only racks it names. Doors and other
+  objects have an assumed height or none.

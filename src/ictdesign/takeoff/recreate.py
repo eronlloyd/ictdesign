@@ -1,6 +1,6 @@
 """Recreating a telecom room from a bare plan sheet as native objects (#717).
 
-``recreate(pdf, examples)`` goes from lines to a ``spaces.floor.Layout`` in five steps:
+``recreate(pdf, examples)`` goes from lines to a ``spaces.floor.Layout`` in six steps:
 
 1. read the page upright, and find the copies of each example symbol (``detect``);
 2. find the room round the racks: the area closed by the heaviest line weight that closes one,
@@ -8,13 +8,16 @@
 3. settle the scale from everything the sheet says about it (``scale``);
 4. find what else stands in the room (closed rectangles that are no known symbol, so nothing in
    front of a rack goes unseen) and the doors (a quarter circle with its hinge on a wall);
-5. build the layout in mm, with the room's northwest corner at (0, 0): racks as
+5. read the racks' heights from their elevation, when the sheet has one (``elevations``), and
+   find the straight ladder trays overhead, from their dashed rails and rungs (``trays``);
+6. build the layout in mm, with the room's northwest corner at (0, 0): racks as
    ``PlacedRack`` of the library's type with that footprint, other objects as ``Keepout``,
-   doors as ``WallOpening``.
+   trays as ``Pathway``, doors as ``WallOpening``.
 
-What a plan can't show is assumed and said in ``notes``: rack heights, door heights. What was
-seen and not recreated is noted too. ``Takeoff.clearances`` runs the clearance test on the
-result, with the measurement's own error, and ``markup`` writes it on the sheet for a reviewer.
+What a plan can't show is assumed and said in ``notes``: door and tray heights, and the height
+of a rack with no elevation. What was seen and not recreated is noted too.
+``Takeoff.clearances`` runs the clearance test on the result, with the measurement's own error,
+and ``markup`` writes it on the sheet for a reviewer.
 
 >>> from ictdesign.takeoff import Example, recreate, revit_sheet
 >>> s = revit_sheet(3)
@@ -33,7 +36,7 @@ from typing import Literal
 
 from ..problems import Problem
 from ..spaces.clearances import Clearance
-from ..spaces.floor import Floor, Keepout, Layout, PlacedRack, rect
+from ..spaces.floor import Floor, Keepout, Layout, Pathway, PlacedRack, rect
 from ..spaces.racks import Rack, RackType, rack_types
 from ..spaces.walls import WallOpening, walls
 from .clearance import DEFAULT, Clear, clear, problems
@@ -49,8 +52,10 @@ from .detect import (
     overlap,
     word_in,
 )
+from .elevations import RackHeight, rack_heights
 from .page import Segment, Sheet, read_sheet
 from .scale import Calibration, evidence, settle
+from .trays import TrayRun, find_trays
 
 __all__ = ["Quantity", "Takeoff", "markup", "recreate"]
 
@@ -60,6 +65,7 @@ Box = tuple[float, float, float, float]
 DOORWAY_MULTIPLE = 2.5  # the widest doorway bridged, in lengths of a rack symbol
 SAME_SIZE_SHARE = 0.02  # a footprint within 2% of a rack type's is that type
 DOOR_HEIGHT_MM = 2100.0
+TRAY_ABOVE_RACK_MM = 300.0  # as planning.fit places a row's tray; no public source gives one
 UNEXPLAINED = "lines it can't explain"
 _OPPOSITE = {"south": "north", "north": "south", "east": "west", "west": "east"}
 POINT_MM = 0.1  # how far off on paper a line may be read
@@ -86,8 +92,10 @@ class Takeoff:
     """A room recreated from a sheet: the native ``layout`` and its ``openings``; what was
     detected, on the sheet (``detections``: racks and objects in the room, with their
     confidence; ``elsewhere``: copies outside it, such as the legend's); the room's box on the
-    sheet; the ``calibration``; the ``notes`` of what was assumed or left out; and the solid
-    linework in the room that nothing explains (``unexplained``, on the sheet)."""
+    sheet; the ``calibration``; the ``notes`` of what was assumed or left out; the solid
+    linework in the room that nothing explains (``unexplained``, on the sheet); the ``trays``
+    over it on the sheet, by the name of their pathway in the layout; and the ``heights`` read
+    from a rack elevation, by rack."""
 
     layout: Layout
     openings: tuple[WallOpening, ...]
@@ -99,12 +107,14 @@ class Takeoff:
     notes: tuple[str, ...] = ()
     names: dict[str, Detection] = field(default_factory=dict, repr=False)
     unexplained: tuple[Segment, ...] = field(default=(), repr=False)
+    trays: dict[str, TrayRun] = field(default_factory=dict, repr=False)
+    heights: dict[str, RackHeight] = field(default_factory=dict, repr=False)
 
     def quantities(self) -> tuple[Quantity, ...]:
         """What the room holds, counted: racks by type, other objects by kind and footprint (to
-        the nearest 10 mm), doors by width, then the room's floor area and the length of its
-        walls along their inside face, doorways included. Copies outside the room
-        (``elsewhere``) aren't counted.
+        the nearest 10 mm), doors by width, the length of tray by width, then the room's floor
+        area and the length of its walls along their inside face, doorways included. Copies
+        outside the room (``elsewhere``) aren't counted.
 
         >>> from ictdesign.takeoff import Example, recreate, revit_sheet
         >>> s = revit_sheet(5)
@@ -131,6 +141,14 @@ class Takeoff:
             doors[o.width_mm].append(o.name)
         out += [Quantity("door", f"{width:g} mm wide", len(names), "ea", tuple(names))
                 for width, names in sorted(doors.items())]  # fmt: skip
+        runs: dict[float, list[Pathway]] = defaultdict(list)
+        for way in self.layout.pathways:
+            runs[way.width_mm].append(way)
+        out += [Quantity("tray", f"ladder, {width:g} mm wide",
+                         round(sum(math.dist(*w.points) for w in ways) / 1000, 2), "m",
+                         tuple(w.name for w in ways),
+                         min(self.trays[w.name].confidence for w in ways))
+                for width, ways in sorted(runs.items())]  # fmt: skip
         floor = self.layout.floor
         around = sum(w.length_mm for w in walls(floor.outline)) / 1000
         return (*out, Quantity("room", "floor area", round(floor.area_m2, 2), "m2"),
@@ -502,17 +520,61 @@ def _type_of(width_mm: float, depth_mm: float, notes: list[str]) -> RackType:
         if r.outer_width_mm and r.outer_depth_mm and (
                 abs(width_mm / r.outer_width_mm - 1) <= SAME_SIZE_SHARE
                 and abs(depth_mm / r.outer_depth_mm - 1) <= SAME_SIZE_SHARE):  # fmt: skip
-            note = (f"Racks taken as “{r.model}”, the library's type with that footprint: a plan "
-                    "gives no height.")  # fmt: skip
+            note = f"Racks taken as “{r.model}”, the library's type with that footprint."
             if note not in notes:
                 notes.append(note)
             return r
     w, d = round(width_mm / 5) * 5.0, round(depth_mm / 5) * 5.0
-    note = f"No rack type is {w:g} × {d:g} mm: made to measure, its height taken as 42U."
+    note = f"No rack type is {w:g} × {d:g} mm: made to measure, as 42U."
     if note not in notes:
         notes.append(note)
     return RackType(f"Measured, {w:g} × {d:g} mm", 42, outer_width_mm=w, outer_depth_mm=d,
                     source="Measured on the drawing")  # fmt: skip
+
+
+def _heights(sheet: Sheet, layout: Layout, box: Box, cal: Calibration,
+             notes: list[str]) -> dict[str, RackHeight]:  # fmt: skip
+    """Give each rack the height its elevation on the sheet shows, and the ones of the same type
+    without an elevation that height too when those that have one agree. Returns the heights read,
+    by rack."""
+    types = {r.rack.name: r.rack.rack_type for r in layout.racks}
+    sizes = {name: (m.outer_width_mm or 0.0, m.outer_depth_mm or 0.0) for name, m in types.items()}
+    # A half-size print's scale texts are all wrong by the same factor as the plan's.
+    # When only the plan's text is wrong, the elevation agrees with the plan at full size.
+    texts = [e.ratio / cal.ratio for e in cal.evidence if e.kind == "text"]
+    read: dict[str, RackHeight] = {}
+    for print_scale in (1.0, *(t for t in texts if abs(t - 1) > SAME_SIZE_SHARE)):
+        for h in rack_heights(sheet, sizes, box, print_scale=print_scale):
+            read.setdefault(h.rack, h)
+    by_model: dict[str, set[int]] = defaultdict(set)
+    for name, h in read.items():
+        by_model[types[name].model].add(h.height_mm)
+    like: list[str] = []
+    guessed: list[str] = []
+    for r in layout.racks:
+        name, model = r.rack.name, r.rack.rack_type
+        same = by_model.get(model.model, set())
+        if name in read:
+            high = read[name].height_mm
+        elif len(same) == 1:
+            high = next(iter(same))
+            like.append(name)
+        else:
+            guessed.append(name)
+            continue
+        if model.outer_height_mm != high:
+            taller = replace(model, model=f"{model.model}, {high} mm high",
+                             outer_height_mm=float(high))  # fmt: skip
+            r.rack = replace(r.rack, rack_type=taller)
+    if read:
+        heights = ", ".join(f"{name} {h.height_mm} mm" for name, h in read.items())
+        notes.append(f"Heights read from the rack elevation: {heights}.")
+    if like:
+        notes.append(f"No elevation shows {', '.join(like)}: taken as high as the others of the "
+                     "same footprint.")  # fmt: skip
+    if guessed:
+        notes.append(f"No height was found for {', '.join(guessed)}: taken from the rack type.")
+    return read
 
 
 def _flush(racks: list[PlacedRack], tol_mm: float) -> None:
@@ -533,7 +595,8 @@ def _flush(racks: list[PlacedRack], tol_mm: float) -> None:
 
 
 def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page: int = 0,
-             detector: Detector | None = None, ratio: float | None = None) -> Takeoff:  # fmt: skip
+             detector: Detector | None = None, ratio: float | None = None,
+             tray_above_rack_mm: float = TRAY_ABOVE_RACK_MM) -> Takeoff:  # fmt: skip
     """The telecom room on a plan sheet as native objects.
 
     Parameters
@@ -548,6 +611,9 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
         Another detector, instead of ``SignatureDetector(examples)``.
     ratio
         The scale (model mm in a paper mm) when you know it, instead of the sheet's.
+    tray_above_rack_mm
+        The gap from the top of the tallest rack to the underside of the trays, which a plan
+        doesn't give. The default is 300 mm, as ``planning.fit`` places a row's tray.
 
     Returns
     -------
@@ -632,9 +698,18 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
             shape = rect(round(x), round(y), round(w), round(h))
             floor.keepouts.append(Keepout(name, shape, d.kind))
     _flush(layout.racks, 2 * POINT_MM * cal.ratio)
+    heights = _heights(sheet, layout, box, cal, notes)
     unknown = [d.name for d in others if d.kind == "unidentified"]
     if unknown:
         notes.append("Kept clear of but not identified: " + ", ".join(unknown) + ".")
+    # Trays are looked for in the room only: a legend's or an elevation's lines are none.
+    runs, pairs = find_trays(sheet, box, cal.ratio)
+    trays = _trays(runs, layout, cal.ratio, to_model, tray_above_rack_mm, notes)
+    loose = [s for s in loose if not any(r.holds(s) for r in (*runs, *pairs))]
+    for r in pairs:
+        notes.append(f"Two dashed lines {round(r.width_mm * cal.ratio / 5) * 5} mm apart and "
+                     f"{r.length_mm * cal.ratio / 1000:.1f} m long have no rungs: something "
+                     "overhead that isn't identified or recreated.")  # fmt: skip
     if loose:
         notes.append(f"{len(loose)} lines in the room are not explained; a clearance they cross "
                      "is unknown.")  # fmt: skip
@@ -646,7 +721,38 @@ def recreate(pdf: bytes | str | Path, examples: Sequence[Example] = (), *, page:
     notes.append("Floor load rating and ceiling height are the library's defaults: a plan gives "
                  "neither.")  # fmt: skip
     return Takeoff(layout, tuple(openings), tuple(detections), tuple(elsewhere), box, cal, page,
-                   tuple(notes), names, tuple(loose))  # fmt: skip
+                   tuple(notes), names, tuple(loose), trays, heights)  # fmt: skip
+
+
+def _trays(runs: Sequence[TrayRun], layout: Layout, ratio: float, to_model, above_rack_mm: float,
+           notes: list[str]) -> dict[str, TrayRun]:  # fmt: skip
+    """Put each tray in the layout, all at one height over the tallest rack, and give them by
+    name."""
+    from ..spaces.hall import Heights, top_mm
+
+    if not runs:
+        return {}
+    under = max(top_mm(r) for r in layout.racks) + above_rack_mm
+    out: dict[str, TrayRun] = {}
+    for n, r in enumerate(runs, 1):
+        x, y, w, h = r.box_mm
+        ends = (((x, y + h / 2), (x + w, y + h / 2)) if r.level
+                else ((x + w / 2, y), (x + w / 2, y + h)))  # fmt: skip
+        (x0, y0), (x1, y1) = (to_model(p) for p in ends)
+        way = Pathway(f"Tray {n}", ((round(x0), round(y0)), (round(x1), round(y1))),
+                      width_mm=round(r.width_mm * ratio / 5) * 5.0, elevation_mm=under,
+                      carrier="ladder")  # fmt: skip
+        layout.pathways.append(way)
+        out[way.name] = r
+    top = under + layout.pathways[0].depth_mm
+    notes.append(f"Trays taken as {layout.pathways[0].depth_mm:g} mm deep, their underside at "
+                 f"{under:g} mm, {above_rack_mm:g} mm over the tallest rack: a plan gives "
+                 "neither.")  # fmt: skip
+    room, need = layout.floor.ceiling_mm - top, Heights().above_pathway_mm
+    if room < need:
+        notes.append(f"At that height a tray has {room:.0f} mm to the ceiling, itself assumed; "
+                     f"{need:.0f} mm is usual to lay cables.")  # fmt: skip
+    return out
 
 
 def _within(p: Point, outline: Sequence[Point]) -> bool:
@@ -658,9 +764,9 @@ def _within(p: Point, outline: Sequence[Point]) -> bool:
 def markup(pdf: bytes | str | Path, takeoff: Takeoff, *,
            required: Clearance | str = DEFAULT) -> bytes:  # fmt: skip
     """The sheet with the takeoff written on it as markups a PDF reviewer can accept or reject:
-    a blue box round each rack found and a green one round each other object, with what it was
-    taken for and the confidence, a red cloud round each rack short of clearance, and a note
-    with the scale and its evidence.
+    a blue box round each rack found, a green one round each other object and an orange one
+    round each tray, with what it was taken for and the confidence, a red cloud round each rack
+    short of clearance, and a note with the scale and its evidence.
 
     Parameters
     ----------
@@ -686,6 +792,12 @@ def markup(pdf: bytes | str | Path, takeoff: Takeoff, *,
                           text=f"{d.name}: {d.kind}{front}, confidence {d.confidence:.2f}",
                           author=author, subject="Detected",
                           color="blue" if d.kind == "rack" else "green")  # fmt: skip
+    for way in takeoff.layout.pathways:
+        run = takeoff.trays[way.name]
+        data = add_markup(data, takeoff.page, kind="rectangle", box_mm=run.box_mm,
+                          text=f"{way.name}: ladder tray, {way.width_mm:g} mm wide, underside at "
+                               f"{way.elevation_mm:g} mm assumed, confidence {run.confidence:.2f}",
+                          author=author, subject="Detected", color="#e07000")  # fmt: skip
     for c in takeoff.clearances(required):
         if c.outcome == "met":
             continue

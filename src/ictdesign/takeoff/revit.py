@@ -45,13 +45,14 @@ from ..draw.partmap import Page, Part, PartMap, View
 from ..draw.sheets import Scale, paper, scale, scale_bar
 from ..draw.text import FONT_FILE, text_width
 from ..errors import ICTDesignError
-from ..spaces.floor import Floor, Keepout, Layout, PlacedRack, rect
+from ..spaces.floor import Floor, Keepout, Layout, Pathway, PlacedRack, rect
 from ..spaces.racks import Rack, rack_type
 from ..spaces.walls import WallOpening
 
 __all__ = ["PROBLEMS", "VERSION", "RevitSheet", "RevitSheetError", "revit_sheet"]
 
-VERSION = 1  # bump whenever the same seed would give a different sheet or answer
+VERSION = 2  # bump whenever the same seed would give a different sheet or answer
+ELEVATION_MM = 2000  # the height of the racks in the elevation, the rack type's own
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
@@ -76,10 +77,11 @@ class RevitSheetError(ICTDesignError):
 class RevitSheet:
     """A synthetic Revit-style sheet: the ``seed`` and ``version`` it came from, the ``pdf``,
     the plan's ``scale`` as the sheet states it and its true ``ratio`` on this print, the
-    answer as a native ``layout`` (mm, the room's northwest corner at 0, 0) with its door
-    (``openings``), the ``example`` (the box of the legend's rack symbol on the upright sheet,
-    mm from its top left, y down; its front faces south) and a ``part_map`` of every object's
-    box, which the PDF itself does not carry."""
+    answer as a native ``layout`` (mm, the room's northwest corner at 0, 0) with the overhead
+    tray (its height is not on the sheet) and the door (``openings``), the ``example`` (the box
+    of the legend's rack symbol on the upright sheet, mm from its top left, y down; its front
+    faces south) and a ``part_map`` of every object's box, which the PDF itself does not
+    carry."""
 
     seed: int
     version: int
@@ -325,13 +327,13 @@ def _elevation(plot: _Plot, x: float, y: float, s: Scale) -> None:
     pens, k = _pens(s.ratio), 1 / s.ratio
     for i in range(2):
         x0 = x + i * 600 * k
-        for a, b in _box(x0, y, 600 * k, 2000 * k):
+        for a, b in _box(x0, y, 600 * k, ELEVATION_MM * k):
             plot.line(a, b, pens[2])
         for u in range(0, 43, 6):
             yy = y + (60 + u * 44.45) * k
             plot.line((x0 + 58 * k, yy), (x0 + 542 * k, yy), pens[1])
         plot.text(x0 + 300 * k, y - 2, f"A{i + 1:02d}", 2.4)
-    plot.line((x - 10, y + 2000 * k), (x + 1200 * k + 10, y + 2000 * k), pens[5])
+    plot.line((x - 10, y + ELEVATION_MM * k), (x + 1200 * k + 10, y + ELEVATION_MM * k), pens[5])
 
 
 def _write(plot: _Plot, size: Point, *, rotate: int, text: str, print_scale: float,
@@ -645,6 +647,9 @@ def revit_sheet(seed: int, *, problems: tuple[str, ...] | None = None, rotate: i
     layout = Layout(floor, name="Telecom room 1A-104")
     layout.racks = [PlacedRack(Rack(model, name=i.id), boxes[i.id][0], boxes[i.id][1], facing)
                     for i in items if i.kind == "rack"]  # fmt: skip
+    ends = sorted((turned((300, mid)), turned((width - 1200, mid))))
+    layout.pathways = [Pathway("Tray 1", tuple(ends), width_mm=300.0, elevation_mm=2300.0,
+                               carrier="ladder")]  # fmt: skip
     opening = _opening(floor.outline, door, turned(hinge), turned(closed))
 
     ps = print_scale

@@ -1731,7 +1731,10 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
         raise InputError("--scale is the 48 of 1:48, more than 0")
     examples = _examples(args)
     data = _read_bytes(args.file, stdin)
-    t = recreate(data, examples, page=args.page - 1, ratio=args.scale)
+    if not 0 <= args.tray_above_rack < float("inf"):
+        raise InputError("--tray-above-rack is a distance in mm, 0 or more")
+    t = recreate(data, examples, page=args.page - 1, ratio=args.scale,
+                 tray_above_rack_mm=args.tray_above_rack)  # fmt: skip
     quantities, clears = t.quantities(), t.clearances(args.clearance)
     problems = t.problems(args.clearance)
     for p in problems:
@@ -1758,6 +1761,14 @@ def cmd_takeoff(args: argparse.Namespace, out: TextIO, err: TextIO, stdin: TextI
                         "confidence": _r(q.confidence), "names": list(q.names)}
                        for q in quantities],
         "objects": objects,
+        "trays": [{"name": w.name, "carrier": w.carrier, "width_mm": w.width_mm,
+                   "points_mm": [list(p) for p in w.points], "elevation_mm": w.elevation_mm,
+                   "confidence": t.trays[w.name].confidence,
+                   "sheet_box_mm": [round(v, 2) for v in t.trays[w.name].box_mm]}
+                  for w in t.layout.pathways],
+        "rack_heights": [{"rack": h.rack, "height_mm": h.height_mm, "side": h.side,
+                          "scale": h.scale, "sheet_box_mm": [round(v, 2) for v in h.box_mm]}
+                         for h in t.heights.values()],
         "outside_room": len(t.elsewhere),
         "clearances": [{"rack": c.rack, "side": c.side, "clear_mm": c.clear_mm,
                         "against": c.against, "required_mm": c.required_mm, "outcome": c.outcome}
@@ -2204,6 +2215,14 @@ def parser() -> argparse.ArgumentParser:
         type=float,
         metavar="RATIO",
         help="the scale when you know it, 48 for 1:48 (default: read from the sheet)",
+    )
+    p.add_argument(
+        "--tray-above-rack",
+        type=float,
+        default=300.0,
+        metavar="MM",
+        help="the gap from the tallest rack to the trays over it, which a plan doesn't give "
+        "(default: 300)",
     )
     p.add_argument(
         "--clearance",
