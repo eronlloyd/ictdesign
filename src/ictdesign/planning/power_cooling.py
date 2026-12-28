@@ -705,9 +705,11 @@ def _service(n: _Need, s: Services, cdu: Equipment, power_rack: Equipment,
                       places, run, box), gear  # fmt: skip
 
 
-def _row_areas(layout: Layout) -> dict[str, float]:
+def _row_areas(layout: Layout, most_mm: float = math.inf, *,
+               to_wall: float = 0.5) -> dict[str, float]:  # fmt: skip
     """The floor each rack takes, in m²: its footprint, and in front and behind half of the way to
-    the next row, or to the wall."""
+    the next row, or the share ``to_wall`` of the way to the wall, up to ``most_mm`` on each
+    side."""
     rows: dict[str, list[PlacedRack]] = defaultdict(list)
     for i, p in enumerate(layout.racks):
         rows[p.group.name if p.group else f"\0{i}"].append(p)
@@ -721,9 +723,11 @@ def _row_areas(layout: Layout) -> dict[str, float]:
             for other, b in boxes.items()
             if other != name and b[k] < boxes[name][k + 2] and b[k + 2] > boxes[name][k]
         ]
-        before = max([b[3 - k] for b in side if b[3 - k] <= lo], default=walls[1 - k])
-        after = min([b[1 - k] for b in side if b[1 - k] >= hi], default=walls[3 - k])
-        deep = hi - lo + (lo - before) / 2 + (after - hi) / 2
+        before = max((b[3 - k] for b in side if b[3 - k] <= lo), default=None)
+        after = min((b[1 - k] for b in side if b[1 - k] >= hi), default=None)
+        front = (lo - before) / 2 if before is not None else (lo - walls[1 - k]) * to_wall
+        back = (after - hi) / 2 if after is not None else (walls[3 - k] - hi) * to_wall
+        deep = hi - lo + min(front, most_mm) + min(back, most_mm)
         for p in row:
             out[p.rack.name] = (p.box_mm[k + 2] - p.box_mm[k]) * deep / 1e6
     return out

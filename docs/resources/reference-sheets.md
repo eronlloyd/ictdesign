@@ -18,7 +18,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ### Bend radius and G.657 fiber classes
 
-r4 · 1 page
+r5 · 1 page
 
 [![Table of least bend radius by cable family, installed and while pulling: 4-pair twisted pair (Cat 5e, 6, 6A), example 7.6 mm: installed 4 × OD (30.4 mm), pulling 8 × OD (60.8 mm); Multipair backbone copper (25 pair and up), example 13 mm: installed 10 × OD (130 mm), pulling maker's; Indoor fiber, 2 or 4 fibers, example 4.8 mm: installed 25 mm, pulling 50 mm; Indoor fiber, more than 4 fibers, example 6.2 mm: installed 10 × OD (62 mm), pulling 20 × OD (124 mm); Outside plant fiber (loose tube), example 10.5 mm: installed 10 × OD (105 mm), pulling 20 × OD (210 mm); Coax drop (RG-59, RG-6, RG-11), example 6.9 mm: installed 10 × OD (69 mm), pulling maker's; Twinax direct attach cable (DAC), example 4.5 mm: installed 10 × OD (45 mm), pulling maker's; Power, MC cable with interlocked armor, example 12.7 mm: installed 7 × OD (88.9 mm), pulling maker's; Power, tray cable (TC) without metal shield, example 20 mm: installed 4 × OD (80 mm), pulling maker's; Power, shielded medium voltage (over 1000 V), example 35 mm: installed 12 × OD (420 mm), pulling maker's. A to-scale drawing of a 4.8 mm indoor fiber cable bent at 25 mm installed and 50 mm while pulling. Table of the tightest macrobend radius of each fiber class: G.652.D 30 mm, 100 turns, — at 1550 nm, 0.1 dB at 1625 nm; G.657.A1 10 mm, 1 turns, 0.75 dB at 1550 nm, 1.5 dB at 1625 nm; G.657.A2 7.5 mm, 1 turns, 0.5 dB at 1550 nm, 1 dB at 1625 nm; G.657.B3 5 mm, 1 turns, 0.15 dB at 1550 nm, 0.45 dB at 1625 nm.](sheets/bend-radius.png){ loading=lazy }](sheets/bend-radius-letter.pdf)
 
@@ -44,7 +44,7 @@ Structured cabling budgets each mated pair at 0.75 dB and each splice at 0.3 dB,
 
 ### DWDM grids and ROADM passbands
 
-r4 · 1 page
+r5 · 1 page
 
 [![Table of fixed DWDM grids: 12.5 GHz (0.10 nm), 349 channels in C, 565 in L; 25 GHz (0.20 nm), 175 channels in C, 281 in L; 50 GHz (0.40 nm), 87 channels in C, 140 in L; 100 GHz (0.80 nm), 42 channels in C, 70 in L. A spectrum chart of a flexible-grid plan of two 100G 50 GHz, two 400G 75 GHz and one 800G 112.5 GHz slots edge to edge. A passband chart of eight passes through a 75 GHz WSS, 53.0 GHz wide at 3 dB against a 60 GHz signal. Table of the passband after N passes: 1 passes 75.0 GHz; 2 passes 66.8 GHz; 4 passes 59.5 GHz; 6 passes 55.6 GHz; 8 passes 53.0 GHz; 12 passes 49.6 GHz; 16 passes 47.2 GHz.](sheets/dwdm-grids.png){ loading=lazy }](sheets/dwdm-grids-letter.pdf)
 
@@ -494,7 +494,7 @@ Tray is sold by inside width and loading depth: 6 to 36 in (150 to 900 mm) wide,
 
 ### Duct banks and conduit colors: a section and the color code
 
-r3 · 1 page
+r4 · 1 page
 
 [![A concrete-encased duct bank in section, 648 by 457 mm, two rows of three 4 in PVC Schedule 40 conduits, five orange for communications and one spare, perimeter bars with ties, 762 mm (30 in) under finished grade. Per 100 m: Concrete 23.5 m³; Longitudinal bars 994 kg; Ties 165 (191 kg); Excavation 79.0 m³; Backfill 49.4 m³. Colors: Red, Electric power lines, cables, conduit and lighting cables; Orange, Communication, alarm or signal lines, cables or conduit, and CATV; Yellow, Gas, oil, steam, petroleum or gaseous materials; Blue, Potable water; Purple, Reclaimed water, irrigation and slurry lines; Green, Sewers and drain lines; Pink, Temporary survey markings; White, Proposed excavation.](sheets/duct-banks.png){ loading=lazy }](sheets/duct-banks-letter.pdf)
 
@@ -507,7 +507,7 @@ A duct bank sets a grid of conduits in a concrete envelope, spaced and covered e
 
 ### Horizontal cabling at a glance: outlets, CPs and MUTOAs
 
-r3 · 1 page
+r4 · 1 page
 
 [![Three rows, each from a patch panel in the telecommunications room to a device in the work area. 1: horizontal cable of at most 90 m to an outlet, then a work area cord. 2: horizontal cable to a consolidation point at least 15 m from the room, serving at most 12 work areas, then a CP cable to the outlet and a work area cord. 3: horizontal cable H to a multi-user outlet serving at most 12 work areas, then a long work area cord W. In each, the permanent link is at most 90 m. A table of cord lengths with a MUTOA: H 90 m: C 10 m and W 3 m at 24 AWG, C 8 m and W 1 m at 26 AWG; H 85 m: C 14.17 m and W 7.17 m at 24 AWG, C 11.33 m and W 4.33 m at 26 AWG; H 80 m: C 18.33 m and W 11.33 m at 24 AWG, C 14.67 m and W 7.67 m at 26 AWG; H 75 m: C 22.5 m and W 15.5 m at 24 AWG, C 18 m and W 11 m at 26 AWG; H 70 m: C 26.67 m and W 19.67 m at 24 AWG, C 21.33 m and W 14.33 m at 26 AWG. A table of outlet mountings: Wall outlet box at 457 mm (18 in), 1, 2, 4, 6 or 12 ports; MUTOA 12; Surface-mounted box on a wall at 457 mm (18 in), 2 ports; Floor box or poke-through at 0 mm (0 in), 4 ports; Systems furniture raceway at 300 mm (12 in), 4 ports; In or above the ceiling at ceiling height, 2 ports; In a cabinet or rack (an equipment outlet) at 1500 mm (59 in), 24 ports.](sheets/horizontal-cabling.png){ loading=lazy }](sheets/horizontal-cabling-letter.pdf)
 
@@ -546,7 +546,7 @@ Pulling tension grows along every straight and multiplies at every bend, so the 
 
 ### Rack anatomy: rack units, EIA-310 holes and depth zones
 
-r3 · 1 page
+r4 · 1 page
 
 [![Three units of a 19 in rack rail to scale with its square holes: Rack unit (1U) 44.45 mm (1.75 in); Unit edge to its first hole 6.35 mm (0.25 in); Hole to hole, within a unit 15.875 mm (0.625 in); Hole to hole, across a unit edge 12.7 mm (0.5 in); Panel width (19 in) 482.6 mm (19 in); Mounting hole centers, across the rails 465.1 mm (18.312 in); Opening between the rails 450 mm (17.717 in); Square hole (cage nut) 9.5 mm (0.375 in); 1U panel height (1/32 in under the unit) 43.66 mm (1.719 in). A cabinet in plan with its front, mounting and rear depth zones. Generic racks: 2-post frame, 45, 520 × 380, –, 2,100; 4-post frame, 42, 600 × 850, 750, 1,967; Cabinet, 42, 600 × 1,070, 750, 2,000; Cabinet, 45, 800 × 1,200, 900, 2,130; Wall cabinet, 12, 600 × 450, 350, 635.](sheets/rack-anatomy.png){ loading=lazy }](sheets/rack-anatomy-letter.pdf)
 
@@ -973,7 +973,7 @@ On a constant-voltage line every loudspeaker has a transformer tapped at the pow
 
 ### A door, wired: devices, conductors and lock power
 
-r3 · 1 page
+r4 · 1 page
 
 [![A door in elevation, seen from the corridor, with its lock, door position switch, request to exit, power transfer and reader wired to a junction box above the head. Table of runs: Lock power, 2C 18 AWG, to the lock power supply, 1 output; Reader, OSDP, 2 pr 22 AWG shielded, to the access control panel, 1 reader port; Door position switch, 2C 22 AWG, to the access control panel, 1 input; Request to exit, 4C 22 AWG, to the access control panel, 1 input. Longest lock run: 18 AWG, 57 m at 24 V, 14 m at 12 V; 16 AWG, 91 m at 24 V, 23 m at 12 V; 14 AWG, 146 m at 24 V, 36 m at 12 V; 12 AWG, 232 m at 24 V, 58 m at 12 V.](sheets/a-door-wired.png){ loading=lazy }](sheets/a-door-wired-letter.pdf)
 

@@ -205,3 +205,6 @@ it did. Give it the rules to hold the layout to:
 >>> tight.problems[0]
 'Fullest tray is 22.3 %; the limit is at most 20 %. To change it, ask: owner.'
 ```
+
+The floor load here is the heaviest cabinet with half of its aisles.
+[Check a hall's structural loads](structural-loads.md) has the rest: wheels, feet and trays overhead.

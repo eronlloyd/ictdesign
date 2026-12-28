@@ -237,5 +237,5 @@ def a_door_wired() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(wires_table(), reach_table()),
         category="Physical security and A/V",
-        revision=3,  # r3: IBM Plex and the new logo
+        revision=4,  # r4: lines end inside their arrowheads
     )

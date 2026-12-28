@@ -6,7 +6,37 @@ load rating, under a pathway; spaces, perforated tiles, power separation and row
 """
 
 from ..geometry.plan import Box, bounding_box, box_inside, boxes_overlap, grow_box
-from .floor import SERVED_BY, SPACE_KINDS, G, Layout, Pathway, PlacedRack, Problem
+from ..precision import within
+from .floor import SERVED_BY, SPACE_KINDS, G, Layout, Pathway, PlacedRack, Problem, Structure
+
+
+def over_ratings(structure: Structure, *, spread_kn_m2: float = 0.0, foot_kn: float = 0.0,
+                 wheel_kn: float = 0.0) -> tuple[str, ...]:  # fmt: skip
+    """Which of a floor's ratings a load is over.
+
+    Parameters
+    ----------
+    structure
+        The floor's ratings. One it doesn't have is not checked.
+    spread_kn_m2
+        The load spread over the floor it takes.
+    foot_kn
+        The load on one foot at rest.
+    wheel_kn
+        The load on one wheel on the move.
+
+    Returns
+    -------
+    tuple[str, ...]
+        ``distributed``, ``concentrated`` and ``rolling``, those it is over.
+
+    >>> over_ratings(Structure(7.2, rolling_kn=4.0), spread_kn_m2=8.3, foot_kn=3.6, wheel_kn=7.2)
+    ('distributed', 'rolling')
+    """
+    pairs = (("distributed", spread_kn_m2, structure.distributed_kn_m2),
+             ("concentrated", foot_kn, structure.concentrated_kn),
+             ("rolling", wheel_kn, structure.rolling_kn))  # fmt: skip
+    return tuple(name for name, load, rating in pairs if rating and not within(load, rating))
 
 
 def check_layout(layout: Layout) -> list[Problem]:
@@ -47,7 +77,7 @@ def check_layout(layout: Layout) -> list[Problem]:
                 out.append(Problem("grid", f"{names[i]}: front is not on a tile edge.", (i,)))
         if p.space and not p.space.holds(b):
             out.append(Problem("space", f"{names[i]} is not wholly in {p.space.name}.", (i,)))
-        if p.load_kn_m2 > fl.structure.distributed_kn_m2:
+        if over_ratings(fl.structure, spread_kn_m2=p.load_kn_m2):
             out.append(Problem("load", f"{names[i]}: {p.load_kn_m2:.1f} kN/m² over its "
                                f"footprint is more than the floor's "
                                f"{fl.structure.distributed_kn_m2:g} kN/m².", (i,)))  # fmt: skip
@@ -97,7 +127,8 @@ def _check_more(layout: Layout, names: list[str]) -> list[Problem]:
     g = fl.tiles
     for i, p in enumerate(layout.racks):
         per_caster = p.weight_kg * G / 1000 / max(st.casters, 1)
-        if st.concentrated_kn and per_caster > st.concentrated_kn:
+        over = over_ratings(st, foot_kn=per_caster, wheel_kn=per_caster)
+        if "concentrated" in over:
             out.append(
                 Problem(
                     "load",
@@ -107,7 +138,7 @@ def _check_more(layout: Layout, names: list[str]) -> list[Problem]:
                     (i,),
                 )
             )
-        if st.rolling_kn and per_caster > st.rolling_kn:
+        if "rolling" in over:
             out.append(Problem("load", f"{names[i]}: {per_caster:.2f} kN a caster is more "
                                f"than the {st.rolling_kn:g} kN rolling load; roll it in "
                                "empty or over plates.", (i,)))  # fmt: skip

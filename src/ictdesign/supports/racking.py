@@ -36,7 +36,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from itertools import pairwise
-from typing import Any
+from typing import Any, Literal
 
 from ..data import by_slug
 from ..parts.assembly import Line, PartType
@@ -166,7 +166,8 @@ class Racking:
     joined both ways by beams whose tops are at ``levels_mm``. ``post`` and ``beam`` are tubes.
     ``joists`` lie between the beams at every level. A pair of posts in ``broken`` has no beam
     between them: a column of the building stands there. A post left with no beam along one way
-    leans on those the other way."""
+    leans on those the other way. Under a raised floor its posts go through to the ``"slab"``; where
+    a site doesn't allow that, ``footing`` is ``"panels"`` and they stand on the floor's panels."""
 
     name: str
     xs_mm: tuple[float, ...]
@@ -177,10 +178,14 @@ class Racking:
     without: tuple[Point, ...] = ()
     joists: tuple[Joist, ...] = ()
     broken: tuple[tuple[Point, Point], ...] = ()
+    footing: Literal["slab", "panels"] = "slab"
     kind: str = field(default="racking", init=False)
 
     def __post_init__(self):
         tube(self.post), tube(self.beam)
+        if self.footing not in ("slab", "panels"):
+            raise SupportError(f"{self.name}: posts stand on the slab or the panels, not "
+                               f"“{self.footing}”.")  # fmt: skip
         for what, vs in (("xs_mm", self.xs_mm), ("ys_mm", self.ys_mm)):
             if len(vs) < 2 or any(b <= a for a, b in pairwise(vs)):
                 raise SupportError(f"{self.name}: {what} needs two or more places, in order.")

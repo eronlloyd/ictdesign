@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-49 rows.
+50 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -85,6 +85,7 @@ design it checks, matched against applies_to.
 | route-review | pathways | A pathway's whole route is reviewed at once, and each issue is marked where i… | convention | warning | [tray-obstructed, tray-width, tray-load] | [] |  | [ictdesign.pathways.review.route, tests/test_route_review.py::test_every_issu… | [] | 2026-12-27 | [1] |
 | hall-doors-on-corridors | spaces | A data hall has one check-in door for people; its other doors are emergency e… | convention | warning | [] | [] | The check-in door may bring equipment in too. How far off the middle a door m… | [tests/test_planning_floor_doors.py::test_w4_one_way_in, tests/test_planning_… | [] | 2026-12-24 | [1] |
 | mda-trunks-apart | spaces | The trunks of a hall's two MDAs preferably run on diverse paths, with no tray… | convention | warning | [mda-corridor, mda-tray, mda-fitting, mda-trunks] | [] | Where the availability requirement asks for diverse paths, each is an error (… | [ictdesign.planning.floor.diverse_paths.diverse_paths, tests/test_planning_fl… | [] | 2026-12-27 | [1] |
+| exit-arrow-out | drawings | On a plan, the arrow at a door that people only leave by points out of the ro… | convention | warning | [] | [] |  | [ictdesign.spaces.floor.floor_plan, tests/test_floor_doors.py::test_an_exits_… | [] | 2026-12-27 | [1] |
 
 **Sources**
 

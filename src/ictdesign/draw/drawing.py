@@ -740,6 +740,34 @@ def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
     return heads
 
 
+def arrow_shaft(it: Line, size: float) -> Line:
+    """The line as it is drawn with its arrowheads, which end at the line's own ends.
+
+    A line's end is square and as wide as the line, so drawn to the tip it shows on both sides of
+    the point. The shaft stops halfway into each arrowhead instead.
+
+    Parameters
+    ----------
+    it
+        The line.
+    size
+        Each arrowhead's length, as given to ``arrowheads``.
+
+    Returns
+    -------
+    Line
+        The line, shorter at each end that has an arrowhead; the line itself when none has.
+    """
+    length = math.hypot(it.x2 - it.x1, it.y2 - it.y1)
+    if not it.arrow or length == 0:
+        return it
+    back = min(size / 2, length / 4)  # a line shorter than its arrowheads keeps some shaft
+    dx, dy = (it.x2 - it.x1) / length * back, (it.y2 - it.y1) / length * back
+    start, end = it.arrow in ("start", "both"), it.arrow in ("end", "both")
+    return replace(it, x1=it.x1 + dx * start, y1=it.y1 + dy * start,
+                   x2=it.x2 - dx * end, y2=it.y2 - dy * end)  # fmt: skip
+
+
 def bezier(
     p0: tuple[float, float],
     p1: tuple[float, float],

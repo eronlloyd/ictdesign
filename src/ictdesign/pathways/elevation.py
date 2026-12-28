@@ -451,6 +451,9 @@ def _support(x: float, c: Component, size: float) -> list:
     from ..draw import Line, Meta, Rect
 
     top, bottom = c.points[0][2], c.points[1][2]
+    if top == bottom and not c.mount.startswith("racking:"):  # a wall arm, seen from its end
+        return [Rect(x - STRUT_MM / 2, -bottom, STRUT_MM, STRUT_MM, style="support", title=c.key,
+                     meta=Meta(kind="support"))]  # fmt: skip
     if c.mount == "stand":
         return [Rect(x - STRUT_MM / 2, -top, STRUT_MM, top - bottom, style="support",
                      title=c.key, meta=Meta(kind="support"))]  # fmt: skip

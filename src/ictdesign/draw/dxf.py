@@ -26,6 +26,7 @@ from .drawing import (
     Drawing,
     _linetypes,
     arc_points,
+    arrow_shaft,
     arrowheads,
     check_layer_name,
     earth_pieces,
@@ -531,9 +532,11 @@ def to_dxf(
             elif isinstance(it, Line):
                 s = drawing.style(it, theme, state=state)
                 color = s.stroke if s.cad_color else None
-                space.add_line(P(it.x1, it.y1), P(it.x2, it.y2), dxfattribs=attrs(it, s, color))
                 width = s.width if s.width is not None else drawing.stroke
-                for head in arrowheads(it, max(width * 6, font * 0.6)):
+                size = max(width * 6, font * 0.6)  # an arrowhead's length
+                a = arrow_shaft(it, size)
+                space.add_line(P(a.x1, a.y1), P(a.x2, a.y2), dxfattribs=attrs(it, s, color))
+                for head in arrowheads(it, size):
                     e = space.add_hatch(dxfattribs=attrs(it))
                     e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)
             elif isinstance(it, Text):
